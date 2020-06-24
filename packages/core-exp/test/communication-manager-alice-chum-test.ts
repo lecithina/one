@@ -22,7 +22,7 @@ import * as CommunicationServer from '../lib/tools/communication-server';
 import * as Logger from '../lib/logger';
 import {deleteTestDB} from './_helpers';
 
-Logger.start({includeInstanceName: true});
+// Logger.start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('communication-manager-alice-chum-test');
 
@@ -122,12 +122,12 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         };
 
         const testRes = await createObj({
-            type: 'Person',
+            $type$: 'Person',
             email: 'testperson@mail.com'
         } as Person);
 
         const bobIdHash = await calculateIdHashOfObj({
-            type: 'Person',
+            $type$: 'Person',
             email: CONFIGURATION.bob.instanceOptions.email
         });
 

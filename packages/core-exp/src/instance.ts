@@ -162,9 +162,9 @@ export async function initInstance({
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
     instanceIdHash = await calculateIdHashOfObj({
-        type: 'Instance',
+        $type$: 'Instance',
         name,
-        owner: await calculateIdHashOfObj({type: 'Person', email})
+        owner: await calculateIdHashOfObj({$type$: 'Person', email})
     });
 
     await initStorage({
@@ -243,7 +243,7 @@ export async function initInstance({
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipeToRuntime({
- *         type: 'Recipe',
+ *         $type$: 'Recipe',
  *         name: 'Mailbox',
  *         rule: [
  *             // A SHA-256 hash pointing to an OneTest$ImapAccount object that this mailbox

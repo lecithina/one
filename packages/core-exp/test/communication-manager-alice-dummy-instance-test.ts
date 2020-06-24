@@ -24,7 +24,7 @@ import {createObj} from './_chum-sync-common';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {deleteTestDB} from './_helpers';
 
-Logger.start({includeInstanceName: true});
+// Logger.start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('communication-manager-alice-dummy-instance-test');
 
@@ -146,12 +146,12 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         };
 
         const testResDummy = await createObj({
-            type: 'Person',
+            $type$: 'Person',
             email: 'testpersonDummy@mail.com'
         } as Person);
 
         const bobIdHash = await calculateIdHashOfObj({
-            type: 'Person',
+            $type$: 'Person',
             email: CONFIGURATION.bob.instanceOptions.email
         });
 
@@ -224,7 +224,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
         };
 
         const testRes = await createObj({
-            type: 'Person',
+            $type$: 'Person',
             email: 'testpersonA@mail.com'
         } as Person);
 

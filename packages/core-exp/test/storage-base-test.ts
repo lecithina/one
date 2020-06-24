@@ -90,7 +90,7 @@ describe('Storage base test', () => {
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {
-            type: 'Person',
+            $type$: 'Person',
             email: 'test@test.com'
         };
 
@@ -99,7 +99,7 @@ describe('Storage base test', () => {
 
         // 4 objects for Instance (includes Plan, and version map)
         const instanceIdHash = await calculateIdHashOfObj({
-            type: 'Instance',
+            $type$: 'Instance',
             owner: ownerIdHash,
             name: 'test'
         });
@@ -123,7 +123,7 @@ describe('Storage base test', () => {
         expect(instanceObj.name).to.equal('test');
         expect(instanceObj.owner).to.equal(ownerIdHash);
         expect(instanceObj.module).to.deep.equal([]);
-        expect(instanceObj.type).to.equal('Instance');
+        expect(instanceObj.$type$).to.equal('Instance');
 
         // expect(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         // expect(instanceObj.secretKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
@@ -137,7 +137,7 @@ describe('Storage base test', () => {
         expect(instanceObjVersionMap[0].timestamp).to.equal(instanceTimestamp);
         expect(instanceObjVersionMap[0].hash).to.equal(
             await calculateHashOfObj({
-                type: 'Instance',
+                $type$: 'Instance',
                 name: 'test',
                 owner: ownerIdHash,
                 recipe: [],
@@ -151,7 +151,7 @@ describe('Storage base test', () => {
         );
 
         expect(ownerResult.obj).to.deep.equal({
-            type: 'Person',
+            $type$: 'Person',
             email: 'test@test.com'
         });
 
@@ -160,26 +160,26 @@ describe('Storage base test', () => {
         // hash (string) at the start of the microdata string of each object
         // const objLink1 = {
         //     reference: instanceObjVersionMap[0].hash,
-        //     type: 'Instance',
+        //     $type$: 'Instance',
         //     status: 'new',
         //     idHash: instanceIdHash,
         //     timestamp: planObj.object![0].timestamp
         // };
         // const objLink2 = {
         //     reference: ownerResult.hash,
-        //     type: 'Person',
+        //     $type$: 'Person',
         //     status: 'new',
         //     idHash: ownerIdHash,
         //     timestamp: ownerResult.timestamp
         // };
         // const objLink3 = {
         //     reference: '',
-        //     type: 'Keys',
+        //     $type$: 'Keys',
         //     status: 'new'
         // };
         //
         // expect(planObj).to.deep.equal({
-        //     type: 'Plan',
+        //     $type$: 'Plan',
         //     parameters:
         //         '["test",{"email":"test@test.com","type":"Person"},[],[],' +
         //         '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
@@ -268,7 +268,7 @@ describe('Storage base test', () => {
         );
 
         const referencesResult = await WriteStorage.storeUnversionedObject({
-            type: 'OneTest$ReferenceTest',
+            $type$: 'OneTest$ReferenceTest',
             blob: [
                 blobResult.hash, // stream
                 blobResult2.hash, // ArrayBuffer
@@ -277,7 +277,7 @@ describe('Storage base test', () => {
         });
 
         const unversionedResult = await WriteStorage.storeUnversionedObject({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: 'test 1 Obj',
             keyJsType: 'number',
             valueJsType: 'string',
@@ -290,17 +290,17 @@ describe('Storage base test', () => {
         });
 
         const person1Result = await WriteStorage.storeVersionedObject({
-            type: 'Person',
+            $type$: 'Person',
             email: 'winfried@mail.com'
         });
 
         const person2Result = await WriteStorage.storeVersionedObject({
-            type: 'Person',
+            $type$: 'Person',
             email: 'manfred@nowhere.org'
         });
 
         const versionedResult = await WriteStorage.storeVersionedObject({
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
             from: [person1Result.idHash],
             to: [person1Result.idHash, person2Result.idHash],
@@ -322,7 +322,7 @@ describe('Storage base test', () => {
             'StorageBaseTestCreateTestObjects',
             moduleCode
         );
-        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.$type$).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestCreateTestObjects');
         expect(codeCreationResult.obj.requires || []).to.deep.equal([]);
         expect(codeCreationResult.obj.code || []).to.equal(
@@ -373,7 +373,7 @@ describe('Storage base test', () => {
         function objectCreationFAILModule(WriteStorage: WriteStorageApi): any {
             return WriteStorage.storeUnversionedObject({
                 // @ts-ignore - versioned obj. type is wrong - INTENTIONAL
-                type: 'Person',
+                $type$: 'Person',
                 email: 'winfried@mail.com'
             });
         }
@@ -387,7 +387,7 @@ describe('Storage base test', () => {
             'StorageBaseTestFAILtoCreateVersionedObject',
             moduleCode
         );
-        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.$type$).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal(
             '@module/StorageBaseTestFAILtoCreateVersionedObject'
         );
@@ -413,7 +413,7 @@ describe('Storage base test', () => {
         function objectCreationFAILModule(WriteStorage: WriteStorageApi): any {
             return WriteStorage.storeVersionedObject({
                 // @ts-ignore - unversioned obj. type is wrong - INTENTIONAL
-                type: 'OneTest$KeyValueMap',
+                $type$: 'OneTest$KeyValueMap',
                 name: 'test 1 Obj',
                 keyJsType: 'number',
                 valueJsType: 'string',
@@ -435,7 +435,7 @@ describe('Storage base test', () => {
             'StorageBaseTestFAILtoCreateUnversionedObject',
             moduleCode
         );
-        expect(codeCreationResult.obj.type).to.equal('Module');
+        expect(codeCreationResult.obj.$type$).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal(
             '@module/StorageBaseTestFAILtoCreateUnversionedObject'
         );
@@ -459,7 +459,7 @@ describe('Storage base test', () => {
     });
 
     const finalPlanObj: Plan = {
-        type: 'Plan',
+        $type$: 'Plan',
         parameters: '',
         moduleName: '',
         startTime: 1495478035283,
@@ -511,7 +511,7 @@ describe('Storage base test', () => {
         const [, emailCreationResult] = await createTestObjects();
 
         const email = await getObjectByIdObj({
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com'
         });
 
@@ -527,7 +527,7 @@ describe('Storage base test', () => {
     it('should FAIL to load non-existing versioned object', async () => {
         try {
             await getObjectByIdObj({
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: 'THIS OBJECT DOES NOT EXIST IN STORAGE'
             });
         } catch (err) {
@@ -537,7 +537,7 @@ describe('Storage base test', () => {
 
     it('should create 5 versions of a Person object and get objects by ID-object', async () => {
         const testObj: OneTest$Email = {
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'randomMsgId@email',
             date: 1573296835671,
             subject: 'Subject line'
@@ -593,7 +593,7 @@ describe('Storage base test', () => {
 
     it('should fail if the same Plan is being run more than once simultaneously', async () => {
         const obj = {
-            type: 'Person',
+            $type$: 'Person',
             email: 'otherGuy@demo.com',
             name: 'Other Guy'
         };
@@ -611,7 +611,7 @@ describe('Storage base test', () => {
             expect(err.name).to.equal('Error');
             expect(err.message).to.include(
                 'PL-NP1: Previous tmp. Plan' +
-                    ' 87c01ef6da40c63407fbf82c59a394f66498ffcfcca40c254be590265066391a module @one/identity already exists'
+                    ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module @one/identity already exists'
             );
         }
     });
@@ -621,7 +621,7 @@ describe('Storage base test', () => {
     // same Plan twice.
     it.skip('should handle the same Plan being started more than once simultaneously', async () => {
         const obj: OneTest$Email = {
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'randomMsgId-1@email',
             date: 1573296835671,
             subject: 'Subject line'
@@ -651,7 +651,7 @@ describe('Storage base test', () => {
     // Default - no options: "ALWAYS"
     it('should create new version map entry when returning existing Plan', async () => {
         const obj: OneTest$Email = {
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'randomMsgId-2@email',
             date: 1573296838682,
             subject: 'Subject line for test'
@@ -683,7 +683,7 @@ describe('Storage base test', () => {
     it('should always create a version map entry for new objects even when the policy is "NONE"', async () => {
         // TEST 1: a completely new object (ID object is new)
         const obj1: OneTest$Email = {
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'randomMsgId-3@email',
             date: 1573296838682,
             subject: 'Subject line for test'
@@ -699,7 +699,7 @@ describe('Storage base test', () => {
 
         // TEST 2: a new object for an existing ID object
         const obj2: OneTest$Email = {
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'randomMsgId-3@email',
             date: 1573296838891,
             subject: 'Subject line for the test'
@@ -732,7 +732,7 @@ describe('Storage base test', () => {
         // PLAN #1
         // Create a starting point for the tests so that the object already exists
         const obj1: OneTest$Email = {
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: 'randomMsgId-4@email',
             date: 1573296848781,
             subject: 'Subject line for test'
@@ -860,7 +860,7 @@ const createRandomString = require('@one/system/crypto-helpers.js').createRandom
 
 module.exports.createObjects = async function test42(WriteStorage, subject) {
     return WriteStorage.storeVersionedObject({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: await createRandomString(15) + '@' + await createRandomString(15),
         date: 1573296835671,
         subject: subject
@@ -874,7 +874,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             moduleCodeForRandomPersonObj
         );
 
-        expect(result.obj.type).to.equal('Module');
+        expect(result.obj.$type$).to.equal('Module');
         expect(result.obj.name).to.equal('@module/StorageBaseTestCreateRandomPerson');
         expect(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
         expect(result.obj.code).to.equal(
@@ -888,7 +888,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             'Guy'
         );
 
-        expect(planResult.obj.type).to.equal('OneTest$Email');
+        expect(planResult.obj.$type$).to.equal('OneTest$Email');
         expect(typeof planResult.obj.messageID).to.equal('string');
         expect(planResult.obj.messageID.length).to.equal(31);
         expect(planResult.obj.subject).to.equal('Guy');
@@ -903,18 +903,18 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             '"use strict;"\nmodule.exports.createObjects = ' +
             async function test11(WriteStorage: WriteStorageApi) {
                 const fromPersonResult = await WriteStorage.storeVersionedObject({
-                    type: 'Person',
+                    $type$: 'Person',
                     email: 'from@plan.com'
                 });
 
                 const toPersonResult = await WriteStorage.storeVersionedObject({
-                    type: 'Person',
+                    $type$: 'Person',
                     email: 'to@plan.com'
                 });
 
                 /* ignore result */
                 await WriteStorage.storeVersionedObject({
-                    type: 'OneTest$Email',
+                    $type$: 'OneTest$Email',
                     messageID: 'xyz123-123.123@plan.com',
                     from: [fromPersonResult.idHash],
                     to: [toPersonResult.idHash],
@@ -930,7 +930,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             moduleCodeForCrashingPlan
         );
 
-        expect(result.obj.type).to.equal('Module');
+        expect(result.obj.$type$).to.equal('Module');
         expect(result.obj.name).to.equal('@module/StorageBaseTestCrashingPlan');
         expect(result.obj.requires!.length).to.equal(0);
         expect(result.obj.code).to.equal(
@@ -1023,7 +1023,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(instanceObj1.obj.module.length).to.equal(0);
 
         const r1 = await registerRecipes(TEST_RECIPES);
-        expect(r1.obj.type).to.equal('Instance');
+        expect(r1.obj.$type$).to.equal('Instance');
         expect(r1.obj.recipe.length).to.equal(TEST_RECIPES.length);
 
         const instanceObj2 = await getObjectByIdObj(instanceObjInitial);
@@ -1082,9 +1082,9 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         if (performance.navigation.type === 1) {
             const instanceIdHash = await calculateIdHashOfObj({
-                type: 'Instance',
+                $type$: 'Instance',
                 name: instanceOptions.name,
-                owner: await calculateIdHashOfObj({type: 'Person', email: instanceOptions.email})
+                owner: await calculateIdHashOfObj({$type$: 'Person', email: instanceOptions.email})
             });
 
             await initStorage({
@@ -1098,7 +1098,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
             const existingInstance = await getObjectByIdHash(instanceIdHash);
 
-            expect(existingInstance.obj.type).to.be.equal('Instance');
+            expect(existingInstance.obj.$type$).to.be.equal('Instance');
         }
     });
 
@@ -1111,7 +1111,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
             for (let i = 0; i < objsPromises.length; i++) {
                 objsPromises[i] = WriteStorage.storeUnversionedObject({
-                    type: 'OneTest$TestUnversioned',
+                    $type$: 'OneTest$TestUnversioned',
                     data: [
                         'Getting it to work with higher values\n' +
                             'Although most common Unicode values can be represented with one 16-bit' +
@@ -1140,7 +1140,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             moduleCodeForPerfTestSingle
         );
 
-        expect(result.obj.type).to.equal('Module');
+        expect(result.obj.$type$).to.equal('Module');
         expect(result.obj.name).to.equal('@module/StorageBaseTestCreateUnversionedSingleTest');
         expect(result.obj.requires!.length).to.equal(0);
         expect(result.obj.code).to.equal(

@@ -58,12 +58,12 @@ describe('Storage base test', () => {
   after(() => StorageTestInit.deleteTestDB());
   it('should create FIRST-RUN bootstrap files', async () => {
     const ownerId = {
-      type: 'Person',
+      $type$: 'Person',
       email: 'test@test.com'
     };
     const ownerIdHash = await (0, _object.calculateIdHashOfObj)(ownerId);
     const instanceIdHash = await (0, _object.calculateIdHashOfObj)({
-      type: 'Instance',
+      $type$: 'Instance',
       owner: ownerIdHash,
       name: 'test'
     });
@@ -73,13 +73,13 @@ describe('Storage base test', () => {
     (0, _chai.expect)(instanceObj.name).to.equal('test');
     (0, _chai.expect)(instanceObj.owner).to.equal(ownerIdHash);
     (0, _chai.expect)(instanceObj.module).to.deep.equal([]);
-    (0, _chai.expect)(instanceObj.type).to.equal('Instance');
+    (0, _chai.expect)(instanceObj.$type$).to.equal('Instance');
     const instanceTimestamp = instanceObjVersionMap[0].timestamp;
     (0, _chai.expect)(typeof instanceTimestamp).to.equal('number');
     (0, _chai.expect)(instanceObjVersionMap.length).to.equal(1);
     (0, _chai.expect)(instanceObjVersionMap[0].timestamp).to.equal(instanceTimestamp);
     (0, _chai.expect)(instanceObjVersionMap[0].hash).to.equal(await (0, _object.calculateHashOfObj)({
-      type: 'Instance',
+      $type$: 'Instance',
       name: 'test',
       owner: ownerIdHash,
       recipe: [],
@@ -87,7 +87,7 @@ describe('Storage base test', () => {
       enabledReverseMapTypes: new Map([['OneTest$Email', null], ['OneTest$ReferenceTest', null], ['Plan', null]])
     }));
     (0, _chai.expect)(ownerResult.obj).to.deep.equal({
-      type: 'Person',
+      $type$: 'Person',
       email: 'test@test.com'
     });
     (0, _chai.expect)((await (0, _storageBase.listAllIdHashes)()).sort()).to.deep.equal([instanceIdHash, ownerResult.idHash].sort());
@@ -122,11 +122,11 @@ describe('Storage base test', () => {
     const blobResult2 = await WriteStorage.storeArrayBufferAsBlob(uint8Array2);
     const blob2AsBase64Result = await WriteStorage.storeBase64StringAsBlob(await readBlobAsBase64PassedIn(blobResult2.hash));
     const referencesResult = await WriteStorage.storeUnversionedObject({
-      type: 'OneTest$ReferenceTest',
+      $type$: 'OneTest$ReferenceTest',
       blob: [blobResult.hash, blobResult2.hash, blob2AsBase64Result.hash]
     });
     const unversionedResult = await WriteStorage.storeUnversionedObject({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: 'test 1 Obj',
       keyJsType: 'number',
       valueJsType: 'string',
@@ -136,15 +136,15 @@ describe('Storage base test', () => {
       }]
     });
     const person1Result = await WriteStorage.storeVersionedObject({
-      type: 'Person',
+      $type$: 'Person',
       email: 'winfried@mail.com'
     });
     const person2Result = await WriteStorage.storeVersionedObject({
-      type: 'Person',
+      $type$: 'Person',
       email: 'manfred@nowhere.org'
     });
     const versionedResult = await WriteStorage.storeVersionedObject({
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com',
       from: [person1Result.idHash],
       to: [person1Result.idHash, person2Result.idHash],
@@ -158,7 +158,7 @@ describe('Storage base test', () => {
   async function createTestObjects() {
     const moduleCode = '"use strict;"\nmodule.exports.createObjects = ' + objectCreationModule.toString();
     const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestCreateTestObjects', moduleCode);
-    (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
+    (0, _chai.expect)(codeCreationResult.obj.$type$).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestCreateTestObjects');
     (0, _chai.expect)(codeCreationResult.obj.requires || []).to.deep.equal([]);
     (0, _chai.expect)(codeCreationResult.obj.code || []).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
@@ -189,14 +189,14 @@ describe('Storage base test', () => {
   it('should FAIL to store a versioned object unversioned', async () => {
     function objectCreationFAILModule(WriteStorage) {
       return WriteStorage.storeUnversionedObject({
-        type: 'Person',
+        $type$: 'Person',
         email: 'winfried@mail.com'
       });
     }
 
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + objectCreationFAILModule.toString();
     const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestFAILtoCreateVersionedObject', moduleCode);
-    (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
+    (0, _chai.expect)(codeCreationResult.obj.$type$).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateVersionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
@@ -216,7 +216,7 @@ describe('Storage base test', () => {
   it('should FAIL to store an unversioned object versioned', async () => {
     function objectCreationFAILModule(WriteStorage) {
       return WriteStorage.storeVersionedObject({
-        type: 'OneTest$KeyValueMap',
+        $type$: 'OneTest$KeyValueMap',
         name: 'test 1 Obj',
         keyJsType: 'number',
         valueJsType: 'string',
@@ -229,7 +229,7 @@ describe('Storage base test', () => {
 
     const moduleCode = '"use strict;"\n' + 'module.exports.createObjects = ' + objectCreationFAILModule.toString();
     const codeCreationResult = await StorageTestInit.createCodeModule('StorageBaseTestFAILtoCreateUnversionedObject', moduleCode);
-    (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
+    (0, _chai.expect)(codeCreationResult.obj.$type$).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageBaseTestFAILtoCreateUnversionedObject');
     (0, _chai.expect)(codeCreationResult.obj.requires).to.deep.equal([]);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));
@@ -247,7 +247,7 @@ describe('Storage base test', () => {
     }
   });
   const finalPlanObj = {
-    type: 'Plan',
+    $type$: 'Plan',
     parameters: '',
     moduleName: '',
     startTime: 1495478035283,
@@ -276,7 +276,7 @@ describe('Storage base test', () => {
   it('should load versioned object by ID object', async () => {
     const [, emailCreationResult] = await createTestObjects();
     const email = await (0, _storage.getObjectByIdObj)({
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com'
     });
     (0, _chai.expect)(email.obj).to.deep.equal(emailCreationResult.obj);
@@ -289,7 +289,7 @@ describe('Storage base test', () => {
   it('should FAIL to load non-existing versioned object', async () => {
     try {
       await (0, _storage.getObjectByIdObj)({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'THIS OBJECT DOES NOT EXIST IN STORAGE'
       });
     } catch (err) {
@@ -298,7 +298,7 @@ describe('Storage base test', () => {
   });
   it('should create 5 versions of a Person object and get objects by ID-object', async () => {
     const testObj = {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'randomMsgId@email',
       date: 1573296835671,
       subject: 'Subject line'
@@ -332,7 +332,7 @@ describe('Storage base test', () => {
   });
   it('should fail if the same Plan is being run more than once simultaneously', async () => {
     const obj = {
-      type: 'Person',
+      $type$: 'Person',
       email: 'otherGuy@demo.com',
       name: 'Other Guy'
     };
@@ -353,12 +353,12 @@ describe('Storage base test', () => {
       }, obj)]);
     } catch (err) {
       (0, _chai.expect)(err.name).to.equal('Error');
-      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' 87c01ef6da40c63407fbf82c59a394f66498ffcfcca40c254be590265066391a module @one/identity already exists');
+      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module @one/identity already exists');
     }
   });
   it.skip('should handle the same Plan being started more than once simultaneously', async () => {
     const obj = {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'randomMsgId-1@email',
       date: 1573296835671,
       subject: 'Subject line'
@@ -381,7 +381,7 @@ describe('Storage base test', () => {
   });
   it('should create new version map entry when returning existing Plan', async () => {
     const obj = {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'randomMsgId-2@email',
       date: 1573296838682,
       subject: 'Subject line for test'
@@ -411,7 +411,7 @@ describe('Storage base test', () => {
   });
   it('should always create a version map entry for new objects even when the policy is "NONE"', async () => {
     const obj1 = {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'randomMsgId-3@email',
       date: 1573296838682,
       subject: 'Subject line for test'
@@ -423,7 +423,7 @@ describe('Storage base test', () => {
       }
     }, obj1);
     const obj2 = {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'randomMsgId-3@email',
       date: 1573296838891,
       subject: 'Subject line for the test'
@@ -442,7 +442,7 @@ describe('Storage base test', () => {
   it('should test all version map policies using existing objects', async () => {
     let versions;
     const obj1 = {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: 'randomMsgId-4@email',
       date: 1573296848781,
       subject: 'Subject line for test'
@@ -545,7 +545,7 @@ const createRandomString = require('@one/system/crypto-helpers.js').createRandom
 
 module.exports.createObjects = async function test42(WriteStorage, subject) {
     return WriteStorage.storeVersionedObject({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: await createRandomString(15) + '@' + await createRandomString(15),
         date: 1573296835671,
         subject: subject
@@ -554,14 +554,14 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 `;
   it('should create a Module object and code CLOB using Plan module "lib/module-importer"', async () => {
     const result = await StorageTestInit.createCodeModule('StorageBaseTestCreateRandomPerson', moduleCodeForRandomPersonObj);
-    (0, _chai.expect)(result.obj.type).to.equal('Module');
+    (0, _chai.expect)(result.obj.$type$).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateRandomPerson');
     (0, _chai.expect)(result.obj.requires).to.deep.equal(['@one/system/crypto-helpers.js']);
     (0, _chai.expect)(result.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForRandomPersonObj));
     const planResult = await (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@module/StorageBaseTestCreateRandomPerson'
     }, 'Guy');
-    (0, _chai.expect)(planResult.obj.type).to.equal('OneTest$Email');
+    (0, _chai.expect)(planResult.obj.$type$).to.equal('OneTest$Email');
     (0, _chai.expect)(typeof planResult.obj.messageID).to.equal('string');
     (0, _chai.expect)(planResult.obj.messageID.length).to.equal(31);
     (0, _chai.expect)(planResult.obj.subject).to.equal('Guy');
@@ -573,15 +573,15 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
   it('should rollback a Plan that crashes after creating versioned objects', async () => {
     const moduleCodeForCrashingPlan = '"use strict;"\nmodule.exports.createObjects = ' + async function test11(WriteStorage) {
       const fromPersonResult = await WriteStorage.storeVersionedObject({
-        type: 'Person',
+        $type$: 'Person',
         email: 'from@plan.com'
       });
       const toPersonResult = await WriteStorage.storeVersionedObject({
-        type: 'Person',
+        $type$: 'Person',
         email: 'to@plan.com'
       });
       await WriteStorage.storeVersionedObject({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: 'xyz123-123.123@plan.com',
         from: [fromPersonResult.idHash],
         to: [toPersonResult.idHash],
@@ -592,7 +592,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     }.toString();
 
     const result = await StorageTestInit.createCodeModule('StorageBaseTestCrashingPlan', moduleCodeForCrashingPlan);
-    (0, _chai.expect)(result.obj.type).to.equal('Module');
+    (0, _chai.expect)(result.obj.$type$).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCrashingPlan');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
     (0, _chai.expect)(result.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForCrashingPlan));
@@ -664,7 +664,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     (0, _chai.expect)(instanceObj1.obj.recipe.length).to.equal(0);
     (0, _chai.expect)(instanceObj1.obj.module.length).to.equal(0);
     const r1 = await (0, _instance.registerRecipes)(_registerTypes.RECIPES);
-    (0, _chai.expect)(r1.obj.type).to.equal('Instance');
+    (0, _chai.expect)(r1.obj.$type$).to.equal('Instance');
     (0, _chai.expect)(r1.obj.recipe.length).to.equal(_registerTypes.RECIPES.length);
     const instanceObj2 = await (0, _storage.getObjectByIdObj)(instanceObjInitial);
     (0, _chai.expect)(instanceObj2.obj.recipe.length).to.equal(_registerTypes.RECIPES.length);
@@ -710,10 +710,10 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     if (performance.navigation.type === 1) {
       const instanceIdHash = await (0, _object.calculateIdHashOfObj)({
-        type: 'Instance',
+        $type$: 'Instance',
         name: instanceOptions.name,
         owner: await (0, _object.calculateIdHashOfObj)({
-          type: 'Person',
+          $type$: 'Person',
           email: instanceOptions.email
         })
       });
@@ -726,7 +726,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         secretForStorageKey: instanceOptions.secret
       });
       const existingInstance = await (0, _storage.getObjectByIdHash)(instanceIdHash);
-      (0, _chai.expect)(existingInstance.obj.type).to.be.equal('Instance');
+      (0, _chai.expect)(existingInstance.obj.$type$).to.be.equal('Instance');
     }
   });
 
@@ -735,7 +735,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     for (let i = 0; i < objsPromises.length; i++) {
       objsPromises[i] = WriteStorage.storeUnversionedObject({
-        type: 'OneTest$TestUnversioned',
+        $type$: 'OneTest$TestUnversioned',
         data: ['Getting it to work with higher values\n' + 'Although most common Unicode values can be represented with one 16-bit' + ' number (as expected early on during JavaScript standardization) and' + ' fromCharCode() can be used to return a single character for the most' + ' common values (i.e., UCS-2 values which are the subset of UTF-16 with' + ' the most common characters), in order to deal with ALL legal Unicode' + ' values (up to 21 bits), fromCharCode() alone is inadequate. Since the' + ' higher code point characters use two (lower value) "surrogate" numbers' + ' to form a single character, String.fromCodePoint() (part of the ES2015' + ' standard) can be used to return such a pair and thus adequately' + ' represent these higher valued characters.']
       });
     }
@@ -746,7 +746,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
   it.skip('should create objects in one by one and measure the time it takes', async function test13() {
     this.timeout(250000);
     const result = await StorageTestInit.createCodeModule('StorageBaseTestCreateUnversionedSingleTest', moduleCodeForPerfTestSingle);
-    (0, _chai.expect)(result.obj.type).to.equal('Module');
+    (0, _chai.expect)(result.obj.$type$).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateUnversionedSingleTest');
     (0, _chai.expect)(result.obj.requires.length).to.equal(0);
     (0, _chai.expect)(result.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForPerfTestSingle));

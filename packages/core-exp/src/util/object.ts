@@ -62,7 +62,7 @@ export async function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Prom
  */
 export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
-): Promise<SHA256IdHash<OneVersionedObjectInterfaces[T['type']]>> {
+): Promise<SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToMicrodata(obj, true);
 
@@ -71,10 +71,10 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
     // from right here and their interface declarations would mess with the real ones and cause
     // problems.
     return ((await createCryptoHash(microdata)) as unknown) as SHA256IdHash<
-        // Using OneVersionedObjectInterfaces[T['type']] because if we used T directly it would
+        // Using OneVersionedObjectInterfaces[T['$type$']] because if we used T directly it would
         // include ID object interfaces, using this construct we always get the non-ID interface of
         // the object type
-        OneVersionedObjectInterfaces[T['type']]
+        OneVersionedObjectInterfaces[T['$type$']]
     >;
 }
 

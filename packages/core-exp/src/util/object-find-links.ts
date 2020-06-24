@@ -223,7 +223,7 @@ function findInObject(
     blobs: any[];
     clobs: any[];
 } {
-    const recipe = getRecipe(obj.type);
+    const recipe = getRecipe(obj.$type$);
 
     const linkLists = {
         references: [] as any[],

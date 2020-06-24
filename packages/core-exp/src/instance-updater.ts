@@ -76,7 +76,7 @@ export async function createObjects(
             // by the regular ONE object to/from microdata conversion code modules are much more
             // simple. It is sufficient to test the "type" For the rest the built-in checks
             // using the "Module" recipe, applied when storing the object just below,are enough.
-            if (module.type !== 'Module') {
+            if (module.$type$ !== 'Module') {
                 throw createError('INU-CRO1', {modules});
             }
 

@@ -10,13 +10,8 @@ var _communication_manager_common = require("./_communication_manager_common");
 
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
-var Logger = require("../lib/logger");
-
 var _helpers = require("./_helpers");
 
-Logger.start({
-  includeInstanceName: true
-});
 const MessageBus = (0, _messageBus.createMessageBus)('test:communication-manager-bob');
 let communicationManager;
 let generatedPairingInformation;
@@ -66,7 +61,7 @@ async function closeAllConnections() {
   }
 
   (0, _instance.closeInstance)();
-  await (0, _helpers.deleteTestDB)(_communication_manager_common.CONFIGURATION.bob.instanceOptions.directory);
+  await (0, _helpers.deleteTestDB)();
 }
 
 process.on('message', msg => {

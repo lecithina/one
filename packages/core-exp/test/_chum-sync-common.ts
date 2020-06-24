@@ -31,11 +31,11 @@ export const CONFIGURATION = {
     },
     alice: {
         person: {
-            type: 'Person',
+            $type$: 'Person',
             email: 'alice@mail.com'
         } as Person,
         instance: {
-            type: 'Instance',
+            $type$: 'Instance',
             name: 'MainAlice'
         } as Instance,
         initialDataObj: {
@@ -46,11 +46,11 @@ export const CONFIGURATION = {
     },
     bob: {
         person: {
-            type: 'Person',
+            $type$: 'Person',
             email: 'bob@mail.com'
         } as Person,
         instance: {
-            type: 'Instance',
+            $type$: 'Instance',
             name: 'MainBob'
         } as Instance,
         initialDataObj: {

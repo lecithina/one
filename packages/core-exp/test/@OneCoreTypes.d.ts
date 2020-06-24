@@ -92,15 +92,15 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneIdObjectInterfaces {
-        OneTest$Email: Pick<OneTest$Email, 'type' | 'messageID'>;
-        OneTest$ImapAccount: Pick<OneTest$ImapAccount, 'type' | 'host' | 'user'>;
-        OneTest$Mailbox: Pick<OneTest$Mailbox, 'type' | 'account' | 'name'>;
-        OneTest$VersionedReferenceTest: Pick<OneTest$VersionedReferenceTest, 'type' | 'name'>;
-        OneTest$IdPropIsReference: Pick<OneTest$IdPropIsReference, 'type' | 'id1'>;
-        OneTest$TestVersioned: Pick<OneTest$TestVersioned, 'type' | 'id'>;
+        OneTest$Email: Pick<OneTest$Email, '$type$' | 'messageID'>;
+        OneTest$ImapAccount: Pick<OneTest$ImapAccount, '$type$' | 'host' | 'user'>;
+        OneTest$Mailbox: Pick<OneTest$Mailbox, '$type$' | 'account' | 'name'>;
+        OneTest$VersionedReferenceTest: Pick<OneTest$VersionedReferenceTest, '$type$' | 'name'>;
+        OneTest$IdPropIsReference: Pick<OneTest$IdPropIsReference, '$type$' | 'id1'>;
+        OneTest$TestVersioned: Pick<OneTest$TestVersioned, '$type$' | 'id'>;
         OneTest$IdPropNestedNames: Pick<
             OneTest$IdPropNestedNames,
-            'type' | 'propertyName' | 'thirdIdProp'
+            '$type$' | 'propertyName' | 'thirdIdProp'
         >;
     }
 
@@ -115,7 +115,7 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$KeyValueMap {
-        type: 'OneTest$KeyValueMap';
+        $type$: 'OneTest$KeyValueMap';
         name: string;
         keyJsType?: string;
         valueJsType?: string;
@@ -123,11 +123,11 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$NestedKeyValueMap {
-        type: 'OneTest$NestedKeyValueMap';
+        $type$: 'OneTest$NestedKeyValueMap';
     }
 
     export interface OneTest$NestedReferenceTest {
-        type: 'OneTest$NestedReferenceTest';
+        $type$: 'OneTest$NestedReferenceTest';
         name: string;
         reference?: SHA256Hash[];
         preorderedReferenceItem?: Array<{
@@ -141,7 +141,7 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$TypeTest {
-        type: 'OneTest$TypeTest';
+        $type$: 'OneTest$TypeTest';
         string?: string[];
         boolean?: boolean[];
         number?: number[];
@@ -151,7 +151,7 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$Email {
-        type: 'OneTest$Email';
+        $type$: 'OneTest$Email';
         messageID: string;
         subject?: string;
         from?: Array<SHA256IdHash<Person>>;
@@ -165,20 +165,20 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$ImapAccount extends AnyObject {
-        type: 'OneTest$ImapAccount';
+        $type$: 'OneTest$ImapAccount';
         host: string;
         user: string;
         email?: string;
     }
 
     export interface OneTest$Mailbox extends AnyObject {
-        type: 'OneTest$Mailbox';
+        $type$: 'OneTest$Mailbox';
         account: string;
         name: string;
     }
 
     export interface OneTest$ReferenceTest {
-        type: 'OneTest$ReferenceTest';
+        $type$: 'OneTest$ReferenceTest';
         versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
         unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
         idRef?: SHA256IdHash[];
@@ -187,7 +187,7 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$VersionedReferenceTest {
-        type: 'OneTest$VersionedReferenceTest';
+        $type$: 'OneTest$VersionedReferenceTest';
         name: string;
         versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
         unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
@@ -197,28 +197,28 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$Matryoschka {
-        type: 'OneTest$Matryoschka';
+        $type$: 'OneTest$Matryoschka';
         name?: string;
         child?: Array<SHA256Hash<OneTest$Matryoschka> | OneTest$Matryoschka>;
     }
 
     export interface OneTest$IdPropIsReference {
-        type: 'OneTest$IdPropIsReference';
-        id1: Array<SHA256IdHash<any> | {type: 'Person'; email: string}>;
+        $type$: 'OneTest$IdPropIsReference';
+        id1: Array<SHA256IdHash<any> | {$type$: 'Person'; email: string}>;
         /*
-        id2: Array<{inner: SHA256Hash | {type: 'Person', email: string}}>;
+        id2: Array<{inner: SHA256Hash | {$type$: 'Person', email: string}}>;
          */
         data: string[];
     }
 
     export interface OneTest$TestVersioned {
-        type: 'OneTest$TestVersioned';
+        $type$: 'OneTest$TestVersioned';
         id: string[];
         data: string[];
     }
 
     export interface OneTest$TestUnversioned {
-        type: 'OneTest$TestUnversioned';
+        $type$: 'OneTest$TestUnversioned';
         data: string[];
         // This type is also used to create "Recipe" objects on the fly, where the contents does
         // not matter
@@ -226,19 +226,19 @@ declare module '@OneCoreTypes' {
     }
 
     export interface OneTest$ClobAttachment {
-        type: 'OneTest$ClobAttachment';
+        $type$: 'OneTest$ClobAttachment';
         dataType: string;
         data: SHA256Hash<CLOB>;
     }
 
     export interface OneTest$BlobAttachment {
-        type: 'OneTest$BlobAttachment';
+        $type$: 'OneTest$BlobAttachment';
         dataType: string;
         data: SHA256Hash<BLOB>;
     }
 
     export interface OneTest$IdPropNestedNames {
-        type: 'OneTest$IdPropNestedNames';
+        $type$: 'OneTest$IdPropNestedNames';
         propertyName: string[];
         otherName: string;
         nested: Array<{

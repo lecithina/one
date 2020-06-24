@@ -35,7 +35,7 @@ import {createError} from './errors';
  * // Plan, Person, VersionMap "Plan => Object".
  * function justCreatePersonObj () {
  *     const personObj = {
- *         type: 'Person',
+ *         $type$: 'Person',
  *         email: 'foo@bar.com',
  *         name: 'Foo Bar'
  *     };

@@ -16,13 +16,8 @@ var _communication_manager_common = require("./_communication_manager_common");
 
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
-var Logger = require("../lib/logger");
-
 var _helpers = require("./_helpers");
 
-Logger.start({
-  includeInstanceName: true
-});
 const MessageBus = (0, _messageBus.createMessageBus)('test:communication-manager-bob-chum');
 let dummyCommunicationManager;
 let aliceCommunicationManager;

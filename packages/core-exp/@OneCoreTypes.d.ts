@@ -251,10 +251,10 @@ declare module '@OneCoreTypes' {
      * The ID object of a Person with only "email" as the sole ID property of {@link Person}
      * obejcts.
      * @typedef {object} PersonId
-     * @property {'Person'} type
+     * @property {'Person'} $type$
      * @property {string} email
      */
-    export type PersonId = Pick<Person, 'type' | 'email'>;
+    export type PersonId = Pick<Person, '$type$' | 'email'>;
 
     /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
@@ -292,18 +292,18 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {object} OneIdObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
-     * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+     * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
      * name as the value
      */
     export interface OneIdObjectInterfaces {
-        Access: Pick<Access, 'type' | 'object'>;
-        Chum: Pick<Chum, 'type' | 'name' | 'instance' | 'person'>;
-        Group: Pick<Group, 'type' | 'name'>;
-        IdAccess: Pick<IdAccess, 'type' | 'id'>;
-        Instance: Pick<Instance, 'type' | 'name' | 'owner'>;
-        Module: Pick<Module, 'type' | 'name'>;
+        Access: Pick<Access, '$type$' | 'object'>;
+        Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
+        Group: Pick<Group, '$type$' | 'name'>;
+        IdAccess: Pick<IdAccess, '$type$' | 'id'>;
+        Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
+        Module: Pick<Module, '$type$' | 'name'>;
         Person: PersonId;
-        Recipe: Pick<Recipe, 'type' | 'name'>;
+        Recipe: Pick<Recipe, '$type$' | 'name'>;
     }
 
     /**
@@ -325,7 +325,7 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {object} OneVersionedObjectInterfaces
      * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
-     * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+     * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
      * name as the value
      */
     export interface OneVersionedObjectInterfaces {
@@ -456,7 +456,7 @@ declare module '@OneCoreTypes' {
      *
      * ```javascript
      * const obj = {
-     *     type: 'Access',
+     *     $type$: 'Access',
      *     object: hash,
      *     grant: [grantHash1, grantHash2]
      * };
@@ -482,7 +482,7 @@ declare module '@OneCoreTypes' {
      * the latest version* of a group is granted access!
      */
     export interface Access {
-        type: 'Access' | 'AccessMutable';
+        $type$: 'Access' | 'AccessMutable';
         object: SHA256Hash;
         person: Array<SHA256IdHash<Person>>;
         group: Array<SHA256IdHash<Group>>;
@@ -494,7 +494,7 @@ declare module '@OneCoreTypes' {
      * future* versions of the object.
      * @global
      * @typedef {object} IdAccess
-     * @property {'IdAccess'} type Fixed string 'IdAccess' (which is mutable, since the ID reference
+     * @property {'IdAccess'} $type$ Fixed string 'IdAccess' (which is mutable, since the ID reference
      * also points to any future versions of the object)
      * depending on if the directed graph of ONE objects it points to contains any ID object links.
      * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
@@ -504,7 +504,7 @@ declare module '@OneCoreTypes' {
      * the latest version* of a group is granted access!
      */
     export interface IdAccess {
-        type: 'IdAccess';
+        $type$: 'IdAccess';
         id: SHA256IdHash;
         person: Array<SHA256IdHash<Person>>;
         group: Array<SHA256IdHash<Group>>;
@@ -551,7 +551,7 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Chum
-     * @property {'Chum'} type - Fixed string 'Chum'
+     * @property {'Chum'} $type$ - Fixed string 'Chum'
      * @property {string} name
      * @property {string[]} instance - A pair of instance names
      * @property {SHA256IdHash[]} person - A pair of Person ID hashes. The first one is the one the
@@ -577,7 +577,7 @@ declare module '@OneCoreTypes' {
      * sent/received
      */
     export interface Chum {
-        type: 'Chum';
+        $type$: 'Chum';
         name: string;
         instance: [string, string];
         person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
@@ -600,7 +600,7 @@ declare module '@OneCoreTypes' {
      *
      * ```javascript
      * const obj = {
-     *     type: 'Group',
+     *     $type$: 'Group',
      *     name: name,
      *     person: [Person1-idHash, Person2-idHash]
      * };
@@ -617,13 +617,13 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Group
-     * @property {'Group'} type - Fixed string 'Group'
+     * @property {'Group'} $type$ - Fixed string 'Group'
      * @property {string} name
      * @property {SHA256IdHash[]} person
      *
      */
     export interface Group {
-        type: 'Group';
+        $type$: 'Group';
         name: string;
         person: Array<SHA256IdHash<Person>>;
     }
@@ -647,7 +647,7 @@ declare module '@OneCoreTypes' {
      *
      * ```javascript
      * const obj = {
-     *     type: 'Instance',
+     *     $type$: 'Instance',
      *     name: 'InstanceName',
      *     owner: personIdHash,
      *     publicKey: blobHash,
@@ -668,7 +668,7 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Instance
-     * @property {'Instance'} type
+     * @property {'Instance'} $type$
      * @property {string} name - The name of the instance chosen by the user
      * @property {SHA256IdHash} owner - A reference to a Person ID object
      * @property {SHA256Hash[]} recipe - A list of ONE object recipes
@@ -680,7 +680,7 @@ declare module '@OneCoreTypes' {
      * created.
      */
     export interface Instance {
-        type: 'Instance';
+        $type$: 'Instance';
         name: string;
         owner: SHA256IdHash<Person>;
         recipe: Array<SHA256Hash<Recipe>>;
@@ -693,13 +693,13 @@ declare module '@OneCoreTypes' {
      * {@link Person} ID. The secret keys are stored in a special non-shared private storage area.
      * @global
      * @typedef {object} Keys
-     * @property {'Keys'} type
+     * @property {'Keys'} $type$
      * @property {SHA256IdHash} owner
      * @property {string} publicKey
      * @property {string} publicSignKey
      */
     export interface Keys {
-        type: 'Keys';
+        $type$: 'Keys';
         owner: SHA256IdHash<Instance | Person>;
         publicKey: string;
         publicSignKey?: string;
@@ -712,7 +712,7 @@ declare module '@OneCoreTypes' {
      *
      * ```javascript
      * const obj = {
-     *     type: 'Module',
+     *     $type$: 'Module',
      *     name: '@module/imap-mailbox-handler',
      *     version: '1.0',
      *     requires: [
@@ -738,7 +738,7 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Module
-     * @property {'Module'} type
+     * @property {'Module'} $type$
      * @property {string} name The name that will be used by other modules to request this module
      * @property {string[]} [provides]
      * @property {string[]} [requires] The modules called from this module, extracted from
@@ -747,7 +747,7 @@ declare module '@OneCoreTypes' {
      * @property {SHA256Hash} [code] Link to a UTF-8 CLOB with the Javascript code for this module
      */
     export interface Module {
-        type: 'Module';
+        $type$: 'Module';
         name: string;
         provides?: string[];
         requires?: string[];
@@ -762,7 +762,7 @@ declare module '@OneCoreTypes' {
      *
      * ```javascript
      * const obj = {
-     *     type: 'Person',
+     *     $type$: 'Person',
      *     email: 'members@gmx.net',
      *     name: 'Foo Test'
      * };
@@ -777,12 +777,12 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Person
-     * @property {'Person'} type
+     * @property {'Person'} $type$
      * @property {string} email - A person-identifying unique email address
      * @property {string} [name]
      */
     export interface Person {
-        type: 'Person';
+        $type$: 'Person';
         email: string;
         name?: string;
     }
@@ -802,7 +802,7 @@ declare module '@OneCoreTypes' {
      *
      * ```javascript
      * const obj = {
-     *     type: 'Plan',
+     *     $type$: 'Plan',
      *     parameters: ['214bc57....585644c949233e'],
      *     moduleName: '@module/email-blob-parser',
      *     moduleHash: hash,
@@ -871,7 +871,7 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Plan
-     * @property {'Plan'} type
+     * @property {'Plan'} $type$
      * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
      * called with
      * @property {string} [impureParam] Functions run as *impure Plans* use external state that is
@@ -933,7 +933,7 @@ declare module '@OneCoreTypes' {
      * ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).
      */
     export interface Plan {
-        type: 'Plan';
+        $type$: 'Plan';
         // The top-placed parameters are available before the Plan is started and are used to
         // calculate the hash of the Plan object
         parameters: string;
@@ -1018,7 +1018,7 @@ declare module '@OneCoreTypes' {
      *
      * ```javascript
      * const obj = {
-     *     type: 'Recipe',
+     *     $type$: 'Recipe',
      *     name: ONE-object-type-name,
      *     version: 1,
      *     rule: [
@@ -1068,12 +1068,12 @@ declare module '@OneCoreTypes' {
      * ```
      * @global
      * @typedef {object} Recipe
-     * @property {'Recipe'} type
+     * @property {'Recipe'} $type$
      * @property {string} name The type-string constant identifying this ONE object type
      * @property {RecipeRule[]} rule Array of rules
      */
     export interface Recipe {
-        type: 'Recipe';
+        $type$: 'Recipe';
         name: OneObjectTypeNames;
         rule: RecipeRule[];
     }
@@ -1185,7 +1185,7 @@ declare module '@OneCoreTypes' {
     }
 
     export interface AuthenticatedContact {
-        type: 'AuthenticatedContact';
+        $type$: 'AuthenticatedContact';
         instanceKeysHash: SHA256Hash<Keys>;
         personIdHash: SHA256IdHash<Person>;
         invited: boolean;

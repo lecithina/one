@@ -37,7 +37,7 @@ const FAKE_STORAGE_WRITE_API = {
 async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1000, previousLastRoot) {
   function createRandKVMapObj() {
     return WriteStorage.storeUnversionedObject({
-      type: 'OneTest$KeyValueMap',
+      $type$: 'OneTest$KeyValueMap',
       name: `Demo Map ${Math.floor(Math.random() * 10000)}`,
       keyJsType: 'string',
       valueJsType: 'string',
@@ -55,7 +55,7 @@ async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1
 
     for (let i = 0; i < versionCount - 1; i++) {
       await WriteStorage.storeVersionedObject({
-        type: 'OneTest$Email',
+        $type$: 'OneTest$Email',
         messageID: messageId,
         date: Date.now() - Math.floor(Math.random() * 10000),
         subject: await moduleCreateRandomString(100)
@@ -63,7 +63,7 @@ async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1
     }
 
     return await WriteStorage.storeVersionedObject({
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: messageId,
       date: Date.now() - Math.floor(Math.random() * 10000),
       subject: await moduleCreateRandomString(100)
@@ -95,7 +95,7 @@ async function createTestFiles(WriteStorage, moduleCreateRandomString, depth = 1
 
   for (let i = 0; i < depth; i++) {
     lastRoot = await WriteStorage.storeUnversionedObject({
-      type: 'OneTest$ReferenceTest',
+      $type$: 'OneTest$ReferenceTest',
       versionedRef: Math.random() < 0.6 ? [(await createRandEmailObj()).hash] : undefined,
       unversionedRef: lastRoot ? [lastRoot.hash] : [(await createRandKVMapObj()).hash],
       idRef: Math.random() < 0.01 ? [(await createRandEmailObj(Math.floor(Math.random() * 100))).idHash] : undefined,

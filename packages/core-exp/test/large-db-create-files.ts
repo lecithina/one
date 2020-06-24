@@ -65,7 +65,7 @@ async function createTestFiles(
 ): Promise<UnversionedObjectResult<OneTest$ReferenceTest>> {
     function createRandKVMapObj(): Promise<UnversionedObjectResult<OneTest$KeyValueMap>> {
         return WriteStorage.storeUnversionedObject({
-            type: 'OneTest$KeyValueMap',
+            $type$: 'OneTest$KeyValueMap',
             name: `Demo Map ${Math.floor(Math.random() * 10000)}`,
             keyJsType: 'string',
             valueJsType: 'string',
@@ -85,7 +85,7 @@ async function createTestFiles(
         for (let i = 0; i < versionCount - 1; i++) {
             // eslint-disable-next-line no-await-in-loop
             await WriteStorage.storeVersionedObject({
-                type: 'OneTest$Email',
+                $type$: 'OneTest$Email',
                 messageID: messageId,
                 date: Date.now() - Math.floor(Math.random() * 10000),
                 // eslint-disable-next-line no-await-in-loop
@@ -96,7 +96,7 @@ async function createTestFiles(
         // The only object created when versionCount is 1. When creating many, any of them can
         // be returned, because the ID hash is the same.
         return await WriteStorage.storeVersionedObject({
-            type: 'OneTest$Email',
+            $type$: 'OneTest$Email',
             messageID: messageId,
             date: Date.now() - Math.floor(Math.random() * 10000),
             subject: await moduleCreateRandomString(100)
@@ -130,7 +130,7 @@ async function createTestFiles(
 
     for (let i = 0; i < depth; i++) {
         lastRoot = await WriteStorage.storeUnversionedObject({
-            type: 'OneTest$ReferenceTest',
+            $type$: 'OneTest$ReferenceTest',
             versionedRef: Math.random() < 0.6 ? [(await createRandEmailObj()).hash] : undefined,
             unversionedRef: lastRoot ? [lastRoot.hash] : [(await createRandKVMapObj()).hash],
             idRef:

@@ -179,7 +179,7 @@ export async function createObjects(
     }
 
     const chumObj: Chum = {
-        type: 'Chum',
+        $type$: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
         person: [connection.remotePersonIdHash, connection.localPersonIdHash],

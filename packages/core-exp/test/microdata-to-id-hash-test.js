@@ -14,19 +14,19 @@ var StorageTestInit = require("./_helpers");
 
 async function fn(WriteStorage) {
   const p1 = await WriteStorage.storeVersionedObject({
-    type: 'Person',
+    $type$: 'Person',
     email: 'Asomeone@somewhere.org'
   });
   const p2 = await WriteStorage.storeVersionedObject({
-    type: 'Person',
+    $type$: 'Person',
     email: 'Bsomeother@someother.com'
   });
   const p3 = await WriteStorage.storeVersionedObject({
-    type: 'Person',
+    $type$: 'Person',
     email: 'Cyetanother@somewhereelse.com'
   });
   const v1 = await WriteStorage.storeVersionedObject({
-    type: 'OneTest$Email',
+    $type$: 'OneTest$Email',
     messageID: 'dummy-123.123@dummy.com',
     from: [p1.idHash],
     to: [p2.idHash, p3.idHash],
@@ -34,7 +34,7 @@ async function fn(WriteStorage) {
     date: 1438418318011
   });
   const v2 = await WriteStorage.storeVersionedObject({
-    type: 'Instance',
+    $type$: 'Instance',
     name: 'Instance Name',
     owner: p1.idHash,
     recipe: [],
@@ -42,17 +42,17 @@ async function fn(WriteStorage) {
     enabledReverseMapTypes: new Map()
   });
   const v3 = await WriteStorage.storeVersionedObject({
-    type: 'OneTest$TestVersioned',
+    $type$: 'OneTest$TestVersioned',
     id: ['id item 1', 'id item 2', 'id item 3'],
     data: ['item 1', 'item 2', 'item 3']
   });
   const r1 = await WriteStorage.storeVersionedObject({
-    type: 'OneTest$VersionedReferenceTest',
+    $type$: 'OneTest$VersionedReferenceTest',
     name: 'Test',
     versionedRef: [p1.hash, p2.hash, p3.hash]
   });
   const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
-    type: 'OneTest$IdPropNestedNames',
+    $type$: 'OneTest$IdPropNestedNames',
     propertyName: ['something', 'something two'],
     otherName: 'something else',
     nested: [{
@@ -62,7 +62,7 @@ async function fn(WriteStorage) {
     thirdIdProp: ['nothing', 'more nothing']
   });
   const nestedIdPropName2 = await WriteStorage.storeVersionedObject({
-    type: 'OneTest$IdPropNestedNames',
+    $type$: 'OneTest$IdPropNestedNames',
     propertyName: ['something'],
     otherName: 'something else',
     nested: [{
@@ -72,7 +72,7 @@ async function fn(WriteStorage) {
     thirdIdProp: ['nothing']
   });
   const u1 = await WriteStorage.storeUnversionedObject({
-    type: 'OneTest$TestUnversioned',
+    $type$: 'OneTest$TestUnversioned',
     data: ['Lorem ipsum...']
   });
   return [p1, p2, p3, v1, v2, v3, r1, nestedIdPropName1, nestedIdPropName2, u1];
@@ -85,7 +85,7 @@ describe('Microdata to ID-hash tests', () => {
     const moduleCode = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
     const codeCreationResult = await StorageTestInit.createCodeModule('MicrodataToIdHashTestObjsCreation', moduleCode);
-    (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
+    (0, _chai.expect)(codeCreationResult.obj.$type$).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/MicrodataToIdHashTestObjsCreation');
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCode));

@@ -34,7 +34,7 @@ const identity = {
 
 async function fn(WriteStorage) {
   const kvMap = await WriteStorage.storeUnversionedObject({
-    type: 'OneTest$KeyValueMap',
+    $type$: 'OneTest$KeyValueMap',
     name: 'Demo Map',
     keyJsType: 'string',
     valueJsType: 'string',
@@ -50,7 +50,7 @@ async function fn(WriteStorage) {
     }]
   });
   const versionedObj = {
-    type: 'OneTest$Email',
+    $type$: 'OneTest$Email',
     messageID: 'randomMsgId@email',
     date: 1573296835671,
     subject: 'Subject line'
@@ -102,7 +102,7 @@ receptive fields are required.</p>
   blob2Stream.write(uint8Array.buffer);
   const blob2Result = await blob2Stream.end();
   const refParent = await WriteStorage.storeUnversionedObject({
-    type: 'OneTest$ReferenceTest',
+    $type$: 'OneTest$ReferenceTest',
     versionedRef: [email.hash],
     unversionedRef: [kvMap.hash],
     idRef: [email.idHash],
@@ -119,7 +119,7 @@ describe('Storage reverse map test', () => {
     const moduleCodeForReferenceTestPlan = `'use strict;'
             module.exports.createObjects = ${fn.toString()}`;
     const codeCreationResult = await StorageTestInit.createCodeModule('StorageReverseMapReferenceTestPlan', moduleCodeForReferenceTestPlan);
-    (0, _chai.expect)(codeCreationResult.obj.type).to.equal('Module');
+    (0, _chai.expect)(codeCreationResult.obj.$type$).to.equal('Module');
     (0, _chai.expect)(codeCreationResult.obj.name).to.equal('@module/StorageReverseMapReferenceTestPlan');
     (0, _chai.expect)(codeCreationResult.obj.requires.length).to.equal(0);
     (0, _chai.expect)(codeCreationResult.obj.code).to.equal(await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan));
@@ -167,7 +167,7 @@ describe('Storage reverse map test', () => {
     const actualReverseMaps = new Map((await Promise.all(reverseMapFilesAfterPlan.map(file => StorageBase.readUTF8TextFile(file, 'reverse-maps')))).map((obj, index) => [reverseMapFilesAfterPlan[index], obj]));
     const [idx1, idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
     const expectedPlanObjHash = await (0, _planHash.calculatePlanHash)({
-      type: 'Plan',
+      $type$: 'Plan',
       parameters: '[]',
       moduleName: '@module/StorageReverseMapReferenceTestPlan',
       moduleHash: codeCreationResult.hash
@@ -301,23 +301,23 @@ describe('Storage reverse map test', () => {
   });
   it('should read entries of reverse maps linking most current version"', async () => {
     const [email, email2, email3] = await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: '1-randomMsgId@email',
       date: Date.now(),
       subject: 'Subject line 1'
     }, {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: '2-randomMsgId@email',
       date: Date.now(),
       subject: 'Subject line 2'
     }, {
-      type: 'OneTest$Email',
+      $type$: 'OneTest$Email',
       messageID: '3-randomMsgId@email',
       date: Date.now(),
       subject: 'Subject line 3'
     });
     await (0, _storage.createManyObjectsThroughPurePlan)(identity, {
-      type: 'OneTest$VersionedReferenceTest',
+      $type$: 'OneTest$VersionedReferenceTest',
       name: 'Test',
       versionedRef: [email.hash, email2.hash, email3.hash]
     });

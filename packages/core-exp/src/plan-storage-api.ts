@@ -125,7 +125,7 @@ export function createPlanStorageAPI(
             obj,
             planHash,
             // If undefined defaults to always updating the version map
-            versionMapPolicy[obj.type] || versionMapPolicy['*']
+            versionMapPolicy[obj.$type$] || versionMapPolicy['*']
         );
 
         writers.objects.push(writerPromise);

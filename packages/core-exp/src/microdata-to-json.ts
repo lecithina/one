@@ -357,7 +357,7 @@ function parseObject(
     } itemscope itemtype="http://refin.io/`; // +'">'
 
     // Example: <span itemscope itemtype="http://refin.io/OneTest$Email">...inner html...</span>
-    // returns {type:'OneTest$Email', html:[inner html]}
+    // returns {$type$:'OneTest$Email', html:[inner html]}
     if (!html.startsWith(startStr, position)) {
         // Only at the very beginning of an object do we make this distinction: If we expect an
         // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
@@ -398,7 +398,7 @@ function parseObject(
     }
 
     return {
-        value: '{"type":"' + type + '",' + dataJSON + '}',
+        value: '{"$type$":"' + type + '",' + dataJSON + '}',
         // New position: Immediately after the closing </span> of the (sub?-)object we just
         // finished parsing.
         position: newPosition + endStr.length

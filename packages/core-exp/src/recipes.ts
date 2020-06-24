@@ -56,7 +56,7 @@ export const ORDERED_BY = {
  */
 export const CORE_RECIPES: readonly Recipe[] = [
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Access',
         rule: [
             {
@@ -81,7 +81,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
 
     // EXACT SAME AS 'Access', only the name is different
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'AccessMutable',
         rule: [
             {
@@ -103,7 +103,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'IdAccess',
         rule: [
             {
@@ -127,7 +127,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Chum',
         rule: [
             {
@@ -215,7 +215,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Group',
         rule: [
             {
@@ -232,7 +232,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Instance',
         rule: [
             {
@@ -266,7 +266,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Keys',
         rule: [
             {
@@ -296,7 +296,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Module',
         rule: [
             {
@@ -335,7 +335,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Person',
         rule: [
             {
@@ -350,7 +350,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Plan',
         rule: [
             {
@@ -532,7 +532,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Recipe', // This recipe describes _itself_ :-)
         rule: [
             {
@@ -620,7 +620,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
         ]
     },
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'AuthenticatedContact',
         rule: [
             {

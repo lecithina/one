@@ -11,7 +11,7 @@ var _objectRecipes = require("../lib/object-recipes");
 var _recipes = require("../lib/recipes");
 
 const RECIPES = [{
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$KeyValueMap',
   rule: [{
     itemprop: 'name'
@@ -32,7 +32,7 @@ const RECIPES = [{
     }]
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$NestedReferenceTest',
   rule: [{
     itemprop: 'name'
@@ -65,7 +65,7 @@ const RECIPES = [{
     }]
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$TypeTest',
   rule: [{
     itemprop: 'string',
@@ -99,7 +99,7 @@ const RECIPES = [{
     optional: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$Email',
   rule: [{
     itemprop: 'messageID',
@@ -145,7 +145,7 @@ const RECIPES = [{
     optional: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$ImapAccount',
   rule: [{
     itemprop: 'email'
@@ -207,7 +207,7 @@ const RECIPES = [{
     optional: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$Mailbox',
   rule: [{
     itemprop: 'account',
@@ -229,7 +229,7 @@ const RECIPES = [{
     optional: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$ReferenceTest',
   rule: [{
     itemprop: 'versionedRef',
@@ -258,7 +258,7 @@ const RECIPES = [{
     optional: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$VersionedReferenceTest',
   rule: [{
     itemprop: 'name',
@@ -290,7 +290,7 @@ const RECIPES = [{
     optional: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$Matryoschka',
   rule: [{
     itemprop: 'name',
@@ -302,7 +302,7 @@ const RECIPES = [{
     optional: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$IdPropIsReference',
   rule: [{
     itemprop: 'id1',
@@ -314,7 +314,7 @@ const RECIPES = [{
     list: _recipes.ORDERED_BY.ONE
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$TestVersioned',
   rule: [{
     itemprop: 'id',
@@ -325,14 +325,14 @@ const RECIPES = [{
     list: _recipes.ORDERED_BY.ONE
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$TestUnversioned',
   rule: [{
     itemprop: 'data',
     list: _recipes.ORDERED_BY.ONE
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$ClobAttachment',
   rule: [{
     itemprop: 'dataType',
@@ -342,7 +342,7 @@ const RECIPES = [{
     referenceToClob: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$BlobAttachment',
   rule: [{
     itemprop: 'dataType',
@@ -352,7 +352,7 @@ const RECIPES = [{
     referenceToBlob: true
   }]
 }, {
-  type: 'Recipe',
+  $type$: 'Recipe',
   name: 'OneTest$IdPropNestedNames',
   rule: [{
     itemprop: 'propertyName',
