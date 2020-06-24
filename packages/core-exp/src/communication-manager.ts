@@ -12,6 +12,7 @@
  * @module
  */
 import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
+import {fromByteArray, toByteArray} from 'base64-js';
 import {
     CommunicationAPI,
     communicationCreator,
@@ -22,6 +23,10 @@ import {getInstanceOwnerIdHash} from './instance';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
+
+import {createMessageBus} from './message-bus';
+
+const MessageBus = createMessageBus('communication-manager');
 
 /**
  * The exported interface for the communication manager.
@@ -41,6 +46,16 @@ export interface CommunicationManagerAPI {
     getWebSocketPromisifier: () => WebsocketPromisifierAPI;
     setPassword: (password: string) => void;
     consumeReceivedMessage: () => Promise<string | undefined>;
+    connectToPersonalCloud: (
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ) => Promise<void>;
+    generateDerivationKey: (nonce?: string) => Promise<string>;
+    overwriteOwner: (
+        thisInstanceIdHash: SHA256IdHash<Instance>,
+        invited: boolean
+    ) => Promise<AuthenticatedContact>;
 }
 
 /**
@@ -50,7 +65,7 @@ export interface CommunicationManagerAPI {
  * @returns {CommunicationManagerAPI}
  */
 export function createCommunicationManager(
-    instanceIdHash: SHA256IdHash<Instance>
+    instanceIdHash?: SHA256IdHash<Instance>
 ): CommunicationManagerAPI {
     let websocketPromisifierAPI: WebsocketPromisifierAPI;
     let communicationAPI: CommunicationAPI;
@@ -345,6 +360,124 @@ export function createCommunicationManager(
         return communicationAPI.consumeMessage();
     }
 
+    async function generateDerivationKey(nonce?: string): Promise<string> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
+        }
+
+        let salt;
+
+        if (nonce) {
+            salt = toByteArray(nonce);
+        } else {
+            salt = await communicationAPI.generateSalt();
+        }
+        await communicationAPI.keyDerivationFunction(salt);
+
+        return fromByteArray(salt);
+    }
+
+    async function connectToPersonalCloud(
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ): Promise<void> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator(instanceIdHash);
+        }
+
+        websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
+
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise<void>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
+        );
+
+        // when the connection is successfully generated, the authentication service is being added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION,
+            authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithKDF)
+        );
+
+        if (invited) {
+            // send the received authentication tag encrypted with generated KDF and wait for
+            // other instance to authenticate my instance and then authenticate the other instance
+            await communicationAPI.sendEncryptedAuthenticationTag();
+            await communicationAPI.authenticateWithKDF;
+        } else {
+            // decrypt received message and wait for other instance to authenticate my instance
+            await communicationAPI.authenticateWithKDF;
+            await communicationAPI.sendEncryptedAuthenticationTag();
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION);
+    }
+
+    async function overwriteOwner(
+        thisInstanceIdHash: SHA256IdHash<Instance>,
+        invited: boolean
+    ): Promise<AuthenticatedContact> {
+        communicationAPI.createInstanceCrypto(thisInstanceIdHash);
+
+        const instanceAuthenticationTracker = createTrackingPromise<string>();
+        const instanceAuthServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            instanceAuthenticationTracker.reject
+        );
+        // after both instances have been authenticated, the instance exchange service is added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS,
+            instanceAuthServiceFnErrorWrapper(communicationAPI.storeOtherInstanceKeys)
+        );
+
+        if (invited) {
+            await communicationAPI.sendInstanceKeys(invited, thisInstanceIdHash);
+            await communicationAPI.otherInstanceKeysStored;
+        } else {
+            await communicationAPI.otherInstanceKeysStored;
+            await communicationAPI.sendInstanceKeys(invited, thisInstanceIdHash);
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS);
+
+        const personKeysOverwriteTracker = createTrackingPromise<void>();
+        const StorePersonKeyPairsFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            personKeysOverwriteTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
+            StorePersonKeyPairsFnErrorWrapper(communicationAPI.storePersonKeysForInstanceOwner)
+        );
+
+        if (invited) {
+            await communicationAPI.personKeyPairsOverwritten;
+        } else {
+            await communicationAPI.sendPersonKeyPairsForInstanceOwner(thisInstanceIdHash);
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
+
+        communicationAPI.setPassword('');
+
+        MessageBus.send('log', 'Instance taken over. Deleted rememberd password.');
+
+        const authenticatedContact = communicationAPI.getAuthenticatedContact();
+        // set the remote person id hash from the authenticated contact
+        websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
+        // in instance take over remote person and local person are the same
+        websocketPromisifierAPI.localPersonIdHash = authenticatedContact.personIdHash;
+
+        return authenticatedContact;
+    }
+
     return {
         getFirstPairingInformation,
         connectFirstTime,
@@ -353,6 +486,9 @@ export function createCommunicationManager(
         closeConnection,
         getWebSocketPromisifier,
         setPassword,
-        consumeReceivedMessage
+        consumeReceivedMessage,
+        connectToPersonalCloud,
+        generateDerivationKey,
+        overwriteOwner
     };
 }

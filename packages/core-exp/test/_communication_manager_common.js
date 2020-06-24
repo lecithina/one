@@ -45,6 +45,10 @@ const FUNCTION = {
   connectNextTimeTakeOver: 'connectNextTimeTakeOver',
   generateFirstPairingInformationDummy: 'generateFirstPairingInformationDummy',
   connectFirstTimeDummy: 'connectFirstTimeDummy',
-  emptyChumDummy: 'emptyChumDummy'
+  emptyChumDummy: 'emptyChumDummy',
+  getOwnerEmail: 'getOwnerEmail',
+  getNonce: 'getNonce',
+  connectToPersonalCloud: 'connectToPersonalCloud',
+  overwriteOwner: 'overwriteOwner'
 };
 exports.FUNCTION = FUNCTION;
