@@ -1,11 +1,4 @@
-import {
-    AuthenticatedContact,
-    Instance,
-    Keys,
-    Person,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import {Instance, Keys, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
@@ -81,6 +74,12 @@ export interface PairingInformation {
     publicKeyLocal: string;
     publicKeyRemote: string;
     takeOver: boolean;
+}
+
+export interface AuthenticatedContact {
+    instanceKeysHash: SHA256Hash<Keys>;
+    personIdHash: SHA256IdHash<Person>;
+    invited: boolean;
 }
 
 /**
@@ -175,7 +174,6 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     let symmetricKey: Uint8Array;
 
     let authenticatedContact: AuthenticatedContact = {
-        $type$: 'AuthenticatedContact',
         instanceKeysHash: '' as SHA256Hash<Keys>,
         personIdHash: '' as SHA256IdHash<Person>,
         invited: true

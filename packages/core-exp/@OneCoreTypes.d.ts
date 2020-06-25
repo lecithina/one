@@ -244,7 +244,6 @@ declare module '@OneCoreTypes' {
     export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
         Plan: Plan;
-        AuthenticatedContact: AuthenticatedContact;
     }
 
     /**
@@ -1182,12 +1181,5 @@ declare module '@OneCoreTypes' {
         // Named rules (also) allow recursion (and reuse).
         name?: string;
         inheritFromNamedRule?: string;
-    }
-
-    export interface AuthenticatedContact {
-        $type$: 'AuthenticatedContact';
-        instanceKeysHash: SHA256Hash<Keys>;
-        personIdHash: SHA256IdHash<Person>;
-        invited: boolean;
     }
 }
