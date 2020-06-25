@@ -533,7 +533,6 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
             authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash<
                 Person
             >;
-            await minimalWritestorageApiObj.storeUnversionedObject(authenticatedContact);
             MessageBus.send('log', 'Other person keys stored.');
             otherInstancePersonKeysResolveFn();
 
