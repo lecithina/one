@@ -11,13 +11,14 @@
  *
  * @module
  */
-import {AuthenticatedContact, Instance, SHA256IdHash} from '@OneCoreTypes';
+import {Instance, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
 import {
     CommunicationAPI,
     communicationCreator,
     PairingInformation,
-    MESSAGE_TYPES
+    MESSAGE_TYPES,
+    AuthenticatedContact
 } from './communication-creator';
 import {getInstanceOwnerIdHash} from './instance';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
