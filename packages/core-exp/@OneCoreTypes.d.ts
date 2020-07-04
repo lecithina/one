@@ -372,7 +372,9 @@ declare module '@OneCoreTypes' {
      *     AllYourVersionedTypes
      * } OneVersionedObjectTypes
      */
-    export type OneVersionedObjectTypes = OneVersionedObjectInterfaces[keyof OneVersionedObjectInterfaces];
+    export type OneVersionedObjectTypes = OneVersionedObjectInterfaces[keyof OneVersionedObjectInterfaces] & {
+        $version$?: string;
+    };
 
     /**
      * This union is obtained by extracting all values from {@link OneIdObjectInterfaces}.
@@ -382,7 +384,9 @@ declare module '@OneCoreTypes' {
      *   AllYourIdObjectTypes
      * } OneIdObjectTypes
      */
-    export type OneIdObjectTypes = OneIdObjectInterfaces[keyof OneIdObjectInterfaces];
+    export type OneIdObjectTypes = OneIdObjectInterfaces[keyof OneIdObjectInterfaces] & {
+        $version$?: string;
+    };
 
     /**
      * The union of all "`name`" property values of all {@link Recipe}s used by one.core and the
@@ -439,7 +443,10 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {OneUnversionedObjectTypes | OneVersionedObjectTypes} OneObjectTypes
      */
-    export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes;
+    export type OneObjectTypes = (OneUnversionedObjectTypes | OneVersionedObjectTypes) & {
+        // Versioned objects can have this property
+        $version$?: string;
+    };
 
     /**
      * There are two Access objects that are identical in structure and purpose except for in name:
@@ -482,6 +489,7 @@ declare module '@OneCoreTypes' {
      */
     export interface Access {
         $type$: 'Access' | 'AccessMutable';
+        $version$?: string;
         object: SHA256Hash;
         person: Array<SHA256IdHash<Person>>;
         group: Array<SHA256IdHash<Group>>;
@@ -493,9 +501,9 @@ declare module '@OneCoreTypes' {
      * future* versions of the object.
      * @global
      * @typedef {object} IdAccess
-     * @property {'IdAccess'} $type$ Fixed string 'IdAccess' (which is mutable, since the ID reference
-     * also points to any future versions of the object)
-     * depending on if the directed graph of ONE objects it points to contains any ID object links.
+     * @property {'IdAccess'} $type$ Fixed string 'IdAccess' (which is mutable, since the ID
+     *     reference also points to any future versions of the object) depending on if the directed
+     *     graph of ONE objects it points to contains any ID object links.
      * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
      * rights are being set for.
      * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.
@@ -504,9 +512,25 @@ declare module '@OneCoreTypes' {
      */
     export interface IdAccess {
         $type$: 'IdAccess';
+        $version$?: string;
         id: SHA256IdHash;
         person: Array<SHA256IdHash<Person>>;
         group: Array<SHA256IdHash<Group>>;
+    }
+
+    /**
+     * @global
+     * @typedef {object} AuthenticatedContact
+     * @property {'AuthenticatedContact'} $type$
+     * @property {SHA256Hash} instanceKeysHash
+     * @property {SHA256IdHash} personIdHash
+     * @property {boolean} invited
+     */
+    export interface AuthenticatedContact {
+        $type$: 'AuthenticatedContact';
+        instanceKeysHash: SHA256Hash<Keys>;
+        personIdHash: SHA256IdHash<Person>;
+        invited: boolean;
     }
 
     /**
@@ -577,6 +601,7 @@ declare module '@OneCoreTypes' {
      */
     export interface Chum {
         $type$: 'Chum';
+        $version$?: string;
         name: string;
         instance: [string, string];
         person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
@@ -623,6 +648,7 @@ declare module '@OneCoreTypes' {
      */
     export interface Group {
         $type$: 'Group';
+        $version$?: string;
         name: string;
         person: Array<SHA256IdHash<Person>>;
     }
@@ -680,6 +706,7 @@ declare module '@OneCoreTypes' {
      */
     export interface Instance {
         $type$: 'Instance';
+        $version$?: string;
         name: string;
         owner: SHA256IdHash<Person>;
         recipe: Array<SHA256Hash<Recipe>>;
@@ -747,6 +774,7 @@ declare module '@OneCoreTypes' {
      */
     export interface Module {
         $type$: 'Module';
+        $version$?: string;
         name: string;
         provides?: string[];
         requires?: string[];
@@ -782,6 +810,7 @@ declare module '@OneCoreTypes' {
      */
     export interface Person {
         $type$: 'Person';
+        $version$?: string;
         email: string;
         name?: string;
     }
@@ -1068,11 +1097,14 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {object} Recipe
      * @property {'Recipe'} $type$
+     * @property {string} [$version$] - An optional version string tag. It can be used to more
+     * easily load a specific version of this versioned Recipe object.
      * @property {string} name The type-string constant identifying this ONE object type
      * @property {RecipeRule[]} rule Array of rules
      */
     export interface Recipe {
         $type$: 'Recipe';
+        $version$?: string;
         name: OneObjectTypeNames;
         rule: RecipeRule[];
     }
