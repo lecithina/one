@@ -125,6 +125,7 @@ const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
 const Log: Record<string, (id: string, txt: string) => void> = {};
 
 let printInstanceName = false;
+let printTimestamo = false;
 
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
@@ -132,9 +133,15 @@ LOG_LEVELS.forEach(level => {
     Log[level] = (id, ...messages) => {
         const instanceName = getInstanceName() || 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
+        const date = new Date();
+        const ts = printTimestamo
+            ? `${date.getDate()}.${
+                  date.getMonth() + 1
+              }.${date.getFullYear()} @ ${date.getHours()}:${date.getMinutes()}:${date.getSeconds()} `
+            : '';
 
         isBrowser
-            ? console.log(`${name}%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level])
+            ? console.log(`${name}${ts}%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level])
             : // Use "+" to add the ANSI codes because console.log turns commas into spaces
               console.log(...[name + LEVEL_COLOR[level] + id, level + COLOR.OFF], ...messages);
     };
@@ -207,18 +214,23 @@ function log(type: string, src: string, messages: readonly unknown[]): void {
  * @param {object} options
  * @param {boolean} [options.includeInstanceName=false] - If set to true the console output is
  * going to include the name of the instance
+ * @param {boolean} [options.includeTimestamp=false] - If set to true the console output is
+ * going to include the current date and time
  * @param {boolean} [options.types=['error','alert','log','debug']] - Which message types to
  * subscribe to for logging? If none are provided subscribe to the four default log message types.
  * @returns {undefined} Returns nothing
  */
 export function start({
     includeInstanceName = false,
+    includeTimestamp = false,
     types = ['error', 'alert', 'log', 'debug']
 }: {
     includeInstanceName?: boolean;
+    includeTimestamp?: boolean;
     types?: string[];
 } = {}): void {
     printInstanceName = includeInstanceName;
+    printTimestamo = includeTimestamp;
 
     for (const type of types) {
         MessageBus.on(type, (src, ...messages): void => log(type, src, messages));
