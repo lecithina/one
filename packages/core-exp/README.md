@@ -155,3 +155,6 @@ For a general introduction to _ONE.core_ [go to `./doc/README.md`](./doc/README.
 
 There is also an online version of the documentatiion available at https://docs.refinio.one/
 that gets updated once per day.
+<!--stackedit_data:
+eyJoaXN0b3J5IjpbMjc0NzMzNTA1XX0=
+-->
