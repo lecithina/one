@@ -55,6 +55,7 @@ import {
     MsgResponseObject
 } from './websocket-promisifier';
 import {RECIPIENT_STREAM_ERROR} from './websocket-response-handler';
+import WebSocket from 'ws';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 

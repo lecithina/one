@@ -160,6 +160,7 @@ import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-ch
 import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
 import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
 import {createError} from './errors';
+import WebSocket from 'ws';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 
@@ -392,15 +393,6 @@ function createJsonMessageHandler(
 
 export interface WebSocketPromiseBasedInterface {
     webSocket: WebSocket | null;
-    defaultTimeout: number;
-    releaseWebSocket: () => WebSocket;
-    close: (reason?: string) => void;
-    waitForOpen: (timeout: number) => Promise<void>;
-    send: (data: any) => Promise<void>;
-    waitForJSONMessageWithType: (type: string, typekey: string, timeout: number) => Promise<any>;
-    waitForJSONMessage: (timeout: number) => Promise<any>;
-    waitForBinaryMessage: (timeout: number) => Promise<Uint8Array>;
-    // waitForMessage: (timeout: number) => Promise<WebSocket.MessageEvent['data']>;
 }
 
 export interface EncryptedConnectionInterface {
@@ -615,7 +607,7 @@ export function createWebsocketPromisifier(
 
         // The error leads to the closing of the connection, so the wsTracker promise will be
         // rejected
-        ws.onerror = (_ev: Event): void => {
+        ws.onerror = (_ev): void => {
             createError('WSP-ERR', {
                 name: 'WebsocketError',
                 code: CLOSE_CODES.ERROR
@@ -650,7 +642,7 @@ export function createWebsocketPromisifier(
             statistics
         );
 
-        ws.onclose = (ev: CloseEvent) => {
+        ws.onclose = ev => {
             const error = createError('WSP-ONCL', {
                 name: 'WebsocketError',
                 code: ev.code,
@@ -685,7 +677,7 @@ export function createWebsocketPromisifier(
             }
         };
 
-        ws.onmessage = (ev: MessageEvent) => {
+        ws.onmessage = ev => {
             try {
                 const data = ev.data;
 

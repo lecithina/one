@@ -55,6 +55,7 @@ import {SimpleWriteStream} from './storage-base-common';
 import {WriteStorageApi} from './storage';
 import {createMessageBus} from './message-bus';
 import {isFunction, isObject, isString} from './util/type-checks-basic';
+import WebSocket from 'ws';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 
