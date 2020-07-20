@@ -397,15 +397,8 @@ export interface WebSocketPromiseBasedInterface {
 
 export interface EncryptedConnectionInterface {
     webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
-    webSocket: () => WebSocket;
-    releaseWebSocket: () => WebSocket;
     close: (reason?: string) => void;
     sendMessage: (data: string) => Promise<void>;
-    sendBinaryMessage: (data: Uint8Array) => Promise<void>;
-    waitForJSONMessageWithType: (type: string, typekey: string, timeout: number) => Promise<any>;
-    waitForJSONMessage: (timeout: number) => Promise<any>;
-    waitForMessage: (timeout: number) => Promise<string>;
-    waitForBinaryMessage: (timeout: number) => Promise<Uint8Array>;
 }
 
 /**
