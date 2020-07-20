@@ -55,12 +55,6 @@ export interface WebsocketPromisifierAPI {
     addService: (channel: number, id: number, fn: AnyFunction) => void;
     removeService: (channel: number, id: number) => void;
     clearServices: (channel: number) => void;
-    connect: (
-        commServerUrl: string,
-        connectionPartnerPubKey: string,
-        timeout?: number,
-        currentInstancePubKey?: string
-    ) => Promise<void>;
     send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
     close: () => void;
     stats: Readonly<WebsocketStatistics>;
@@ -157,11 +151,9 @@ export type WebsocketError = Error & {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction, Instance, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
-import {createCrypto} from './instance-crypto';
+import {AnyFunction, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
-import {createWebSocket} from './system/websocket';
 import {createReadonlyTrackingObj} from './util/object';
 import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/promise';
 import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks-basic';
@@ -398,18 +390,44 @@ function createJsonMessageHandler(
     };
 }
 
+export interface WebSocketPromiseBasedInterface {
+    webSocket: WebSocket | null;
+    defaultTimeout: number;
+    releaseWebSocket: () => WebSocket;
+    close: (reason?: string) => void;
+    waitForOpen: (timeout: number) => Promise<void>;
+    send: (data: any) => Promise<void>;
+    waitForJSONMessageWithType: (type: string, typekey: string, timeout: number) => Promise<any>;
+    waitForJSONMessage: (timeout: number) => Promise<any>;
+    waitForBinaryMessage: (timeout: number) => Promise<Uint8Array>;
+    // waitForMessage: (timeout: number) => Promise<WebSocket.MessageEvent['data']>;
+}
+
+export interface EncryptedConnectionInterface {
+    webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
+    webSocket: () => WebSocket;
+    releaseWebSocket: () => WebSocket;
+    close: (reason?: string) => void;
+    sendMessage: (data: string) => Promise<void>;
+    sendBinaryMessage: (data: Uint8Array) => Promise<void>;
+    waitForJSONMessageWithType: (type: string, typekey: string, timeout: number) => Promise<any>;
+    waitForJSONMessage: (timeout: number) => Promise<any>;
+    waitForMessage: (timeout: number) => Promise<string>;
+    waitForBinaryMessage: (timeout: number) => Promise<Uint8Array>;
+}
+
 /**
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
  * run through a Plan creation storage method. Write access is only possible through a Plan.
  * @static
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions made
  * available to modules called through a Plan.
- * @param {SHA256IdHash<Instance>} instanceIdHash - the instance which starts the connection
+ * @param {EncryptedConnectionInterface} encryptedConnection
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
 export function createWebsocketPromisifier(
     WriteStorage: WriteStorageApi,
-    instanceIdHash?: SHA256IdHash<Instance>
+    encryptedConnection: EncryptedConnectionInterface
 ): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
     // interface from a Plan-module. The only storage write function used by the promisifier is
@@ -420,8 +438,6 @@ export function createWebsocketPromisifier(
 
     // These are the services we make available to remote ONE instances.
     const services: Map<number, Map<number, AnyFunction>> = new Map();
-
-    const instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
 
     // 1. Internal use to find a service
     function getService(channel: number, id: number): void | AnyFunction {
@@ -489,8 +505,7 @@ export function createWebsocketPromisifier(
     // The promise created here is for the entire websocket connection.
     const wsTracker = createTrackingPromise<WebsocketStatistics>();
 
-    // Created upon connect()
-    let ws: WebSocket;
+    const ws = encryptedConnection.webSocketPB.webSocket;
 
     // The key, a number, is a numeric request ID. The value is a pair of functions: the send
     // request's promise's resolve() and reject() functions, respectively. The promise is
@@ -502,7 +517,7 @@ export function createWebsocketPromisifier(
 
     function send(type: number, ...args: readonly unknown[]): Promise<unknown> {
         return new Promise((resolve, reject) => {
-            if (ws === undefined) {
+            if (ws === null || ws === undefined) {
                 return reject(
                     createError('WSP-SN1', {
                         name: 'WebsocketError',
@@ -546,17 +561,29 @@ export function createWebsocketPromisifier(
 
             // These messages will be passed on to the actual communication partner even
             // though we send it to the communication server
-            ws.send(
-                stringifyRequestMsg(
-                    {
-                        channel: 0,
-                        requestId,
-                        type,
-                        args
-                    },
-                    encodeUnstringifiableValues
+            encryptedConnection
+                .sendMessage(
+                    stringifyRequestMsg(
+                        {
+                            channel: 0,
+                            requestId,
+                            type,
+                            args
+                        },
+                        encodeUnstringifiableValues
+                    )
                 )
-            );
+                .then(() => resolve)
+                .catch(() => {
+                    return reject(
+                        createError('WSP-SN4', {
+                            name: 'WebsocketError',
+                            code: CLOSE_CODES.ERROR,
+                            type,
+                            typeofType: typeof type
+                        })
+                    );
+                });
 
             // The promise is resolved when the onmessage handler receives a message (a
             // response) with this ID. It is rejected if there is a communication error,
@@ -567,224 +594,124 @@ export function createWebsocketPromisifier(
     }
 
     function close(): void {
-        if (ws === undefined) {
+        if (ws === undefined || ws === null) {
             throw createError('WSP-CL', {name: 'WebsocketError', code: CLOSE_CODES.ERROR});
         }
 
-        ws.close(CLOSE_CODES.NORMAL, 'Application called close()');
+        encryptedConnection.close('Application called close()');
     }
 
-    /**
-     * @param {string} commServerUrl - The URL of the WebSocket communication server that allows two
-     * WebSocket clients to talk to each other.
-     * @param {string} connectionPartnerPubKey - The Base64 format public key of the instance
-     * (owner) that we want to connect to. We encrypt it using this instance's owner's secret
-     * key. The communication server uses this instance's owner's public key to decrypt it. This
-     * proofs to the comm. server that the public key is correct. If the comm. server keeps a
-     * list of allowed public keys or not, knowing that whoever requested the connection has the
-     * corresponding secret key ensures that nobody can claim to be someone else and sent
-     * somebody else's public key.
-     * @param {number} [timeout=120000] - If the promise is not resolved within this amount of
-     * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
-     * @param {string} currentInstancePubKey - The public key of the current instance used for
-     * creating a specific communication group when the saved instance public key is not enough.
-     * @returns {Promise<any>}
-     */
-    function connect(
-        commServerUrl: string,
-        connectionPartnerPubKey: string,
-        timeout: number = 120000,
-        currentInstancePubKey?: string
-    ): Promise<void> {
-        return new Promise((resolve, reject) => {
-            MessageBus.send('log', 'Connect to ' + commServerUrl);
+    function addHandlers(): void {
+        if (ws === null || ws === undefined) {
+            createError('WSP-SN1', {
+                name: 'WebsocketError',
+                code: CLOSE_CODES.ERROR
+            });
+            return;
+        }
 
-            ws = createWebSocket(commServerUrl);
+        //TODO: do we still need th on open handler?
+        // ws.onopen = () => {};
 
-            const sendOrig = ws.send.bind(ws);
+        // The error leads to the closing of the connection, so the wsTracker promise will be
+        // rejected
+        ws.onerror = (_ev: Event): void => {
+            createError('WSP-ERR', {
+                name: 'WebsocketError',
+                code: CLOSE_CODES.ERROR
+            });
 
-            statistics.requestsSentTotal += 1;
+            // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
+            // pointless NOOP after the "onopen" event, of course. This is meaningful only for
+            // errors occurring before the "onopen" event fires.
+            // NOTE: onerror has no text (https://stackoverflow.com/a/18804298/544779)
+            ws.close(CLOSE_CODES.ERROR, 'WebSocket Error');
+        };
 
-            const timeoutId = setTimeout(() => {
-                ws.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
+        // Create response handler functions for messages we receive in response to our
+        // requests to the other side:
+        const {
+            // Responses to requests for files (chunk parts of binary or BASE64 streams)
+            binaryResponseMsgHandler,
+            // JSON responses (everything that is not a binary message)
+            jsonResponseMsgHandler,
+            // Helper: Cancel all open write file streams for unfinished requests for files
+            cancelWriteStreams
+        } = createResponseHandler(WriteStorage, requests, ws);
 
-                return reject(
-                    createError('WSP-CTO', {
-                        name: 'WebsocketError',
-                        code: CLOSE_CODES.CONNECT_TIMEOUT
-                    })
-                );
-            }, timeout);
+        const {requestMsgHandler, cancelReadStreams} = createRequestHandler(getService, ws);
 
-            // Now we are finally connected to the communication partner and not just to the
-            // communication server
-            function onConnected(): void {
-                clearTimeout(timeoutId);
-                resolve();
+        // The message handler function creation has to happen outside the "onmessage" event
+        // handler using them. We don't want to create a new handler function each time an
+        // event occurs.
+        const handleJsonMsg = createJsonMessageHandler(
+            requestMsgHandler,
+            jsonResponseMsgHandler,
+            statistics
+        );
+
+        ws.onclose = (ev: CloseEvent) => {
+            const error = createError('WSP-ONCL', {
+                name: 'WebsocketError',
+                code: ev.code,
+                reason: ev.reason || 'Unknown reason'
+            });
+
+            // This always is a rejected promise regardless of websocket close code since we
+            // don't have the result that was requested
+            requests.forEach(([_resolveFn, rejectFn], _requestId) => rejectFn(error));
+
+            // The initial connect request should not be the cause of a "Request pending
+            // upon close" error message (added below). This request will already have been
+            // removed if there was no error, but we don't need to check if there was since
+            // attempting to delete a non-existing key just returns false (ignored) but works.
+            requests.delete(0);
+
+            // This is a purely internal cleanup canceling any open read and write streams
+            // and is independent of rejection of all open requests above
+            cancelReadStreams();
+            cancelWriteStreams();
+
+            if (requests.size > 0) {
+                error.message += '; Requests pending upon close: ' + requests.size.toString();
             }
 
-            function wrappedReject(err: Error): void {
-                clearTimeout(timeoutId);
-                reject(err);
+            requests.clear();
+
+            if (ev.code === CLOSE_CODES.NORMAL || ev.code === CLOSE_CODES.PARTNER_DISCONNECT) {
+                wsTracker.resolve(statistics);
+            } else {
+                wsTracker.reject(error);
             }
+        };
 
-            ws.send = (data: string | ArrayBuffer) => {
-                statistics.sent += data instanceof ArrayBuffer ? data.byteLength : data.length;
-                return sendOrig(data);
-            };
+        ws.onmessage = (ev: MessageEvent) => {
+            try {
+                const data = ev.data;
 
-            // This works on node.js (both ws and uws) and browser when receiving a binary message.
-            // - ws on node knows "nodebuffer" (Buffer), "arraybuffer" or "fragments"
-            // - uws on node only knows "arraybuffer"
-            // - browsers know "arraybuffer" and "blob"
-            // - react-native knows "arraybuffer" and "blob" BUT represents binary data with
-            //   manually constructed very inefficient number[], because React Native cannot
-            //   transfer actual binary data across the Javascript/Native (Android/iOS) bridge
-            // 2. We do our own file streaming from and to permanent storage using chunks of
-            // data coming from a platform-dependent stream module, so the main use case of
-            // Blobs does not matter for us.
-            // - THIS REASON IS NLY VALID FOR OUR OWN (chum-sync) CODE, any other users of this
-            //   module are responsible for memory-efficient use of binary data transfers.
-            // - Blobs would be able to provide memory-efficiency on a lower level, but they are
-            //   highly dependent on the platform and also on the websocket client and server
-            //   implementations (if ws.send(blob) is used, or if onmessage receives binary data
-            //   as blob).
-            ws.binaryType = 'arraybuffer';
+                if (data instanceof ArrayBuffer) {
+                    statistics.received += data.byteLength;
 
-            // Connected to the communication server but not yet to another ONE instance
-            ws.onopen = () => {
-                // Same as the send() API object method - except that we don't create a new promise
-                // because we use the existing one that creates this entire lexical scope, and we
-                // resolve with the API object and not with something returned from the
-                // communication server that sends the response.
+                    // These messages always are responses to our requests for files - if
+                    // they are sent from a Buffer (we use base64 strings for binary file
+                    // transfer due to limitations of the React Native platform)
+                    binaryResponseMsgHandler(data);
+                } else if (isString(data)) {
+                    statistics.received += data.length;
 
-                // SPECIAL: This request is to the communication server - there is no communication
-                // partner until the comm.server connects us to them.
-                // FIXED requestId of 0 for this first message
-
-                ws.send(
-                    stringifyRequestMsg({
-                        channel: 0,
-                        requestId: 0,
-                        type: 0, // Reserved type number for the initial registration request
-                        args: [
-                            {
-                                connectionPartnerKey: connectionPartnerPubKey,
-                                publicKey: currentInstancePubKey
-                                    ? currentInstancePubKey
-                                    : instanceCrypto
-                                    ? instanceCrypto.getPublicInstanceEncryptionKeyAsBase64()
-                                    : ''
-                            }
-                        ]
-                    })
-                );
-
-                requests.set(0, [onConnected, wrappedReject]);
-            };
-
-            // The error leads to the closing of the connection, so the wsTracker promise will be
-            // rejected
-            ws.onerror = (_ev: Event): void => {
-                wrappedReject(
-                    createError('WSP-ERR', {
-                        name: 'WebsocketError',
-                        code: CLOSE_CODES.ERROR
-                    })
-                );
-
-                // Promise-rejection of the FUNCTION PROMISE (not the websocket promise!) is a
-                // pointless NOOP after the "onopen" event, of course. This is meaningful only for
-                // errors occurring before the "onopen" event fires.
-                // NOTE: onerror has no text (https://stackoverflow.com/a/18804298/544779)
-                ws.close(CLOSE_CODES.ERROR, 'WebSocket Error');
-            };
-
-            // Create response handler functions for messages we receive in response to our
-            // requests to the other side:
-            const {
-                // Responses to requests for files (chunk parts of binary or BASE64 streams)
-                binaryResponseMsgHandler,
-                // JSON responses (everything that is not a binary message)
-                jsonResponseMsgHandler,
-                // Helper: Cancel all open write file streams for unfinished requests for files
-                cancelWriteStreams
-            } = createResponseHandler(WriteStorage, requests, ws);
-
-            const {requestMsgHandler, cancelReadStreams} = createRequestHandler(getService, ws);
-
-            // The message handler function creation has to happen outside the "onmessage" event
-            // handler using them. We don't want to create a new handler function each time an
-            // event occurs.
-            const handleJsonMsg = createJsonMessageHandler(
-                requestMsgHandler,
-                jsonResponseMsgHandler,
-                statistics
-            );
-
-            // https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent
-            // Not usually set: ev.code (number), ev.reason (string)
-            ws.onclose = (ev: CloseEvent) => {
-                const error = createError('WSP-ONCL', {
-                    name: 'WebsocketError',
-                    code: ev.code,
-                    reason: ev.reason || 'Unknown reason'
-                });
-
-                // This always is a rejected promise regardless of websocket close code since we
-                // don't have the result that was requested
-                requests.forEach(([_resolveFn, rejectFn], _requestId) => rejectFn(error));
-
-                // The initial connect request should not be the cause of a "Request pending
-                // upon close" error message (added below). This request will already have been
-                // removed if there was no error, but we don't need to check if there was since
-                // attempting to delete a non-existing key just returns false (ignored) but works.
-                requests.delete(0);
-
-                // This is a purely internal cleanup canceling any open read and write streams
-                // and is independent of rejection of all open requests above
-                cancelReadStreams();
-                cancelWriteStreams();
-
-                if (requests.size > 0) {
-                    error.message += '; Requests pending upon close: ' + requests.size.toString();
+                    // These messages can be responses to requests we sent, or requests sent
+                    // to us, or parts of base64-encoded file streams that we receive
+                    handleJsonMsg(data);
                 }
-
-                requests.clear();
-
-                if (ev.code === CLOSE_CODES.NORMAL || ev.code === CLOSE_CODES.PARTNER_DISCONNECT) {
-                    wsTracker.resolve(statistics);
-                } else {
-                    wsTracker.reject(error);
-                }
-            };
-
-            ws.onmessage = (ev: MessageEvent) => {
-                try {
-                    const data = ev.data;
-
-                    if (data instanceof ArrayBuffer) {
-                        statistics.received += data.byteLength;
-
-                        // These messages always are responses to our requests for files - if
-                        // they are sent from a Buffer (we use base64 strings for binary file
-                        // transfer due to limitations of the React Native platform)
-                        binaryResponseMsgHandler(data);
-                    } else if (isString(data)) {
-                        statistics.received += data.length;
-
-                        // These messages can be responses to requests we sent, or requests sent
-                        // to us, or parts of base64-encoded file streams that we receive
-                        handleJsonMsg(data);
-                    }
-                } catch (err) {
-                    MessageBus.send('error', err);
-                    // No details are sent across the wire
-                    ws.close(CLOSE_CODES.ERROR, 'Internal error handling received message');
-                }
-            };
-        });
+            } catch (err) {
+                MessageBus.send('error', err);
+                // No details are sent across the wire
+                ws.close(CLOSE_CODES.ERROR, 'Internal error handling received message');
+            }
+        };
     }
+
+    addHandlers();
 
     // The API object is used to resolve the current promise of connectAndRegisterServices()
     // with - as soon as the communication server sends a response to our request #0 sent by
@@ -794,7 +721,6 @@ export function createWebsocketPromisifier(
         addService,
         removeService,
         clearServices,
-        connect,
         send,
         close,
         stats: pubStats
