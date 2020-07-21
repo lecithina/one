@@ -152,6 +152,7 @@ export type WebsocketError = Error & {
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
 import {AnyFunction, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
+import {EventEmitter} from 'events';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
 import {createReadonlyTrackingObj} from './util/object';
@@ -395,10 +396,12 @@ export interface WebSocketPromiseBasedInterface {
     webSocket: WebSocket | null;
 }
 
-export interface EncryptedConnectionInterface {
+export interface EncryptedConnectionInterface extends EventEmitter {
     webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
     close: (reason?: string) => void;
     sendMessage: (data: string) => Promise<void>;
+    sendBinaryMessage: (data: Uint8Array) => Promise<void>;
+    switchToEvents: (value: boolean) => void;
 }
 
 /**
@@ -595,9 +598,6 @@ export function createWebsocketPromisifier(
             return;
         }
 
-        //TODO: do we still need th on open handler?
-        // ws.onopen = () => {};
-
         // The error leads to the closing of the connection, so the wsTracker promise will be
         // rejected
         ws.onerror = (_ev): void => {
@@ -622,9 +622,12 @@ export function createWebsocketPromisifier(
             jsonResponseMsgHandler,
             // Helper: Cancel all open write file streams for unfinished requests for files
             cancelWriteStreams
-        } = createResponseHandler(WriteStorage, requests, ws);
+        } = createResponseHandler(WriteStorage, requests, encryptedConnection);
 
-        const {requestMsgHandler, cancelReadStreams} = createRequestHandler(getService, ws);
+        const {requestMsgHandler, cancelReadStreams} = createRequestHandler(
+            getService,
+            encryptedConnection
+        );
 
         // The message handler function creation has to happen outside the "onmessage" event
         // handler using them. We don't want to create a new handler function each time an
@@ -670,9 +673,11 @@ export function createWebsocketPromisifier(
             }
         };
 
-        ws.onmessage = ev => {
+        encryptedConnection.switchToEvents(true);
+
+        encryptedConnection.on('message', message => {
             try {
-                const data = ev.data;
+                const data = message;
 
                 if (data instanceof ArrayBuffer) {
                     statistics.received += data.byteLength;
@@ -693,7 +698,7 @@ export function createWebsocketPromisifier(
                 // No details are sent across the wire
                 ws.close(CLOSE_CODES.ERROR, 'Internal error handling received message');
             }
-        };
+        });
     }
 
     addHandlers();
