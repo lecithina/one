@@ -50,12 +50,11 @@ export interface WebsocketResponseHandler {
 
 import {AnyFunction} from '@OneCoreTypes';
 import {createError} from './errors';
-import {MsgResponseObject} from './websocket-promisifier';
+import {EncryptedConnectionInterface, MsgResponseObject} from './websocket-promisifier';
 import {SimpleWriteStream} from './storage-base-common';
 import {WriteStorageApi} from './storage';
 import {createMessageBus} from './message-bus';
 import {isFunction, isObject, isString} from './util/type-checks-basic';
-import WebSocket from 'ws';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 
@@ -79,7 +78,8 @@ export const RECIPIENT_STREAM_ERROR = 'Error writing chunk';
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
  * @param {Map<number,Function[]>} requests - Map: Request ID => [resolve,reject]
  * function for the promise for the given request
- * @param {WebSocket} ws - WebSocket for the connection the handler functions are to be for
+ * @param {EncryptedConnectionInterface} encryptedConnection - WebSocket for the connection
+ * the handler functions are to be for
  * @returns {{binaryMsgHandler:Function,jsonMsgHandler:Function,onWsClose:Function}}
  * Returns an object with two message handler functions and a helper function to cancel all open
  * write streams for this connection
@@ -87,7 +87,7 @@ export const RECIPIENT_STREAM_ERROR = 'Error writing chunk';
 export function createResponseHandler(
     WriteStorage: WriteStorageApi,
     requests: Map<number, [AnyFunction, AnyFunction]>,
-    ws: WebSocket
+    encryptedConnection: EncryptedConnectionInterface
 ): WebsocketResponseHandler {
     /**
      * INNER SCOPE -- THIS IS PER WEBSOCKET
@@ -142,16 +142,20 @@ export function createResponseHandler(
             // stream.
             // This message will be received and interpreted by the websocket-request-handler
             // module's request handler function.
-            ws.send(
-                JSON.stringify({
-                    // These special messages use "requestId" so that they end up in the request
-                    // handler that serves the requested stream that caused this error, so that
-                    // it can stop the stream. If we used "responseId" the message would go to
-                    // the response handler, which does not know the stream.
-                    requestId: responseId,
-                    error: RECIPIENT_STREAM_ERROR
-                })
-            );
+            encryptedConnection
+                .sendMessage(
+                    JSON.stringify({
+                        // These special messages use "requestId" so that they end up in the request
+                        // handler that serves the requested stream that caused this error, so that
+                        // it can stop the stream. If we used "responseId" the message would go to
+                        // the response handler, which does not know the stream.
+                        requestId: responseId,
+                        error: RECIPIENT_STREAM_ERROR
+                    })
+                )
+                .catch(() => {
+                    return;
+                });
 
             const [, reject] = requests.get(responseId) || [undefined, undefined];
 
