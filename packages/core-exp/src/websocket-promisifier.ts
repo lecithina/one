@@ -396,12 +396,12 @@ export interface WebSocketPromiseBasedInterface {
     webSocket: WebSocket | null;
 }
 
-export interface EncryptedConnectionInterface extends EventEmitter {
-    webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
-    close: (reason?: string) => void;
-    sendMessage: (data: string) => Promise<void>;
-    sendBinaryMessage: (data: Uint8Array) => Promise<void>;
-    switchToEvents: (value: boolean) => void;
+export abstract class EncryptedConnectionInterface extends EventEmitter {
+    abstract webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
+    abstract close(reason?: string): void;
+    abstract sendMessage(data: string): Promise<void>;
+    abstract sendBinaryMessage(data: Uint8Array): Promise<void>;
+    abstract set switchToEvents(value: boolean);
 }
 
 /**
@@ -673,7 +673,7 @@ export function createWebsocketPromisifier(
             }
         };
 
-        encryptedConnection.switchToEvents(true);
+        encryptedConnection.switchToEvents;
 
         encryptedConnection.on('message', message => {
             try {
