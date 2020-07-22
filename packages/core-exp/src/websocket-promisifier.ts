@@ -161,7 +161,6 @@ import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-ch
 import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
 import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
 import {createError} from './errors';
-import WebSocket from 'ws';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 
