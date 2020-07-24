@@ -560,7 +560,6 @@ export function createWebsocketPromisifier(
                         encodeUnstringifiableValues
                     )
                 )
-                .then(() => resolve)
                 .catch(() => {
                     return reject(
                         createError('WSP-SN4', {
