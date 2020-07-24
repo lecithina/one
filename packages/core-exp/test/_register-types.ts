@@ -504,6 +504,34 @@ export const RECIPES: Recipe[] = [
                 isId: true
             }
         ]
+    },
+
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$ImploderRecipe',
+        rule: [
+            {
+                itemprop: 'prop1',
+                valueType: 'string'
+            },
+            {
+                itemprop: 'nestedObject',
+                optional: true,
+                name: 'nestedObjectProp',
+                list: ORDERED_BY.APP,
+                rule: [
+                    {
+                        itemprop: 'nestedProp1',
+                        optional: true
+                    },
+                    {
+                        itemprop: 'nestedReference',
+                        referenceToObj: new Set(['*']),
+                        optional: true
+                    }
+                ]
+            }
+        ]
     }
 ];
 

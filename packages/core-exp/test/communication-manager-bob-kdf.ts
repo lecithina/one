@@ -6,7 +6,7 @@ import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
 import {PairingInformation} from '../lib/communication-creator';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
-import * as Logger from '../lib/logger';
+// import * as Logger from '../lib/logger';
 import {deleteTestDB} from './_helpers';
 
 /**
