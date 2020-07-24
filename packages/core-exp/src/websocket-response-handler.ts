@@ -186,8 +186,13 @@ export function createResponseHandler(
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
     function binaryResponseMsgHandler(msg: ArrayBuffer): void {
+        const decoded = new TextDecoder().decode(msg);
+        const json = JSON.parse(decoded);
+        const responseId =
+            json.responseId === undefined ? new Float64Array(msg, 0, 1)[0] : json.responseId;
+
         // The binary chunk consists of 8 bytes "number" and the rest is the actual data
-        const responseId = new Float64Array(msg, 0, 1)[0];
+        // const responseId = new Float64Array(msg, 0, 1)[0];
 
         let stream = streams.get(responseId);
 
