@@ -672,11 +672,27 @@ export function createWebsocketPromisifier(
             }
         };
 
-        encryptedConnection.switchToEvents;
+        encryptedConnection.switchToEvents = true;
 
         encryptedConnection.on('message', message => {
             try {
-                const data = message;
+                let data;
+
+                if (message instanceof Uint8Array) {
+                    const decoded = new TextDecoder().decode(message);
+                    const json = JSON.parse(decoded);
+
+                    if (json.type === undefined) {
+                        data = message.buffer.slice(
+                            message.byteOffset,
+                            message.byteLength + message.byteOffset
+                        );
+                    } else {
+                        data = decoded;
+                    }
+                } else {
+                    data = message;
+                }
 
                 if (data instanceof ArrayBuffer) {
                     statistics.received += data.byteLength;
