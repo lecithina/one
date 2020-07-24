@@ -3,7 +3,7 @@ import {AnyFunction} from '@OneCoreTypes';
 import {ChildProcess, fork} from 'child_process';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
-import * as Logger from '../lib/logger';
+// import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import * as CommunicationServer from '../lib/tools/communication-server';
 import {isObject} from '../lib/util/type-checks-basic';

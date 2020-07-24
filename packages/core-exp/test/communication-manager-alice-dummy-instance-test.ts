@@ -13,7 +13,7 @@ import {ChumSyncOptions} from '../lib/chum-sync';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 import {authenticateOwner, loadInstanceKeys} from '../lib/instance-crypto';
-import * as Logger from '../lib/logger';
+// import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {createManyObjectsThroughPurePlan, createSingleObjectThroughImpurePlan} from '../lib/plan';
 import {SET_ACCESS_MODE} from '../lib/storage';

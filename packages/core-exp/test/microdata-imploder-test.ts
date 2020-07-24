@@ -5,7 +5,8 @@ import {
     OneTest$Matryoschka,
     OneTest$NestedReferenceTest,
     Person,
-    SHA256Hash
+    SHA256Hash,
+    OneTest$ImploderRecipe
 } from '@OneCoreTypes';
 import {expect} from 'chai';
 import {start} from '../lib/logger';
@@ -116,6 +117,24 @@ receptive fields are required.</p>
             })
         );
 
+        const imploderTestPersonResult = await WriteStorage.storeVersionedObject({
+            $type$: 'Person',
+            email: 'imploder@test.com'
+        });
+
+        objCreationResults.push(
+            await WriteStorage.storeUnversionedObject({
+                $type$: 'OneTest$ImploderRecipe',
+                prop1: 'foobar',
+                nestedObject: [
+                    {
+                        nestedProp1: 'barfoo',
+                        nestedReference: imploderTestPersonResult.hash
+                    }
+                ]
+            })
+        );
+
         return objCreationResults;
     }.toString();
 
@@ -160,6 +179,7 @@ describe('Microdata Imploder tests', () => {
         person2: VersionedObjectResult<Person>,
         person3: VersionedObjectResult<Person>,
         email: VersionedObjectResult<OneTest$Email>,
+        imploder: UnversionedObjectResult<OneTest$ImploderRecipe>,
         nascha: UnversionedObjectResult<OneTest$Matryoschka>,
         mascha: UnversionedObjectResult<OneTest$Matryoschka>,
         wascha: UnversionedObjectResult<OneTest$Matryoschka>,
@@ -175,7 +195,7 @@ describe('Microdata Imploder tests', () => {
 
         await createCodeModule('ImploderTestFileCreation', moduleCodeForImploderTestFileCreation);
 
-        [person1, person2, person3, email] = await createManyObjectsThroughPurePlan({
+        [person1, person2, person3, email, imploder] = await createManyObjectsThroughPurePlan({
             module: '@module/ImploderTestFileCreation',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
@@ -428,6 +448,12 @@ describe('Microdata Imploder tests', () => {
                 'File not found: 000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]'
             );
         }
+    });
+
+    it('Should test the imploder', async () => {
+        const implodedObject = await MicrodataImploder.implode(imploder.hash);
+
+        expect(implodedObject);
     });
 
     after(() => deleteTestDB());
