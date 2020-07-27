@@ -676,34 +676,34 @@ export function createWebsocketPromisifier(
         encryptedConnection.on('message', (message: Uint8Array) => {
             // The received message will always have the type Uint8Array since it is a decrypted
             // message. The message has to be parsed in order to be converted to the correct type.
+            let data;
+
             try {
-                let data;
+                // Try to decode the message.
+                const decoded = new TextDecoder().decode(message);
+                const json = JSON.parse(decoded);
 
-                try {
-                    // Try to decode the message.
-                    const decoded = new TextDecoder().decode(message);
-                    const json = JSON.parse(decoded);
-
-                    // If the received message does not have the channel property, then it has
-                    // to be converted to ArrayBuffer, else the decoded object has to be
-                    // considered.
-                    if (json.channel === undefined) {
-                        data = message.buffer.slice(
-                            message.byteOffset,
-                            message.byteLength + message.byteOffset
-                        );
-                    } else {
-                        data = decoded;
-                    }
-                } catch (_) {
-                    // If the decoding was not successful, the message was intended to have
-                    // ArrayBuffer type.
+                // If the received message does not have the channel property, then it has
+                // to be converted to ArrayBuffer, else the decoded object has to be
+                // considered.
+                if (json.channel === undefined) {
                     data = message.buffer.slice(
                         message.byteOffset,
                         message.byteLength + message.byteOffset
                     );
+                } else {
+                    data = decoded;
                 }
+            } catch (_) {
+                // If the decoding was not successful, the message was intended to have
+                // ArrayBuffer type.
+                data = message.buffer.slice(
+                    message.byteOffset,
+                    message.byteLength + message.byteOffset
+                );
+            }
 
+            try {
                 if (data instanceof ArrayBuffer) {
                     statistics.received += data.byteLength;
 
