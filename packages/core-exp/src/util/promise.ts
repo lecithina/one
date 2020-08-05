@@ -418,7 +418,7 @@ export async function allSettled<T>(promises: Iterable<Promise<T>>): Promise<Arr
  * @private
  * @param {Function} fn - A function returning a promise
  * @param {number} [delay=600] - Delay between retries in milliseconds
- * @param {number} [delayMultiplier=2] - The delay is multiplied by this number at each attempt
+ * @param {number} [delayMultiplier=1] - The delay is multiplied by this number at each attempt
  * @param {number} [retries=3] - How many times to retry
  * @returns {Promise<*>}
  */
@@ -450,7 +450,7 @@ async function retryFn<T>(
  * @param {object} [options]
  * @param {number} [options.delay=600] - Delay between retries in milliseconds
  * @param {number} [options.retries=3] - How many times to retry
- * @param {number} [options.delayMultiplier=2] - The delay is multiplied by this number at each
+ * @param {number} [options.delayMultiplier=1] - The delay is multiplied by this number at each
  * attempt
  * @returns {Promise<T>} Resolves with whatever the given function fn returns
  */
@@ -460,7 +460,7 @@ export async function retry<T>(
         // Defaults when an object is provided but not all properties
         delay = 600,
         retries = 3,
-        delayMultiplier = 2
+        delayMultiplier = 1
     }: {
         delay?: number;
         retries?: number;
@@ -469,7 +469,7 @@ export async function retry<T>(
         // Defaults when no object is provided at all
         delay: 600,
         retries: 3,
-        delayMultiplier: 2
+        delayMultiplier: 1
     }
 ): Promise<T> {
     // Deliberately outside the promise: This should happen during development only because this
