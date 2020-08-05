@@ -493,9 +493,9 @@ declare module '@OneCoreTypes' {
      * future* versions of the object.
      * @global
      * @typedef {object} IdAccess
-     * @property {'IdAccess'} $type$ Fixed string 'IdAccess' (which is mutable, since the ID reference
-     * also points to any future versions of the object)
-     * depending on if the directed graph of ONE objects it points to contains any ID object links.
+     * @property {'IdAccess'} $type$ Fixed string 'IdAccess' (which is mutable, since the ID
+     *     reference also points to any future versions of the object) depending on if the directed
+     *     graph of ONE objects it points to contains any ID object links.
      * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
      * rights are being set for.
      * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.
@@ -507,6 +507,21 @@ declare module '@OneCoreTypes' {
         id: SHA256IdHash;
         person: Array<SHA256IdHash<Person>>;
         group: Array<SHA256IdHash<Group>>;
+    }
+
+    /**
+     * @global
+     * @typedef {object} AuthenticatedContact
+     * @property {'AuthenticatedContact'} $type$
+     * @property {SHA256Hash} instanceKeysHash
+     * @property {SHA256IdHash} personIdHash
+     * @property {boolean} invited
+     */
+    export interface AuthenticatedContact {
+        $type$: 'AuthenticatedContact';
+        instanceKeysHash: SHA256Hash<Keys>;
+        personIdHash: SHA256IdHash<Person>;
+        invited: boolean;
     }
 
     /**
@@ -1068,6 +1083,7 @@ declare module '@OneCoreTypes' {
      * @global
      * @typedef {object} Recipe
      * @property {'Recipe'} $type$
+     * easily load a specific version of this versioned Recipe object.
      * @property {string} name The type-string constant identifying this ONE object type
      * @property {RecipeRule[]} rule Array of rules
      */

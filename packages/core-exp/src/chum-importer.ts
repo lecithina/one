@@ -253,13 +253,15 @@ export async function createChumImporter({
     // Everything above is setup - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
     MessageBus.send('debug', 'sendAccessibleObjectsEventsRequest');
-    await retry(() =>
-        RequestFunctions.sendAccessibleObjectsEventsRequest({
-            createdAfter: highestRemoteTimestamp,
-            idObjectsLatestOnly,
-            keepRunning,
-            maxNotificationDelay
-        })
+    await retry(
+        () =>
+            RequestFunctions.sendAccessibleObjectsEventsRequest({
+                createdAfter: highestRemoteTimestamp,
+                idObjectsLatestOnly,
+                keepRunning,
+                maxNotificationDelay
+            }),
+        {delay: 300, retries: 15}
     );
 
     let importerError;

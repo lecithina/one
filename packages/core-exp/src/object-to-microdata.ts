@@ -411,7 +411,7 @@ function convertNestedObjects(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
- * used and the special attribute "data-id-object="true"" us added to he object microdata's outer
+ * used and the special attribute "data-id-object="true"" us added to the object's microdata outer
  * span tag, so the resulting microdata can be used to calculate an ID hash (it is not supposed
  * to ever be saved, it is a purely ephemeral construct).
  * @returns {string}

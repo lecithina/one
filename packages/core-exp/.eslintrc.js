@@ -117,8 +117,7 @@ module.exports = {
                 selector: 'ExportDefaultDeclaration',
                 message: 'Prefer named exports'
             },
-            'WithStatement',
-            "BinaryExpression[operator='in']"
+            'WithStatement'
         ],
         // enforce line breaks after opening and before closing array brackets
         'array-bracket-newline': 'off',

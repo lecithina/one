@@ -431,7 +431,7 @@ export function createWebsocketPromisifier(
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
-            throw createError('WSP-CRWS2', {channel});
+            return undefined;
         }
 
         return channelServices.get(id);

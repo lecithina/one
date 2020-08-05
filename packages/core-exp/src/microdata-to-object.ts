@@ -560,80 +560,6 @@ export function parseData<K extends OneObjectTypeNames>(
 }
 
 /**
- * @private
- * @param {undefined|Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or
- * '*' if we should accept any ONE object type that we have a recipe for. For included
- * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
- * set by the caller.
- * @param {ParseContext} CONTEXT
- * @returns {OneObjectTypeNames}
- * @throws {Error}
- */
-function parseHeaderMain<K extends OneObjectTypeNames>(
-    expectedType: undefined | Set<K | '*'>,
-    CONTEXT: ParseContext
-): K {
-    // Find the type string: between the end of startStr and "> completing the tag
-    const type = ensureValidTypeName(
-        substrForceMemCopy(
-            CONTEXT.html,
-            CONTEXT.position,
-            CONTEXT.html.indexOf('">', CONTEXT.position) - CONTEXT.position
-        )
-    );
-
-    // Type check:
-    // 1) For included sub-objects always using the Set from rule.referenceToObj
-    // 2) For top-level objects only when the caller of the module-export convert function
-    //    included a type string
-    if (expectedType && !(expectedType.has(type as any) || expectedType.has('*'))) {
-        throw createError('M2O-PHM1', {expectedType, type, html: CONTEXT.html});
-    }
-
-    CONTEXT.position += type.length + 2; // ">
-
-    return type as K;
-}
-
-/**
- * @private
- * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
- * we should accept any ONE object type that we have a recipe for. For included sub-objects this
- * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {string} itemprop - This property is set for included objects assigned to a property
- * of a higher-level object.
- * @param {ParseContext} CONTEXT
- * @returns {undefined|OneObjectTypeNames}
- * @throws {Error}
- */
-function parseInnerHeader<K extends OneObjectTypeNames>(
-    expectedType: undefined | Set<K | '*'>,
-    itemprop: string,
-    CONTEXT: ParseContext
-): void | K {
-    if (itemprop === undefined) {
-        throw createError('M2O-PIH1', {html: CONTEXT.html});
-    }
-
-    // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemprop="..." itemscope itemtype="http://refin.io/[TYPE]">...</span>
-    const startStr = `<span itemprop="${itemprop}" itemscope itemtype="http://refin.io/`;
-
-    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
-        // ...but if we expect an included object (when "itemprop" exists in the outer
-        // span tag of the object) not finding an object is okay, since all properties are
-        // optional (we don't check the mandatory ID-properties because a) we assume such an
-        // object can't be written, and b) we return what we find and leave judgment to the
-        // caller; be strict when writing data but be lenient when reading).
-        return undefined;
-    }
-
-    CONTEXT.position += startStr.length;
-
-    return parseHeaderMain(expectedType, CONTEXT);
-}
-
-/**
  * This function only parses the opening enclosing "`itemscope`" span tag, extracts the type
  * string and optionally compares it to a given expected type, and advances the position counter
  * to the next character after the tag it was responsible for parsing.
@@ -670,76 +596,28 @@ export function parseHeader<K extends OneObjectTypeNames>(
 
     CONTEXT.position += MICRODATA_START.length;
 
-    return parseHeaderMain(expectedType, CONTEXT);
-}
-
-/**
- * The part of parsing an object common to outer and inner/included objects. The difference is
- * parsing the header, which may or may not have an itemprop attribute, and whether `undefined`
- * is returned when the expected object type was not found while parsing the header. When this
- * function is called we found the expected header for the expected type of object, so this
- * function always either returns the fully parsed object or throws an error.
- * @private
- * @param {OneObjectTypeNames} type - The already detected type of the object
- * @param {ParseContext} CONTEXT
- * @returns {OneObjectTypes}
- * @throws {Error}
- */
-function parseObjectMain<K extends OneObjectTypeNames>(
-    type: K,
-    CONTEXT: ParseContext
-): OneObjectInterfaces[K] {
-    // We get the data-object of the ONE object and the position in the HTML microdata string
-    // immediately after the last character of the last data item.
-    const obj = parseData(
-        // "type" is sent so that it can be inserted right away to be at #1 position in the
-        // "order" of properties (when iterating) defined by insertion order.
-        type,
-        // New position: Immediately after the end of the outer span tag with the type, which
-        // surrounds the actual data span tags.
-        getRecipe(type).rule,
-        CONTEXT
+    // Find the type string: between the end of startStr and "> completing the tag
+    // If the "type" refers to a version of a versioned Recipe there will be a "#VersionTag"
+    // after the actual type name
+    const type = ensureValidTypeName(
+        substrForceMemCopy(
+            CONTEXT.html,
+            CONTEXT.position,
+            CONTEXT.html.indexOf('">', CONTEXT.position) - CONTEXT.position
+        )
     );
 
-    // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr = '</span>';
-
-    if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
-        throw createError('M2O-POM1', {endStr, position: CONTEXT.position, html: CONTEXT.html});
+    // Type check:
+    // 1) For included sub-objects always using the Set from rule.referenceToObj
+    // 2) For top-level objects only when the caller of the module-export convert function
+    //    included a type string
+    if (expectedType && !(expectedType.has(type as any) || expectedType.has('*'))) {
+        throw createError('M2O-PHM1', {expectedType, type, html: CONTEXT.html});
     }
 
-    // New position: Immediately after the closing </span> of the (sub?-)object we just
-    // finished parsing.
-    CONTEXT.position += endStr.length;
+    CONTEXT.position += type.length + 2; // ">
 
-    return obj;
-}
-
-/**
- * Parses an included ONE object inside a HTML microdata ONE object. Included objects always belong
- * to a property of their parent object. Since values on properties can be optional, and also
- * because while parsing an array of values we always eventually and expectedly run out of more
- * values (here: included ONE objects) to parse, this function may return `undefined` as value
- * when it does not find the expected object instead of throwing an error.
- * @static
- * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
- * we should accept any ONE object type that we have a recipe for. For included sub-objects this
- * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {string} itemprop - This property is set for included objects assigned to a property
- * of a higher-level object.
- * @param {ParseContext} CONTEXT
- * @returns {undefined|OneObjectTypes}
- */
-export function parseInnerObject<K extends OneObjectTypeNames>(
-    expectedType: Set<K | '*'>,
-    itemprop: string,
-    CONTEXT: ParseContext
-): void | OneObjectInterfaces[K] {
-    const type = parseInnerHeader(expectedType, itemprop, CONTEXT);
-
-    if (type !== undefined) {
-        return parseObjectMain(type, CONTEXT);
-    }
+    return type as K;
 }
 
 /**
@@ -775,7 +653,31 @@ export function parseObject(
     CONTEXT: ParseContext
 ): OneObjectTypes {
     const type = parseHeader(expectedType, CONTEXT);
-    return parseObjectMain(type, CONTEXT);
+
+    // We get the data-object of the ONE object and the position in the HTML microdata string
+    // immediately after the last character of the last data item.
+    const obj = parseData(
+        // "type" is sent so that it can be inserted right away to be at #1 position in the
+        // "order" of properties (when iterating) defined by insertion order.
+        type,
+        // New position: Immediately after the end of the outer span tag with the type, which
+        // surrounds the actual data span tags.
+        getRecipe(type).rule,
+        CONTEXT
+    );
+
+    // When the data parsing is done we should find the end-tag next and nothing else.
+    const endStr = '</span>';
+
+    if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
+        throw createError('M2O-POM1', {endStr, position: CONTEXT.position, html: CONTEXT.html});
+    }
+
+    // New position: Immediately after the closing </span> of the (sub?-)object we just
+    // finished parsing.
+    CONTEXT.position += endStr.length;
+
+    return obj;
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
