@@ -99,6 +99,18 @@ receptive fields are required.</p>
     html: clobResult.hash,
     attachment: [blob1Result.hash, blob2Result.hash]
   }));
+  const imploderTestPersonResult = await WriteStorage.storeVersionedObject({
+    $type$: 'Person',
+    email: 'imploder@test.com'
+  });
+  objCreationResults.push(await WriteStorage.storeUnversionedObject({
+    $type$: 'OneTest$ImploderRecipe',
+    prop1: 'foobar',
+    nestedObject: [{
+      nestedProp1: 'barfoo',
+      nestedReference: imploderTestPersonResult.hash
+    }]
+  }));
   return objCreationResults;
 }.toString();
 
@@ -111,11 +123,11 @@ describe('Microdata Imploder tests', () => {
     $type$: 'OneTest$Matryoschka',
     name: 'Wascha'
   };
-  let person1, person2, person3, email, nascha, mascha, wascha, sascha, tascha, nestedTestObj;
+  let person1, person2, person3, email, imploder, nascha, mascha, wascha, sascha, tascha, nestedTestObj;
   before(async () => {
     await (0, _helpers.init)();
     await (0, _helpers.createCodeModule)('ImploderTestFileCreation', moduleCodeForImploderTestFileCreation);
-    [person1, person2, person3, email] = await (0, _storage.createManyObjectsThroughPurePlan)({
+    [person1, person2, person3, email, imploder] = await (0, _storage.createManyObjectsThroughPurePlan)({
       module: '@module/ImploderTestFileCreation',
       versionMapPolicy: {
         '*': _storage.VERSION_UPDATES.NONE
@@ -308,6 +320,9 @@ describe('Microdata Imploder tests', () => {
       (0, _chai.expect)(err.name).to.equal('FileNotFoundError');
       (0, _chai.expect)(err.message).to.include('File not found: 000000000000000000000000000000000fffffffffffffffffffffffffffffff [objects]');
     }
+  });
+  it('Should test the imploder', async () => {
+    const implodedObject = await MicrodataImploder.implode(imploder.hash);
   });
   after(() => (0, _helpers.deleteTestDB)());
 });

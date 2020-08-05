@@ -10,7 +10,8 @@ declare module '@OneCoreTypes' {
                 VersionedObjectResult<Person>,
                 VersionedObjectResult<Person>,
                 VersionedObjectResult<Person>,
-                VersionedObjectResult<OneTest$Email>
+                VersionedObjectResult<OneTest$Email>,
+                UnversionedObjectResult<OneTest$ImploderRecipe>
             ];
         };
         '@module/LargeTestFileCreation': {
@@ -89,6 +90,7 @@ declare module '@OneCoreTypes' {
         OneTest$TestUnversioned: OneTest$TestUnversioned;
         OneTest$ClobAttachment: OneTest$ClobAttachment;
         OneTest$BlobAttachment: OneTest$BlobAttachment;
+        OneTest$ImploderRecipe: OneTest$ImploderRecipe;
     }
 
     export interface OneIdObjectInterfaces {
@@ -246,5 +248,14 @@ declare module '@OneCoreTypes' {
             propertyName: string;
         }>;
         thirdIdProp: string[];
+    }
+
+    export interface OneTest$ImploderRecipe {
+        $type$: 'OneTest$ImploderRecipe';
+        prop1: string;
+        nestedObject?: Array<{
+            nestedProp1?: string;
+            nestedReference?: SHA256Hash<any>;
+        }>;
     }
 }
