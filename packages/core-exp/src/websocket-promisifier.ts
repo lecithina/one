@@ -636,7 +636,8 @@ export function createWebsocketPromisifier(
             statistics
         );
 
-        ws.onclose = ev => {
+
+        ws.addEventListener('close', ev => {
             const error = createError('WSP-ONCL', {
                 name: 'WebsocketError',
                 code: ev.code,
@@ -669,7 +670,7 @@ export function createWebsocketPromisifier(
             } else {
                 wsTracker.reject(error);
             }
-        };
+        });
 
         encryptedConnection.switchToEvents = true;
 
