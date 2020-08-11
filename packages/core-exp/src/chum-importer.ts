@@ -156,6 +156,8 @@ function createProcessHashesFn(
  * @param {boolean} [options.idObjectsLatestOnly=false] - See
  * {@link AccessibleObjectsRequestOptions} property of the same name
  * @param {number} [options.maxNotificationDelay]
+ * @param {number} [options.initialRequestRetryDelay=300]
+ * @param {number} [options.nrOfInitialRequestRetries=15]
  * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
@@ -168,7 +170,9 @@ export async function createChumImporter({
     highestRemoteTimestamp = 0,
     keepRunning = false,
     idObjectsLatestOnly = false,
-    maxNotificationDelay
+    maxNotificationDelay,
+    initialRequestRetryDelay = 300,
+    nrOfInitialRequestRetries = 15
 }: {
     WriteStorage: WriteStorageApi;
     WebsocketObj: WebsocketPromisifierAPI;
@@ -179,6 +183,8 @@ export async function createChumImporter({
     keepRunning?: boolean;
     idObjectsLatestOnly?: boolean;
     maxNotificationDelay?: number;
+    initialRequestRetryDelay?: number;
+    nrOfInitialRequestRetries?: number;
 }): Promise<number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
@@ -261,7 +267,7 @@ export async function createChumImporter({
                 keepRunning,
                 maxNotificationDelay
             }),
-        {delay: 300, retries: 15}
+        {delay: initialRequestRetryDelay, retries: nrOfInitialRequestRetries}
     );
 
     let importerError;
