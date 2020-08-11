@@ -77,8 +77,15 @@
  * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
- * @property {function(function())} [getStopFunction] Obtain function to stop Chum synchronization
- * @property {boolean} [idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
+ * @property {function(function())} [getStopFunction] - Obtain function to stop Chum synchronization
+ * @property {boolean} [idObjectsLatestOnly=false] - See {@link AccessibleObjectsRequestOptions}
+ * @property {number} [options.initialRequestRetryDelay=300] - To synchronize the two Chum
+ * instances started at different times the initial request from importer => exporter of the
+ * other instance is allowed to fail to give the instance started later time to set up its
+ * exporter request functions. Together with `nrOfInitialRequestRetries` this parameter allows a
+ * period of periodic polling of the remote exporter to allow for the delta in chum-sync start
+ * times.
+ * @property {number} [options.nrOfInitialRequestRetries=15] - See `initialRequestRetryDelay`
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -88,6 +95,8 @@ export interface ChumSyncOptions {
     keepRunning?: boolean;
     maxNotificationDelay?: number;
     idObjectsLatestOnly?: boolean;
+    initialRequestRetryDelay?: number;
+    nrOfInitialRequestRetries?: number;
 }
 
 import {AnyObject, BLOB, Chum, CLOB, SHA256Hash} from '@OneCoreTypes';
@@ -166,7 +175,9 @@ export async function createObjects(
         remoteInstanceName,
         keepRunning = false,
         maxNotificationDelay,
-        idObjectsLatestOnly = false
+        idObjectsLatestOnly = false,
+        initialRequestRetryDelay,
+        nrOfInitialRequestRetries
     }: ChumSyncOptions
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
@@ -243,7 +254,9 @@ export async function createObjects(
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly,
-        maxNotificationDelay
+        maxNotificationDelay,
+        initialRequestRetryDelay,
+        nrOfInitialRequestRetries
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
