@@ -11,7 +11,9 @@ import {
     PersonId,
     Recipe,
     SHA256Hash,
-    SHA256IdHash
+    SHA256IdHash,
+    OneTest$KeyValueMap,
+    UnversionedObjectResult
 } from '@OneCoreTypes';
 import {expect} from 'chai';
 import * as FindAccessObjects from '../lib/find-access-objects';
@@ -538,6 +540,75 @@ describe('Find accessible objects test', () => {
             [true, true, 'number'],
             [true, true, 'number']
         ]);
+    });
+
+    it('should find all accessible Access object hashes with an initially empty group', async () => {
+        const [groupResult, objResult, personResult] = (await createManyObjectsThroughPurePlan(
+            {
+                module: '@one/identity',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            {
+                $type$: 'Group',
+                name: 'InitiallyEmptyTestGroup',
+                person: []
+            },
+            {
+                $type$: 'OneTest$KeyValueMap',
+                name: 'InitiallyEmptyTestGroupTestMap',
+                item: [
+                    {key: 'k1', value: ['val1', 'val2']},
+                    {key: 'k1', value: ['val1']}
+                ]
+            },
+            {
+                $type$: 'Person',
+                email: 'initiallyEmptyTestGroupTest@test.com'
+            }
+        )) as [
+            VersionedObjectResult<Group>,
+            UnversionedObjectResult<OneTest$KeyValueMap>,
+            VersionedObjectResult<Person>
+        ];
+
+        await createSingleObjectThroughPurePlan(
+            {
+                module: '@one/access',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            [
+                {
+                    object: objResult.hash,
+                    person: [],
+                    group: [groupResult.idHash],
+                    mode: SET_ACCESS_MODE.REPLACE
+                }
+            ]
+        );
+
+        const accessibleHashes = await FindAccessObjects.findForPerson(personResult.idHash);
+
+        expect(accessibleHashes).to.be.empty;
+
+        await createSingleObjectThroughPurePlan(
+            {
+                module: '@one/identity',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            {
+                $type$: 'Group',
+                name: 'InitiallyEmptyTestGroup',
+                person: [personResult.idHash]
+            }
+        );
+
+        const accessibleHashesAfter = await FindAccessObjects.findForPerson(personResult.idHash);
+
+        expect(accessibleHashesAfter.length).to.equal(1);
+
+        const accessObj = await getObjectWithType(accessibleHashesAfter[0].hash, 'Access');
+
+        expect(accessObj.object).to.equal(objResult.hash);
     });
 
     it('should find if a given Access object is for a given Person ID', async () => {

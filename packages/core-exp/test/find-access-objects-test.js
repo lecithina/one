@@ -320,6 +320,58 @@ describe('Find accessible objects test', () => {
       timestamp
     }) => [isHash(hash), isHash(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
   });
+  it('should find all accessible Access object hashes with an initially empty group', async () => {
+    const [groupResult, objResult, personResult] = await (0, _storage.createManyObjectsThroughPurePlan)({
+      module: '@one/identity',
+      versionMapPolicy: {
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
+      }
+    }, {
+      $type$: 'Group',
+      name: 'InitiallyEmptyTestGroup',
+      person: []
+    }, {
+      $type$: 'OneTest$KeyValueMap',
+      name: 'InitiallyEmptyTestGroupTestMap',
+      item: [{
+        key: 'k1',
+        value: ['val1', 'val2']
+      }, {
+        key: 'k1',
+        value: ['val1']
+      }]
+    }, {
+      $type$: 'Person',
+      email: 'initiallyEmptyTestGroupTest@test.com'
+    });
+    await (0, _storage.createSingleObjectThroughPurePlan)({
+      module: '@one/access',
+      versionMapPolicy: {
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
+      }
+    }, [{
+      object: objResult.hash,
+      person: [],
+      group: [groupResult.idHash],
+      mode: _storage.SET_ACCESS_MODE.REPLACE
+    }]);
+    const accessibleHashes = await FindAccessObjects.findForPerson(personResult.idHash);
+    (0, _chai.expect)(accessibleHashes).to.be.empty;
+    await (0, _storage.createSingleObjectThroughPurePlan)({
+      module: '@one/identity',
+      versionMapPolicy: {
+        '*': _storage.VERSION_UPDATES.NONE_IF_LATEST
+      }
+    }, {
+      $type$: 'Group',
+      name: 'InitiallyEmptyTestGroup',
+      person: [personResult.idHash]
+    });
+    const accessibleHashesAfter = await FindAccessObjects.findForPerson(personResult.idHash);
+    (0, _chai.expect)(accessibleHashesAfter.length).to.equal(1);
+    const accessObj = await (0, _storage.getObjectWithType)(accessibleHashesAfter[0].hash, 'Access');
+    (0, _chai.expect)(accessObj.object).to.equal(objResult.hash);
+  });
   it('should find if a given Access object is for a given Person ID', async () => {
     const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
     const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
