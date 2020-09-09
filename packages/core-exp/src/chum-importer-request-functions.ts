@@ -51,6 +51,7 @@ import {
     BLOB,
     CLOB,
     HashTypes,
+    OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypes,
     SHA256Hash
@@ -68,6 +69,16 @@ import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
 import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
+
+// HACK
+// https://github.com/refinio/one.core/issues/86
+// Chum: Reject incoming Access and Group objects
+const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
+    'Access',
+    'AccessMutable',
+    'IdAccess',
+    'Group'
+]);
 
 /**
  * @static
@@ -261,6 +272,13 @@ export function createRequestFunctions(
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
         const obj = convertMicrodataToObject(microdata) as T;
+
+        // HACK
+        // https://github.com/refinio/one.core/issues/86
+        // Chum: Reject incoming Access and Group objects
+        if (REJECTED_TYPES.has(obj.$type$)) {
+            throw createError('CIRF-GOR3', {obj});
+        }
 
         await waitForDependencies(obj, hashesForIdReferences);
 
