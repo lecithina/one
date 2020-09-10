@@ -54,6 +54,7 @@ const ERRORS = {
     'CIRF-GRR1': 'Expected ONE Recipe object microdata string, got $type',
     'CIRF-GOR1': 'Expected ONE object microdata string, got $type',
     'CIRF-GOR2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
+    'CIRF-GOR3': 'Reject received object of forbidden access-related type, obj: $obj',
     'CIRF-GBR1': 'Expected FileCreation object, got $blobResult',
     'CIRF-GBR2': 'Blob hash mismatch, expected: $hash, actual: $resultHash',
     'CIRF-ACK1': 'Expected undefined, got $response',
