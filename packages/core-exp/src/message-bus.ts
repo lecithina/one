@@ -60,13 +60,12 @@ export interface MessageBusObj {
     once: (type: string, fn: MessageHandlerCb) => void;
     remove: (type: string, fn: MessageHandlerCb) => void;
     send: (type: string, ...messages: unknown[]) => void;
-    removeAll: (type: string) => void;
 }
 
 import {createError} from './errors';
 
 const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
-export const coreMessageBuses: MessageBusObj[] = [];
+const coreMessageBuses: MessageBusObj[] = [];
 
 /* ************************************************************************************
  *  EVENT SYSTEM
@@ -167,23 +166,6 @@ function remove(type: string, fn: MessageHandlerCb): void {
     }
 }
 
-
-/**
- * This function is available on the {@link MessageBusObj} API object returned by the
- * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
- * @description This will clear all the handlers for a specific type for a message bus
- * @instance
- * @param {string} type
- * @returns {undefined}
- */
-function removeAll(type: string): void {
-    const handler = handlers.get(type);
-
-    if (handler instanceof Set) {
-        handler.clear();
-    }
-}
-
 /**
  * This function is available on the {@link MessageBusObj} API object returned by the
  * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
@@ -281,7 +263,6 @@ export function createMessageBus(moduleId: string): MessageBusObj {
         on,
         once,
         remove,
-        removeAll,
         send: (type, ...messages): void => send(id, type, ...messages)
         // request
     };
@@ -341,4 +322,13 @@ export function createWithRunningId(moduleId: string): MessageBusObj {
 
     // Return an API object to access this module's methods
     return createMessageBus(`${name}-${counter}`);
+}
+
+/**
+ *
+ * @static
+ * @return {MessageBusObj[]}
+ */
+export function getMessageBuses(): MessageBusObj[] {
+    return coreMessageBuses;
 }
