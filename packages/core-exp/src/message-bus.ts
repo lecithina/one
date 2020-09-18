@@ -65,7 +65,7 @@ export interface MessageBusObj {
 import {createError} from './errors';
 
 const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
-const coreMessageBuses: MessageBusObj[] = [];
+const persistedMessageBusesIds: string[] = [];
 
 /* ************************************************************************************
  *  EVENT SYSTEM
@@ -266,7 +266,7 @@ export function createMessageBus(moduleId: string): MessageBusObj {
         send: (type, ...messages): void => send(id, type, ...messages)
         // request
     };
-    coreMessageBuses.push(messageBus);
+    persistedMessageBusesIds.push(messageBus.id);
     return messageBus;
 }
 
@@ -329,6 +329,6 @@ export function createWithRunningId(moduleId: string): MessageBusObj {
  * @static
  * @return {MessageBusObj[]}
  */
-export function getMessageBuses(): MessageBusObj[] {
-    return coreMessageBuses;
+export function messageBusesIds(): string[] {
+    return [...persistedMessageBusesIds];
 }
