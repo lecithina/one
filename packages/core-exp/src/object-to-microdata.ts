@@ -501,7 +501,7 @@ function convertObject(
  * a different SHA-256 compared to the one we would get for the same object, with the same
  * data properties, but as a normal (non-ID) ONE object.
  * @returns {string} Microdata representation of the object
- * @throws {(Error|Error)} Throws a `Error` if the mandatory object parameter is missing
+ * @throws {Error} Throws an `Error` if the mandatory object parameter is missing
  */
 export function convertObjToMicrodata(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
