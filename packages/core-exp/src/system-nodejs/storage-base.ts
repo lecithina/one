@@ -44,7 +44,6 @@ import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
 import {createCryptoHash} from './crypto-helpers';
-import {DEFAULT_STORAGE_DIRECTORY} from '../instance'
 
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
 
@@ -223,7 +222,7 @@ export function normalizeFilename(filename: string, type: StorageDirTypes = 'obj
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = DEFAULT_STORAGE_DIRECTORY,
+    name,
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
