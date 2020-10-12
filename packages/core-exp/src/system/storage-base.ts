@@ -51,7 +51,7 @@ import {StorageDirTypes} from '../storage-base-common';
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = 'OneDB',
+    name,
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey

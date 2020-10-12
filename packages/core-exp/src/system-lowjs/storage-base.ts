@@ -39,7 +39,6 @@ import {
 import {join} from 'path';
 
 import {createError} from '../errors';
-import {DEFAULT_STORAGE_DIRECTORY} from '../instance';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
@@ -201,7 +200,7 @@ function fileExists(file: string): Promise<boolean> {
 export async function initStorage({
     instanceIdHash, // eslint-disable-line @typescript-eslint/no-unused-vars
     wipeStorage = false,
-    name = DEFAULT_STORAGE_DIRECTORY,
+    name,
     nHashCharsForSubDirs = 0, // eslint-disable-line @typescript-eslint/no-unused-vars
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
