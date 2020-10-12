@@ -323,6 +323,7 @@ describe('Microdata Imploder tests', () => {
   });
   it('Should test the imploder', async () => {
     const implodedObject = await MicrodataImploder.implode(imploder.hash);
+    (0, _chai.expect)(implodedObject);
   });
   after(() => (0, _helpers.deleteTestDB)());
 });

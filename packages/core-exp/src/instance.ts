@@ -84,6 +84,8 @@ import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance');
 
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
 let instanceName: undefined | string;
 let instanceIdHash: undefined | SHA256IdHash<Instance>;
 let instanceOwnerIdHash: undefined | SHA256IdHash<Person>;
@@ -170,7 +172,7 @@ export async function initInstance({
     await initStorage({
         instanceIdHash,
         wipeStorage,
-        name: directory || 'data',
+        name: directory || DEFAULT_STORAGE_DIRECTORY,
         nHashCharsForSubDirs,
         encryptStorage,
         secretForStorageKey: secret
