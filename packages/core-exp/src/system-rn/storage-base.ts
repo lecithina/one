@@ -30,6 +30,7 @@ import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} fro
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
 import {createError} from '../errors';
+import {DEFAULT_STORAGE_DIRECTORY} from '../instance';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
@@ -151,7 +152,7 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = 'data',
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0, // eslint-disable-line @typescript-eslint/no-unused-vars
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
