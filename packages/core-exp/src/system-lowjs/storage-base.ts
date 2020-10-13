@@ -58,6 +58,8 @@ const STORAGE_DIR: Record<string, string> = {
     private: ''
 } as const;
 
+export const DEFAULT_STORAGE_DIRECTORY = 'data';
+
 /**
  * @static
  * @param {StorageDirTypes} type
@@ -200,7 +202,7 @@ function fileExists(file: string): Promise<boolean> {
 export async function initStorage({
     instanceIdHash, // eslint-disable-line @typescript-eslint/no-unused-vars
     wipeStorage = false,
-    name,
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0, // eslint-disable-line @typescript-eslint/no-unused-vars
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars

@@ -35,6 +35,8 @@ import {createCryptoHash} from './crypto-helpers';
 
 let STORAGE_BASE = '/spiffs/';
 
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
 /**
  * @private
  * @static
@@ -109,7 +111,7 @@ function wipeStorageFn(): void {
 export async function initStorage({
     instanceIdHash, // eslint-disable-line @typescript-eslint/no-unused-vars
     wipeStorage = false,
-    name,
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0, // eslint-disable-line @typescript-eslint/no-unused-vars
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
