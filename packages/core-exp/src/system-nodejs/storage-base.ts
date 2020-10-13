@@ -47,6 +47,8 @@ import {createCryptoHash} from './crypto-helpers';
 
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
 
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
  * values and prepends the parent directory received from the outside.
@@ -222,7 +224,7 @@ export function normalizeFilename(filename: string, type: StorageDirTypes = 'obj
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name,
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
