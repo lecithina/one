@@ -58,7 +58,7 @@ const STORAGE_DIR: Record<string, string> = {
     private: ''
 } as const;
 
-export const DEFAULT_STORAGE_DIRECTORY = 'data';
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * @static
