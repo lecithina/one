@@ -43,7 +43,9 @@ module.exports = {
         'jsdoc/require-description': 'off',
         'jsdoc/require-example': 'off',
         'jsdoc/require-hyphen-before-param-description': 'error',
-        'jsdoc/require-jsdoc': ['error', {publicOnly: true}],
+        // TURNED OFF because it suddenly reported a lot of non-public functions
+        //'jsdoc/require-jsdoc': ['error', {publicOnly: true}],
+        'jsdoc/require-jsdoc': 'off',
         'jsdoc/require-param-description': 'off',
         'jsdoc/require-param-name': 'error',
         'jsdoc/require-param-type': 'error',
