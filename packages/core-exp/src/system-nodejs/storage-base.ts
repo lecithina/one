@@ -388,8 +388,7 @@ export async function writeUTF8SystemMapFile(
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from Plan object files saved under the SHA-256
  * hash of their initial temporary pre-Plan-execution version.
- * @see {@link
- *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
+ * @see {@link system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static
  * @async
  * @param {string} contents

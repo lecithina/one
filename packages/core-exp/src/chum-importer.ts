@@ -80,7 +80,7 @@ function createProcessHashesFn(
     onObjectSaved: (hash: SHA256Hash) => void,
     onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void
 ): ProcessHashesFn {
-    return async function ProcessHashesFn(data) {
+    return async function processHashes(data) {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
         MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));

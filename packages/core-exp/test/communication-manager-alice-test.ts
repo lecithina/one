@@ -1,7 +1,8 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyFunction, AuthenticatedContact, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
+import {AnyFunction, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
+import {AuthenticatedContact} from '../lib/communication-creator';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 // import * as Logger from '../lib/logger';

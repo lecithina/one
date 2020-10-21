@@ -20,7 +20,7 @@ import * as TestTypes from './_register-types';
 import {platform} from '../lib/system/platform';
 import {PLATFORMS} from '../lib/platforms';
 
-// eslint-disable-next-line no-var
+// eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
 
 // Just requiring the module starts the server at it's default values so that it can run as a
