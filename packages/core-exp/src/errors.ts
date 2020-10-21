@@ -134,7 +134,7 @@ const ERRORS = {
         'Impossible - This is not supposied to ever happen. Something is very wrong' +
         ' with the (micro)data the microdata-imploder or both. itemprop: $itemprop, reference:' +
         ' $reference',
-    'MIMP-MAPF1': 'No rule for "$itemprop" found in recipe for "$objType"',
+    'MIMP-MAPF1': 'No rule for "$itemprop" found in recipe $recipe',
     'MIMP-IMPL1': 'The given parameter does not contain a ONE object',
 
     'ML-RN': 'Core module with name $module not in switch case statment.',
@@ -271,8 +271,8 @@ const ERRORS = {
     'SST-WTYPE': 'First chunk was $typeofFirstChunk but new chunk is $typeofData',
 
     'SUO-SO1':
-        'Object type "$type" is versioned. This function only stores unversioned' +
-        'objects. Versioned objects require updating their version map. Object: $obj',
+        'Object type is versioned. This function only stores unversioned objects.' +
+        ' Versioned objects require updating their version map. Object: $obj',
 
     'SVO-SO1': 'Parameter must be an object but is "$type", value: $obj',
     'SVO-SO2': 'The given object is not a versioned object type. Object $obj',

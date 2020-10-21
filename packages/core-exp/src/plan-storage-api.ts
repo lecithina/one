@@ -134,7 +134,7 @@ export function createPlanStorageAPI(
     }
 
     function createSingleObjectFn<M extends string>(pure: boolean): SingleObjectFn<M> {
-        return async function SingleObjectFn(planOptions, ...args) {
+        return async function createSingleObject(planOptions, ...args) {
             checkPlanParams(planOptions);
 
             const plan = pure

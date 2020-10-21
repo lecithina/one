@@ -510,21 +510,6 @@ declare module '@OneCoreTypes' {
     }
 
     /**
-     * @global
-     * @typedef {object} AuthenticatedContact
-     * @property {'AuthenticatedContact'} $type$
-     * @property {SHA256Hash} instanceKeysHash
-     * @property {SHA256IdHash} personIdHash
-     * @property {boolean} invited
-     */
-    export interface AuthenticatedContact {
-        $type$: 'AuthenticatedContact';
-        instanceKeysHash: SHA256Hash<Keys>;
-        personIdHash: SHA256IdHash<Person>;
-        invited: boolean;
-    }
-
-    /**
      * This type is included in {@link Chum} objects as well as used internally.
      * The numbers are without network overhead. The number of sent requests always includes the
      * connect request, so after communication finished both parties will have sent one more request

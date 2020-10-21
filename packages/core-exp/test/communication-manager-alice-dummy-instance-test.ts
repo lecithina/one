@@ -1,6 +1,5 @@
 import {
     AnyFunction,
-    AuthenticatedContact,
     Chum,
     Instance,
     Person,
@@ -9,6 +8,7 @@ import {
 } from '@OneCoreTypes';
 import {expect} from 'chai';
 import {ChildProcess, fork} from 'child_process';
+import {AuthenticatedContact} from '../lib/communication-creator';
 import {ChumSyncOptions} from '../lib/chum-sync';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';

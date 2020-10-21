@@ -50,11 +50,11 @@ function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, O>): O {
         case Array:
             // We cannot simply do Array.from(obj) because we need to look at each item in
             // the array in case it is an object, for deep cloning
-            objectClone = new Constructor(obj.length);
+            objectClone = new (Constructor as any)(obj.length);
             break;
 
         case Date:
-            objectClone = new Constructor(obj.getTime());
+            objectClone = new (Constructor as any)(obj.getTime());
             break;
 
         // Add any objects that can be cloned using "new Constructor" on themselves. This
@@ -62,12 +62,12 @@ function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, O>): O {
         case Map:
         case Set:
         case RegExp:
-            objectClone = new Constructor(obj);
+            objectClone = new (Constructor as any)(obj);
             break;
 
         default:
             // Object
-            objectClone = new Constructor();
+            objectClone = new (Constructor as any)();
             break;
     }
 
@@ -76,7 +76,11 @@ function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, O>): O {
     seenObjects.set(obj, objectClone);
 
     for (const prop of Reflect.ownKeys((obj as unknown) as AnyObject)) {
-        objectClone[prop] = isObject(obj[prop]) ? cloneFunc(obj[prop], seenObjects) : obj[prop];
+        // TS issue: Symbols cannot be used as index type
+        // https://github.com/microsoft/TypeScript/issues/1863
+        objectClone[prop] = isObject(obj[prop as string])
+            ? cloneFunc(obj[prop as string], seenObjects)
+            : obj[prop as string];
     }
 
     return objectClone;

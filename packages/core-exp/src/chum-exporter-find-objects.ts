@@ -218,7 +218,7 @@ function createIterateOverAccessibleGraphFn(
     return async function iterateOverAccessibleGraph({hash, timestamp}) {
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
-        // remote instance, 2) if we filtered in the iterator's callback function we might catch
+        // remote instance, 2) if we filtered in the iterator callback function we might catch
         // Access[Mutable] objects further down the graph. I cannot think of a reason why it may be
         // a valid use case for a ONE object to link to an Access[Mutable] object, but neither do I
         // want to create a restriction that would be unexpected. Taking the root Access[Mutable]
@@ -360,6 +360,10 @@ export function createFindAccessibleObjects(
         // which stops the object graph iterator by throwing a special error if this is true.
         let stopIterator = false;
 
+        /**
+         * @param {Error} err
+         * @returns {undefined}
+         */
         function onError(err: Error): void {
             stopIterator = true;
             // This also rejects the exporterTracker promise (in the parent module)
@@ -403,10 +407,18 @@ export function createFindAccessibleObjects(
         // Used when keepRunning is true, then we need to monitor ID object link hashes for updates
         const idLinkHashes: Set<SHA256IdHash> = new Set();
 
+        /**
+         * @param {SHA256IdHash[]} idHashes
+         * @returns {undefined}
+         */
         function addIdLinkHashes(idHashes: SHA256IdHash[]): void {
             idHashes.forEach(idHash => idLinkHashes.add(idHash));
         }
 
+        /**
+         * @param {SHA256IdHash} idHash
+         * @returns {boolean}
+         */
         function isMonitoredIdHash(idHash: SHA256IdHash): boolean {
             return idLinkHashes.has(idHash);
         }
