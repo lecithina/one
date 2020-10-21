@@ -60,7 +60,14 @@ type MapFn = (
     values: ImploderSectionWithReference[]
 ) => Promise<ImploderSectionWithMicrodata>;
 
-import {BLOB, HashTypes, OneObjectTypeNames, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {
+    BLOB,
+    HashTypes,
+    OneObjectTypeNames,
+    RecipeRule,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
@@ -247,6 +254,24 @@ function createGetFile(
 }
 
 /**
+ * Recursively find a rule in a recipe rules array. Recursion is used for nested object rules,
+ * when a rule contains another rules array.
+ * @private
+ * @param {RecipeRule[]} rules
+ * @param {string} itemprop
+ * @returns {RecipeRule | void}
+ */
+function findRuleByItemprop(rules: RecipeRule[], itemprop: string): RecipeRule | void {
+    for (const rule of rules) {
+        if (rule.itemprop === itemprop) {
+            return rule;
+        } else if (Array.isArray(rule.rule)) {
+            return findRuleByItemprop(rule.rule, itemprop);
+        }
+    }
+}
+
+/**
  * Creates an asynchronous  function to map an included Reference object to the referenced object's
  * microdata string
  * @private
@@ -255,11 +280,12 @@ function createGetFile(
  * @returns {function(string,ImploderSectionWithReference[]):ImploderSectionWithMicrodata}
  */
 function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
-    return async function MapFn(itemprop, values) {
-        const rule = getRecipe(objType).rule.find(r => r.itemprop === itemprop);
+    return async function map(itemprop, values) {
+        const recipe = getRecipe(objType);
+        const rule = findRuleByItemprop(recipe.rule, itemprop);
 
         if (rule === undefined) {
-            throw createError('MIMP-MAPF1', {itemprop, objType});
+            throw createError('MIMP-MAPF1', {itemprop, recipe});
         }
 
         return {
