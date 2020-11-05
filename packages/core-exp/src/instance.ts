@@ -170,7 +170,7 @@ export async function initInstance({
     await initStorage({
         instanceIdHash,
         wipeStorage,
-        name: directory || 'data',
+        name: directory,
         nHashCharsForSubDirs,
         encryptStorage,
         secretForStorageKey: secret
@@ -302,7 +302,9 @@ export async function registerRecipes(
         ? WriteAPI.createManyObjectsThroughPureSubPlan
         : createSingleObjectThroughPurePlan;
 
-    return await planFn(
+    return await (planFn as (
+        ...args: any[]
+    ) => Promise<PlanReturnTypeSingle<'@one/instance-updater'>>)(
         {
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}

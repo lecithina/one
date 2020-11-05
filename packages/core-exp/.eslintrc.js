@@ -22,6 +22,9 @@ module.exports = {
         node: true,
         browser: true
     },
+    globals: {
+        NodeJS: 'readonly'
+    },
     plugins: ['@typescript-eslint', 'jsdoc', 'prettier'],
     rules: {
         'jsdoc/check-alignment': 'error',
@@ -40,7 +43,9 @@ module.exports = {
         'jsdoc/require-description': 'off',
         'jsdoc/require-example': 'off',
         'jsdoc/require-hyphen-before-param-description': 'error',
-        'jsdoc/require-jsdoc': ['error', {publicOnly: true}],
+        // TURNED OFF because it suddenly reported a lot of non-public functions
+        //'jsdoc/require-jsdoc': ['error', {publicOnly: true}],
+        'jsdoc/require-jsdoc': 'off',
         'jsdoc/require-param-description': 'off',
         'jsdoc/require-param-name': 'error',
         'jsdoc/require-param-type': 'error',
@@ -74,6 +79,7 @@ module.exports = {
         '@typescript-eslint/no-inferrable-types': 'off',
         '@typescript-eslint/no-namespace': 'error',
         '@typescript-eslint/no-misused-promises': ['error', {checksVoidReturn: false}],
+        '@typescript-eslint/no-redeclare': ['error', {builtinGlobals: true}],
         '@typescript-eslint/no-require-imports': 'off',
         '@typescript-eslint/no-unsafe-return': 'off',
         '@typescript-eslint/no-unused-vars': [
@@ -239,7 +245,7 @@ module.exports = {
         // Disallow the unary operators ++ and --
         'no-plusplus': ['off', {allowForLoopAfterthoughts: true}],
         // Disallow redeclaring variables
-        'no-redeclare': ['error', {builtinGlobals: true}],
+        'no-redeclare': 'off',
         // Disallows "return await" -- THIS RULE IS STUPID, in current versions of V8 using
         // "return awiat promise;" is MANDATORY - it enables free ("zero cost") asynchrous stack
         // traces that include the calling function. If it returns the promise instead of waiting
@@ -361,7 +367,7 @@ module.exports = {
         'space-infix-ops': 'error',
         'space-unary-ops': ['error', {words: true, nonwords: false}],
         // Turned off to make it work in the Flow context
-        strict: ['off', 'global'],
+        //strict: ['off', 'global'],
         'switch-colon-spacing': ['error', {after: true, before: false}],
         // Enforce Usage of Spacing in Template Strings
         'template-curly-spacing': 'error',

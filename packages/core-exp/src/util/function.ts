@@ -387,7 +387,7 @@ export function flat<T>(arr: ReadonlyArray<T[] | T>, depth: number = 1): T[] {
     // https://tc39.github.io/proposal-flatMap/
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     if (isFunction(Array.prototype.flat)) {
-        return arr.flat(depth);
+        return arr.flat(depth) as T[];
     }
 
     // Fastest but does not work for very large arrays, and it becomes slow when used over and

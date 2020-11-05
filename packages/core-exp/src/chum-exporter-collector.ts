@@ -294,11 +294,18 @@ export function createChumExporterCollector(
         sendThrottled();
     }
 
+    /**
+     * @param {IteratorCbParam} data
+     * @returns {Promise<void>}
+     */
     async function addHashAndWaitForRemote(data: IteratorCbParam): Promise<void> {
         addHash(data);
         await waitForRemoteToCatchUp();
     }
 
+    /**
+     * @returns {undefined}
+     */
     function stop(): void {
         cancelThrottled();
 

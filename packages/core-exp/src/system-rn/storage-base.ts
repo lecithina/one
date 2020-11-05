@@ -61,6 +61,8 @@ const STORAGE_DIR: Record<string, string> = {
     private: ''
 } as const;
 
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
 /**
  * @static
  * @param {StorageDirTypes} type
@@ -151,7 +153,7 @@ async function wipeStorageFn(...directories: string[]): Promise<void> {
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = 'data',
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0, // eslint-disable-line @typescript-eslint/no-unused-vars
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
