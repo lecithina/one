@@ -210,7 +210,8 @@ describe('Storage base test', () => {
       });
     } catch (err) {
       (0, _chai.expect)(err).to.be.instanceof(Error);
-      (0, _chai.expect)(err.message).to.include('Object type "Person" is versioned');
+      (0, _chai.expect)(err.message).to.include('Object type is versioned');
+      (0, _chai.expect)(err.message).to.include('"$type$":"Person"');
     }
   });
   it('should FAIL to store an unversioned object versioned', async () => {

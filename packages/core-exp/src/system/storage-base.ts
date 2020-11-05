@@ -16,6 +16,8 @@ import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {StorageDirTypes} from '../storage-base-common';
 
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want
  * a directory (string), for example, the browser wants a name of an IndexedDB database.
@@ -51,14 +53,14 @@ import {StorageDirTypes} from '../storage-base-common';
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = 'OneDB',
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey
 }: {
     instanceIdHash: SHA256IdHash<Instance>;
     wipeStorage: boolean;
-    name: string;
+    name: string | undefined;
     nHashCharsForSubDirs: number;
     encryptStorage: boolean;
     secretForStorageKey: string;

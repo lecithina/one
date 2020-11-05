@@ -201,12 +201,16 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>();
 
-    // This function may look a little strange - but that is because the platform-independent
-    // behavior choice for the write method, based on node.js write stream behavior, was that
-    // write() should return undefined immediately and successes and errors are reported through
-    // the stream as a whole. What is unique for this platform and the react-native-fetch-blob
-    // module in particular is that the only operation that can create errors for that global
-    // stream error handler is this write() operation.
+    /**
+     * This function may look a little strange - but that is because the platform-independent
+     * behavior choice for the write method, based on node.js write stream behavior, was that
+     * write() should return undefined immediately and successes and errors are reported through
+     * the stream as a whole. What is unique for this platform and the react-native-fetch-blob
+     * module in particular is that the only operation that can create errors for that global
+     * stream error handler is this write() operation.
+     * @param {string|number[]} data
+     * @returns {undefined}
+     */
     function writeFn(data: string | number[]): void {
         // We have to return "undefined". We have to deal with the asynchronous errors in here.
         // The RNFB write() function throws an error if it gets the wrong encoding or chunk type

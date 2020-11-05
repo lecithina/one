@@ -77,7 +77,8 @@ const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
     'Access',
     'AccessMutable',
     'IdAccess',
-    'Group'
+    'Group',
+    'Module'
 ]);
 
 /**

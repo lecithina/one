@@ -97,6 +97,8 @@ let DB_NAME: null | string = null;
 // systems based on a filesystem simply use the
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
 /**
  * **BROWSER ONLY**
  * This function is not part of the public ONE API. It is exported for other one.core system-browser
@@ -191,7 +193,7 @@ function wipeStorageFn(): Promise<void> {
 export function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = 'OneDB',
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey

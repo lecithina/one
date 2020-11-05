@@ -13,7 +13,8 @@ var _chai = require("chai");
 var Logger = require("../lib/logger");
 
 Logger.start({
-  includeInstanceName: true
+  includeInstanceName: true,
+  types: ['error']
 });
 describe('Send encrypted message and decrypt it at destination', function cryptoTests() {
   let personAPublicEncKey;

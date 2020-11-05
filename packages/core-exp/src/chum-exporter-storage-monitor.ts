@@ -87,7 +87,7 @@ function createOnNewGroupObjectFn(
     remotePersonIdHash: SHA256IdHash<Person>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewGroupObjFn {
-    return async function ProcessNewGroupObjFn(newGroupObjectData) {
+    return async function ProcessNewGroupObj(newGroupObjectData) {
         MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
 
         if (!newGroupObjectData.obj.person.some(ref => ref === remotePersonIdHash)) {
@@ -113,7 +113,7 @@ function createOnNewAccessObjectFn(
     remotePersonIdHash: SHA256IdHash<Person>,
     processAccessObjData: ProcessAccessObjsDataFn
 ): ProcessNewAccessObjFn {
-    return async function ProcessNewAccessObjFn(newAccessObjectData) {
+    return async function ProcessNewAccessObj(newAccessObjectData) {
         const isForPerson = await isAccessObjectForPerson(
             remotePersonIdHash,
             newAccessObjectData.obj
@@ -200,7 +200,7 @@ function createOnNewVersionedObjectFn(
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
     createdAfter: number = Date.now() - 1
 ): ProcessNewObjFn {
-    return async function ProcessNewObjFn(newObjectData) {
+    return async function ProcessNewObj(newObjectData) {
         MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
 
         // Regardless of whether this is a Group, Access or new version of an ID-hash linked

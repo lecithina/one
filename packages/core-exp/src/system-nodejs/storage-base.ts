@@ -47,6 +47,8 @@ import {createCryptoHash} from './crypto-helpers';
 
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
 
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
  * values and prepends the parent directory received from the outside.
@@ -222,7 +224,7 @@ export function normalizeFilename(filename: string, type: StorageDirTypes = 'obj
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = 'data',
+    name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -386,8 +388,7 @@ export async function writeUTF8SystemMapFile(
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from Plan object files saved under the SHA-256
  * hash of their initial temporary pre-Plan-execution version.
- * @see {@link
- *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
+ * @see {@link system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static
  * @async
  * @param {string} contents

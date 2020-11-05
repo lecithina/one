@@ -404,7 +404,8 @@ describe('Storage base test', () => {
             });
         } catch (err) {
             expect(err).to.be.instanceof(Error);
-            expect(err.message).to.include('Object type "Person" is versioned');
+            expect(err.message).to.include('Object type is versioned');
+            expect(err.message).to.include('"$type$":"Person"');
         }
     });
 
