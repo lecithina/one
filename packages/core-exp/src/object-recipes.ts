@@ -373,9 +373,7 @@ export function getKnownTypes(): OneObjectTypeNames[] {
 
 /**
  * {@link RecipeRule} objects in {@link Recipe|Recipes} can link to other RecipeRule objects
- * in the same recipe by name. They inherit all properties of the linked rule, but any
- * properties defined in the linking rule override or add to what is inherited from the linked
- * rule.
+ * in the same recipe by name. They inherit all properties of the linked rule.
  * @static
  * @param {RecipeRule} source - A rule that may or may not have an "`inheritFromNamedRule`"
  * property to inherit properties of the linked named rule
@@ -389,6 +387,10 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         // The given rule does not inherit anything from another one
         return source;
     }
+
+    // Overwrite target properties with the ones specified in source.
+    const targetCopy = Object.assign({}, target, source);
+    targetCopy.inheritFromNamedRule = target.inheritFromNamedRule;
 
     return target;
 }
