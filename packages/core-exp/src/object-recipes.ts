@@ -392,7 +392,7 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     const targetCopy = Object.assign({}, target, source);
     targetCopy.inheritFromNamedRule = target.inheritFromNamedRule;
 
-    return target;
+    return targetCopy;
 }
 
 // INITIALIZATION - Add the core ONE types to the runtime environment
