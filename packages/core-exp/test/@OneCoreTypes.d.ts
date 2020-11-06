@@ -91,6 +91,8 @@ declare module '@OneCoreTypes' {
         OneTest$ClobAttachment: OneTest$ClobAttachment;
         OneTest$BlobAttachment: OneTest$BlobAttachment;
         OneTest$ImploderRecipe: OneTest$ImploderRecipe;
+        OneTest$Inherit1Recipe: OneTest$Inherit1Recipe;
+        OneTest$Inherit2Recipe: OneTest$Inherit2Recipe;
     }
 
     export interface OneIdObjectInterfaces {
@@ -257,5 +259,39 @@ declare module '@OneCoreTypes' {
             nestedProp1?: string;
             nestedReference?: SHA256Hash<any>;
         }>;
+    }
+
+    export interface OneTest$Inherit1Recipe {
+        $type$: 'OneTest$Inherit1Recipe';
+        namedRuleProp1: {
+            namedRuleItem1: string;
+        };
+        inheritRuleProp1: {
+            override1: {
+                namedRuleItem1: string;
+            };
+        };
+        inheritRuleProp2: {
+            override2: {
+                namedRuleItem1: string;
+            };
+        };
+    }
+
+    export interface OneTest$Inherit2Recipe {
+        $type$: 'OneTest$Inherit2Recipe';
+        namedRuleProp2: {
+            namedRuleItem2: string;
+        };
+        inheritRuleProp1: {
+            override1: {
+                namedRuleItem2: string;
+            };
+        };
+        inheritRuleProp2: {
+            override2: {
+                namedRuleItem2: string;
+            };
+        };
     }
 }
