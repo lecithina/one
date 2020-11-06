@@ -273,4 +273,42 @@ describe('Microdata to Object conversion tests', () => {
     const re = TestTypes.RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest').rule[0].regexp;
     (0, _chai.expect)(convertFn).to.throw(Error, `Value "${improperValue}" does not match RegExp ` + re.toString());
   });
+  it('should convert microdata of type "OneTest$Inherit1Recipe" to a JS object', () => {
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Inherit1Recipe">', '<span itemprop="namedRuleProp1">', '<span itemprop="namedRuleItem1">namedRuleItem1</span>', '</span>', '<span itemprop="inheritRuleProp1">', '<span itemprop="override1">', '<span itemprop="namedRuleItem1">override1</span>', '</span>', '</span>', '<span itemprop="inheritRuleProp2">', '<span itemprop="override2">', '<span itemprop="namedRuleItem1">override2</span>', '</span>', '</span>', '</span>'].join(''));
+    (0, _chai.expect)(obj).to.deep.equal({
+      $type$: 'OneTest$Inherit1Recipe',
+      namedRuleProp1: {
+        namedRuleItem1: 'namedRuleItem1'
+      },
+      inheritRuleProp1: {
+        override1: {
+          namedRuleItem1: 'override1'
+        }
+      },
+      inheritRuleProp2: {
+        override2: {
+          namedRuleItem1: 'override2'
+        }
+      }
+    });
+  });
+  it('should convert microdata of type "OneTest$Inherit2Recipe" to a JS object', () => {
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="http://refin.io/OneTest$Inherit2Recipe">', '<span itemprop="namedRuleProp2">', '<span itemprop="namedRuleItem2">namedRuleItem2</span>', '</span>', '<span itemprop="inheritRuleProp1">', '<span itemprop="override1">', '<span itemprop="namedRuleItem2">override1</span>', '</span>', '</span>', '<span itemprop="inheritRuleProp2">', '<span itemprop="override2">', '<span itemprop="namedRuleItem2">override2</span>', '</span>', '</span>', '</span>'].join(''));
+    (0, _chai.expect)(obj).to.deep.equal({
+      $type$: 'OneTest$Inherit2Recipe',
+      namedRuleProp2: {
+        namedRuleItem2: 'namedRuleItem2'
+      },
+      inheritRuleProp1: {
+        override1: {
+          namedRuleItem2: 'override1'
+        }
+      },
+      inheritRuleProp2: {
+        override2: {
+          namedRuleItem2: 'override2'
+        }
+      }
+    });
+  });
 });

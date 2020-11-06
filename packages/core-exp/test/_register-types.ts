@@ -1,6 +1,25 @@
-import {Recipe} from '@OneCoreTypes';
+import {Recipe, RecipeRule} from '@OneCoreTypes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {ORDERED_BY} from '../lib/recipes';
+
+const SharedNamedRuleRef1: RecipeRule = {
+    itemprop: 'inheritRuleProp1',
+    rule: [
+        {
+            itemprop: 'override1',
+            inheritFromNamedRule: 'NamedRuleForTest'
+        }
+    ]
+};
+const SharedNamedRuleRef2: RecipeRule = {
+    itemprop: 'inheritRuleProp2',
+    rule: [
+        {
+            itemprop: 'override2',
+            inheritFromNamedRule: 'NamedRuleForTest'
+        }
+    ]
+};
 
 export const RECIPES: Recipe[] = [
     {
@@ -531,6 +550,40 @@ export const RECIPES: Recipe[] = [
                     }
                 ]
             }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$Inherit1Recipe',
+        rule: [
+            {
+                itemprop: 'namedRuleProp1',
+                name: 'NamedRuleForTest',
+                rule: [
+                    {
+                        itemprop: 'namedRuleItem1'
+                    }
+                ]
+            },
+            SharedNamedRuleRef1,
+            SharedNamedRuleRef2
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$Inherit2Recipe',
+        rule: [
+            {
+                itemprop: 'namedRuleProp2',
+                name: 'NamedRuleForTest',
+                rule: [
+                    {
+                        itemprop: 'namedRuleItem2'
+                    }
+                ]
+            },
+            SharedNamedRuleRef1,
+            SharedNamedRuleRef2
         ]
     }
 ];
