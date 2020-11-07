@@ -342,7 +342,7 @@ async function parseNestedData(
     let value;
 
     for (const rule of rules) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rule);
+        const actualRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -411,7 +411,7 @@ async function parseData(
     let value;
 
     for (const rule of rules) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rule);
+        const actualRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
