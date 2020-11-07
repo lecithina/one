@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 declare module '@OneCoreTypes' {
     export interface PlanResultTypes {
         '@module/CreateObjGraphIteratorTestObjs': {
