@@ -29,7 +29,6 @@ interface CachedRuleProperties {
 import {Recipe, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
-import {findAllLinkedRules} from './recipe-find-linked-rules';
 import {stringifyWithCircles} from './sorted-stringify';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
 
@@ -60,15 +59,14 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
 ]);
 
 /**
- * When using nested objects the rule with have a "rule" array property with sub-rules for the
- * nested object (not "included object" - that's a whole ONE object). When a property contains a
+ * When using nested objects the rule that has a "rule" array property with sub-rules for the
+ * nested object (not "included object", that's a whole ONE object). When a property contains a
  * nested object instead of a value only those other rule properties make sense:
  * @private
  * @type {Set<string>}
  */
 const ALLOWED_WITH_NESTED_RULES = new Set([
     'isId',
-    'name',
     'itemprop',
     'list',
     'rule',
@@ -102,7 +100,7 @@ const ALLOWED_WITH_NESTED_RULES = new Set([
  *   'rule' => { valueType: 'string', optional: true },
  *   'optional' => { valueType: 'boolean', optional: true },
  *   'name' => { valueType: 'string', optional: true },
- *   'inheritFromNamedRule' => { valueType: 'string', optional: true }
+ *   'inheritFrom' => { valueType: 'string', optional: true }
  * }
  * @private
  * @type {Map<string,CachedRuleProperties>}
@@ -133,7 +131,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
             rule.itemprop,
             {
                 valueType: rule.valueType ? rule.valueType : 'string',
-                optional: rule.optional === true
+                optional: rule.optional === true // Be explicit to convert undefined to true
             }
         ])
     );
@@ -209,10 +207,10 @@ function ensureRecipeRule(
         }
     }
 
+    // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace and
+    // ".". The dot is used in some pieces of code to express a path to an itemprop through a
+    // nested object, where it is used to separate the itemprops of each level.
     if (/[<>.\s]+/.test(thing.itemprop)) {
-        // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace
-        // and ".". The dot is used in some pieces of code to express a path to an itemprop
-        // through a nested object, where it is used to separate the itemprops of each level.
         throw createError('URC-ERECI8', {index});
     }
 
@@ -239,10 +237,6 @@ function ensureRecipeRule(
 
     if (referencePropCount > 1) {
         throw createError('URC-ERECI12', {thing});
-    }
-
-    if (thing.name !== undefined && thing.inheritFromNamedRule !== undefined) {
-        throw createError('URC-ERECI13');
     }
 
     if (
@@ -371,6 +365,17 @@ function ensureRecipeRule(
         });
     }
 
+    // This property defines a path starting with a recipe followed by a list of at least one
+    // itemprop within that recipe, or multiple to find an itemprop on a deeper level of a
+    // nested object. The path separator is "."
+    // We don't check that the path leads to a recipe in memory _right now_, because it is okay
+    // if the target is not there at this point. It just has to be there when this rule that
+    // inherits from another rule, possibly in another recipe, is actually being used.
+    // That's why we only perform a very rudimentary test to catch the most basic error(s).
+    if (isString(thing.inheritFrom) && thing.inheritFrom.split('.').length < 2) {
+        throw createError('URC-EREC27', {index, inheritFrom: thing.inheritFrom});
+    }
+
     return (thing as unknown) as RecipeRule;
 }
 
@@ -429,8 +434,10 @@ export function ensureRecipeObj(thing: unknown): Recipe {
 
     const recipeName = thing.name;
 
-    if (!isString(recipeName) || recipeName === '' || /[<>\s]+/.test(recipeName)) {
-        // Very basic check: We only guard against HTML-breaking characters "<", ">" and whitespace
+    // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace and
+    // ".". The dot is used in some pieces of code to express a path to an itemprop through a
+    // nested object, where it is used to separate the itemprops of each level.
+    if (!isString(recipeName) || recipeName === '' || /[<>.\s]+/.test(recipeName)) {
         throw createError('URC-ERCP3', {recipeName});
     }
 
@@ -450,10 +457,6 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         // looking at all rules together. Those functions presume that the rules are correct
         // individually (i.e. properties and their types are correct).
         checkItempropsForDuplicates(rules);
-        // While the result is ignored, this function is called because it performs checks:
-        // Throws a Error a) if there are multiple rules using the same name, or b) if there is
-        // no rule of the name given in a link
-        findAllLinkedRules(rules);
     } catch (err) {
         // No need to createError() here, this already is one and it has this function in its
         // stack trace too. But the message thus far only has the one offending rule.

@@ -7,7 +7,7 @@ const SharedNamedRuleRef1: RecipeRule = {
     rule: [
         {
             itemprop: 'override1',
-            inheritFromNamedRule: 'NamedRuleForTest'
+            inheritFrom: 'OneTest$Inherit1Recipe.namedRuleProp1'
         }
     ]
 };
@@ -16,7 +16,7 @@ const SharedNamedRuleRef2: RecipeRule = {
     rule: [
         {
             itemprop: 'override2',
-            inheritFromNamedRule: 'NamedRuleForTest'
+            inheritFrom: 'OneTest$Inherit2Recipe.namedRuleProp2'
         }
     ]
 };
@@ -536,7 +536,6 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'nestedObject',
                 optional: true,
-                name: 'nestedObjectProp',
                 list: ORDERED_BY.APP,
                 rule: [
                     {
@@ -558,7 +557,6 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'namedRuleProp1',
-                name: 'NamedRuleForTest',
                 rule: [
                     {
                         itemprop: 'namedRuleItem1'
@@ -575,7 +573,6 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'namedRuleProp2',
-                name: 'NamedRuleForTest',
                 rule: [
                     {
                         itemprop: 'namedRuleItem2'

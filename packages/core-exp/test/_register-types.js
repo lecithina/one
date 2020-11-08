@@ -14,14 +14,14 @@ const SharedNamedRuleRef1 = {
   itemprop: 'inheritRuleProp1',
   rule: [{
     itemprop: 'override1',
-    inheritFromNamedRule: 'NamedRuleForTest'
+    inheritFrom: 'OneTest$Inherit1Recipe.namedRuleProp1'
   }]
 };
 const SharedNamedRuleRef2 = {
   itemprop: 'inheritRuleProp2',
   rule: [{
     itemprop: 'override2',
-    inheritFromNamedRule: 'NamedRuleForTest'
+    inheritFrom: 'OneTest$Inherit2Recipe.namedRuleProp2'
   }]
 };
 const RECIPES = [{
@@ -398,7 +398,6 @@ const RECIPES = [{
   }, {
     itemprop: 'nestedObject',
     optional: true,
-    name: 'nestedObjectProp',
     list: _recipes.ORDERED_BY.APP,
     rule: [{
       itemprop: 'nestedProp1',
@@ -414,7 +413,6 @@ const RECIPES = [{
   name: 'OneTest$Inherit1Recipe',
   rule: [{
     itemprop: 'namedRuleProp1',
-    name: 'NamedRuleForTest',
     rule: [{
       itemprop: 'namedRuleItem1'
     }]
@@ -424,7 +422,6 @@ const RECIPES = [{
   name: 'OneTest$Inherit2Recipe',
   rule: [{
     itemprop: 'namedRuleProp2',
-    name: 'NamedRuleForTest',
     rule: [{
       itemprop: 'namedRuleItem2'
     }]

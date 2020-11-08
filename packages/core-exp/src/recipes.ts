@@ -542,7 +542,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'rule',
-                name: 'RecipeRule', // NAMED RULE for recursion
                 rule: [
                     {
                         // <span itemprop="itemprop">${itemprop}</span>
@@ -594,11 +593,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         optional: true
                     },
                     {
-                        // For nested objects
+                        // For nested objects (recursion)
                         itemprop: 'rule',
-                        // Inherit everything from the linked rule...
-                        inheritFromNamedRule: 'RecipeRule',
-                        // ..except that this itemprop is optional
+                        inheritFrom: 'Recipe.rule',
                         optional: true
                     },
                     {
@@ -607,11 +604,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         optional: true
                     },
                     {
-                        itemprop: 'name',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'inheritFromNamedRule',
+                        itemprop: 'inheritFrom',
                         optional: true
                     }
                 ],
