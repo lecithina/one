@@ -28,9 +28,9 @@ import {
     RecipeRule
 } from '@OneCoreTypes';
 import {createError} from './errors';
+import {createLruMap, LruMapObj} from './util/lru-map';
 import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
-import {findAllLinkedRules} from './util/recipe-find-linked-rules';
 import {ensureRecipeObj} from './util/recipe-checks';
 
 const MessageBus = createMessageBus('object-recipes');
@@ -67,24 +67,6 @@ export const UTF8 = 'CLOB';
 const recipes: Map<string, Recipe> = new Map();
 
 /**
- * This map is filled whenever new recipes are added to the runtime and is used to quickly
- * resolve rule inheritance. When a new recipe is added it is scanned for named rule links (only
- * possible within the same recipe). Any links are added to this map.
- * Key: Link-source RecipeRule object (pointer) with a "inheritFromNamedRule" property
- * Value: Link-target RecipeRule object  (pointer) of the target RecipeRule
- *
- * NOTE: Since keys are object pointers we can simply put in ALL rule objects regardless of
- * which recipe they belong to, since uniqueness is assured. That means we don't need to know
- * the recipe name (ONE object type) or the Recipe object.
- * THIS WORKS because any piece of ONE code that obtains a rule does so by querying only one
- * data structure, the "recipes" Map in this module. As long as no new object is created there
- * will be one unique RecipeRule Javascript object for every single rule.
- * @private
- * @type {Map<RecipeRule,RecipeRule>}
- */
-const namedRulesMap: Map<RecipeRule, RecipeRule> = new Map();
-
-/**
  * Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
  * from the runtime.
  * @private
@@ -99,6 +81,15 @@ const coreTypes: Set<OneObjectTypeNames> = new Set();
  * @type {Set<string>}
  */
 const versioneObjects: Set<string> = new Set();
+
+/**
+ * Key: A RecipeRule that has "inheritFrom" set to point to another rule
+ * Value: The target rule after merging it with the source rule
+ * @private
+ * @static
+ * @type {LruMapObj<RecipeRule, RecipeRule>}
+ */
+const ruleInheritanceCache: LruMapObj<RecipeRule, RecipeRule> = createLruMap(100);
 
 /**
  * Check if we have a recipe *in memory* for the given type string. The recipe must have been
@@ -265,20 +256,6 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
         versioneObjects.add(recipe.name);
     }
 
-    const links = findAllLinkedRules(recipe.rule);
-
-    for (const [target, source] of links) {
-        namedRulesMap.set(
-            target,
-            Object.assign(
-                {}, // Will be this type after the assigment
-                target,
-                source,
-                {inheritFromNamedRule: undefined}
-            ) as RecipeRule
-        );
-    }
-
     recipes.set(recipe.name, recipe);
 
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
@@ -372,27 +349,76 @@ export function getKnownTypes(): OneObjectTypeNames[] {
 }
 
 /**
+ * @private
+ * @static
+ * @param {OneObjectTypeNames} recipeName - The recipe type string is only used for error messages
+ * @param {RecipeRule[]} rules - Array of rules
+ * @param {string[]} path - Path of itemprop strings
+ * @returns {RecipeRule}
+ */
+function getRule(recipeName: OneObjectTypeNames, rules: RecipeRule[], path: string[]): RecipeRule {
+    const [itemprop, ...rest] = path;
+    const rule = rules.find(r => r.itemprop === itemprop);
+
+    if (rule === undefined) {
+        throw createError('OR-GR01', {recipeName, path});
+    }
+
+    if (rest.length > 0) {
+        if (!Array.isArray(rule.rule)) {
+            throw createError('OR-GR02', {recipeName, path});
+        }
+
+        return getRule(recipeName, rule.rule, rest);
+    }
+
+    return rule;
+}
+
+/**
+ * @private
+ * @static
+ * @param {string} path - A path starting with a recipe name followed by at least one or more
+ * itemprop names for each level of object nesting. The separator is a dot ".".
+ * @returns {RecipeRule}
+ */
+function getRuleWithPath(path: string): RecipeRule {
+    const [recipeName, ...itempropPath] = path.split('.');
+    const recipe = getRecipe(recipeName as OneObjectTypeNames);
+    return getRule(recipe.name, recipe.rule, itempropPath);
+}
+
+/**
  * {@link RecipeRule} objects in {@link Recipe|Recipes} can link to other RecipeRule objects
  * in the same recipe by name. They inherit all properties of the linked rule.
  * @static
- * @param {RecipeRule} source - A rule that may or may not have an "`inheritFromNamedRule`"
+ * @param {RecipeRule} source - A rule that may or may not have an "`inheritFrom`"
  * property to inherit properties of the linked named rule
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
  */
 export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
-    const target = namedRulesMap.get(source);
-
-    if (target === undefined) {
-        // The given rule does not inherit anything from another one
+    if (source.inheritFrom === undefined) {
         return source;
     }
 
-    // Overwrite target properties with the ones specified in source.
-    const targetCopy = Object.assign({}, target, source);
-    targetCopy.inheritFromNamedRule = target.inheritFromNamedRule;
+    const cachedTarget = ruleInheritanceCache.get(source);
 
-    return targetCopy;
+    if (cachedTarget !== undefined) {
+        return cachedTarget;
+    }
+
+    const target = Object.assign(
+        {},
+        source,
+        {inhertiFrom: undefined},
+        // Allow recursion, the target rule could also have "inheritFrom"
+        resolveRuleInheritance(getRuleWithPath(source.inheritFrom))
+    );
+
+    ruleInheritanceCache.set(source, target);
+
+    return target;
 }
 
 // INITIALIZATION - Add the core ONE types to the runtime environment
