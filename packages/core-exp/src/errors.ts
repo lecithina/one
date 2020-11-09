@@ -169,6 +169,10 @@ const ERRORS = {
     'OR-ADDR1': 'A recipe for type "$rName" already exists',
     'OR-ISVO1': 'Type "$type" not found in recipes',
     'OR-EVO1': 'Type "$type" is not a versioned object type',
+    'OR-GR01': 'Could not find a rule in recipe "$recipeName" using path $path',
+    'OR-GR02':
+        'With recipe $recipeName, path still is $path, but the rule we arrived at is not a' +
+        ' nested rule to apply the path to',
 
     'PER-CPV1':
         'Expecting a versioned object result, but there is no ID hash in previous ' +
@@ -309,7 +313,7 @@ const ERRORS = {
     'UFU-THROTT1': 'UNHANDLED EXCEPTION: No onError callback',
 
     'ULR-FNL1': 'Rule name $ruleName found twice',
-    'ULR-FLR1': 'No inheritFromNamedRule (impossible to get here)',
+    'ULR-FLR1': 'No inheritFrom (impossible to get here)',
     'ULR-FLR2': 'Link to non-existent rule "$rule"',
 
     'ULRU-CRM1': 'maxSize parameter $maxSize ($type) is too small or not a number',
@@ -358,7 +362,6 @@ const ERRORS = {
     'URC-ERECI12':
         'Only one of "referenceToObj", "referenceToId", "referenceToBlob" or "referenceToClob" ' +
         'can be used in one rule. Rule: $rule',
-    'URC-ERECI13': 'Only one of "name" or "inheritFromNamedRule" can be used in one rule',
     'URC-ERECI14':
         'Rule #$index: "referenceToObj" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($oName)',
@@ -395,10 +398,13 @@ const ERRORS = {
     'URC-ERECI26':
         'Rule #$index, itemprop "$itemprop": This nested object rule creates a circle and' +
         ' infinite recursion. ONE object recipes must be tree structured without circles.',
+    'URC-ERECI27':
+        'Rule #$index: "inheritFrom" must denote a path of type Recipe.itemprop[.itemprop]' +
+        ' but it does not look like one; value: "$inheritFrom"',
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
-    'URC-ERCP3': 'Type "$recipeName" must not be empty or contain <, > or whitespace',
+    'URC-ERCP3': 'Type "$recipeName" must not be empty or contain <, >, ., or whitespace',
     'URC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule'
 } as const;
 

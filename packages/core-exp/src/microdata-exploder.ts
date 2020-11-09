@@ -342,7 +342,7 @@ async function parseNestedData(
     let value;
 
     for (const rule of rules) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rule);
+        const actualRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -411,7 +411,7 @@ async function parseData(
     let value;
 
     for (const rule of rules) {
-        const actualRule: RecipeRule = resolveRuleInheritance(rule);
+        const actualRule = resolveRuleInheritance(rule);
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -646,7 +646,7 @@ function parseHeader(
  * @param {number} position - The position within the HTML where this function should start
  * @param {RecipeRule} [rule] - Included objects have a rule associated with the `itemprop`
  * property they are assigned to. The rule **should have inheritance already resolved** (property
- * `inheritFromNamedRule`), which should be the case because this parameter is only used by the
+ * `inheritFrom`), which should be the case because this parameter is only used by the
  * calling function parseValue() which has passes its `rule` parameter through, which has the
  * same restriction/expectation.
  * @returns {ValueAndPosition}

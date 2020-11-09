@@ -10,6 +10,20 @@ var _objectRecipes = require("../lib/object-recipes");
 
 var _recipes = require("../lib/recipes");
 
+const SharedNamedRuleRef1 = {
+  itemprop: 'inheritRuleProp1',
+  rule: [{
+    itemprop: 'override1',
+    inheritFrom: 'OneTest$Inherit1Recipe.namedRuleProp1'
+  }]
+};
+const SharedNamedRuleRef2 = {
+  itemprop: 'inheritRuleProp2',
+  rule: [{
+    itemprop: 'override2',
+    inheritFrom: 'OneTest$Inherit2Recipe.namedRuleProp2'
+  }]
+};
 const RECIPES = [{
   $type$: 'Recipe',
   name: 'OneTest$KeyValueMap',
@@ -384,7 +398,6 @@ const RECIPES = [{
   }, {
     itemprop: 'nestedObject',
     optional: true,
-    name: 'nestedObjectProp',
     list: _recipes.ORDERED_BY.APP,
     rule: [{
       itemprop: 'nestedProp1',
@@ -395,6 +408,24 @@ const RECIPES = [{
       optional: true
     }]
   }]
+}, {
+  $type$: 'Recipe',
+  name: 'OneTest$Inherit1Recipe',
+  rule: [{
+    itemprop: 'namedRuleProp1',
+    rule: [{
+      itemprop: 'namedRuleItem1'
+    }]
+  }, SharedNamedRuleRef1, SharedNamedRuleRef2]
+}, {
+  $type$: 'Recipe',
+  name: 'OneTest$Inherit2Recipe',
+  rule: [{
+    itemprop: 'namedRuleProp2',
+    rule: [{
+      itemprop: 'namedRuleItem2'
+    }]
+  }, SharedNamedRuleRef1, SharedNamedRuleRef2]
 }];
 exports.RECIPES = RECIPES;
 const VERSIONED_OBJECTS = RECIPES.reduce((arr, recipe) => {

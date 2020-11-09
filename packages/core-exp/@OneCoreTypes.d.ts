@@ -1127,16 +1127,13 @@ declare module '@OneCoreTypes' {
      * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
      * property. It works just like including a full ONE object on a `referenceToObj` enabled
      *     property but without using an actual ONE object, only the data.
-     * @property {string} [name] Optional name for this rule. This can be used for recursion, by
-     * linking to a named rule. This can be done by linking to a named parent rule from within a
-     * nested object array of rules.
-     * @property {string} [inheritFromNamedRule] - Optional link to a named rule. The current rule
+     * @property {string} [inheritFrom] - Optional link to a named rule. The current rule
      * *inherits* all properties of the linked rule and can override them or add to them with its
      * own properties.
      * **Note: It is only possible to link to rules in the same recipe.** Forward-links to rules at
      * higher positions in the rules array are allowed. Linked rules can be used to define recursive
      * nested structures. **Note:** We only support single inheritance (one level). It is not
-     * possible to have both "`name`" and "`inheritFromNamedRule`" in the same rule because a rule
+     * possible to have both "`name`" and "`inheritFrom`" in the same rule because a rule
      * that inherits may not be inherited from by another rule.
      *
      * ### Example
@@ -1179,8 +1176,6 @@ declare module '@OneCoreTypes' {
         optional?: boolean;
         // Nested objects
         rule?: RecipeRule[];
-        // Named rules (also) allow recursion (and reuse).
-        name?: string;
-        inheritFromNamedRule?: string;
+        inheritFrom?: string;
     }
 }

@@ -200,8 +200,7 @@ export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
  * everything other than included ONE objects or nested objects - to microdata. If a value is an
  * object make sure the rule expects one.
  * @private
- * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
- * `inheritFromNamedRule`)
+ * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property `inheritFrom`)
  * @param {Array<(string|number|object)>} values
  * @returns {string} microdata (HTML)
  * @throws {Error}
@@ -287,7 +286,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
  * find, using the information in the recipe-rule which tells us what we are supposed to find.
  * @private
  * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
- * is expected to **have inheritance already resolved** (property `inheritFromNamedRule`)
+ * is expected to **have inheritance already resolved** (property `inheritFrom`)
  * @param {Array<(string|number|object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}
