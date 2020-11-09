@@ -298,4 +298,42 @@ describe('Object to Microdata conversion tests', () => {
 
     (0, _chai.expect)(microdataFn).to.throw(Error, `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`);
   });
+  it('should convert OneTest$Inherit1Recipe object to microdata', () => {
+    const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
+      $type$: 'OneTest$Inherit1Recipe',
+      namedRuleProp1: {
+        namedRuleItem1: 'ruleItemValue1'
+      },
+      inheritRuleProp1: {
+        override1: {
+          namedRuleItem1: 'value1'
+        }
+      },
+      inheritRuleProp2: {
+        override2: {
+          namedRuleItem1: 'value2'
+        }
+      }
+    });
+    (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/OneTest$Inherit1Recipe">', '<span itemprop="namedRuleProp1">', '<span itemprop="namedRuleItem1">ruleItemValue1</span>', '</span>', '<span itemprop="inheritRuleProp1">', '<span itemprop="override1">', '<span itemprop="namedRuleItem1">value1</span>', '</span>', '</span>', '<span itemprop="inheritRuleProp2">', '<span itemprop="override2">', '<span itemprop="namedRuleItem1">value2</span>', '</span>', '</span>', '</span>'].join(''));
+  });
+  it('should convert OneTest$Inherit2Recipe object to microdata', () => {
+    const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
+      $type$: 'OneTest$Inherit2Recipe',
+      namedRuleProp2: {
+        namedRuleItem2: 'ruleItemValue2'
+      },
+      inheritRuleProp1: {
+        override1: {
+          namedRuleItem2: 'value1'
+        }
+      },
+      inheritRuleProp2: {
+        override2: {
+          namedRuleItem2: 'value2'
+        }
+      }
+    });
+    (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/OneTest$Inherit2Recipe">', '<span itemprop="namedRuleProp2">', '<span itemprop="namedRuleItem2">ruleItemValue2</span>', '</span>', '<span itemprop="inheritRuleProp1">', '<span itemprop="override1">', '<span itemprop="namedRuleItem2">value1</span>', '</span>', '</span>', '<span itemprop="inheritRuleProp2">', '<span itemprop="override2">', '<span itemprop="namedRuleItem2">value2</span>', '</span>', '</span>', '</span>'].join(''));
+  });
 });

@@ -1,6 +1,25 @@
-import {Recipe} from '@OneCoreTypes';
+import {Recipe, RecipeRule} from '@OneCoreTypes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {ORDERED_BY} from '../lib/recipes';
+
+const SharedNamedRuleRef1: RecipeRule = {
+    itemprop: 'inheritRuleProp1',
+    rule: [
+        {
+            itemprop: 'override1',
+            inheritFrom: 'OneTest$Inherit1Recipe.namedRuleProp1'
+        }
+    ]
+};
+const SharedNamedRuleRef2: RecipeRule = {
+    itemprop: 'inheritRuleProp2',
+    rule: [
+        {
+            itemprop: 'override2',
+            inheritFrom: 'OneTest$Inherit2Recipe.namedRuleProp2'
+        }
+    ]
+};
 
 export const RECIPES: Recipe[] = [
     {
@@ -517,7 +536,6 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'nestedObject',
                 optional: true,
-                name: 'nestedObjectProp',
                 list: ORDERED_BY.APP,
                 rule: [
                     {
@@ -531,6 +549,38 @@ export const RECIPES: Recipe[] = [
                     }
                 ]
             }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$Inherit1Recipe',
+        rule: [
+            {
+                itemprop: 'namedRuleProp1',
+                rule: [
+                    {
+                        itemprop: 'namedRuleItem1'
+                    }
+                ]
+            },
+            SharedNamedRuleRef1,
+            SharedNamedRuleRef2
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$Inherit2Recipe',
+        rule: [
+            {
+                itemprop: 'namedRuleProp2',
+                rule: [
+                    {
+                        itemprop: 'namedRuleItem2'
+                    }
+                ]
+            },
+            SharedNamedRuleRef1,
+            SharedNamedRuleRef2
         ]
     }
 ];
