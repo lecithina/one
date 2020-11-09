@@ -409,9 +409,10 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
 
     const target = Object.assign(
         {},
-        source,
         // Allow recursion, the target rule could also have "inheritFrom"
-        resolveRuleInheritance(getRuleWithPath(source.inheritFrom))
+        resolveRuleInheritance(getRuleWithPath(source.inheritFrom)),
+        source,
+        {inhertiFrom: undefined}
     );
 
     ruleInheritanceCache.set(source, target);
