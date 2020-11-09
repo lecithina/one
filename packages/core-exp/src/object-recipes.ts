@@ -28,7 +28,6 @@ import {
     RecipeRule
 } from '@OneCoreTypes';
 import {createError} from './errors';
-import {createLruMap, LruMapObj} from './util/lru-map';
 import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
 import {ensureRecipeObj} from './util/recipe-checks';
@@ -87,9 +86,9 @@ const versioneObjects: Set<string> = new Set();
  * Value: The target rule after merging it with the source rule
  * @private
  * @static
- * @type {LruMapObj<RecipeRule, RecipeRule>}
+ * @type {Map<RecipeRule, RecipeRule>}
  */
-const ruleInheritanceCache: LruMapObj<RecipeRule, RecipeRule> = createLruMap(100);
+const ruleInheritanceCache: Map<RecipeRule, RecipeRule> = new Map();
 
 /**
  * Check if we have a recipe *in memory* for the given type string. The recipe must have been
@@ -411,7 +410,6 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     const target = Object.assign(
         {},
         source,
-        {inhertiFrom: undefined},
         // Allow recursion, the target rule could also have "inheritFrom"
         resolveRuleInheritance(getRuleWithPath(source.inheritFrom))
     );
