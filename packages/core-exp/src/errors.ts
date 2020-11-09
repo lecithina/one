@@ -311,10 +311,6 @@ const ERRORS = {
 
     'UFU-THROTT1': 'UNHANDLED EXCEPTION: No onError callback',
 
-    'ULR-FNL1': 'Rule name $ruleName found twice',
-    'ULR-FLR1': 'No inheritFrom (impossible to get here)',
-    'ULR-FLR2': 'Link to non-existent rule "$rule"',
-
     'ULRU-CRM1': 'maxSize parameter $maxSize ($type) is too small or not a number',
 
     'UO-TFM1': 'No type detected in $microdata',
