@@ -741,7 +741,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</span>',
                 '<span itemprop="inheritRuleProp2">',
                 '<span itemprop="override2">',
-                '<span itemprop="namedRuleItem1">value2</span>',
+                '<span itemprop="namedRuleItem2">value2</span>',
                 '</span>',
                 '</span>',
                 '</span>'
@@ -760,7 +760,7 @@ describe('Microdata to Object conversion tests', () => {
             },
             inheritRuleProp2: {
                 override2: {
-                    namedRuleItem1: 'value2'
+                    namedRuleItem2: 'value2'
                 }
             }
         });
@@ -775,7 +775,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</span>',
                 '<span itemprop="inheritRuleProp1">',
                 '<span itemprop="override1">',
-                '<span itemprop="namedRuleItem2">value1</span>',
+                '<span itemprop="namedRuleItem1">value1</span>',
                 '</span>',
                 '</span>',
                 '<span itemprop="inheritRuleProp2">',
@@ -794,7 +794,7 @@ describe('Microdata to Object conversion tests', () => {
             },
             inheritRuleProp1: {
                 override1: {
-                    namedRuleItem2: 'value1'
+                    namedRuleItem1: 'value1'
                 }
             },
             inheritRuleProp2: {
