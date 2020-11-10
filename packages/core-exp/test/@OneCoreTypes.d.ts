@@ -274,7 +274,7 @@ declare module '@OneCoreTypes' {
         };
         inheritRuleProp2: {
             override2: {
-                namedRuleItem1: string;
+                namedRuleItem2: string;
             };
         };
     }
@@ -286,7 +286,7 @@ declare module '@OneCoreTypes' {
         };
         inheritRuleProp1: {
             override1: {
-                namedRuleItem2: string;
+                namedRuleItem1: string;
             };
         };
         inheritRuleProp2: {
