@@ -2,6 +2,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * node.js server app through which ONE app communication is forwarded between clients that
  * usually are not directly accessible
  *
@@ -16,7 +23,7 @@
  * ```
  *   ./lib/tools/communication-server.js [-h for help]
  * ```
- * @file
+ * @module
  */
 
 /* eslint-disable no-console */
