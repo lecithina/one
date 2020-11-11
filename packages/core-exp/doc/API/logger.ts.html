@@ -59,12 +59,22 @@
 import {AnyObject} from '@OneCoreTypes';
 import {getInstanceName} from './instance';
 import {createMessageBus} from './message-bus';
-import {uniqueArrayFromArray} from './util/function';
-import {getObjTypeName, isObject, isString} from './util/type-checks';
+import {isObject, isString} from './util/type-checks-basic';
+import {platform} from './system/platform';
+import {PLATFORMS} from './platforms';
 
 const MessageBus = createMessageBus('logger');
 
-const isBrowser = typeof window !== 'undefined' &amp;&amp; getObjTypeName(window) === 'Window';
+// eslint-disable-next-line no-var
+declare var WorkerGlobalScope: any;
+
+// Just requiring the module starts the server at it's default values so that it can run as a
+// standalone script as well.
+// const isBrowser =
+//     (typeof window !== 'undefined' &amp;&amp; getObjTypeName(window) === 'Window') ||
+//     (typeof WorkerGlobalScope !== 'undefined' &amp;&amp; self instanceof WorkerGlobalScope);
+// @ts-ignore - To TS this will always be either true or false when it checks the values
+const isBrowser = platform === PLATFORMS.BROWSER;
 
 // ANSI terminal codes to turn on certain font effects
 const COLOR = isBrowser
@@ -143,6 +153,7 @@ const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
 const Log: Record&lt;string, (id: string, txt: string) => void> = {};
 
 let printInstanceName = false;
+let printTimestamo = false;
 
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
@@ -150,9 +161,15 @@ LOG_LEVELS.forEach(level => {
     Log[level] = (id, ...messages) => {
         const instanceName = getInstanceName() || 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
+        const date = new Date();
+        const ts = printTimestamo
+            ? `${date.getDate()}.${
+                  date.getMonth() + 1
+              }.${date.getFullYear()} @ ${date.getHours()}:${date.getMinutes()}:${date.getSeconds()} `
+            : '';
 
         isBrowser
-            ? console.log(`${name}%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level])
+            ? console.log(`${name}${ts}%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level])
             : // Use "+" to add the ANSI codes because console.log turns commas into spaces
               console.log(...[name + LEVEL_COLOR[level] + id, level + COLOR.OFF], ...messages);
     };
@@ -165,7 +182,7 @@ LOG_LEVELS.forEach(level => {
  * @param {Array&lt;*>} messages
  * @returns {undefined}
  */
-function log(type: string, src: string, messages: ReadonlyArray&lt;unknown>): void {
+function log(type: string, src: string, messages: readonly unknown[]): void {
     const level = LOG_LEVELS.includes(type as any) ? type : 'debug';
 
     Log[level](
@@ -178,12 +195,13 @@ function log(type: string, src: string, messages: ReadonlyArray&lt;unknown>): vo
                     if (isString(msg.message) &amp;&amp; isString(msg.stack)) {
                         // Make sure to include all guaranteed-to-be-there Error properties on all
                         // platforms, and go through a set to ensure we include them only once
-                        return uniqueArrayFromArray([
+                        return [
                             'name',
                             'message',
                             'stack',
                             ...Reflect.ownKeys(msg).filter(isString)
-                        ])
+                        ]
+                            .filter((item, index, arr) => arr.indexOf(item) === index)
                             .map(key => msg[key])
                             .join(' ');
                     }
@@ -224,18 +242,23 @@ function log(type: string, src: string, messages: ReadonlyArray&lt;unknown>): vo
  * @param {object} options
  * @param {boolean} [options.includeInstanceName=false] - If set to true the console output is
  * going to include the name of the instance
+ * @param {boolean} [options.includeTimestamp=false] - If set to true the console output is
+ * going to include the current date and time
  * @param {boolean} [options.types=['error','alert','log','debug']] - Which message types to
  * subscribe to for logging? If none are provided subscribe to the four default log message types.
  * @returns {undefined} Returns nothing
  */
 export function start({
     includeInstanceName = false,
+    includeTimestamp = false,
     types = ['error', 'alert', 'log', 'debug']
 }: {
     includeInstanceName?: boolean;
+    includeTimestamp?: boolean;
     types?: string[];
 } = {}): void {
     printInstanceName = includeInstanceName;
+    printTimestamo = includeTimestamp;
 
     for (const type of types) {
         MessageBus.on(type, (src, ...messages): void => log(type, src, messages));
@@ -253,13 +276,13 @@ export function start({
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

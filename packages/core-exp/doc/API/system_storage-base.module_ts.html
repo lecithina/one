@@ -106,7 +106,7 @@
     
 
     
-    <h4 class="name" id=".initStorage"><span class="type-signature">(async, static) </span>initStorage<span class="signature">(instanceIdHash, createIfMissing<span class="signature-attributes">opt</span>, wipeStorage<span class="signature-attributes">opt</span>, directory<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;undefined>}</span></h4>
+    <h4 class="name" id=".initStorage"><span class="type-signature">(async, static) </span>initStorage<span class="signature">(options)</span><span class="type-signature"> &rarr; {Promise.&lt;undefined>}</span></h4>
     
 
     
@@ -115,6 +115,48 @@
 
     <h5 class="params">Parameters:</h5>
     
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
 
 <table class="params">
     <thead>
@@ -177,45 +219,6 @@
 
         <tr>
             
-                <td class="name"><code>createIfMissing</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
-            
-
-            <td class="description last"><p>If <code>true</code> and the instance does not yet exist it is
-created, including all directories. If <code>false</code> and the instance does not exist the promise is
-rejected with an error.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
                 <td class="name"><code>wipeStorage</code></td>
             
 
@@ -248,15 +251,16 @@ rejected with an error.</p></td>
                 </td>
             
 
-            <td class="description last"><p>If <code>true</code> <strong>all files in storage will be deleted</strong> when
-the instance is initialized. All files means <em>every single file</em>. Storage is wiped clean.</p></td>
+            <td class="description last"><p>If <code>true</code> <strong>all files in storage will be
+deleted</strong> when the instance is initialized. All files means <em>every single file</em>. Storage is
+wiped clean.</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>directory</code></td>
+                <td class="name"><code>name</code></td>
             
 
             <td class="type">
@@ -293,6 +297,137 @@ hash).
 If this is a directory, <strong>independent of the platform always use &quot;/&quot; as path component
 separator here.</strong> <em>(We have to be flexible handling paths we get from the system, but we have
 to standardize the paths we use in our cross-platform code.)</em></p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>nHashCharsForSubDirs</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    0
+                
+                </td>
+            
+
+            <td class="description last"><p>In &quot;object&quot; storage, the first <code>n</code>
+characters of o files name - a hexadecimal SHA-256 hash string - are used to locate the file in
+a subdirectory of that name. For example, if a file name (hash) starts with &quot;0fe123....&quot; and
+n=2, then the file will be located not in directory <code>objects/</code> but in directory
+<code>objects/0f/</code>. This hierarchical storage option is only offered on <em>some</em> platforms. When
+this option has a number higher than 0 on a platform that does not support it an error is thrown.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>encryptStorage</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    false
+                
+                </td>
+            
+
+            <td class="description last"><p><strong>Only if the platform supports it.</strong>
+If set to <code>true</code> all items in all storage spaces are encrypted. Storage space &quot;private&quot; is
+always encrypted.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>secretForStorageKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>This secret is used to derive a key to be
+used to en- and decrypt all items in all storage spaces, or only the ones in &quot;private&quot;,
+depending on the value of <code>encryptStorage</code>.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -346,7 +481,7 @@ a directory (string), for example, the browser wants a name of an IndexedDB data
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line19">line 19</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line21">line 21</a>
     </li></ul></dd>
     
 
@@ -574,7 +709,7 @@ a directory (string), for example, the browser wants a name of an IndexedDB data
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line49">line 49</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line71">line 71</a>
     </li></ul></dd>
     
 
@@ -862,7 +997,7 @@ overwriting a file would make no sense.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line67">line 67</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line89">line 89</a>
     </li></ul></dd>
     
 
@@ -1094,7 +1229,7 @@ overwriting a file would make no sense.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line88">line 88</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line110">line 110</a>
     </li></ul></dd>
     
 
@@ -1325,7 +1460,7 @@ hash of their contents.
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line115">line 115</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line137">line 137</a>
     </li></ul></dd>
     
 
@@ -1605,7 +1740,7 @@ determine the type, this is not an error condition.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line139">line 139</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line161">line 161</a>
     </li></ul></dd>
     
 
@@ -1856,7 +1991,7 @@ cannot be found</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line165">line 165</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line187">line 187</a>
     </li></ul></dd>
     
 
@@ -1976,7 +2111,7 @@ cannot be found</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line180">line 180</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line202">line 202</a>
     </li></ul></dd>
     
 
@@ -2072,7 +2207,7 @@ cannot be found</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line189">line 189</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line211">line 211</a>
     </li></ul></dd>
     
 
@@ -2168,7 +2303,7 @@ cannot be found</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line198">line 198</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line220">line 220</a>
     </li></ul></dd>
     
 
@@ -2318,7 +2453,7 @@ object it simply returns &quot;BLOB&quot;.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line207">line 207</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line229">line 229</a>
     </li></ul></dd>
     
 
@@ -2480,7 +2615,7 @@ take place in between, if scheduled.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line220">line 220</a>
+        <a href="system_storage-base.ts.html">system/storage-base.ts</a>, <a href="system_storage-base.ts.html#line242">line 242</a>
     </li></ul></dd>
     
 
@@ -2542,13 +2677,13 @@ take place in between, if scheduled.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

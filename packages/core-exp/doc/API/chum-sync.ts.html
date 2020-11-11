@@ -95,8 +95,6 @@
  * @property {string} chumName - Name of the Chum
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
- * @property {SHA256Hash} personIdForAuthAtRemote - Person ID hash to use to authenticate to remote
- * @property {SHA256Hash} secretForAuthAtRemote - Secret to use to authenticate to remote
  * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
  * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
  * synchronization is over, what should be the maximum delay between new accessible objects
@@ -107,43 +105,37 @@
  * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
- * @property {function(function())} [getStopFunction] Obtain function to stop Chum synchronization
- * @property {boolean} [idObjectsLatestOnly=false] See {@link AccessibleObjectsRequestOptions}
+ * @property {function(function())} [getStopFunction] - Obtain function to stop Chum synchronization
+ * @property {boolean} [idObjectsLatestOnly=false] - See {@link AccessibleObjectsRequestOptions}
+ * @property {number} [options.initialRequestRetryDelay=300] - To synchronize the two Chum
+ * instances started at different times the initial request from importer => exporter of the
+ * other instance is allowed to fail to give the instance started later time to set up its
+ * exporter request functions. Together with `nrOfInitialRequestRetries` this parameter allows a
+ * period of periodic polling of the remote exporter to allow for the delta in chum-sync start
+ * times.
+ * @property {number} [options.nrOfInitialRequestRetries=15] - See `initialRequestRetryDelay`
  */
 export interface ChumSyncOptions {
-    commServerUrl: string;
-    commServerGroupName: string;
-    connectTimeout?: number;
+    connection: WebsocketPromisifierAPI;
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
-    personIdForAuthAtRemote: SHA256IdHash&lt;Person>;
-    secretForAuthAtRemote: SHA256Hash;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
-    getStopFunction?: (fn: () => void) => void;
-    getStatisticsObj?: (stats: Readonly&lt;WebsocketStatistics>) => void;
     idObjectsLatestOnly?: boolean;
+    initialRequestRetryDelay?: number;
+    nrOfInitialRequestRetries?: number;
 }
 
-import {
-    AnyObject,
-    Chum,
-    SHA256IdHash,
-    SHA256Hash,
-    WebsocketStatistics,
-    Person,
-    BLOB,
-    CLOB
-} from '@OneCoreTypes';
-import {createError} from './errors';
+import {AnyObject, BLOB, Chum, CLOB, SHA256Hash} from '@OneCoreTypes';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createMessageBus} from './message-bus';
 import {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import {isFunction} from './util/type-checks';
-import {createWebsocketPromisifier} from './websocket-promisifier';
+
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {createError} from './errors';
 
 const MessageBus = createMessageBus('chum-sync');
 
@@ -171,7 +163,7 @@ function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void
  * @returns {function(SHA256Hash)}
  */
 function createLogSentBlobFn(
-    blobs: SHA256Hash&lt;BLOB | CLOB>[]
+    blobs: Array&lt;SHA256Hash&lt;BLOB | CLOB>>
 ): (hash: SHA256Hash&lt;BLOB | CLOB>) => void {
     return (hash: SHA256Hash&lt;BLOB | CLOB>): void => {
         blobs.push(hash);
@@ -205,35 +197,31 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly&lt;Chum>): number {
 export async function createObjects(
     WriteStorage: WriteStorageApi,
     {
-        commServerUrl,
-        commServerGroupName,
-        connectTimeout = 120000,
+        connection,
         chumName,
         localInstanceName,
         remoteInstanceName,
-        personIdForAuthAtRemote,
-        secretForAuthAtRemote,
         keepRunning = false,
         maxNotificationDelay,
-        getStopFunction,
-        getStatisticsObj,
-        idObjectsLatestOnly = false
+        idObjectsLatestOnly = false,
+        initialRequestRetryDelay,
+        nrOfInitialRequestRetries
     }: ChumSyncOptions
 ): Promise&lt;VersionedObjectResult&lt;Chum>> {
-    if (keepRunning &amp;&amp; !isFunction(getStopFunction)) {
-        throw createError('CS-CRO1');
-    }
-
     MessageBus.send(
         'log',
         'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
     );
 
+    if (connection.remotePersonIdHash === undefined) {
+        throw createError('CS-CO1');
+    }
+
     const chumObj: Chum = {
-        type: 'Chum',
+        $type$: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [personIdForAuthAtRemote, undefined],
+        person: [connection.remotePersonIdHash, connection.localPersonIdHash],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
@@ -257,21 +245,6 @@ export async function createObjects(
         }
     }
 
-    const websocketObj = createWebsocketPromisifier(WriteStorage);
-
-    // TRICK: Allows exports from inside this module during its runtime to allow limited
-    // interaction of the caller with this Plan-module. ONE object creating modules called
-    // through a Plan usually only take parameters and then return their result.
-    // This allows the caller of this module to control one of its stop conditions (when
-    // keepRunning=true) and read-only access to continuously updated statistics.
-    if (isFunction(getStopFunction)) {
-        getStopFunction(websocketObj.close);
-    }
-
-    if (isFunction(getStatisticsObj)) {
-        getStatisticsObj(websocketObj.stats);
-    }
-
     // FOR FINDING CODE ISSUES: When the logError function is called and the Chum was already
     // written we lose the error.
     let chumEnded = false;
@@ -289,48 +262,29 @@ export async function createObjects(
         chumObj.errors.push(err);
     }
 
-    // Result of the authentication service. The reason we want to get this right away instead
-    // of letting the exporter return it at the end is in case of an error in the exporter
-    // between now and then we already have that piece of data.
-    function logRemotePersonIdHash(idHash: SHA256IdHash&lt;Person>): void {
-        chumObj.person[1] = idHash;
-    }
-
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
     const exporterPromise = createChumExporter({
-        WebsocketObj: websocketObj,
-        logRemotePersonIdHash,
+        WebsocketObj: connection,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
         localKeepRunningSetting: keepRunning
     });
 
-    try {
-        // Waits until both ONE instances are connected to the communication server and ready to
-        // talk to one another immediately. As long as we are the only one connected to the
-        // communication server because the other party is not there yet the promise remains
-        // unresolved.
-        await websocketObj.connect(commServerUrl, commServerGroupName, connectTimeout);
-    } catch (err) {
-        chumObj.errors.push(err);
-        throw err;
-    }
-
     const importerPromise = createChumImporter({
         WriteStorage,
-        WebsocketObj: websocketObj,
+        WebsocketObj: connection,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
         logError,
-        personIdForAuthAtRemote,
-        secretForAuthAtRemote,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
         idObjectsLatestOnly,
-        maxNotificationDelay
+        maxNotificationDelay,
+        initialRequestRetryDelay,
+        nrOfInitialRequestRetries
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
@@ -340,6 +294,8 @@ export async function createObjects(
     // 3. Any error independently ends (only) importer or exporter (incl. errors in detached
     //    functions)
     try {
+        MessageBus.send('log', 'AWAIT IMPORTER AND EXPORTER PROMISE');
+
         const [exporterStats, highestRemoteTimestamp] = await Promise.all([
             exporterPromise,
             importerPromise
@@ -360,7 +316,7 @@ export async function createObjects(
         // Logging here would only log the first error coming from either the importer or the
         // exporter but not both, if they both fail.
     } finally {
-        MessageBus.send('log', 'ALMOST END of chum-sync, closing websocket');
+        MessageBus.send('log', 'AWAIT IMPORTER AND EXPORTER PROMISE - DONE');
 
         // For callbacks called after this point by still running asynchronous code
         chumEnded = true;
@@ -370,10 +326,11 @@ export async function createObjects(
         // exporter and importer are done (their promises resolved but the websocket connection
         // still is there). This function is synchronous, its possibly asynchronous effect is
         // reflected by the websocket connection's tracking promise.
-        websocketObj.close();
+        connection.close();
 
         try {
-            chumObj.statistics = await websocketObj.promise;
+            // TODO
+            chumObj.statistics = await connection.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
             // CLOSE_CODES.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
@@ -400,13 +357,13 @@ export async function createObjects(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

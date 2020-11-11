@@ -58,7 +58,7 @@
 export type AuthenticateFn = (data: unknown, secret: unknown) => Promise&lt;void>;
 export type RunFindAccessibleObjectsFn = (options: unknown) => void;
 export type SendRecipeFn = (type: unknown) => Promise&lt;string>;
-export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise&lt;SimpleReadStream>;
+export type SendBlobFn = (data: unknown, encoding?: unknown) => SimpleReadStream;
 export type SendObjectFn = (data: unknown) => Promise&lt;string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
@@ -76,20 +76,12 @@ import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {ensureValidTypeName} from './object-recipes';
 import {SimpleReadStream} from './storage-base-common';
-import {getObjectByIdHash} from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import {NeverFailAsyncErrorWrappedFn} from './util/function';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
-import {
-    ensureArrayOfSHA256Hash,
-    ensureHash,
-    ensureIdHash,
-    isEncoding,
-    isNumber,
-    isObject,
-    isString
-} from './util/type-checks';
+import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash, isEncoding} from './util/type-checks';
+import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {getNthVersionMapHash} from './version-map-query';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
@@ -101,7 +93,7 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @static
  * @function
- * @param {function():undefined} onAuthenticated - Can be callback or a
+ * @param {function(SHA256IdHash):undefined} onAuthenticated - Can be callback or a
  * {@link util/promise.module:ts.createTrackingPromise|tracking-promise's} `resolve` function
  * @returns {function(SHA256Hash,SHA256Hash):Promise&lt;undefined>} Returns a function to handle
  * authentication of the remote Chum importer
@@ -109,31 +101,14 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
 export function createAuthenticateFn(
     onAuthenticated: (personIdHash: SHA256IdHash&lt;Person>) => void
 ): AuthenticateFn {
-    return async (
-        data: unknown, // expecting SHA256Hash (Person ID hash)
-        secret: unknown // expecting SHA256Hash (of a password string)
-    ): Promise&lt;void> => {
+    // Expecting SHA256IdHash (Person ID hash), Base64 encoded TweetNaCl box
+    // eslint-disable-next-line @typescript-eslint/require-await
+    return async function Authenticate(data, secret) {
         // RECEIVES NETWORK DATA
         // No need to check "passwordHash" because we compare it to the secret
-        const personIdHash = ensureIdHash(data);
+        const personIdHash = ensureIdHash&lt;Person>(data);
 
-        MessageBus.send('log', 'AUTHENTICATE: ' + personIdHash + ' with ' + String(secret));
-
-        let storedPerson;
-
-        try {
-            storedPerson = await getObjectByIdHash(personIdHash, 'Person');
-        } catch (err) {
-            if (err.name === 'FileNotFoundError') {
-                throw createError('CES-AUTH', {personIdHash, reason: 'no such ID hash was found'});
-            }
-
-            throw err;
-        }
-
-        if (secret !== storedPerson.obj.secret) {
-            throw createError('CES-AUTH', {personIdHash, reason: 'secrets do not match'});
-        }
+        MessageBus.send('log', `'AUTHENTICATE: ${personIdHash} with ${String(secret)}`);
 
         // The callback removes the authentication service and enables the services used for the
         // actual synchronization
@@ -166,7 +141,7 @@ export function createRunFindAccessibleObjectsFn(
     findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn&lt;FindAccessibleObjectsFn>,
     keepRunningLocalSetting: boolean
 ): RunFindAccessibleObjectsFn {
-    return (options: unknown): void => {
+    return function RunFindAccessibleObjects(options) {
         MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
 
         // RECEIVES NETWORK DATA
@@ -196,7 +171,6 @@ export function createRunFindAccessibleObjectsFn(
         setTimeout(
             findAccessibleObjectsDETACHED,
             0,
-            // @ts-ignore
             createdAfter,
             idObjectsLatestOnly,
             keepRunning,
@@ -216,10 +190,8 @@ export function createRunFindAccessibleObjectsFn(
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
-export function createSendRecipeFn(
-    logSentObject: (hash: SHA256Hash&lt;OneObjectTypes>) => void
-): SendRecipeFn {
-    return async (type: unknown): Promise&lt;string> => {
+export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): SendRecipeFn {
+    return async function SendRecipe(type) {
         MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
 
         // RECEIVES NETWORK DATA
@@ -238,7 +210,7 @@ export function createSendRecipeFn(
         // hint at, a clean and logical application that does not do weird things.
 
         const recipeIdHash = await calculateIdHashOfObj({
-            type: 'Recipe',
+            $type$: 'Recipe',
             name: ensureValidTypeName(type)
         });
 
@@ -276,7 +248,7 @@ export function createSendBlobFn(
     getAccessibleHashStatus: (hash: SHA256Hash&lt;HashTypes>) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash&lt;HashTypes>) => void
 ): SendBlobFn {
-    return async (data: unknown, encoding?: unknown): Promise&lt;SimpleReadStream> => {
+    return function SendBlob(data, encoding) {
         MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA
@@ -300,7 +272,7 @@ export function createSendBlobFn(
             throw createError('CES-SENDB3', {hash});
         }
 
-        const stream = await createFileReadStream(hash, encoding);
+        const stream = createFileReadStream(hash, encoding);
 
         // This runs in parallel (no "await"): Ignore stream errors, we are only interested in the
         // success event. Stream errors are handled in websocket-request-handler's
@@ -338,11 +310,11 @@ export function createSendBlobFn(
  * microdata string of the ONE object identified by the given SHA-256 hash
  */
 export function createSendObjectFn(
-    logSentObject: (hash: SHA256Hash&lt;OneObjectTypes>) => void,
+    logSentObject: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash&lt;HashTypes>) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash&lt;HashTypes>) => void
 ): SendObjectFn {
-    return async (data: unknown): Promise&lt;string> => {
+    return async function SendObject(data) {
         MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA (type enforced below)
@@ -396,9 +368,9 @@ export function createSendObjectFn(
  * @returns {function(SHA256Hash[])} Returns a function that handles ACKNOWLEDGE requests
  */
 export function createAcknowledgeFn(
-    onAcknowledgeMsg: (hashes: SHA256Hash&lt;HashTypes>[]) => void
+    onAcknowledgeMsg: (hashes: Array&lt;SHA256Hash&lt;HashTypes>>) => void
 ): AcknowledgeFn {
-    return (data: unknown): void => {
+    return function Acknowledge(data) {
         MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));
 
         // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
@@ -415,13 +387,13 @@ export function createAcknowledgeFn(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

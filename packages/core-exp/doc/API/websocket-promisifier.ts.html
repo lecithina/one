@@ -40,9 +40,6 @@
  * communication server as middleman so that clients that themselves cannot provide a network
  * service can act as service providers through the middleman.
  *
- * The communication server middleman allows the construction of groups of more than two
- * participating clients at the same time.
- *
  * Receiving events from the communication partner(s) is possible by providing an
  * event-message receiving service on the client's side.
  *
@@ -55,10 +52,9 @@
 /**
  * The API assumes that all communication goes through a communication server that forwards
  * messages between clients that usually could not connect directly to one another. Client code
- * receives the API object of this type once at least one other client has connected to the same
- * group on the same communication server, so that an end-to-end connection exists. Therefore,
- * the only methods in the API object are for sending and for closing the connection, and an
- * event callback hook for normal and abnormal close events.
+ * receives the API object of this type when the other client has connected to the same
+ * communication server, so that an end-to-end connection exists with the comm.server in the
+ * middle as forwarding agent.
  *
  * Use `send()` to send requests, use `close()` to end the connection. The final close status
  * consisting of code and reason from the WebSocket's CloseEvent (see
@@ -72,11 +68,15 @@
  *
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @typedef {object} WebsocketPromisifierAPI
- * @property {Promise&lt;{code:number,reason:string}>} promise Promise tracking the websocket state
- * @property {function(string,string,number=):Promise&lt;undefined>} connect Params: URL, group name
- * @property {function(number,...*)} send 1st param: Service ID, rest: params for service function
- * @property {function()} close Initiate connection shutdown, results are in `promise`
- * @property {WebsocketStatistics} stats Read-only access to sent/received bytes statistics
+ * @property {Promise&lt;{code:number,reason:string}>} promise - Promise tracking the websocket state
+ * @property {function(number,number,AnyFunction)} addService
+ * @property {function(number,number)} removeService
+ * @property {function(number)} clearServices
+ * @property {function(string,string,number=):Promise&lt;undefined>} connect
+ * @property {function(number,...*)} send - 1st param: Service ID, rest: params for service function
+ * @property {function()} close - Initiate connection shutdown, results are in `promise`
+ * @property {WebsocketStatistics} stats - Read-only access to sent/received bytes and nr.
+ * of requests statistics
  */
 export interface WebsocketPromisifierAPI {
     promise: Promise&lt;WebsocketStatistics>;
@@ -85,12 +85,15 @@ export interface WebsocketPromisifierAPI {
     clearServices: (channel: number) => void;
     connect: (
         commServerUrl: string,
-        commServerGroupName: string,
-        timeout?: number
+        connectionPartnerPubKey: string,
+        timeout?: number,
+        currentInstancePubKey?: string
     ) => Promise&lt;void>;
-    send: (type: number, ...args: ReadonlyArray&lt;unknown>) => Promise&lt;unknown>;
+    send: (type: number, ...args: readonly unknown[]) => Promise&lt;unknown>;
     close: () => void;
     stats: Readonly&lt;WebsocketStatistics>;
+    localPersonIdHash?: SHA256IdHash&lt;Person>;
+    remotePersonIdHash?: SHA256IdHash&lt;Person>;
 }
 
 /**
@@ -145,7 +148,7 @@ export interface MsgRequestObject {
     // Request type - present only in requests sent to the other party
     type: number;
     // Request data - parameters for the local service function
-    args: undefined | ReadonlyArray&lt;unknown>;
+    args: undefined | readonly unknown[];
     // Used to report stream errors - on the CLIENT that requested the stream. Our errors are
     // reported in response objects, but streams are special: They require the continued
     // cooperation of sender and receiver. For all other requests we don't care if the client
@@ -182,13 +185,14 @@ export type WebsocketError = Error &amp; {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction, WebsocketStatistics} from '@OneCoreTypes';
+import {AnyFunction, Instance, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
+import {createCrypto} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
 import {createReadonlyTrackingObj} from './util/object';
 import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/promise';
-import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks';
+import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks-basic';
 import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
 import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
 import {createError} from './errors';
@@ -346,19 +350,21 @@ function decodeUnstringifiableValues&lt;T extends unknown>(_key: string, value: 
 }
 
 /**
- * TYPED ALIAS FOR JSON.stringify with a type overlay that replaces and restricts the built-in
+ * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private
- * @type {Function}
- * @param {MsgRequestObject} msg
+ * @static
+ * @param {MsgResponseObject} msg
  * @param {Function} [encoder]
- * @returns {string}
+ * @returns {Function}
  */
-const stringifyRequestMsg: (
+function stringifyRequestMsg(
     msg: MsgRequestObject,
     encoder?: typeof encodeUnstringifiableValues
-) => string = JSON.stringify;
+): string {
+    return JSON.stringify(msg, encoder);
+}
 
 /**
  * Two types of messages: binary or JSON. The former always are chunks of files streamed to us
@@ -426,24 +432,31 @@ function createJsonMessageHandler(
  * @static
  * @param {WriteStorageApi} WriteStorage - Storage API object with write functions made
  * available to modules called through a Plan.
+ * @param {SHA256IdHash&lt;Instance>} instanceIdHash - the instance which starts the connection
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
  */
-export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): WebsocketPromisifierAPI {
+export function createWebsocketPromisifier(
+    WriteStorage: WriteStorageApi,
+    instanceIdHash?: SHA256IdHash&lt;Instance>
+): WebsocketPromisifierAPI {
     // Writing to storage is only allowed if we got a WriteStorageApi object as a storage write
-    // interface from a Plan-module.
-    if (!isObject(WriteStorage)) {
-        throw createError('WSP-CRWS1');
+    // interface from a Plan-module. The only storage write function used by the promisifier is
+    // createFileWriteStream() to save a requested CLOB or BLOB stream (websocket-response-handler).
+    if (!isObject(WriteStorage) || !isFunction(WriteStorage.createFileWriteStream)) {
+        throw createError('WSP-CRWS1', {WriteStorage});
     }
 
     // These are the services we make available to remote ONE instances.
     const services: Map&lt;number, Map&lt;number, AnyFunction>> = new Map();
+
+    const instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
 
     // 1. Internal use to find a service
     function getService(channel: number, id: number): void | AnyFunction {
         const channelServices = services.get(channel);
 
         if (channelServices === undefined) {
-            throw createError('WSP-CRWS2', {channel});
+            return undefined;
         }
 
         return channelServices.get(id);
@@ -488,7 +501,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     const statistics: WebsocketStatistics = {
         // Counted in the wrapper for the original ws.send function
         sent: 0,
-        // Counted in the sendFn function
+        // Counted in the send function
         requestsSentTotal: 0,
         // Counted in ws.onmessage handler
         received: 0,
@@ -515,7 +528,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     // an error or because it is shut down, so that we don't leave promises hanging.
     const requests: Map&lt;number, [PromiseResolveCb&lt;any>, PromiseRejectCb]> = new Map();
 
-    function sendFn(type: number, ...args: ReadonlyArray&lt;unknown>): Promise&lt;unknown> {
+    function send(type: number, ...args: readonly unknown[]): Promise&lt;unknown> {
         return new Promise((resolve, reject) => {
             if (ws === undefined) {
                 return reject(
@@ -546,6 +559,15 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 );
             }
 
+            // Always >0 because "0" is the initial message sent by connect(), and there is no
+            // open websocket (ws) before that. So a collision of the initial value of
+            // requestsSentTotal of 0 with that hard-coded-as-request-ID-of-0 initial request
+            // with the first request here is not possible.
+            // Ideally that would follow from the code without having to laboriously follow the
+            // sequence of events at runtime, but either we would have to initialize the
+            // statistics to 1, which might raise eyebrows of anyone looking at that value
+            // before connect() was called, or we add an additional variable. I went with the
+            // "write a very long comment" solution :-)
             const requestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
@@ -572,7 +594,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         });
     }
 
-    function closeFn(): void {
+    function close(): void {
         if (ws === undefined) {
             throw createError('WSP-CL', {name: 'WebsocketError', code: CLOSE_CODES.ERROR});
         }
@@ -583,28 +605,31 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
     /**
      * @param {string} commServerUrl - The URL of the WebSocket communication server that allows two
      * WebSocket clients to talk to each other.
-     * @param {string} commServerGroupName - The group name for the communication server
-     * intermediary
+     * @param {string} connectionPartnerPubKey - The Base64 format public key of the instance
+     * (owner) that we want to connect to. We encrypt it using this instance's owner's secret
+     * key. The communication server uses this instance's owner's public key to decrypt it. This
+     * proofs to the comm. server that the public key is correct. If the comm. server keeps a
+     * list of allowed public keys or not, knowing that whoever requested the connection has the
+     * corresponding secret key ensures that nobody can claim to be someone else and sent
+     * somebody else's public key.
      * @param {number} [timeout=120000] - If the promise is not resolved within this amount of
      * time it is rejected. Default is 2 minutes (2 * 60 seconds * 1,000)
+     * @param {string} currentInstancePubKey - The public key of the current instance used for
+     * creating a specific communication group when the saved instance public key is not enough.
      * @returns {Promise&lt;any>}
      */
-    function connectFn(
+    function connect(
         commServerUrl: string,
-        commServerGroupName: string,
-        timeout: number = 120000
+        connectionPartnerPubKey: string,
+        timeout: number = 120000,
+        currentInstancePubKey?: string
     ): Promise&lt;void> {
         return new Promise((resolve, reject) => {
-            MessageBus.send(
-                'log',
-                'Connect to ' + commServerUrl + ', group: ' + commServerGroupName
-            );
+            MessageBus.send('log', 'Connect to ' + commServerUrl);
 
             ws = createWebSocket(commServerUrl);
 
             const sendOrig = ws.send.bind(ws);
-
-            const connectRequestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
 
@@ -619,7 +644,9 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 );
             }, timeout);
 
-            function wrappedResolve(): void {
+            // Now we are finally connected to the communication partner and not just to the
+            // communication server
+            function onConnected(): void {
                 clearTimeout(timeoutId);
                 resolve();
             }
@@ -662,16 +689,26 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 // SPECIAL: This request is to the communication server - there is no communication
                 // partner until the comm.server connects us to them.
                 // FIXED requestId of 0 for this first message
+
                 ws.send(
                     stringifyRequestMsg({
                         channel: 0,
-                        requestId: connectRequestId,
+                        requestId: 0,
                         type: 0, // Reserved type number for the initial registration request
-                        args: [commServerGroupName]
+                        args: [
+                            {
+                                connectionPartnerKey: connectionPartnerPubKey,
+                                publicKey: currentInstancePubKey
+                                    ? currentInstancePubKey
+                                    : instanceCrypto
+                                    ? instanceCrypto.getPublicInstanceEncryptionKeyAsBase64()
+                                    : ''
+                            }
+                        ]
                     })
                 );
 
-                requests.set(connectRequestId, [wrappedResolve, wrappedReject]);
+                requests.set(0, [onConnected, wrappedReject]);
             };
 
             // The error leads to the closing of the connection, so the wsTracker promise will be
@@ -730,7 +767,7 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
                 // upon close" error message (added below). This request will already have been
                 // removed if there was no error, but we don't need to check if there was since
                 // attempting to delete a non-existing key just returns false (ignored) but works.
-                requests.delete(connectRequestId);
+                requests.delete(0);
 
                 // This is a purely internal cleanup canceling any open read and write streams
                 // and is independent of rejection of all open requests above
@@ -785,9 +822,9 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
         addService,
         removeService,
         clearServices,
-        connect: connectFn,
-        send: sendFn,
-        close: closeFn,
+        connect,
+        send,
+        close,
         stats: pubStats
     };
 }
@@ -801,13 +838,13 @@ export function createWebsocketPromisifier(WriteStorage: WriteStorageApi): Webso
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

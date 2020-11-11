@@ -38,16 +38,13 @@
  * @module
  */
 
-import {
-    BLOB,
-    CLOB,
-    OneObjectTypes,
-    OneVersionedObjectTypes,
-    Person,
-    Recipe,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+/**
+ * Type of the function called for incoming websocket "AccessibleObject" event messages
+ * @typedef {Function} ProcessHashesFn
+ */
+type ProcessHashesFn = (data: unknown) => Promise&lt;void>;
+
+import {BLOB, CLOB, OneVersionedObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
 import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
 import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
@@ -57,8 +54,9 @@ import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, serializeWithType} from './util/promise';
-import {ensureArrayOfSHA256Hash, isHash, isNumber, isObject, isString} from './util/type-checks';
+import {createTrackingPromise, serializeWithType, retry} from './util/promise';
+import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
+import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-importer');
@@ -76,7 +74,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
         (data.timestamp === undefined || isNumber(data.timestamp)) &amp;&amp;
         Array.isArray(data.list) &amp;&amp;
         data.list.every(
-            (item: unknown): boolean =>
+            item =>
                 Array.isArray(item) &amp;&amp;
                 item.length === 3 &amp;&amp;
                 isHash(item[0]) &amp;&amp;
@@ -101,20 +99,16 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * @param {function(number)} onTimestampReceived
  * @param {function(SHA256Hash=):undefined} onObjectSaved
  * @param {function(SHA256Hash):undefined} onBlobSaved
- * @param {function(Recipe):undefined} onNewRecipe
  * @returns {function(AccessibleObjectsEventData):Promise&lt;undefined>} Returns a function that
  * returns a promise that never rejects
  */
 function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
-    onObjectSaved: (hash: SHA256Hash&lt;OneObjectTypes>) => void,
-    onBlobSaved: (hash: SHA256Hash&lt;BLOB | CLOB>) => void,
-    onNewRecipe: (recipe: Recipe) => void
-): (data: unknown) => Promise&lt;void> {
-    return async (
-        data: unknown // AccessibleObjectsEventData
-    ): Promise&lt;void> => {
+    onObjectSaved: (hash: SHA256Hash) => void,
+    onBlobSaved: (hash: SHA256Hash&lt;BLOB | CLOB>) => void
+): ProcessHashesFn {
+    return async function processHashes(data) {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
         MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
@@ -128,7 +122,7 @@ function createProcessHashesFn(
 
                 if (type === BINARY) {
                     const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash&lt;BLOB>);
-                    onBlobSaved(hash as SHA256Hash&lt;BLOB>);
+                    onBlobSaved(hash);
                     return;
                 }
 
@@ -139,17 +133,16 @@ function createProcessHashesFn(
                 }
 
                 if (!hasRecipe(type)) {
-                    const {obj, hash} = await RequestFunctions.getRecipe(type);
-                    onObjectSaved(hash);
-                    onNewRecipe(obj);
+                    throw createError('CI-PHFN1', {name: 'UnknownRecipeError', type});
                 }
 
                 // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
                 // ensures null is only allowed when type is BINARY or UTF8
                 const {hash} = await RequestFunctions.getObject(
-                    objHash as SHA256Hash&lt;OneObjectTypes>,
-                    idRefDependencies as SHA256Hash&lt;OneVersionedObjectTypes>[]
+                    objHash as SHA256Hash,
+                    idRefDependencies as Array&lt;SHA256Hash&lt;OneVersionedObjectTypes>>
                 );
+
                 onObjectSaved(hash);
             })
         );
@@ -186,12 +179,13 @@ function createProcessHashesFn(
  * @param {function(SHA256Hash)} options.logSavedObject
  * @param {function(SHA256Hash)} options.logSavedBlob
  * @param {function(SHA256Hash)} options.logError
- * @param {SHA256Hash} options.personIdForAuthAtRemote
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false]
  * @param {boolean} [options.idObjectsLatestOnly=false] - See
  * {@link AccessibleObjectsRequestOptions} property of the same name
  * @param {number} [options.maxNotificationDelay]
+ * @param {number} [options.initialRequestRetryDelay=300]
+ * @param {number} [options.nrOfInitialRequestRetries=15]
  * @returns {Promise&lt;number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
@@ -201,24 +195,24 @@ export async function createChumImporter({
     logSavedObject,
     logSavedBlob,
     logError,
-    personIdForAuthAtRemote,
-    secretForAuthAtRemote,
     highestRemoteTimestamp = 0,
     keepRunning = false,
     idObjectsLatestOnly = false,
-    maxNotificationDelay
+    maxNotificationDelay,
+    initialRequestRetryDelay = 300,
+    nrOfInitialRequestRetries = 15
 }: {
     WriteStorage: WriteStorageApi;
     WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash&lt;OneObjectTypes>) => void;
+    logSavedObject: (hash: SHA256Hash) => void;
     logSavedBlob: (hash: SHA256Hash&lt;BLOB | CLOB>) => void;
     logError: (err: Error) => void;
-    personIdForAuthAtRemote: SHA256IdHash&lt;Person>;
-    secretForAuthAtRemote: SHA256Hash&lt;any>;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;
     idObjectsLatestOnly?: boolean;
     maxNotificationDelay?: number;
+    initialRequestRetryDelay?: number;
+    nrOfInitialRequestRetries?: number;
 }): Promise&lt;number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
@@ -254,34 +248,10 @@ export async function createChumImporter({
 
     const RequestFunctions = createRequestFunctions(WriteStorage, WebsocketObj.send);
 
-    MessageBus.send(
-        'log',
-        `SENT: Authenticate as ${personIdForAuthAtRemote} with ${secretForAuthAtRemote}`
-    );
-
-    // This throws an error if authentication fails (we don't get an exact reason)
-    await RequestFunctions.sendAuthenticationRequest(
-        personIdForAuthAtRemote,
-        secretForAuthAtRemote
-    );
-
-    MessageBus.send('log', 'DONE: Authenticate as ' + personIdForAuthAtRemote);
-
     // When we need to retrieve a recipe from the remote it is only registered with the running
     // instance in memory. We collect all recipes and only at the end register them with the
     // Instance object in storage.
     const newRecipes: Recipe[] = [];
-
-    function logNewRecipe(newRecipe: Recipe): void {
-        // Transfers are memoized, so we don't get duplicate network transfers, but we may still
-        // get duplicate results here. It's probably not worth adding a separate Set() structure
-        // with just the recipe.name strings for faster checks - duplicates can only occur
-        // until the recipe has been added to the runtime, i.e. while waiting for the first
-        // transfer.
-        if (!newRecipes.some((recipe: Recipe): boolean => recipe.name === newRecipe.name)) {
-            newRecipes.push(newRecipe);
-        }
-    }
 
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
@@ -294,13 +264,7 @@ export async function createChumImporter({
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
     const processHashesDETACHED = detachedFnErrorWrapper(
-        createProcessHashesFn(
-            RequestFunctions,
-            onTimestampReceived,
-            logSavedObject,
-            logSavedBlob,
-            logNewRecipe
-        )
+        createProcessHashesFn(RequestFunctions, onTimestampReceived, logSavedObject, logSavedBlob)
     );
 
     WebsocketObj.addService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {
@@ -315,7 +279,6 @@ export async function createChumImporter({
             // than one. That's probably desirable depending on the impact of system and
             // network load. For per-connection parallelism we need to add a
             // per-connection string.
-            // @ts-ignore
             'ACCESSIBLE_OBJECTS_EVENT',
             (): Promise&lt;void> => processHashesDETACHED(data)
         );
@@ -323,17 +286,24 @@ export async function createChumImporter({
 
     // Everything above is setup - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
-    await RequestFunctions.sendAccessibleObjectsEventsRequest({
-        createdAfter: highestRemoteTimestamp,
-        idObjectsLatestOnly,
-        keepRunning,
-        maxNotificationDelay
-    });
+    MessageBus.send('debug', 'sendAccessibleObjectsEventsRequest');
+    await retry(
+        () =>
+            RequestFunctions.sendAccessibleObjectsEventsRequest({
+                createdAfter: highestRemoteTimestamp,
+                idObjectsLatestOnly,
+                keepRunning,
+                maxNotificationDelay
+            }),
+        {delay: initialRequestRetryDelay, retries: nrOfInitialRequestRetries}
+    );
 
     let importerError;
 
     // This tracking promise lets us wait for one of the end conditions
     try {
+        MessageBus.send('log', 'AWAIT IMPORTER PROMISE');
+
         await Promise.race([
             // End condition #1 - This also is the end condition when keepRunning
             // Ignore websocket errors - the parent logs them
@@ -351,6 +321,8 @@ export async function createChumImporter({
         // be saved first.
         importerError = err;
     } finally {
+        MessageBus.send('log', 'AWAIT IMPORTER PROMISE - DONE');
+
         // Cleanup: Disable the event handler. This should not be necessary, but just in case there
         // is an error somewhere and we continue to get accessible-objects events when we no longer
         // should, this causes an error (for the remote instance's exporter sending the event),
@@ -390,13 +362,13 @@ export async function createChumImporter({
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

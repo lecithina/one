@@ -67,7 +67,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_sorted-stringify.ts.html">util/sorted-stringify.ts</a>, <a href="util_sorted-stringify.ts.html#line8">line 8</a>
+        <a href="util_sorted-stringify.ts.html">util/sorted-stringify.ts</a>, <a href="util_sorted-stringify.ts.html#line10">line 10</a>
     </li></ul></dd>
     
 
@@ -170,7 +170,12 @@ same data. It also handles Map and Set objects for which the native method retur
 object &quot;{}&quot; by converting them to arrays.</p>
 <h2 id="features">Features</h2>
 <ul>
-<li>Circle detection (results in an error)</li>
+<li>Circle detection: By default and if the 2nd parameter &quot;<code>convertCircles</code>&quot; is <code>false</code> a
+circular structure results in an error. However, if the parameter is set to <code>true</code> circles
+will be converted into meta-information inside the JSON string. This can be used either for
+debug or error output, where a circle should be reported rather than preventing all output,
+or it can be used by a recipient to recreate the circle when reviving an object from the
+JSON string.</li>
 <li>Determinism is achieved by sorting object keys instead of using the natural Javascript
 iteration sequence determined by property insertion order.</li>
 <li>Supports everything native <code>JSON.stringify</code> does, except that...</li>
@@ -184,6 +189,12 @@ to know which properties are of those types. This stringifier does not add any m
 information that a reviver could use to learn about such types. Since the main purpose of
 this function is to stringify values of ONE objects for microdata representation this is
 good enough. The reviver can (and does) use the type information in the ONE object recipes.</li>
+<li><strong>Insertion order is lost:</strong> The array representation of <code>Map</code> and <code>Set</code> will be sorted (each
+array item's string representation is used for this). The keys of objects being stringified
+are sorted as well. This is to solve the problem that the array representation is
+insertion-order dependent even though Map and Set objects are unordered, because iteration
+order of objects in Javascript respects insertion order. <strong>This means that any code relying
+on maintaining the original insertion order will fail!</strong></li>
 <li>Just like <code>JSON.stringify</code>, only enumerable properties are included.</li>
 </ul>
 <h2 id="performance">Performance</h2>
@@ -238,7 +249,192 @@ for information about some of the idiosyncrasies of JSON conversion in JavaScrip
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_sorted-stringify.ts.html">util/sorted-stringify.ts</a>, <a href="util_sorted-stringify.ts.html#line198">line 198</a>
+        <a href="util_sorted-stringify.ts.html">util/sorted-stringify.ts</a>, <a href="util_sorted-stringify.ts.html#line269">line 269</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws an error if a circle is detected or if a Function, Promise or Symbol
+is detected.</p>
+        </div>
+    </dt>
+    <dd></dd>
+
+    <dt>
+        <p>Type: 
+<span class="param-type">Error</span>
+
+</p>
+        
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns a JSON string</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">string</span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".stringifyWithCircles"><span class="type-signature">(static) </span>stringifyWithCircles<span class="signature">(obj)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>obj</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">*</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A value or an object.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Same as stringify, but when a circle is detected it is meta-encoded in the JSON
+string result instead of throwing an error. Recreating the original object from that JSON
+string will require a special reviver that uses the metadata to recreate the circle.
+The main use case though is when this stringifier is used to create readable string output
+for errors messages or for debugging. In those cases knowing that there is a circle is
+infinitely better than getting another error from inside the original error because some
+object that was meant to be part of the error message cold not be stringified because of a
+circle.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_sorted-stringify.ts.html">util/sorted-stringify.ts</a>, <a href="util_sorted-stringify.ts.html#line336">line 336</a>
     </li></ul></dd>
     
 
@@ -300,13 +496,13 @@ for information about some of the idiosyncrasies of JSON conversion in JavaScrip
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

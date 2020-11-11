@@ -56,10 +56,15 @@
  * @typedef {object} IteratorCbParam
  * @property {SHA256Hash} hash - The hash of the current object
  * @property {OneObjectTypes} obj - The current object
- * @property {LinkedObjectsList} links - All links in the current object including links to
- * BLOBs and CLOBs in `links.hashes`
- * @property {SHA256Hash[]} path - The path through the graph taken by the iterator to get
- * to this object, starting with the root object hash the iterator was started from
+ * @property {LinkedObjectsHashList} links - All links in the current object including links to
+ * BLOBs and CLOBs in `links.hashes`. **Do not mutate `links.references` in a top-down iteration
+ * because the array there is used by the iterator too.** It is not a copy to conserve a bit of
+ * memory.
+ * @property {SHA256Hash[]} path - The path through the graph taken by the iterator to get to
+ * this object, starting with the root object hash the iterator was started from. **Declared
+ * read-only because this is not a copy of the internally kept path but the thing itself, to
+ * conserve a bit of memory.** The next callback gets the path based on the contents of this
+ * array.
  * @property {SHA256Hash[]} hashesForIdReferences - When called from walkIdReference() this
  * is the list of concrete object hashes used for the ID reference
  * @property {number} [createdAtOrBefore] - Creation timestamp of either the object itself (only if
@@ -74,8 +79,8 @@
 export interface IteratorCbParam {
     hash: SHA256Hash;
     obj: OneObjectTypes;
-    links: LinkedObjectsList;
-    path: SHA256Hash[];
+    links: LinkedObjectsHashList;
+    path: readonly SHA256Hash[];
     hashesForIdReferences: SHA256Hash[];
     createdAtOrBefore?: number;
 }
@@ -128,7 +133,7 @@ import {createError} from './errors';
 import {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObject} from './storage-unversioned-objects';
 import {flat} from './util/function';
-import {findLinkedHashesInObject, LinkedObjectsList} from './util/object-find-links';
+import {findLinkedHashesInObject, LinkedObjectsHashList} from './util/object-find-links';
 import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**
@@ -181,12 +186,12 @@ export function createStopIteratorError(): StopIteratorError {
  * true`, otherwise there may be many hashes for each ID hash.
  */
 async function getHashesForIdHashes(
-    idHashes: ReadonlyArray&lt;SHA256IdHash>,
+    idHashes: readonly SHA256IdHash[],
     idObjectsLatestOnly: boolean = false
 ): Promise&lt;HashAndIdHashAndTimestamp[]> {
     return idObjectsLatestOnly
         ? // 1:1 mapping per ID Reference (only latest version is used)
-          Promise.all(
+          await Promise.all(
               idHashes.map(async idHash => {
                   const entry = await getNthVersionMapEntry(idHash);
                   return {
@@ -218,22 +223,25 @@ async function getHashesForIdHashes(
  * @param {SHA256Hash[]} path
  * @param {function(IteratorCbParam)} cb - Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
- * @param {Set&lt;SHA256Hash>} seenHashes - Internal parameter to avoid duplicates
+ * @param {Set&lt;SHA256Hash>} [seenHashes] - Internal parameter to avoid duplicates. It is
+ * supposed to be set to a new empty Set at the beginning of the iteration, so when calling this
+ * function this should be a new empty Set or undefined. Subsequent recursive iteration passes
+ * this Set through so that it is "global" for all iterations.
  * @returns {Promise&lt;boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIteratorError`.
  */
 async function walk(
-    hash: SHA256Hash&lt;OneObjectTypes>,
-    path: ReadonlyArray&lt;SHA256Hash>,
+    hash: SHA256Hash,
+    path: readonly SHA256Hash[],
     cb: (param: IteratorCbParam) => void | Promise&lt;void>,
     {
         idObjectsLatestOnly = false,
         topDown = false,
         rootCreationTimestamp
     }: ObjectGraphIteratorOptions = {},
-    seenHashes: Set&lt;SHA256Hash>
+    seenHashes: Set&lt;SHA256Hash> = new Set()
 ): Promise&lt;void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data.
@@ -258,15 +266,8 @@ async function walk(
 
     seenHashes.add(hash);
 
-    // Create a copy: Don't mutate input params unless necessary
-    // TODO Cannot use the much simpler spread syntax because of issue on "Moddable" platform
-    //  https://github.com/Moddable-OpenSource/moddable/issues/140
-    const newPath = Array.from(path);
-    newPath.push(hash);
-
     const obj = await getObject(hash);
     const links = findLinkedHashesInObject(obj);
-    const hashes = Array.from(links.references);
 
     // ID links need to be resolved into concrete object links before we begin and not just
     // when we iterate over those objects, because the `topDown` callback wants
@@ -276,6 +277,11 @@ async function walk(
         idObjectsLatestOnly
     );
 
+    // Optimization: Create a copy only once.
+    // WARNING: This array could be mutated by the callback if it's called. If we want a
+    // guarantee we would have to copy this array. I'm not doing that now to save the memory.
+    const newPath = [...path, hash];
+
     // Parent before children (top down)
     if (topDown) {
         await cb({
@@ -284,15 +290,15 @@ async function walk(
             links,
             path: newPath,
             createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences: hashesForIdReferences.map(
-                (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
-            )
+            hashesForIdReferences: hashesForIdReferences.map(o => o.hash)
         });
     }
 
     // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
     // we follow a single path to a single leaf node to the end before exploring the next path.
-    for (const childHash of hashes) {
+    // WARNING: links.references could have been mutated by the callback if it was called. If we
+    // want a guarantee we would have to copy this array. I'm not doing that now to save the memory.
+    for (const childHash of links.references) {
         // eslint-disable-next-line no-await-in-loop
         await walk(childHash, newPath, cb, options, seenHashes);
     }
@@ -316,9 +322,7 @@ async function walk(
             links,
             path: newPath,
             createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences: hashesForIdReferences.map(
-                (o: HashAndIdHashAndTimestamp): SHA256Hash => o.hash
-            )
+            hashesForIdReferences: hashesForIdReferences.map(o => o.hash)
         });
     }
 }
@@ -376,7 +380,7 @@ async function walk(
  * whose name property is `StopIteratorError`.
  */
 export async function iterateGraphFromObject(
-    hash: SHA256Hash&lt;OneObjectTypes>,
+    hash: SHA256Hash,
     cb: (param: IteratorCbParam) => void | Promise&lt;void>,
     {
         idObjectsLatestOnly = false,
@@ -391,10 +395,8 @@ export async function iterateGraphFromObject(
         rootCreationTimestamp
     };
 
-    const seenHashes: Set&lt;SHA256Hash> = new Set();
-
     try {
-        await walk(hash, [], cb, options, seenHashes);
+        await walk(hash, [], cb, options);
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
         // the overall promise status remains a success.
@@ -439,8 +441,6 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         rootCreationTimestamp: undefined
     };
 
-    const seenHashes: Set&lt;SHA256Hash> = new Set();
-
     try {
         const hashesForIdReferences = await getHashesForIdHashes([idHash], idObjectsLatestOnly);
 
@@ -457,7 +457,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
             options.rootCreationTimestamp = timestamp;
 
             // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, [], cb, options, seenHashes);
+            await walk(childHash, [], cb, options);
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
@@ -481,13 +481,13 @@ export async function iterateGraphFromAllVersionsOfIdObject(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

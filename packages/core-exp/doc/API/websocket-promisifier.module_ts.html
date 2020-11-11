@@ -39,8 +39,6 @@ of the same connection by different modules, services provided by one side that 
 called by the other through a promisified cross-network function (service) call, and use of a
 communication server as middleman so that clients that themselves cannot provide a network
 service can act as service providers through the middleman.</p>
-<p>The communication server middleman allows the construction of groups of more than two
-participating clients at the same time.</p>
 <p>Receiving events from the communication partner(s) is possible by providing an
 event-message receiving service on the client's side.</p>
 <p>ONE.core uses this modules for its <a href="chum-sync.ts.html">chum-sync</a> module. The entire module,
@@ -344,7 +342,7 @@ code ranges.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line193">line 193</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line197">line 197</a>
     </li></ul></dd>
     
 
@@ -372,7 +370,7 @@ code ranges.</p>
     
 
     
-    <h4 class="name" id=".createWebsocketPromisifier"><span class="type-signature">(static) </span>createWebsocketPromisifier<span class="signature">(WriteStorage)</span><span class="type-signature"> &rarr; {WebsocketPromisifierAPI}</span></h4>
+    <h4 class="name" id=".createWebsocketPromisifier"><span class="type-signature">(static) </span>createWebsocketPromisifier<span class="signature">(WriteStorage, instanceIdHash)</span><span class="type-signature"> &rarr; {WebsocketPromisifierAPI}</span></h4>
     
 
     
@@ -422,6 +420,29 @@ code ranges.</p>
 
             <td class="description last"><p>Storage API object with write functions made
 available to modules called through a Plan.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>instanceIdHash</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256IdHash">SHA256IdHash</a>.&lt;<a href="global.html#Instance">Instance</a>></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>the instance which starts the connection</p></td>
         </tr>
 
     
@@ -475,7 +496,7 @@ run through a Plan creation storage method. Write access is only possible throug
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line395">line 395</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line401">line 401</a>
     </li></ul></dd>
     
 
@@ -537,10 +558,9 @@ run through a Plan creation storage method. Write access is only possible throug
 <div class="description">
     <p>The API assumes that all communication goes through a communication server that forwards
 messages between clients that usually could not connect directly to one another. Client code
-receives the API object of this type once at least one other client has connected to the same
-group on the same communication server, so that an end-to-end connection exists. Therefore,
-the only methods in the API object are for sending and for closing the connection, and an
-event callback hook for normal and abnormal close events.</p>
+receives the API object of this type when the other client has connected to the same
+communication server, so that an end-to-end connection exists with the comm.server in the
+middle as forwarding agent.</p>
 <p>Use <code>send()</code> to send requests, use <code>close()</code> to end the connection. The final close status
 consisting of code and reason from the WebSocket's CloseEvent (see
 <a href="https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent">https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent</a>) are available
@@ -617,6 +637,75 @@ promise with an Error object with code and reason in the Error's <code>message</
 
         <tr>
             
+                <td class="name"><code>addService</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>removeService</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>clearServices</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>connect</code></td>
             
 
@@ -633,7 +722,7 @@ promise with an Error object with code and reason in the Error's <code>message</
 
             
 
-            <td class="description last"><p>Params: URL, group name</p></td>
+            <td class="description last"></td>
         </tr>
 
     
@@ -702,7 +791,8 @@ promise with an Error object with code and reason in the Error's <code>message</
 
             
 
-            <td class="description last"><p>Read-only access to sent/received bytes statistics</p></td>
+            <td class="description last"><p>Read-only access to sent/received bytes and nr.
+of requests statistics</p></td>
         </tr>
 
     
@@ -741,7 +831,7 @@ promise with an Error object with code and reason in the Error's <code>message</
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line27">line 27</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line24">line 24</a>
     </li></ul></dd>
     
 
@@ -1031,7 +1121,7 @@ is the encoding of the string chunk</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line68">line 68</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line71">line 71</a>
     </li></ul></dd>
     
 
@@ -1281,7 +1371,7 @@ the remote side</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line102">line 102</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line105">line 105</a>
     </li></ul></dd>
     
 
@@ -1458,7 +1548,7 @@ property!</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line129">line 129</a>
+        <a href="websocket-promisifier.ts.html">websocket-promisifier.ts</a>, <a href="websocket-promisifier.ts.html#line132">line 132</a>
     </li></ul></dd>
     
 
@@ -1488,13 +1578,13 @@ property!</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: instance-creator.ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: instance-creator.ts</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2017
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * **This is a module that is used with a Plan creation function.** It creates the initial
+ * {@link Instance} and {@link Person} (for the instance owner) objects.
+ * @private
+ * @module
+ */
+
+/**
+ * @typedef {object} InstanceUpdateOptions
+ * @property {string} name - The name given to the instance is part of the instance ID
+ * @property {string} email - The uniquely identifying email address of the instance owner
+ * @property {string} secret - A secret known to the owner. It is used to derive a key to
+ * encrypt the private keys created (only!) during initial instance creation.
+ * @property {string} [ownerName] - The name of the owner (optional)
+ * @property {Recipe[]} [recipes=[]]
+ * @property {Map&lt;OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
+ */
+export interface InstanceCreatorOptions {
+    name: InstanceOptions['name'];
+    email: string;
+    ownerName?: string;
+    secret: string;
+    initialRecipes: InstanceOptions['initialRecipes'];
+    initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
+}
+
+import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+
+import {Instance} from '@OneCoreTypes';
+
+import {fromByteArray} from 'base64-js';
+import {InstanceOptions} from './instance';
+import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {ensureRecipeObj} from './util/recipe-checks';
+import {writeUTF8TextFile} from './system/storage-base';
+import {CREATION_STATUS} from './storage-base-common';
+
+/**
+ * @private
+ * @param {string} secret
+ * @param {Uint8Array} key
+ * @param {string} filename
+ * @returns {Promise&lt;FileCreationStatus>}
+ */
+async function writePrivateKey(
+    secret: string,
+    key: Uint8Array,
+    filename: string
+): Promise&lt;FileCreationStatus> {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+    const encrypted = secretbox(key, nonce, derivedKey);
+    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
+    encryptedKey.set(nonce, 0);
+    encryptedKey.set(encrypted, nonce.byteLength);
+    return await writeUTF8TextFile(fromByteArray(encryptedKey), filename, 'private');
+}
+
+/**
+ * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
+ * your convenience. It provides the `name` and `owner` from the active instance
+ * and registers any given {@link Recipe|Recipes} with the currently running instance, which
+ * this function does not do since you could create or update an inactive instance.
+ * Note that recipes are *not* added to the runtime, since you might be updating an inactive
+ * Instance object.
+ * @static
+ * @async
+ * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {InstanceUpdaterOptions} options
+ * @returns {Promise&lt;ObjectCreation[]>} Returns the result of creating the Instance object and,
+ * if provided Recipe and Module objects. The Instance object creation result always is in the
+ * first position and always exists. The {@link Person} object creation result is in second
+ * place, but it only exist if the Person object had to be created. {@link Recipe} and
+ * {@link Module} creation results only exist if any recipes or modules were provided.
+ */
+export async function createObjects(
+    WriteStorage: WriteStorageApi,
+    {
+        name,
+        email,
+        secret,
+        ownerName,
+        initialRecipes = [],
+        initiallyEnabledReverseMapTypes = new Map()
+    }: InstanceCreatorOptions
+): Promise&lt;VersionedObjectResult&lt;Instance>> {
+    // ----------------------------------------------------
+    // PERSON (instance owner)
+    // ----------------------------------------------------
+
+    const owner = await WriteStorage.storeVersionedObject({
+        $type$: 'Person',
+        email,
+        name: ownerName
+    });
+
+    // Only 1 set of keys for a user - this might be called to created secondary Instance
+    // objects for the same actual instance and owner
+    if (owner.status === CREATION_STATUS.NEW) {
+        const ownerEncryptionKeys = box.keyPair();
+        const ownerSignKeys = sign.keyPair();
+
+        const personKeys = await WriteStorage.storeUnversionedObject({
+            $type$: 'Keys',
+            owner: owner.idHash,
+            publicKey: fromByteArray(ownerEncryptionKeys.publicKey),
+            publicSignKey: fromByteArray(ownerSignKeys.publicKey)
+        });
+
+        await Promise.all([
+            writePrivateKey(
+                secret,
+                ownerEncryptionKeys.secretKey,
+                `${personKeys.hash}.owner.encrypt`
+            ),
+            writePrivateKey(secret, ownerSignKeys.secretKey, `${personKeys.hash}.owner.sign`)
+        ]);
+    }
+
+    // ----------------------------------------------------
+    // INSTANCE
+    // ----------------------------------------------------
+
+    const recipeResults = await Promise.all(
+        initialRecipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
+    );
+
+    const instance = await WriteStorage.storeVersionedObject({
+        $type$: 'Instance',
+        name,
+        owner: owner.idHash,
+        recipe: recipeResults.map(r => r.hash),
+        module: [],
+        enabledReverseMapTypes: initiallyEnabledReverseMapTypes
+    } as Instance);
+
+    const instanceEncryptionKeys = box.keyPair();
+
+    const instanceKeys = await WriteStorage.storeUnversionedObject({
+        $type$: 'Keys',
+        owner: instance.idHash,
+        publicKey: fromByteArray(instanceEncryptionKeys.publicKey)
+    });
+
+    // ----------------------------------------------------
+    // PRIVATE KEYS
+    // ----------------------------------------------------
+
+    await writePrivateKey(
+        secret,
+        instanceEncryptionKeys.secretKey,
+        `${instanceKeys.hash}.instance.encrypt`
+    );
+
+    return instance;
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

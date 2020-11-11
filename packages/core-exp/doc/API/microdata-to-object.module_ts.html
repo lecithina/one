@@ -55,7 +55,7 @@ console.log(
 </code></pre>
 <p>Output:</p>
 <pre class="prettyprint source"><code>{
-  type: &quot;Person&quot;,
+  $type$: &quot;Person&quot;,
   email: &quot;foo@bar.com&quot;,
   name: &quot;Foo Bar&quot;
 }
@@ -488,7 +488,7 @@ the respective type, and return the result.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line301">line 301</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line300">line 300</a>
     </li></ul></dd>
     
 
@@ -620,7 +620,7 @@ This is the reverse of what we did when creating microdata strings in function
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line207">line 207</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line209">line 209</a>
     </li></ul></dd>
     
 
@@ -800,7 +800,7 @@ If this function cannot find a match it simply returns no value and the starting
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line339">line 339</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line338">line 338</a>
     </li></ul></dd>
     
 
@@ -998,7 +998,7 @@ preceding the last character parsed (matched) by this function.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line421">line 421</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line420">line 420</a>
     </li></ul></dd>
     
 
@@ -1207,7 +1207,7 @@ expected itemprop name).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line512">line 512</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line511">line 511</a>
     </li></ul></dd>
     
 
@@ -1427,7 +1427,7 @@ turn receives from the recipe used to parse a *sub-*object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line636">line 636</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line562">line 562</a>
     </li></ul></dd>
     
 
@@ -1500,212 +1500,7 @@ string is not a known ONE object type name</p>
     
 
     
-    <h4 class="name" id=".parseInnerObject"><span class="type-signature">(static) </span>parseInnerObject<span class="signature">(expectedType, itemprop, CONTEXT)</span><span class="type-signature"> &rarr; {void|<a href="global.html#OneObjectTypes">OneObjectTypes</a>}</span></h4>
-    
-
-    
-
-
-
-    <h5 class="params">Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>expectedType</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Set.&lt;(<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>|"*")></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Expect certain type strings, or '*' if
-we should accept any ONE object type that we have a recipe for. For included sub-objects this
-is set to the Set object of the recipe rule, for top-level objects this is set by the caller.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>itemprop</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>This property is set for included objects assigned to a property
-of a higher-level object.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>CONTEXT</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#ParseContext">ParseContext</a></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<div class="description">
-    <p>Parses an included ONE object inside a HTML microdata ONE object. Included objects always belong
-to a property of their parent object. Since values on properties can be optional, and also
-because while parsing an array of values we always eventually and expectedly run out of more
-values (here: included ONE objects) to parse, this function may return <code>undefined</code> as value
-when it does not find the expected object instead of throwing an error.</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line718">line 718</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-
-
-    <p>Type: 
-<span class="param-type">void</span>
-|
-
-<span class="param-type"><a href="global.html#OneObjectTypes">OneObjectTypes</a></span>
-
-</p>
-
-
-
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".parseObject"><span class="type-signature">(static) </span>parseObject<span class="signature">(expectedType, CONTEXT)</span><span class="type-signature"> &rarr; {void|<a href="global.html#OneObjectTypes">OneObjectTypes</a>}</span></h4>
+    <h4 class="name" id=".parseObject"><span class="type-signature">(static) </span>parseObject<span class="signature">(expectedType, CONTEXT)</span><span class="type-signature"> &rarr; {undefined|<a href="global.html#OneObjectTypes">OneObjectTypes</a>}</span></h4>
     
 
     
@@ -1849,7 +1644,7 @@ because it needs to be more flexible: It uses the recipe rule's <code>type</code
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line745">line 745</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line623">line 623</a>
     </li></ul></dd>
     
 
@@ -1893,7 +1688,7 @@ because it needs to be more flexible: It uses the recipe rule's <code>type</code
 
 
     <p>Type: 
-<span class="param-type">void</span>
+<span class="param-type">undefined</span>
 |
 
 <span class="param-type"><a href="global.html#OneObjectTypes">OneObjectTypes</a></span>
@@ -2082,7 +1877,7 @@ checks, if the code continues to run we know everything is fine.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line796">line 796</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line698">line 698</a>
     </li></ul></dd>
     
 
@@ -2162,13 +1957,13 @@ checks, if the code continues to run we know everything is fine.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>
