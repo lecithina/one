@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: instance-crypto.ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: instance-crypto.ts</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * This module contains crypto functions based on the {@link Instance} and the {@link Person} of
+ * the instance owner. During runtime it will hold the decrypted secret key of the instance
+ * owner. It exports functions to use the owner's secret key to enc- and to decrypt messages.
+ * The secret key remains private within this module.
+ * @module
+ */
+
+import {Instance, Person, SHA256IdHash} from '@OneCoreTypes';
+
+import {fromByteArray, toByteArray} from 'base64-js';
+import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+
+import {createError} from './errors';
+import {createMessageBus} from './message-bus';
+import {getAllValues} from './reverse-map-query';
+import {getObjectWithType} from './storage-unversioned-objects';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {readUTF8TextFile} from './system/storage-base';
+
+const MessageBus = createMessageBus('instance-crypto');
+
+/**
+ * This key should never be exposed so that PROGRAMMERS don't do something bad with it. This
+ * guards against coding errors from people e.g. saving or transmitting or otherwise exposing
+ * the key in code somehow - it is not meant as a runtime security feature (anyone able to read
+ * RAM can get it no matter in which module or scope it is "hidden", here it is "private" at
+ * least for other JS code).
+ */
+interface AvailableKeys {
+    /**
+     * The value is set to the owner's secret key only after authenticateOwner() was able to
+     * authenticate the owner by using a secret to decrypt the stored encrypted secret key.
+     * @private
+     * @type {null|Uint8Array}
+     */
+    secretEncryptionKey: null | Uint8Array;
+    publicEncryptionKey: null | Uint8Array;
+    /**
+     * Same as {@link secretEncryptionKey} but for the secret signature key.
+     * @private
+     * @type {null|Uint8Array}
+     */
+    secretSignKey: null | Uint8Array;
+    publicSignKey: null | Uint8Array;
+    /**
+     * See secretEncryptionKey
+     *
+     * The value is set to the instance's secret key only after loadInstanceKeys() was able to
+     * load the instance keys by using a secret to decrypt the stored encrypted secret key.
+     * @private
+     * @type {null|Uint8Array}
+     */
+    secretInstanceEncryptionKey: null | Uint8Array;
+    publicInstanceEncryptionKey: null | Uint8Array;
+}
+
+const instanceKeys: Map&lt;SHA256IdHash&lt;Instance>, AvailableKeys> = new Map&lt;
+    SHA256IdHash&lt;Instance>,
+    AvailableKeys
+>();
+
+/**
+ * Converts a UTF-8 JavaScript string to a binary view Uint8Array
+ * @static
+ * @param {string} s
+ * @returns {Uint8Array}
+ */
+export function stringToUint8Array(s: string): Uint8Array {
+    const encoder = new TextEncoder();
+    return encoder.encode(s);
+}
+
+/**
+ * Converts a binary view Uint8Array to a UTF-8 JavaScript string
+ * @static
+ * @param {ArrayBuffer|Uint8Array} buf
+ * @returns {string}
+ */
+export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
+    const decoder = new TextDecoder();
+    return decoder.decode(buf);
+}
+
+/**
+ * Helper function for owner authentication to bundle handling of the decryption of both the owner's
+ * encrypted secret encryption key and the encrypted secret signature key. They are stored in
+ * files encrypted using a key derived from a "secret" (string).
+ * @static
+ * @async
+ * @param {string} secret
+ * @param {string} filename
+ * @returns {Promise&lt;Uint8Array>}
+ */
+export async function decryptSecretKey(
+    secret: string,
+    filename: string
+): Promise&lt;Uint8Array | null> {
+    const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
+    const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
+
+    const nonce = nonceAndencryptedKey.slice(0, secretbox.nonceLength);
+    const encryptedSecretKey = nonceAndencryptedKey.slice(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+
+    return secretbox.open(encryptedSecretKey, nonce, derivedKey);
+}
+
+/**
+ * Look for the (one and only) PersonKey object for the given owner Person ID. We only need
+ * the hash and not the object itself. The hash leads to the file in the "private" storage
+ * area holding the secret key encrypted using the "secret".
+ * We attempt to decrypt this file using the secret given to us. We don't actually use any of
+ * the public or secret keys of the owner - merely decrypting the secret key *is* the
+ * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
+ * That means we don't need to check the decrypted result for validity any more.
+ * @static
+ * @async
+ * @param {string} secret - The secret used to encrypt the secret encryption as well as the
+ * secret signature keys of the owner to be able to decrypt those files
+ * @param {SHA256IdHash&lt;Person>} owner - The ID of the owner of the instance
+ * @param {SHA256IdHash&lt;Instance>} instance - The ID of the instance
+ * @returns {Promise&lt;void>}
+ */
+export async function authenticateOwner(
+    secret: string,
+    owner: SHA256IdHash&lt;Person>,
+    instance: SHA256IdHash&lt;Instance>
+): Promise&lt;void> {
+    const thisInstanceKeys: AvailableKeys = {
+        secretEncryptionKey: null,
+        publicEncryptionKey: null,
+        secretSignKey: null,
+        publicSignKey: null,
+        secretInstanceEncryptionKey: null,
+        publicInstanceEncryptionKey: null
+    };
+
+    const personKeyLink = await getAllValues(owner, true, 'Keys');
+
+    const pubKeys = await getObjectWithType(personKeyLink[personKeyLink.length - 1].toHash, 'Keys');
+    thisInstanceKeys.publicEncryptionKey = toByteArray(pubKeys.publicKey);
+
+    if (pubKeys.publicSignKey) {
+        thisInstanceKeys.publicSignKey = toByteArray(pubKeys.publicSignKey);
+    }
+
+    [thisInstanceKeys.secretEncryptionKey, thisInstanceKeys.secretSignKey] = await Promise.all([
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
+    ]);
+
+    if (thisInstanceKeys.secretEncryptionKey === null || thisInstanceKeys.secretSignKey === null) {
+        throw createError('IN-AUTH3', {owner});
+    }
+
+    instanceKeys.set(instance, thisInstanceKeys);
+
+    MessageBus.send('log', `Instance owner ${owner} successfully authenticated`);
+}
+
+/** Look for the InstanceKey object for the given Instance ID. We only need
+ * the hash and not the object itself. The hash leads to the file in the "private" storage
+ * area holding the secret key encrypted using the "secret".
+ * We attempt to decrypt this file using the secret given to us. We don't actually use any of
+ * the public or secret keys of the owner - merely decrypting the secret key *is* the
+ * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
+ * That means we don't need to check the decrypted result for validity any more.
+ * @static
+ * @param {string} secret
+ * @param {SHA256IdHash&lt;Instance>} instance
+ * @returns {Promise&lt;void>}
+ */
+export async function loadInstanceKeys(
+    secret: string,
+    instance: SHA256IdHash&lt;Instance>
+): Promise&lt;void> {
+    const thisInstanceKeys = instanceKeys.get(instance);
+
+    if (thisInstanceKeys === undefined) {
+        throw createError('IN-KEYS');
+    }
+
+    const instanceKeyLink = await getAllValues(instance, true, 'Keys');
+
+    // If there is no InstanceKey instance creation failed
+    if (instanceKeyLink.length &lt; 1) {
+        throw createError('IN-KEYS1', {instance, nr: instanceKeyLink.length});
+    }
+
+    // instanceKeyLink can have multiple entries.
+    // We need the first element because we know its the one used to initialize this local instance.
+    const pubKeys = await getObjectWithType(
+        instanceKeyLink[instanceKeyLink.length - 1].toHash,
+        'Keys'
+    );
+    thisInstanceKeys.publicInstanceEncryptionKey = toByteArray(pubKeys.publicKey);
+
+    thisInstanceKeys.secretInstanceEncryptionKey = await decryptSecretKey(
+        secret,
+        `${instanceKeyLink[instanceKeyLink.length - 1].toHash}.instance.encrypt`
+    );
+
+    if (thisInstanceKeys.secretInstanceEncryptionKey === null) {
+        throw createError('IN-KEYS2', {instance});
+    }
+
+    instanceKeys.set(instance, thisInstanceKeys);
+
+    MessageBus.send('log', `Instance keys ${instance} successfully loaded`);
+}
+
+/**
+ * Takes the latest Keys object for the given user and overwrites the existing keys with the new
+ * pair.
+ * @static
+ * @async
+ * @param {string} secret - The secret used to encrypt the secret encryption as well as the
+ * secret signature keys of the owner to be able to decrypt those files
+ * @param {SHA256IdHash&lt;Person>} owner - The ID of the owner of the instance
+ * @param {SHA256IdHash&lt;Instance>} instance - The ID of the instance
+ * @returns {Promise&lt;void>}
+ */
+export async function overwritePersonKeys(
+    secret: string,
+    owner: SHA256IdHash&lt;Person>,
+    instance: SHA256IdHash&lt;Instance>
+): Promise&lt;void> {
+    const thisInstanceKeys = instanceKeys.get(instance);
+
+    if (thisInstanceKeys === undefined) {
+        throw createError('IN-KEYS-OW');
+    }
+
+    const personKeyLink = await getAllValues(owner, true, 'Keys');
+    const pubKeys = await getObjectWithType(personKeyLink[personKeyLink.length - 1].toHash, 'Keys');
+
+    thisInstanceKeys.publicEncryptionKey = toByteArray(pubKeys.publicKey);
+
+    if (pubKeys.publicSignKey) {
+        thisInstanceKeys.publicSignKey = toByteArray(pubKeys.publicSignKey);
+    }
+
+    [thisInstanceKeys.secretEncryptionKey, thisInstanceKeys.secretSignKey] = await Promise.all([
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
+    ]);
+
+    if (thisInstanceKeys.secretEncryptionKey === null || thisInstanceKeys.secretSignKey === null) {
+        throw createError('IN-AUTH3', {owner});
+    }
+
+    instanceKeys.set(instance, thisInstanceKeys);
+
+    MessageBus.send('log', `Instance owner ${owner} keys successfully overwritten`);
+}
+
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {string} messageUint8
+ * @param {Uint8Array} senderPrivateKey
+ * @returns {Uint8Array}
+ */
+export function encryptWithPublicKey(
+    receiverPublicKey: Uint8Array,
+    messageUint8: Uint8Array,
+    senderPrivateKey: Uint8Array
+): Uint8Array {
+    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
+    const nonce = randomBytes(box.nonceLength);
+    const encrypted = box.after(messageUint8, nonce, secretOrSharedKey);
+
+    const fullMessage = new Uint8Array(nonce.length + encrypted.length);
+    fullMessage.set(nonce);
+    fullMessage.set(encrypted, nonce.length);
+
+    return fullMessage;
+}
+
+/**
+ * @param {Uint8Array} receiverPublicKey
+ * @param {string} messageWithNonceAsUint8Array
+ * @param {Uint8Array} senderPrivateKey
+ * @returns {Uint8Array}
+ */
+export function decryptWithPublicKey(
+    receiverPublicKey: Uint8Array,
+    messageWithNonceAsUint8Array: Uint8Array,
+    senderPrivateKey: Uint8Array
+): Uint8Array {
+    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
+    const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
+    const message = messageWithNonceAsUint8Array.slice(
+        box.nonceLength,
+        messageWithNonceAsUint8Array.length
+    );
+
+    const decrypted = box.open.after(message, nonce, secretOrSharedKey);
+
+    if (!decrypted) {
+        throw createError('IN-DECP1');
+    }
+
+    return decrypted;
+}
+
+/*
+ * Use Json type for messages that would be encrypted so the implementation
+ * will be a generic one which will accept any type of object that ca be
+ * converted to a JSON format.
+ */
+type Json = null | boolean | number | string | Json[] | {[prop: string]: Json};
+
+type JsonCompatible&lt;T> = {
+    [P in keyof T]: T[P] extends Json
+        ? T[P]
+        : Pick&lt;T, P> extends Required&lt;Pick&lt;T, P>>
+        ? never
+        : JsonCompatible&lt;T[P]>;
+};
+
+/**
+ * @param {Uint8Array} key
+ * @param {JSON} message
+ * @returns {Uint8Array}
+ */
+export function encryptWithSymmetricKey&lt;T extends JsonCompatible&lt;T>>(
+    key: Uint8Array,
+    message: T
+): Uint8Array {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const messageUint8 = stringToUint8Array(JSON.stringify(message));
+    const symmetricKeyBox = secretbox(messageUint8, nonce, key);
+
+    const fullMessage = new Uint8Array(nonce.length + symmetricKeyBox.length);
+    fullMessage.set(nonce);
+    fullMessage.set(symmetricKeyBox, nonce.length);
+
+    return fullMessage;
+}
+
+/**
+ * @param {Uint8Array} key
+ * @param {Uint8Array} messageWithNonceAsUint8Array
+ * @returns {Uint8Array}
+ */
+export function decryptWithSymmetricKey(
+    key: Uint8Array,
+    messageWithNonceAsUint8Array: Uint8Array
+): Uint8Array {
+    const nonce = messageWithNonceAsUint8Array.slice(0, secretbox.nonceLength);
+    const message = messageWithNonceAsUint8Array.slice(
+        secretbox.nonceLength,
+        messageWithNonceAsUint8Array.length
+    );
+
+    const decrypted = secretbox.open(message, nonce, key);
+
+    if (!decrypted) {
+        throw createError('IN-DECS1');
+    }
+
+    return decrypted;
+}
+
+export interface CryptoAPI {
+    createSignature: (msg: Uint8Array) => Uint8Array;
+    getPublicEncryptionKeyAsBase64: () => string;
+    getPublicSignKeyAsBase64: () => string;
+    getPublicInstanceEncryptionKeyAsBase64: () => string;
+    getPublicEncryptionKeyAsUint8Array: () => Uint8Array;
+    encryptWithPersonPublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ) => Uint8Array;
+    decryptWithPersonPublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ) => Uint8Array;
+    encryptWithInstancePublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ) => Uint8Array;
+    decryptWithInstancePublicKey: (
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ) => Uint8Array;
+    encryptStringWithOwnerKey: (msg: string) => Uint8Array;
+    decryptStringWithOwnerKey: (encryptedBox: Uint8Array) => string | null;
+}
+
+/**
+ * @param {SHA256IdHash&lt;Instance>} instanceIdHash
+ * @returns {CryptoAPI}
+ */
+export function createCrypto(instanceIdHash: SHA256IdHash&lt;Instance>): CryptoAPI {
+    const thisInstanceKeys = instanceKeys.get(instanceIdHash);
+
+    /**
+     * Returns the instance's owner's public encryption key in Base64 string format.
+     * @static
+     * @returns {string}
+     */
+    function getPublicEncryptionKeyAsBase64(): string {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicEncryptionKey === null) {
+            throw createError('IN-GPEK1');
+        }
+
+        return fromByteArray(thisInstanceKeys.publicEncryptionKey);
+    }
+
+    /**
+     * Returns the instance's owner's public signature key in Base64 string format.
+     * @static
+     * @returns {string}
+     */
+    function getPublicSignKeyAsBase64(): string {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicSignKey === null) {
+            throw createError('IN-GPSK1');
+        }
+
+        return fromByteArray(thisInstanceKeys.publicSignKey);
+    }
+
+    /**
+     * Returns the instance's public encryption key in Base64 string format.
+     * @static
+     * @returns {string}
+     */
+    function getPublicInstanceEncryptionKeyAsBase64(): string {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicInstanceEncryptionKey === null) {
+            throw createError('IN-GPIEK1');
+        }
+
+        return fromByteArray(thisInstanceKeys.publicInstanceEncryptionKey);
+    }
+
+    /**
+     * Returns the instance's owner's public encryption key as Uint8Array.
+     * @static
+     * @returns {Uint8Array}
+     */
+    function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.publicEncryptionKey === null) {
+            throw createError('IN-GPEK1');
+        }
+
+        return thisInstanceKeys.publicEncryptionKey;
+    }
+
+    /**
+     * Encrypts a binary Uint8Array buffer with the instance owner's secret key. The message can be
+     * decrypted by others using the public key of the owner.
+     * @static
+     * @param {ArrayBuffer} msg
+     * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
+     */
+    function encryptBufferWithOwnerKey(msg: Uint8Array): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-EBUF1');
+        }
+
+        const nonce = randomBytes(secretbox.nonceLength);
+        const encryptedMsg = secretbox(msg, nonce, thisInstanceKeys.secretEncryptionKey);
+        const encryptedNonceAndMsg = new Uint8Array(
+            secretbox.nonceLength + encryptedMsg.byteLength
+        );
+        encryptedNonceAndMsg.set(nonce, 0);
+        encryptedNonceAndMsg.set(encryptedMsg, nonce.byteLength);
+
+        return encryptedNonceAndMsg;
+    }
+
+    /**
+     * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
+     * encrypted by others using the public key of the owner.
+     * @static
+     * @param {ArrayBuffer} encryptedBox
+     * @returns {Uint8Array|null} Returns a Uint8Array buffer with the decrypted message, or `null`
+     * if the message could not be decrypted
+     */
+    function decryptBufferWithOwnerKey(encryptedBox: Uint8Array): Uint8Array | null {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-DBUF1');
+        }
+
+        return secretbox.open(
+            encryptedBox.slice(secretbox.nonceLength),
+            encryptedBox.slice(0, secretbox.nonceLength),
+            thisInstanceKeys.secretEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {string} messageUint8
+     * @returns {Uint8Array}
+     */
+    function encryptWithPersonPublicKey(
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-PEC1');
+        }
+
+        return encryptWithPublicKey(
+            receiverPublicKey,
+            messageUint8,
+            thisInstanceKeys.secretEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {Uint8Array} messageWithNonceAsUint8Array
+     * @returns {Uint8Array}
+     */
+    function decryptWithPersonPublicKey(
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretEncryptionKey === null) {
+            throw createError('IN-PED1');
+        }
+
+        return decryptWithPublicKey(
+            receiverPublicKey,
+            messageWithNonceAsUint8Array,
+            thisInstanceKeys.secretEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {string} messageUint8
+     * @returns {Uint8Array}
+     */
+    function encryptWithInstancePublicKey(
+        receiverPublicKey: Uint8Array,
+        messageUint8: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretInstanceEncryptionKey === null) {
+            throw createError('IN-IENCR1');
+        }
+
+        return encryptWithPublicKey(
+            receiverPublicKey,
+            messageUint8,
+            thisInstanceKeys.secretInstanceEncryptionKey
+        );
+    }
+
+    /**
+     * @param {Uint8Array} receiverPublicKey
+     * @param {string} messageWithNonceAsUint8Array
+     * @returns {Uint8Array}
+     */
+    function decryptWithInstancePublicKey(
+        receiverPublicKey: Uint8Array,
+        messageWithNonceAsUint8Array: Uint8Array
+    ): Uint8Array {
+        if (thisInstanceKeys === undefined) {
+            throw createError('IN-CRYPTO');
+        }
+
+        if (thisInstanceKeys.secretInstanceEncryptionKey === null) {
+            throw createError('IN-IDECR1');
+        }
+
+        return decryptWithPublicKey(
+            receiverPublicKey,
+            messageWithNonceAsUint8Array,
+            thisInstanceKeys.secretInstanceEncryptionKey
+        );
+    }
+
+    /**
+     * Encrypts a string with the instance owner's secret key, after converting the string to a
+     * Uint8Array. The (binary) message can be decrypted by others using the public key of the owner.
+     * @static
+     * @param {string} msg
+     * @returns {Uint8Array} Returns a Uint8Array buffer with the nonce value and the encrypted message
+     */
+    function encryptStringWithOwnerKey(msg: string): Uint8Array {
+        return encryptBufferWithOwnerKey(stringToUint8Array(msg));
+    }
+
+    /**
+     * Decrypts a binary Uint8Array buffer with the instance owner's secret key. The message was
+     * a string (or so we presume) encrypted by others using the public key of the owner.
+     * @static
+     * @param {ArrayBuffer} encryptedBox
+     * @returns {string|null} Returns a Uint8Array buffer with the decrypted message, or `null`
+     * if the message could not be decrypted
+     */
+    function decryptStringWithOwnerKey(encryptedBox: Uint8Array): string | null {
+        const decrypted = decryptBufferWithOwnerKey(encryptedBox);
+
+        if (decrypted === null) {
+            return decrypted;
+        }
+
+        return Uint8ArrayToString(decrypted);
+    }
+
+    /**
+     * Wrapper around nacl.sign because we don't export the secret keys
+     * @param {Uint8Array} msg
+     * @returns {Uint8Array}
+     */
+    function createSignature(msg: Uint8Array): Uint8Array {
+        const secretSignKey = thisInstanceKeys ? thisInstanceKeys.secretSignKey : null;
+
+        if (secretSignKey === null) {
+            throw createError('IN-SIGN');
+        }
+
+        return sign(msg, secretSignKey);
+    }
+
+    return {
+        createSignature,
+        getPublicEncryptionKeyAsBase64,
+        getPublicSignKeyAsBase64,
+        getPublicInstanceEncryptionKeyAsBase64,
+        getPublicEncryptionKeyAsUint8Array,
+        encryptWithPersonPublicKey,
+        decryptWithPersonPublicKey,
+        encryptWithInstancePublicKey,
+        decryptWithInstancePublicKey,
+        encryptStringWithOwnerKey,
+        decryptStringWithOwnerKey
+    };
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

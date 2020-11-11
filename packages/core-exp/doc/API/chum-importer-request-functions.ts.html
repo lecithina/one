@@ -59,8 +59,6 @@ type MemoizedTransferFn = (
  * @property {function(AccessibleObjectsRequestOptions):Promise&lt;undefined>}
  *   sendAccessibleObjectsEventsRequest
  * @property {function(SHA256Hash[]):Promise&lt;undefined>} sendAcknowledgement
- * @property {function(SHA256Hash,SHA256Hash):Promise&lt;undefined>} sendAuthenticationRequest
- * @property {function(string):Promise&lt;VersionedObjectResult>} getRecipe
  * @property {function(SHA256Hash,?'base64'):Promise&lt;FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise&lt;ObjectCreation>} getObject
  */
@@ -68,44 +66,48 @@ export interface ImporterRequestFunctions {
     sendAccessibleObjectsEventsRequest: (
         options?: AccessibleObjectsRequestOptions
     ) => Promise&lt;void>;
-    sendAcknowledgement: (ackHashes: SHA256Hash&lt;HashTypes>[]) => Promise&lt;void>;
-    sendAuthenticationRequest: (
-        personIdHash: SHA256IdHash&lt;Person>,
-        personPasswordHash: SHA256Hash&lt;any>
-    ) => Promise&lt;void>;
+    sendAcknowledgement: (ackHashes: Array&lt;SHA256Hash&lt;HashTypes>>) => Promise&lt;void>;
     getBLOB: (hash: SHA256Hash&lt;BLOB>, clob?: boolean) => Promise&lt;FileCreation&lt;BLOB>>;
     getCLOB: (hash: SHA256Hash&lt;CLOB>) => Promise&lt;FileCreation&lt;CLOB>>;
     getObject: &lt;T extends OneObjectTypes>(
         hash: SHA256Hash&lt;T>,
-        hashesForIdReferences: null | SHA256Hash&lt;OneVersionedObjectTypes>[]
+        hashesForIdReferences: null | Array&lt;SHA256Hash&lt;OneVersionedObjectTypes>>
     ) => Promise&lt;AnyObjectCreation&lt;T>>;
-    getRecipe: (type: string) => Promise&lt;VersionedObjectResult&lt;Recipe>>;
 }
 
 import {
     BLOB,
     CLOB,
     HashTypes,
+    OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypes,
-    Person,
-    Recipe,
-    SHA256Hash,
-    SHA256IdHash
+    SHA256Hash
 } from '@OneCoreTypes';
 import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
 import {convertMicrodataToObject} from './microdata-to-object';
-import {addRecipeToRuntime} from './object-recipes';
-import {AnyObjectCreation, FileCreation, VersionedObjectResult, WriteStorageApi} from './storage';
+import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-import {isFileCreationResult, isString} from './util/type-checks';
+import {isFileCreationResult} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 import {WebsocketPromisifierAPI} from './websocket-promisifier';
+
+// HACK
+// https://github.com/refinio/one.core/issues/86
+// Chum: Reject incoming Access and Group objects
+const REJECTED_TYPES: ReadonlySet&lt;OneObjectTypeNames> = new Set([
+    'Access',
+    'AccessMutable',
+    'IdAccess',
+    'Group',
+    'Module'
+]);
 
 /**
  * @static
@@ -118,7 +120,7 @@ export function createRequestFunctions(
     wsSend: WebsocketPromisifierAPI['send']
 ): ImporterRequestFunctions {
     // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
-    // This is always growing, completed transfers remain in the Map.
+    // Entries are removed for all hashes for which "acknowledge" messages where sent.
     const objectTransfers: Map&lt;
         SHA256Hash&lt;HashTypes>,
         Promise&lt;AnyObjectCreation | FileCreation&lt;any>>
@@ -145,7 +147,7 @@ export function createRequestFunctions(
         return ((
             hash: SHA256Hash&lt;HashTypes>,
             ...otherArgs
-        ): Promise&lt;AnyObjectCreation | FileCreation&lt;any>> => {
+        ): Promise&lt;AnyObjectCreation | FileCreation&lt;BLOB | CLOB>> => {
             let transfer = objectTransfers.get(hash);
 
             if (transfer === undefined) {
@@ -165,18 +167,37 @@ export function createRequestFunctions(
     }
 
     /**
+     * Used by waitForDependencies()
      * A promise created when a dependency (hash) neither exists locally, nor has a request to
      * retrieve it from the remote exporter been made yet. It is resolved when that request is made.
      * @private
-     * @param {SHA256Hash} hash
-     * @returns {TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation|FileCreation>>}
+     * @param {SHA256Hash&lt;HashTypes>} hash
+     * @returns {Promise&lt;undefined|AnyObjectCreation|FileCreation&lt;BLOB|CLOB>>}
      */
-    function createWaitingPromise(
+    async function getOrCreateTransferPromise(
         hash: SHA256Hash&lt;HashTypes>
-    ): TrackingPromiseObj&lt;Promise&lt;AnyObjectCreation | FileCreation&lt;any>>> {
-        const p = createTrackingPromise&lt;Promise&lt;AnyObjectCreation | FileCreation&lt;any>>>();
+    ): Promise&lt;undefined | AnyObjectCreation | FileCreation&lt;BLOB | CLOB>> {
+        const transfer = objectTransfers.get(hash);
+
+        if (transfer !== undefined) {
+            return transfer;
+        }
+
+        if (await exists(hash)) {
+            return;
+        }
+
+        const awaitedTransfer = awaitedTransfers.get(hash);
+
+        // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
+        //  write a text!
+        if (awaitedTransfer !== undefined) {
+            return awaitedTransfer.promise;
+        }
+
+        const p = createTrackingPromise&lt;Promise&lt;AnyObjectCreation | FileCreation&lt;BLOB | CLOB>>>();
         awaitedTransfers.set(hash, p);
-        return p;
+        return p.promise;
     }
 
     /**
@@ -204,7 +225,7 @@ export function createRequestFunctions(
      */
     async function waitForDependencies(
         obj: Readonly&lt;OneObjectTypes>,
-        hashesForIdReferences: null | SHA256Hash&lt;OneVersionedObjectTypes>[]
+        hashesForIdReferences: null | Array&lt;SHA256Hash&lt;OneVersionedObjectTypes>>
     ): Promise&lt;void> {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
@@ -220,48 +241,8 @@ export function createRequestFunctions(
                 // Sent by the remote exporter: the concrete object hashes that ID references in
                 // the object let us access (if any, empty array if there are no ID references)
                 hashesForIdReferences
-            ).map(async hash => {
-                const transfer = objectTransfers.get(hash);
-
-                if (transfer !== undefined) {
-                    return transfer;
-                }
-
-                if (await exists(hash)) {
-                    return;
-                }
-
-                const awaitedTransfer = awaitedTransfers.get(hash);
-
-                // TODO
-                if (awaitedTransfer !== undefined) {
-                    return awaitedTransfer.promise;
-                }
-
-                return createWaitingPromise(hash).promise;
-            })
+            ).map(hash => getOrCreateTransferPromise(hash))
         );
-    }
-
-    /**
-     * The Chum importer identifies itself to the Chum exporter.
-     * @param {SHA256IdHash} personIdHash
-     * @param {SHA256Hash} personPasswordHash
-     * @returns {Promise&lt;boolean>}
-     */
-    async function sendAuthenticationRequest(
-        personIdHash: SHA256IdHash&lt;Person>,
-        personPasswordHash: SHA256Hash&lt;any>
-    ): Promise&lt;void> {
-        const response = await wsSend(MESSAGE_TYPES.AUTHENTICATE, personIdHash, personPasswordHash);
-
-        // It may seem excessive to check "nothing", but if we get something else this is worth
-        // checking out, because whoever made the function return something probably assumes we
-        // use that value. Since this network-crossing traffic of values cannot be caught by
-        // static type checks we add a dynamic type check.
-        if (response !== undefined) {
-            throw createError('CIRF-AUTH1', {response});
-        }
     }
 
     /**
@@ -281,35 +262,6 @@ export function createRequestFunctions(
     }
 
     /**
-     * Get a ONE "Recipe" object for a ONE object type that this instance does not yet know.
-     * @param {string} type - Name of a ONE object type not yet known to this instance
-     * @returns {Promise&lt;VersionedObjectResult>}
-     */
-    async function sendGetRecipeRequest(type: string): Promise&lt;VersionedObjectResult&lt;Recipe>> {
-        const microdata = await wsSend(MESSAGE_TYPES.RECIPE, type);
-
-        if (!isString(microdata)) {
-            throw createError('CIRF-GRR1', {type: typeof microdata});
-        }
-
-        // This operation throws an Error (object) if it cannot completely parse the
-        // microdata to the last character, which leads to a rejected promise - so we don't
-        // need to add any additional "if"-checks.
-        const recipeObj = convertMicrodataToObject(microdata, 'Recipe');
-
-        // TODO Recipes should be instance-registered right away to avoid problems when the app
-        //   crashes between downloading objects of new types and registering those new recipes at
-        //   the end of the chum.
-        // The recipes won't be added to the instance until the end of the Chum. This won't lead
-        // to "Recipe already exists" errors thrown by that function because this function is
-        // memoized and therefore called only once for a given recipe (identified by the hash).
-        addRecipeToRuntime(recipeObj);
-
-        // "await" for potential stacktrace in case of failure
-        return await WriteStorage.storeVersionedObject(recipeObj);
-    }
-
-    /**
      * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
      * objects linked by the current object have been saved before saving it too. This avoids
      * broken links to non-existing objects should the transfers be interrupted before all have
@@ -325,7 +277,7 @@ export function createRequestFunctions(
      */
     async function sendGetObjectRequest&lt;T extends OneObjectTypes>(
         hash: SHA256Hash&lt;T>,
-        hashesForIdReferences: null | SHA256Hash&lt;OneVersionedObjectTypes>[]
+        hashesForIdReferences: null | Array&lt;SHA256Hash&lt;OneVersionedObjectTypes>>
     ): Promise&lt;AnyObjectCreation&lt;T>> {
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
@@ -349,6 +301,13 @@ export function createRequestFunctions(
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
         const obj = convertMicrodataToObject(microdata) as T;
+
+        // HACK
+        // https://github.com/refinio/one.core/issues/86
+        // Chum: Reject incoming Access and Group objects
+        if (REJECTED_TYPES.has(obj.$type$)) {
+            throw createError('CIRF-GOR3', {obj});
+        }
 
         await waitForDependencies(obj, hashesForIdReferences);
 
@@ -411,8 +370,8 @@ export function createRequestFunctions(
      * @param {SHA256Hash} hash
      * @returns {Promise&lt;FileCreation>}
      */
-    function sendGetClobRequest(hash: SHA256Hash&lt;CLOB>): Promise&lt;FileCreation&lt;CLOB>> {
-        return sendGetBlobRequest(hash, true);
+    async function sendGetClobRequest(hash: SHA256Hash&lt;CLOB>): Promise&lt;FileCreation&lt;CLOB>> {
+        return await sendGetBlobRequest(hash, true);
     }
 
     /**
@@ -421,7 +380,11 @@ export function createRequestFunctions(
      * @param {SHA256Hash[]} list
      * @returns {Promise&lt;undefined>}
      */
-    async function sendAcknowledgement(list: SHA256Hash&lt;HashTypes>[]): Promise&lt;void> {
+    async function sendAcknowledgement(list: Array&lt;SHA256Hash&lt;HashTypes>>): Promise&lt;void> {
+        // No need to remember transfers for completed hashes - the exporter does not send any
+        // hash more than once.
+        list.forEach(hash => objectTransfers.delete(hash));
+
         const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
 
         // It may seem excessive to check "nothing", but if we get something else this is worth
@@ -434,11 +397,9 @@ export function createRequestFunctions(
     return {
         sendAccessibleObjectsEventsRequest,
         sendAcknowledgement,
-        sendAuthenticationRequest,
         getBLOB: memoizeTransfer(sendGetBlobRequest),
         getCLOB: memoizeTransfer(sendGetClobRequest),
-        getObject: memoizeTransfer(sendGetObjectRequest),
-        getRecipe: memoizeTransfer(sendGetRecipeRequest)
+        getObject: memoizeTransfer(sendGetObjectRequest)
     };
 }
 </code></pre>
@@ -451,13 +412,13 @@ export function createRequestFunctions(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

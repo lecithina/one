@@ -54,18 +54,28 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {
+    AnyObject,
+    CLOB,
+    HashTypes,
+    Instance,
+    OneObjectTypes,
+    SHA256Hash,
+    SHA256IdHash
+} from '@OneCoreTypes';
 import {constants, promises} from 'fs';
 import {join} from 'path';
 
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
+import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
-import {isHash} from '../util/type-checks';
 import {createCryptoHash} from './crypto-helpers';
 
-const {access, appendFile, mkdir, open, readFile, readdir, unlink, writeFile} = promises;
+const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
+
+export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * Points to the sub-directories used to store data. The initStorage() method sets the concrete
@@ -73,12 +83,42 @@ const {access, appendFile, mkdir, open, readFile, readdir, unlink, writeFile} = 
  * @private
  * @type {object}
  */
-const STORAGE_DIR: Record&lt;string, string> = {
+const STORAGE_DIR: AnyObject = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
-    'version-maps': ''
+    'version-maps': '',
+    private: ''
 } as const;
+
+/**
+ * This is a somewhat arbitrary cutoff for the number of hash characters used to locate a
+ * subdirectory for the given object file. The absolute maximum maximum of course would be 64,
+ * which would give every single file its own directory. Since we pre-create all subdirectories
+ * and since having too many subdirectories with too few file in them makes no practical sense
+ * we place a practical limit. Note that since the first `SUB_DIR_LVL` characters of each SHA-256
+ * hex hash string are used to locate the subdirectory the number of subdirectories is
+ * 16**SUB_DIR_LVL. If the first 4 characters are used that will be 65,536 subdirectories. ANy
+ * value higher than that - the next one being 1,048,576 - is too much for all practical purposes.
+ * @see SUB_DIR_LVL
+ * @private
+ * @type {number}
+ */
+const MAX_LEVELS = 4;
+
+/**
+ * This variable is set to the value of the initInstance() option property `nHashCharsForSubDirs`
+ * to remember it for this session.
+ * In "object" storage, the first `n` characters of o files name - a hexadecimal SHA-256 hash
+ * string - are used to locate the file in a subdirectory of that name. For example, if a file
+ * name (hash) starts with "0fe123...." and n=2, then the file will be located not in directory
+ * `objects/` but in directory objects/0f/`. This hierarchical storage option is only offered on
+ * *some* platforms.
+ * @see MAX_LEVELS
+ * @private
+ * @type {number}
+ */
+let SUB_DIR_LVL = 0;
 
 /**
  * @static
@@ -92,48 +132,6 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
     }
 
     return STORAGE_DIR[type];
-}
-
-/**
- * This function removes temporary files created when receiving streaming data: We can't
- * calculate the files SHA-256 until we have it all but we must start storing it immediately. If
- * for whatever reason the file is not renamed to the SHA-256 of its contents it should be
- * removed since we don't know what to do with it and it has no function.
- * @private
- * @param {string} dir
- * @returns {Promise&lt;undefined>}
- */
-async function wipeFilesFromDir(dir: string): Promise&lt;void> {
-    // See the note at the top about the use of .catch()
-    await readdir(dir)
-        .then(files =>
-            // Note that regardless of error all "fs.unlink" operations will run to completion
-            // (successful or not). The promise will be rejected by the first error though,
-            // while it won't be resolved until the last unlink() completes and not a single
-            // error was encountered.
-            Promise.all(files.map(file => unlink(join(STORAGE_DIR.tmp, file))))
-        )
-        .catch((err: NodeJS.ErrnoException) => {
-            throw createError('SB-WIPE', err);
-        });
-}
-
-/**
- * @private
- * @param {...string} directories
- * @returns {Promise&lt;undefined>}
- */
-async function mkDirs(...directories: string[]): Promise&lt;void> {
-    // See the note at the top about the use of .catch()
-    await Promise.all(
-        directories.map(dir =>
-            mkdir(dir).catch((err: NodeJS.ErrnoException) => {
-                if (err.code !== 'EEXIST') {
-                    throw createError('SB-MKDIRS', err);
-                }
-            })
-        )
-    );
 }
 
 /**
@@ -155,6 +153,63 @@ async function fileExists(file: string): Promise&lt;boolean> {
 }
 
 /**
+ * USES MODULE-LEVEL VARIABLE `STORAGE_DIR` (because all functions do anyway and are impure)
+ * @private
+ * @param {number} levels - The number from instanceInit property `nHashCharsForSubDirs` (see there)
+ * @returns {Promise&lt;undefined>}
+ */
+async function createStorageDirs(levels: number): Promise&lt;void> {
+    await Promise.all(
+        Object.values(STORAGE_DIR).map(dir =>
+            // See the note at the top about the use of .catch()
+            mkdir(dir, {recursive: true}).catch((err: NodeJS.ErrnoException) => {
+                if (err.code !== 'EEXIST') {
+                    throw createError('SB-MKDIRS', err);
+                }
+            })
+        )
+    );
+
+    // On Windows only the write permission can be changed, and the distinction among the
+    // permissions of group, owner or others is not implemented.
+    // https://nodejs.org/dist/latest-v12.x/docs/api/fs.html#fs_file_modes
+    await chmod(STORAGE_DIR.private, 0o700);
+
+    // From here on it's only about the "objects" directory
+
+    if (levels === 0) {
+        return;
+    }
+
+    if (levels > MAX_LEVELS || levels &lt; 0) {
+        throw createError('SB-CRLVL1', {max: MAX_LEVELS, val: levels});
+    }
+
+    SUB_DIR_LVL = levels;
+
+    for (let i = 0; i &lt; 16 ** levels; i++) {
+        // eslint-disable-next-line no-await-in-loop
+        await mkdir(join(STORAGE_DIR.objects, i.toString(16).padStart(levels, '0')));
+    }
+}
+
+/**
+ * This function is necessary because "objects" storage can be configured to have a variable
+ * number of sub directories to store hash-named object files in based on the first n characters
+ * of their hash (name). If this feature is not used then the path to the file is more simple.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {string}
+ */
+export function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
+    return type === 'objects' &amp;&amp; SUB_DIR_LVL > 0
+        ? join(STORAGE_DIR[type], filename.substring(0, SUB_DIR_LVL), filename)
+        : join(STORAGE_DIR[type], filename);
+}
+
+/**
  * The node.js specific storage initialization involves creation of the given directory if it
  * does not exist yet (but this is not recursive so the parent directory has to already exist).
  *
@@ -167,39 +222,56 @@ async function fileExists(file: string): Promise&lt;boolean> {
  * check anyway.
  * @static
  * @async
- * @param {SHA256IdHash} instanceIdHash
- * @param {boolean} [createIfMissing] - If `true` and the instance does not yet exist it is
- * created, including all directories. If `false` and the instance does not exist the promise is
- * rejected with an error.
- * @param {boolean} [wipeStorage=false] - If `true` **all files in storage will be deleted** when
- * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @param {string} [directory] - The directory, **independent of the platform always with "/" as
- * path component separator**
+ * @param {object} options
+ * @param {SHA256IdHash} options.instanceIdHash
+ * @param {boolean} [options.wipeStorage=false] - If `true` **all files in storage will be
+ * deleted** when the instance is initialized. All files means *every single file*. Storage is
+ * wiped clean.
+ * @param {string} [options.name] - Platform dependent optional identifier of the storage location.
+ * One platform where the file system is used, such as node.js, this is a directory. In browsers
+ * this is the name component of the IndexedDB database (the other component is the instance ID
+ * hash).
+ * If this is a directory, **independent of the platform always use "/" as path component
+ * separator here.** *(We have to be flexible handling paths we get from the system, but we have
+ * to standardize the paths we use in our cross-platform code.)*
+ * @param {number} [options.nHashCharsForSubDirs=0] - In "object" storage, the first `n`
+ * characters of o files name - a hexadecimal SHA-256 hash string - are used to locate the file in
+ * a subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
+ * n=2, then the file will be located not in directory `objects/` but in directory
+ * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
+ * this option has a number higher than 0 on a platform that does not support it an error is thrown.
+ * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
+ * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
+ * always encrypted.
+ * @param {string} [options.secretForStorageKey] - This secret is used to derive a key to be
+ * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
+ * depending on the value of `encryptStorage`.
  * @returns {Promise&lt;undefined>}
  * @throws {Error} Throws a `Error` if the first parameter is not a hash
  */
-export async function initStorage(
-    instanceIdHash: SHA256IdHash&lt;Instance>,
-    createIfMissing: boolean = false,
-    wipeStorage: boolean = false,
-    directory?: string
-): Promise&lt;void> {
-    if (directory === undefined) {
-        throw createError('SB-INIT1');
-    }
-
-    if (!isHash(instanceIdHash)) {
-        throw createError('SB-INIT2');
+export async function initStorage({
+    instanceIdHash,
+    wipeStorage = false,
+    name = DEFAULT_STORAGE_DIRECTORY,
+    nHashCharsForSubDirs = 0,
+    encryptStorage = false,
+    secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
+}: {
+    instanceIdHash: SHA256IdHash&lt;Instance>;
+    wipeStorage: boolean;
+    name: string;
+    nHashCharsForSubDirs: number;
+    encryptStorage: boolean;
+    secretForStorageKey: string;
+}): Promise&lt;void> {
+    if (encryptStorage) {
+        throw createError('SB-INIT5');
     }
 
     // In case we get a slash-using path string, normalize for the current platform
-    const normalizedBaseDir = join(...directory.split('/'));
+    const normalizedBaseDir = join(name.startsWith('/') ? '/' : '', ...name.split('/'));
 
-    const instanceExists = await fileExists(join(normalizedBaseDir, instanceIdHash));
-
-    if (!instanceExists &amp;&amp; !createIfMissing) {
-        throw createError('SB-INIT3', {hash: instanceIdHash});
-    }
+    const instanceDir = join(normalizedBaseDir, instanceIdHash);
 
     // Prepend the given directory to the already chosen sub-directory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
@@ -207,16 +279,21 @@ export async function initStorage(
     // new object deliberately to avoid problems with other modules' imports of that
     // object reference.
     for (const key of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = join(normalizedBaseDir, instanceIdHash, key);
+        STORAGE_DIR[key] = join(instanceDir, key);
     }
 
-    // Only try to create the base directory but nothing else. The parent must exist.
-    await mkDirs(normalizedBaseDir);
-    await mkDirs(join(normalizedBaseDir, instanceIdHash));
-    await mkDirs(...Object.keys(STORAGE_DIR).map(key => STORAGE_DIR[key]));
+    // Assumption: If the instance directory exists then the entire directory structure exists.
+    // There will be a crash if there is one missing, but that is okay - there is no way to
+    // deal with randomly missing essential files. If we dealt with such a problem silently we
+    // might miss an issue of accidental file deletion!
+    const instanceExists = await fileExists(instanceDir);
 
-    if (wipeStorage) {
-        await Promise.all(Object.keys(STORAGE_DIR).map(key => wipeFilesFromDir(STORAGE_DIR[key])));
+    if (instanceExists &amp;&amp; wipeStorage) {
+        await rmdir(instanceDir, {recursive: true, maxRetries: 3});
+    }
+
+    if (!instanceExists || wipeStorage) {
+        await createStorageDirs(nHashCharsForSubDirs);
     }
 }
 
@@ -242,7 +319,7 @@ export async function readUTF8TextFile(
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
     // See the note at the top about the use of .catch()
-    return await readFile(join(STORAGE_DIR[type], filename), 'utf8').catch(
+    return await readFile(normalizeFilename(filename, type), 'utf8').catch(
         (err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
                 throw createError('SB-READ2', {name: 'FileNotFoundError', filename, type});
@@ -281,7 +358,7 @@ export async function writeUTF8TextFile(
 
     // Flag 'wx' - Like 'w' but fails if path exists
     // See the note at the top about the use of .catch()
-    return await writeFile(join(STORAGE_DIR[type], filename), contents, {flag: 'wx'})
+    return await writeFile(normalizeFilename(filename, type), contents, {flag: 'wx'})
         .then(() => CREATION_STATUS.NEW)
         .catch((err: NodeJS.ErrnoException) => {
             if (err.code === 'EEXIST') {
@@ -339,8 +416,7 @@ export async function writeUTF8SystemMapFile(
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from Plan object files saved under the SHA-256
  * hash of their initial temporary pre-Plan-execution version.
- * @see {@link
- *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
+ * @see {@link system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static
  * @async
  * @param {string} contents
@@ -406,15 +482,13 @@ export async function getNCharacters(
     }
 
     // See the note at the top about the use of .catch()
-    const fd = await open(join(STORAGE_DIR.objects, filename), 'r').catch(
-        (err: NodeJS.ErrnoException) => {
-            if (err.code === 'EEXIST') {
-                throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
-            }
-
-            throw createError('SB-GETN3', err);
+    const fd = await open(normalizeFilename(filename), 'r').catch((err: NodeJS.ErrnoException) => {
+        if (err.code === 'EEXIST') {
+            throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
         }
-    );
+
+        throw createError('SB-GETN3', err);
+    });
 
     // See the note at the top about the use of .catch()
     const buf = await fd
@@ -451,7 +525,7 @@ export async function exists(
         throw createError('SB-EXISTS');
     }
 
-    return await fileExists(join(STORAGE_DIR[type], filename));
+    return await fileExists(normalizeFilename(filename, type));
 }
 
 /**
@@ -459,11 +533,28 @@ export async function exists(
  * @async
  * @returns {Promise&lt;SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise&lt;SHA256Hash&lt;HashTypes>[]> {
+export async function listAllObjectHashes(): Promise&lt;Array&lt;SHA256Hash&lt;HashTypes>>> {
     // See the note at the top about the use of .catch()
-    return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+
+    if (SUB_DIR_LVL === 0) {
+        return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+            throw createError('SB-LH', err);
+        })) as Array&lt;SHA256Hash&lt;HashTypes>>;
+    }
+
+    const subdirs = await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LH', err);
-    })) as SHA256Hash&lt;HashTypes>[];
+    });
+
+    const files = await Promise.all(
+        subdirs.map(subdir =>
+            readdir(join(STORAGE_DIR.objects, subdir)).catch((err: NodeJS.ErrnoException) => {
+                throw createError('SB-LH', err);
+            })
+        )
+    );
+
+    return flat(files) as Array&lt;SHA256Hash&lt;HashTypes>>;
 }
 
 /**
@@ -542,13 +633,13 @@ export async function storeUTF8Clob&lt;T extends OneObjectTypes | CLOB = CLOB>(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>
