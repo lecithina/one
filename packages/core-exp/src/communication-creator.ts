@@ -1,3 +1,14 @@
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @module
+ */
+
 import {Instance, Keys, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {fromByteArray, toByteArray} from 'base64-js';
@@ -32,7 +43,7 @@ import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-p
 
 const MessageBus = createMessageBus('communication-creator');
 
-/**
+/*
  * --- IMPORTANT ---
  * These values need to be different from the ones from chum-base.
  */
@@ -82,7 +93,7 @@ export interface AuthenticatedContact {
     invited: boolean;
 }
 
-/**
+/*
  * The exported interface for the communication API.
  * This interface is used inside communication manager to implement the connection and
  * authentication process, to add and remove the needed services at a specific time and to
@@ -152,7 +163,8 @@ export interface CommunicationAPI {
 /**
  * Generates a communication API object which will have the connection and authentication
  * functions integrated.
- * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @static
+ * @param {SHA256IdHash<Instance>} [instanceIdHash]
  * @returns {CommunicationAPI}
  */
 export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): CommunicationAPI {
