@@ -71,7 +71,7 @@ import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {ORDERED_BY} from './recipes';
 import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
-import {getObjTypeName, isObject} from './util/type-checks-basic';
+import {getObjTypeName, isObject, isObjectArray} from './util/type-checks-basic';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -328,8 +328,10 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     }
 
     if (Array.isArray(rule.rule)) {
-        // Similar to "referenceToObj", but instead of the rules of another ONE object the rules
-        // are included in our own recipe, and the included object has no "type"
+        if (!isObjectArray(newValues)) {
+            throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule});
+        }
+
         return convertNestedObjects(
             newValues,
             rule.itemprop,
