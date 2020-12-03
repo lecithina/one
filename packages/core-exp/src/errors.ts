@@ -160,6 +160,8 @@ const ERRORS = {
     'O2M-CVAL1': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
     'O2M-CVAL2': 'Property "$itemprop" should not be array; Rule: $rule',
     'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule}',
+    'O2M-CVAL4':
+        'Property "$itemprop" should be a nested object or an array of nested objects; Rule: $rule}',
     'O2M-COBJ1': 'Cannot make ID object from unversioned obj. $obj',
     'O2M-COBJ2': 'Unknown properties $objProperties in $obj',
     'O2M-CONV': 'Parameter must be an object',
