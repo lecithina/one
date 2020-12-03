@@ -192,7 +192,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     };
 
     // eslint-disable-next-line func-style
-    let otherInstanceKeysResolveFn = (): void => {
+    let otherInstanceKeysResolveFn = (_v?: any): void => {
         // function used for resolving promise when the other instance keys are stored
     };
     const otherInstanceKeysStored = new Promise(resolve => {
@@ -200,7 +200,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     });
 
     // eslint-disable-next-line func-style
-    let otherInstancePersonKeysResolveFn = (): void => {
+    let otherInstancePersonKeysResolveFn = (_v?: any): void => {
         // function used for resolving promise when the other instance person keys are stored
     };
     const otherInstancePersonKeysStored = new Promise(resolve => {
@@ -208,7 +208,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     });
 
     // eslint-disable-next-line func-style
-    let symmetricKeyExchangedResolveFn = (): void => {
+    let symmetricKeyExchangedResolveFn = (_v?: any): void => {
         // function used for resolving promise when the symmetric key exchange is done
     };
     const symmetricKeyExchanged = new Promise(resolve => {
@@ -216,7 +216,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     });
 
     // eslint-disable-next-line func-style
-    let personKeyPairsOverwrittenResolveFn = (): void => {
+    let personKeyPairsOverwrittenResolveFn = (_v?: any): void => {
         // function used for resolving promise when the person keys were overwritten (take over)
     };
     const personKeyPairsOverwritten = new Promise(resolve => {
@@ -224,7 +224,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     });
 
     // eslint-disable-next-line func-style
-    let receivedMessageResolveFn = (): void => {
+    let receivedMessageResolveFn = (_v?: any): void => {
         // function used for resolving promise when the person keys were overwritten (take over)
     };
     let receivedMessagePromise = new Promise(resolve => {
@@ -241,7 +241,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     let instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
 
     // eslint-disable-next-line func-style
-    let authenticateWithKDFResolveFn = (): void => {
+    let authenticateWithKDFResolveFn = (_v?: any): void => {
         // function used for resolving promise when the person keys were overwritten (take over)
     };
     const authenticateWithKDF = new Promise(resolve => {
@@ -540,9 +540,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         // that the person keys that I received (otherInstancePersonKeysObj) belong to him.
         if (decryptedMessageAsUint8Array.toString() === verifyOtherInstancePersonKeys.toString()) {
             await minimalWritestorageApiObj.storeUnversionedObject(otherInstancePersonKeysObj);
-            authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash<
-                Person
-            >;
+            authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash<Person>;
             MessageBus.send('log', 'Other person keys stored.');
             otherInstancePersonKeysResolveFn();
 
