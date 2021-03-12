@@ -296,6 +296,7 @@ declare module '@OneCoreTypes' {
      */
     export interface OneIdObjectInterfaces {
         Access: Pick<Access, '$type$' | 'object'>;
+        AccessMutable: Pick<Access, '$type$' | 'object'>;
         Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
         Group: Pick<Group, '$type$' | 'name'>;
         IdAccess: Pick<IdAccess, '$type$' | 'id'>;
