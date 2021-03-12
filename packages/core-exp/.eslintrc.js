@@ -8,7 +8,6 @@ module.exports = {
         'plugin:@typescript-eslint/recommended',
         'plugin:@typescript-eslint/recommended-requiring-type-checking',
         'prettier',
-        'prettier/@typescript-eslint',
         'plugin:prettier/recommended'
     ],
     parser: '@typescript-eslint/parser',
@@ -162,7 +161,7 @@ module.exports = {
         'dot-notation': ['warn', {allowKeywords: true}],
         'eol-last': 'error',
         // Require === and !==
-        eqeqeq: 'error',
+        'eqeqeq': 'error',
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
         'func-style': ['error', 'declaration'],
