@@ -78,6 +78,14 @@ const ERRORS = {
     'IN-DSK1': '"secret" is null but the existing instance keys require a secret to be decrypted',
 
     'INCR-WPK1': 'Instance "$name" initialization aborted: "secret" is undefined',
+    'INCR-WPK2':
+        'Instance "$name" initialization aborted.' +
+        'When one of secretEncryptionKey, publicEncryptionKey, secretSignKey, publicSignKey ' +
+        'is provided *all* must be provided, but one or more are undefined:\n' +
+        'Type of secretEncryptionKey is $sekType\n' +
+        'Type of publicEncryptionKey is $pekType\n' +
+        'Type of secretSignKey is $sskType\n' +
+        'Type of publicSignKey is $pskType}n',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 

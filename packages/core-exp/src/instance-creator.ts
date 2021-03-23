@@ -16,11 +16,22 @@
  * @typedef {object} InstanceUpdateOptions
  * @property {string} name - The name given to the instance is part of the instance ID
  * @property {string} email - The uniquely identifying email address of the instance owner
+ * @property {string} [ownerName] - The name of the owner (optional)
+ * @property {string} [secretEncryptionKey] - Base64 format secret encryption key of the
+ * instance owner. If provided, **all four keys** must be provided together. In that case no new
+ * keys will be created upon instance creation, instead these keys will be used. The keys are
+ * only used for a new instance. If they are provided but an instance already exists nothing
+ * will happen.
+ * @property {string} [publicEncryptionKey] - Base64 format public encryption key of the
+ * instance owner. Also see the description for `secretEncryptionKey`.
+ * @property {string} [secretSignKey] - Base64 format secret sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
+ * @property {string} [publicSignKey] - Base64 format public sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
  * @property {string|null} secret - A secret known to the owner. It is used to derive a key to
  * encrypt the private keys created (only!) during initial instance creation. If `null` the
  * private keys of the instance owner (sign and encryption keys) and the instance (encryption
  * key) are stored as-is and are not encrypted.
- * @property {string} [ownerName] - The name of the owner (optional)
  * @property {Recipe[]} [recipes=[]]
  * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
  */
@@ -28,23 +39,26 @@ export interface InstanceCreatorOptions {
     name: InstanceOptions['name'];
     email: string;
     ownerName?: string;
+    secretEncryptionKey?: string;
+    publicEncryptionKey?: string;
+    secretSignKey?: string;
+    publicSignKey?: string;
     secret: string | null;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
 
-import {box, randomBytes, secretbox, sign} from 'tweetnacl';
-
 import {Instance} from '@OneCoreTypes';
 
-import {fromByteArray} from 'base64-js';
+import {fromByteArray, toByteArray} from 'base64-js';
+import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 import {createError} from './errors';
 import {InstanceOptions} from './instance';
 import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
-import {deriveBinaryKey} from './system/crypto-scrypt';
-import {ensureRecipeObj} from './util/recipe-checks';
-import {writeUTF8TextFile} from './system/storage-base';
 import {CREATION_STATUS} from './storage-base-common';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {writeUTF8TextFile} from './system/storage-base';
+import {ensureRecipeObj} from './util/recipe-checks';
 
 /**
  * @private
@@ -93,14 +107,38 @@ export async function createObjects(
     {
         name,
         email,
-        secret,
         ownerName,
+        secretEncryptionKey,
+        publicEncryptionKey,
+        secretSignKey,
+        publicSignKey,
+        secret,
         initialRecipes = [],
         initiallyEnabledReverseMapTypes = new Map()
     }: InstanceCreatorOptions
 ): Promise<VersionedObjectResult<Instance>> {
     if (secret === undefined) {
         throw createError('INCR-WPK1', {name});
+    }
+
+    // Only completely true together with the if() below, which ensures that *all* are provided.
+    if (
+        (secretEncryptionKey !== undefined ||
+            publicEncryptionKey !== undefined ||
+            secretSignKey !== undefined ||
+            publicSignKey !== undefined) &&
+        (secretEncryptionKey === undefined ||
+            publicEncryptionKey === undefined ||
+            secretSignKey === undefined ||
+            publicSignKey === undefined)
+    ) {
+        throw createError('INCR-WPK2', {
+            name,
+            sekType: typeof secretEncryptionKey,
+            pekType: typeof publicEncryptionKey,
+            sskType: typeof secretSignKey,
+            pskType: typeof publicSignKey
+        });
     }
 
     // ----------------------------------------------------
@@ -120,8 +158,18 @@ export async function createObjects(
     // Only 1 set of keys for a user - this might be called to created secondary Instance
     // objects for the same actual instance and owner
     if (owner.status === CREATION_STATUS.NEW) {
-        const ownerEncryptionKeys = box.keyPair();
-        const ownerSignKeys = sign.keyPair();
+        const ownerEncryptionKeys =
+            publicEncryptionKey !== undefined && secretEncryptionKey !== undefined
+                ? {
+                      publicKey: toByteArray(publicEncryptionKey),
+                      secretKey: toByteArray(secretEncryptionKey)
+                  }
+                : box.keyPair();
+
+        const ownerSignKeys =
+            publicSignKey !== undefined && secretSignKey !== undefined
+                ? {publicKey: toByteArray(publicSignKey), secretKey: toByteArray(secretSignKey)}
+                : sign.keyPair();
 
         const personKeys = await WriteStorage.storeUnversionedObject({
             $type$: 'Keys',
