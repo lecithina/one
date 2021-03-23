@@ -121,12 +121,13 @@ export async function createObjects(
         throw createError('INCR-WPK1', {name});
     }
 
-    // Only completely true together with the if() below, which ensures that *all* are provided.
     if (
+        // If any one key is provided...
         (secretEncryptionKey !== undefined ||
             publicEncryptionKey !== undefined ||
             secretSignKey !== undefined ||
             publicSignKey !== undefined) &&
+        // ... then *all* must be provided.
         (secretEncryptionKey === undefined ||
             publicEncryptionKey === undefined ||
             secretSignKey === undefined ||
