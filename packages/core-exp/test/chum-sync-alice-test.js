@@ -37,7 +37,6 @@ var _helpers = require("./_helpers");
 const MessageBus = (0, _messageBus.createMessageBus)('test:chum-sync-alice');
 const readFile = _fs.promises.readFile;
 describe('ChumSync Alice tests', () => {
-  return;
   let defaultInitialChumObj;
   let BobsProcess;
   let bobIdRef;
