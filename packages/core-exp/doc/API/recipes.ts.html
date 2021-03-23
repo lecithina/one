@@ -165,15 +165,19 @@ export type ValueTypeStrings =
 export interface PlanResultTypes {
     '@one/access': {
         args: any;
-        result: VersionedObjectResult&lt;Access | IdAccess>[];
+        result: Array&lt;VersionedObjectResult&lt;Access | IdAccess>>;
     };
     '@one/identity': {
         args: any;
         result: any[];
     };
+    '@one/instance-creator': {
+        args: any;
+        result: VersionedObjectResult&lt;Instance>;
+    };
     '@one/instance-updater': {
         args: any;
-        result: VersionedObjectResult&lt;Instance | Module | Recipe | Person>[];
+        result: VersionedObjectResult&lt;Instance>;
     };
     '@one/chum-sync': {
         args: any;
@@ -234,8 +238,18 @@ export type OneObjectInterfaces = OneUnversionedObjectInterfaces &amp; OneVersio
  * name as the value
  */
 export interface OneUnversionedObjectInterfaces {
+    Keys: Keys;
     Plan: Plan;
 }
+
+/**
+ * The ID object of a Person with only "email" as the sole ID property of {@link Person}
+ * obejcts.
+ * @typedef {object} PersonId
+ * @property {'Person'} $type$
+ * @property {string} email
+ */
+export type PersonId = Pick&lt;Person, '$type$' | 'email'>;
 
 /**
  * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
@@ -273,19 +287,18 @@ export interface OneUnversionedObjectInterfaces {
  * @global
  * @typedef {object} OneIdObjectInterfaces
  * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
- * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+ * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
  */
 export interface OneIdObjectInterfaces {
-    Access: Pick&lt;Access, 'type' | 'object'>;
-    Chum: Pick&lt;Chum, 'type' | 'name' | 'instance' | 'person'>;
-    Group: Pick&lt;Group, 'type' | 'name'>;
-    IdAccess: Pick&lt;IdAccess, 'type' | 'id'>;
-    Instance: Pick&lt;Instance, 'type' | 'name' | 'ownerId'>;
-    InstanceOptions: Pick&lt;InstanceOptions, 'type' | 'email' | 'instanceName'>;
-    Module: Pick&lt;Module, 'type' | 'name'>;
-    Person: Pick&lt;Person, 'type' | 'email'>;
-    Recipe: Pick&lt;Recipe, 'type' | 'name'>;
+    Access: Pick&lt;Access, '$type$' | 'object'>;
+    Chum: Pick&lt;Chum, '$type$' | 'name' | 'instance' | 'person'>;
+    Group: Pick&lt;Group, '$type$' | 'name'>;
+    IdAccess: Pick&lt;IdAccess, '$type$' | 'id'>;
+    Instance: Pick&lt;Instance, '$type$' | 'name' | 'owner'>;
+    Module: Pick&lt;Module, '$type$' | 'name'>;
+    Person: PersonId;
+    Recipe: Pick&lt;Recipe, '$type$' | 'name'>;
 }
 
 /**
@@ -307,7 +320,7 @@ export interface OneIdObjectInterfaces {
  * @global
  * @typedef {object} OneVersionedObjectInterfaces
  * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
- * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+ * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
  */
 export interface OneVersionedObjectInterfaces {
@@ -317,7 +330,6 @@ export interface OneVersionedObjectInterfaces {
     Group: Group;
     IdAccess: IdAccess;
     Instance: Instance;
-    InstanceOptions: InstanceOptions;
     Module: Module;
     Person: Person;
     Recipe: Recipe;
@@ -326,14 +338,14 @@ export interface OneVersionedObjectInterfaces {
 /**
  * This union is obtained by extracting all keys from {@link OneUnversionedObjectInterfaces}.
  * @global
- * @typedef {"Plan" | AllYourUnversionedTypeNames} OneUnversionedObjectTypeNames
+ * @typedef {"Keys" | "Plan" | AllYourUnversionedTypeNames} OneUnversionedObjectTypeNames
  */
 export type OneUnversionedObjectTypeNames = keyof OneUnversionedObjectInterfaces;
 
 /**
  * This union is obtained by extracting all values from {@link OneUnversionedObjectInterfaces}.
  * @global
- * @typedef {Plan | AllYourUnversionedTypes} OneUnversionedObjectTypes
+ * @typedef {Keys | Plan | AllYourUnversionedTypes} OneUnversionedObjectTypes
  */
 export type OneUnversionedObjectTypes = OneUnversionedObjectInterfaces[keyof OneUnversionedObjectInterfaces];
 
@@ -341,8 +353,8 @@ export type OneUnversionedObjectTypes = OneUnversionedObjectInterfaces[keyof One
  * This union is obtained by extracting all keys from {@link OneVersionedObjectInterfaces}.
  * @global
  * @typedef {
- *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "InstanceOptions" |
- *     "Module" | "Person" | "Recipe" |
+ *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "Module" | "Person" |
+ *     "Recipe" |
  *     AllYourVersionedTypeNames
  * } OneVersionedObjectTypeNames
  */
@@ -352,8 +364,7 @@ export type OneVersionedObjectTypeNames = keyof OneVersionedObjectInterfaces;
  * This union is obtained by extracting all values from {@link OneVersionedObjectInterfaces}.
  * @global
  * @typedef {
- *     Access | Chum | Group | IdAccess | Instance | InstanceOptions | Module |
- *     Person | Recipe |
+ *     Access | Chum | Group | IdAccess | Instance | Module | Person | Recipe |
  *     AllYourVersionedTypes
  * } OneVersionedObjectTypes
  */
@@ -363,8 +374,7 @@ export type OneVersionedObjectTypes = OneVersionedObjectInterfaces[keyof OneVers
  * This union is obtained by extracting all values from {@link OneIdObjectInterfaces}.
  * @global
  * @typedef {
- *   AccessId | ChumId | GroupId | InstanceId | InstanceOptionsId | ModuleId | PersonId |
- *   RecipeId |
+ *   AccessId | ChumId | GroupId | InstanceId | ModuleId | PersonId | RecipeId |
  *   AllYourIdObjectTypes
  * } OneIdObjectTypes
  */
@@ -441,7 +451,7 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  *
  * ```javascript
  * const obj = {
- *     type: 'Access',
+ *     $type$: 'Access',
  *     object: hash,
  *     grant: [grantHash1, grantHash2]
  * };
@@ -462,16 +472,15 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {SHA256Hash} object A versioned or unversioned object link to a concrete
  * versioned or unversioned object that the access rights are being set for.
- * @property {SHA256IdHash[]} [person] An array of ID references to Person  objects. The
- * right is granted to *all* versions of a referenced Person ID object.
+ * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.
  * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
  * the latest version* of a group is granted access!
  */
 export interface Access {
-    type: 'Access' | 'AccessMutable';
+    $type$: 'Access' | 'AccessMutable';
     object: SHA256Hash;
-    person: SHA256IdHash&lt;Person>[];
-    group: SHA256IdHash&lt;Group>[];
+    person: Array&lt;SHA256IdHash&lt;Person>>;
+    group: Array&lt;SHA256IdHash&lt;Group>>;
 }
 
 /**
@@ -480,21 +489,20 @@ export interface Access {
  * future* versions of the object.
  * @global
  * @typedef {object} IdAccess
- * @property {'IdAccess'} type Fixed string 'IdAccess' (which is mutable, since the ID reference
- * also points to any future versions of the object)
- * depending on if the directed graph of ONE objects it points to contains any ID object links.
+ * @property {'IdAccess'} $type$ Fixed string 'IdAccess' (which is mutable, since the ID
+ *     reference also points to any future versions of the object) depending on if the directed
+ *     graph of ONE objects it points to contains any ID object links.
  * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
  * rights are being set for.
- * @property {SHA256IdHash[]} [person] An array of ID references to Person  objects. The
- * right is granted to *all* versions of a referenced Person ID object.
+ * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.
  * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
  * the latest version* of a group is granted access!
  */
 export interface IdAccess {
-    type: 'IdAccess';
+    $type$: 'IdAccess';
     id: SHA256IdHash;
-    person: SHA256IdHash&lt;Person>[];
-    group: SHA256IdHash&lt;Group>[];
+    person: Array&lt;SHA256IdHash&lt;Person>>;
+    group: Array&lt;SHA256IdHash&lt;Group>>;
 }
 
 /**
@@ -538,7 +546,7 @@ export interface WebsocketStatistics {
  * ```
  * @global
  * @typedef {object} Chum
- * @property {'Chum'} type - Fixed string 'Chum'
+ * @property {'Chum'} $type$ - Fixed string 'Chum'
  * @property {string} name
  * @property {string[]} instance - A pair of instance names
  * @property {SHA256IdHash[]} person - A pair of Person ID hashes. The first one is the one the
@@ -564,15 +572,15 @@ export interface WebsocketStatistics {
  * sent/received
  */
 export interface Chum {
-    type: 'Chum';
+    $type$: 'Chum';
     name: string;
     instance: [string, string];
     person: [SHA256IdHash&lt;Person>, undefined | SHA256IdHash&lt;Person>];
     highestRemoteTimestamp: number;
-    AtoBObjects: SHA256Hash&lt;OneObjectTypes>[];
-    BtoAObjects: SHA256Hash&lt;OneObjectTypes>[];
-    AtoBOther: SHA256Hash&lt;BLOB | CLOB>[];
-    BtoAOther: SHA256Hash&lt;BLOB | CLOB>[];
+    AtoBObjects: SHA256Hash[];
+    BtoAObjects: SHA256Hash[];
+    AtoBOther: Array&lt;SHA256Hash&lt;BLOB | CLOB>>;
+    BtoAOther: Array&lt;SHA256Hash&lt;BLOB | CLOB>>;
     errors: Error[];
     unacknowledged?: Set&lt;SHA256Hash&lt;HashTypes>>;
     statistics?: WebsocketStatistics;
@@ -587,9 +595,9 @@ export interface Chum {
  *
  * ```javascript
  * const obj = {
- *     type: 'Group',
+ *     $type$: 'Group',
  *     name: name,
- *     personId: [Person1-idHash, Person2-idHash]
+ *     person: [Person1-idHash, Person2-idHash]
  * };
  * ```
  *
@@ -598,21 +606,21 @@ export interface Chum {
  * ```html
  * &lt;span itemprop="item" itemscope itemtype="http://refin.io/Group">
  *   &lt;span itemprop="name">${name}&lt;/span>
- *   &lt;span itemprop="personId">${Person1-idHash}&lt;/span>
- *   &lt;span itemprop="personId">${Person2-idHash}&lt;/span>
+ *   &lt;span itemprop="person">${Person1-ID-hash}&lt;/span>
+ *   &lt;span itemprop="person">${Person2-ID-hash}&lt;/span>
  * &lt;/span>
  * ```
  * @global
  * @typedef {object} Group
- * @property {'Group'} type Fixed string 'Group'
+ * @property {'Group'} $type$ - Fixed string 'Group'
  * @property {string} name
- * @property {SHA256IdHash[]} personId
+ * @property {SHA256IdHash[]} person
  *
  */
 export interface Group {
-    type: 'Group';
+    $type$: 'Group';
     name: string;
-    personId: SHA256IdHash&lt;Person>[];
+    person: Array&lt;SHA256IdHash&lt;Person>>;
 }
 
 /**
@@ -620,15 +628,25 @@ export interface Group {
  * one, and even in the same disk space. Both instances would share the same directory and
  * much of their respective data.
  *
+ * The ecnryption key pair is generated by TweetNaCl.js and is stored in two Base 64 encoded
+ * strings:
+ *  - Base 64 character set: {@link https://tools.ietf.org/html/rfc4648#section-4}
+ *  - Base 64 length: {@link https://stackoverflow.com/q/13378815/544779}
+ *  - TweetNaCl length is n=32 bytes
+ *  - Base 64 encoded length: Math.ceil(4 * n/3) => 43, plus trailing "=" padding character
+ *  for a total length of 44 characters.
+ *
  * ### Example
  *
  * Javascript representation:
  *
  * ```javascript
  * const obj = {
- *     type: 'Instance',
+ *     $type$: 'Instance',
  *     name: 'InstanceName',
- *     ownerId: personIdHash,
+ *     owner: personIdHash,
+ *     publicKey: blobHash,
+ *     secretKey: blobHash,
  *     module: [moduleHash]
  * };
  * ```
@@ -638,78 +656,48 @@ export interface Group {
  * ```html
  * &lt;span itemscope itemtype="http://refin.io/Instance">
  *   &lt;span itemscope="name">InstanceName&lt;/span>
- *   &lt;span itemprop="ownerId">${personIdHash}&lt;/span>
+ *   &lt;span itemprop="owner">${personIdHash}&lt;/span>
+ *   &lt;span itemprop="publicKey">${publicKey}&lt;/span>
  *   &lt;a itemprop="module" href="${moduleHash}">${module1-hash}&lt;/a>
  * &lt;/span>
  * ```
  * @global
  * @typedef {object} Instance
- * @property {'Instance'} type
- * @property {string} name The name of the instance chosen by the user
- * @property {SHA256IdHash} ownerId An ID reference to all versions of a Person object
- * @property {SHA256Hash[]} [recipe] A list of ONE object recipes
- * @property {SHA256Hash[]} [module] A list of code modules
+ * @property {'Instance'} $type$
+ * @property {string} name - The name of the instance chosen by the user
+ * @property {SHA256IdHash} owner - A reference to a Person ID object
+ * @property {SHA256Hash[]} recipe - A list of ONE object recipes
+ * @property {SHA256Hash[]} module - A list of code modules
+ * @property {Map&lt;OneObjectTypeNames,null|Set&lt;string>>} enabledReverseMapTypes - A Map
+ * object with ONE object type names as keys and an array of "itemprop" properties from the
+ * recipe for that particular ONE object type for which  reverse maps should be written. For
+ * all other types and/or properties not mentioned in this Map reverse map entries are not
+ * created.
  */
 export interface Instance {
-    type: 'Instance';
+    $type$: 'Instance';
     name: string;
-    ownerId: SHA256IdHash&lt;Person>;
-    recipe: SHA256Hash&lt;Recipe>[];
-    module: SHA256Hash&lt;Module>[];
+    owner: SHA256IdHash&lt;Person>;
+    recipe: Array&lt;SHA256Hash&lt;Recipe>>;
+    module: Array&lt;SHA256Hash&lt;Module>>;
+    enabledReverseMapTypes: Map&lt;OneObjectTypeNames, null | Set&lt;string>>;
 }
 
 /**
- * An InstanceOptions object describes the parameters available to initialize a one instance.
- * This can be used to share and reconfigure instances.
- *
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     type: 'InstanceOptions',
- *     email: 'example@refinio.net',
- *     instanceName: 'fireTablet',
- *     createIfMissing: true,
- *     directory: 'ONE'
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * &lt;span itemscope itemtype="http://refin.io/InstanceOptions">
- *   &lt;span itemprop="email">example@refinio.net&lt;/span>
- *   &lt;span itemprop="instanceName">fireTablet&lt;/span>
- *   &lt;span itemprop="createIfMissing">true&lt;/span>
- *   &lt;span itemprop="directory">ONE&lt;/span>
- * &lt;/span>
- * ```
+ * This object stores the *public* encryption and sign keys for a given {@link Instance} or
+ * {@link Person} ID. The secret keys are stored in a special non-shared private storage area.
  * @global
- * @typedef {object} InstanceOptions
- * @property {'InstanceOptions'} type
- * @property {string} email - The email address of the user owning this ONE application
- * instance
- * @property {string} instanceName - A name given to the instance by the user
- * @property {boolean} [createIfMissing] If `true` and the instance does not yet exist
- * it is created, including all directories. If `false` and the instance does not exist the
- * promise is rejected with an error.
- * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
- * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @property {string} [directory] - For filesystem based storage (node.js) the directory
- * where this ONE instances can store and read its objects. On browsers the name of the
- *     IndexedDB database, if this is not set a default of "OneDB" is used. This option is
- *     unused on mobile
- * (react-native).
+ * @typedef {object} Keys
+ * @property {'Keys'} $type$
+ * @property {SHA256IdHash} owner
+ * @property {string} publicKey
+ * @property {string} publicSignKey
  */
-export interface InstanceOptions {
-    type: 'InstanceOptions';
-    email: string;
-    instanceName: string;
-    createIfMissing?: boolean;
-    wipeStorage?: boolean;
-    directory?: string;
+export interface Keys {
+    $type$: 'Keys';
+    owner: SHA256IdHash&lt;Instance | Person>;
+    publicKey: string;
+    publicSignKey?: string;
 }
 
 /**
@@ -719,7 +707,7 @@ export interface InstanceOptions {
  *
  * ```javascript
  * const obj = {
- *     type: 'Module',
+ *     $type$: 'Module',
  *     name: '@module/imap-mailbox-handler',
  *     version: '1.0',
  *     requires: [
@@ -745,7 +733,7 @@ export interface InstanceOptions {
  * ```
  * @global
  * @typedef {object} Module
- * @property {'Module'} type
+ * @property {'Module'} $type$
  * @property {string} name The name that will be used by other modules to request this module
  * @property {string[]} [provides]
  * @property {string[]} [requires] The modules called from this module, extracted from
@@ -754,7 +742,7 @@ export interface InstanceOptions {
  * @property {SHA256Hash} [code] Link to a UTF-8 CLOB with the Javascript code for this module
  */
 export interface Module {
-    type: 'Module';
+    $type$: 'Module';
     name: string;
     provides?: string[];
     requires?: string[];
@@ -769,9 +757,9 @@ export interface Module {
  *
  * ```javascript
  * const obj = {
- *     type: 'Person',
+ *     $type$: 'Person',
  *     email: 'members@gmx.net',
- *     name: 'GMX Member'
+ *     name: 'Foo Test'
  * };
  * ```
  *
@@ -780,22 +768,18 @@ export interface Module {
  * ```html
  * &lt;span itemscope itemtype="http://refin.io/Person">
  *   &lt;span itemprop="email">members@gmx.net&lt;/span>
- *   &lt;span itemprop="name">GMX Member&lt;/span>
  * &lt;/span>
  * ```
  * @global
  * @typedef {object} Person
- * @property {'Person'} type
- * @property {string} email ID property: All Person objects with the same email address are
- * versions of the same Person object
+ * @property {'Person'} $type$
+ * @property {string} email - A person-identifying unique email address
  * @property {string} [name]
- * @property {SHA256Hash} [secret] SHA-256 hash of a password
  */
 export interface Person {
-    type: 'Person';
+    $type$: 'Person';
     email: string;
     name?: string;
-    secret?: SHA256Hash;
 }
 
 /**
@@ -813,7 +797,7 @@ export interface Person {
  *
  * ```javascript
  * const obj = {
- *     type: 'Plan',
+ *     $type$: 'Plan',
  *     parameters: ['214bc57....585644c949233e'],
  *     moduleName: '@module/email-blob-parser',
  *     moduleHash: hash,
@@ -852,22 +836,22 @@ export interface Person {
  *   &lt;span itemprop="startTime">1498556726286&lt;/span>
  *   &lt;span itemprop="endTime">1498556726932&lt;/span>
  *   &lt;span itemprop="objectVersioned">
- *     &lt;a itemprop="object" href="${hash}">${hash}&lt;/a>
+ *     &lt;a itemprop="object" data-type="id" href="${hash}">${hash}&lt;/a>
+ *     &lt;span itemprop="objType">Person&lt;/span>
+ *     &lt;span itemprop="status">exists&lt;/span>
+ *     &lt;span itemprop="timestamp">1521709477991&lt;/span>
+ *   &lt;/span>
+ *   &lt;span itemprop="objectVersioned">
+ *     &lt;a itemprop="object" data-type="id" href="${hash}">${hash}&lt;/a>
+ *     &lt;span itemprop="objType">Person&lt;/span>
+ *     &lt;span itemprop="status">exists&lt;/span>
+ *     &lt;span itemprop="timestamp">1521709478112&lt;/span>
+ *   &lt;/span>
+ *   &lt;span itemprop="objectVersioned">
+ *     &lt;a itemprop="object" data-type="obj" href="${hash}">${hash}&lt;/a>
  *     &lt;span itemprop="objType">OneTest$Email&lt;/span>
  *     &lt;span itemprop="status">new&lt;/span>
  *     &lt;span itemprop="timestamp">1521709477991&lt;/span>
- *   &lt;/span>
- *   &lt;span itemprop="objectVersioned">
- *     &lt;a itemprop="object" href="${hash}">${hash}&lt;/a>
- *     &lt;span itemprop="objType">Person&lt;/span>
- *     &lt;span itemprop="status">exists&lt;/span>
- *     &lt;span itemprop="timestamp">1521709477991&lt;/span>
- *   &lt;/span>
- *   &lt;span itemprop="objectVersioned">
- *     &lt;a itemprop="object" href="${hash}">${hash}&lt;/a>
- *     &lt;/span>
- *     &lt;span itemprop="objType">Person&lt;/span>
- *     &lt;span itemprop="status">exists&lt;/span>
  *   &lt;/span>
  *   &lt;span itemprop="clob">
  *     &lt;span itemprop="hash">${hash}&lt;/span>
@@ -882,7 +866,7 @@ export interface Person {
  * ```
  * @global
  * @typedef {object} Plan
- * @property {'Plan'} type
+ * @property {'Plan'} $type$
  * @property {string} parameters The (deterministic) JSON-stringified parameters the Plan was
  * called with
  * @property {string} [impureParam] Functions run as *impure Plans* use external state that is
@@ -944,20 +928,20 @@ export interface Person {
  * ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).
  */
 export interface Plan {
-    type: 'Plan';
+    $type$: 'Plan';
     // The top-placed parameters are available before the Plan is started and are used to
     // calculate the hash of the Plan object
     parameters: string;
     impureParam?: string;
     moduleName: string;
     moduleHash?: SHA256Hash&lt;Module>;
-    moduleDependency?: SHA256Hash&lt;Module>[];
+    moduleDependency?: Array&lt;SHA256Hash&lt;Module>>;
     namedDependency?: string[];
     // This property is not used to compute the Plan hash
     startTime?: number;
     // From here on all properties are only present in finished Plans
     endTime?: number;
-    child?: SHA256Hash&lt;Plan>[];
+    child?: Array&lt;SHA256Hash&lt;Plan>>;
     object?: ObjectCreationResult[];
     blob?: BlobCreationResult[];
     clob?: ClobCreationResult[];
@@ -1029,7 +1013,7 @@ export interface ClobCreationResult {
  *
  * ```javascript
  * const obj = {
- *     type: 'Recipe',
+ *     $type$: 'Recipe',
  *     name: ONE-object-type-name,
  *     version: 1,
  *     rule: [
@@ -1079,12 +1063,13 @@ export interface ClobCreationResult {
  * ```
  * @global
  * @typedef {object} Recipe
- * @property {'Recipe'} type
+ * @property {'Recipe'} $type$
+ * easily load a specific version of this versioned Recipe object.
  * @property {string} name The type-string constant identifying this ONE object type
  * @property {RecipeRule[]} rule Array of rules
  */
 export interface Recipe {
-    type: 'Recipe';
+    $type$: 'Recipe';
     name: OneObjectTypeNames;
     rule: RecipeRule[];
 }
@@ -1107,8 +1092,8 @@ export interface Recipe {
  * Create microdata span tag for complex data with attributes `itemscope` and
  * `itemtype="http://refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
  * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
- *     `itemprop` either is a hash link, or in imploded microdata those objects themselves are
- *     included. If the list includes the type string '*' the meaning is "any type".
+ * itemprop` either is a hash link, or in imploded microdata those objects themselves are
+ * included. If the list includes the type string '*' the meaning is "any type".
  * @property {Set&lt;OneVersionedObjectTypeNames|'*'>} [referenceToId] - Same as `referenceToObj`
  * but the hash link points to an ID hash.
  * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to
@@ -1138,17 +1123,13 @@ export interface Recipe {
  * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
  * property. It works just like including a full ONE object on a `referenceToObj` enabled
  *     property but without using an actual ONE object, only the data.
- * @property {string} [name] Optional name for this rule. This can be used for recursion, by
- * linking to a named rule. This can be done by linking to a named parent rule from within a
- * nested object array of rules.
- * @property {string} [inheritFromNamedRule] - Optional link to a named rule. The current rule
+ * @property {string} [inheritFrom] - Optional link to a named rule. The current rule
  * *inherits* all properties of the linked rule and can override them or add to them with its
  * own properties.
  * **Note: It is only possible to link to rules in the same recipe.** Forward-links to rules at
- * higher positions in the rules array are allowed. Linked rules can be used to define
- *     recursive
+ * higher positions in the rules array are allowed. Linked rules can be used to define recursive
  * nested structures. **Note:** We only support single inheritance (one level). It is not
- * possible to have both "`name`" and "`inheritFromNamedRule`" in the same rule because a rule
+ * possible to have both "`name`" and "`inheritFrom`" in the same rule because a rule
  * that inherits may not be inherited from by another rule.
  *
  * ### Example
@@ -1191,12 +1172,8 @@ export interface RecipeRule {
     optional?: boolean;
     // Nested objects
     rule?: RecipeRule[];
-    // Named rules (also) allow recursion (and reuse).
-    name?: string;
-    inheritFromNamedRule?: string;
+    inheritFrom?: string;
 }
-
-import {AnyObjectCreation, FileCreationStatus, Recipe, VersionedObjectResult} from '@OneCoreTypes';
 
 /**
  * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more
@@ -1236,9 +1213,9 @@ export const ORDERED_BY = {
  * @static
  * @type {Recipe[]}
  */
-export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
+export const CORE_RECIPES: readonly Recipe[] = [
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Access',
         rule: [
             {
@@ -1263,7 +1240,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
 
     // EXACT SAME AS 'Access', only the name is different
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'AccessMutable',
         rule: [
             {
@@ -1272,13 +1249,11 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
                 isId: true
             },
             {
-                // Reference to ID hashes of persons
                 itemprop: 'person',
                 referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             },
             {
-                // References to ID hashes of groups
                 itemprop: 'group',
                 referenceToId: new Set(['Group']),
                 list: ORDERED_BY.ONE
@@ -1287,7 +1262,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'IdAccess',
         rule: [
             {
@@ -1311,7 +1286,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Chum',
         rule: [
             {
@@ -1399,7 +1374,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Group',
         rule: [
             {
@@ -1408,7 +1383,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
                 isId: true
             },
             {
-                itemprop: 'personId',
+                itemprop: 'person',
                 referenceToId: new Set(['Person']),
                 list: ORDERED_BY.ONE
             }
@@ -1416,7 +1391,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Instance',
         rule: [
             {
@@ -1426,7 +1401,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
             },
             {
                 // The owner of the app represented by its person ID.
-                itemprop: 'ownerId',
+                itemprop: 'owner',
                 referenceToId: new Set(['Person']),
                 isId: true
             },
@@ -1441,52 +1416,46 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
                 itemprop: 'module',
                 referenceToObj: new Set(['Module']),
                 list: ORDERED_BY.ONE
+            },
+            {
+                itemprop: 'enabledReverseMapTypes',
+                valueType: 'Map'
             }
         ]
     },
 
     {
-        type: 'Recipe',
-        name: 'InstanceOptions',
+        $type$: 'Recipe',
+        name: 'Keys',
         rule: [
             {
-                // Every instance belongs to an owner which can be identified by its email
-                // &lt;span itemprop="email">some-email&lt;/span>
-                itemprop: 'email',
-                valueType: 'string',
-                isId: true
+                itemprop: 'owner',
+                referenceToId: new Set(['Instance', 'Person'])
             },
             {
-                // Every instance is identified by name, which should be unique per user.
-                // &lt;span itemprop="instanceName">some-name&lt;/span>
-                itemprop: 'instanceName',
-                valueType: 'string',
-                isId: true
+                // ENCRYPTION KEY: Base 64 encoded public key (32 bytes)
+                itemprop: 'publicKey',
+                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+                // Base 64 length: https://stackoverflow.com/q/13378815/544779
+                // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
+                regexp: /^[A-Za-z0-9+/]{43}=$/
             },
             {
-                // If `true` and the instance does not yet exist
-                // it is created, including all directories. If `false` and the instance does not
-                // exist the promise is rejected with an error. &lt;span
-                // itemprop="createIfMissing">true-or-false&lt;/span>
-                itemprop: 'createIfMissing',
-                valueType: 'boolean',
-                optional: true
-            },
-            {
-                // For filesystem based storage (node.js) the directory
-                // where this ONE instances can store and read its objects. On browsers the name of
-                // the IndexedDB database, if this is not set a default of "OneDB" is used. This
-                // option is unused on mobile (react-native). &lt;span
-                // itemprop="directory">some-path&lt;/span>
-                itemprop: 'directory',
-                valueType: 'string',
+                // SIGN KEY: Base 64 encoded public key (32 bytes)
+                itemprop: 'publicSignKey',
+                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
+                // Base 64 length: https://stackoverflow.com/q/13378815/544779
+                // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
+                regexp: /^[A-Za-z0-9+/]{43}=$/,
                 optional: true
             }
         ]
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Module',
         rule: [
             {
@@ -1525,31 +1494,22 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Person',
         rule: [
             {
-                // &lt;span itemprop="email">winfried@mail.com&lt;/span>
                 itemprop: 'email',
                 isId: true
             },
             {
-                // &lt;span itemprop="name">${name}&lt;/span>
                 itemprop: 'name',
-                optional: true
-            },
-            {
-                // SHA-256 hash of a password
-                // &lt;span itemprop="secret">secret to authenticate&lt;/span>
-                itemprop: 'secret',
-                regexp: /^[0-9a-f]{64}$/, // Our type "SHA256Hash"
                 optional: true
             }
         ]
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Plan',
         rule: [
             {
@@ -1731,7 +1691,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
     },
 
     {
-        type: 'Recipe',
+        $type$: 'Recipe',
         name: 'Recipe', // This recipe describes _itself_ :-)
         rule: [
             {
@@ -1741,7 +1701,6 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
             },
             {
                 itemprop: 'rule',
-                name: 'RecipeRule', // NAMED RULE for recursion
                 rule: [
                     {
                         // &lt;span itemprop="itemprop">${itemprop}&lt;/span>
@@ -1793,11 +1752,9 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
                         optional: true
                     },
                     {
-                        // For nested objects
+                        // For nested objects (recursion)
                         itemprop: 'rule',
-                        // Inherit everything from the linked rule...
-                        inheritFromNamedRule: 'RecipeRule',
-                        // ..except that this itemprop is optional
+                        inheritFrom: 'Recipe.rule',
                         optional: true
                     },
                     {
@@ -1806,11 +1763,7 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
                         optional: true
                     },
                     {
-                        itemprop: 'name',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'inheritFromNamedRule',
+                        itemprop: 'inheritFrom',
                         optional: true
                     }
                 ],
@@ -1829,13 +1782,13 @@ export const CORE_RECIPES: ReadonlyArray&lt;Recipe> = [
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

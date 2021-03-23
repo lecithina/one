@@ -25,8 +25,6 @@ import {getObjectWithType} from './storage-unversioned-objects';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile} from './system/storage-base';
 
-const MessageBus = createMessageBus('instance-crypto');
-
 /**
  * This key should never be exposed so that PROGRAMMERS don't do something bad with it. This
  * guards against coding errors from people e.g. saving or transmitting or otherwise exposing
@@ -62,6 +60,8 @@ interface AvailableKeys {
     publicInstanceEncryptionKey: null | Uint8Array;
 }
 
+const MessageBus = createMessageBus('instance-crypto');
+
 const instanceKeys: Map<SHA256IdHash<Instance>, AvailableKeys> = new Map<
     SHA256IdHash<Instance>,
     AvailableKeys
@@ -95,16 +95,32 @@ export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
  * files encrypted using a key derived from a "secret" (string).
  * @static
  * @async
- * @param {string} secret
+ * @param {string|null} secret - A value of `null` means no encryption. In this case the file is
+ * returned as-is, after conversion to a Uint8Array. That means there is no integrity check. If
+ * this is not a valid key this function will not detect it, if there is no encryption.
  * @param {string} filename
  * @returns {Promise<Uint8Array>}
  */
 export async function decryptSecretKey(
-    secret: string,
+    secret: string | null,
     filename: string
 ): Promise<Uint8Array | null> {
     const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
     const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
+
+    if (secret === null) {
+        // Not a complete test if this is a valid key, but it catches when the instance is
+        // created with an encrypted key and is attempted to be started without secret, which
+        // would bypass the crypto-check of the key since the file would then be loaded as-is.
+        // This would lead to problems when the file is attempted to be used as key but we want
+        // an error to be thrown as early as possible.
+        if (nonceAndencryptedKey.byteLength !== secretbox.keyLength) {
+            throw createError('IN-DSK1');
+        }
+
+        // In this case there is no nonce and this is (supposed to be) the actual key.
+        return nonceAndencryptedKey;
+    }
 
     const nonce = nonceAndencryptedKey.slice(0, secretbox.nonceLength);
     const encryptedSecretKey = nonceAndencryptedKey.slice(secretbox.nonceLength);
@@ -123,14 +139,14 @@ export async function decryptSecretKey(
  * That means we don't need to check the decrypted result for validity any more.
  * @static
  * @async
- * @param {string} secret - The secret used to encrypt the secret encryption as well as the
+ * @param {string|null} secret - The secret used to encrypt the secret encryption as well as the
  * secret signature keys of the owner to be able to decrypt those files
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
  * @param {SHA256IdHash<Instance>} instance - The ID of the instance
  * @returns {Promise<void>}
  */
 export async function authenticateOwner(
-    secret: string,
+    secret: string | null,
     owner: SHA256IdHash<Person>,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {
@@ -174,12 +190,12 @@ export async function authenticateOwner(
  * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
  * That means we don't need to check the decrypted result for validity any more.
  * @static
- * @param {string} secret
+ * @param {string|null} secret
  * @param {SHA256IdHash<Instance>} instance
  * @returns {Promise<void>}
  */
 export async function loadInstanceKeys(
-    secret: string,
+    secret: string | null,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {
     const thisInstanceKeys = instanceKeys.get(instance);
@@ -222,14 +238,14 @@ export async function loadInstanceKeys(
  * pair.
  * @static
  * @async
- * @param {string} secret - The secret used to encrypt the secret encryption as well as the
+ * @param {string|null} secret - The secret used to encrypt the secret encryption as well as the
  * secret signature keys of the owner to be able to decrypt those files
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
  * @param {SHA256IdHash<Instance>} instance - The ID of the instance
  * @returns {Promise<void>}
  */
 export async function overwritePersonKeys(
-    secret: string,
+    secret: string | null,
     owner: SHA256IdHash<Person>,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {

@@ -38,13 +38,66 @@
  * @module
  */
 
-import {OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
+import {OneObjectTypeNames, OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createReverseMapOrAppendEntry} from './reverse-map-updater';
 import {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';
 import {concatArrays} from './util/function';
-import {findLinkedHashesInObject} from './util/object-find-links';
+import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
+
+/**
+ * For these ONE core parent object types that reference other (core or non-core) objects
+ * reverse maps must always be written.
+ * @private
+ * @type {Array&lt;Array&lt;OneObjectTypeNames,null>>}
+ */
+const CORE_RVMAPS: ReadonlyArray&lt;[OneObjectTypeNames, null]> = [
+    ['Access', null],
+    ['AccessMutable', null],
+    ['Group', null],
+    ['IdAccess', null],
+    ['Keys', null]
+];
+
+/**
+ * Reverse maps are written only for types listed here.
+ * @private
+ * @type {Map&lt;OneObjectTypeNames,null|Set&lt;string>>}
+ */
+const enabledRvMapTypes: Map&lt;OneObjectTypeNames, null | Set&lt;string>> = new Map(CORE_RVMAPS);
+
+/**
+ * Add a ONE object type name for which reverse maps should be written. Adding a type more than
+ * once is considered an error. This initialization should be done at startup exactly once and
+ * completely. It would be too hard to tell here if receiving the same type twice is just bad
+ * coding or an error, and to just do "magic" silently, like overriding the existing entry or
+ * adding to the Set in the value part could just lead to hard-to-debug problems because
+ * problems will manifest not here but somewhere down the line.
+ * @static
+ * @param {OneObjectTypeNames} type
+ * @param {undefined | string[]} props
+ * @returns {undefined}
+ */
+export function addEnabledRvMapType(type: OneObjectTypeNames, props: null | Set&lt;string>): void {
+    if (enabledRvMapTypes.has(type)) {
+        throw createError('SRH-AEMAP1', {type, props});
+    }
+
+    enabledRvMapTypes.set(type, props);
+}
+
+/**
+ * To support closing an Instance the map of types for which to write reverse maps needs to be
+ * cleared.
+ * @static
+ * @returns {undefined}
+ */
+export function clearRvMapTypes(): void {
+    enabledRvMapTypes.clear();
+    CORE_RVMAPS.forEach(([type, props]) => enabledRvMapTypes.set(type, props));
+}
 
 /**
  * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
@@ -58,8 +111,6 @@ import {findLinkedHashesInObject} from './util/object-find-links';
  * it we would have to look at every single object ever written and check if it references
  * the object. So to make that reverse lookup easier we maintain reverse maps for each file
  * which are updated each time it is referenced.
- *
- * TODO Make per-instance configurable if/which reverse maps are written
  * @static
  * @async
  * @param {OneObjectTypes} obj - The object is used to find all its references to other objects or
@@ -85,6 +136,16 @@ export async function referenceObjectsHandler(
         return;
     }
 
+    const rvMapEnabledProps = enabledRvMapTypes.get(obj.$type$);
+
+    if (rvMapEnabledProps === undefined) {
+        // No entry => No reverse map. That is why we use null as the value for "all properties"
+        // instead of undefined, so that we can use get() and still differentiate between no
+        // entry and the empty value entry. If we used undefined as the value we would have to
+        // use an additional has() check to see if an entry exists.
+        return;
+    }
+
     // NOTE #1: "from" and "to" are _reversed_ from here on:
     // - In the object that we get "from" is the object and "to" is the target of a reference
     //   object link in that object.
@@ -105,57 +166,73 @@ export async function referenceObjectsHandler(
     //   - If the reference is "Reference" to a concrete version we have to get an ID hash for
     //     the given hash from the global ID hash cache
 
-    const allLinks = findLinkedHashesInObject(obj);
+    const allLinks = findLinkedHashesAndItempropsInObject(obj);
 
     // Do for each Reference[To(Id|Blob|Clob)] object:
     //     Update the reverse map belonging to the referenced object by adding an entry
     //     that points back to the current object `obj`
 
-    const reverseIndexReferenceWriterPromises = allLinks.references.map(async hash => {
-        // undefined for unversioned object
-        const idHash = await getIdHash(hash);
+    const reverseIndexReferenceWriterPromises = allLinks.references.map(
+        async ({itemprop, hash}) => {
+            if (rvMapEnabledProps !== null &amp;&amp; !rvMapEnabledProps.has(itemprop)) {
+                return;
+            }
 
-        await createReverseMapOrAppendEntry(
-            // FROM - This is the target of the reference
-            // #1: from hash - target of the reference (object hash); undefined if it was
-            // an ID hash reference
-            // #2: from ID hash if the referenced object is a versioned object (regardless of
-            // whether the reference itself was to a concrete version or to the ID)
-            hash,
-            idHash,
-            // TO - This is the object that has the reference
-            // #3: to this type
-            // #4: to hash - the new object that contains the reference
-            // #5: to ID hash, if the #3 referencing object is versioned
-            obj.type,
-            writeResult.hash,
-            objIdHash
-        );
-    });
+            // undefined for unversioned object
+            const idHash = await getIdHash(hash);
 
-    const reverseIndexIdReferenceWriterPromises = allLinks.idReferences.map(async idHash => {
-        // A reverse map belongs to the referenced object. Reverse maps of versioned objects
-        // are for all versions and their names are therefore based on the ID hash.
-        await createReverseMapOrAppendEntry(
-            // FROM - This is the target of the reference
-            // #1: from target hash - undefined because it is an ID reference
-            // #2: from target ID hash
-            undefined,
-            idHash,
-            // TO - This is the object that has the reference
-            // #3: to this type
-            // #4: to hash - the new object that contains the reference
-            // #5: to ID hash, if the #3 referencing object is versioned
-            obj.type,
-            writeResult.hash,
-            objIdHash
-        );
-    });
+            await createReverseMapOrAppendEntry(
+                // FROM - This is the target of the reference
+                // #1: from hash - target of the reference (object hash); undefined if it was
+                // an ID hash reference
+                // #2: from ID hash if the referenced object is a versioned object (regardless of
+                // whether the reference itself was to a concrete version or to the ID)
+                hash,
+                idHash,
+                // TO - This is the object that has the reference
+                // #3: to this type
+                // #4: to hash - the new object that contains the reference
+                // #5: to ID hash, if the #3 referencing object is versioned
+                obj.$type$,
+                writeResult.hash,
+                objIdHash
+            );
+        }
+    );
+
+    const reverseIndexIdReferenceWriterPromises = allLinks.idReferences.map(
+        async ({itemprop, hash: idHash}) => {
+            if (rvMapEnabledProps !== null &amp;&amp; !rvMapEnabledProps.has(itemprop)) {
+                return;
+            }
+
+            // A reverse map belongs to the referenced object. Reverse maps of versioned objects
+            // are for all versions and their names are therefore based on the ID hash.
+            await createReverseMapOrAppendEntry(
+                // FROM - This is the target of the reference
+                // #1: from target hash - undefined because it is an ID reference
+                // #2: from target ID hash
+                undefined,
+                idHash,
+                // TO - This is the object that has the reference
+                // #3: to this type
+                // #4: to hash - the new object that contains the reference
+                // #5: to ID hash, if the #3 referencing object is versioned
+                obj.$type$,
+                writeResult.hash,
+                objIdHash
+            );
+        }
+    );
 
     const reverseIndexBlobReferenceWriterPromises = concatArrays(
         allLinks.blobs,
         allLinks.clobs
-    ).map(async hash => {
+    ).map(async ({itemprop, hash}) => {
+        if (rvMapEnabledProps !== null &amp;&amp; !rvMapEnabledProps.has(itemprop)) {
+            return;
+        }
+
         await createReverseMapOrAppendEntry(
             // FROM - This is the target of the reference
             // #1: from BLOB/CLOB hash - target of the reference
@@ -166,7 +243,7 @@ export async function referenceObjectsHandler(
             // #3: to this type
             // #4: to hash - the new object that contains the reference
             // #5: to ID hash, if the #3 referencing object is versioned
-            obj.type,
+            obj.$type$,
             writeResult.hash,
             objIdHash
         );
@@ -192,13 +269,13 @@ export async function referenceObjectsHandler(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

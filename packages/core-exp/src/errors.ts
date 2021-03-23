@@ -72,7 +72,20 @@ const ERRORS = {
         '"Keys" object, but we found $nr',
     'IN-AUTH2': 'Authentication failed for owner with ID $owner',
     'IN-INIT1': 'Instance "$iName" is already active',
-    'IN-INIT2': 'Instance "$iName" initialization aborted: no "secret" is given',
+    'IN-INIT2':
+        'Instance "$name" initialization aborted: "secret" is not a string but storage ' +
+        'encryption is requested',
+    'IN-DSK1': '"secret" is null but the existing instance keys require a secret to be decrypted',
+
+    'INCR-WPK1': 'Instance "$name" initialization aborted: "secret" is undefined',
+    'INCR-WPK2':
+        'Instance "$name" initialization aborted.' +
+        'When one of secretEncryptionKey, publicEncryptionKey, secretSignKey, publicSignKey ' +
+        'is provided *all* must be provided, but one or more are undefined:\n' +
+        'Type of secretEncryptionKey is $sekType\n' +
+        'Type of publicEncryptionKey is $pekType\n' +
+        'Type of secretSignKey is $sskType\n' +
+        'Type of publicSignKey is $pskType}n',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
@@ -160,6 +173,8 @@ const ERRORS = {
     'O2M-CVAL1': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
     'O2M-CVAL2': 'Property "$itemprop" should not be array; Rule: $rule',
     'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule}',
+    'O2M-CVAL4':
+        'Property "$itemprop" should be a nested object or an array of nested objects; Rule: $rule}',
     'O2M-COBJ1': 'Cannot make ID object from unversioned obj. $obj',
     'O2M-COBJ2': 'Unknown properties $objProperties in $obj',
     'O2M-CONV': 'Parameter must be an object',
@@ -220,6 +235,7 @@ const ERRORS = {
         'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
         'supported on this platform',
     'SB-INIT5': 'Storage encryption is unsupported on this platform',
+    'SB-INIT6': '"secret" is null but must always be a string on tis platform',
     'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',
@@ -311,10 +327,6 @@ const ERRORS = {
         'the sender. Message: $msg',
 
     'UFU-THROTT1': 'UNHANDLED EXCEPTION: No onError callback',
-
-    'ULR-FNL1': 'Rule name $ruleName found twice',
-    'ULR-FLR1': 'No inheritFrom (impossible to get here)',
-    'ULR-FLR2': 'Link to non-existent rule "$rule"',
 
     'ULRU-CRM1': 'maxSize parameter $maxSize ($type) is too small or not a number',
 

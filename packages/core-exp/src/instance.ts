@@ -16,11 +16,23 @@
  * @property {string} name - A name given to the instance by the user
  * @property {string} email - The email address of the user owning this ONE application
  * instance
- * @property {string} secret - A secret used to authenticate the given email ID
+ * @property {string|null} secret - A secret used to authenticate the given email ID.
  * @property {string} [ownerName] - The name of the owner (optional)
+ * @property {string} [secretEncryptionKey] - Base64 format secret encryption key of the
+ * instance owner. If provided, **all four keys** must be provided together. In that case no new
+ * keys will be created upon instance creation, instead these keys will be used. The keys are
+ * only used for a new instance. If they are provided but an instance already exists nothing
+ * will happen.
+ * @property {string} [publicEncryptionKey] - Base64 format public encryption key of the
+ * instance owner. Also see the description for `secretEncryptionKey`.
+ * @property {string} [secretSignKey] - Base64 format secret sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
+ * @property {string} [publicSignKey] - Base64 format public sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @property {boolean} [encryptStorage] - TODO The text...
+ * @property {boolean} [encryptStorage] - On supporting platforms (browser) filenames and
+ * file contents can be encrypted. `secret` must be a string and not `null`.
  * @property {string} [directory] - For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the
  * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
@@ -47,8 +59,12 @@
 export interface InstanceOptions {
     name: string;
     email: string;
-    secret: string;
+    secret: string | null;
     ownerName?: string;
+    secretEncryptionKey?: string;
+    publicEncryptionKey?: string;
+    secretSignKey?: string;
+    publicSignKey?: string;
     wipeStorage?: boolean;
     encryptStorage?: boolean;
     directory?: string;
@@ -133,6 +149,10 @@ export async function initInstance({
     email,
     secret,
     ownerName,
+    secretEncryptionKey,
+    publicEncryptionKey,
+    secretSignKey,
+    publicSignKey,
     wipeStorage = false,
     encryptStorage = false,
     directory,
@@ -147,8 +167,8 @@ export async function initInstance({
         throw createError('IN-INIT1', {iName: instanceName});
     }
 
-    if (!isString(secret) || secret === '') {
-        throw createError('IN-INIT2', {iName: name});
+    if (encryptStorage && !isString(secret)) {
+        throw createError('IN-INIT2', {name});
     }
 
     MessageBus.send('log', `Initializing ${name}`);
@@ -180,7 +200,6 @@ export async function initInstance({
 
     try {
         instance = await getObjectByIdHash(instanceIdHash, 'Instance');
-        await authenticateOwner(secret, instance.obj.owner, instanceIdHash);
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -197,14 +216,19 @@ export async function initInstance({
             {
                 name,
                 email,
-                secret,
                 ownerName,
+                secretEncryptionKey,
+                publicEncryptionKey,
+                secretSignKey,
+                publicSignKey,
+                secret,
                 initialRecipes,
                 initiallyEnabledReverseMapTypes
             }
         );
+    }
 
-        // needed for memorising in the instance-crypto file the values for the owner keys
+    if (secret !== null) {
         await authenticateOwner(secret, instance.obj.owner, instance.idHash);
     }
 

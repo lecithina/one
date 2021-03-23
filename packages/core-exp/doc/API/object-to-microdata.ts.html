@@ -88,7 +88,7 @@
  */
 
 /**
- * Hash link type identifier strings returned by {@link getHashLinkTypefromRule}
+ * Hash link type identifier strings returned by {@link getHashLinkTypeFromRule}
  * @typedef {'obj'|'id'|'clob'|'blob'} HashLinkTypeStrings
  */
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
@@ -98,7 +98,8 @@ import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {ORDERED_BY} from './recipes';
 import {stringify} from './util/sorted-stringify';
-import {getObjTypeName, isHash, isObject} from './util/type-checks';
+import {isHash} from './util/type-checks';
+import {getObjTypeName, isObject} from './util/type-checks-basic';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -210,7 +211,7 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
  * @param {RecipeRule} rule
  * @returns {"obj" | "id" | "clob" | "blob" | void}
  */
-export function getHashLinkTypefromRule(rule: RecipeRule): HashLinkType | void {
+export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
     return rule.referenceToObj instanceof Set
         ? 'obj'
         : rule.referenceToId instanceof Set
@@ -227,14 +228,13 @@ export function getHashLinkTypefromRule(rule: RecipeRule): HashLinkType | void {
  * everything other than included ONE objects or nested objects - to microdata. If a value is an
  * object make sure the rule expects one.
  * @private
- * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property
- * `inheritFromNamedRule`)
+ * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property `inheritFrom`)
  * @param {Array&lt;(string|number|object)>} values
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-function convertBasicType(rule: Readonly&lt;RecipeRule>, values: ReadonlyArray&lt;any>): string {
-    const hashLinkType = getHashLinkTypefromRule(rule);
+function convertBasicType(rule: Readonly&lt;RecipeRule>, values: readonly any[]): string {
+    const hashLinkType = getHashLinkTypeFromRule(rule);
 
     return maybeSortAndCreateString(
         values.map(val => {
@@ -314,7 +314,7 @@ function convertBasicType(rule: Readonly&lt;RecipeRule>, values: ReadonlyArray&l
  * find, using the information in the recipe-rule which tells us what we are supposed to find.
  * @private
  * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
- * is expected to **have inheritance already resolved** (property `inheritFromNamedRule`)
+ * is expected to **have inheritance already resolved** (property `inheritFrom`)
  * @param {Array&lt;(string|number|object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}
@@ -438,7 +438,7 @@ function convertNestedObjects(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
- * used and the special attribute "data-id-object="true"" us added to he object microdata's outer
+ * used and the special attribute "data-id-object="true"" us added to the object's microdata outer
  * span tag, so the resulting microdata can be used to calculate an ID hash (it is not supposed
  * to ever be saved, it is a purely ephemeral construct).
  * @returns {string}
@@ -458,7 +458,7 @@ function convertObject(
         return makeIdObject ? rules.filter(rule => resolveRuleInheritance(rule).isId) : rules;
     }
 
-    const rules = filterRulesIfIdObj(getRecipe(obj.type).rule);
+    const rules = filterRulesIfIdObj(getRecipe(obj.$type$).rule);
 
     // This can happen if we are told to create an ID object but there are no ID rules because the
     // object type is for unversioned objects only. This is a developer error, i.e. it does not
@@ -474,7 +474,7 @@ function convertObject(
     // When making an ID object we ignore anything but ID properties though.
     const objProperties = makeIdObject ? new Set() : new Set(Reflect.ownKeys(obj));
     // This ONE object meta property will always be there but never be part of the rules
-    objProperties.delete('type');
+    objProperties.delete('$type$');
 
     const microdata = [
         '&lt;span' +
@@ -487,7 +487,7 @@ function convertObject(
             // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
             (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
             ' itemscope itemtype="http://refin.io/' +
-            obj.type +
+            obj.$type$ +
             '">',
 
         // The string between the enclosing &lt;span ....>...&lt;/span> tags with the actual data.
@@ -528,7 +528,7 @@ function convertObject(
  * a different SHA-256 compared to the one we would get for the same object, with the same
  * data properties, but as a normal (non-ID) ONE object.
  * @returns {string} Microdata representation of the object
- * @throws {(Error|Error)} Throws a `Error` if the mandatory object parameter is missing
+ * @throws {Error} Throws an `Error` if the mandatory object parameter is missing
  */
 export function convertObjToMicrodata(
     obj: Readonly&lt;OneObjectTypes | OneIdObjectTypes>,
@@ -550,13 +550,13 @@ export function convertObjToMicrodata(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

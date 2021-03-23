@@ -119,13 +119,13 @@ const RESUME_THRESHOLD = 50;
  * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 function createSendAccessibleObjectsEventFn(
-    wsSend: (type: number, ...args: ReadonlyArray&lt;unknown>) => Promise&lt;unknown>,
+    wsSend: (type: number, ...args: readonly unknown[]) => Promise&lt;unknown>,
     activeSendPromises: Set&lt;Promise&lt;unknown>>
 ): AccessibleObjectsEventFn {
-    return async (data: AccessibleObjectsEventData): Promise&lt;void> => {
+    return async function sendAccessibleObjectsEventFn(data) {
         // "timestamp" needs to be sent in any case, but no data and also no "timestamp" does not
         if (data.timestamp === undefined &amp;&amp; data.list.length === 0) {
-            return Promise.resolve();
+            return;
         }
 
         const responsePromise = wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, data);
@@ -182,8 +182,7 @@ function createWaitForRemoteToCatchUpFn(
 
         if (accessibleObjectsSize &lt; RESUME_THRESHOLD) {
             while (waitPromises.length > 0) {
-                // @ts-ignore - We check array length
-                waitPromises.pop().resolve();
+                (waitPromises.pop() as TrackingPromiseObj&lt;void>).resolve();
             }
         }
     }
@@ -197,14 +196,14 @@ function createWaitForRemoteToCatchUpFn(
     // Assumption: We ALWAYS wait for the next ACK message from the remote. We don't check the
     // current state of the wait-condition, we just assume it tells us to wait at least until
     // the next such message. Every call produces a fresh promise.
-    return (): Promise&lt;void> => {
+    return async function waitForRemoteToCatchUpFn() {
         if (lastAccessibleObjectsSize &lt; RESUME_THRESHOLD) {
-            return Promise.resolve();
+            return;
         }
 
         const p = createTrackingPromise&lt;void>();
         waitPromises.push(p);
-        return p.promise;
+        return await p.promise;
     };
 }
 
@@ -259,7 +258,7 @@ export function createChumExporterCollector(
      * @param {number} [timestamp]
      * @returns {Promise&lt;undefined>}
      */
-    function sendNow(timestamp?: number): Promise&lt;void> {
+    async function sendNow(timestamp?: number): Promise&lt;void> {
         // Clone and then empty the array
         const copy = Array.from(collectedHashes);
         collectedHashes.length = 0;
@@ -271,7 +270,7 @@ export function createChumExporterCollector(
         // eslint-disable-next-line @typescript-eslint/no-use-before-define
         cancelThrottled();
 
-        return sendAccessibleObjectsEvent({
+        return await sendAccessibleObjectsEvent({
             list: copy,
             timestamp
         });
@@ -304,7 +303,7 @@ export function createChumExporterCollector(
             return;
         }
 
-        collectedHashes.push([data.hash, data.obj.type, data.hashesForIdReferences]);
+        collectedHashes.push([data.hash, data.obj.$type$, data.hashesForIdReferences]);
 
         // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // also only yield the object itself. That means BLOB links (i.e. everything that is not
@@ -323,19 +322,25 @@ export function createChumExporterCollector(
         sendThrottled();
     }
 
+    /**
+     * @param {IteratorCbParam} data
+     * @returns {Promise&lt;void>}
+     */
     async function addHashAndWaitForRemote(data: IteratorCbParam): Promise&lt;void> {
         addHash(data);
         await waitForRemoteToCatchUp();
     }
 
+    /**
+     * @returns {undefined}
+     */
     function stop(): void {
         cancelThrottled();
 
         // Cleanup any remaining promises so that code that called addHashAndWaitForRemote() can
         // run to completion.
         while (waitPromises.length > 0) {
-            // @ts-ignore - We check array length
-            waitPromises.pop().resolve();
+            (waitPromises.pop() as TrackingPromiseObj&lt;void>).resolve();
         }
     }
 
@@ -357,13 +362,13 @@ export function createChumExporterCollector(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

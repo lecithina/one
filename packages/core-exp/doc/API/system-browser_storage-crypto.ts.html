@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: system-browser/storage-crypto.ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: system-browser/storage-crypto.ts</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @private
+ * @module
+ */
+
+import {randomBytes, secretbox} from 'tweetnacl';
+
+import {createError} from '../errors';
+import {isString} from '../util/type-checks-basic';
+import {deriveBinaryKey} from './crypto-scrypt';
+import {getDbInstance} from './storage-base';
+
+/**
+ * @private
+ * @typedef {object} KeysAndNonce
+ * @property {Uint8Array} storageEncryptionKey
+ * @property {Uint8Array} filenameEncryptionKey
+ * @property {Uint8Array} filenameNonce
+ */
+interface KeysAndNonce {
+    storageEncryptionKey: Uint8Array;
+    filenameEncryptionKey: Uint8Array;
+    filenameNonce: Uint8Array;
+}
+
+// "private" is always encrypted
+let encryptAllStorage = false;
+
+// Loaded by initEncryption(), kept in RAM
+let storageEncryptionKey: null | Uint8Array = null;
+let filenameEncryptionKey: null | Uint8Array = null;
+// All filenames (hashes) use the same nonce
+let filenameNonce: null | Uint8Array = null;
+
+// For encryption, to translate between Uint8Array and string. No need to create a new instance
+// every time.
+const ENCODER = new TextEncoder();
+const DECODER = new TextDecoder();
+
+/**
+ * Returns the value of the boolean flag for storage encryption. This function allows other
+ * storage modules that read or write objects to query the flag.
+ * @static
+ * @returns {boolean}
+ */
+export function getEncryptAllStorageFlag(): boolean {
+    return encryptAllStorage;
+}
+
+// Because of encryption everything is stored as ArrayBuffer inside the IndexedDB. We need to
+// return the contents in the original form - strings or ArrayBuffer, so we add a flag to the
+// encrypted message to know how to handle the contents after decryption. Binary contents is
+// returned as-is as ArrayBuffer, if it is supposed to be a string the ArrayBuffer is UTF-8
+// text-decoded and converted into a string.
+const BINARY = 0;
+const STRING = 1;
+
+/**
+ * @static
+ * @param {string} key
+ * @returns {Uint8Array}
+ */
+export function encryptKey(key: string): ArrayBuffer {
+    if (filenameEncryptionKey === null || filenameNonce === null) {
+        throw createError('SC_ENCK1');
+    }
+
+    const encryptedKey = secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey);
+
+    return encryptedKey.buffer.slice(
+        encryptedKey.byteOffset,
+        encryptedKey.byteOffset + encryptedKey.byteLength
+    );
+}
+
+/**
+ * @static
+ * @param {Uint8Array} encryptedKey - An encrypted IndexedDB key/filename
+ * @returns {string}
+ */
+export function decryptKey(encryptedKey: ArrayBuffer): string {
+    if (filenameEncryptionKey === null || filenameNonce === null) {
+        throw createError('SB-DECK1');
+    }
+
+    if (!(encryptedKey instanceof ArrayBuffer)) {
+        throw createError('SB-DECK4');
+    }
+
+    const decryptedKey = secretbox.open(
+        new Uint8Array(encryptedKey),
+        filenameNonce,
+        filenameEncryptionKey
+    );
+
+    if (decryptedKey === null) {
+        throw createError('SC-DECK3');
+    }
+
+    return DECODER.decode(decryptedKey);
+}
+
+/**
+ * @static
+ * @param {string | Uint8Array} contents
+ * @returns {Uint8Array}
+ */
+export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
+    if (storageEncryptionKey === null) {
+        throw createError('SC_ENC1');
+    }
+
+    const contentsBuf = isString(contents) ? ENCODER.encode(contents) : new Uint8Array(contents);
+
+    // MINOR TRICK: Use the the one byte reserved to store the padding length completely. Since
+    // padding length always is at the same position in the source buffer, if it is not
+    // completely random it would take away a tiny bit from the encryption strength. So we use
+    // all possible values for the byte, but we don't want to have to have the actual padding be
+    // of that length. Decryption has to do the same of course.
+    // [0..255] so that the number fits into one byte...
+    // ...but divide by 8 (=32 max padding length) to save space
+    const paddingLength = Math.floor(Math.random() * 256);
+    const padding = randomBytes(paddingLength >>> 3);
+
+    // 1. Padding array length 1 byte [PADDING_MIN..PADDING_MAX]
+    // 2. Padding array - random length, random bytes
+    // 3. Flag 1 byte: string or ArrayBuffer?
+    // 4. Content - the actual content, an ArrayBuffer (BLOB) or a string (CLOB or microdata)
+    const innerBox = new Uint8Array(2 + padding.byteLength + contentsBuf.byteLength);
+    innerBox.set([paddingLength], 0);
+    innerBox.set(padding, 1);
+    innerBox.set([isString(contents) ? STRING : BINARY], 1 + padding.byteLength);
+    innerBox.set(contentsBuf, 2 + padding.byteLength);
+
+    const nonce = randomBytes(secretbox.nonceLength);
+    const encryptedContents = secretbox(innerBox, nonce, storageEncryptionKey);
+
+    const outerBox = new Uint8Array(nonce.byteLength + encryptedContents.byteLength);
+
+    // 1. Nonce
+    // 2. Content Box (padding length, padding, text flag, actual content)
+    outerBox.set(nonce);
+    outerBox.set(encryptedContents, nonce.byteLength);
+
+    return outerBox.buffer.slice(outerBox.byteOffset, outerBox.byteOffset + outerBox.byteLength);
+}
+
+/**
+ * @static
+ * @param {Uint8Array} contents
+ * @returns {Uint8Array | string}
+ */
+export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
+    if (storageEncryptionKey === null) {
+        throw createError('SB-DEC1');
+    }
+
+    if (!(contents instanceof ArrayBuffer)) {
+        throw createError('SB-DEC4');
+    }
+
+    const outerBox = new Uint8Array(contents);
+    const innerBox = secretbox.open(
+        outerBox.slice(secretbox.nonceLength),
+        outerBox.slice(0, secretbox.nonceLength),
+        storageEncryptionKey
+    );
+
+    if (innerBox === null) {
+        throw createError('SC-DEC3');
+    }
+
+    const paddingLength = innerBox[0] >>> 3;
+    const textFlag = innerBox[paddingLength + 1];
+
+    if (textFlag !== STRING &amp;&amp; textFlag !== BINARY) {
+        throw createError('SC-DEC2');
+    }
+
+    const message = innerBox.slice(2 + paddingLength);
+
+    return textFlag === STRING
+        ? DECODER.decode(message)
+        : message.buffer.slice(message.byteOffset, message.byteOffset + message.byteLength);
+}
+
+// Avoid having to repeat the string constant used multiple times in readPrivate/writePrivate
+const PRIVATE = 'private';
+
+function readPrivate(filename: string): Promise&lt;ArrayBuffer> {
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction(PRIVATE);
+
+        transaction.onerror = () =>
+            reject(createError('SC-READ1', {err: transaction.error, filename, type: PRIVATE}));
+
+        const objectStore = transaction.objectStore(PRIVATE);
+        const request = objectStore.get(filename);
+
+        request.onerror = () =>
+            reject(createError('SC-READ2', {err: transaction.error, filename, type: PRIVATE}));
+
+        request.onsuccess = () =>
+            request.result === undefined
+                ? reject(
+                      createError('SC-READ3', {name: 'FileNotFoundError', filename, type: PRIVATE})
+                  )
+                : resolve(request.result);
+    });
+}
+
+function writePrivate(contents: ArrayBuffer, filename: string): Promise&lt;void> {
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction(PRIVATE, 'readwrite');
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(createError('SC-WRITE1', transaction.error));
+
+        const objectStore = transaction.objectStore(PRIVATE);
+        const request = objectStore.add(contents, filename);
+
+        request.onerror = () => reject(createError('SC-WRITE2', request.error));
+    });
+}
+
+/**
+ * Used to create a new random key or nonce, and then save them in the IndexedDB under the given
+ * name, encrypted using the given secret-derived symmetric key.
+ * @private
+ * @static
+ * @param {Uint8Array} keyFromSecret - The key derived from the user's "secret"
+ * @param {string} name - IndexedDB key/filename to store the created key under
+ * @param {number} [length=secretbox.keyLength]
+ * @returns {Promise&lt;Uint8Array>}
+ */
+async function createRandomBufAndSaveEncrypted(
+    keyFromSecret: Uint8Array,
+    name: string,
+    length: number = secretbox.keyLength
+): Promise&lt;Uint8Array> {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const msg = randomBytes(length);
+    const encrypted = secretbox(msg, nonce, keyFromSecret);
+
+    const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);
+    box.set(nonce, 0);
+    box.set(encrypted, nonce.byteLength);
+
+    await writePrivate(box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength), name);
+
+    return msg;
+}
+
+/**
+ * @private
+ * @static
+ * @param {Uint8Array} keyFromSecret - The key derived from the user's "secret"
+ * @param {string} name - IndexedDB key/filename to load the encrypted key from
+ * @returns {Promise&lt;Uint8Array>}
+ */
+async function loadEncrypted(keyFromSecret: Uint8Array, name: string): Promise&lt;Uint8Array> {
+    const box = new Uint8Array(await readPrivate(name));
+    const nonce = box.slice(0, secretbox.nonceLength);
+    const encrypted = box.slice(secretbox.nonceLength);
+    const decrypted = secretbox.open(encrypted, nonce, keyFromSecret);
+
+    if (decrypted === null) {
+        throw createError('SC-LK1');
+    }
+
+    return decrypted;
+}
+
+async function createKeys(secret: string): Promise&lt;KeysAndNonce> {
+    const nonceForKeyFromSecret = randomBytes(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
+
+    await writePrivate(
+        nonceForKeyFromSecret.buffer.slice(
+            nonceForKeyFromSecret.byteOffset,
+            nonceForKeyFromSecret.byteOffset + nonceForKeyFromSecret.byteLength
+        ),
+        'SN'
+    );
+
+    return {
+        storageEncryptionKey: await createRandomBufAndSaveEncrypted(derivedKey, 'SK'),
+        filenameNonce: await createRandomBufAndSaveEncrypted(
+            derivedKey,
+            'FN',
+            secretbox.nonceLength
+        ),
+        filenameEncryptionKey: await createRandomBufAndSaveEncrypted(derivedKey, 'FK')
+    };
+}
+
+async function loadKeys(secret: string): Promise&lt;KeysAndNonce> {
+    const nonceForKeyFromSecret = new Uint8Array(await readPrivate('SN'));
+    const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
+
+    return {
+        storageEncryptionKey: await loadEncrypted(derivedKey, 'SK'),
+        filenameNonce: new Uint8Array(await loadEncrypted(derivedKey, 'FN')),
+        filenameEncryptionKey: await loadEncrypted(derivedKey, 'FK')
+    };
+}
+
+/**
+ * Loads or creates the storage encryption key. It is stored as [nonce, EncryptedKey] ArrayBuffer].
+ * They key is encrypted using a key derived from the secret and the stored nonce.
+ * This loads or creates the following files:
+ * - "SN": Nonce for key-from-secret derivation PLAIN([nonce]). This nonce plus the "secret"
+ *   are used to derive a key, and that key is used to en/decrypt the storage key, the filename
+ *   key, and the filename nonce.
+ * - "SK": Storage encryption key encryptedWithKeyFromSecret([nonce, sKey])
+ * - "FK": Filename encryption key encryptedWithKeyFromSecret([nonce, fKey])
+ * - "FN": Filename encryption nonce encryptedWithKeyFromSecret([nonce, fnNonce]). The same
+ *   nonce is used for encrypting all filenames. Since those are random SHA-256 hashes the loss
+ *   of safety by using a single nonce should not be too bad. The nonce needs to be predictable
+ *   for filename lookups, when the filename is already known and the encrypted filename needs
+ *   to be found. The alternative would be an encrypted file with a map filename => encrypted
+ *   filename (the IndexedDB key) that would have to be kept in RAM.
+ * @private
+ * @static
+ * @param {string} secret
+ * @param {boolean} encryptStorage
+ * @returns {Promise&lt;undefined>}
+ */
+export async function initEncryption(secret: string, encryptStorage: boolean): Promise&lt;void> {
+    encryptAllStorage = encryptStorage;
+
+    try {
+        ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await loadKeys(secret));
+    } catch (err) {
+        if (err.name !== 'FileNotFoundError') {
+            throw createError('SC-INIT1', err);
+        }
+
+        ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await createKeys(secret));
+    }
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

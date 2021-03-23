@@ -43,7 +43,7 @@
 
 /**
  * This is the return value of the
- * {@link module-loader.module:ts.load|module-loader modules's load function}.
+ * {@link module-loader.module:ts.load|module-loader modules load function}.
  * A hash is only returned if the module is a versioned ONE module loaded from ONE storage,
  * because system modules (e.g. node.js) or core ONE library modules we don't have a SHA-256 has
  * of their code. Required dependencies the same - they are available only for ONE modules, we
@@ -65,7 +65,7 @@ export interface LoadModule {
     exports: unknown;
     // The concrete Module (and with it the code CLOB code file) for the name
     hash?: SHA256Hash&lt;Module>;
-    moduleDependencies: SHA256Hash&lt;Module>[];
+    moduleDependencies: Array&lt;SHA256Hash&lt;Module>>;
     namedDependencies: string[];
 }
 
@@ -82,6 +82,17 @@ interface ModuleCreationObj {
     exports: Record&lt;string, any>;
 }
 
+/**
+ * Loaded module code (string) is wrapped in a function of this type before eval() is called on it.
+ * @private
+ * @typedef {function()} ModuleWrapper
+ */
+type ModuleWrapper = (
+    exports: ModuleCreationObj['exports'],
+    require: typeof requireModule,
+    module: ModuleCreationObj
+) => void;
+
 import {CLOB, Module, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
@@ -90,7 +101,7 @@ import {getObjectByIdObj} from './storage-versioned-objects';
 import {systemLoader} from './system/module-loader';
 import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
-import {isString} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('module-loader');
 
@@ -180,14 +191,14 @@ async function loadAndCompile(
     // function since we wrap the script in one.
     // The eval is wrapped in a comma expression so that IT IS CREATED IN GLOBAL SCOPE and not
     // in the scope of this function - see http://stackoverflow.com/a/9107367/544779
-    const compiled = (0, eval)(
+    const compiled: ModuleWrapper = (0, eval)(
         // No newline in front of "code" because that would shift line numbers by one. An
         // explanation of "sourceURL" can be found here:
         // https://www.html5rocks.com/en/tutorials/developertools/sourcemaps/#toc-sourceurl
         // An added "use strict" is needed to force strict mode if "code" does not already
         // supply it, because indirect calls to eval() don't inherit the strict mode of the
         // calling code.
-        `(function (exports, require, module) {"use strict"; ${code}
+        `(function moduleWrap(exports, require, module) {"use strict"; ${code}
             //# sourceURL=${moduleName}
             });`
     );
@@ -195,6 +206,7 @@ async function loadAndCompile(
     // Run the compiled script and provide it with the parameters for the wrapper function,
     // which takes these parameters and makes them available to the compiled script while
     // providing it its own scope: (exports, require, module)
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     compiled(moduleObj.exports, requireModule, moduleObj);
 
     MessageBus.send(
@@ -253,7 +265,7 @@ async function loadScript(
  */
 async function loadModuleFromOneStorage(name: string): Promise&lt;LoadModule> {
     const {obj: moduleObj, hash: moduleHash} = await getObjectByIdObj({
-        type: 'Module',
+        $type$: 'Module',
         name
     } as Module);
 
@@ -282,7 +294,7 @@ async function loadModuleFromOneStorage(name: string): Promise&lt;LoadModule> {
 
             return accumulator;
         },
-        [] as SHA256Hash&lt;Module>[] // Can be empty => needs initial value
+        [] as Array&lt;SHA256Hash&lt;Module>> // Can be empty => needs initial value
     );
 
     const namedDependencies = dependencies.reduce(
@@ -434,13 +446,13 @@ export async function load(name: string): Promise&lt;LoadModule> {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

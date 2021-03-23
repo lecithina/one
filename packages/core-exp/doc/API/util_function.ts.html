@@ -143,7 +143,7 @@ export interface ThrottledFunction {
 
 import {AnyAsyncFunction, AnyFunction} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {isFunction} from './type-checks';
+import {isFunction} from './type-checks-basic';
 
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the
@@ -415,7 +415,7 @@ export function flat&lt;T>(arr: ReadonlyArray&lt;T[] | T>, depth: number = 1): T
     // https://tc39.github.io/proposal-flatMap/
     // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat
     if (isFunction(Array.prototype.flat)) {
-        return arr.flat(depth);
+        return arr.flat(depth) as T[];
     }
 
     // Fastest but does not work for very large arrays, and it becomes slow when used over and
@@ -433,17 +433,6 @@ export function flat&lt;T>(arr: ReadonlyArray&lt;T[] | T>, depth: number = 1): T
     return flatten(arr, depth);
 }
 
-/**
- * Helper function for arrays that creates a new array without duplicates.
- * Source: https://medium.com/dailyjs/how-to-remove-array-duplicates-in-es6-5daa8789641c
- * Benchmarks: https://blog.usejournal.com/performance-of-javascript-array-ops-2690aed47a50
- * @param {T[]} array - An array potentially with duplicate items
- * @returns {T[]} Returns a new array without duplicate entries
- */
-export function uniqueArrayFromArray&lt;T>(array: ReadonlyArray&lt;T>): T[] {
-    return array.filter((item, index, arr) => arr.indexOf(item) === index);
-}
-
 // HACK: I could not get TypeScript to accept arguments of different types. It would infer what
 // it thinks is the final type from the type of the first argument and then raise an error when
 // another item in the array parameter list had a different type. Here we allow TypeScript to
@@ -451,25 +440,25 @@ export function uniqueArrayFromArray&lt;T>(array: ReadonlyArray&lt;T>): T[] {
 export function concatArrays&lt;T1, T2>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null
-): (T1 | T2)[];
+): Array&lt;T1 | T2>;
 export function concatArrays&lt;T1, T2, T3>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
     array3: T3[] | T3 | undefined | void | null
-): (T1 | T2 | T3)[];
+): Array&lt;T1 | T2 | T3>;
 export function concatArrays&lt;T1, T2, T3, T4>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
     array3: T3[] | T3 | undefined | void | null,
     array4: T4[] | T4 | undefined | void | null
-): (T1 | T2 | T3 | T4)[];
+): Array&lt;T1 | T2 | T3 | T4>;
 export function concatArrays&lt;T1, T2, T3, T4, T5>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
     array3: T3[] | T3 | undefined | void | null,
     array4: T4[] | T4 | undefined | void | null,
     array5: T5[] | T5 | undefined | void | null
-): (T1 | T2 | T3 | T4 | T5)[];
+): Array&lt;T1 | T2 | T3 | T4 | T5>;
 export function concatArrays&lt;T1, T2, T3, T4, T5, T6>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null,
@@ -477,7 +466,7 @@ export function concatArrays&lt;T1, T2, T3, T4, T5, T6>(
     array4: T4[] | T4 | undefined | void | null,
     array5: T5[] | T5 | undefined | void | null,
     array6: T6[] | T6 | undefined | void | null
-): (T1 | T2 | T3 | T4 | T5 | T6)[];
+): Array&lt;T1 | T2 | T3 | T4 | T5 | T6>;
 
 /**
  * Spreading into a new array using `[...arr1, ...ar2]` syntax still is unreliable. Example:
@@ -489,7 +478,7 @@ export function concatArrays&lt;T1, T2, T3, T4, T5, T6>(
  * into one new array (in the given order)
  * @returns {T[]}
  */
-export function concatArrays&lt;T>(...arrays: (T[] | T | undefined | void | null)[]): T[] {
+export function concatArrays&lt;T>(...arrays: Array&lt;T[] | T | undefined | void | null>): T[] {
     return Array.prototype.concat.apply(
         [],
         arrays.filter(arr => arr !== undefined &amp;&amp; arr !== null)
@@ -510,7 +499,7 @@ export function concatArrays&lt;T>(...arrays: (T[] | T | undefined | void | null
  */
 export function memoize&lt;T extends AnyFunction>(
     fn: T,
-    keyFunc: (arr: ReadonlyArray&lt;unknown>) => unknown = args => args[0]
+    keyFunc: (arr: readonly unknown[]) => unknown = args => args[0]
 ): T {
     const cache: Map&lt;unknown, ReturnType&lt;T>> = new Map();
 
@@ -615,13 +604,13 @@ export function throttleWithFixedDelay(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

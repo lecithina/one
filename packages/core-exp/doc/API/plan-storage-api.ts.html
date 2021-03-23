@@ -40,6 +40,14 @@
  */
 
 /**
+ * @typedef {Function} SingleObjectFn
+ */
+type SingleObjectFn&lt;M extends string> = (
+    opt: PlanOptions&lt;M>,
+    ...args: readonly any[]
+) => Promise&lt;PlanReturnTypeSingle&lt;M>>;
+
+/**
  * This is a helper object to return two items from the function that creates the write API
  * object for every Plan.
  * @private
@@ -54,6 +62,7 @@ export interface PlanStorageApiAndWriters {
 }
 
 import {
+    AnyFunction,
     BLOB,
     CLOB,
     OneObjectTypes,
@@ -79,7 +88,7 @@ import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './stor
 import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
 import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
-import {isFunction} from './util/type-checks';
+import {isFunction} from './util/type-checks-basic';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
@@ -98,11 +107,11 @@ export function createPlanStorageAPI(
     checkPlanParams: (opt: PlanOptions) => void,
     createObjectsWithPurePlan: &lt;M extends string>(
         opt: PlanOptions&lt;M>,
-        args: ReadonlyArray&lt;any>
+        args: readonly any[]
     ) => Promise&lt;PlanResult&lt;M>>,
     createObjectsWithImpurePlan: &lt;M extends string>(
         opt: PlanOptions&lt;M>,
-        args: ReadonlyArray&lt;any>
+        args: readonly any[]
     ) => Promise&lt;PlanResult&lt;M>>
 ): PlanStorageApiAndWriters {
     // Containers to collect all promises for the respective object type writers created by the
@@ -144,7 +153,7 @@ export function createPlanStorageAPI(
             obj,
             planHash,
             // If undefined defaults to always updating the version map
-            versionMapPolicy[obj.type] || versionMapPolicy['*']
+            versionMapPolicy[obj.$type$] || versionMapPolicy['*']
         );
 
         writers.objects.push(writerPromise);
@@ -152,13 +161,8 @@ export function createPlanStorageAPI(
         return await writerPromise;
     }
 
-    function createSingleObjectFn&lt;M extends string>(
-        pure: boolean
-    ): (opt: PlanOptions&lt;M>, ...args: ReadonlyArray&lt;any>) => Promise&lt;PlanReturnTypeSingle&lt;M>> {
-        return async (
-            planOptions: PlanOptions&lt;M>,
-            ...args: ReadonlyArray&lt;any>
-        ): Promise&lt;PlanReturnTypeSingle&lt;M>> => {
+    function createSingleObjectFn&lt;M extends string>(pure: boolean): SingleObjectFn&lt;M> {
+        return async function createSingleObject(planOptions, ...args) {
             checkPlanParams(planOptions);
 
             const plan = pure
@@ -180,10 +184,10 @@ export function createPlanStorageAPI(
 
     function createManyObjectsFn&lt;M extends string>(
         pure: boolean
-    ): (opt: PlanOptions&lt;M>, ...args: ReadonlyArray&lt;any>) => Promise&lt;PlanReturnTypeMany&lt;M>> {
+    ): (opt: PlanOptions&lt;M>, ...args: readonly any[]) => Promise&lt;PlanReturnTypeMany&lt;M>> {
         return async (
             planOptions: PlanOptions&lt;M>,
-            ...args: ReadonlyArray&lt;any>
+            ...args: readonly any[]
         ): Promise&lt;PlanReturnTypeMany&lt;M>> => {
             checkPlanParams(planOptions);
 
@@ -243,8 +247,10 @@ export function createPlanStorageAPI(
         createManyObjectsThroughImpureSubPlan: createManyObjectsFn(false),
 
         storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
-            ? function(readStream: NodeJS.ReadStream): Promise&lt;FileCreation&lt;BLOB>> {
-                  const stream = ((storeNodeJSReadStream as unknown) as Function)(readStream);
+            ? function wrappedStoreNodeJSReadStream(
+                  readStream: NodeJS.ReadStream
+              ): Promise&lt;FileCreation&lt;BLOB>> {
+                  const stream = ((storeNodeJSReadStream as unknown) as AnyFunction)(readStream);
                   writers.blobs.push(stream);
                   return stream;
               }
@@ -266,13 +272,13 @@ export function createPlanStorageAPI(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

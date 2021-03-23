@@ -41,8 +41,8 @@
  * @module
  */
 
-import {stringify} from './util/sorted-stringify';
-import {isObject, isString} from './util/type-checks';
+import {stringifyWithCircles} from './util/sorted-stringify';
+import {isObject, isString} from './util/type-checks-basic';
 
 const ERRORS = {
     DUMMY:
@@ -62,7 +62,6 @@ const ERRORS = {
     'ACC-CP1': 'Invalid Set-Access request parameters: $accessRequest',
 
     'CEC-SAOE1': 'Expected undefined, got $response',
-    'CES-AUTH': 'Cannot authenticate $personIdHash because $reason',
     'CES-RFAO1': 'Bad request: expected options object',
     'CES-RFAO2':
         'Local and remote setting for "keepRunning" differ, ' +
@@ -76,19 +75,19 @@ const ERRORS = {
     'CES-SENDO3': 'Requested file is not a ONE microdata object',
 
     'CI-EAOED1': 'Bad request: Invalid data: $data',
+    'CI-PHFN1': 'Chum import: No recipe for $type',
 
     'CIRF-AUTH1': 'Expected undefined, got $response',
     'CIRF-AOER1': 'Expected undefined, got $response',
     'CIRF-GRR1': 'Expected ONE Recipe object microdata string, got $type',
     'CIRF-GOR1': 'Expected ONE object microdata string, got $type',
     'CIRF-GOR2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
+    'CIRF-GOR3': 'Reject received object of forbidden access-related type, obj: $obj',
     'CIRF-GBR1': 'Expected FileCreation object, got $blobResult',
     'CIRF-GBR2': 'Blob hash mismatch, expected: $hash, actual: $resultHash',
     'CIRF-ACK1': 'Expected undefined, got $response',
 
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
-
-    'CS-CRO1': 'Missing parameter getStopFunction (required when keepRunning=true)',
 
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
@@ -96,8 +95,12 @@ const ERRORS = {
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
 
+    'IN-AUTH1':
+        'Authentication of owner $owner failed because there should be exactly one ' +
+        '"Keys" object, but we found $nr',
+    'IN-AUTH2': 'Authentication failed for owner with ID $owner',
     'IN-INIT1': 'Instance "$iName" is already active',
-    'IN-RRCP1': 'Initialize instance first',
+    'IN-INIT2': 'Instance "$iName" initialization aborted: no "secret" is given',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
@@ -159,7 +162,7 @@ const ERRORS = {
         'Impossible - This is not supposied to ever happen. Something is very wrong' +
         ' with the (micro)data the microdata-imploder or both. itemprop: $itemprop, reference:' +
         ' $reference',
-    'MIMP-MAPF1': 'No rule for "$itemprop" found in recipe for "$objType"',
+    'MIMP-MAPF1': 'No rule for "$itemprop" found in recipe $recipe',
     'MIMP-IMPL1': 'The given parameter does not contain a ONE object',
 
     'ML-RN': 'Core module with name $module not in switch case statment.',
@@ -194,6 +197,10 @@ const ERRORS = {
     'OR-ADDR1': 'A recipe for type "$rName" already exists',
     'OR-ISVO1': 'Type "$type" not found in recipes',
     'OR-EVO1': 'Type "$type" is not a versioned object type',
+    'OR-GR01': 'Could not find a rule in recipe "$recipeName" using path $path',
+    'OR-GR02':
+        'With recipe $recipeName, path still is $path, but the rule we arrived at is not a' +
+        ' nested rule to apply the path to',
 
     'PER-CPV1':
         'Expecting a versioned object result, but there is no ID hash in previous ' +
@@ -235,15 +242,20 @@ const ERRORS = {
     'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
     'SB-NO-INIT': 'Storage not initialized',
-    'SB-INIT1': 'Required parameter "directory" is missing',
-    'SB-INIT2': 'The first parameter is not a hash',
+    'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
+    'SB-INIT4':
+        'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
+        'supported on this platform',
+    'SB-INIT5': 'Storage encryption is unsupported on this platform',
     'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',
+    'SB-INIIT14': 'Opening of database "$dbName" aborted: Unexpected close event',
+    'SB-READ': 'Error while trying to read file $filename [$type]: $err',
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
-    'SB-READ11': 'Requested file is not a string, filename: $filename',
+    'SB-RD-NOSTR': 'Requested file is not a string, filename: $filename',
     'SB-WRITE1': 'No contents given',
     'SB-WRITE2': 'No filename given',
     'SB-WRITEM1': 'No contents given',
@@ -261,6 +273,10 @@ const ERRORS = {
     'SB-STUV': 'Not implemented',
 
     'SBD-DEL1': 'No filename given [$type]',
+
+    'SRH-AEMAP1':
+        'Trying to add type "$type" twice to the list of types for which reverse maps' +
+        ' should be created; with values (properties) of: $props',
 
     'SST-MV1': 'File name is missing (old, new, or both); old: $oldName, new: $newName',
     'SST-MV2': 'File not found: $filename [tmp]',
@@ -287,8 +303,8 @@ const ERRORS = {
     'SST-WTYPE': 'First chunk was $typeofFirstChunk but new chunk is $typeofData',
 
     'SUO-SO1':
-        'Object type "$type" is versioned. This function only stores unversioned' +
-        'objects. Versioned objects require updating their version map. Object: $obj',
+        'Object type is versioned. This function only stores unversioned objects.' +
+        ' Versioned objects require updating their version map. Object: $obj',
 
     'SVO-SO1': 'Parameter must be an object but is "$type", value: $obj',
     'SVO-SO2': 'The given object is not a versioned object type. Object $obj',
@@ -301,7 +317,9 @@ const ERRORS = {
         'objectHash: $objectHash',
 
     'WSP-ESV': 'Key "$key" value $value ("$typeofValue") is not allowed',
-    'WSP-CRWS1': 'Mandatory parameter "WriteStorage" is missing',
+    'WSP-CRWS1':
+        'Mandatory parameter "WriteStorage" is missing or does not have a function ' +
+        '"createFileWriteStream"; value: $WriteStorage',
     'WSP-CRWS2': 'There are no services for channel $channel',
     'WSP-CRWS3': 'There are no services for channel $channel',
     'WSP-CRWS4': 'There are no services for channel $channel',
@@ -321,10 +339,6 @@ const ERRORS = {
 
     'UFU-THROTT1': 'UNHANDLED EXCEPTION: No onError callback',
 
-    'ULR-FNL1': 'Rule name $ruleName found twice',
-    'ULR-FLR1': 'No inheritFromNamedRule (impossible to get here)',
-    'ULR-FLR2': 'Link to non-existent rule "$rule"',
-
     'ULRU-CRM1': 'maxSize parameter $maxSize ($type) is too small or not a number',
 
     'UO-TFM1': 'No type detected in $microdata',
@@ -339,8 +353,7 @@ const ERRORS = {
     'UQ-DEQ': 'Queue is empty',
     'UQ-DEQN': 'Queue does not have enough elements',
 
-    'USS-STR1': 'Object cannot be stringified because it has a circle',
-    'USS-STR2': 'Function cannot be stringified: function name "$objName"',
+    'USS-STR1': 'Object cannot be stringified because it has a circle; property: $property',
     'USS-STR4': 'Promise, Function or Symbol are not allowed: $obj',
 
     'UPR-TO1':
@@ -348,58 +361,74 @@ const ERRORS = {
         'the timeout should occur right away without waiting for the promise?',
     'UPR-TO': 'Timeout: $txt',
 
+    'US-SSFMC1':
+        'Start and length must be non-negative integers; start: $start, length: ' +
+        '$length, string: $s',
+
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
-    'UTC-EREF': 'Value "$thing" is not a ONE Reference object',
-    'UTC-RRP1': 'No "Recipe" recipe',
-    'UTC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
-    'UTC-ERECI1': 'Not an object but "$type"',
-    'UTC-ERECI2': 'Rule #$index "isId" is set but not allowed in a nested rule',
-    'UTC-ERECI3': 'Rule #$index has an unknown property $prop',
-    'UTC-ERECI4': 'Rule #$index: "$prop" is missing but is not marked as optional',
-    'UTC-ERECI5': 'Rule #$index: "$prop" must be $valueType but is $propType',
-    'UTC-ERECI6': 'Rule #$index: "$prop" must be a Map but is $oName',
-    'UTC-ERECI7': 'Rule #$index: "$prop" must be a Set but is $oName',
-    'UTC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain &lt;, > or whitespace',
-    'UTC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
-    'UTC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
-    'UTC-ERECI12':
+    'UTC-AHASH': 'Expected Array&lt;SHA256Hash>, got $thing',
+
+    'URC-EREF': 'Value "$thing" is not a ONE Reference object',
+    'URC-RRP1': 'No "Recipe" recipe',
+    'URC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
+
+    'URC-ERECI1': 'Not an object but "$type"',
+    'URC-ERECI2': 'Rule #$index "isId" is set but not allowed in a nested rule',
+    'URC-ERECI3': 'Rule #$index has an unknown property $prop',
+    'URC-ERECI4': 'Rule #$index: "$prop" is missing but is not marked as optional',
+    'URC-ERECI5': 'Rule #$index: "$prop" must be $valueType but is $propType',
+    'URC-ERECI6': 'Rule #$index: "$prop" must be a Map but is $oName',
+    'URC-ERECI7': 'Rule #$index: "$prop" must be a Set but is $oName',
+    'URC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain &lt;, >, ., or whitespace',
+    'URC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
+    'URC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
+    'URC-ERECI12':
         'Only one of "referenceToObj", "referenceToId", "referenceToBlob" or "referenceToClob" ' +
         'can be used in one rule. Rule: $rule',
-    'UTC-ERECI13': 'Only one of "name" or "inheritFromNamedRule" can be used in one rule',
-    'UTC-ERECI14':
+    'URC-ERECI14':
         'Rule #$index: "referenceToObj" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($oName)',
-    'UTC-ERECI15':
+    'URC-ERECI15':
         'Rule #$index: "referenceToId" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($refName)',
-    'UTC-ERECI16':
+    'URC-ERECI16':
         'Rule #$index: "referenceToBlob" must be boolean,\n' +
         'but it is currently set to  $ref ($refName)',
-    'UTC-ERECI17':
+    'URC-ERECI17':
         'Rule #$index: "referenceToClob" must be boolean,\n' +
         'but it is currently set to  $ref ($refName)',
-    'UTC-ERECI18':
+    'URC-ERECI18':
         'Rule #$index: Only one of "referenceToObj", "referenceToBlob", "referenceToClob", ' +
         '"referenceToId" can be used',
-    'UTC-ERECI19':
+    'URC-ERECI19':
         'Rule #$index: optional "valueType" must be one of $jsTypeStrings but is $valueType',
-    'UTC-ERECI20':
+    'URC-ERECI20':
         'Rule #$index: when "valueType" is "object" (i.e. JSON) also setting "list" is useless: ' +
         'You get the entire array stored anyway, just as a single value (JSON); Rule: $thing',
-    'UTC-ERECI21':
+    'URC-ERECI21':
         'Rule #$index: "regexp" can only be used on properties with string values; Rule: $thing',
-    'UTC-ERECI22': 'Rule #$index: "regexp" is not a RegExp object $thing',
-    'UTC-ERECI23':
+    'URC-ERECI22': 'Rule #$index: "regexp" is not a RegExp object $thing',
+    'URC-ERECI23':
         'Rule #$index: optional "rule" must be non-empty array of RecipeRule objects; ' +
         'Property "rule": $rule',
-    'UTC-ERECI24':
+    'URC-ERECI24':
         'Rule #$index: "rule" can only be combined with [$allowed]; All keys: [$thingKeys]',
-    'UTC-CIT1': '"$itemprop" found more than once in rules',
-    'UTC-ERCP1': 'Not an object but "$type"',
-    'UTC-ERCP2': 'Not a "Recipe" object but "$type"',
-    'UTC-ERCP3': 'Type "$recipeName" must not be empty or contain &lt;, > or whitespace',
-    'UTC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule',
-    'UTC-AHASH': 'Expected Array&lt;SHA256Hash>, got $thing'
+    'URC-ERECI25':
+        'Rule #$index, itemprop "$itemprop": Property "rule" exists but its value is "undefined"' +
+        ' - While this could be intentional it could also be a signe of a mistake, for example' +
+        ' when an array of rules is imported from another module but because of a circular' +
+        ' reference issue ends up being undefined.',
+    'URC-ERECI26':
+        'Rule #$index, itemprop "$itemprop": This nested object rule creates a circle and' +
+        ' infinite recursion. ONE object recipes must be tree structured without circles.',
+    'URC-ERECI27':
+        'Rule #$index: "inheritFrom" must denote a path of type Recipe.itemprop[.itemprop]' +
+        ' but it does not look like one; value: "$inheritFrom"',
+    'URC-CIT1': '"$itemprop" found more than once in rules',
+    'URC-ERCP1': 'Not an object but "$type"',
+    'URC-ERCP2': 'Not a "Recipe" object but "$type"',
+    'URC-ERCP3': 'Type "$recipeName" must not be empty or contain &lt;, >, ., or whitespace',
+    'URC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule'
 } as const;
 
 /**
@@ -428,7 +457,7 @@ export type ERROR_CODES = keyof typeof ERRORS;
 function txtReplace(msg: string, additionalProps: Readonly&lt;Record&lt;string, any>>): string {
     return msg.replace(/\$([A-Za-z_0-9]+)/g, (_$item, item) =>
         isObject(additionalProps[item])
-            ? stringify(additionalProps[item])
+            ? stringifyWithCircles(additionalProps[item])
             : additionalProps[item] === undefined
             ? 'undefined'
             : additionalProps[item]
@@ -463,9 +492,13 @@ function txtReplace(msg: string, additionalProps: Readonly&lt;Record&lt;string, 
 export function createError(
     code: ERROR_CODES | string,
     additionalProps?: Readonly&lt;Record&lt;string, any>> | null
-): Error {
-    const err = new Error();
+): Error &amp; {code: ERROR_CODES} {
+    const err = new Error() as Error &amp; {code: ERROR_CODES};
     const txt = ERRORS[code as ERROR_CODES] || code;
+
+    if (Object.prototype.hasOwnProperty.call(ERRORS, code)) {
+        err.code = code as ERROR_CODES;
+    }
 
     if (isObject(additionalProps)) {
         if (isString(additionalProps.stack)) {
@@ -476,10 +509,14 @@ export function createError(
             Object.assign(err, additionalProps);
         }
 
-        err.message = `${code}: ${txtReplace(txt, additionalProps)}`;
+        if (txt === code &amp;&amp; isString(additionalProps.message)) {
+            err.message = `${code}: ${additionalProps.message}`;
+        } else {
+            err.message = `${code}: ${txtReplace(txt, additionalProps)}`;
 
-        if (isString(additionalProps.message)) {
-            err.message += '\nOriginal message: ' + additionalProps.message;
+            if (isString(additionalProps.message)) {
+                err.message += '\nOriginal message: ' + additionalProps.message;
+            }
         }
 
         if (
@@ -506,13 +543,13 @@ export function createError(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

@@ -4,6 +4,13 @@
 /* eslint-disable no-console */
 
 /**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * Find hashes of unfinished Plans
  *
  * ## Usage:
@@ -17,7 +24,7 @@
  * ```
  *   ./lib/tools/storage-statistics.js PATH_TO_STORAGE
  * ```
- * @file
+ * @module
  */
 
 import {initInstance} from '../instance';

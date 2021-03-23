@@ -468,9 +468,7 @@ describe('Storage base test', () => {
         object: [
             {
                 type: 'Person',
-                reference: '2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash<
-                    any
-                >,
+                reference: '2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash<any>,
                 status: 'new',
                 timestamp: 0
             }
@@ -1008,6 +1006,136 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain('SC-LK1');
+    });
+
+    it('should refuse to start instance if "secret" is skipped', async () => {
+        const instanceObjInitial = await StorageTestInit.init({
+            email: 'test@test.com',
+            secret: 'ONE KEY',
+            name: 'test',
+            dbKey: 'testDb',
+            addTypes: false,
+            deleteDb: true
+        });
+
+        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj1.obj.recipe.length).to.equal(0);
+        expect(instanceObj1.obj.module.length).to.equal(0);
+
+        closeInstance();
+
+        async function fn(): Promise<void> {
+            await StorageTestInit.init({
+                email: 'test@test.com',
+                secret: null,
+                name: 'test',
+                dbKey: 'testDb',
+                addTypes: false,
+                deleteDb: false
+            });
+        }
+
+        const result = await fn().catch(err => err);
+
+        expect(result).to.be.instanceof(Error);
+        expect(result.message).to.contain('IN-DSK1');
+    });
+
+    it('should start instance if "secret" is correct', async () => {
+        const instanceObjInitial = await StorageTestInit.init({
+            email: 'test@test.com',
+            secret: 'ONE KEY',
+            name: 'test',
+            dbKey: 'testDb',
+            addTypes: false,
+            deleteDb: true
+        });
+
+        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj1.obj.recipe.length).to.equal(0);
+        expect(instanceObj1.obj.module.length).to.equal(0);
+
+        closeInstance();
+
+        async function fn(): Promise<void> {
+            await StorageTestInit.init({
+                email: 'test@test.com',
+                secret: 'ONE KEY',
+                name: 'test',
+                dbKey: 'testDb',
+                addTypes: false,
+                deleteDb: false
+            });
+        }
+
+        const result = await fn().catch(err => err);
+
+        expect(result).to.be.undefined;
+    });
+
+    it('should start instance if "secret" is null (no auth or encryption)', async () => {
+        const instanceObjInitial = await StorageTestInit.init({
+            email: 'test@test.com',
+            secret: null,
+            name: 'test',
+            dbKey: 'testDb',
+            addTypes: false,
+            deleteDb: true
+        });
+
+        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj1.obj.recipe.length).to.equal(0);
+        expect(instanceObj1.obj.module.length).to.equal(0);
+
+        closeInstance();
+
+        async function fn(): Promise<void> {
+            await StorageTestInit.init({
+                email: 'test@test.com',
+                secret: null,
+                name: 'test',
+                dbKey: 'testDb',
+                addTypes: false,
+                deleteDb: false
+            });
+        }
+
+        const result = await fn().catch(err => err);
+
+        expect(result).to.be.undefined;
+    });
+
+    it('should NOT start instance if "secret" is not null 2nd time', async () => {
+        const instanceObjInitial = await StorageTestInit.init({
+            email: 'test@test.com',
+            secret: null,
+            name: 'test',
+            dbKey: 'testDb',
+            addTypes: false,
+            deleteDb: true
+        });
+
+        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj1.obj.recipe.length).to.equal(0);
+        expect(instanceObj1.obj.module.length).to.equal(0);
+
+        closeInstance();
+
+        async function fn(): Promise<void> {
+            await StorageTestInit.init({
+                email: 'test@test.com',
+                secret: 'SECRET',
+                name: 'test',
+                dbKey: 'testDb',
+                addTypes: false,
+                deleteDb: false
+            });
+        }
+
+        const result = await fn().catch(err => err);
+
+        expect(result).to.be.instanceof(Error);
+        expect(result.message).to.contain('IN-AUTH3');
     });
 
     it('should load types stored with an instance', async () => {
