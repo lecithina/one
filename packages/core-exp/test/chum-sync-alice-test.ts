@@ -58,8 +58,6 @@ const MessageBus = createMessageBus('test:chum-sync-alice');
 const readFile = promises.readFile;
 
 describe('ChumSync Alice tests', () => {
-    return;
-
     let defaultInitialChumObj: AnyObject;
     let BobsProcess: ChildProcess;
     let bobIdRef: SHA256IdHash<Person>;

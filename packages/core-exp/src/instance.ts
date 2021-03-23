@@ -16,11 +16,12 @@
  * @property {string} name - A name given to the instance by the user
  * @property {string} email - The email address of the user owning this ONE application
  * instance
- * @property {string} secret - A secret used to authenticate the given email ID
+ * @property {string|null} secret - A secret used to authenticate the given email ID.
  * @property {string} [ownerName] - The name of the owner (optional)
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @property {boolean} [encryptStorage] - TODO The text...
+ * @property {boolean} [encryptStorage] - On supporting platforms (browser) filenames and
+ * file contents can be encrypted. `secret` must be a string and not `null`.
  * @property {string} [directory] - For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the
  * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
@@ -47,7 +48,7 @@
 export interface InstanceOptions {
     name: string;
     email: string;
-    secret: string;
+    secret: string | null;
     ownerName?: string;
     wipeStorage?: boolean;
     encryptStorage?: boolean;
@@ -147,8 +148,8 @@ export async function initInstance({
         throw createError('IN-INIT1', {iName: instanceName});
     }
 
-    if (!isString(secret) || secret === '') {
-        throw createError('IN-INIT2', {iName: name});
+    if (encryptStorage && !isString(secret)) {
+        throw createError('IN-INIT2', {name});
     }
 
     MessageBus.send('log', `Initializing ${name}`);
@@ -180,7 +181,6 @@ export async function initInstance({
 
     try {
         instance = await getObjectByIdHash(instanceIdHash, 'Instance');
-        await authenticateOwner(secret, instance.obj.owner, instanceIdHash);
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -203,8 +203,9 @@ export async function initInstance({
                 initiallyEnabledReverseMapTypes
             }
         );
+    }
 
-        // needed for memorising in the instance-crypto file the values for the owner keys
+    if (secret !== null) {
         await authenticateOwner(secret, instance.obj.owner, instance.idHash);
     }
 

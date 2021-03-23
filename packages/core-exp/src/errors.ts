@@ -72,7 +72,12 @@ const ERRORS = {
         '"Keys" object, but we found $nr',
     'IN-AUTH2': 'Authentication failed for owner with ID $owner',
     'IN-INIT1': 'Instance "$iName" is already active',
-    'IN-INIT2': 'Instance "$iName" initialization aborted: no "secret" is given',
+    'IN-INIT2':
+        'Instance "$name" initialization aborted: "secret" is not a string but storage ' +
+        'encryption is requested',
+    'IN-DSK1': '"secret" is null but the existing instance keys require a secret to be decrypted',
+
+    'INCR-WPK1': 'Instance "$name" initialization aborted: "secret" is undefined',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
@@ -222,6 +227,7 @@ const ERRORS = {
         'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
         'supported on this platform',
     'SB-INIT5': 'Storage encryption is unsupported on this platform',
+    'SB-INIT6': '"secret" is null but must always be a string on tis platform',
     'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',

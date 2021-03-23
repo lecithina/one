@@ -57,7 +57,7 @@ export function createCodeModule(
 
 export interface StorageHelpersInitOpts {
     email?: string;
-    secret?: string;
+    secret?: string | null;
     name?: string;
     dbKey?: string;
     addTypes?: boolean;
@@ -82,7 +82,7 @@ export async function deleteTestDB(): Promise<void> {
 /**
  * @param {object} [options={}]
  * @param {string} [options.email]
- * @param {string} [options.secret]
+ * @param {string|null} [options.secret]
  * @param {string} [options.name]
  * @param {string} [options.dbKey]
  * @param {boolean} [options.addTypes=true]

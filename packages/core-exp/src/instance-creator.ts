@@ -16,8 +16,10 @@
  * @typedef {object} InstanceUpdateOptions
  * @property {string} name - The name given to the instance is part of the instance ID
  * @property {string} email - The uniquely identifying email address of the instance owner
- * @property {string} secret - A secret known to the owner. It is used to derive a key to
- * encrypt the private keys created (only!) during initial instance creation.
+ * @property {string|null} secret - A secret known to the owner. It is used to derive a key to
+ * encrypt the private keys created (only!) during initial instance creation. If `null` the
+ * private keys of the instance owner (sign and encryption keys) and the instance (encryption
+ * key) are stored as-is and are not encrypted.
  * @property {string} [ownerName] - The name of the owner (optional)
  * @property {Recipe[]} [recipes=[]]
  * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
@@ -26,7 +28,7 @@ export interface InstanceCreatorOptions {
     name: InstanceOptions['name'];
     email: string;
     ownerName?: string;
-    secret: string;
+    secret: string | null;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
@@ -36,6 +38,7 @@ import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 import {Instance} from '@OneCoreTypes';
 
 import {fromByteArray} from 'base64-js';
+import {createError} from './errors';
 import {InstanceOptions} from './instance';
 import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
@@ -45,16 +48,20 @@ import {CREATION_STATUS} from './storage-base-common';
 
 /**
  * @private
- * @param {string} secret
+ * @param {string|null} secret - A value of `null` means no encryption
  * @param {Uint8Array} key
  * @param {string} filename
  * @returns {Promise<FileCreationStatus>}
  */
 async function writePrivateKey(
-    secret: string,
+    secret: string | null,
     key: Uint8Array,
     filename: string
 ): Promise<FileCreationStatus> {
+    if (secret === null) {
+        return await writeUTF8TextFile(fromByteArray(key), filename, 'private');
+    }
+
     const nonce = randomBytes(secretbox.nonceLength);
     const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
     const encrypted = secretbox(key, nonce, derivedKey);
@@ -92,6 +99,10 @@ export async function createObjects(
         initiallyEnabledReverseMapTypes = new Map()
     }: InstanceCreatorOptions
 ): Promise<VersionedObjectResult<Instance>> {
+    if (secret === undefined) {
+        throw createError('INCR-WPK1', {name});
+    }
+
     // ----------------------------------------------------
     // PERSON (instance owner)
     // ----------------------------------------------------
@@ -101,6 +112,10 @@ export async function createObjects(
         email,
         name: ownerName
     });
+
+    // ----------------------------------------------------
+    // PUBLIC AND PRIVATE PERSON KEYS (SIGN+ENCRYPTION)
+    // ----------------------------------------------------
 
     // Only 1 set of keys for a user - this might be called to created secondary Instance
     // objects for the same actual instance and owner
@@ -144,15 +159,15 @@ export async function createObjects(
 
     const instanceEncryptionKeys = box.keyPair();
 
+    // ----------------------------------------------------
+    // PUBLIC AND PRIVATE INSTANCE KEYS
+    // ----------------------------------------------------
+
     const instanceKeys = await WriteStorage.storeUnversionedObject({
         $type$: 'Keys',
         owner: instance.idHash,
         publicKey: fromByteArray(instanceEncryptionKeys.publicKey)
     });
-
-    // ----------------------------------------------------
-    // PRIVATE KEYS
-    // ----------------------------------------------------
 
     await writePrivateKey(
         secret,
