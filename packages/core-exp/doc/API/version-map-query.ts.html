@@ -61,16 +61,18 @@ import {createError} from './errors';
 import {VersionMapEntry} from './storage';
 import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import {substrForceMemCopy} from './util/string';
 import {ensureHash} from './util/type-checks';
+import {TIMESTAMP_LENGTH} from './version-map-updater';
 
 /**
- * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length 16 characters
- * and each SHA-256 hash is 64 (hexadecimal) characters long.
- * Total: 16 + 1 + 64 + 1 + 64 + 1 = 147 characters per entry
+ * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length string and each
+ * SHA-256 hash is 64 (hexadecimal) characters long.
+ * Total: TIMESTAMP_LENGTH + 1 + 64 + 1 + 64 + 1
  * @private
- * @type {148}
+ * @type {number}
  */
-const LINE_LENGTH = 147;
+const LINE_LENGTH = TIMESTAMP_LENGTH + 131;
 
 /**
  * @private
@@ -85,8 +87,8 @@ const LINE_LENGTH = 147;
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise&lt;string> {
-    return serializeWithType('VersionMap ' + idHash, async function getNthLineSerializedCb() {
-        // Our policy: Keep the function parameter immutable
+    async function getNthLineSerializedCb(): Promise&lt;string> {
+        // Our policy: No writing to function parameters, even if it's a primitive value
         let newIndex = index;
 
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
@@ -106,8 +108,10 @@ function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise
         }
 
         // NO CHECKS: We expect this data loaded from storage to be correct.
-        return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
-    });
+        return substrForceMemCopy(mapData, LINE_LENGTH * newIndex, LINE_LENGTH);
+    }
+
+    return serializeWithType('VersionMap ' + idHash, getNthLineSerializedCb);
 }
 
 /**
@@ -130,8 +134,8 @@ export async function getNthVersionMapHash&lt;T extends OneVersionedObjectTypes>
     // timestamp,Plan-hash,object-hash\n
     const entry = await getNthLineSerialized(idHash, index);
 
-    // The object hash starts at position 16 + 1 + 64 + 1
-    return ensureHash(entry.substr(82, 64));
+    // The object hash starts at position TIMESTAMP_LENGTH + 1 + 64 + 1
+    return ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64));
 }
 
 /**
@@ -154,9 +158,9 @@ export async function getNthVersionMapEntry&lt;T extends OneVersionedObjectTypes
     const entry = await getNthLineSerialized(idHash, index);
 
     return {
-        timestamp: +entry.substr(0, 16),
-        planHash: ensureHash(entry.substr(17, 64)),
-        hash: ensureHash(entry.substr(82, 64))
+        timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+        planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
+        hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
     };
 }
 
@@ -171,20 +175,21 @@ export async function getNthVersionMapEntry&lt;T extends OneVersionedObjectTypes
  */
 export function getAllVersionMapEntries&lt;T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash&lt;T>
-): Promise&lt;VersionMapEntry&lt;T>[]> {
-    return serializeWithType('VersionMap ' + idHash, async () => {
+): Promise&lt;Array&lt;VersionMapEntry&lt;T>>> {
+    async function getEntries(): Promise&lt;Array&lt;VersionMapEntry&lt;T>>> {
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
         return mapData
             .slice(0, -1) // Remove the final newline character
             .split('\n')
-            .map(line => line.split(',')) // Exactly three items per line
-            .map(([timestamp, planHash, hash]) => ({
-                timestamp: +timestamp,
-                planHash: ensureHash(planHash),
-                hash: ensureHash(hash)
+            .map(entry => ({
+                timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+                planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
+                hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
             }));
-    });
+    }
+
+    return serializeWithType('VersionMap ' + idHash, getEntries);
 }
 </code></pre>
         </article>
@@ -196,13 +201,13 @@ export function getAllVersionMapEntries&lt;T extends OneVersionedObjectTypes>(
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>

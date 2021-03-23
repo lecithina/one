@@ -411,8 +411,7 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         {},
         // Allow recursion, the target rule could also have "inheritFrom"
         resolveRuleInheritance(getRuleWithPath(source.inheritFrom)),
-        source,
-        {inhertiFrom: undefined}
+        source
     );
 
     ruleInheritanceCache.set(source, target);

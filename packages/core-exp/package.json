@@ -1,6 +1,6 @@
 {
     "name": "one.core",
-    "version": "0.2.13",
+    "version": "0.2.16",
     "private": true,
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"

@@ -212,7 +212,7 @@ function getListNameFromRule(rule: RecipeRule): keyof LinkedObjectsHashList | nu
  * @private
  * @param {OneObjectTypes} obj
  * @param {Function} listEntryCreatorFn
- * @returns {{references:*[],idReferences:*[],blobs:*[],clobs:*[]}}
+ * @returns {{references:Array,idReferences:Array,blobs:Array,clobs:Array}}
  */
 function findInObject(
     obj: Readonly<OneObjectTypes>,

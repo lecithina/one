@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: communication-manager.ts</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: communication-manager.ts</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * This modules manages connections and invitations between two ONE instances.
+ * Secure connection establishment is based on the exchange of pairing information
+ * which are given securely from one instance to the other. How an application manges that
+ * is up to it but the underlying functions of generating and accepting these invitations are
+ * the same.
+ *
+ * Further more this should be an extraction of the connection and authentication steps from the
+ * chum-sync.
+ *
+ *
+ * @module
+ */
+import {Instance, SHA256IdHash} from '@OneCoreTypes';
+import {fromByteArray, toByteArray} from 'base64-js';
+import {
+    CommunicationAPI,
+    communicationCreator,
+    PairingInformation,
+    MESSAGE_TYPES,
+    AuthenticatedContact
+} from './communication-creator';
+import {getInstanceOwnerIdHash} from './instance';
+import {createRethrowingAsyncErrorWrapper} from './util/function';
+import {createTrackingPromise} from './util/promise';
+import {WebsocketPromisifierAPI} from './websocket-promisifier';
+
+import {createMessageBus} from './message-bus';
+
+const MessageBus = createMessageBus('communication-manager');
+
+/**
+ * The exported interface for the communication manager.
+ * This interface is used by the user to connect to a web socket server and communicate to the
+ * other instance.
+ */
+export interface CommunicationManagerAPI {
+    getFirstPairingInformation: (takeOver?: boolean) => Promise&lt;PairingInformation>;
+    connectFirstTime: (
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ) => Promise&lt;AuthenticatedContact | undefined>;
+    connectNextTime: (url: string, authenticatedContact: AuthenticatedContact) => Promise&lt;void>;
+    sendEncryptedMessage: (message: string, encrypted?: boolean, signed?: boolean) => Promise&lt;void>;
+    closeConnection: () => void;
+    getWebSocketPromisifier: () => WebsocketPromisifierAPI;
+    setPassword: (password: string) => void;
+    consumeReceivedMessage: () => Promise&lt;string | undefined>;
+    connectToPersonalCloud: (
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ) => Promise&lt;void>;
+    generateDerivationKey: (nonce?: string) => Promise&lt;string>;
+    overwriteOwner: (
+        thisInstanceIdHash: SHA256IdHash&lt;Instance>,
+        invited: boolean
+    ) => Promise&lt;AuthenticatedContact>;
+}
+
+/**
+ * Manages the process for communication using web sockets servers.
+ * have to be loaded from storage for each connection
+ * @param {SHA256IdHash&lt;Instance>} instanceIdHash
+ * @returns {CommunicationManagerAPI}
+ */
+export function createCommunicationManager(
+    instanceIdHash?: SHA256IdHash&lt;Instance>
+): CommunicationManagerAPI {
+    let websocketPromisifierAPI: WebsocketPromisifierAPI;
+    let communicationAPI: CommunicationAPI;
+
+    /**
+     * The generate first pairing information from communication API is called. The pairing
+     * information need to be returned so the user can send them to the other instance with who
+     * want to communicate.
+     * @param {boolean} takeOver
+     * @returns {Promise&lt;PairingInformation>}
+     */
+    async function getFirstPairingInformation(takeOver = false): Promise&lt;PairingInformation> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator(instanceIdHash);
+        }
+
+        return await communicationAPI.generateFirstPairingInformation(takeOver);
+    }
+
+    /**
+     * The service for exchanging of symmetric key need to be added immediately after the
+     * authentication (both authentication cases will have to register this service) because
+     * after the authentication is being done, the messages will be encrypted using just the
+     * symmetric key and not the instance public key as in the connection and authentication steps.
+     * @param {boolean} invited
+     * @param {boolean} takeOver
+     */
+    async function exchangeSymmetricKeyService(invited: boolean, takeOver = false): Promise&lt;void> {
+        const symmetricKeyTracker = createTrackingPromise&lt;string>();
+        const StoreSymmetricKeyFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            symmetricKeyTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY,
+            StoreSymmetricKeyFnErrorWrapper(communicationAPI.storeSymmetricKey)
+        );
+
+        const messageTracker = createTrackingPromise&lt;void>();
+        const ReceivedEncryptedMessageFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.SEND_MESSAGE,
+            ReceivedEncryptedMessageFnErrorWrapper(communicationAPI.receivedEncryptedMessage)
+        );
+
+        if (invited) {
+            await communicationAPI.symmetricKeyExchanged;
+        } else {
+            await communicationAPI.sendSymmetricKey();
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_SYMMETRIC_KEY);
+
+        if (takeOver) {
+            /**
+             * In this case the instance want to take over another instance because they both
+             * have the same owner. An additional step is required: the overwrite of the owner keys.
+             */
+            const personKeysOverwriteTracker = createTrackingPromise&lt;void>();
+            const StorePersonKeyPairsFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+                personKeysOverwriteTracker.reject
+            );
+            websocketPromisifierAPI.addService(
+                0,
+                MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
+                StorePersonKeyPairsFnErrorWrapper(communicationAPI.storePersonKeyPairs)
+            );
+
+            if (invited) {
+                await communicationAPI.personKeyPairsOverwritten;
+            } else {
+                await communicationAPI.sendPersonKeyPairs();
+            }
+
+            websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
+        }
+    }
+
+    /**
+     * This function is used for the first connection between instances. After the connection
+     * the authentication step is being done and if the authentication was successfully, the
+     * person keys objects are being exchanged (in order to have access to other person signing
+     * key so that I can verify the future messages that are being sent to me if they belong
+     * indeed to the other instance with who I think I am communicating).
+     * After the keys objects are being exchanged, the service is being removed and the
+     * symmetric key exchange service is being added so that the future message to be encrypted
+     * using symmetric key and not instance public key as in the previous steps.
+     * The returned value will be an AuthenticatedContact object which will contain both instance id
+     * hash and person id hash of my communication partner.
+     * @param {string} url
+     * @param {PairingInformation} pairingInformation
+     * @param {boolean} invited - true if I was invited and false if I invited someone
+     * @returns {Promise&lt;AuthenticatedContact | undefined>}
+     */
+    async function connectFirstTime(
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ): Promise&lt;AuthenticatedContact | undefined> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator(instanceIdHash);
+        }
+
+        websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
+
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise&lt;string>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
+        );
+        // when the connection is successfully generated, the authentication service is being added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS,
+            authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithExchangingPublicKeys)
+        );
+
+        // Tracks the results of the message service function called by the remote instance.
+        const messageTracker = createTrackingPromise&lt;void>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const messageServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            messageTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.VERIFY_PERSON_KEYS,
+            messageServiceFnErrorWrapper(communicationAPI.verifyOtherPersonKeys)
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.STORE_PERSON_KEYS,
+            messageServiceFnErrorWrapper(communicationAPI.storeOtherPersonKeys)
+        );
+
+        let authenticationResponse;
+
+        if (invited) {
+            authenticationResponse = await communicationAPI.firtsAuthentication(invited);
+            await communicationAPI.otherInstanceKeysStored;
+            // when the authentication is successfully, the authentication service is being
+            // removed and the exchange of the person keys service is being registered
+        } else {
+            await communicationAPI.otherInstanceKeysStored;
+            authenticationResponse = await communicationAPI.firtsAuthentication(invited);
+        }
+
+        let authenticatedContact = communicationAPI.getAuthenticatedContact();
+
+        if (authenticationResponse) {
+            websocketPromisifierAPI.removeService(
+                0,
+                MESSAGE_TYPES.AUTHENTICATION_WITH_EXCHANGING_KEYS
+            );
+
+            websocketPromisifierAPI.localPersonIdHash = getInstanceOwnerIdHash();
+
+            if (pairingInformation.takeOver) {
+                // if takeover remote and local are the same persons
+                websocketPromisifierAPI.remotePersonIdHash = getInstanceOwnerIdHash();
+            } else {
+                if (invited) {
+                    await communicationAPI.sendThisInstancePersonKeys();
+                    await communicationAPI.otherInstancePersonKeysStored;
+                } else {
+                    await communicationAPI.otherInstancePersonKeysStored;
+                    await communicationAPI.sendThisInstancePersonKeys();
+                }
+
+                // when the exchange of the person keys is successfully, the service is being removed
+                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.STORE_PERSON_KEYS);
+                websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.VERIFY_PERSON_KEYS);
+
+                authenticatedContact = communicationAPI.getAuthenticatedContact();
+                // set the remote person id hash from the authenticated contact
+                websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
+            }
+            await exchangeSymmetricKeyService(invited, pairingInformation.takeOver);
+        }
+
+        return authenticatedContact;
+    }
+
+    /**
+     * When the two instances have been connected before, they will know the details of the
+     * communication partner and the AuthenticatedContact object which was returned by the first
+     * connection function is enough for the future connection of the two partners.
+     * @param {string} url
+     * @param {AuthenticatedContact} authenticatedContact
+     * @returns {Promise&lt;void>}
+     */
+    async function connectNextTime(
+        url: string,
+        authenticatedContact: AuthenticatedContact
+    ): Promise&lt;void> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator(instanceIdHash);
+        }
+
+        // generate the pairing information based on other instance id hash from authenticated
+        // contact object and my personal information which is accessed directly in the
+        // communication creator
+        const pairingInformation = await communicationAPI.generateNextPairingInformation(
+            authenticatedContact.instanceKeysHash
+        );
+        websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
+
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise&lt;string>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
+        );
+        // when the connection is successfully generated, the authentication service is being added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS,
+            authServiceFnErrorWrapper(
+                communicationAPI.authenticateInstanceWithoutExchangingPublicKeys
+            )
+        );
+
+        const authenticationResponse = await communicationAPI.nextAuthentication(
+            authenticatedContact
+        );
+
+        // when the authentication is successfully, the authentication service is being removed
+        if (authenticationResponse) {
+            websocketPromisifierAPI.removeService(
+                0,
+                MESSAGE_TYPES.AUTHENTICATION_WITHOUT_EXCHANGING_KEYS
+            );
+            await exchangeSymmetricKeyService(authenticatedContact.invited);
+
+            websocketPromisifierAPI.localPersonIdHash = getInstanceOwnerIdHash();
+            websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
+        }
+    }
+
+    /**
+     * For sending an encrypted message the symmetric key need to be exchanged prior to this
+     * operation. If the encrypted parameter is not specified, the default value is set to
+     * false, so the message wil be send without being encrypted. Same goes for the signed
+     * parameter, by default is being set to false, if the user wants to sign with it's person
+     * signing key the message before sending it, then the signed parameter must be set to true.
+     * @param {string} message
+     * @param {boolean} encrypted
+     * @param {boolean} signed
+     * @returns {Promise&lt;void>}
+     */
+    async function sendEncryptedMessage(
+        message: string,
+        encrypted = false,
+        signed = false
+    ): Promise&lt;void> {
+        await communicationAPI.sendMessage(message, encrypted, signed);
+    }
+
+    /**
+     * This function closes the web socket connection from the communication API.
+     */
+    function closeConnection(): void {
+        communicationAPI.closeConnection();
+    }
+
+    function getWebSocketPromisifier(): WebsocketPromisifierAPI {
+        return websocketPromisifierAPI;
+    }
+
+    function setPassword(password: string): void {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator(instanceIdHash);
+        }
+        communicationAPI.setPassword(password);
+    }
+
+    async function consumeReceivedMessage(): Promise&lt;string | undefined> {
+        return communicationAPI.consumeMessage();
+    }
+
+    async function generateDerivationKey(nonce?: string): Promise&lt;string> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator();
+        }
+
+        let salt;
+
+        if (nonce) {
+            salt = toByteArray(nonce);
+        } else {
+            salt = await communicationAPI.generateSalt();
+        }
+        await communicationAPI.keyDerivationFunction(salt);
+
+        return fromByteArray(salt);
+    }
+
+    async function connectToPersonalCloud(
+        url: string,
+        pairingInformation: PairingInformation,
+        invited: boolean
+    ): Promise&lt;void> {
+        if (!communicationAPI) {
+            communicationAPI = communicationCreator(instanceIdHash);
+        }
+
+        websocketPromisifierAPI = await communicationAPI.connect(url, pairingInformation);
+
+        // Tracks the results of the authentication service function called by the remote instance.
+        // The authentication either ends in failure or with an encrypted message.
+        const authenticationTracker = createTrackingPromise&lt;void>();
+        // Create an exception-intercepting wrapper function for functions we manage but that
+        // are invoked by the remote instance through the websocket-promisifier connection. The
+        // actual caller only gets a generic error message, the place where the error must be
+        // handled is here, however.
+        const authServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            authenticationTracker.reject
+        );
+
+        // when the connection is successfully generated, the authentication service is being added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION,
+            authServiceFnErrorWrapper(communicationAPI.authenticateInstanceWithKDF)
+        );
+
+        if (invited) {
+            // send the received authentication tag encrypted with generated KDF and wait for
+            // other instance to authenticate my instance and then authenticate the other instance
+            await communicationAPI.sendEncryptedAuthenticationTag();
+            await communicationAPI.authenticateWithKDF;
+        } else {
+            // decrypt received message and wait for other instance to authenticate my instance
+            await communicationAPI.authenticateWithKDF;
+            await communicationAPI.sendEncryptedAuthenticationTag();
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.AUTHENTICATE_VIA_KEY_DERIVATION);
+    }
+
+    async function overwriteOwner(
+        thisInstanceIdHash: SHA256IdHash&lt;Instance>,
+        invited: boolean
+    ): Promise&lt;AuthenticatedContact> {
+        communicationAPI.createInstanceCrypto(thisInstanceIdHash);
+
+        const instanceAuthenticationTracker = createTrackingPromise&lt;string>();
+        const instanceAuthServiceFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            instanceAuthenticationTracker.reject
+        );
+        // after both instances have been authenticated, the instance exchange service is added
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS,
+            instanceAuthServiceFnErrorWrapper(communicationAPI.storeOtherInstanceKeys)
+        );
+
+        if (invited) {
+            await communicationAPI.sendInstanceKeys(invited, thisInstanceIdHash);
+            await communicationAPI.otherInstanceKeysStored;
+        } else {
+            await communicationAPI.otherInstanceKeysStored;
+            await communicationAPI.sendInstanceKeys(invited, thisInstanceIdHash);
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.EXCHANGE_INSTANCE_KEYS);
+
+        const personKeysOverwriteTracker = createTrackingPromise&lt;void>();
+        const StorePersonKeyPairsFnErrorWrapper = createRethrowingAsyncErrorWrapper(
+            personKeysOverwriteTracker.reject
+        );
+        websocketPromisifierAPI.addService(
+            0,
+            MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR,
+            StorePersonKeyPairsFnErrorWrapper(communicationAPI.storePersonKeysForInstanceOwner)
+        );
+
+        if (invited) {
+            await communicationAPI.personKeyPairsOverwritten;
+        } else {
+            await communicationAPI.sendPersonKeyPairsForInstanceOwner(thisInstanceIdHash);
+        }
+
+        websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.SHARE_PERSON_KEY_PAIR);
+
+        communicationAPI.setPassword('');
+
+        MessageBus.send('log', 'Instance taken over. Deleted rememberd password.');
+
+        const authenticatedContact = communicationAPI.getAuthenticatedContact();
+        // set the remote person id hash from the authenticated contact
+        websocketPromisifierAPI.remotePersonIdHash = authenticatedContact.personIdHash;
+        // in instance take over remote person and local person are the same
+        websocketPromisifierAPI.localPersonIdHash = authenticatedContact.personIdHash;
+
+        return authenticatedContact;
+    }
+
+    return {
+        getFirstPairingInformation,
+        connectFirstTime,
+        connectNextTime,
+        sendEncryptedMessage,
+        closeConnection,
+        getWebSocketPromisifier,
+        setPassword,
+        consumeReceivedMessage,
+        connectToPersonalCloud,
+        generateDerivationKey,
+        overwriteOwner
+    };
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

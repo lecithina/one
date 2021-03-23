@@ -184,7 +184,7 @@ function wipeStorageFn(): Promise<void> {
  * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
  * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
  * always encrypted.
- * @param {string} [options.secretForStorageKey] - This secret is used to derive a key to be
+ * @param {string|null} [options.secretForStorageKey] - This secret is used to derive a key to be
  * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
  * depending on the value of `encryptStorage`.
  * @returns {Promise<undefined>}
@@ -203,11 +203,15 @@ export function initStorage({
     name: string;
     nHashCharsForSubDirs: number;
     encryptStorage: boolean;
-    secretForStorageKey: string;
+    secretForStorageKey: string | null;
 }): Promise<void> {
     return new Promise((resolve, reject) => {
         if (nHashCharsForSubDirs > 0) {
             throw createError('SB-INIT4', {nHashCharsForSubDirs});
+        }
+
+        if (secretForStorageKey === null) {
+            throw createError('SB-INIT6');
         }
 
         // This initStorage() call is a re-initialization of the instance: First close the old

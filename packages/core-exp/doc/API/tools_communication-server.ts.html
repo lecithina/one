@@ -30,6 +30,13 @@
 'use strict';
 
 /**
+ * @author Michael Hasenstein &lt;hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
  * node.js server app through which ONE app communication is forwarded between clients that
  * usually are not directly accessible
  *
@@ -44,15 +51,16 @@
  * ```
  *   ./lib/tools/communication-server.js [-h for help]
  * ```
- * @file
+ * @module
  */
 
 /* eslint-disable no-console */
 
+import {parse} from 'url';
 import {Server as WebSocketServer, default as WebSocket} from 'ws';
 
 import {CLOSE_CODES, MsgResponseObject} from '../websocket-promisifier';
-import {isNumber, isObject, isString} from '../util/type-checks';
+import {isNumber, isObject, isString} from '../util/type-checks-basic';
 
 /**
  * @private
@@ -60,13 +68,18 @@ import {isNumber, isObject, isString} from '../util/type-checks';
  * @property {0} channel - Always 0
  * @property {number} requestId
  * @property {0} type - Always 0
- * @property {string[]} args
+ * @property {object[]} args
  */
 interface RegistrationRequestMsg {
     channel: 0;
     requestId: number;
     type: 0;
-    args: [string];
+    args: [
+        {
+            connectionPartnerKey: string;
+            publicKey: string;
+        }
+    ];
 }
 
 /**
@@ -74,9 +87,13 @@ interface RegistrationRequestMsg {
  * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
  * for Websocket transmission.
  * @private
- * @type {Function}
+ * @static
+ * @param {MsgResponseObject} msg
+ * @returns {Function}
  */
-const stringifyResponseMsg: (msg: MsgResponseObject) => string = JSON.stringify;
+function stringifyResponseMsg(msg: MsgResponseObject): string {
+    return JSON.stringify(msg);
+}
 
 /**
  * Keys are the names of the communication groups and values are their respective members'
@@ -98,6 +115,7 @@ function log(...args: unknown[]): void {
 }
 
 /**
+ * TODO Use createError() so that such errors can be caught by the error reporting infrastructure
  * @private
  * @param {string} msg
  * @returns {Error}
@@ -132,7 +150,15 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
         throw createRegistrationError('Expected type to be 0 (registration request)');
     }
 
-    if (!Array.isArray(thing.args) || thing.args.length !== 1 || !isString(thing.args[0])) {
+    if (
+        !Array.isArray(thing.args) ||
+        thing.args.length !== 1 ||
+        // Comm.server group name
+        !isObject(thing.args[0]) ||
+        // Optional public encryption key for this connection, base 64 encoded
+        (thing.args[1] !== undefined &amp;&amp;
+            (!isString(thing.args[1]) || !/^[A-Za-z0-9+/]{43}=$/.test(thing.args[1])))
+    ) {
         throw createRegistrationError('Expected args to be a one-string array with the group name');
     }
 
@@ -159,7 +185,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     try {
         msgObj = ensureRegistrationMsg(JSON.parse(msg));
     } catch (err) {
-        log('Closing connection because of invalid JSON: ' + err.message);
+        log(`Closing connection because of invalid JSON: ${err.message}`);
 
         if (err.name === 'RegistrationError') {
             return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, err.message);
@@ -173,7 +199,8 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     }
 
     // Saved in a const for static type analysis to accept that it is immutable
-    const [groupName] = msgObj.args;
+    const [{connectionPartnerKey, publicKey}] = msgObj.args;
+    const groupName = [connectionPartnerKey, publicKey].sort().toString();
 
     const currentMembers: undefined | Set&lt;WebSocket> = Groups.get(groupName);
 
@@ -187,8 +214,14 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
         // TODO long term security fixes
         //  - Authenticate new clients through the group owner (the 1st client)
         //  - Group opening client can set size restriction in its group-creating message
-        log('Group full: ' + currentMembers.size);
-        return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, 'Group is already full');
+        log(`Group full: ${currentMembers.size}`);
+        return ws.close(
+            CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
+            // https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close
+            // A human-readable string explaining why the connection is closing. This string
+            // must be no longer than 123 bytes of UTF-8 text (not characters).
+            'Group full (2 members)'
+        );
     }
 
     currentMembers.add(ws);
@@ -239,8 +272,46 @@ function broadcastMessageToGroup(
     }
 }
 
+/**
+ * @private
+ * @param {WebSocket.Data} message
+ * @returns {boolean}
+ * Returns true if the incoming message contains the property command
+ */
+function isCommandMessage(message: WebSocket.Data): boolean {
+    if (isString(message)) {
+        const objMessage = JSON.parse(message);
+        // TODO no "!!"
+        //   Be specific.
+        //   Say what you check: hasOwnProperty()? Or isString() or isNumber()?
+        return !!objMessage.command;
+    }
+
+    return false;
+}
+
+/**
+ * @private
+ * @param {WebSocket.Data} message
+ * @returns {boolean}
+ * Returns true if the incoming message contains the property payload
+ */
+function isResponseMessage(message: WebSocket.Data): boolean {
+    if (isString(message)) {
+        const objMessage = JSON.parse(message);
+        // TODO no "!!"
+        //   Be specific.
+        //   Say what you check: hasOwnProperty()? Or isString() or isNumber()?
+        return !!objMessage.payload;
+    }
+
+    return false;
+}
+
 let wss: undefined | WebSocket.Server = undefined;
 let suppressLogs = false;
+let server: WebSocket;
+let client: WebSocket;
 
 /**
  * @private
@@ -261,7 +332,7 @@ function onConnection(ws: WebSocket): void {
             return ws.ping();
         }
 
-        log(`Terminate a client in grou ${groupName}.`);
+        log(`Terminate a client in group ${groupName}.`);
 
         ws.terminate();
     }, 30000);
@@ -271,7 +342,7 @@ function onConnection(ws: WebSocket): void {
     });
 
     ws.onclose = () => {
-        log(`Client in group "${groupName}" disconnected.`);
+        log(`Client in group "${isString(groupName) ? groupName : '[no group]'}" disconnected.`);
 
         clearInterval(interval);
 
@@ -298,9 +369,16 @@ function onConnection(ws: WebSocket): void {
     ws.onmessage = (ev: {data: WebSocket.Data; type: string; target: WebSocket}) => {
         const message = ev.data as any;
 
-        // log(message);
+        log(message);
 
-        if (isString(groupName)) {
+        if (message === 'server') {
+            server = ws;
+        } else if (isResponseMessage(message)) {
+            client.send(message);
+        } else if (isCommandMessage(message)) {
+            client = ws;
+            server.send(message);
+        } else if (isString(groupName)) {
             broadcastMessageToGroup(groupName, message, ws);
         } else {
             groupName = registerNewClient(ws, message);
@@ -353,8 +431,47 @@ export function stop(): void {
     }
 }
 
+const defaultServerUrl = 'ws://localhost:8000';
+
+function printUsage(): void {
+    console.log(`
+Usage: node communication-server.js  
+
+Options:
+
+  h | help | -h | --help    Show this usage text.    
+  -url [URL]             Communication server url,   Default: ${defaultServerUrl}
+  -verbose               Prints console messages, Default: false
+    `);
+}
+
 if (require.main === module) {
-    start();
+    if (
+        process.argv.includes('h') ||
+        process.argv.includes('-h') ||
+        process.argv.includes('help') ||
+        process.argv.includes('--help')
+    ) {
+        printUsage();
+        process.exit(0);
+    }
+
+    let commServerUrl;
+
+    if (process.argv.includes('-url')) {
+        commServerUrl = process.argv[process.argv.findIndex(arg => arg.startsWith('-url')) + 1];
+    } else {
+        commServerUrl = defaultServerUrl;
+    }
+
+    const silent = !process.argv.includes('-verbose');
+
+    const urlObj = parse(commServerUrl);
+    const {hostname, port} = urlObj;
+
+    if (hostname &amp;&amp; port) {
+        start({host: hostname, port: parseInt(port, 10), silent});
+    }
 }
 </code></pre>
         </article>
@@ -366,13 +483,13 @@ if (require.main === module) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_event-source.module_ts.html">util/event-source</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3>Global</h3><ul><li><a href="global.html#start">start</a></li><li><a href="global.html#stop">stop</a></li><li><a href="global.html#run">run</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="access.module_ts.html">access</a></li><li><a href="chum-sync.module_ts.html">chum-sync</a></li><li><a href="communication-creator.module_ts.html">communication-creator</a></li><li><a href="communication-manager.module_ts.html">communication-manager</a></li><li><a href="identity.module_ts.html">identity</a></li><li><a href="instance-crypto.module_ts.html">instance-crypto</a></li><li><a href="instance.module_ts.html">instance</a></li><li><a href="message-bus.module_ts.html">message-bus</a></li><li><a href="microdata-exploder.module_ts.html">microdata-exploder</a></li><li><a href="microdata-imploder.module_ts.html">microdata-imploder</a></li><li><a href="microdata-to-id-hash.module_ts.html">microdata-to-id-hash</a></li><li><a href="microdata-to-json.module_ts.html">microdata-to-json</a></li><li><a href="microdata-to-object.module_ts.html">microdata-to-object</a></li><li><a href="module-importer.module_ts.html">module-importer</a></li><li><a href="object-graph-iterator.module_ts.html">object-graph-iterator</a></li><li><a href="object-recipes.module_ts.html">object-recipes</a></li><li><a href="object-to-microdata.module_ts.html">object-to-microdata</a></li><li><a href="platforms.module_ts.html">platforms</a></li><li><a href="recipes.module_ts.html">recipes</a></li><li><a href="reverse-map-query.module_ts.html">reverse-map-query</a></li><li><a href="storage-base-common.module_ts.html">storage-base-common</a></li><li><a href="storage-blob.module_ts.html">storage-blob</a></li><li><a href="storage-statistics.module_ts.html">storage-statistics</a></li><li><a href="storage.module_ts.html">storage</a></li><li><a href="system_crypto-helpers.module_ts.html">system/crypto-helpers</a></li><li><a href="system_platform.module_ts.html">system/platform</a></li><li><a href="system_storage-base-delete-file.module_ts.html">system/storage-base-delete-file</a></li><li><a href="system_storage-base.module_ts.html">system/storage-base</a></li><li><a href="system_storage-streams.module_ts.html">system/storage-streams</a></li><li><a href="tools_communication-server.module_ts.html">tools/communication-server</a></li><li><a href="tools_storage-statistics.module_ts.html">tools/storage-statistics</a></li><li><a href="util_clone-object.module_ts.html">util/clone-object</a></li><li><a href="util_function.module_ts.html">util/function</a></li><li><a href="util_lru-map.module_ts.html">util/lru-map</a></li><li><a href="util_object-find-links.module_ts.html">util/object-find-links</a></li><li><a href="util_object.module_ts.html">util/object</a></li><li><a href="util_one-event-source.module_ts.html">util/one-event-source</a></li><li><a href="util_promise.module_ts.html">util/promise</a></li><li><a href="util_queue.module_ts.html">util/queue</a></li><li><a href="util_recipe-checks.module_ts.html">util/recipe-checks</a></li><li><a href="util_sorted-stringify.module_ts.html">util/sorted-stringify</a></li><li><a href="util_string.module_ts.html">util/string</a></li><li><a href="util_type-checks-basic.module_ts.html">util/type-checks-basic</a></li><li><a href="util_type-checks.module_ts.html">util/type-checks</a></li><li><a href="version-map-query.module_ts.html">version-map-query</a></li><li><a href="websocket-promisifier.module_ts.html">websocket-promisifier</a></li></ul><h3><a href="global.html">Global</a></h3>
 </nav>
 
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.3</a>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 3.6.6</a>
 </footer>
 
 <script> prettyPrint(); </script>
