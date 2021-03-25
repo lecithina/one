@@ -90,15 +90,46 @@ export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
 }
 
 /**
+ * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
+ * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
+ * @param {Uint8Array} key - A decrypted TweetNaCl encryption- or sign key
+ */
+function checkSecretKeyLength(filename: string, key: Uint8Array): void {
+    const expectedKeyLength = filename.endsWith('.sign')
+        ? sign.secretKeyLength
+        : filename.endsWith('.encrypt')
+        ? box.secretKeyLength
+        : undefined;
+
+    if (expectedKeyLength === undefined) {
+        throw createError('IN-DSK1', {filename});
+    }
+
+    // Not a complete test if this is a valid key, but it catches when the instance is
+    // created with an encrypted key and is attempted to be started without secret, which
+    // would bypass the crypto-check of the key since the file would then be loaded as-is.
+    // This would lead to problems when the file is attempted to be used as key but we want
+    // an error to be thrown as early as possible.
+    if (key.byteLength !== expectedKeyLength) {
+        throw createError('IN-DSK2', {
+            expectedKeyLength,
+            keyLength: key.byteLength
+        });
+    }
+}
+
+/**
  * Helper function for owner authentication to bundle handling of the decryption of both the owner's
  * encrypted secret encryption key and the encrypted secret signature key. They are stored in
- * files encrypted using a key derived from a "secret" (string).
+ * files encrypted using a key derived from a "secret" (string), or in unencrypted form if
+ * secret is `null`.
  * @static
  * @async
  * @param {string|null} secret - A value of `null` means no encryption. In this case the file is
  * returned as-is, after conversion to a Uint8Array. That means there is no integrity check. If
  * this is not a valid key this function will not detect it, if there is no encryption.
- * @param {string} filename
+ * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
+ * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
  * @returns {Promise<Uint8Array>}
  */
 export async function decryptSecretKey(
@@ -106,36 +137,26 @@ export async function decryptSecretKey(
     filename: string
 ): Promise<Uint8Array | null> {
     const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
-    const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
-
-    const keyLength = filename.endsWith('.sign')
-        ? sign.secretKeyLength
-        : filename.endsWith('.encrypt')
-        ? box.secretKeyLength
-        : 0;
+    const fileContents = toByteArray(encryptedBase64Key);
 
     if (secret === null) {
-        // Not a complete test if this is a valid key, but it catches when the instance is
-        // created with an encrypted key and is attempted to be started without secret, which
-        // would bypass the crypto-check of the key since the file would then be loaded as-is.
-        // This would lead to problems when the file is attempted to be used as key but we want
-        // an error to be thrown as early as possible.
-        if (nonceAndencryptedKey.byteLength !== keyLength) {
-            throw createError('IN-DSK1', {
-                expectedKeyLength: keyLength,
-                keyLength: nonceAndencryptedKey.byteLength
-            });
-        }
-
-        // In this case there is no nonce and this is (supposed to be) the actual key.
-        return nonceAndencryptedKey;
+        // If the file's contents was encrypted the length will not match (key + nonce instead
+        // of just key)
+        checkSecretKeyLength(filename, fileContents);
+        return fileContents;
     }
 
-    const nonce = nonceAndencryptedKey.slice(0, secretbox.nonceLength);
-    const encryptedSecretKey = nonceAndencryptedKey.slice(secretbox.nonceLength);
+    const nonce = fileContents.slice(0, secretbox.nonceLength);
+    const encryptedSecretKey = fileContents.slice(secretbox.nonceLength);
     const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
 
-    return secretbox.open(encryptedSecretKey, nonce, derivedKey);
+    const decryptedKey = secretbox.open(encryptedSecretKey, nonce, derivedKey);
+
+    if (decryptedKey !== null) {
+        checkSecretKeyLength(filename, decryptedKey);
+    }
+
+    return decryptedKey;
 }
 
 /**
