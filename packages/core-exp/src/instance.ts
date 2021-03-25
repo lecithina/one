@@ -228,10 +228,7 @@ export async function initInstance({
         );
     }
 
-    if (secret !== null) {
-        await authenticateOwner(secret, instance.obj.owner, instance.idHash);
-    }
-
+    await authenticateOwner(secret, instance.obj.owner, instance.idHash);
     await loadInstanceKeys(secret, instanceIdHash);
 
     (await Promise.all((instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))

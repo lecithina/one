@@ -75,7 +75,9 @@ const ERRORS = {
     'IN-INIT2':
         'Instance "$name" initialization aborted: "secret" is not a string but storage ' +
         'encryption is requested',
-    'IN-DSK1': '"secret" is null but the existing instance keys require a secret to be decrypted',
+    'IN-DSK1':
+        '"secret" is null but the keys require a secret to be decrypted.\n' +
+        ' (Found key length of $keyLength but expected keylength of $expectedKeylength)',
 
     'INCR-WPK1': 'Instance "$name" initialization aborted: "secret" is undefined',
     'INCR-WPK2':
