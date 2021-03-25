@@ -76,6 +76,10 @@ const ERRORS = {
         'Instance "$name" initialization aborted: "secret" is not a string but storage ' +
         'encryption is requested',
     'IN-DSK1':
+        'Expecting filenames to end in either ".sign" or ".encrypt" for sign- and for ' +
+        'encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.\n' +
+        'Filename we got: $filename',
+    'IN-DSK2':
         '"secret" is null but the keys require a secret to be decrypted.\n' +
         ' (Found key length of $keyLength but expected keylength of $expectedKeylength)',
 
