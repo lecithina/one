@@ -39,6 +39,7 @@ jobs:
             - name: Build doc
               run: |
                   yarn install
+                  node build
                   yarn make-docs
 
             # push to deployment repo
