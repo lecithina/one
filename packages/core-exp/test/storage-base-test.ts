@@ -1005,7 +1005,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain('SC-LK1');
+        expect(result.message).to.contain('IN-AUTH3');
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
