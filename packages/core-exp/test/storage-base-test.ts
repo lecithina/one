@@ -1138,6 +1138,74 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result.message).to.contain('IN-AUTH3');
     });
 
+    it('should start the instance if key pairs are provided', async () => {
+        const instanceKeyOptions = {
+            email: 'aqOshJ8q',
+            secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
+            secretSignKey:
+                '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+            publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw='
+        };
+
+        const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
+
+        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj1.obj.recipe.length).to.equal(0);
+        expect(instanceObj1.obj.module.length).to.equal(0);
+
+        closeInstance();
+
+        async function fn(): Promise<void> {
+            await StorageTestInit.init(instanceKeyOptions);
+        }
+
+        const result = await fn().catch(err => err);
+
+        expect(result).to.be.undefined;
+    });
+
+    it('should start the instance if no secret is provided but key pairs are provided', async () => {
+        const instanceKeyOptions = {
+            email: 'aqOshJ8q',
+            secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
+            secretSignKey:
+                '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+            publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw=',
+            secret: null
+        };
+
+        const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
+
+        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
+        expect(instanceObj1.obj.recipe.length).to.equal(0);
+        expect(instanceObj1.obj.module.length).to.equal(0);
+
+        closeInstance();
+
+        async function fn(): Promise<void> {
+            await StorageTestInit.init(instanceKeyOptions);
+        }
+
+        const result = await fn().catch(err => err);
+
+        expect(result).to.be.undefined;
+    });
+
+    it('should encrypt message with supplied key pairs', async () => {
+        await StorageTestInit.init({
+            email: 'aqOshJ8q',
+            secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
+            secretSignKey:
+                '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+            publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw='
+        });
+
+        // todo how to test?
+    });
+
     it('should load types stored with an instance', async () => {
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
