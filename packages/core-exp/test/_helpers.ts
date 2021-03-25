@@ -58,6 +58,10 @@ export function createCodeModule(
 export interface StorageHelpersInitOpts {
     email?: string;
     secret?: string | null;
+    secretEncryptionKey?: string;
+    publicEncryptionKey?: string;
+    secretSignKey?: string;
+    publicSignKey?: string;
     name?: string;
     dbKey?: string;
     addTypes?: boolean;
@@ -94,6 +98,10 @@ export async function deleteTestDB(): Promise<void> {
 export async function init({
     email = 'test@test.com',
     secret = 'SECRET PASSWORD',
+    secretEncryptionKey,
+    publicEncryptionKey,
+    secretSignKey,
+    publicSignKey,
     name = 'test',
     dbKey = defaultDbName,
     addTypes = true,
@@ -113,6 +121,10 @@ export async function init({
         name,
         email,
         secret,
+        secretEncryptionKey,
+        publicEncryptionKey,
+        secretSignKey,
+        publicSignKey,
         wipeStorage: deleteDb,
         encryptStorage,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
