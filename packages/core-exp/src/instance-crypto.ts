@@ -108,14 +108,23 @@ export async function decryptSecretKey(
     const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
     const nonceAndencryptedKey = toByteArray(encryptedBase64Key);
 
+    const keyLength = filename.endsWith('.sign')
+        ? sign.secretKeyLength
+        : filename.endsWith('.encrypt')
+        ? box.secretKeyLength
+        : 0;
+
     if (secret === null) {
         // Not a complete test if this is a valid key, but it catches when the instance is
         // created with an encrypted key and is attempted to be started without secret, which
         // would bypass the crypto-check of the key since the file would then be loaded as-is.
         // This would lead to problems when the file is attempted to be used as key but we want
         // an error to be thrown as early as possible.
-        if (nonceAndencryptedKey.byteLength !== secretbox.keyLength) {
-            throw createError('IN-DSK1');
+        if (nonceAndencryptedKey.byteLength !== keyLength) {
+            throw createError('IN-DSK1', {
+                expectedKeyLength: keyLength,
+                keyLength: nonceAndencryptedKey.byteLength
+            });
         }
 
         // In this case there is no nonce and this is (supposed to be) the actual key.
