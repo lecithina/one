@@ -13,10 +13,12 @@ import {
     Recipe,
     SHA256Hash
 } from '@OneCoreTypes';
+import {fromByteArray, toByteArray} from 'base64-js';
 
 import {expect} from 'chai';
 
-import {closeInstance, initInstance, registerRecipes} from '../lib/instance';
+import {closeInstance, getInstanceIdHash, initInstance, registerRecipes} from '../lib/instance';
+import {createCrypto} from '../lib/instance-crypto';
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
@@ -1193,17 +1195,47 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.undefined;
     });
 
-    it('should encrypt message with supplied key pairs', async () => {
-        await StorageTestInit.init({
+    it('should be able to encrypt/decrypt message with supplied person encryption key', async () => {
+        const instanceKeyOptions = {
             email: 'aqOshJ8q',
             secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
             secretSignKey:
                 '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
             publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
-            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw='
-        });
+            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw=',
+            secret: null
+        };
 
-        // todo how to test?
+        await StorageTestInit.init(instanceKeyOptions);
+
+        // test if the supplied encryption keys work for encryption and decryption
+        const instanceIdHash = getInstanceIdHash();
+
+        if (instanceIdHash === undefined) {
+            return;
+        }
+
+        const instanceCrypto = createCrypto(instanceIdHash);
+
+        // get the Person public key
+        const personPublicEncKey = instanceCrypto.getPublicEncryptionKeyAsUint8Array();
+
+        const publicEncryptionKey = fromByteArray(personPublicEncKey);
+        // check that its the same as supplied
+        expect(publicEncryptionKey).to.equal(instanceKeyOptions.publicEncryptionKey);
+
+        const something = toByteArray('NfNTQhsQ0Smf');
+
+        const encryptedSomething = instanceCrypto.encryptWithPersonPublicKey(
+            personPublicEncKey,
+            something
+        );
+        // decryptWithPersonPublicKey will use the supplied secretEncryptionKey
+        const testSomething = instanceCrypto.decryptWithPersonPublicKey(
+            personPublicEncKey,
+            encryptedSomething
+        );
+        expect(something).to.equal(testSomething);
     });
 
     it('should load types stored with an instance', async () => {
