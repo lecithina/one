@@ -5,7 +5,7 @@ import {
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
     stringToUint8Array,
-    createCrypto,
+    createCryptoAPI,
     CryptoAPI
 } from '../lib/instance-crypto';
 import {expect} from 'chai';
@@ -49,7 +49,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
             return;
         }
 
-        instanceACrypto = createCrypto(instanceAIdHash);
+        instanceACrypto = createCryptoAPI(instanceAIdHash);
 
         // get the PersonA public key
         personAPublicEncKey = instanceACrypto.getPublicEncryptionKeyAsUint8Array();
@@ -69,7 +69,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
             return;
         }
 
-        instanceBCrypto = createCrypto(instanceBIdHash);
+        instanceBCrypto = createCryptoAPI(instanceBIdHash);
 
         // get the PersonB public key
         personBPublicEncKey = instanceBCrypto.getPublicEncryptionKeyAsUint8Array();

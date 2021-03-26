@@ -45,7 +45,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
       return;
     }
 
-    instanceACrypto = (0, _instanceCrypto.createCrypto)(instanceAIdHash);
+    instanceACrypto = (0, _instanceCrypto.createCryptoAPI)(instanceAIdHash);
     personAPublicEncKey = instanceACrypto.getPublicEncryptionKeyAsUint8Array();
     instanceAPublicEncKey = (0, _base64Js.toByteArray)(instanceACrypto.getPublicInstanceEncryptionKeyAsBase64());
     (0, _instance.closeInstance)();
@@ -56,7 +56,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
       return;
     }
 
-    instanceBCrypto = (0, _instanceCrypto.createCrypto)(instanceBIdHash);
+    instanceBCrypto = (0, _instanceCrypto.createCryptoAPI)(instanceBIdHash);
     personBPublicEncKey = instanceBCrypto.getPublicEncryptionKeyAsUint8Array();
     instanceBPublicEncKey = (0, _base64Js.toByteArray)(instanceBCrypto.getPublicInstanceEncryptionKeyAsBase64());
     (0, _instance.closeInstance)();

@@ -18,7 +18,7 @@ import {getInstanceIdHash} from './instance';
 import {createFileWriteStream} from './system/storage-streams';
 import {createError} from './errors';
 import {
-    createCrypto,
+    createCryptoAPI,
     decryptSecretKey,
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
@@ -238,7 +238,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
     let otherInstancePersonKeysObj: Keys;
     let verifyOtherInstancePersonKeys: Uint8Array;
 
-    let instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
+    let instanceCrypto = instanceIdHash ? createCryptoAPI(instanceIdHash) : undefined;
 
     // eslint-disable-next-line func-style
     let authenticateWithKDFResolveFn = (): void => {
@@ -1219,7 +1219,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
      * @param {SHA256IdHash<Instance>} thisInstanceIdHash
      */
     function createInstanceCrypto(thisInstanceIdHash: SHA256IdHash<Instance>): void {
-        instanceCrypto = createCrypto(thisInstanceIdHash);
+        instanceCrypto = createCryptoAPI(thisInstanceIdHash);
     }
 
     return {

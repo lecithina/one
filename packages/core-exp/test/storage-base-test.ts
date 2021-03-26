@@ -18,7 +18,7 @@ import {fromByteArray, toByteArray} from 'base64-js';
 import {expect} from 'chai';
 
 import {closeInstance, getInstanceIdHash, initInstance, registerRecipes} from '../lib/instance';
-import {createCrypto} from '../lib/instance-crypto';
+import {createCryptoAPI} from '../lib/instance-crypto';
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
@@ -1215,7 +1215,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             return;
         }
 
-        const instanceCrypto = createCrypto(instanceIdHash);
+        const instanceCrypto = createCryptoAPI(instanceIdHash);
 
         // get the Person public key
         const personPublicEncKey = instanceCrypto.getPublicEncryptionKeyAsUint8Array();
