@@ -1,8 +1,12 @@
 "use strict";
 
+var _base64Js = require("base64-js");
+
 var _chai = require("chai");
 
 var _instance = require("../lib/instance");
+
+var _instanceCrypto = require("../lib/instance-crypto");
 
 var _logger = require("../lib/logger");
 
@@ -651,7 +655,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('SC-LK1');
+    (0, _chai.expect)(result.message).to.contain('IN-AUTH3');
   });
   it('should refuse to start instance if "secret" is skipped', async () => {
     const instanceObjInitial = await StorageTestInit.init({
@@ -766,6 +770,74 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
     (0, _chai.expect)(result.message).to.contain('IN-AUTH3');
+  });
+  it('should start the instance if key pairs are provided', async () => {
+    const instanceKeyOptions = {
+      email: 'aqOshJ8q',
+      secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
+      secretSignKey: '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+      publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+      publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw='
+    };
+    const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
+    const instanceObj1 = await (0, _storage.getObjectByIdObj)(instanceObjInitial);
+    (0, _chai.expect)(instanceObj1.obj.recipe.length).to.equal(0);
+    (0, _chai.expect)(instanceObj1.obj.module.length).to.equal(0);
+    (0, _instance.closeInstance)();
+
+    async function fn() {
+      await StorageTestInit.init(instanceKeyOptions);
+    }
+
+    const result = await fn().catch(err => err);
+    (0, _chai.expect)(result).to.be.undefined;
+  });
+  it('should start the instance if no secret is provided but key pairs are provided', async () => {
+    const instanceKeyOptions = {
+      email: 'aqOshJ8q',
+      secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
+      secretSignKey: '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+      publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+      publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw=',
+      secret: null
+    };
+    const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
+    const instanceObj1 = await (0, _storage.getObjectByIdObj)(instanceObjInitial);
+    (0, _chai.expect)(instanceObj1.obj.recipe.length).to.equal(0);
+    (0, _chai.expect)(instanceObj1.obj.module.length).to.equal(0);
+    (0, _instance.closeInstance)();
+
+    async function fn() {
+      await StorageTestInit.init(instanceKeyOptions);
+    }
+
+    const result = await fn().catch(err => err);
+    (0, _chai.expect)(result).to.be.undefined;
+  });
+  it('should be able to encrypt/decrypt message with supplied person encryption key', async () => {
+    const instanceKeyOptions = {
+      email: 'aqOshJ8q',
+      secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
+      secretSignKey: '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+      publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+      publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw=',
+      secret: null
+    };
+    await StorageTestInit.init(instanceKeyOptions);
+    const instanceIdHash = (0, _instance.getInstanceIdHash)();
+
+    if (instanceIdHash === undefined) {
+      return;
+    }
+
+    const instanceCrypto = (0, _instanceCrypto.createCryptoAPI)(instanceIdHash);
+    const personPublicEncKey = instanceCrypto.getPublicEncryptionKeyAsUint8Array();
+    const publicEncryptionKey = (0, _base64Js.fromByteArray)(personPublicEncKey);
+    (0, _chai.expect)(publicEncryptionKey).to.equal(instanceKeyOptions.publicEncryptionKey);
+    const something = (0, _base64Js.toByteArray)('NfNTQhsQ0Smf');
+    const encryptedSomething = instanceCrypto.encryptWithPersonPublicKey(personPublicEncKey, something);
+    const testSomething = instanceCrypto.decryptWithPersonPublicKey(personPublicEncKey, encryptedSomething);
+    (0, _chai.expect)(something).to.deep.equal(testSomething);
   });
   it('should load types stored with an instance', async () => {
     const instanceObjInitial = await StorageTestInit.init({

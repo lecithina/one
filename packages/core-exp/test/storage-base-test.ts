@@ -1235,7 +1235,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             personPublicEncKey,
             encryptedSomething
         );
-        expect(something).to.equal(testSomething);
+        expect(something).to.deep.equal(testSomething);
     });
 
     it('should load types stored with an instance', async () => {
