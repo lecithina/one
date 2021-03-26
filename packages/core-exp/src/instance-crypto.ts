@@ -446,7 +446,7 @@ export interface CryptoAPI {
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {CryptoAPI}
  */
-export function createCrypto(instanceIdHash: SHA256IdHash<Instance>): CryptoAPI {
+export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoAPI {
     const thisInstanceKeys = instanceKeys.get(instanceIdHash);
 
     /**

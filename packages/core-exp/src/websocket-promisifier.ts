@@ -158,7 +158,7 @@ export type WebsocketError = Error & {
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
 import {AnyFunction, Instance, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
-import {createCrypto} from './instance-crypto';
+import {createCryptoAPI} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
@@ -421,7 +421,7 @@ export function createWebsocketPromisifier(
     // These are the services we make available to remote ONE instances.
     const services: Map<number, Map<number, AnyFunction>> = new Map();
 
-    const instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
+    const instanceCrypto = instanceIdHash ? createCryptoAPI(instanceIdHash) : undefined;
 
     // 1. Internal use to find a service
     function getService(channel: number, id: number): void | AnyFunction {
