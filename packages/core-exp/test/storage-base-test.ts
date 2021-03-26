@@ -24,6 +24,7 @@ import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import {PlanReturnType} from '../lib/plan';
+import {PLATFORMS} from '../lib/platforms';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
@@ -43,6 +44,7 @@ import {
 } from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import {platform} from '../lib/system/platform';
 import {
     getFileType,
     initStorage,
@@ -58,8 +60,6 @@ import {getAllVersionMapEntries} from '../lib/version-map-query';
 
 import * as StorageTestInit from './_helpers';
 import {RECIPES as TEST_RECIPES} from './_register-types';
-import {platform} from '../lib/system/platform';
-import {PLATFORMS} from '../lib/platforms';
 
 start({types: ['error']});
 
@@ -470,30 +470,24 @@ describe('Storage base test', () => {
         object: [
             {
                 type: 'Person',
-                reference: '2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash<any>,
+                reference: '2'.repeat(64) as SHA256Hash<any>,
                 status: 'new',
                 timestamp: 0
             }
         ],
-        returns: ['2222222222222222222222222222222222222222222222222222222222222222' as SHA256Hash]
+        returns: ['2'.repeat(64) as SHA256Hash]
     };
 
     it('should store system objects using fixed hash (INTERNAL API)', async () => {
         expect(
-            await writeUTF8TextFile(
-                convertObjToMicrodata(finalPlanObj),
-                '1111111111111111111111111111111111111111111111111111111111111111'
-            )
+            await writeUTF8TextFile(convertObjToMicrodata(finalPlanObj), '1'.repeat(64))
         ).to.deep.equal(CREATION_STATUS.NEW);
     });
 
     it('should load the system objects using fixed hash (INTERNAL API)', async () => {
-        expect(
-            await getObjectWithType(
-                '1111111111111111111111111111111111111111111111111111111111111111' as SHA256Hash,
-                'Plan'
-            )
-        ).to.deep.equal(finalPlanObj);
+        expect(await getObjectWithType('1'.repeat(64) as SHA256Hash, 'Plan')).to.deep.equal(
+            finalPlanObj
+        );
     });
 
     it('should FAIL to load a non-existing object', async () => {
@@ -612,7 +606,8 @@ describe('Storage base test', () => {
             expect(err.name).to.equal('Error');
             expect(err.message).to.include(
                 'PL-NP1: Previous tmp. Plan' +
-                    ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module @one/identity already exists'
+                    ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module ' +
+                    '@one/identity already exists'
             );
         }
     });
@@ -681,7 +676,7 @@ describe('Storage base test', () => {
         ).to.be.true;
     });
 
-    it('should always create a version map entry for new objects even when the policy is "NONE"', async () => {
+    it('should always create version map entry for new objects even if policy="NONE"', async () => {
         // TEST 1: a completely new object (ID object is new)
         const obj1: OneTest$Email = {
             $type$: 'OneTest$Email',
@@ -869,7 +864,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 };
 `;
 
-    it('should create a Module object and code CLOB using Plan module "lib/module-importer"', async () => {
+    it('should create a Module obj. and code CLOB using Plan module module-importer', async () => {
         const result = await StorageTestInit.createCodeModule(
             'StorageBaseTestCreateRandomPerson',
             moduleCodeForRandomPersonObj
@@ -1007,7 +1002,11 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain('IN-AUTH3');
+        // Browser uses storage-crypto and fails in storage-crypto fn "loadEncrypted"
+        // Without storage-encryption failure is in instance-crypto "authenticateOwner"
+        // Storage encryption comes before instance because without initialized storage crypto
+        // no Instance or owner (Person) objects can be touched.
+        expect(result.message).to.contain(platform === PLATFORMS.NODE_JS ? 'IN-AUTH3' : 'SC-LK1');
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
@@ -1343,15 +1342,16 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                     $type$: 'OneTest$TestUnversioned',
                     data: [
                         'Getting it to work with higher values\n' +
-                            'Although most common Unicode values can be represented with one 16-bit' +
-                            ' number (as expected early on during JavaScript standardization) and' +
-                            ' fromCharCode() can be used to return a single character for the most' +
-                            ' common values (i.e., UCS-2 values which are the subset of UTF-16 with' +
-                            ' the most common characters), in order to deal with ALL legal Unicode' +
-                            ' values (up to 21 bits), fromCharCode() alone is inadequate. Since the' +
-                            ' higher code point characters use two (lower value) "surrogate" numbers' +
-                            ' to form a single character, String.fromCodePoint() (part of the ES2015' +
-                            ' standard) can be used to return such a pair and thus adequately' +
+                            'Although most common Unicode values can be represented with one ' +
+                            '16-bit number (as expected early on during JavaScript ' +
+                            'standardization) and fromCharCode() can be used to return a single ' +
+                            'character for the most common values (i.e., UCS-2 values which are ' +
+                            'the subset of UTF-16 with the most common characters), in order ' +
+                            'to deal with ALL legal Unicode values (up to 21 bits), ' +
+                            'fromCharCode() alone is inadequate. Since the higher code point ' +
+                            'characters use two (lower value) "surrogate" numbers to form a ' +
+                            'single character, String.fromCodePoint() (part of the ES2015 ' +
+                            'standard) can be used to return such a pair and thus adequately' +
                             ' represent these higher valued characters.'
                     ]
                 });
@@ -1360,7 +1360,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             return Promise.all(objsPromises);
         }.toString();
 
-    it.skip('should create objects in one by one and measure the time it takes', async function test13() {
+    it.skip('should create objects 1-by-1 and measure the time it takes', async function test13() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(250000);
 

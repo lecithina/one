@@ -14,9 +14,13 @@ var ObjectRecipes = require("../lib/object-recipes");
 
 var _objectToMicrodata = require("../lib/object-to-microdata");
 
+var _platforms = require("../lib/platforms");
+
 var _storage = require("../lib/storage");
 
 var CryptoHelpers = require("../lib/system/crypto-helpers");
+
+var _platform = require("../lib/system/platform");
 
 var _storageBase = require("../lib/system/storage-base");
 
@@ -31,10 +35,6 @@ var _versionMapQuery = require("../lib/version-map-query");
 var StorageTestInit = require("./_helpers");
 
 var _registerTypes = require("./_register-types");
-
-var _platform = require("../lib/system/platform");
-
-var _platforms = require("../lib/platforms");
 
 (0, _logger.start)({
   types: ['error']
@@ -259,17 +259,17 @@ describe('Storage base test', () => {
     endTime: 1495478035323,
     object: [{
       type: 'Person',
-      reference: '2222222222222222222222222222222222222222222222222222222222222222',
+      reference: '2'.repeat(64),
       status: 'new',
       timestamp: 0
     }],
-    returns: ['2222222222222222222222222222222222222222222222222222222222222222']
+    returns: ['2'.repeat(64)]
   };
   it('should store system objects using fixed hash (INTERNAL API)', async () => {
-    (0, _chai.expect)(await (0, _storageBase.writeUTF8TextFile)((0, _objectToMicrodata.convertObjToMicrodata)(finalPlanObj), '1111111111111111111111111111111111111111111111111111111111111111')).to.deep.equal(_storage.CREATION_STATUS.NEW);
+    (0, _chai.expect)(await (0, _storageBase.writeUTF8TextFile)((0, _objectToMicrodata.convertObjToMicrodata)(finalPlanObj), '1'.repeat(64))).to.deep.equal(_storage.CREATION_STATUS.NEW);
   });
   it('should load the system objects using fixed hash (INTERNAL API)', async () => {
-    (0, _chai.expect)(await (0, _storage.getObjectWithType)('1111111111111111111111111111111111111111111111111111111111111111', 'Plan')).to.deep.equal(finalPlanObj);
+    (0, _chai.expect)(await (0, _storage.getObjectWithType)('1'.repeat(64), 'Plan')).to.deep.equal(finalPlanObj);
   });
   it('should FAIL to load a non-existing object', async () => {
     (0, _chai.expect)(await (0, _storage.getObject)('INVALID HASH').catch(err => ({
@@ -358,7 +358,7 @@ describe('Storage base test', () => {
       }, obj)]);
     } catch (err) {
       (0, _chai.expect)(err.name).to.equal('Error');
-      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module @one/identity already exists');
+      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module ' + '@one/identity already exists');
     }
   });
   it.skip('should handle the same Plan being started more than once simultaneously', async () => {
@@ -414,7 +414,7 @@ describe('Storage base test', () => {
       hash: hash2
     }) => planHash2 === planHash && hash2 === hash, true)).to.be.true;
   });
-  it('should always create a version map entry for new objects even when the policy is "NONE"', async () => {
+  it('should always create version map entry for new objects even if policy="NONE"', async () => {
     const obj1 = {
       $type$: 'OneTest$Email',
       messageID: 'randomMsgId-3@email',
@@ -557,7 +557,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     });
 };
 `;
-  it('should create a Module object and code CLOB using Plan module "lib/module-importer"', async () => {
+  it('should create a Module obj. and code CLOB using Plan module module-importer', async () => {
     const result = await StorageTestInit.createCodeModule('StorageBaseTestCreateRandomPerson', moduleCodeForRandomPersonObj);
     (0, _chai.expect)(result.obj.$type$).to.equal('Module');
     (0, _chai.expect)(result.obj.name).to.equal('@module/StorageBaseTestCreateRandomPerson');
@@ -655,7 +655,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('IN-AUTH3');
+    (0, _chai.expect)(result.message).to.contain(_platform.platform === _platforms.PLATFORMS.NODE_JS ? 'IN-AUTH3' : 'SC-LK1');
   });
   it('should refuse to start instance if "secret" is skipped', async () => {
     const instanceObjInitial = await StorageTestInit.init({
@@ -923,14 +923,14 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     for (let i = 0; i < objsPromises.length; i++) {
       objsPromises[i] = WriteStorage.storeUnversionedObject({
         $type$: 'OneTest$TestUnversioned',
-        data: ['Getting it to work with higher values\n' + 'Although most common Unicode values can be represented with one 16-bit' + ' number (as expected early on during JavaScript standardization) and' + ' fromCharCode() can be used to return a single character for the most' + ' common values (i.e., UCS-2 values which are the subset of UTF-16 with' + ' the most common characters), in order to deal with ALL legal Unicode' + ' values (up to 21 bits), fromCharCode() alone is inadequate. Since the' + ' higher code point characters use two (lower value) "surrogate" numbers' + ' to form a single character, String.fromCodePoint() (part of the ES2015' + ' standard) can be used to return such a pair and thus adequately' + ' represent these higher valued characters.']
+        data: ['Getting it to work with higher values\n' + 'Although most common Unicode values can be represented with one ' + '16-bit number (as expected early on during JavaScript ' + 'standardization) and fromCharCode() can be used to return a single ' + 'character for the most common values (i.e., UCS-2 values which are ' + 'the subset of UTF-16 with the most common characters), in order ' + 'to deal with ALL legal Unicode values (up to 21 bits), ' + 'fromCharCode() alone is inadequate. Since the higher code point ' + 'characters use two (lower value) "surrogate" numbers to form a ' + 'single character, String.fromCodePoint() (part of the ES2015 ' + 'standard) can be used to return such a pair and thus adequately' + ' represent these higher valued characters.']
       });
     }
 
     return Promise.all(objsPromises);
   }.toString();
 
-  it.skip('should create objects in one by one and measure the time it takes', async function test13() {
+  it.skip('should create objects 1-by-1 and measure the time it takes', async function test13() {
     this.timeout(250000);
     const result = await StorageTestInit.createCodeModule('StorageBaseTestCreateUnversionedSingleTest', moduleCodeForPerfTestSingle);
     (0, _chai.expect)(result.obj.$type$).to.equal('Module');
