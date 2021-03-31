@@ -7,5 +7,6 @@
   "tabWidth": 4,
   "useTabs": false,
   "semi": true,
-  "singleQuote": true
+  "singleQuote": true,
+  "quote-props": "as-needed"
 }
