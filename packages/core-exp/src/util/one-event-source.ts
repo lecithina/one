@@ -153,7 +153,7 @@ export function createEventSource<T extends unknown = unknown>(): OneEventSource
 
     function removeListener(fn: EventHandlerCb<T>): void {
         if (!listeners.has(fn)) {
-            throw createError('EVS-CR1');
+            throw createError('EVS-CR2');
         }
 
         listeners.delete(fn);
