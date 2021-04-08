@@ -68,8 +68,12 @@ const STRING = 1;
  * @returns {Uint8Array}
  */
 export function encryptKey(key: string): ArrayBuffer {
-    if (filenameEncryptionKey === null || filenameNonce === null) {
-        throw createError('SC_ENCK1');
+    if (filenameEncryptionKey === null) {
+        throw createError('SC-EK1');
+    }
+
+    if (filenameNonce === null) {
+        throw createError('SC-EK2');
     }
 
     const encryptedKey = secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey);
@@ -86,12 +90,12 @@ export function encryptKey(key: string): ArrayBuffer {
  * @returns {string}
  */
 export function decryptKey(encryptedKey: ArrayBuffer): string {
-    if (filenameEncryptionKey === null || filenameNonce === null) {
-        throw createError('SB-DECK1');
+    if (filenameEncryptionKey === null) {
+        throw createError('SC-DK1');
     }
 
-    if (!(encryptedKey instanceof ArrayBuffer)) {
-        throw createError('SB-DECK4');
+    if (filenameNonce === null) {
+        throw createError('SC-DK2');
     }
 
     const decryptedKey = secretbox.open(
@@ -101,7 +105,7 @@ export function decryptKey(encryptedKey: ArrayBuffer): string {
     );
 
     if (decryptedKey === null) {
-        throw createError('SC-DECK3');
+        throw createError('SC-DK3');
     }
 
     return DECODER.decode(decryptedKey);
@@ -114,7 +118,7 @@ export function decryptKey(encryptedKey: ArrayBuffer): string {
  */
 export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
     if (storageEncryptionKey === null) {
-        throw createError('SC_ENC1');
+        throw createError('SC-ENC1');
     }
 
     const contentsBuf = isString(contents) ? ENCODER.encode(contents) : new Uint8Array(contents);
@@ -163,7 +167,7 @@ export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
     }
 
     if (!(contents instanceof ArrayBuffer)) {
-        throw createError('SB-DEC4');
+        throw createError('SB-DEC2', {type: typeof contents});
     }
 
     const outerBox = new Uint8Array(contents);
@@ -181,7 +185,7 @@ export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
     const textFlag = innerBox[paddingLength + 1];
 
     if (textFlag !== STRING && textFlag !== BINARY) {
-        throw createError('SC-DEC2');
+        throw createError('SC-DEC4', {textFlag, S: STRING, B: BINARY});
     }
 
     const message = innerBox.slice(2 + paddingLength);
@@ -199,19 +203,16 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
         const transaction = getDbInstance().transaction(PRIVATE);
 
         transaction.onerror = () =>
-            reject(createError('SC-READ1', {err: transaction.error, filename, type: PRIVATE}));
+            reject(createError('SC-READ1', {err: transaction.error, filename}));
 
         const objectStore = transaction.objectStore(PRIVATE);
         const request = objectStore.get(filename);
 
-        request.onerror = () =>
-            reject(createError('SC-READ2', {err: transaction.error, filename, type: PRIVATE}));
+        request.onerror = () => reject(createError('SC-READ2', {err: transaction.error, filename}));
 
         request.onsuccess = () =>
             request.result === undefined
-                ? reject(
-                      createError('SC-READ3', {name: 'FileNotFoundError', filename, type: PRIVATE})
-                  )
+                ? reject(createError('SC-READ3', {name: 'FileNotFoundError', filename}))
                 : resolve(request.result);
     });
 }
@@ -265,19 +266,40 @@ async function createRandomBufAndSaveEncrypted(
  * @param {string} name - IndexedDB key/filename to load the encrypted key from
  * @returns {Promise<Uint8Array>}
  */
-async function loadEncrypted(keyFromSecret: Uint8Array, name: string): Promise<Uint8Array> {
+async function loadKey(keyFromSecret: Uint8Array, name: string): Promise<Uint8Array> {
     const box = new Uint8Array(await readPrivate(name));
     const nonce = box.slice(0, secretbox.nonceLength);
     const encrypted = box.slice(secretbox.nonceLength);
     const decrypted = secretbox.open(encrypted, nonce, keyFromSecret);
 
     if (decrypted === null) {
-        throw createError('SC-LK1');
+        throw createError('SC-LDENC', {name});
     }
 
     return decrypted;
 }
 
+/**
+ * @private
+ * @param {string} secret
+ * @returns {Promise<KeysAndNonce>}
+ */
+async function loadKeys(secret: string): Promise<KeysAndNonce> {
+    const nonceForKeyFromSecret = new Uint8Array(await readPrivate('SN'));
+    const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
+
+    return {
+        storageEncryptionKey: await loadKey(derivedKey, 'SK'),
+        filenameNonce: new Uint8Array(await loadKey(derivedKey, 'FN')),
+        filenameEncryptionKey: await loadKey(derivedKey, 'FK')
+    };
+}
+
+/**
+ * @private
+ * @param {string} secret
+ * @returns {Promise<KeysAndNonce>}
+ */
 async function createKeys(secret: string): Promise<KeysAndNonce> {
     const nonceForKeyFromSecret = randomBytes(secretbox.nonceLength);
     const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
@@ -298,17 +320,6 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
             secretbox.nonceLength
         ),
         filenameEncryptionKey: await createRandomBufAndSaveEncrypted(derivedKey, 'FK')
-    };
-}
-
-async function loadKeys(secret: string): Promise<KeysAndNonce> {
-    const nonceForKeyFromSecret = new Uint8Array(await readPrivate('SN'));
-    const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
-
-    return {
-        storageEncryptionKey: await loadEncrypted(derivedKey, 'SK'),
-        filenameNonce: new Uint8Array(await loadEncrypted(derivedKey, 'FN')),
-        filenameEncryptionKey: await loadEncrypted(derivedKey, 'FK')
     };
 }
 
