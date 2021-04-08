@@ -393,8 +393,9 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * );
  * ```
  * @global
- * @typedef {object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>}
- *     VersionMapUpdatePolicy
+ * @typedef {
+ *   object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>
+ * } VersionMapUpdatePolicy
  */
 export type VersionMapUpdatePolicy = {
     [type in OneVersionedObjectTypeNames | '*']?: VersionUpdatePolicyValues;
