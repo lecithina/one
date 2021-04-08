@@ -131,7 +131,7 @@ export function createFileReadStream(
 
     stream.onError((err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
-            createError('SST-CR3', {name: 'FileNotFoundError', filename: hash});
+            createError('SST-CR3', {name: 'FileNotFoundError', filename: hash, type: 'objects'});
         } else {
             streamTracker.reject(createError('SST-CR4', err));
         }

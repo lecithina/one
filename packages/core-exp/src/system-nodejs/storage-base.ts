@@ -456,7 +456,7 @@ export async function getNCharacters(
     // See the note at the top about the use of .catch()
     const fd = await open(normalizeFilename(filename), 'r').catch((err: NodeJS.ErrnoException) => {
         if (err.code === 'EEXIST') {
-            throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
+            throw createError('SB-GETN2', {name: 'FileNotFoundError', filename, type: 'objects'});
         }
 
         throw createError('SB-GETN3', err);

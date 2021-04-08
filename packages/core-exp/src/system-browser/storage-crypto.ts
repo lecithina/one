@@ -212,7 +212,13 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
 
         request.onsuccess = () =>
             request.result === undefined
-                ? reject(createError('SC-READ3', {name: 'FileNotFoundError', filename}))
+                ? reject(
+                      createError('SC-READ3', {
+                          name: 'FileNotFoundError',
+                          filename,
+                          type: 'private'
+                      })
+                  )
                 : resolve(request.result);
     });
 }
