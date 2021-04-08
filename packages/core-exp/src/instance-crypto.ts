@@ -19,8 +19,6 @@
  * {@link instance-crypto.createCryptoAPI}
  * @global
  * @typedef {object} CryptoAPI
- * @property {function(Uint8Array)} createSignature - Wrapper around nacl.sign because we don't
- * export the secret keys
  * @property {function()} getPublicEncryptionKeyAsBase64 - Returns the instance's owner's public
  * encryption key in Base64 string format.
  * @property {function()} getPublicSignKeyAsBase64 - Returns the instance's owner's public
@@ -41,9 +39,10 @@
  * buffer with the instance owner's secret key. The message was a string (or so we presume)
  * encrypted by others using the public key of the owner. Returns a Uint8Array buffer with the
  * decrypted message, or `null` if the message could not be decrypted
+ * @property {function(Uint8Array)} createSignature - Wrapper around nacl.sign because we don't
+ * export the secret keys
  */
 export interface CryptoAPI {
-    createSignature: (msg: Uint8Array) => Uint8Array;
     getPublicEncryptionKeyAsBase64: () => string;
     getPublicSignKeyAsBase64: () => string;
     getPublicInstanceEncryptionKeyAsBase64: () => string;
@@ -66,6 +65,7 @@ export interface CryptoAPI {
     ) => Uint8Array;
     encryptStringWithOwnerKey: (msg: string) => Uint8Array;
     decryptStringWithOwnerKey: (encryptedBox: Uint8Array) => string | null;
+    createSignature: (msg: Uint8Array) => Uint8Array;
 }
 
 /*
@@ -278,18 +278,33 @@ export async function loadPersonAndInstanceKeys(
         publicInstanceEncryptionKey: null
     };
 
+    // =======================================================================
+    // Person (owner) - encryption- and sign keys
+    // =======================================================================
+
     const personKeyLink = await getAllValues(owner, true, 'Keys');
+
+    // RIGHT NOW there should only ever be a single key (encryption and sign key pair)
+    // To make this clear I added this explicit test, because otherwise having more than one
+    // "Keys" object would work, but the infrastructure is not really ready for that.
+    // This if() added to force action when adding functionality to support more keys.
+    if (personKeyLink.length !== 1) {
+        throw createError('IC-KEYS1', {owner, l: personKeyLink.length});
+    }
 
     const personPubKeys = await getObjectWithType(
         personKeyLink[personKeyLink.length - 1].toHash,
         'Keys'
     );
 
-    keys.publicEncryptionKey = toByteArray(personPubKeys.publicKey);
-
-    if (personPubKeys.publicSignKey !== undefined) {
-        keys.publicSignKey = toByteArray(personPubKeys.publicSignKey);
+    // Recipe for "Keys" has this property as optional, so the TypeScript interface is the same
+    // Should be an impossible error.
+    if (personPubKeys.publicSignKey === undefined) {
+        throw createError('IC-KEYS2', {owner, keys: personPubKeys});
     }
+
+    keys.publicEncryptionKey = toByteArray(personPubKeys.publicKey);
+    keys.publicSignKey = toByteArray(personPubKeys.publicSignKey);
 
     [keys.secretEncryptionKey, keys.secretSignKey] = await Promise.all([
         decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
@@ -300,19 +315,23 @@ export async function loadPersonAndInstanceKeys(
         throw createError('IC-AUTH', {owner});
     }
 
+    // =======================================================================
+    // Instance - encryption key
+    // =======================================================================
+
     const instanceKeyLink = await getAllValues(instance, true, 'Keys');
 
-    // If there is no InstanceKey instance creation failed
-    if (instanceKeyLink.length < 1) {
-        throw createError('IC-KEYS1', {instance, nr: instanceKeyLink.length});
+    // RIGHT NOW there should only ever be a single key (encryption key pair)
+    // This if() added to force action when adding functionality to support more keys.
+    if (instanceKeyLink.length !== 1) {
+        throw createError('IC-KEYS3', {instance, l: instanceKeyLink.length});
     }
 
-    // instanceKeyLink can have multiple entries.
-    // We need the first element because we know its the one used to initialize this local instance.
     const instancePubKeys = await getObjectWithType(
         instanceKeyLink[instanceKeyLink.length - 1].toHash,
         'Keys'
     );
+
     keys.publicInstanceEncryptionKey = toByteArray(instancePubKeys.publicKey);
 
     keys.secretInstanceEncryptionKey = await decryptSecretKey(
@@ -321,14 +340,14 @@ export async function loadPersonAndInstanceKeys(
     );
 
     if (keys.secretInstanceEncryptionKey === null) {
-        throw createError('IC-KEYS2', {instance});
+        throw createError('IC-KEYS4', {instance});
     }
 
     KeysMap.set(instance, keys);
 
     MessageBus.send(
         'log',
-        `Owner ${owner} authenticated and keys for instance ${instance} successfully loaded`
+        `Owner ${owner} authenticated; Keys loaded for owner and for instance ${instance}`
     );
 }
 
@@ -399,17 +418,17 @@ export function encryptWithPublicKey(
 
 /**
  * If the decryption (including message authentication) fails an error is thrown.
- * @param {Uint8Array} receiverPublicKey
+ * @param {Uint8Array} theirPublicKey
  * @param {string} messageWithNonceAsUint8Array
- * @param {Uint8Array} senderPrivateKey
+ * @param {Uint8Array} ourPrivateKey
  * @returns {Uint8Array}
  */
 export function decryptWithPublicKey(
-    receiverPublicKey: Uint8Array,
+    theirPublicKey: Uint8Array,
     messageWithNonceAsUint8Array: Uint8Array,
-    senderPrivateKey: Uint8Array
+    ourPrivateKey: Uint8Array
 ): Uint8Array {
-    const secretOrSharedKey = box.before(receiverPublicKey, senderPrivateKey);
+    const secretOrSharedKey = box.before(theirPublicKey, ourPrivateKey);
     const nonce = messageWithNonceAsUint8Array.slice(0, box.nonceLength);
     const message = messageWithNonceAsUint8Array.slice(
         box.nonceLength,
@@ -488,7 +507,7 @@ function getCryptoKeysForInstance(
 
     for (const prop in keys) {
         if (keys[prop as keyof AvailableKeys] === null) {
-            throw createError('IC-EAKA2');
+            throw createError('IC-EAKA2', {prop, instanceIdHash});
         }
     }
 
@@ -503,10 +522,6 @@ function getCryptoKeysForInstance(
  */
 export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoAPI {
     const keys = getCryptoKeysForInstance(instanceIdHash);
-
-    function createSignature(msg: Uint8Array): Uint8Array {
-        return sign(msg, keys.secretSignKey);
-    }
 
     function getPublicEncryptionKeyAsBase64(): string {
         return fromByteArray(keys.publicEncryptionKey);
@@ -535,6 +550,7 @@ export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoA
         receiverPublicKey: Uint8Array,
         messageWithNonceAsUint8Array: Uint8Array
     ): Uint8Array {
+        // Throws IC-DECP1 if unsuccessful
         return decryptWithPublicKey(
             receiverPublicKey,
             messageWithNonceAsUint8Array,
@@ -557,6 +573,7 @@ export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoA
         receiverPublicKey: Uint8Array,
         messageWithNonceAsUint8Array: Uint8Array
     ): Uint8Array {
+        // Throws IC-DECP1 if unsuccessful
         return decryptWithPublicKey(
             receiverPublicKey,
             messageWithNonceAsUint8Array,
@@ -586,10 +603,14 @@ export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoA
         );
 
         if (decrypted === null) {
-            throw createError('IC-CRYPTO');
+            throw createError('IC-DSWOK');
         }
 
         return Uint8ArrayToString(decrypted);
+    }
+
+    function createSignature(msg: Uint8Array): Uint8Array {
+        return sign(msg, keys.secretSignKey);
     }
 
     return {

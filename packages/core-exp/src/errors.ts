@@ -49,9 +49,7 @@ const ERRORS = {
     'CI-EAOED1': 'Bad request: Invalid data: $data',
     'CI-PHFN1': 'Chum import: No recipe for $type',
 
-    'CIRF-AUTH1': 'Expected undefined, got $response',
     'CIRF-AOER1': 'Expected undefined, got $response',
-    'CIRF-GRR1': 'Expected ONE Recipe object microdata string, got $type',
     'CIRF-GOR1': 'Expected ONE object microdata string, got $type',
     'CIRF-GOR2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
     'CIRF-GOR3': 'Reject received object of forbidden access-related type, obj: $obj',
@@ -64,24 +62,35 @@ const ERRORS = {
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
 
+    'IC-CSKL1':
+        'Expecting filenames to end in either ".sign" or ".encrypt" for sign- and for ' +
+        'encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.\n' +
+        'Filename we got: $filename',
+    'IC-CSKL2':
+        'Key length is $keyLength but expected keylength is $expectedKeylength\n' +
+        'Filename: $filename' +
+        'This can happen when secret is null but should be string or vice versa.\n' +
+        'The type of the secret is $typeOfSecret\n',
+    'IC-AUTH': 'Authentication failed for owner with ID $owner',
+    'IC-KEYS1': 'Expected exactly one "Keys" object for owner $owner, but found $l',
+    'IC-KEYS2': '"Keys" object for owner $owner has no publicSignKey (this should be impossible)',
+    'IC-KEYS3': 'Expected exactly one "Keys" object for instance $instance, but found $l',
+    'IC-KEYS4': 'Failed to decrypt secret instance encryption key for instance $instance',
+    'IC-RPK1': 'No previous keys found for owner $owner - missing instance initialization?',
+    'IC-RPK2': 'Decrypting secret keys for owner $owner failed',
+    'IC-DECP1': 'Decrypting message with their public key and our secret key failed',
+    'IC-DECS1': 'Decrypting message with symmetric key failed',
+    'IC-EAKA1': 'No keys found for owner $owner - missing instance initialization?',
+    'IC-EAKA2': 'Key is null/missing: $prop; Instance: $instanceIdHash',
+    'IC-DSWOK': 'Decrypting string message with a secret key failed',
+
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
 
-    'IN-AUTH1':
-        'Authentication of owner $owner failed because there should be exactly one ' +
-        '"Keys" object, but we found $nr',
-    'IN-AUTH2': 'Authentication failed for owner with ID $owner',
     'IN-INIT1': 'Instance "$iName" is already active',
     'IN-INIT2':
         'Instance "$name" initialization aborted: "secret" is not a string but storage ' +
         'encryption is requested',
-    'IN-DSK1':
-        'Expecting filenames to end in either ".sign" or ".encrypt" for sign- and for ' +
-        'encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.\n' +
-        'Filename we got: $filename',
-    'IN-DSK2':
-        '"secret" is null but the keys require a secret to be decrypted.\n' +
-        ' (Found key length of $keyLength but expected keylength of $expectedKeylength)',
 
     'INCR-WPK1': 'Instance "$name" initialization aborted: "secret" is undefined',
     'INCR-WPK2':
@@ -265,6 +274,20 @@ const ERRORS = {
     'SB-EXISTS': 'No filename given',
     'SB-STORE': 'String undefined or it has zero length',
     'SB-STUV': 'Not implemented',
+
+    'SC-EK1': 'filenameEncryptionKey is null',
+    'SC-EK2': 'filenameNonce is null',
+    'SC-DK1': 'filenameEncryptionKey is null',
+    'SC-DK2': 'filenameNonce is null',
+    'SC-DK3': 'decryption of key failed (result is null)',
+    'SC-ENC1': 'Cannot encrypt: storageEncryptionKey is null (not yet initialized?)',
+    'SC-DEC1': 'Cannot decrypt: storageEncryptionKey is null (not yet initialized?)',
+    'SC-DEC2': '"contents" is not an ArrayBuffer, is typeof $type',
+    'SC-DEC3': 'Decryption of the inner box failed (result is null)',
+    'SC-DEC4': 'Expected text flag to be either string: $S or binary: $B, but found $textFlag',
+    'SC-READ1': 'Reading private file $filename failed, Error: $err',
+    'SC-READ2': 'Reading private file $filename failed, Error: $err',
+    'SC-LK1': 'Decryption of private file $name failed',
 
     'SBD-DEL1': 'No filename given [$type]',
 
@@ -513,6 +536,9 @@ export function createError(
             }
         }
 
+        // The "name" property of Error objects should follow basic rules. This check is just
+        // some basic insurance against accidental (mis-)use of this property, to catch when
+        // somebody didn't mean to set an error's name.
         if (
             additionalProps.name !== undefined &&
             (!isString(additionalProps.name) || !additionalProps.name.endsWith('Error'))
