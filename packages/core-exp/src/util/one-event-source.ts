@@ -92,7 +92,7 @@ export type EventHandlerCb<T> = (param: T) => void | Promise<void>;
  * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
  * method.
  * @global
- * @typedef {object} EventSourceConsumer
+ * @typedef {object} OneEventSourceConsumer
  * @property {function(function(T))} OneEventSource.consumer.addListener - Add an event handler
  * function, unless this exact function is already subscribed, in which case an error is thrown
  * @property {function(function(T))} OneEventSource.consumer.removeListener - Remove an event
@@ -108,7 +108,7 @@ export interface OneEventSourceConsumer<T> {
  * {@link util/event-source.module:ts.createEventSource|`util/event-source.createEventSource`}
  * method.
  * @global
- * @typedef {object} EventSource
+ * @typedef {object} OneEventSource
  * @property {OneEventSourceConsumer} consumer - Object with functions for the intended consumer of
  * events. This object can be exposed on API object property appropriately named to reflect the
  * event type, e.g. "onData", "onError".
