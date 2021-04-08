@@ -287,7 +287,8 @@ const ERRORS = {
     'SC-DEC4': 'Expected text flag to be either string: $S or binary: $B, but found $textFlag',
     'SC-READ1': 'Reading private file $filename failed, Error: $err',
     'SC-READ2': 'Reading private file $filename failed, Error: $err',
-    'SC-LK1': 'Decryption of private file $name failed',
+    'SC-READ3': 'File not found: $filename [private]',
+    'SC-LDENC': 'Decryption of private file $name failed',
 
     'SBD-DEL1': 'No filename given [$type]',
 

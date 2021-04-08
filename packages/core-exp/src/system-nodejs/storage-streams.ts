@@ -96,7 +96,8 @@ async function moveFromTempToObjectSpace(
                             // got what we wanted the disappearance of the file is unexpected.
                             throw createError('SST-MV2', {
                                 name: 'FileNotFoundError',
-                                filename: oldName
+                                filename: oldName,
+                                type: 'tmp'
                             });
                         }
 
@@ -116,7 +117,8 @@ async function moveFromTempToObjectSpace(
                         if (renameErr.code === 'ENOENT') {
                             throw createError('SST-MV3', {
                                 name: 'FileNotFoundError',
-                                filename: oldName
+                                filename: oldName,
+                                type: 'tmp'
                             });
                         }
 
@@ -226,7 +228,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     stream.on('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
-                createError('SST-CR3', {name: 'FileNotFoundError', filename: hash})
+                createError('SST-CR3', {name: 'FileNotFoundError', filename: hash, type: 'objects'})
             );
         } else {
             streamTracker.reject(createError('SST-CR4', err));
