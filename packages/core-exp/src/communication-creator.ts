@@ -22,7 +22,7 @@ import {
     decryptSecretKey,
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
-    overwritePersonKeys,
+    reloadPersonKeys,
     stringToUint8Array,
     Uint8ArrayToString
 } from './instance-crypto';
@@ -543,9 +543,9 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
             authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash<Person>;
             MessageBus.send('log', 'Other person keys stored.');
             otherInstancePersonKeysResolveFn();
-
             return decryptedMessage;
         }
+
         throw createError('STORE-OTHER-PERSON-PUB-KEYS');
     }
 
@@ -699,7 +699,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         ]);
 
         authenticatedContact.personIdHash = pubKeys.owner as SHA256IdHash<Person>;
-        await overwritePersonKeys(secret, authenticatedContact.personIdHash, instanceIdHash);
+        await reloadPersonKeys(secret, authenticatedContact.personIdHash, instanceIdHash);
 
         personKeyPairsOverwrittenResolveFn();
 
@@ -1003,7 +1003,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
      * Verify if the received authentication tag was encrypted using the same kdf, that means
      * that the other instance has used the same secret as me.
      * @param {string} encryptedAuthenticationTagString
-     * @returns {void}
+     * @returns {undefined}
      */
     function authenticateInstanceWithKDF(encryptedAuthenticationTagString: string): void {
         const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
@@ -1140,11 +1140,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash<Instance>): C
         authenticatedContact.personIdHash = pubKeys.owner as SHA256IdHash<Person>;
 
         if (thisInstanceIdHash) {
-            await overwritePersonKeys(
-                secret,
-                authenticatedContact.personIdHash,
-                thisInstanceIdHash
-            );
+            await reloadPersonKeys(secret, authenticatedContact.personIdHash, thisInstanceIdHash);
 
             personKeyPairsOverwrittenResolveFn();
 
