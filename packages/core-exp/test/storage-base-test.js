@@ -655,7 +655,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain(_platform.platform === _platforms.PLATFORMS.NODE_JS ? 'IN-AUTH3' : 'SC-LK1');
+    (0, _chai.expect)(result.message).to.contain(_platform.platform === _platforms.PLATFORMS.NODE_JS ? 'IC-AUTH' : 'SC-LDENC');
   });
   it('should refuse to start instance if "secret" is skipped', async () => {
     const instanceObjInitial = await StorageTestInit.init({
@@ -684,7 +684,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('IN-DSK2');
+    (0, _chai.expect)(result.message).to.contain('IC-CSKL2');
   });
   it('should start instance if "secret" is correct', async () => {
     const instanceObjInitial = await StorageTestInit.init({
@@ -769,7 +769,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('IN-AUTH3');
+    (0, _chai.expect)(result.message).to.contain('IC-AUTH');
   });
   it('should start the instance if key pairs are provided', async () => {
     const instanceKeyOptions = {

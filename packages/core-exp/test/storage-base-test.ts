@@ -1006,7 +1006,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // Without storage-encryption failure is in instance-crypto "authenticateOwner"
         // Storage encryption comes before instance because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
-        expect(result.message).to.contain(platform === PLATFORMS.NODE_JS ? 'IN-AUTH3' : 'SC-LK1');
+        expect(result.message).to.contain(platform === PLATFORMS.NODE_JS ? 'IC-AUTH' : 'SC-LDENC');
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
@@ -1039,7 +1039,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain('IN-DSK2');
+        expect(result.message).to.contain('IC-CSKL2');
     });
 
     it('should start instance if "secret" is correct', async () => {
@@ -1136,7 +1136,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain('IN-AUTH3');
+        expect(result.message).to.contain('IC-AUTH');
     });
 
     it('should start the instance if key pairs are provided', async () => {
