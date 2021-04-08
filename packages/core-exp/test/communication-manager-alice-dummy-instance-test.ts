@@ -12,7 +12,7 @@ import {AuthenticatedContact} from '../lib/communication-creator';
 import {ChumSyncOptions} from '../lib/chum-sync';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
-import {authenticateOwner, loadInstanceKeys} from '../lib/instance-crypto';
+import {loadPersonAndInstanceKeys} from '../lib/instance-crypto';
 // import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {createManyObjectsThroughPurePlan, createSingleObjectThroughImpurePlan} from '../lib/plan';
@@ -100,13 +100,11 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
             CONFIGURATION.dummy.instanceOptions
         );
 
-        await authenticateOwner(
+        await loadPersonAndInstanceKeys(
             CONFIGURATION.dummy.instanceOptions.secret,
             dummyInstnce.obj.owner,
             dummyInstnce.idHash
         );
-
-        await loadInstanceKeys(CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.idHash);
 
         const communicationManagerDummy = createCommunicationManager(dummyInstnce.idHash);
 

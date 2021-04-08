@@ -92,8 +92,7 @@ describe('Establish a connection between Alice and Bob using and start chums.', 
     const dummyInstnce = await (0, _plan.createSingleObjectThroughImpurePlan)({
       module: '@one/instance-creator'
     }, _communication_manager_common.CONFIGURATION.dummy.instanceOptions);
-    await (0, _instanceCrypto.authenticateOwner)(_communication_manager_common.CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.obj.owner, dummyInstnce.idHash);
-    await (0, _instanceCrypto.loadInstanceKeys)(_communication_manager_common.CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.idHash);
+    await (0, _instanceCrypto.loadPersonAndInstanceKeys)(_communication_manager_common.CONFIGURATION.dummy.instanceOptions.secret, dummyInstnce.obj.owner, dummyInstnce.idHash);
     const communicationManagerDummy = (0, _communicationManager.createCommunicationManager)(dummyInstnce.idHash);
     const generatedPairingInformationDummy = await sendToBob(_communication_manager_common.FUNCTION.generateFirstPairingInformationDummy);
     let bobPubKey = generatedPairingInformationDummy.publicKeyLocal;
