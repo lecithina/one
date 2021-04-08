@@ -54,8 +54,8 @@ import {fromByteArray, toByteArray} from 'base64-js';
 import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 import {createError} from './errors';
 import {InstanceOptions} from './instance';
+import {getAllValues} from './reverse-map-query';
 import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
-import {CREATION_STATUS} from './storage-base-common';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
 import {ensureRecipeObj} from './util/recipe-checks';
@@ -156,9 +156,10 @@ export async function createObjects(
     // PUBLIC AND PRIVATE PERSON KEYS (SIGN+ENCRYPTION)
     // ----------------------------------------------------
 
-    // Only 1 set of keys for a user - this might be called to created secondary Instance
-    // objects for the same actual instance and owner
-    if (owner.status === CREATION_STATUS.NEW) {
+    // Check if the given Person already has keys or not
+    const personKeyLink = await getAllValues(owner.idHash, true, 'Keys');
+
+    if (personKeyLink.length === 0) {
         const ownerEncryptionKeys =
             publicEncryptionKey !== undefined && secretEncryptionKey !== undefined
                 ? {
@@ -178,6 +179,11 @@ export async function createObjects(
             publicKey: fromByteArray(ownerEncryptionKeys.publicKey),
             publicSignKey: fromByteArray(ownerSignKeys.publicKey)
         });
+
+        // NOTE: File names *must* end in .encrypt or .sign. Module instance-crypto uses these
+        // filename endings to determine if it is an encryption or a sign key, which differ in
+        // length. The consideration to store the key type in the file was rejected - no good
+        // reason to add even minor complexity. We think we can safely rely on the filename.
 
         await Promise.all([
             writePrivateKey(
@@ -221,7 +227,7 @@ export async function createObjects(
     await writePrivateKey(
         secret,
         instanceEncryptionKeys.secretKey,
-        `${instanceKeys.hash}.instance.encrypt`
+        `${instanceKeys.hash}.instance.encrypt` // Filename MUST end with ".encrypt"
     );
 
     return instance;
