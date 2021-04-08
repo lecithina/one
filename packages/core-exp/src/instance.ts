@@ -76,7 +76,7 @@ export interface InstanceOptions {
 import {Instance, OneObjectTypeNames, Person, Recipe, SHA256IdHash} from '@OneCoreTypes';
 
 import {createError} from './errors';
-import {authenticateOwner, loadInstanceKeys} from './instance-crypto';
+import {loadPersonAndInstanceKeys} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {
     addRecipeToRuntime,
@@ -228,8 +228,7 @@ export async function initInstance({
         );
     }
 
-    await authenticateOwner(secret, instance.obj.owner, instance.idHash);
-    await loadInstanceKeys(secret, instanceIdHash);
+    await loadPersonAndInstanceKeys(secret, instance.obj.owner, instance.idHash);
 
     (await Promise.all((instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))
         .filter(recipe => !hasRecipe(recipe.name))
