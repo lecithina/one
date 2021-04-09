@@ -179,7 +179,7 @@ export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
  * the optional planHash parameter, or a rejected promise if there is no such object.
  * @static
  * @async
- * @param {SHA256Hash} idHash - Hash of a ONE ID object
+ * @param {SHA256IdHash} idHash - Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]} [type='*'] - Any one of the
  * type string constant from ONE object recipes for a versioned object. If a type name or an
  * array of type names are provided the object must be of this type or a `Error` will be

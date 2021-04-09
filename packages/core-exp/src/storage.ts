@@ -867,7 +867,7 @@ export {getObjectByIdObj};
  * @async
  * @name getHashByIdHash
  * @function
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
  * which the object hash should be returned. If the index is *negative* the count starts at
@@ -886,7 +886,7 @@ export {getHashByIdHash};
  * @async
  * @name getAllVersionMapEntries
  * @function
- * @param {SHA256Hash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
  * versioned object
  * @returns {Promise<VersionMapEntry[]>} Returns a promise resolving with an array
  * of {@link VersionMapEntry} objects
