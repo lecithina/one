@@ -586,6 +586,7 @@ export const RECIPES: Recipe[] = [
 ];
 
 export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe: Recipe) => {
+    // "isId" must be on the top level and cannot be inherited, so the check is this simple
     if (recipe.rule.some(rule => rule.isId === true)) {
         arr.push(recipe.name);
     }

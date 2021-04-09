@@ -156,6 +156,7 @@ function ensureRecipeRule(
         throw createError('URC-ERECI1', {type: thing === null ? 'null' : typeof thing});
     }
 
+    // Only top level properties can be ID properties and they cannot be inherited either.
     // Not very flexible but since it complicates the parser, as long as this feature is not
     // urgently needed we place this restriction.
     if (isNested && thing.isId !== undefined) {
