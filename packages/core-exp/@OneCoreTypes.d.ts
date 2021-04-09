@@ -72,7 +72,7 @@ declare module '@OneCoreTypes' {
      * @typedef {string} SHA256IdHash
      */
     export type SHA256IdHash<
-        T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+        T extends OneVersionedObjectTypes | OneIdObjectTypes = OneVersionedObjectTypes
     > = string & {
         _: 'SHA256IdHash';
         type: T;
