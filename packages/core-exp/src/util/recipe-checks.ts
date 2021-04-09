@@ -60,18 +60,13 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
 
 /**
  * When using nested objects the rule that has a "rule" array property with sub-rules for the
- * nested object (not "included object", that's a whole ONE object). When a property contains a
- * nested object instead of a value only those other rule properties make sense:
+ * nested object (not "included object", that's a whole ONE object and only exists in imploded
+ * objects). When a property contains a nested object instead of a value only those other rule
+ * properties make sense:
  * @private
  * @type {Set<string>}
  */
-const ALLOWED_WITH_NESTED_RULES = new Set([
-    'isId',
-    'itemprop',
-    'list',
-    'rule',
-    'optional'
-] as const);
+const ALLOWED_WITH_NESTED_RULES = new Set(['itemprop', 'list', 'rule', 'optional']);
 
 /**
  * A dual-use map of all property names that can be used in a RecipeRule object.
@@ -356,7 +351,7 @@ function ensureRecipeRule(
     // message compared to combining this with the other check
     if (
         Array.isArray(thing.rule) &&
-        !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop as any))
+        !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop))
     ) {
         throw createError('URC-ERECI24', {
             index,
@@ -399,8 +394,6 @@ function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
     // nested objects is not an issue
     const seen: Set<string> = new Set();
 
-    // No need to consider possible rule inheritance since this iterates over every single rule
-    // anyway, and order does not matter
     for (const rule of rules) {
         if (seen.has(rule.itemprop)) {
             throw createError('URC-CIT1', {itemprop: rule.itemprop});
