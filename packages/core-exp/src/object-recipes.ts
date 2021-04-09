@@ -250,7 +250,8 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     }
 
     // "isId:true" is only allowed in top level rules, so we don't have to recurse into nested
-    // object rules and only have to examine the top level in this loop.
+    // object rules and only have to examine the top level in this loop. We also don't need to
+    // look at inherited rules because isId cannot be inherited (the decision was made).
     if (recipe.rule.some(rule => rule.isId === true)) {
         versioneObjects.add(recipe.name);
     }
@@ -413,6 +414,16 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         resolveRuleInheritance(getRuleWithPath(source.inheritFrom)),
         source
     );
+
+    // This rule property cannot be inherited and is ignored should we encounter one
+    if (source.isId === undefined && target.isId) {
+        target.isId = false;
+
+        MessageBus.send(
+            'debug',
+            `Rule ${source} inherits from an ID property rule (ignored and set to "false")`
+        );
+    }
 
     ruleInheritanceCache.set(source, target);
 

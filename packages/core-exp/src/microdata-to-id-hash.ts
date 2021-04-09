@@ -189,7 +189,9 @@ export function extractIdObject<T extends OneObjectTypeNames>(
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count on the search to always work if the microdata is a
         // valid ONE object.
-        if (actualRule.isId) {
+        // Not "actualRule" but "rule" - inherited isId is ignored, ID properties must be
+        // defined in the actual recipe and cannot be inherited.
+        if (rule.isId) {
             // The match string we can use must end at the itemprop name boundary and nothing
             // more. That is because Reference and ReferenceToId objects can be ID properties,
             // and they have a full outer span tag including "itemscope" and "itemtype", which

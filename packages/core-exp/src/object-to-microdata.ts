@@ -429,7 +429,9 @@ function convertObject(
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
     function filterRulesIfIdObj(rules: RecipeRule[]): RecipeRule[] {
-        return makeIdObject ? rules.filter(rule => resolveRuleInheritance(rule).isId) : rules;
+        // Not "resolveRuleInheritance(rule)" but "rule" - inherited isId is ignored, ID properties
+        // must be defined in the actual recipe and cannot be inherited.
+        return makeIdObject ? rules.filter(rule => rule.isId) : rules;
     }
 
     const rules = filterRulesIfIdObj(getRecipe(obj.$type$).rule);
