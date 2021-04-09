@@ -186,7 +186,7 @@ export function findAllReferenceHashes(
  * caller does not specify their own ID reference resolution callback we use this function and
  * get the hash of the latest version of the object.
  * @private
- * @param {SHA256Hash} idHash
+ * @param {SHA256IdHash} idHash
  * @returns {Promise<SHA256Hash>}
  */
 async function defaultReferenceToIdCallback(idHash: SHA256IdHash): Promise<SHA256Hash> {
