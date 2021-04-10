@@ -269,17 +269,17 @@ async function createRandomBufAndSaveEncrypted(
  * @private
  * @static
  * @param {Uint8Array} keyFromSecret - The key derived from the user's "secret"
- * @param {string} name - IndexedDB key/filename to load the encrypted key from
+ * @param {string} filename - IndexedDB key/filename to load the encrypted key from
  * @returns {Promise<Uint8Array>}
  */
-async function loadKey(keyFromSecret: Uint8Array, name: string): Promise<Uint8Array> {
-    const box = new Uint8Array(await readPrivate(name));
+async function loadKey(keyFromSecret: Uint8Array, filename: string): Promise<Uint8Array> {
+    const box = new Uint8Array(await readPrivate(filename));
     const nonce = box.slice(0, secretbox.nonceLength);
     const encrypted = box.slice(secretbox.nonceLength);
     const decrypted = secretbox.open(encrypted, nonce, keyFromSecret);
 
     if (decrypted === null) {
-        throw createError('SC-LDENC', {name});
+        throw createError('SC-LDENC', {filename});
     }
 
     return decrypted;

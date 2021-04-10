@@ -118,7 +118,7 @@ export async function createObjects(
     }: InstanceCreatorOptions
 ): Promise<VersionedObjectResult<Instance>> {
     if (secret === undefined) {
-        throw createError('INCR-WPK1', {name});
+        throw createError('INCR-WPK1', {iName: name});
     }
 
     if (
@@ -134,7 +134,7 @@ export async function createObjects(
             publicSignKey === undefined)
     ) {
         throw createError('INCR-WPK2', {
-            name,
+            iName: name,
             sekType: typeof secretEncryptionKey,
             pekType: typeof publicEncryptionKey,
             sskType: typeof secretSignKey,

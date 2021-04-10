@@ -89,12 +89,12 @@ const ERRORS = {
 
     'IN-INIT1': 'Instance "$iName" is already active',
     'IN-INIT2':
-        'Instance "$name" initialization aborted: "secret" is not a string but storage ' +
+        'Instance "$iName" initialization aborted: "secret" is not a string but storage ' +
         'encryption is requested',
 
-    'INCR-WPK1': 'Instance "$name" initialization aborted: "secret" is undefined',
+    'INCR-WPK1': 'Instance "$iName" initialization aborted: "secret" is undefined',
     'INCR-WPK2':
-        'Instance "$name" initialization aborted.' +
+        'Instance "$iName" initialization aborted.' +
         'When one of secretEncryptionKey, publicEncryptionKey, secretSignKey, publicSignKey ' +
         'is provided *all* must be provided, but one or more are undefined:\n' +
         'Type of secretEncryptionKey is $sekType\n' +
@@ -288,7 +288,7 @@ const ERRORS = {
     'SC-READ1': 'Reading private file $filename failed, Error: $err',
     'SC-READ2': 'Reading private file $filename failed, Error: $err',
     'SC-READ3': 'File not found: $filename [private]',
-    'SC-LDENC': 'Decryption of private file $name failed',
+    'SC-LDENC': 'Decryption of private file $filename failed',
 
     'SBD-DEL1': 'No filename given [$type]',
 
