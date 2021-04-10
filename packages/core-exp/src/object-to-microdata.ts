@@ -70,29 +70,9 @@ import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import {ORDERED_BY} from './recipes';
 import {stringify} from './util/sorted-stringify';
+import {ID_OBJECT_ATTR} from './util/object';
 import {isHash} from './util/type-checks';
 import {getObjTypeName, isObject, isObjectArray} from './util/type-checks-basic';
-
-/**
- * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
- * the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
- * data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
- * and ID hashes different from the hash of an ordinary ONE object that happens to have only
- * the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
- * the same as its ID hash.
- *
- * Normal object:
- *
- *   `<span itemScope itemType="http://refin.io/MyType">...</span>`
- *
- * ID object (purely virtual):
- *
- *   `<span data-id-object="true" itemScope itemType="http://refin.io/MyType">...</span>`
- *
- * @static
- * @type {'data-id-object="true"'}
- */
-export const ID_OBJECT_ATTR = 'data-id-object="true"';
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
 
