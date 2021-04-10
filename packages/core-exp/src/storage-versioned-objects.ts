@@ -24,7 +24,7 @@ import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
 import {convertIdMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
-import {convertObjToMicrodata} from './object-to-microdata';
+import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata';
 import {FileCreationStatus, VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
@@ -67,15 +67,8 @@ export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
 export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
 ): Promise<FileCreationStatus> {
-    const idObjMicrodata = extractIdObject(convertObjToMicrodata(obj));
-
-    if (idObjMicrodata === undefined) {
-        // Not a versioned ONE object
-        throw createError('SVO-SO2', {obj});
-    }
-
+    const idObjMicrodata = convertObjToIdMicrodata(obj);
     const idHash = await createCryptoHash(idObjMicrodata);
-
     return await writeUTF8TextFile(idObjMicrodata, idHash);
 }
 

@@ -77,16 +77,16 @@ describe('Object to Microdata conversion tests', () => {
     (0, _chai.expect)(microdata).to.equal(['<span itemscope itemtype="http://refin.io/OneTest$TypeTest">', '<span itemprop="object">', '{', '"array":[],', '"bar":"foo",', '"map":[["key1","value1"],["key2","value2"]],', '"set":[1,2,3]', '}', '</span>', '</span>'].join(''));
   });
   it('should convert "OneTest$Email" ID-object to microdata', () => {
-    const microdata = (0, _objectToMicrodata.convertObjToMicrodata)({
+    const microdata = (0, _objectToMicrodata.convertObjToIdMicrodata)({
       $type$: 'OneTest$Email',
       messageID: 'dummy-123.123@dummy.com'
-    }, true);
+    });
     (0, _chai.expect)(microdata).to.equal(['<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '</span>'].join(''));
   });
   it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
     const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
-    function createMicrodataFn(referenceHash, _idHash) {
+    function createMicrodataFn(referenceHash) {
       return () => (0, _objectToMicrodata.convertObjToMicrodata)({
         $type$: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
@@ -145,14 +145,14 @@ describe('Object to Microdata conversion tests', () => {
   });
   it('should FAIL to convert to ID object if the object is not versioned', () => {
     function microdataFn() {
-      return (0, _objectToMicrodata.convertObjToMicrodata)({
+      return (0, _objectToMicrodata.convertObjToIdMicrodata)({
         $type$: 'OneTest$KeyValueMap',
         name: 'Person => OneTest$Email',
         item: [{
           key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
           value: ['3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a', '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a', '4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a']
         }]
-      }, true);
+      });
     }
 
     (0, _chai.expect)(microdataFn).to.throw(Error, 'Cannot make ID object from unversioned obj.');

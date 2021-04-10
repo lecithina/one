@@ -12,7 +12,7 @@ import {expect} from 'chai';
 
 import * as sinon from 'sinon';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import {convertObjToIdMicrodata} from '../lib/object-to-microdata';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
@@ -120,7 +120,7 @@ describe('Object helpers tests', () => {
     it('calculateObjIdHash should create object ID', async () => {
         expect(await ObjectUtils.calculateIdHashOfObj(imapAcctObj)).to.equal(
             // ID hash
-            await CryptoHelpers.createCryptoHash(convertObjToMicrodata(imapAcctObj, true))
+            await CryptoHelpers.createCryptoHash(convertObjToIdMicrodata(imapAcctObj))
         );
     });
 
