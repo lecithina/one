@@ -214,7 +214,9 @@ describe('Storage base test', () => {
     it('should detect file types of the startup files', async () => {
         const files = await listAllObjectHashes();
         const types = await Promise.all(files.map(getFileType));
-        expect(types.sort()).to.deep.equal(['Instance', 'Keys', 'Keys', 'Person', 'Plan']);
+        expect(types.sort()).to.deep.equal(
+            ['Instance', 'Instance [ID]', 'Keys', 'Keys', 'Person', 'Person [ID]', 'Plan'].sort()
+        );
     });
 
     /**
@@ -963,8 +965,10 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // TODO: bring down to 0 by rolling back all versioned object related writes
         // Remaining files:
         // - 1 Email
+        // - 1 ID Email
         // - 2 Person
-        expect(filesAfterPlan.size).to.equal(3);
+        // - 2 ID Person
+        expect(filesAfterPlan.size).to.equal(6);
         // - 1 version map for new Email
         // - 2 version maps for new Persons
         expect(versionMapsAfterPlan.size).to.equal(3);

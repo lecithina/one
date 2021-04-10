@@ -58,7 +58,7 @@ import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
-    writeUTF8SystemFile
+    writeUTF8SystemMapFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
 
@@ -277,7 +277,7 @@ export function removeVersionMapEntry(
         );
 
         if (mapData.length !== newMapData.length) {
-            await writeUTF8SystemFile(newMapData, idHash, 'version-maps');
+            await writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
             return true;
         }
 

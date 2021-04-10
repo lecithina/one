@@ -76,12 +76,12 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
 
     const idHash = await createCryptoHash(idObjMicrodata);
 
-    return await writeUTF8TextFile(idObjMicrodata, idHash, 'id-objs');
+    return await writeUTF8TextFile(idObjMicrodata, idHash);
 }
 
 /**
  * Returns the ID object for the given ID hash. Those are stored under the idHash as filename
- * in the 'id-objs' storage space. There can be "empty" versioned objects for which only an ID
+ * in the 'objects' storage space. There can be "empty" versioned objects for which only an ID
  * object exists but no concrete versions yet, so that it is possible to ID-hash-link to ID
  * objects without existing versions and still be able to find out the concrete ID properties
  * which lead to the given ID hash.
@@ -94,7 +94,7 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
 export async function getIdObjectByIdHash<T extends OneVersionedObjectTypeNames>(
     idHash: SHA256IdHash<OneIdObjectInterfaces[T]>
 ): Promise<OneIdObjectInterfaces[T]> {
-    const idObjMicrodata = await readUTF8TextFile(idHash, 'id-objs');
+    const idObjMicrodata = await readUTF8TextFile(idHash);
     return convertMicrodataToObject(idObjMicrodata, '*', true) as OneIdObjectInterfaces[T];
 }
 

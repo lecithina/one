@@ -120,16 +120,16 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('id-objs'|'version-maps'|'reverse-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "id-objs", "reverse-maps" or "version-maps"
+ * parameter is not "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemFile(
+export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'id-objs' | 'version-maps' | 'reverse-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }

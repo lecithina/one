@@ -35,7 +35,7 @@ import {
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
-import {constants, promises} from 'fs';
+import {createReadStream, constants, promises} from 'fs';
 import {join} from 'path';
 
 import {createError} from '../errors';
@@ -46,7 +46,7 @@ import {getTypeFromMicrodata} from '../util/object';
 import {createCryptoHash} from './crypto-helpers';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
-const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
+const {access, appendFile, chmod, mkdir, readFile, readdir, rmdir, writeFile} = promises;
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -59,7 +59,6 @@ export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 const STORAGE_DIR: AnyObject = {
     objects: '',
     tmp: '',
-    'id-objs': '',
     'reverse-maps': '',
     'version-maps': '',
     private: ''
@@ -354,16 +353,16 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
- * @param {('id-objs'|'version-maps'|'reverse-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "id-objs", "reverse-maps" or "version-maps"
+ * parameter is not "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemFile(
+export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'id-objs' | 'version-maps' | 'reverse-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-WRITEM1');
@@ -373,7 +372,7 @@ export async function writeUTF8SystemFile(
         throw createError('SB-WRITEM2');
     }
 
-    if (type !== 'id-objs' && type !== 'reverse-maps' && type !== 'version-maps') {
+    if (type !== 'reverse-maps' && type !== 'version-maps') {
         throw createError('SB-WRITEM3', {type});
     }
 
@@ -462,41 +461,42 @@ export async function appendUTF8SystemMapFile(
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export async function getNCharacters(
+function getNCharacters(
     filename: string,
     position: number = 0,
     length: number = 100
 ): Promise<string> {
-    if (filename === undefined) {
-        throw createError('SB-GETN1');
-    }
-
-    // See the note at the top about the use of .catch()
-    const fd = await open(normalizeFilename(filename), 'r').catch((err: NodeJS.ErrnoException) => {
-        if (err.code === 'EEXIST') {
-            throw createError('SB-GETN2', {name: 'FileNotFoundError', filename, type: 'objects'});
+    return new Promise((resolve, reject) => {
+        if (filename === undefined) {
+            reject(createError('SB-GETN1'));
         }
 
-        throw createError('SB-GETN3', err);
-    });
-
-    // See the note at the top about the use of .catch()
-    const buf = await fd
-        .read(
-            Buffer.alloc(length),
-            0, // the offset in the buffer to start writing at
-            length, // an integer specifying the number of bytes to read.
-            position // an integer specifying where to begin reading from in the file
-        )
-        .catch(err => {
-            throw createError('SB-GETN4', err);
+        const stream = createReadStream(normalizeFilename(filename), {
+            encoding: 'utf8',
+            start: position
         });
 
-    await fd.close().catch(err => {
-        throw createError('SB-GETN5', err);
-    });
+        stream.on('error', (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                reject(
+                    createError('SB-GETN2', {name: 'FileNotFoundError', filename, type: 'objects'})
+                );
+            } else {
+                reject(createError('SB-GETN5', err));
+            }
+        });
 
-    return buf.buffer.toString('utf8');
+        stream.on('readable', () => {
+            let content = '';
+            let chunk: string;
+
+            while (content.length < length && (chunk = stream.read()) !== null) {
+                content += chunk;
+            }
+
+            return resolve(content);
+        });
+    });
 }
 
 /**
