@@ -21,7 +21,8 @@ import {
 import {createError} from './errors';
 import {ParseContext, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypeFromRule, ID_OBJECT_ATTR} from './object-to-microdata';
+import {getHashLinkTypeFromRule} from './object-to-microdata';
+import {ID_OBJECT_ATTR} from './util/object';
 import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile} from './system/storage-base';
 

@@ -204,18 +204,10 @@ import {
 import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
-import {MICRODATA_START} from './util/object';
+import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
-
-/**
- * A string constant containing the string any ONE microdata object would start with.
- * @static
- * @type {'<span itemscope itemtype="http://refin.io/'}
- */
-export const ID_OBJ_MICRODATA_START =
-    '<span data-id-object="true" itemscope itemtype="http://refin.io/';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see

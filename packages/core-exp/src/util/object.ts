@@ -34,6 +34,34 @@ import {substrForceMemCopy} from './string';
 export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
 
 /**
+ * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
+ * the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
+ * data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
+ * and ID hashes different from the hash of an ordinary ONE object that happens to have only
+ * the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
+ * the same as its ID hash.
+ *
+ * Normal object:
+ *
+ *   `<span itemScope itemType="http://refin.io/MyType">...</span>`
+ *
+ * ID object (purely virtual):
+ *
+ *   `<span data-id-object="true" itemScope itemType="http://refin.io/MyType">...</span>`
+ *
+ * @static
+ * @type {'data-id-object="true"'}
+ */
+export const ID_OBJECT_ATTR = 'data-id-object="true"';
+
+/**
+ * A string constant containing the string any ONE microdata object would start with.
+ * @static
+ * @type {'<span itemscope itemtype="http://refin.io/'}
+ */
+export const ID_OBJ_MICRODATA_START = `<span ${ID_OBJECT_ATTR} itemscope itemtype="http://refin.io/`;
+
+/**
  * Given a ONE object in JS object notation, this function converts the object to microdata
  * format and then calculates and returns the crypto-hash over that string.
  * @static
@@ -86,11 +114,15 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
  * @static
  * @param {string} microdata - A ONE microdata object, or the part of it at the beginning. Only
  * the full opening <span> tag up to and including its ">" closing character are needed and used.
- * @returns {(string|'BLOB')} The type string of the given microdata object, or 'BLOB' if the
- * given string does not look like ONE object microdata
+ * @returns {(string|'BLOB')} The type string of the given microdata object, the type string
+ * plus " [ID]" if it is an ID object, or 'BLOB' if the given string does not look like ONE
+ * object microdata
  */
 export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
-    if (!microdata.startsWith(MICRODATA_START)) {
+    const isIdObj = microdata.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+    const MatchStr = isIdObj ? ID_OBJ_MICRODATA_START : MICRODATA_START;
+
+    if (!microdata.startsWith(MatchStr)) {
         return BINARY;
     }
 
@@ -98,8 +130,8 @@ export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
     // <span itemscope itemtype="http://refin.io/TYPE">
     const type = substrForceMemCopy(
         microdata,
-        MICRODATA_START.length,
-        microdata.indexOf('">', MICRODATA_START.length) - MICRODATA_START.length
+        MatchStr.length,
+        microdata.indexOf('">', MatchStr.length) - MatchStr.length
     );
 
     // This is not a core responsibility of this function, but if this happens then something is
@@ -108,7 +140,7 @@ export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
         throw createError('UO-TFM1', {microdata});
     }
 
-    return type;
+    return isIdObj ? type + ' [ID]' : type;
 }
 
 /**
