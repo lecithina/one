@@ -515,10 +515,12 @@ export function appendUTF8SystemMapFile(
 
         transaction.onerror = () => reject(createError('SB-APPEND', transaction.error));
 
+        let status: FileCreationStatus = CREATION_STATUS.EXISTS;
+
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = () => resolve(CREATION_STATUS.NEW);
+        transaction.oncomplete = () => resolve(status);
 
         const objectStore = transaction.objectStore(type);
 
@@ -536,6 +538,10 @@ export function appendUTF8SystemMapFile(
 
         readRequest.onsuccess = () => {
             try {
+                if (readRequest.result === undefined) {
+                    status = CREATION_STATUS.NEW;
+                }
+
                 const prevContents =
                     readRequest.result === undefined
                         ? ''
