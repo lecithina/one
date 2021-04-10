@@ -46,7 +46,7 @@ async function deleteTestDB() {
   try {
     return await (0, _storageBaseDeleteDb.deleteDatabase)();
   } catch (err) {
-    if (!err.message.startsWith('SB-NO-INIT')) {
+    if (!(0, _typeChecksBasic.isString)(err.message) || !err.message.startsWith('SB-NO-INIT')) {
       throw err;
     }
   }

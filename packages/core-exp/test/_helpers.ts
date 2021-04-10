@@ -15,7 +15,7 @@ import {
 } from '../lib/storage';
 import * as StorageBase from '../lib/system/storage-base';
 import {deleteDatabase} from '../lib/system/storage-base-delete-db';
-import {isNumber} from '../lib/util/type-checks-basic';
+import {isNumber, isString} from '../lib/util/type-checks-basic';
 import * as TestTypes from './_register-types';
 import {platform} from '../lib/system/platform';
 import {PLATFORMS} from '../lib/platforms';
@@ -77,7 +77,7 @@ export async function deleteTestDB(): Promise<void> {
     try {
         return await deleteDatabase();
     } catch (err) {
-        if (!err.message.startsWith('SB-NO-INIT')) {
+        if (!isString(err.message) || !err.message.startsWith('SB-NO-INIT')) {
             throw err;
         }
     }
@@ -93,6 +93,8 @@ export async function deleteTestDB(): Promise<void> {
  * @param {boolean} [options.deleteDb=true]
  * @param {boolean} [options.encryptStorage=false]
  * @param {Array} [options.initiallyEnabledReverseMapTypes]
+ * @param {string|undefined} options.publicEncryptionKey
+ * @param {string|undefined} options.publicSignKey
  * @returns {Promise<Instance>}
  */
 export async function init({
