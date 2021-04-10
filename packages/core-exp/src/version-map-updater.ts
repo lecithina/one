@@ -39,6 +39,18 @@
  * @module
  */
 
+/**
+ * The return value of version map updater module's function {@link createVersionMapOrAppendEntry}.
+ * @private
+ * @typedef {object} CreateVersionMapEntryResult
+ * @property {FileCreationStatus} status
+ * @property {number|undefined} timestamp
+ */
+export interface CreateVersionMapEntryResult {
+    status: FileCreationStatus;
+    timestamp: undefined | number;
+}
+
 import {Plan, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
@@ -46,7 +58,7 @@ import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
-    writeUTF8SystemMapFile
+    writeUTF8SystemFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
 
@@ -108,8 +120,9 @@ function checkHashParameters(
  * @param {SHA256Hash} objectHash - The hash of the object itself
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
- * @returns {Promise<number=>} Returns the timestamp for the version map entry or undefined if
- * no entry was added
+ * @returns {Promise<FileCreationStatus|number>} Returns a {@link CreateVersionMapEntryResult}
+ * object. The timestamp for the version map entry or undefined if no entry was added as well
+ * as if the version map had to be created or if it already existed.
  * @throws {Error} Throws a `Error` if any of the three required parameters are missing
  */
 export function createVersionMapOrAppendEntry(
@@ -118,22 +131,21 @@ export function createVersionMapOrAppendEntry(
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise<undefined | number> {
-    async function addEntry(): Promise<undefined | number> {
+): Promise<CreateVersionMapEntryResult> {
+    async function addEntry(): Promise<CreateVersionMapEntryResult> {
         // To ensure every object has at least one entry for its creation in the version map
         // (otherwise we would not be able to find it using the ID object): Overwrite the
         // version map policy and set to ALWAYS if the object is new
         const policy =
             status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
 
-        // If we get here and VERSION_UPDATES.NONE is the policy we know that the object
-        // already
+        // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
         // existed when it was attempted to be written, and therefore there is at least the
         // entry of its first creation in the map because when the object is new the policy is
         // set to "ALWAYS" no matter what policy the Plan had for the object. Therefore we can
         // safely return from here without even looking at the version map.
         if (policy === VERSION_UPDATES.NONE) {
-            return;
+            return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
         }
 
         checkHashParameters(idHash, planHash, objectHash);
@@ -151,16 +163,20 @@ export function createVersionMapOrAppendEntry(
         // "Always" is the default policy when none is set, or a new object is created, or the
         // Plan set it explicitly.
         if (policy === VERSION_UPDATES.ALWAYS) {
-            await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
-            return timestampNumeric;
+            const vmapStatus = await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+            return {status: vmapStatus, timestamp: timestampNumeric};
         }
 
+        // ==============================================
+        // VERSION MAP DEFINITELY EXISTS BELOW THIS POINT
+        // ==============================================
+
+        // We only get here when the version map already exists! That's because if after writing
+        // the object we have a status of "new" for the object file the version map policy is
+        // set to ALWAYS. (If on the other hand the object's creation status was "exists" then
+        // the version map already exists too.)
+
         // No fast way to do this, we actually have to read the whole file now.
-
-        // NOTE: We only get here when the version map already exists! That's because if after
-        // writing the object we have a status of "new" for the object file the version map
-        // policy is set to ALWAYS.
-
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
         // Note: Duplicate Plan hashes are okay! Even duplicate Plan-hash/object-hash entries.
@@ -170,7 +186,7 @@ export function createVersionMapOrAppendEntry(
                 // Which Plan created it does not matter, we only make sure this object(-hash)
                 // is the last entry ("current version" for versions in time, not space).
                 if (mapData.endsWith(objectHash + '\n')) {
-                    return;
+                    return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
                 }
 
                 break;
@@ -182,7 +198,7 @@ export function createVersionMapOrAppendEntry(
                 // by different Plans). NOTE: We need to leave out the timestamp from the match
                 // string
                 if (mapData.includes(planHash + ',' + objectHash + '\n')) {
-                    return;
+                    return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
                 }
 
                 break;
@@ -197,7 +213,7 @@ export function createVersionMapOrAppendEntry(
                 // never occur in the 3rd column object-hash position. With the comma you don't
                 // need to care or think about that possibility.
                 if (mapData.includes(planHash + ',') && mapData.endsWith(objectHash + '\n')) {
-                    return;
+                    return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
                 }
 
                 break;
@@ -205,7 +221,7 @@ export function createVersionMapOrAppendEntry(
 
         await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
 
-        return timestampNumeric;
+        return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
     }
 
     return serializeWithType(
@@ -261,7 +277,7 @@ export function removeVersionMapEntry(
         );
 
         if (mapData.length !== newMapData.length) {
-            await writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
+            await writeUTF8SystemFile(newMapData, idHash, 'version-maps');
             return true;
         }
 

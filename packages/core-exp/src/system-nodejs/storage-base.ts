@@ -45,6 +45,7 @@ import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
 import {createCryptoHash} from './crypto-helpers';
 
+const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
@@ -58,6 +59,7 @@ export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 const STORAGE_DIR: AnyObject = {
     objects: '',
     tmp: '',
+    'id-objs': '',
     'reverse-maps': '',
     'version-maps': '',
     private: ''
@@ -113,7 +115,7 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
  */
 async function fileExists(file: string): Promise<boolean> {
     // See the note at the top about the use of .catch()
-    return await access(file, constants.F_OK)
+    return await access(file, F_OK)
         .then(() => true)
         .catch((err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
@@ -352,16 +354,16 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
- * @param {('version-maps' | 'reverse-maps')} type
+ * @param {('id-objs'|'version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "id-objs", "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemMapFile(
+export async function writeUTF8SystemFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: 'id-objs' | 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-WRITEM1');
@@ -371,7 +373,7 @@ export async function writeUTF8SystemMapFile(
         throw createError('SB-WRITEM2');
     }
 
-    if (type !== 'reverse-maps' && type !== 'version-maps') {
+    if (type !== 'id-objs' && type !== 'reverse-maps' && type !== 'version-maps') {
         throw createError('SB-WRITEM3', {type});
     }
 
@@ -393,17 +395,17 @@ export async function writeUTF8SystemMapFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('reverse-maps'|'version-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'reverse-maps' | 'version-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-APPEND1');
@@ -417,13 +419,29 @@ export async function appendUTF8SystemMapFile(
         throw createError('SB-APPEND3', {type});
     }
 
-    // Silently creates the file if it does not exist
-    // See the note at the top about the use of .catch()
-    return await appendFile(join(STORAGE_DIR[type], filename), contents)
-        .then(() => CREATION_STATUS.NEW)
-        .catch((err: NodeJS.ErrnoException) => {
-            throw createError('SB-APPEND', err);
-        });
+    let status: FileCreationStatus = CREATION_STATUS.EXISTS;
+
+    try {
+        await appendFile(join(STORAGE_DIR[type], filename), contents, {flag: O_APPEND | O_WRONLY});
+    } catch (err) {
+        if (err.code === 'ENOENT') {
+            status = CREATION_STATUS.NEW;
+        } else {
+            throw createError('SB-APPEND4', err);
+        }
+    }
+
+    if (status === CREATION_STATUS.NEW) {
+        try {
+            await appendFile(join(STORAGE_DIR[type], filename), contents, {
+                flag: O_APPEND | O_CREAT | O_WRONLY
+            });
+        } catch (err) {
+            throw createError('SB-APPEND5', err);
+        }
+    }
+
+    return status;
 }
 
 /**

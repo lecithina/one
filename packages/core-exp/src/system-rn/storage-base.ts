@@ -56,6 +56,7 @@ const {
 const STORAGE_DIR: Record<string, string> = {
     objects: '',
     tmp: '',
+    'id-objs': '',
     'reverse-maps': '',
     'version-maps': '',
     private: ''
@@ -276,16 +277,16 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
- * @param {('version-maps' | 'reverse-maps')} type
+ * @param {('id-objs'|'version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "id-objs", "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemMapFile(
+export async function writeUTF8SystemFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: 'id-objs' | 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-WRITEM1');
@@ -295,7 +296,7 @@ export async function writeUTF8SystemMapFile(
         throw createError('SB-WRITEM2');
     }
 
-    if (type !== 'reverse-maps' && type !== 'version-maps') {
+    if (type !== 'id-objs' && type !== 'reverse-maps' && type !== 'version-maps') {
         throw createError('SB-WRITEM3', {type});
     }
 
@@ -313,17 +314,17 @@ export async function writeUTF8SystemMapFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('reverse-maps'|'version-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method - for the purposes of ONE, a contents change indeed creates a "new file"
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'reverse-maps' | 'version-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-APPEND1');
@@ -337,11 +338,13 @@ export async function appendUTF8SystemMapFile(
         throw createError('SB-APPEND3', {type});
     }
 
+    const mapExists = await fileExists(STORAGE_DIR[type] + '/' + filename);
+
     // Returns nr. of bytes written (ignored), and silently creates the file if it does not
     // exist
     await appendFile(STORAGE_DIR[type] + '/' + filename, contents, 'utf8');
 
-    return CREATION_STATUS.NEW;
+    return mapExists ? CREATION_STATUS.EXISTS : CREATION_STATUS.NEW;
 }
 
 /**

@@ -120,16 +120,16 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('version-maps' | 'reverse-maps')} type
+ * @param {('id-objs'|'version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "id-objs", "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemMapFile(
+export async function writeUTF8SystemFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: 'id-objs' | 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }
@@ -143,17 +143,17 @@ export async function writeUTF8SystemMapFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('reverse-maps'|'version-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'reverse-maps' | 'version-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }

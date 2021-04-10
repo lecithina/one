@@ -11,6 +11,7 @@
  */
 
 import {
+    OneIdObjectInterfaces,
     OneIdObjectTypes,
     OneVersionedObjectInterfaces,
     OneVersionedObjectTypeNames,
@@ -21,18 +22,19 @@ import {
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
+import {convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
-import {VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
+import {FileCreationStatus, VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
-import {storeUTF8Clob} from './system/storage-base';
+import {readUTF8TextFile, storeUTF8Clob, writeUTF8TextFile} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {createEventSource, OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {calculateIdHashOfObj} from './util/object';
+import {createEventSource, OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {isObject} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 import {createVersionMapOrAppendEntry} from './version-map-updater';
@@ -54,6 +56,47 @@ export const versionedObjEvent: OneEventSource<VersionedObjectResult> = createEv
  */
 export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
     versionedObjEvent.consumer;
+
+/**
+ * @static
+ * @async
+ * @param {OneIdObjectTypes} obj - An ID object of a versioned object type, i.e. it has only
+ * ID properties (`isId` is `true` for the property in the recipe)
+ * @returns {Promise<FileCreationStatus>} Returns a file creation status string constant
+ */
+export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+    obj: T
+): Promise<FileCreationStatus> {
+    const idObjMicrodata = extractIdObject(convertObjToMicrodata(obj));
+
+    if (idObjMicrodata === undefined) {
+        // Not a versioned ONE object
+        throw createError('SVO-SO2', {obj});
+    }
+
+    const idHash = await createCryptoHash(idObjMicrodata);
+
+    return await writeUTF8TextFile(idObjMicrodata, idHash, 'id-objs');
+}
+
+/**
+ * Returns the ID object for the given ID hash. Those are stored under the idHash as filename
+ * in the 'id-objs' storage space. There can be "empty" versioned objects for which only an ID
+ * object exists but no concrete versions yet, so that it is possible to ID-hash-link to ID
+ * objects without existing versions and still be able to find out the concrete ID properties
+ * which lead to the given ID hash.
+ * @static
+ * @async
+ * @param {SHA256IdHash} idHash - Hash of a ONE ID object
+ * @returns {Promise<OneIdObjectTypes>} The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist.
+ */
+export async function getIdObjectByIdHash<T extends OneVersionedObjectTypeNames>(
+    idHash: SHA256IdHash<OneIdObjectInterfaces[T]>
+): Promise<OneIdObjectInterfaces[T]> {
+    const idObjMicrodata = await readUTF8TextFile(idHash, 'id-objs');
+    return convertMicrodataToObject(idObjMicrodata, '*', true) as OneIdObjectInterfaces[T];
+}
 
 /**
  * Object writing policy:
@@ -130,7 +173,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     setIdHash(objFileWriteResult.hash, objId);
 
     // The reverse and version map updates are independent and can be run in parallel.
-    const [, timestamp] = await Promise.all([
+    const [, {status, timestamp}] = await Promise.all([
         referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
         createVersionMapOrAppendEntry(
             objId, // map filename
@@ -140,6 +183,10 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
             versionMapUpdatePolicy
         )
     ]);
+
+    if (status === CREATION_STATUS.NEW) {
+        await storeIdObject(obj);
+    }
 
     const objCreationResult: VersionedObjectResult<T> = {
         obj: clonedObj,
@@ -164,12 +211,12 @@ export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
     index?: number
 ): Promise<VersionedObjectResult<T>>;
 export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
-    idHash: SHA256IdHash,
+    idHash: SHA256IdHash<OneVersionedObjectInterfaces[T]>,
     type: T,
     index?: number
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>>;
 export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
-    idHash: SHA256IdHash,
+    idHash: SHA256IdHash<OneVersionedObjectInterfaces[T]>,
     type: T[],
     index?: number
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>>;

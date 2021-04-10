@@ -183,11 +183,14 @@
  * @global
  * @typedef {object} ParseContext
  * @property {string} html - Read-only property pointing to the microdata string being parsed
+ * @property {boolean} [isIdObj] - If `true` expect ID object microdata (with its additional special
+ * outer header attribute of `data-id-object="true"`)
  * @property {number} position - **MUTATED** - The position in the microdata string up to which
  * parsing got so far
  */
 export interface ParseContext {
     readonly html: string;
+    readonly isIdObj: boolean;
     position: number;
 }
 
@@ -205,6 +208,14 @@ import {MICRODATA_START} from './util/object';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
+
+/**
+ * A string constant containing the string any ONE microdata object would start with.
+ * @static
+ * @type {'<span itemscope itemtype="http://refin.io/'}
+ */
+export const ID_OBJ_MICRODATA_START =
+    '<span data-id-object="true" itemscope itemtype="http://refin.io/';
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -441,7 +452,7 @@ export function parseArrayOfValues(rule: RecipeRule, CONTEXT: ParseContext): voi
         }
     } while (value !== undefined);
 
-    return values.length === 0 && rule.optional ? undefined : values;
+    return values.length === 0 && rule.optional && !rule.isId ? undefined : values;
 }
 
 /**
@@ -487,7 +498,11 @@ function parseNestedData(
                 : // Returns array of (string|number|boolean|Object)
                   parseArrayOfValues(actualRule, CONTEXT);
 
-        if (value === undefined && actualRule.optional !== true) {
+        if (
+            value === undefined &&
+            ((!CONTEXT.isIdObj && (actualRule.optional !== true || rule.isId)) ||
+                (CONTEXT.isIdObj && rule.isId === true))
+        ) {
             throw createError('M2O-PND1', {itemprop: actualRule.itemprop});
         }
 
@@ -547,7 +562,11 @@ export function parseData<K extends OneObjectTypeNames>(
                 : // Returns array of (string|number|boolean|Object)
                   parseArrayOfValues(actualRule, CONTEXT);
 
-        if (value === undefined && actualRule.optional !== true) {
+        if (
+            value === undefined &&
+            ((!CONTEXT.isIdObj && (actualRule.optional !== true || rule.isId)) ||
+                (CONTEXT.isIdObj && rule.isId === true))
+        ) {
             throw createError('M2O-PD1', {itemprop: actualRule.itemprop, html: CONTEXT.html});
         }
 
@@ -589,12 +608,12 @@ export function parseHeader<K extends OneObjectTypeNames>(
     expectedType: undefined | Set<K | '*'>,
     CONTEXT: ParseContext
 ): K {
-    if (!CONTEXT.html.startsWith(MICRODATA_START, 0)) {
+    if (!CONTEXT.html.startsWith(CONTEXT.isIdObj ? ID_OBJ_MICRODATA_START : MICRODATA_START, 0)) {
         // This is the outermost span tag, no excuses...
         throw createError('M2O-PH1', {html: CONTEXT.html});
     }
 
-    CONTEXT.position += MICRODATA_START.length;
+    CONTEXT.position += CONTEXT.isIdObj ? ID_OBJ_MICRODATA_START.length : MICRODATA_START.length;
 
     // Find the type string: between the end of startStr and "> completing the tag
     // If the "type" refers to a version of a versioned Recipe there will be a "#VersionTag"
@@ -684,15 +703,18 @@ export function parseObject(
 export function convertMicrodataToObject(html: string): OneObjectTypes;
 export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: T
+    expectedType: T,
+    isIdObj?: boolean
 ): OneObjectInterfaces[T];
 export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: T[]
+    expectedType: T[],
+    isIdObj?: boolean
 ): OneObjectInterfaces[T];
 export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: T | T[] | '*'
+    expectedType: T | T[] | '*',
+    isIdObj?: boolean
 ): OneObjectTypes;
 
 /**
@@ -724,18 +746,25 @@ export function convertMicrodataToObject<T extends OneObjectTypeNames>(
  * @param {string} html - One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names which if not matched by the microdata leads to a
- * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
- * setting it to '*' disables the type check.
+ * `Error` when attempting to parse the microdata. Leaving this parameter undefined or setting
+ * it to '*' disables the type check.
+ * @param {boolean} [isIdObj] - If `true` expect ID object microdata (with its additional special
+ * outer header attribute of `data-id-object="true"`)
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
  * @throws {(Error|Error)}
  */
-export function convertMicrodataToObject(html: string, expectedType: any = '*'): OneObjectTypes {
+export function convertMicrodataToObject(
+    html: string,
+    expectedType: any = '*',
+    isIdObj: boolean = false
+): OneObjectTypes {
     if (html === undefined) {
         throw createError('M2O-PCONV1');
     }
 
     const CONTEXT: ParseContext = {
         html,
+        isIdObj,
         position: 0
     };
 

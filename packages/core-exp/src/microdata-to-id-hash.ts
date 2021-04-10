@@ -157,6 +157,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
 ): void | string {
     const parseContext: ParseContext = {
         html: microdata,
+        isIdObj: false,
         position: 0
     };
 

@@ -95,7 +95,7 @@ let DB_NAME: null | string = null;
 
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the
-const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
+const STORAGE_TYPES = ['objects', 'tmp', 'id-objs', 'version-maps', 'reverse-maps', 'private'];
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -422,16 +422,16 @@ export function writeUTF8TextFile(
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('version-maps' | 'reverse-maps')} type
+ * @param {('id-objs'|'version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * the 3rd parameter is not "id-objs", "reverse-maps" or "version-maps"
  */
-export function writeUTF8SystemMapFile(
+export function writeUTF8SystemFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: 'id-objs' | 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -442,7 +442,7 @@ export function writeUTF8SystemMapFile(
             throw createError('SB-WRITEM2');
         }
 
-        if (type !== 'reverse-maps' && type !== 'version-maps') {
+        if (type !== 'id-objs' && type !== 'reverse-maps' && type !== 'version-maps') {
             throw createError('SB-WRITEM3', {type});
         }
 
@@ -485,17 +485,17 @@ export function writeUTF8SystemMapFile(
  * @static
  * @param {string} contents - The string to append
  * @param {string} filename - Plain filename
- * @param {('reverse-maps'|'version-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'reverse-maps' | 'version-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -506,7 +506,7 @@ export function appendUTF8SystemMapFile(
             throw createError('SB-APPEND2');
         }
 
-        if (type !== 'reverse-maps' && type !== 'version-maps') {
+        if (type !== 'version-maps' && type !== 'reverse-maps') {
             throw createError('SB-APPEND3', {type});
         }
 
