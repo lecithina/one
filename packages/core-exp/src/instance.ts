@@ -100,9 +100,9 @@ import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance');
 
-let instanceName: undefined | string;
-let instanceIdHash: undefined | SHA256IdHash<Instance>;
-let instanceOwnerIdHash: undefined | SHA256IdHash<Person>;
+let InstanceName: undefined | string;
+let InstanceIdHash: undefined | SHA256IdHash<Instance>;
+let InstanceOwnerIdHash: undefined | SHA256IdHash<Person>;
 
 /**
  * @static
@@ -110,7 +110,7 @@ let instanceOwnerIdHash: undefined | SHA256IdHash<Person>;
  * currently active instance, or `undefined` if the instance has not been initialized yet
  */
 export function getInstanceName(): undefined | string {
-    return instanceName;
+    return InstanceName;
 }
 
 /**
@@ -118,7 +118,7 @@ export function getInstanceName(): undefined | string {
  * @returns {SHA256IdHash<Instance>|undefined} Returns the ID hash of the instance
  */
 export function getInstanceIdHash(): undefined | SHA256IdHash<Instance> {
-    return instanceIdHash;
+    return InstanceIdHash;
 }
 
 /**
@@ -127,7 +127,7 @@ export function getInstanceIdHash(): undefined | SHA256IdHash<Instance> {
  * object
  */
 export function getInstanceOwnerIdHash(): undefined | SHA256IdHash<Person> {
-    return instanceOwnerIdHash;
+    return InstanceOwnerIdHash;
 }
 
 /**
@@ -163,12 +163,12 @@ export async function initInstance({
     // Our architecture is set up so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment. Each instance has its own storage space identified by the Instance ID hash.
-    if (instanceName !== undefined) {
-        throw createError('IN-INIT1', {iName: instanceName});
+    if (InstanceName !== undefined) {
+        throw createError('IN-INIT1', {iName: InstanceName});
     }
 
     if (encryptStorage && !isString(secret)) {
-        throw createError('IN-INIT2', {name});
+        throw createError('IN-INIT2', {iName: name});
     }
 
     MessageBus.send('log', `Initializing ${name}`);
@@ -181,14 +181,14 @@ export async function initInstance({
     // especially given that instance-updater doesn't do the calculation itself but it happens
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
-    instanceIdHash = await calculateIdHashOfObj({
+    InstanceIdHash = await calculateIdHashOfObj({
         $type$: 'Instance',
         name,
         owner: await calculateIdHashOfObj({$type$: 'Person', email})
     });
 
     await initStorage({
-        instanceIdHash,
+        instanceIdHash: InstanceIdHash,
         wipeStorage,
         name: directory,
         nHashCharsForSubDirs,
@@ -199,7 +199,7 @@ export async function initInstance({
     let instance: undefined | VersionedObjectResult<Instance>;
 
     try {
-        instance = await getObjectByIdHash(instanceIdHash, 'Instance');
+        instance = await getObjectByIdHash(InstanceIdHash, 'Instance');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -236,8 +236,8 @@ export async function initInstance({
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
 
-    instanceName = name;
-    instanceOwnerIdHash = instance.obj.owner;
+    InstanceName = name;
+    InstanceOwnerIdHash = instance.obj.owner;
 
     return instance.obj;
 }
@@ -344,7 +344,7 @@ export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
-    instanceName = undefined;
-    instanceIdHash = undefined;
+    InstanceName = undefined;
+    InstanceIdHash = undefined;
     clearRvMapTypes();
 }
