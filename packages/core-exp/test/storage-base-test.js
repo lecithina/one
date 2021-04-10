@@ -99,7 +99,7 @@ describe('Storage base test', () => {
   it('should detect file types of the startup files', async () => {
     const files = await (0, _storageBase.listAllObjectHashes)();
     const types = await Promise.all(files.map(_storageBase.getFileType));
-    (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Keys', 'Keys', 'Person', 'Plan']);
+    (0, _chai.expect)(types.sort()).to.deep.equal(['Instance', 'Instance [ID]', 'Keys', 'Keys', 'Person', 'Person [ID]', 'Plan'].sort());
   });
 
   async function objectCreationModule(WriteStorage, readBlobAsBase64PassedIn) {
@@ -624,7 +624,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
     versionMapsBeforePlan.forEach(file => versionMapsAfterPlan.delete(file));
     reverseMapsBeforePlan.forEach(file => reverseMapsAfterPlan.delete(file));
-    (0, _chai.expect)(filesAfterPlan.size).to.equal(3);
+    (0, _chai.expect)(filesAfterPlan.size).to.equal(6);
     (0, _chai.expect)(versionMapsAfterPlan.size).to.equal(3);
     (0, _chai.expect)(reverseMapsAfterPlan.size).to.equal(2);
   });

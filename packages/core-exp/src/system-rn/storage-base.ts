@@ -56,7 +56,6 @@ const {
 const STORAGE_DIR: Record<string, string> = {
     objects: '',
     tmp: '',
-    'id-objs': '',
     'reverse-maps': '',
     'version-maps': '',
     private: ''
@@ -277,16 +276,16 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
- * @param {('id-objs'|'version-maps'|'reverse-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "id-objs", "reverse-maps" or "version-maps"
+ * parameter is not "reverse-maps" or "version-maps"
  */
-export async function writeUTF8SystemFile(
+export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'id-objs' | 'version-maps' | 'reverse-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-WRITEM1');
@@ -296,7 +295,7 @@ export async function writeUTF8SystemFile(
         throw createError('SB-WRITEM2');
     }
 
-    if (type !== 'id-objs' && type !== 'reverse-maps' && type !== 'version-maps') {
+    if (type !== 'reverse-maps' && type !== 'version-maps') {
         throw createError('SB-WRITEM3', {type});
     }
 
