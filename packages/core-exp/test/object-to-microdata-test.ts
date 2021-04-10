@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+import {BLOB, CLOB, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
-import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata';
 
 import {ORDERED_BY} from '../lib/recipes';
 
@@ -20,20 +20,20 @@ describe('Object to Microdata conversion tests', () => {
             messageID: 'dummy-123.123@dummy.com',
             // "from" is an array. TEST: Is the value automatically converted to an array?
             from: [
-                'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256IdHash
+                'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256IdHash<Person>
             ],
             to: [
-                '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256IdHash,
-                'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' as SHA256IdHash
+                '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' as SHA256IdHash<Person>,
+                'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' as SHA256IdHash<Person>
             ],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
-            rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash,
-            html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash,
-            text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash,
+            rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<BLOB>,
+            html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<CLOB>,
+            text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<BLOB>,
             attachment: [
-                '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash,
-                'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash
+                '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash<BLOB>,
+                'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<BLOB>
             ]
         });
 
@@ -229,13 +229,10 @@ describe('Object to Microdata conversion tests', () => {
     });
 
     it('should convert "OneTest$Email" ID-object to microdata', () => {
-        const microdata = convertObjToMicrodata(
-            {
-                $type$: 'OneTest$Email',
-                messageID: 'dummy-123.123@dummy.com'
-            },
-            true
-        ); // "true" is the parameter "makeIdObject"
+        const microdata = convertObjToIdMicrodata({
+            $type$: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com'
+        });
 
         expect(microdata).to.equal(
             [
@@ -249,7 +246,7 @@ describe('Object to Microdata conversion tests', () => {
     it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
         const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
-        function createMicrodataFn(referenceHash: SHA256Hash, _idHash?: SHA256Hash): () => string {
+        function createMicrodataFn(referenceHash: SHA256IdHash<Person>): () => string {
             return () =>
                 convertObjToMicrodata({
                     $type$: 'OneTest$Email',
@@ -258,7 +255,7 @@ describe('Object to Microdata conversion tests', () => {
                 });
         }
 
-        expect(createMicrodataFn(badHash as SHA256Hash)).to.throw(
+        expect(createMicrodataFn(badHash as SHA256IdHash<Person>)).to.throw(
             Error,
             'O2M-CBAS0: Value for hash-link itemprop "from" should be SHA-256 hash (lower case ' +
                 'hex 64 characters), Value: ' +
@@ -345,23 +342,20 @@ describe('Object to Microdata conversion tests', () => {
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
         function microdataFn(): string {
-            return convertObjToMicrodata(
-                {
-                    $type$: 'OneTest$KeyValueMap',
-                    name: 'Person => OneTest$Email',
-                    item: [
-                        {
-                            key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                            value: [
-                                '3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                                '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                                '4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
-                            ]
-                        }
-                    ]
-                },
-                true
-            );
+            return convertObjToIdMicrodata({
+                $type$: 'OneTest$KeyValueMap',
+                name: 'Person => OneTest$Email',
+                item: [
+                    {
+                        key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        value: [
+                            '3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                            '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                            '4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                        ]
+                    }
+                ]
+            });
         }
 
         expect(microdataFn).to.throw(Error, 'Cannot make ID object from unversioned obj.');
@@ -448,6 +442,7 @@ describe('Object to Microdata conversion tests', () => {
             return convertObjToMicrodata({
                 $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
+                // @ts-ignore - Deliberate type mismatch string[] instead of string
                 subject: ['Text']
             });
         }
@@ -557,6 +552,7 @@ describe('Object to Microdata conversion tests', () => {
                 },
                 {
                     itemprop: 'prop6',
+                    // @ts-ignore - Deliberate insertion of non-existent property
                     ref: true
                 }
             ]

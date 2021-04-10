@@ -392,9 +392,10 @@ function convertNestedObjects(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
- * used and the special attribute "data-id-object="true"" us added to the object's microdata outer
- * span tag, so the resulting microdata can be used to calculate an ID hash (it is not supposed
- * to ever be saved, it is a purely ephemeral construct).
+ * used, so the resulting microdata can be used to calculate an ID hash. This also adds an
+ * additional attribute `data-id-object="true"` to the opening outer `<span>` tag so that we get
+ * a different SHA-256 compared to the one we would get for the same object, with the same
+ * data properties, but as a normal (non-ID) ONE object.
  * @returns {string}
  * @throws {(Error|Error)}
  */
@@ -478,21 +479,32 @@ function convertObject(
  * indeed is no data for them.
  * @static
  * @param {OneObjectTypes} obj - A Javascript object describing a ONE object
- * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
- * used, so the resulting microdata can be used to calculate an ID hash. This also adds an
- * additional attribute `data-id-object="true"` to the opening outer `<span>` tag so that we get
- * a different SHA-256 compared to the one we would get for the same object, with the same
- * data properties, but as a normal (non-ID) ONE object.
  * @returns {string} Microdata representation of the object
  * @throws {Error} Throws an `Error` if the mandatory object parameter is missing
  */
-export function convertObjToMicrodata(
-    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    makeIdObject: boolean = false
-): string {
+export function convertObjToMicrodata(obj: Readonly<OneObjectTypes>): string {
     if (!isObject(obj)) {
         throw createError('O2M-CONV');
     }
 
-    return convertObject(obj, '', makeIdObject);
+    return convertObject(obj, '', false);
+}
+
+/**
+ * Convert the Javascript object representation of a ONE object to ID microdata following the
+ * rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
+ * **Note** Any property not found in a rule is ignored - we iterate over the rules and
+ * then check for a property on the object. Also ignored are rules marked as *optional* if there
+ * indeed is no data for them.
+ * @static
+ * @param {OneIdObjectTypes} obj - A Javascript object describing a ONE ID object
+ * @returns {string} ID Microdata representation of the object
+ * @throws {Error} Throws an `Error` if the mandatory object parameter is missing
+ */
+export function convertObjToIdMicrodata(obj: Readonly<OneIdObjectTypes | OneObjectTypes>): string {
+    if (!isObject(obj)) {
+        throw createError('O2M-CONV');
+    }
+
+    return convertObject(obj, '', true);
 }

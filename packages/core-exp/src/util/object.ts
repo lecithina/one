@@ -22,7 +22,7 @@ import {
 } from '@OneCoreTypes';
 import {createError} from '../errors';
 import {BINARY} from '../object-recipes';
-import {convertObjToMicrodata} from '../object-to-microdata';
+import {convertObjToIdMicrodata, convertObjToMicrodata} from '../object-to-microdata';
 import {createCryptoHash} from '../system/crypto-helpers';
 import {substrForceMemCopy} from './string';
 
@@ -67,8 +67,7 @@ export const ID_OBJ_MICRODATA_START = `<span ${ID_OBJECT_ATTR} itemscope itemtyp
  * @static
  * @async
  * @param {OneObjectTypes} obj - A ONE object in Javascript object format (if it was microdata
- * format one could calculate the hash directly). If `makeIdObject` is `true` the given object
- * can also be of type {@link OneIdObjectTypes}.
+ * format one could calculate the hash directly).
  * @returns {Promise<SHA256Hash>} Returns a promise that resolves with the SHA-256 hash
  */
 export async function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Promise<SHA256Hash<T>> {
@@ -92,7 +91,7 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
     obj: T
 ): Promise<SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
-    const microdata = convertObjToMicrodata(obj, true);
+    const microdata = convertObjToIdMicrodata(obj);
 
     // NOTE: The type is so complex because this function needs to accept ID objects, but we
     // don't want SHA256IdHash to use ID objects, since those objects never really exist apart
