@@ -464,7 +464,7 @@ export async function appendUTF8SystemMapFile(
 function getNCharacters(
     filename: string,
     position: number = 0,
-    length: number = 100
+    length: number = 256
 ): Promise<string> {
     return new Promise((resolve, reject) => {
         if (filename === undefined) {
