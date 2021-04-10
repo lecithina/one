@@ -126,7 +126,7 @@ const ERRORS = {
         'Microdata: $html',
     'M2O-PHM1': 'Expected type $expectedType, got $type;\nMicrodata: $html',
     'M2O-PIH1': 'Parameter "itemprop" is undefined, html: $html',
-    'M2O-PH1': 'This does not look like valid ONE microdata: $html',
+    'M2O-PH1': 'This does not look like valid ONE microdata (isIdObj is $isIdObj): $html',
     'M2O-POM1': 'Expected end-tag $endStr not found (position: $position), Microdata: $html',
     'M2O-PCONV1': 'Mandatory string parameter (HTML) missing',
     'M2O-PCONV2': 'Failed to parse the last $nr characters in $html',

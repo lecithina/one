@@ -2,7 +2,7 @@
 
 import {OneObjectTypes} from '@OneCoreTypes';
 import {expect} from 'chai';
-import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object';
 
 import {ORDERED_BY} from '../lib/recipes';
 import * as ObjectUtils from '../lib/util/object';
@@ -802,6 +802,21 @@ describe('Microdata to Object conversion tests', () => {
                     namedRuleItem2: 'value2'
                 }
             }
+        });
+    });
+
+    it('should convert ID microdata of type "Person" to a JS object', () => {
+        const obj = convertIdMicrodataToObject(
+            [
+                `<span ${ObjectUtils.ID_OBJECT_ATTR} itemscope itemtype="http://refin.io/Person">`,
+                '<span itemprop="email">winfried@mail.com</span>',
+                '</span>'
+            ].join('')
+        );
+
+        expect(obj).to.deep.equal({
+            $type$: 'Person',
+            email: 'winfried@mail.com'
         });
     });
 });
