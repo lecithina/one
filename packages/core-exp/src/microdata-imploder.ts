@@ -325,6 +325,7 @@ async function implodeMicrodata(
 
     const type = parseHeader(undefined, {
         html: microdata,
+        isIdObj: false,
         position: 0
     });
 

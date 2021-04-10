@@ -82,7 +82,7 @@ import {CREATION_STATUS} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
     readUTF8TextFile,
-    writeUTF8SystemMapFile
+    writeUTF8SystemFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
 
@@ -216,7 +216,7 @@ export async function removeReverseMapEntryAtomic(
         );
 
         if (mapContents.length !== newMapContents.length) {
-            await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
+            await writeUTF8SystemFile(newMapContents, mapName, 'reverse-maps');
             return true;
         }
 
