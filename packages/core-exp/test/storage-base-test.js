@@ -684,7 +684,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('IC-CSKL2');
+    (0, _chai.expect)(result.message).to.contain('IN-INIT2');
   });
   it('should start instance if "secret" is correct', async () => {
     const instanceObjInitial = await StorageTestInit.init({
@@ -714,7 +714,11 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.undefined;
   });
-  it('should start instance if "secret" is null (no auth or encryption)', async () => {
+  it('(node.js) should start instance if "secret" is null (no auth or encryption)', async () => {
+    if (_platform.platform !== _platforms.PLATFORMS.NODE_JS) {
+      return;
+    }
+
     const instanceObjInitial = await StorageTestInit.init({
       email: 'test@test.com',
       secret: null,
@@ -742,7 +746,31 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.undefined;
   });
-  it('should NOT start instance if "secret" is not null 2nd time', async () => {
+  it('(browser) should NOT start instance if "secret" is null', async () => {
+    if (_platform.platform !== _platforms.PLATFORMS.BROWSER) {
+      return;
+    }
+
+    async function fn() {
+      await StorageTestInit.init({
+        email: 'test@test.com',
+        secret: null,
+        name: 'test',
+        dbKey: 'testDb',
+        addTypes: false,
+        deleteDb: true
+      });
+    }
+
+    const result = await fn().catch(err => err);
+    (0, _chai.expect)(result).to.be.instanceof(Error);
+    (0, _chai.expect)(result.code).to.equal('IN-INIT2');
+  });
+  it('(node.js) should NOT start instance if "secret" is not null 2nd time', async () => {
+    if (_platform.platform !== _platforms.PLATFORMS.NODE_JS) {
+      return;
+    }
+
     const instanceObjInitial = await StorageTestInit.init({
       email: 'test@test.com',
       secret: null,
