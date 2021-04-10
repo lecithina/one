@@ -311,4 +311,11 @@ describe('Microdata to Object conversion tests', () => {
       }
     });
   });
+  it('should convert ID microdata of type "Person" to a JS object', () => {
+    const obj = (0, _microdataToObject.convertIdMicrodataToObject)([`<span ${ObjectUtils.ID_OBJECT_ATTR} itemscope itemtype="http://refin.io/Person">`, '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
+    (0, _chai.expect)(obj).to.deep.equal({
+      $type$: 'Person',
+      email: 'winfried@mail.com'
+    });
+  });
 });

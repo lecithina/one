@@ -22,7 +22,7 @@ import {
 } from '@OneCoreTypes';
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
-import {convertMicrodataToObject} from './microdata-to-object';
+import {convertIdMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
 import {FileCreationStatus, VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
@@ -95,7 +95,7 @@ export async function getIdObjectByIdHash<T extends OneVersionedObjectTypeNames>
     idHash: SHA256IdHash<OneIdObjectInterfaces[T]>
 ): Promise<OneIdObjectInterfaces[T]> {
     const idObjMicrodata = await readUTF8TextFile(idHash);
-    return convertMicrodataToObject(idObjMicrodata, '*', true) as OneIdObjectInterfaces[T];
+    return convertIdMicrodataToObject<T>(idObjMicrodata);
 }
 
 /**

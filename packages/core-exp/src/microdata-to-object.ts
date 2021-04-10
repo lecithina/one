@@ -196,9 +196,12 @@ export interface ParseContext {
 
 import {
     AnyObject,
+    OneIdObjectInterfaces,
+    OneIdObjectTypes,
     OneObjectInterfaces,
     OneObjectTypeNames,
     OneObjectTypes,
+    OneVersionedObjectTypeNames,
     RecipeRule
 } from '@OneCoreTypes';
 import {createError} from './errors';
@@ -493,7 +496,7 @@ function parseNestedData(
         if (
             value === undefined &&
             ((!CONTEXT.isIdObj && (actualRule.optional !== true || rule.isId)) ||
-                (CONTEXT.isIdObj && rule.isId === true))
+                (CONTEXT.isIdObj && rule.isId))
         ) {
             throw createError('M2O-PND1', {itemprop: actualRule.itemprop});
         }
@@ -557,7 +560,7 @@ export function parseData<K extends OneObjectTypeNames>(
         if (
             value === undefined &&
             ((!CONTEXT.isIdObj && (actualRule.optional !== true || rule.isId)) ||
-                (CONTEXT.isIdObj && rule.isId === true))
+                (CONTEXT.isIdObj && rule.isId))
         ) {
             throw createError('M2O-PD1', {itemprop: actualRule.itemprop, html: CONTEXT.html});
         }
@@ -602,7 +605,7 @@ export function parseHeader<K extends OneObjectTypeNames>(
 ): K {
     if (!CONTEXT.html.startsWith(CONTEXT.isIdObj ? ID_OBJ_MICRODATA_START : MICRODATA_START, 0)) {
         // This is the outermost span tag, no excuses...
-        throw createError('M2O-PH1', {html: CONTEXT.html});
+        throw createError('M2O-PH1', {html: CONTEXT.html, isIdObj: CONTEXT.isIdObj});
     }
 
     CONTEXT.position += CONTEXT.isIdObj ? ID_OBJ_MICRODATA_START.length : MICRODATA_START.length;
@@ -695,18 +698,15 @@ export function parseObject(
 export function convertMicrodataToObject(html: string): OneObjectTypes;
 export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: T,
-    isIdObj?: boolean
+    expectedType: T
 ): OneObjectInterfaces[T];
 export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: T[],
-    isIdObj?: boolean
+    expectedType: T[]
 ): OneObjectInterfaces[T];
 export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
-    expectedType: T | T[] | '*',
-    isIdObj?: boolean
+    expectedType: T | T[] | '*'
 ): OneObjectTypes;
 
 /**
@@ -740,23 +740,17 @@ export function convertMicrodataToObject<T extends OneObjectTypeNames>(
  * type or an array of expected type names which if not matched by the microdata leads to a
  * `Error` when attempting to parse the microdata. Leaving this parameter undefined or setting
  * it to '*' disables the type check.
- * @param {boolean} [isIdObj] - If `true` expect ID object microdata (with its additional special
- * outer header attribute of `data-id-object="true"`)
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
  * @throws {(Error|Error)}
  */
-export function convertMicrodataToObject(
-    html: string,
-    expectedType: any = '*',
-    isIdObj: boolean = false
-): OneObjectTypes {
+export function convertMicrodataToObject(html: string, expectedType: any = '*'): OneObjectTypes {
     if (html === undefined) {
         throw createError('M2O-PCONV1');
     }
 
     const CONTEXT: ParseContext = {
         html,
-        isIdObj,
+        isIdObj: false,
         position: 0
     };
 
@@ -766,6 +760,81 @@ export function convertMicrodataToObject(
         ),
         CONTEXT
     );
+
+    // The final step: If there is even a single character left that was not visited thus far
+    // the string is not valid ONE microdata. This might be a newline added by an editor
+    // automatically for whatever reason, but this would make the SHA-256 hash that the given
+    // type and data are expected to have invalid.
+    if (CONTEXT.position < html.length) {
+        throw createError('M2O-PCONV2', {nr: html.length - CONTEXT.position, html: CONTEXT.html});
+    }
+
+    return obj;
+}
+
+// OVERLOADED DEFINITIONS for this functions different parameter options
+export function convertIdMicrodataToObject(html: string): OneIdObjectTypes;
+export function convertIdMicrodataToObject<T extends OneVersionedObjectTypeNames>(
+    html: string
+): OneIdObjectInterfaces[T];
+export function convertIdMicrodataToObject<T extends OneVersionedObjectTypeNames>(
+    html: string,
+    expectedType: T
+): OneObjectInterfaces[T];
+export function convertIdMicrodataToObject<T extends OneVersionedObjectTypeNames>(
+    html: string,
+    expectedType: T[]
+): OneIdObjectInterfaces[T];
+export function convertIdMicrodataToObject<T extends OneObjectTypeNames>(
+    html: string,
+    expectedType: T | T[] | '*'
+): OneIdObjectTypes;
+
+/**
+ * See {@link convertMicrodataToObject}. This function is the same *except it expects ID object
+ * microdata*.with an extra ID object attribute `data-id-object="true"` in the outer `<span>`.
+ * This is an extra function because ID objects are not valid ONE objects unless all non-ID
+ * properties are optional. They also serve a different purpose, instead of being used to store
+ * data they are used to point to ONE objects that are versions under the ID object.
+ * We keep ID objects only to be able to be able to tell, given an ID hash, which (ID) properties
+ * created it.
+ *
+ * Also, while microdata of ID objects is different from microdata of a ONE object that has the
+ * exact same type and properties (possible if all non-ID properties are optional), there is no
+ * Javascript object format for ID objects. That is because ID objects are created on the fly
+ * from regular ONE objects and are ephemeral, only used to create an ID hash.
+ *
+ * That means the objects returned by this function *look* like ONE objects, but rarely are
+ * (only when all non-ID properties of the `$type$` are optional).
+ * @static
+ * @param {string} html - One object in HTML (MicroData) representation
+ * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
+ * type or an array of expected type names which if not matched by the microdata leads to a
+ * `Error` when attempting to parse the microdata. Leaving this parameter undefined or setting
+ * it to '*' disables the type check.
+ * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
+ * @throws {(Error|Error)}
+ */
+export function convertIdMicrodataToObject(
+    html: string,
+    expectedType: any = '*'
+): OneIdObjectTypes {
+    if (html === undefined) {
+        throw createError('M2O-PCONV1');
+    }
+
+    const CONTEXT: ParseContext = {
+        html,
+        isIdObj: true,
+        position: 0
+    };
+
+    const obj = parseObject(
+        new Set(
+            Array.isArray(expectedType) ? expectedType : ([expectedType] as OneObjectTypeNames[])
+        ),
+        CONTEXT
+    ) as OneIdObjectTypes;
 
     // The final step: If there is even a single character left that was not visited thus far
     // the string is not valid ONE microdata. This might be a newline added by an editor
