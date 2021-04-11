@@ -2,6 +2,8 @@
 
 var _chai = require("chai");
 
+var _microdataToIdHash = require("../lib/microdata-to-id-hash");
+
 var _logger = require("../lib/logger");
 
 var _microdataToObject = require("../lib/microdata-to-object");
@@ -19,6 +21,8 @@ var CryptoHelpers = require("../lib/system/crypto-helpers");
 var StorageBase = require("../lib/system/storage-base");
 
 var _typeChecks = require("../lib/util/type-checks");
+
+var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var StorageTestInit = require("./_helpers");
 
@@ -177,9 +181,18 @@ describe('Storage reverse map test', () => {
     (0, _chai.expect)(actualObjects.get(expectedKeyValueMapObjHash)).to.equal(expectedKeyValueMapObj);
     actualObjects.delete(expectedKeyValueMapObjHash);
     const expectedEmailObj = '<span itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">randomMsgId@email</span>' + '<span itemprop="date">1573296835671</span>' + '<span itemprop="subject">Subject line</span>' + '</span>';
+    const expectedEmailIdObj = (0, _microdataToIdHash.extractIdObject)(expectedEmailObj);
+
+    if (!(0, _typeChecksBasic.isString)(expectedEmailIdObj)) {
+      throw new Error('Could not extract ID object from expectedEmailObj');
+    }
+
     const expectedEmailObjHash = await CryptoHelpers.createCryptoHash(expectedEmailObj);
+    const expectedEmailIdObjHash = await CryptoHelpers.createCryptoHash(expectedEmailIdObj);
     (0, _chai.expect)(actualObjects.get(expectedEmailObjHash)).to.equal(expectedEmailObj);
+    (0, _chai.expect)(actualObjects.get(expectedEmailIdObjHash)).to.equal(expectedEmailIdObj);
     actualObjects.delete(expectedEmailObjHash);
+    actualObjects.delete(expectedEmailIdObjHash);
     const expectedEmailIdHash = await CryptoHelpers.createCryptoHash('<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">' + '<span itemprop="messageID">randomMsgId@email</span>' + '</span>');
     const expectedEmailVersionMapObj = expectedPlanObjHash + ',' + expectedEmailObjHash + '\n';
     (0, _chai.expect)(actualVersionMaps.get(expectedEmailIdHash).substr(17)).to.equal(expectedEmailVersionMapObj);
