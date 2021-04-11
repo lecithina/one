@@ -4,6 +4,7 @@
 import {BLOB, OneObjectTypeNames, OneTest$Email, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 
 import {expect} from 'chai';
+import {extractIdObject} from '../lib/microdata-to-id-hash';
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
@@ -20,6 +21,7 @@ import {
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
 import {ensureHash} from '../lib/util/type-checks';
+import {isString} from '../lib/util/type-checks-basic';
 import * as StorageTestInit from './_helpers';
 
 start({types: ['error']});
@@ -158,7 +160,8 @@ describe('Storage reverse map test', () => {
         // Creates
         // - 1 unversioned OneTest$KeyValueMap
         // - 1 versioned OneTest$Email object
-        // - 1 version map (OneTest$Email)
+        // - 1 version mapOneTest$Email (OneTest$Email)
+        // - 1 ID object (OneTest$Email)
         // - 1 unversioned OneTest$ReferenceTest
         // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => OneTest$ReferenceTest
         // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => Plan
@@ -297,11 +300,20 @@ describe('Storage reverse map test', () => {
             '<span itemprop="subject">Subject line</span>' +
             '</span>';
 
+        const expectedEmailIdObj = extractIdObject(expectedEmailObj);
+
+        if (!isString(expectedEmailIdObj)) {
+            throw new Error('Could not extract ID object from expectedEmailObj');
+        }
+
         const expectedEmailObjHash = await CryptoHelpers.createCryptoHash(expectedEmailObj);
+        const expectedEmailIdObjHash = await CryptoHelpers.createCryptoHash(expectedEmailIdObj);
 
         expect(actualObjects.get(expectedEmailObjHash)).to.equal(expectedEmailObj);
+        expect(actualObjects.get(expectedEmailIdObjHash)).to.equal(expectedEmailIdObj);
 
         actualObjects.delete(expectedEmailObjHash);
+        actualObjects.delete(expectedEmailIdObjHash);
 
         // =============================================================================
         // 4 VersionMap (OneTest$Email)
