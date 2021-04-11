@@ -87,7 +87,11 @@
 
         function printToDiv () {
             let msg;
-            if (arguments.length === 2 && arguments[0].includes('%c')) {
+            if (
+              arguments.length === 2 &&
+              typeof arguments[0].includes === 'function' &&
+              arguments[0].includes('%c')
+            ) {
                 msg = `<p style="${arguments[1]}">${toString(arguments[0].replace('%c ', ''))}</p>`;
             } else {
                 msg = `<p>${
