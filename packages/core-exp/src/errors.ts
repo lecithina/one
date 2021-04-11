@@ -243,7 +243,8 @@ const ERRORS = {
         'fromHash: $fromHash, fromIdHash: $fromIdHash, toHash: $toHash',
     'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
-    'SB-NO-INIT': 'Storage not initialized',
+    'SB-NO-INIT1': 'Storage not initialized',
+    'SB-NO-INIT2': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
     'SB-INIT4':
