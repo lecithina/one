@@ -26,7 +26,7 @@ var _storageBase = require("../lib/system/storage-base");
 
 var _object = require("../lib/util/object");
 
-var PromiseUtils = require("../lib/util/promise");
+var _promise = require("../lib/util/promise");
 
 var _typeChecks = require("../lib/util/type-checks");
 
@@ -317,7 +317,7 @@ describe('Storage base test', () => {
     testObjects[1].subject = 'Subject line 4';
     testObjects[4].date = 1573296835983;
     testObjects[1].subject = 'Subject line 5';
-    await Promise.all(testObjects.map(obj => PromiseUtils.serializeWithType('storage-test', () => (0, _storage.createSingleObjectThroughPurePlan)({
+    await Promise.all(testObjects.map(obj => (0, _promise.serializeWithType)('storage-test', () => (0, _storage.createSingleObjectThroughPurePlan)({
       module: '@one/identity'
     }, obj))));
     const versions = await (0, _storage.listVersionsByIdObj)(testObjects[0]);
@@ -820,7 +820,11 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.undefined;
   });
-  it('should start the instance if no secret is provided but key pairs are provided', async () => {
+  it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {
+    if (_platform.platform !== _platforms.PLATFORMS.NODE_JS) {
+      return;
+    }
+
     const instanceKeyOptions = {
       email: 'aqOshJ8q',
       secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
@@ -842,7 +846,11 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.undefined;
   });
-  it('should be able to encrypt/decrypt message with supplied person encryption key', async () => {
+  it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
+    if (_platform.platform !== _platforms.PLATFORMS.NODE_JS) {
+      return;
+    }
+
     const instanceKeyOptions = {
       email: 'aqOshJ8q',
       secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',

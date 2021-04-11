@@ -42,7 +42,6 @@ import {
     VersionMapEntry,
     WriteStorageApi
 } from '../lib/storage';
-
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import {platform} from '../lib/system/platform';
 import {
@@ -54,7 +53,7 @@ import {
     writeUTF8TextFile
 } from '../lib/system/storage-base';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
-import * as PromiseUtils from '../lib/util/promise';
+import {serializeWithType} from '../lib/util/promise';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 
@@ -560,7 +559,7 @@ describe('Storage base test', () => {
         await Promise.all(
             testObjects.map(obj =>
                 // Without serialization the order would be random because it depends on I/O.
-                PromiseUtils.serializeWithType('storage-test', () =>
+                serializeWithType('storage-test', () =>
                     createSingleObjectThroughPurePlan({module: '@one/identity'}, obj)
                 )
             )
@@ -1203,7 +1202,12 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.undefined;
     });
 
-    it('should start the instance if no secret is provided but key pairs are provided', async () => {
+    it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {
+        // @ts-ignore
+        if (platform !== PLATFORMS.NODE_JS) {
+            return;
+        }
+
         const instanceKeyOptions = {
             email: 'aqOshJ8q',
             secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
@@ -1231,7 +1235,12 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.undefined;
     });
 
-    it('should be able to encrypt/decrypt message with supplied person encryption key', async () => {
+    it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
+        // @ts-ignore
+        if (platform !== PLATFORMS.NODE_JS) {
+            return;
+        }
+
         const instanceKeyOptions = {
             email: 'aqOshJ8q',
             secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
