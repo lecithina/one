@@ -109,7 +109,7 @@ export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  */
 export function getDbInstance(): IDBDatabase {
     if (DB === null) {
-        throw createError('SB-NO-INIT');
+        throw createError('SB-NO-INIT1');
     }
 
     return DB;
@@ -125,7 +125,7 @@ export function getDbInstance(): IDBDatabase {
  */
 export function getDbName(): string {
     if (DB_NAME === null) {
-        throw createError('SB-NO-INIT');
+        throw createError('SB-NO-INIT2');
     }
 
     return DB_NAME;

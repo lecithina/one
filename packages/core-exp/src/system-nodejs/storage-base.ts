@@ -101,7 +101,7 @@ let SUB_DIR_LVL = 0;
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
-        throw createError('SB-NO-INIT');
+        throw createError('SB-NO-INIT1');
     }
 
     return STORAGE_DIR[type];
