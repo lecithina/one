@@ -80,7 +80,9 @@ function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise
         }
 
         // NO CHECKS: We expect this data loaded from storage to be correct.
-        return substrForceMemCopy(mapData, LINE_LENGTH * newIndex, LINE_LENGTH);
+        // NO substrForceMemCopy - we expect THE CALLER to do that on the extracted parts, so
+        // doing it here too would be wasted effort (RAM)
+        return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
     }
 
     return serializeWithType('VersionMap ' + idHash, getNthLineSerializedCb);
@@ -130,7 +132,7 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
     const entry = await getNthLineSerialized(idHash, index);
 
     return {
-        timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+        timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
         planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
         hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
     };
@@ -155,7 +157,7 @@ export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
             .slice(0, -1) // Remove the final newline character
             .split('\n')
             .map(entry => ({
-                timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+                timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
                 planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
                 hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
             }));
