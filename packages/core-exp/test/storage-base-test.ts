@@ -1042,7 +1042,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain('IN-INIT2');
+        expect(result.message).to.contain('IC-CSKL2');
     });
 
     it('should start instance if "secret" is correct', async () => {
