@@ -8,7 +8,6 @@
     <plugin id="NodeJS" />
     <plugin id="com.intellij" />
     <plugin id="com.ultrahob.zerolength.plugin" />
-    <plugin id="net.vektah.codeglance" />
     <plugin id="org.intellij.plugins.markdown" />
     <plugin id="org.jetbrains.plugins.github" />
   </component>
