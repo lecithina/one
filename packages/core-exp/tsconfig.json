@@ -33,6 +33,7 @@
         "src/*.ts",
         "src/**/*.ts",
         "test/*.ts",
+        "test/**/*.ts",
         "build.js",
         "./@OneCoreTypes.d.ts"
     ],

@@ -1,9 +1,10 @@
 lib/**
 
+test/performance/*.FILES/
+
 test/testDB/**
 test/testDb/**
 test/Alice/**
-test/Alice-large*/**
 test/Alice-large*/**
 test/Bob/**
 
