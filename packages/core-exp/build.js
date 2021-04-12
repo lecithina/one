@@ -452,7 +452,7 @@ async function run() {
         let destination = join(targetDir, dirname(singleFile).replace(/^src[\\/]?/, ''));
 
         if (singleFile.startsWith('test' + sep)) {
-            destination = 'test';
+            destination = destination.replace('lib' + sep, '');
         }
 
         if (singleFile.startsWith(`src${sep}system-${system}${sep}`)) {
