@@ -6,13 +6,13 @@ import {
     CLOB,
     Group,
     OneTest$Email,
+    OneTest$KeyValueMap,
     OneTest$ReferenceTest,
     Person,
     PersonId,
     Recipe,
     SHA256Hash,
     SHA256IdHash,
-    OneTest$KeyValueMap,
     UnversionedObjectResult
 } from '@OneCoreTypes';
 import {expect} from 'chai';
@@ -102,22 +102,12 @@ describe('Find accessible objects test', () => {
                 to: [await ObjectUtils.calculateIdHashOfObj(person2)],
                 subject: 'Holladiyo Didudeldei #1',
                 date: 1438418318011,
-                rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<
-                    any
-                >,
-                html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<
-                    any
-                >,
-                text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<
-                    any
-                >,
+                rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<BLOB>,
+                html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<CLOB>,
+                text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<BLOB>,
                 attachment: [
-                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash<
-                        any
-                    >,
-                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<
-                        any
-                    >
+                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash<BLOB>,
+                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<BLOB>
                 ]
             };
 
@@ -127,22 +117,12 @@ describe('Find accessible objects test', () => {
                 from: [await ObjectUtils.calculateIdHashOfObj(person1)],
                 subject: 'Holladiyo Didudeldei #2',
                 date: 1438418318022,
-                rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<
-                    any
-                >,
-                html: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<
-                    any
-                >,
-                text: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<
-                    any
-                >,
+                rawEmail: '123425d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<BLOB>,
+                html: '1234c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<CLOB>,
+                text: '1234d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<BLOB>,
                 attachment: [
-                    '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash<
-                        any
-                    >,
-                    '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<
-                        any
-                    >
+                    '12343c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash<BLOB>,
+                    '1234eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<BLOB>
                 ]
             };
 
@@ -152,22 +132,12 @@ describe('Find accessible objects test', () => {
                 from: [await ObjectUtils.calculateIdHashOfObj(person2)],
                 subject: 'Holladiyo Didudeldei #3',
                 date: 1438418318033,
-                rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<
-                    any
-                >,
-                html: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<
-                    CLOB
-                >,
-                text: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<
-                    BLOB
-                >,
+                rawEmail: '000025d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<any>,
+                html: '0000c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<CLOB>,
+                text: '0000d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<BLOB>,
                 attachment: [
-                    '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash<
-                        BLOB
-                    >,
-                    '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<
-                        BLOB
-                    >
+                    '00003c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' as SHA256Hash<BLOB>,
+                    '0000eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<BLOB>
                 ]
             };
 
