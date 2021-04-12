@@ -11,6 +11,7 @@ var _promise = require("../../lib/util/promise");
 const {
   access,
   mkdir,
+  open,
   rmdir,
   readFile,
   writeFile
@@ -18,7 +19,7 @@ const {
 const TEST_DIR = (0, _path.join)(__dirname, (0, _path.basename)(__filename, '.js') + '.FILES');
 const NR_FILES = 5;
 const NR_ENTRIES = [10, 100, 500, 1000, 10000];
-const LINE_LENGTH = 16 + 1 + 64 + 1 + 16 + 1;
+const LINE_LENGTH = 16 + 1 + 64 + 1 + 64 + 1;
 
 async function fileExists(file) {
   return await access(file).then(() => true).catch(err => {
@@ -34,7 +35,7 @@ async function createTestFile(nrEntries, index) {
   const contents = await Promise.all(Array(nrEntries).fill(null).map(async () => Date.now().toString().padStart(16, '0') + ',' + (await (0, _cryptoHelpers.createRandomSHA256Hash)()) + ',' + (await (0, _cryptoHelpers.createRandomSHA256Hash)())));
   const filename = `${index}.${nrEntries}`;
   console.log(`Write test file ${filename} with ${nrEntries} entries`);
-  await writeFile((0, _path.join)(TEST_DIR, filename), contents.join('\n'));
+  await writeFile((0, _path.join)(TEST_DIR, filename), contents.join('\n') + '\n');
 }
 
 async function createTestFiles() {
@@ -77,7 +78,35 @@ function getNthLineSerializedFullFileRead(filename, index = -1) {
   return (0, _promise.serializeWithType)('VersionMap ' + filename, getNthLineSerializedCb);
 }
 
-async function readAndMeasureFullReads() {
+function getNthLineSerializedPartialFileRead(filename, index = -1) {
+  async function getNthLineSerializedCb() {
+    let newIndex = index;
+    const fd = await open((0, _path.join)(TEST_DIR, filename), 'r');
+    const stats = await fd.stat();
+    const total = stats.size / LINE_LENGTH;
+
+    if (!Number.isInteger(total)) {
+      throw Error(`File size ${stats.size} and line length ${LINE_LENGTH} lead to ${total}`);
+    }
+
+    if (newIndex > total - 1 || newIndex < -total) {
+      throw Error(`VMQ-GNTH1: ${newIndex}/${total}`);
+    }
+
+    if (newIndex < 0) {
+      newIndex = total + newIndex;
+    }
+
+    const {
+      buffer
+    } = await fd.read(Buffer.alloc(LINE_LENGTH), 0, LINE_LENGTH, LINE_LENGTH * newIndex);
+    return buffer.toString('utf-8');
+  }
+
+  return (0, _promise.serializeWithType)('VersionMap ' + filename, getNthLineSerializedCb);
+}
+
+async function readAndMeasureReads(fn) {
   const results = {};
 
   for (const nrEntries of NR_ENTRIES) {
@@ -86,7 +115,7 @@ async function readAndMeasureFullReads() {
 
     for (let i = 0; i < NR_FILES; i++) {
       const start = process.hrtime.bigint();
-      await getNthLineSerializedFullFileRead(`${i}.${nrEntries}`);
+      await fn(`${i}.${nrEntries}`);
       results[nrEntries.toString()][i] = ((process.hrtime.bigint() - start) / BigInt(1000)).toLocaleString();
     }
   }
@@ -97,7 +126,8 @@ async function readAndMeasureFullReads() {
 async function run() {
   console.log('========== Begin Offset-File-Reading Performance Test ==============\n');
   const testDirExisted = await createTestFiles();
-  console.log(await readAndMeasureFullReads());
+  console.log(await readAndMeasureReads(getNthLineSerializedFullFileRead));
+  console.log(await readAndMeasureReads(getNthLineSerializedPartialFileRead));
 
   if (testDirExisted) {
     console.log(`Removing test files and directory ${TEST_DIR}`);

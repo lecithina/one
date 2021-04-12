@@ -21,14 +21,14 @@ import {basename, join} from 'path';
 import {createRandomSHA256Hash} from '../../lib/system/crypto-helpers';
 import {serializeWithType} from '../../lib/util/promise';
 
-const {access, mkdir, rmdir, readFile, writeFile} = promises;
+const {access, mkdir, open, rmdir, readFile, writeFile} = promises;
 
 const TEST_DIR = join(__dirname, basename(__filename, '.js') + '.FILES');
 
 const NR_FILES = 5;
 const NR_ENTRIES = [10, 100, 500, 1000, 10000];
 
-const LINE_LENGTH = 16 + 1 + 64 + 1 + 16 + 1;
+const LINE_LENGTH = 16 + 1 + 64 + 1 + 64 + 1;
 
 /**
  * @param {string} file - A file or a directory name incl. path
@@ -70,7 +70,7 @@ async function createTestFile(nrEntries: number, index: number): Promise<void> {
 
     console.log(`Write test file ${filename} with ${nrEntries} entries`);
 
-    await writeFile(join(TEST_DIR, filename), contents.join('\n'));
+    await writeFile(join(TEST_DIR, filename), contents.join('\n') + '\n');
 }
 
 /**
@@ -128,10 +128,55 @@ function getNthLineSerializedFullFileRead(filename: string, index: number = -1):
 }
 
 /**
- * @returns {object} - Returns an object where each key corresponds to nr. of entries and each
- * value is an array of millisecond measurements, one for each file of the given nr.-of-entries
+ * @param {string} filename - Filename without the test directory
+ * @param {number} [index=-1] - The index of the entry (line) to retrieve. A negative value means
+ * to start from the end of the file. The default of -1 retrieves the last entry/line.
+ * @returns {Promise<string>>}
  */
-async function readAndMeasureFullReads(): Promise<Record<string, string[]>> {
+function getNthLineSerializedPartialFileRead(
+    filename: string,
+    index: number = -1
+): Promise<string> {
+    async function getNthLineSerializedCb(): Promise<string> {
+        let newIndex = index;
+
+        const fd = await open(join(TEST_DIR, filename), 'r');
+
+        const stats = await fd.stat();
+        const total = stats.size / LINE_LENGTH;
+
+        if (!Number.isInteger(total)) {
+            throw Error(`File size ${stats.size} and line length ${LINE_LENGTH} lead to ${total}`);
+        }
+
+        if (newIndex > total - 1 || newIndex < -total) {
+            throw Error(`VMQ-GNTH1: ${newIndex}/${total}`);
+        }
+
+        if (newIndex < 0) {
+            newIndex = total + newIndex;
+        }
+
+        const {buffer} = await fd.read(
+            Buffer.alloc(LINE_LENGTH),
+            0,
+            LINE_LENGTH,
+            LINE_LENGTH * newIndex
+        );
+
+        return buffer.toString('utf-8');
+    }
+
+    return serializeWithType('VersionMap ' + filename, getNthLineSerializedCb);
+}
+
+/**
+ * @param {(file: string, idx?: number) => Promise<string>} fn - The function to test and measure
+ * @returns {Promise<Record<string, string[]>>}
+ */
+async function readAndMeasureReads(
+    fn: (file: string, idx?: number) => Promise<string>
+): Promise<Record<string, string[]>> {
     const results = {} as Record<string, string[]>;
 
     for (const nrEntries of NR_ENTRIES) {
@@ -141,7 +186,7 @@ async function readAndMeasureFullReads(): Promise<Record<string, string[]>> {
 
         for (let i = 0; i < NR_FILES; i++) {
             const start = process.hrtime.bigint();
-            await getNthLineSerializedFullFileRead(`${i}.${nrEntries}`);
+            await fn(`${i}.${nrEntries}`);
             results[nrEntries.toString()][i] = (
                 (process.hrtime.bigint() - start) /
                 BigInt(1000)
@@ -162,9 +207,10 @@ async function run(): Promise<void> {
     const testDirExisted = await createTestFiles();
 
     // TEST 1: Full file reads
-    console.log(await readAndMeasureFullReads());
+    console.log(await readAndMeasureReads(getNthLineSerializedFullFileRead));
 
     // TEST 2: Partial offset+length based file reads
+    console.log(await readAndMeasureReads(getNthLineSerializedPartialFileRead));
 
     // TEST TAKE DOWN
     if (testDirExisted) {
