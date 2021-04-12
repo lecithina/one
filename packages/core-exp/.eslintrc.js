@@ -161,7 +161,7 @@ module.exports = {
         'dot-notation': ['warn', {allowKeywords: true}],
         'eol-last': 'error',
         // Require === and !==
-        'eqeqeq': 'error',
+        eqeqeq: 'error',
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
         'func-style': ['error', 'declaration'],
