@@ -9,7 +9,6 @@
   require-jsdoc,
   no-sync,
   jsdoc/valid-types,
-  @typescript-eslint/ban-ts-ignore,
   @typescript-eslint/explicit-function-return-type,
   @typescript-eslint/no-use-before-define,
   @typescript-eslint/no-var-requires
