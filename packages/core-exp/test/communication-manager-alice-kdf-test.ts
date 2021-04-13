@@ -15,6 +15,8 @@ import {deleteTestDB} from './_helpers';
 const MessageBus = createMessageBus('communication-manager-alice-test');
 
 describe('Establish a connection between Alice and Bob using web sockets.', () => {
+    return;
+
     let BobsProcess: ChildProcess;
 
     const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();

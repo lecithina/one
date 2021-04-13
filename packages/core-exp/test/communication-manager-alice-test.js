@@ -20,6 +20,7 @@ var _helpers = require("./_helpers");
 
 const MessageBus = (0, _messageBus.createMessageBus)('communication-manager-alice-test');
 describe('Establish a connection between Alice and Bob using web sockets.', () => {
+  return;
   let BobsProcess;
   const requests = new Map();
   let requestId = 0;
