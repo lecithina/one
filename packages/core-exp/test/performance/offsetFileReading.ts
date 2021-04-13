@@ -164,6 +164,8 @@ function getNthLineSerializedPartialFileRead(
             LINE_LENGTH * newIndex
         );
 
+        await fd.close();
+
         return buffer.toString('utf-8');
     }
 
