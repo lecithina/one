@@ -260,7 +260,32 @@ const ERRORS = {
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
     'SB-RASEC1':
-        'Mandatory parameter missing, filename: $filename, offset: $offset, length: $length',
+        'Mandatory parameter missing or of the wrong type, ' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length',
+    // 'SB-RASEC2' is FileNotFound
+    'SB-RASEC3':
+        'Length is greater than the negative offset, ' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length',
+    'SB-RASEC4':
+        'Negative offset exceeds file size' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length, ' +
+        'file size: $size',
+    'SB-RASEC5':
+        'Offset + length exceed file size' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length, ' +
+        'file size: $size',
     'SB-RD-NOSTR': 'Requested file is not a string, filename: $filename',
     'SB-WRITE1': 'No contents given',
     'SB-WRITE2': 'No filename given',
