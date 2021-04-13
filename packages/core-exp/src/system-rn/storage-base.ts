@@ -259,7 +259,7 @@ export async function readASCIITextFileSection(
             throw createError('SB-RASEC3', {filename, type, offset, length});
         }
 
-        if (-offset >= contents.length) {
+        if (-offset > contents.length) {
             throw createError('SB-RASEC4', {filename, type, offset, length, size: contents.length});
         }
     } else if (offset + length > contents.length) {

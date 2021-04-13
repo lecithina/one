@@ -350,7 +350,7 @@ export async function readASCIITextFileSection(
             throw createError('SB-RASEC3', {filename, type, offset, length});
         }
 
-        if (-offset >= stats.size) {
+        if (-offset > stats.size) {
             throw createError('SB-RASEC4', {filename, type, offset, length, size: stats.size});
         }
     } else if (offset + length > stats.size) {
