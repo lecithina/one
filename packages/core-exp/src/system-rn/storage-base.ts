@@ -34,6 +34,7 @@ import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
+import {isNumber, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 
 const {
@@ -247,11 +248,24 @@ export async function readASCIITextFileSection(
     length: number,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    if (filename === undefined || offset === undefined || length === undefined) {
-        throw createError('SB-RASEC1', {filename, offset, length});
+    if (!isString(filename) || !isNumber(offset) || !isNumber(length)) {
+        throw createError('SB-RASEC1', {filename, type, offset, length});
     }
 
     const contents = await readUTF8TextFile(filename, type);
+
+    if (offset < 0) {
+        if (-offset < length) {
+            throw createError('SB-RASEC3', {filename, type, offset, length});
+        }
+
+        if (-offset >= contents.length) {
+            throw createError('SB-RASEC4', {filename, type, offset, length, size: contents.length});
+        }
+    } else if (offset + length > contents.length) {
+        throw createError('SB-RASEC5', {filename, type, offset, length, size: contents.length});
+    }
+
     return contents.substr(offset, length);
 }
 

@@ -38,12 +38,13 @@ import {
 import {constants, createReadStream, promises} from 'fs';
 import {join} from 'path';
 
+import {createCryptoHash} from './crypto-helpers';
 import {createError} from '../errors';
 import {FileCreation, FileCreationStatus} from '../storage';
 import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
 import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
-import {createCryptoHash} from './crypto-helpers';
+import {isNumber, isString} from '../util/type-checks-basic';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
@@ -330,8 +331,8 @@ export async function readASCIITextFileSection(
     length: number,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    if (filename === undefined || offset === undefined || length === undefined) {
-        throw createError('SB-RASEC1', {filename, offset, length});
+    if (!isString(filename) || !isNumber(offset) || !isNumber(length)) {
+        throw createError('SB-RASEC1', {filename, type, offset, length});
     }
 
     const fd = await open(normalizeFilename(filename, type), 'r').catch(err => {
@@ -344,14 +345,17 @@ export async function readASCIITextFileSection(
 
     const stats = await fd.stat();
 
-    // TODO
-    // if (offset < 0) {
-    //     if (stats.size + offset < length) {
-    //         throw createError('SB-RASEC3');
-    //     }
-    // } else if (offset + length > stats.size) {
-    //     throw createError('SB-RASEC4');
-    // }
+    if (offset < 0) {
+        if (-offset < length) {
+            throw createError('SB-RASEC3', {filename, type, offset, length});
+        }
+
+        if (-offset >= stats.size) {
+            throw createError('SB-RASEC4', {filename, type, offset, length, size: stats.size});
+        }
+    } else if (offset + length > stats.size) {
+        throw createError('SB-RASEC5', {filename, type, offset, length, size: stats.size});
+    }
 
     const {buffer} = await fd.read(
         Buffer.alloc(length),
