@@ -100,6 +100,7 @@ function getNthLineSerializedPartialFileRead(filename, index = -1) {
     const {
       buffer
     } = await fd.read(Buffer.alloc(LINE_LENGTH), 0, LINE_LENGTH, LINE_LENGTH * newIndex);
+    await fd.close();
     return buffer.toString('utf-8');
   }
 
