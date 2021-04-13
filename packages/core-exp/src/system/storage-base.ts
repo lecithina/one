@@ -69,7 +69,7 @@ export async function initStorage({
 }
 
 /**
- * Read the given file as UTF-8 string.
+ * Read the given file as UTF-8 string. If the file has a bOM it is not stripped.
  * @static
  * @async
  * @param {string} filename
@@ -81,6 +81,36 @@ export async function initStorage({
  */
 export async function readUTF8TextFile(
     filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise<string> {
+    throw createError('DUMMY');
+}
+
+/**
+ * Read *a section* of the given UTF-8 encoded file as string. If the file has a bOM the offset
+ * will be off. If a UTF-8 character used in the file uses more than one byte the offset will be
+ * off. That is why unless you calculate the byte offset yourself the byte offset only matches the
+ * character offset in the Javascript string representation of the file contents if the file
+ * only contains characters from the ASCII-compatible section of UTF-8 codes.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {number} offset - Where to start reading the UTF-8 encoded file. Depending on how the
+ * platform stores text files this is a byte offset (node.js) or a character offset (browser,
+ * strings stored in IndexedDB). Those are equal if there is no BOM and the stored string only
+ * contains characters from the ASCII character set. If the offset is **negative** it is counted
+ * backwards from the end of the file.
+ * @param {number} length - How many bytes to read starting at the given offset (always forward).
+ * @returns {Promise<string>} - Returns the given section converted to a Javascript string
+ * @param {StorageDirTypes} [type='objects']
+ * @throws {Error} Throws a `Error` if a parameter is missing
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function readASCIITextFileSection(
+    filename: string,
+    offset: number,
+    length: number,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
     throw createError('DUMMY');

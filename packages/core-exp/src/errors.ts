@@ -259,6 +259,8 @@ const ERRORS = {
     'SB-READ': 'Error while trying to read file $filename [$type]: $err',
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
+    'SB-RASEC1':
+        'Mandatory parameter missing, filename: $filename, offset: $offset, length: $length',
     'SB-RD-NOSTR': 'Requested file is not a string, filename: $filename',
     'SB-WRITE1': 'No contents given',
     'SB-WRITE2': 'No filename given',

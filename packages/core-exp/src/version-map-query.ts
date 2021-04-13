@@ -29,9 +29,8 @@
  */
 
 import {OneVersionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-import {createError} from './errors';
 import {VersionMapEntry} from './storage';
-import {readUTF8TextFile} from './system/storage-base';
+import {readASCIITextFileSection, readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
 import {ensureHash} from './util/type-checks';
@@ -59,33 +58,9 @@ const LINE_LENGTH = TIMESTAMP_LENGTH + 131;
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise<string> {
-    async function getNthLineSerializedCb(): Promise<string> {
-        // Our policy: No writing to function parameters, even if it's a primitive value
-        let newIndex = index;
-
-        const mapData = await readUTF8TextFile(idHash, 'version-maps');
-        const total = mapData.length / LINE_LENGTH;
-
-        if (newIndex > total - 1 || newIndex < -total) {
-            throw createError('VMQ-GNTH1', {
-                newIndex,
-                sOrL: newIndex < 0 ? 'small' : 'large',
-                total
-            });
-        }
-
-        if (newIndex < 0) {
-            // Note that this is a subtraction :-)
-            newIndex = total + newIndex;
-        }
-
-        // NO CHECKS: We expect this data loaded from storage to be correct.
-        // NO substrForceMemCopy - we expect THE CALLER to do that on the extracted parts, so
-        // doing it here too would be wasted effort (RAM)
-        return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
-    }
-
-    return serializeWithType('VersionMap ' + idHash, getNthLineSerializedCb);
+    return serializeWithType('VersionMap ' + idHash, () =>
+        readASCIITextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, 'version-maps')
+    );
 }
 
 /**

@@ -35,7 +35,7 @@ import {
     SHA256Hash,
     SHA256IdHash
 } from '@OneCoreTypes';
-import {createReadStream, constants, promises} from 'fs';
+import {constants, createReadStream, promises} from 'fs';
 import {join} from 'path';
 
 import {createError} from '../errors';
@@ -46,7 +46,7 @@ import {getTypeFromMicrodata} from '../util/object';
 import {createCryptoHash} from './crypto-helpers';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
-const {access, appendFile, chmod, mkdir, readFile, readdir, rmdir, writeFile} = promises;
+const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -271,7 +271,8 @@ export async function initStorage({
 }
 
 /**
- * Promisified version of node.js method fs.readFile()
+ * Promisified version of node.js method fs.readFile(). `ENOENT` errors are normalized to
+ * `FileNotFound`.
  * @static
  * @async
  * @param {string} filename
@@ -301,6 +302,67 @@ export async function readUTF8TextFile(
             throw createError('SB-READ', err);
         }
     );
+}
+
+/**
+ * Read *a section* of the given UTF-8 encoded file as string. If the file has a bOM the offset
+ * will be off. If a UTF-8 character used in the file uses more than one byte the offset will be
+ * off. That is why unless you calculate the byte offset yourself the byte offset only matches the
+ * character offset in the Javascript string representation of the file contents if the file
+ * only contains characters from the ASCII-compatible section of UTF-8 codes.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {number} offset - **Byte*** offset: Where to start reading the UTF-8 encoded file. If the
+ * offset is negative it is counted backwards from the end of the file. If the offset is
+ * negative it is counted backwards from the end of the file.
+ * @param {number} length - **Byte** length: How many bytes to read starting at the given offset
+ * (always forward).
+ * @returns {Promise<string>} - Returns the given section converted to a Javascript string
+ * @param {StorageDirTypes} [type='objects']
+ * @throws {Error} Throws a `Error` if a parameter is missing
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function readASCIITextFileSection(
+    filename: string,
+    offset: number,
+    length: number,
+    type: StorageDirTypes = 'objects'
+): Promise<string> {
+    if (filename === undefined || offset === undefined || length === undefined) {
+        throw createError('SB-RASEC1', {filename, offset, length});
+    }
+
+    const fd = await open(normalizeFilename(filename, type), 'r').catch(err => {
+        if (err.code === 'ENOENT') {
+            throw createError('SB-RASEC2', {name: 'FileNotFoundError', filename, type});
+        }
+
+        throw err;
+    });
+
+    const stats = await fd.stat();
+
+    // TODO
+    // if (offset < 0) {
+    //     if (stats.size + offset < length) {
+    //         throw createError('SB-RASEC3');
+    //     }
+    // } else if (offset + length > stats.size) {
+    //     throw createError('SB-RASEC4');
+    // }
+
+    const {buffer} = await fd.read(
+        Buffer.alloc(length),
+        0,
+        length,
+        offset < 0 ? stats.size + offset : offset
+    );
+
+    await fd.close();
+
+    return buffer.toString('utf-8');
 }
 
 /**
@@ -389,7 +451,8 @@ export async function writeUTF8SystemMapFile(
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from Plan object files saved under the SHA-256
  * hash of their initial temporary pre-Plan-execution version.
- * @see {@link system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
+ * @see {@link
+ *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static
  * @async
  * @param {string} contents
