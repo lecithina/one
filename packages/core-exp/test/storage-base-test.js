@@ -684,7 +684,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
     const result = await fn().catch(err => err);
     (0, _chai.expect)(result).to.be.instanceof(Error);
-    (0, _chai.expect)(result.message).to.contain('IC-CSKL2');
+    (0, _chai.expect)(result.message).to.contain(_platform.platform === _platforms.PLATFORMS.NODE_JS ? 'IC-CSKL2' : 'IN-INIT2');
   });
   it('should start instance if "secret" is correct', async () => {
     const instanceObjInitial = await StorageTestInit.init({
