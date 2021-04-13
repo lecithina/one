@@ -348,6 +348,37 @@ export function readUTF8TextFile(
 }
 
 /**
+ * Read *a section* of the given UTF-8 encoded file as string.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {number} offset - Where to start reading the UTF-8 encoded file. On this platform
+ * this is a character offset, since strings are stored as-is in IndexedDB and we don't have
+ * access to their byte representation. If the offset is negative it is counted backwards from
+ * the end of the file.
+ * @param {number} length - How many characters to read (same as bytes assuming UTF-8 encoded
+ * ASCII set characters) starting at the given offset (always forward)..
+ * @returns {Promise<string>} - Returns the given string section
+ * @param {StorageDirTypes} [type='objects']
+ * @throws {Error} Throws a `Error` if a parameter is missing
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function readASCIITextFileSection(
+    filename: string,
+    offset: number,
+    length: number,
+    type: StorageDirTypes = 'objects'
+): Promise<string> {
+    if (filename === undefined || offset === undefined || length === undefined) {
+        throw createError('SB-RASEC1', {filename, offset, length});
+    }
+
+    const contents = await readUTF8TextFile(filename, type);
+    return contents.substr(offset, length);
+}
+
+/**
  * **Note that existing files will not be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
