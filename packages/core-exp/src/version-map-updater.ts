@@ -61,6 +61,7 @@ import {
     writeUTF8SystemMapFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import {getNthLineSerialized} from './version-map-query';
 
 /**
  * (Millisecond) Timestamps converted to strings can be of variable length. We left-pad such
@@ -176,21 +177,22 @@ export function createVersionMapOrAppendEntry(
         // set to ALWAYS. (If on the other hand the object's creation status was "exists" then
         // the version map already exists too.)
 
+        if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
+            const lastEntry = await getNthLineSerialized(idHash);
+
+            // Which Plan created it does not matter, we only make sure this object(-hash)
+            // is the last entry ("current version" for versions in time, not space).
+            if (lastEntry.endsWith(objectHash + '\n')) {
+                return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
+            }
+        }
+
         // No fast way to do this, we actually have to read the whole file now.
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
         // Note: Duplicate Plan hashes are okay! Even duplicate Plan-hash/object-hash entries.
 
         switch (policy) {
-            case VERSION_UPDATES.NONE_IF_LATEST:
-                // Which Plan created it does not matter, we only make sure this object(-hash)
-                // is the last entry ("current version" for versions in time, not space).
-                if (mapData.endsWith(objectHash + '\n')) {
-                    return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
-                }
-
-                break;
-
             case VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN:
                 // Check if this entire map entry Plan-hash plus object-hash already exists
                 // somewhere in the map. The position does not matter, only that there is an
