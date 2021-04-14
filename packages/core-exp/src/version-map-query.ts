@@ -57,7 +57,7 @@ const LINE_LENGTH = TIMESTAMP_LENGTH + 131;
  * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
-export function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise<string> {
+function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise<string> {
     return serializeWithType('VersionMap ' + idHash, () =>
         readASCIITextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, 'version-maps')
     );
