@@ -57,11 +57,11 @@ import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
+    readASCIITextFileSection,
     readUTF8TextFile,
     writeUTF8SystemMapFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
-import {getNthLineSerialized} from './version-map-query';
 
 /**
  * (Millisecond) Timestamps converted to strings can be of variable length. We left-pad such
@@ -178,11 +178,14 @@ export function createVersionMapOrAppendEntry(
         // the version map already exists too.)
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
-            const lastEntry = await getNthLineSerialized(idHash);
+            const lastHash = await serializeWithType('VersionMap ' + idHash, () =>
+                // Hash length is 64 and skip the "\n" at the end of the file
+                readASCIITextFileSection(idHash, -65, 64, 'version-maps')
+            );
 
             // Which Plan created it does not matter, we only make sure this object(-hash)
             // is the last entry ("current version" for versions in time, not space).
-            if (lastEntry.endsWith(objectHash + '\n')) {
+            if (lastHash === objectHash) {
                 return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
             }
         }
