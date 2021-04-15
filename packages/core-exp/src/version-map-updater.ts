@@ -187,6 +187,9 @@ export function createVersionMapOrAppendEntry(
             // is the last entry ("current version" for versions in time, not space).
             if (lastHash === objectHash) {
                 return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
+            } else {
+                await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+                return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
             }
         }
 
