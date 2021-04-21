@@ -21,7 +21,7 @@ import {basename, join} from 'path';
 import {createRandomSHA256Hash} from '../../lib/system/crypto-helpers';
 import {serializeWithType} from '../../lib/util/promise';
 
-const {access, mkdir, open, rmdir, readFile, writeFile} = promises;
+const {access, mkdir, open, rm, readFile, writeFile} = promises;
 
 const TEST_DIR = join(__dirname, basename(__filename, '.js') + '.FILES');
 
@@ -218,7 +218,7 @@ async function run(): Promise<void> {
     if (testDirExisted) {
         // Only remove what we created, don't remove files that already existed
         console.log(`Removing test files and directory ${TEST_DIR}`);
-        await rmdir(TEST_DIR, {recursive: true});
+        await rm(TEST_DIR, {recursive: true, force: true});
     }
     console.log('\n========== Done Offset-File-Reading Performance Test ===============\n');
 }
