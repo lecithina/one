@@ -47,7 +47,7 @@ import {getTypeFromMicrodata} from '../util/object';
 import {isNumber, isString} from '../util/type-checks-basic';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
-const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
+const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, writeFile} = promises;
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -263,7 +263,7 @@ export async function initStorage({
     const instanceExists = await fileExists(instanceDir);
 
     if (instanceExists && wipeStorage) {
-        await rmdir(instanceDir, {recursive: true, maxRetries: 3});
+        await rm(instanceDir, {recursive: true, maxRetries: 3});
     }
 
     if (!instanceExists || wipeStorage) {

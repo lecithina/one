@@ -14,7 +14,7 @@ import {promises} from 'fs';
 import {closeInstance} from '../instance';
 import {getStorageDirForFileType} from './storage-base';
 
-const {rmdir} = promises;
+const {rm} = promises;
 
 /**
  * Removes the directory baseDir/InstanceIdHash/
@@ -25,7 +25,11 @@ const {rmdir} = promises;
 export async function deleteDatabase(): Promise<void> {
     closeInstance();
 
-    return await rmdir(getStorageDirForFileType('tmp').slice(0, -4), {
+    // Use a trick, since we can only get a subdirectory
+    // Structure is "BASE_DIR/tmp".slice(0, -4) => "BASE_DIR"
+    const baseDir = getStorageDirForFileType('tmp').slice(0, -4);
+
+    return await rm(baseDir, {
         recursive: true,
         maxRetries: 3
     }).catch((err: NodeJS.ErrnoException) => {
