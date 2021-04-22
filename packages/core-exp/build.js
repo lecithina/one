@@ -92,7 +92,13 @@ const BABEL_OPTS = {
  */
 function usage() {
     console.log(`
-Usage: node build.js or ./build.js [help] [node|browser|rn|low|moddable] [-m es2015|commonjs|systemjs|umd] [-t target directory] [-f script.js]
+Usage: node build.js or directly call ./build.js
+
+Options: [help]
+         [node|browser|rn|low|moddable]
+         [-m es2015|commonjs|systemjs|umd]
+         [-t target directory]
+         [-f script.js]
 
 Options:
 
