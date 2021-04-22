@@ -11,7 +11,8 @@
   jsdoc/valid-types,
   @typescript-eslint/explicit-function-return-type,
   @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires
+  @typescript-eslint/no-var-requires,
+  @typescript-eslint/no-unsafe-call
  */
 
 /**
