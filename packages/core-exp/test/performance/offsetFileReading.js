@@ -12,7 +12,7 @@ const {
   access,
   mkdir,
   open,
-  rmdir,
+  rm,
   readFile,
   writeFile
 } = _fs.promises;
@@ -132,8 +132,9 @@ async function run() {
 
   if (testDirExisted) {
     console.log(`Removing test files and directory ${TEST_DIR}`);
-    await rmdir(TEST_DIR, {
-      recursive: true
+    await rm(TEST_DIR, {
+      recursive: true,
+      force: true
     });
   }
 
