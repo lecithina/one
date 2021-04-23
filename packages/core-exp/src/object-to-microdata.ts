@@ -289,7 +289,7 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     }
 
     if (rule.list !== undefined && !Array.isArray(val)) {
-        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
+        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule, val});
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
@@ -309,7 +309,7 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
 
     if (Array.isArray(rule.rule)) {
         if (!isObjectArray(newValues)) {
-            throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule});
+            throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
         }
 
         return convertNestedObjects(
