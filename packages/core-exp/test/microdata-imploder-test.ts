@@ -1,16 +1,9 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {
-    OneTest$Email,
-    OneTest$Matryoschka,
-    OneTest$NestedReferenceTest,
-    Person,
-    SHA256Hash,
-    OneTest$ImploderRecipe
-} from '@OneCoreTypes';
 import {expect} from 'chai';
-import {start} from '../lib/logger';
 
+import {start} from '../lib/logger';
+import {Person} from '../lib/recipes';
 import * as MicrodataImploder from '../lib/microdata-imploder';
 import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
 import {
@@ -23,6 +16,13 @@ import {
 } from '../lib/storage';
 import {readBlobAsBase64} from '../lib/storage-blob';
 import {createCodeModule, deleteTestDB, init} from './_helpers';
+import {
+    OneTest$Email,
+    OneTest$ImploderRecipe,
+    OneTest$Matryoschka,
+    OneTest$NestedReferenceTest
+} from './_register-types';
+import {SHA256Hash} from '../lib/util/type-checks';
 
 start({includeInstanceName: true, types: ['error']});
 
@@ -265,21 +265,21 @@ describe('Microdata Imploder tests', () => {
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
         expect([...ref1.mapObj]).to.deep.equal([
-            ['from', [{start: 114, end: 288, hash: person1.idHash, hashLinkType: 'id'}]],
+            ['from', [{start: 115, end: 289, hash: person1.idHash, hashLinkType: 'id'}]],
             [
                 'to',
                 [
-                    {start: 288, end: 460, hash: person2.idHash, hashLinkType: 'id'},
-                    {start: 460, end: 632, hash: person3.idHash, hashLinkType: 'id'}
+                    {start: 289, end: 461, hash: person2.idHash, hashLinkType: 'id'},
+                    {start: 461, end: 633, hash: person3.idHash, hashLinkType: 'id'}
                 ]
             ],
-            ['html', [{start: 782, end: 958, hash: email.obj.html, hashLinkType: 'clob'}]],
+            ['html', [{start: 783, end: 959, hash: email.obj.html, hashLinkType: 'clob'}]],
             [
                 'attachment',
                 [
                     {
-                        start: 958,
-                        end: 1140,
+                        start: 959,
+                        end: 1141,
                         hash:
                             email.obj.attachment[0] < email.obj.attachment[1]
                                 ? email.obj.attachment[0]
@@ -287,8 +287,8 @@ describe('Microdata Imploder tests', () => {
                         hashLinkType: 'blob'
                     },
                     {
-                        start: 1140,
-                        end: 1322,
+                        start: 1141,
+                        end: 1323,
                         hash:
                             email.obj.attachment[0] > email.obj.attachment[1]
                                 ? email.obj.attachment[0]
@@ -366,21 +366,21 @@ describe('Microdata Imploder tests', () => {
         const result = await MicrodataImploder.implode(email.hash);
 
         expect(result).to.equal(
-            '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
+            '<span itemscope itemtype="https://refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
                 `<span itemprop="from" data-hash="${person1.hash}" ` +
                 `data-id-hash="${person1.idHash}" ` +
-                'itemscope itemtype="http://refin.io/Person">' +
+                'itemscope itemtype="https://refin.io/Person">' +
                 '<span itemprop="email">Asomeone@somewhere.org</span>' +
                 '</span>' +
                 `<span itemprop="to" data-hash="${person2.hash}" ` +
                 `data-id-hash="${person2.idHash}" ` +
-                'itemscope itemtype="http://refin.io/Person">' +
+                'itemscope itemtype="https://refin.io/Person">' +
                 '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</span>' +
                 `<span itemprop="to" data-hash="${person3.hash}" ` +
                 `data-id-hash="${person3.idHash}" ` +
-                'itemscope itemtype="http://refin.io/Person">' +
+                'itemscope itemtype="https://refin.io/Person">' +
                 '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
                 '</span>' +
                 '<span itemprop="date">1438418318011</span>' +
@@ -402,23 +402,23 @@ describe('Microdata Imploder tests', () => {
 
     it('should implode an object AND recurse to include an object referenced by an included object', async () => {
         expect(await MicrodataImploder.implode(nascha.hash)).to.equal(
-            '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+            '<span itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Nascha</span>' +
                 '<span itemprop="child" data-hash="' +
                 tascha.hash +
-                '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Tascha</span>' +
                 '<span itemprop="child" data-hash="' +
                 sascha.hash +
-                '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
                 [
                     `<span itemprop="child" data-hash="${mascha.hash}` +
-                        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                        '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
                         '<span itemprop="name">Mascha</span>' +
                         '</span>',
                     `<span itemprop="child" data-hash="${wascha.hash}` +
-                        '" itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+                        '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
                         '<span itemprop="name">Wascha</span>' +
                         '</span>'
                 ]
