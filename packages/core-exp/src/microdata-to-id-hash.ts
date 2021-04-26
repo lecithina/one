@@ -11,20 +11,18 @@
  * @module
  */
 
-import {
-    OneObjectTypeNames,
-    OneVersionedObjectInterfaces,
-    OneVersionedObjectTypeNames,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
+
 import {createError} from './errors';
-import {ParseContext, parseHeader} from './microdata-to-object';
+import type {ParseContext} from './microdata-to-object';
+import {parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
-import {ID_OBJECT_ATTR} from './util/object';
+import type {OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
 import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile} from './system/storage-base';
+import {ID_OBJECT_ATTR} from './util/object';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 const ITEMPROP_START = '<span itemprop="';
 const REF_ITEMPROP_START = '<a itemprop="';

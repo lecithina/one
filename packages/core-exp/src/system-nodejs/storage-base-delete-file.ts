@@ -34,7 +34,7 @@ import {promises} from 'fs';
 import {join} from 'path';
 
 import {createError} from '../errors';
-import {StorageDirTypes} from '../storage-base-common';
+import type {StorageDirTypes} from '../storage-base-common';
 import {getStorageDirForFileType} from './storage-base';
 
 const {unlink} = promises;

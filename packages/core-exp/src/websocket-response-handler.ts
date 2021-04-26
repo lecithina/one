@@ -48,13 +48,13 @@ export interface WebsocketResponseHandler {
     cancelWriteStreams: () => void;
 }
 
-import {AnyFunction} from '@OneCoreTypes';
 import {createError} from './errors';
-import {MsgResponseObject} from './websocket-promisifier';
-import {SimpleWriteStream} from './storage-base-common';
-import {WriteStorageApi} from './storage';
 import {createMessageBus} from './message-bus';
+import type {WriteStorageApi} from './storage';
+import type {SimpleWriteStream} from './storage-base-common';
+import type {AnyFunction} from './util/function';
 import {isFunction, isObject, isString} from './util/type-checks-basic';
+import type {MsgResponseObject} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 

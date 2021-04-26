@@ -10,11 +10,10 @@ var CryptoHelpers = require("../lib/system/crypto-helpers");
 
 var ObjectUtils = require("../lib/util/object");
 
-var TypeChecks = require("../lib/util/type-checks");
+var _typeChecks = require("../lib/util/type-checks");
 
 var StorageTestInit = require("./_helpers");
 
-const isHash = TypeChecks.isHash;
 const person1 = {
   $type$: 'Person',
   email: 'winfried@mail.com'
@@ -229,7 +228,7 @@ describe('Find accessible objects test', () => {
       hash,
       idHash,
       timestamp
-    }) => [isHash(hash), isHash(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
+    }) => [(0, _typeChecks.isHash)(hash), (0, _typeChecks.isHash)(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
     (0, _chai.expect)(accessibleHashes2.map(({
       hash,
       idHash
@@ -238,7 +237,7 @@ describe('Find accessible objects test', () => {
       hash,
       idHash,
       timestamp
-    }) => [isHash(hash), isHash(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
+    }) => [(0, _typeChecks.isHash)(hash), (0, _typeChecks.isHash)(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
   });
   it('should create Access object for a group', async () => {
     const group = {
@@ -318,7 +317,7 @@ describe('Find accessible objects test', () => {
       hash,
       idHash,
       timestamp
-    }) => [isHash(hash), isHash(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
+    }) => [(0, _typeChecks.isHash)(hash), (0, _typeChecks.isHash)(idHash), typeof timestamp])).to.deep.equal([[true, true, 'number'], [true, true, 'number'], [true, true, 'number']]);
   });
   it('should find all accessible Access object hashes with an initially empty group', async () => {
     const [groupResult, objResult, personResult] = await (0, _storage.createManyObjectsThroughPurePlan)({

@@ -1,10 +1,9 @@
 /* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
 
-import {AnyObject} from '@OneCoreTypes';
-
 import {expect} from 'chai';
 
 import {clone} from '../lib/util/clone-object';
+import type {AnyObject} from '../lib/util/object';
 import {isString} from '../lib/util/type-checks-basic';
 
 const sparseArray = [];

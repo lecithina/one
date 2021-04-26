@@ -54,15 +54,19 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import {HashTypes, SHA256Hash} from '@OneCoreTypes';
+import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base';
+import {MESSAGE_TYPES} from './chum-base';
+import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {createError} from './errors';
-import {AccessibleObjectsEventData, AccessibleObjectsList, MESSAGE_TYPES} from './chum-base';
-import {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
-import {IteratorCbParam} from './object-graph-iterator';
+import type {IteratorCbParam} from './object-graph-iterator';
 import {BINARY, UTF8} from './object-recipes';
-import {ThrottledFunction, throttleWithFixedDelay} from './util/function';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {HashTypes} from './recipes';
+import {throttleWithFixedDelay} from './util/function';
+import type {ThrottledFunction} from './util/function';
+import {createTrackingPromise} from './util/promise';
+import type {TrackingPromiseObj} from './util/promise';
+import type {SHA256Hash} from './util/type-checks';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
  * This number is used to bind the speed at which the exporter generates accessible hashes to

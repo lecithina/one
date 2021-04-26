@@ -1,11 +1,12 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyObject} from '@OneCoreTypes';
+import type {AuthenticatedContact, PairingInformation} from '../lib/communication-creator';
+import type {CommunicationManagerAPI} from '../lib/communication-manager';
+import {createCommunicationManager} from '../lib/communication-manager';
+import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 import {createMessageBus} from '../lib/message-bus';
-import {CommunicationManagerAPI, createCommunicationManager} from '../lib/communication-manager';
-import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
-import {AuthenticatedContact, PairingInformation} from '../lib/communication-creator';
-import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
+import type {AnyObject} from '../lib/util/object';
 import {isFunction} from '../lib/util/type-checks-basic';
+import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 // import * as Logger from '../lib/logger';
 import {deleteTestDB} from './_helpers';
 

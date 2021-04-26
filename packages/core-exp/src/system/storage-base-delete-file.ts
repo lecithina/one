@@ -27,7 +27,7 @@
  */
 
 import {createError} from '../errors';
-import {StorageDirTypes} from '../storage-base-common';
+import type {StorageDirTypes} from '../storage-base-common';
 
 /**
  * This method removes an entry from storage. If the key does not exist nothing happens, no

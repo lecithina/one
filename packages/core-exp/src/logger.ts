@@ -28,12 +28,12 @@
 
 /* eslint-disable no-console */
 
-import {AnyObject} from '@OneCoreTypes';
 import {getInstanceName} from './instance';
 import {createMessageBus} from './message-bus';
-import {isObject, isString} from './util/type-checks-basic';
-import {platform} from './system/platform';
 import {PLATFORMS} from './platforms';
+import {platform} from './system/platform';
+import type {AnyObject} from './util/object';
+import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('logger');
 

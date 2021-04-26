@@ -1,28 +1,30 @@
 /* eslint-disable no-await-in-loop, no-console, arrow-parens, @typescript-eslint/no-var-requires,
    @typescript-eslint/no-unsafe-call */
 
-import {BLOB, OneObjectTypeNames, OneTest$Email, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-
 import {expect} from 'chai';
-import {extractIdObject} from '../lib/microdata-to-id-hash';
+
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
+import {extractIdObject} from '../lib/microdata-to-id-hash';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {isVersionedObjectType} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
+import type {BLOB, OneObjectTypeNames} from '../lib/recipes';
 import * as ReverseMapQuery from '../lib/reverse-map-query';
+import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {
-    AnyObjectCreation,
     createManyObjectsThroughPurePlan,
     readBlobAsArrayBuffer,
-    VERSION_UPDATES,
-    WriteStorageApi
+    VERSION_UPDATES
 } from '../lib/storage';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {ensureHash} from '../lib/util/type-checks';
 import {isString} from '../lib/util/type-checks-basic';
+
 import * as StorageTestInit from './_helpers';
+import type {OneTest$Email} from './_register-types';
 
 start({types: ['error']});
 
@@ -264,7 +266,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedKeyValueMapObj =
-            '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">' +
+            '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
             '<span itemprop="name">Demo Map</span>' +
             '<span itemprop="keyJsType">string</span>' +
             '<span itemprop="valueJsType">string</span>' +
@@ -294,7 +296,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedEmailObj =
-            '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
+            '<span itemscope itemtype="//refin.io/OneTest$Email">' +
             '<span itemprop="messageID">randomMsgId@email</span>' +
             '<span itemprop="date">1573296835671</span>' +
             '<span itemprop="subject">Subject line</span>' +
@@ -320,7 +322,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedEmailIdHash = ((await CryptoHelpers.createCryptoHash(
-            '<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">' +
+            '<span data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">randomMsgId@email</span>' +
                 '</span>'
         )) as unknown) as SHA256IdHash;
@@ -339,7 +341,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReferenceTestObj =
-            '<span itemscope itemtype="http://refin.io/OneTest$ReferenceTest">' +
+            '<span itemscope itemtype="//refin.io/OneTest$ReferenceTest">' +
             `<a itemprop="versionedRef" data-type="obj" href="${expectedEmailObjHash}">` +
             expectedEmailObjHash +
             '</a>' +
@@ -443,7 +445,7 @@ describe('Storage reverse map test', () => {
 
         // SHA-256 variable - depends on startTime/endTime timestamps
         const expectedPlanObj =
-            '<span itemscope itemtype="http://refin.io/Plan">' +
+            '<span itemscope itemtype="//refin.io/Plan">' +
             '<span itemprop="parameters">[]</span>' +
             '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' +
             `<a itemprop="moduleHash" data-type="obj" href="${codeCreationResult.hash}">` +
@@ -451,6 +453,16 @@ describe('Storage reverse map test', () => {
             '</a>' +
             `<span itemprop="startTime">${actualPlanObj.startTime}</span>` +
             `<span itemprop="endTime">${actualPlanObj.endTime}</span>` +
+            // ---
+            '<span itemprop="object">' +
+            `<a itemprop="reference" data-type="obj" href="${expectedEmailObjHash}">` +
+            expectedEmailObjHash +
+            '</a>' +
+            '<span itemprop="type">OneTest$Email</span>' +
+            '<span itemprop="status">new</span>' +
+            `<span itemprop="idHash">${actualPlanObj.object[emailObjIdx].idHash}</span>` +
+            `<span itemprop="timestamp">${actualPlanObj.object[emailObjIdx].timestamp}</span>` +
+            '</span>' +
             // ---
             '<span itemprop="object">' +
             `<a itemprop="reference" data-type="obj" href="${expectedReferenceTestObjHash}">` +
@@ -466,16 +478,6 @@ describe('Storage reverse map test', () => {
             '</a>' +
             '<span itemprop="type">OneTest$KeyValueMap</span>' +
             '<span itemprop="status">new</span>' +
-            '</span>' +
-            // ---
-            '<span itemprop="object">' +
-            `<a itemprop="reference" data-type="obj" href="${expectedEmailObjHash}">` +
-            expectedEmailObjHash +
-            '</a>' +
-            '<span itemprop="type">OneTest$Email</span>' +
-            '<span itemprop="status">new</span>' +
-            `<span itemprop="idHash">${actualPlanObj.object[emailObjIdx].idHash}</span>` +
-            `<span itemprop="timestamp">${actualPlanObj.object[emailObjIdx].timestamp}</span>` +
             '</span>' +
             // ---
             '<span itemprop="blob">' +

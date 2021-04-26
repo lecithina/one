@@ -48,14 +48,14 @@ export interface InstanceCreatorOptions {
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
 
-import {Instance} from '@OneCoreTypes';
-
 import {fromByteArray, toByteArray} from 'base64-js';
 import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+
 import {createError} from './errors';
-import {InstanceOptions} from './instance';
+import type {InstanceOptions} from './instance';
+import type {Instance} from './recipes';
 import {getAllValues} from './reverse-map-query';
-import {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
+import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
 import {ensureRecipeObj} from './util/recipe-checks';

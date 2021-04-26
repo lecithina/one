@@ -1,10 +1,10 @@
 "use strict";
 
-var _messageBus = require("../lib/message-bus");
-
 var _communicationManager = require("../lib/communication-manager");
 
 var _instance = require("../lib/instance");
+
+var _messageBus = require("../lib/message-bus");
 
 var _plan = require("../lib/plan");
 
@@ -12,9 +12,9 @@ var _storage = require("../lib/storage");
 
 var _typeChecks = require("../lib/util/type-checks");
 
-var _communication_manager_common = require("./_communication_manager_common");
-
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
+
+var _communication_manager_common = require("./_communication_manager_common");
 
 var _helpers = require("./_helpers");
 

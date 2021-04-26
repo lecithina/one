@@ -1,12 +1,11 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-import {BLOB, CLOB, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-
 import {expect} from 'chai';
+
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata';
-
+import type {BLOB, CLOB, Person} from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
-
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {addTestTypes} from './_register-types';
 
 describe('Object to Microdata conversion tests', () => {
@@ -39,7 +38,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+                '<span itemscope itemtype="//refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<a itemprop="from" data-type="id"' +
                     ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
@@ -86,7 +85,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/Person">',
+                '<span itemscope itemtype="//refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
                 '</span>'
             ].join('')
@@ -126,7 +125,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried \'win\'fried\' "winfried""</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="boolean">true</span>',
@@ -183,7 +182,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="object">',
                 '[[{',
                 '"array":[],',
@@ -214,7 +213,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="object">',
                 '{',
                 '"array":[],',
@@ -236,7 +235,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span data-id-object="true" itemscope itemtype="http://refin.io/OneTest$Email">',
+                '<span data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '</span>'
             ].join('')
@@ -408,7 +407,7 @@ describe('Object to Microdata conversion tests', () => {
         });
 
         expect(microdata).to.equal(
-            '<span itemscope itemtype="http://refin.io/Instance">' +
+            '<span itemscope itemtype="//refin.io/Instance">' +
                 '<span itemprop="name">test</span>' +
                 '<a itemprop="owner" data-type="id"' +
                 ' href="cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d">' +
@@ -494,7 +493,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
@@ -560,7 +559,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/Recipe">',
+                '<span itemscope itemtype="//refin.io/Recipe">',
                 '<span itemprop="name">OneTest$TestUnversioned</span>',
                 '<span itemprop="rule">',
                 '<span itemprop="itemprop">prop1</span>',
@@ -611,7 +610,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
                 '<span itemprop="key">key1</span>',
@@ -644,7 +643,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata2).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '</span>'
             ].join('')
@@ -659,7 +658,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$TypeTest">',
+                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
                 '<span itemprop="string"></span>',
                 '<span itemprop="string">WINFRied</span>',
@@ -704,7 +703,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$Inherit1Recipe">',
+                '<span itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">',
                 '<span itemprop="namedRuleProp1">',
                 '<span itemprop="namedRuleItem1">ruleItemValue1</span>',
                 '</span>',
@@ -743,7 +742,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$Inherit2Recipe">',
+                '<span itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">',
                 '<span itemprop="namedRuleProp2">',
                 '<span itemprop="namedRuleItem2">ruleItemValue2</span>',
                 '</span>',

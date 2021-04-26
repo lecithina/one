@@ -26,8 +26,8 @@ interface CachedRuleProperties {
     optional: boolean;
 }
 
-import {Recipe, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from '../errors';
+import type {Recipe, RecipeRule, ValueTypeStrings} from '../recipes';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';

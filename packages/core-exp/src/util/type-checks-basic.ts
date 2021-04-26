@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import {AnyFunction} from '@OneCoreTypes';
+import type {AnyFunction} from './function';
 
 /**
  * A module with functions that perform runtime type checks. There are very simple checks such

@@ -558,7 +558,14 @@ export interface WriteStorageApi {
     ): Promise<PlanReturnTypeMany<M>>;
 }
 
+import type {PlanReturnTypeMany, PlanReturnTypeSingle} from './plan';
 import {
+    createManyObjectsThroughImpurePlan,
+    createManyObjectsThroughPurePlan,
+    createSingleObjectThroughImpurePlan,
+    createSingleObjectThroughPurePlan
+} from './plan';
+import type {
     BLOB,
     CLOB,
     Group,
@@ -568,24 +575,10 @@ import {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Person,
-    Plan,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
-import {
-    createManyObjectsThroughImpurePlan,
-    createManyObjectsThroughPurePlan,
-    createSingleObjectThroughImpurePlan,
-    createSingleObjectThroughPurePlan,
-    PlanReturnTypeMany,
-    PlanReturnTypeSingle
-} from './plan';
-import {
-    CREATION_STATUS,
-    SET_ACCESS_MODE,
-    SimpleWriteStream,
-    VERSION_UPDATES
-} from './storage-base-common';
+    Plan
+} from './recipes';
+import type {SimpleWriteStream} from './storage-base-common';
+import {CREATION_STATUS, SET_ACCESS_MODE, VERSION_UPDATES} from './storage-base-common';
 import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
 import {getObjectByIdHash, getObjectByIdObj, onVersionedObj} from './storage-versioned-objects';
@@ -598,6 +591,7 @@ import {
 } from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import {calculateIdHashOfObj} from './util/object';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {
     getAllVersionMapEntries,
     getNthVersionMapHash as getHashByIdHash

@@ -4,15 +4,17 @@ var _chai = require("chai");
 
 var _child_process = require("child_process");
 
-var _messageBus = require("../lib/message-bus");
-
 var _communicationManager = require("../lib/communication-manager");
 
 var _instance = require("../lib/instance");
 
+var _messageBus = require("../lib/message-bus");
+
 var _plan = require("../lib/plan");
 
 var _storage = require("../lib/storage");
+
+var CommunicationServer = require("../lib/tools/communication-server");
 
 var _object = require("../lib/util/object");
 
@@ -21,8 +23,6 @@ var _typeChecksBasic = require("../lib/util/type-checks-basic");
 var _chumSyncCommon = require("./_chum-sync-common");
 
 var _communication_manager_common = require("./_communication_manager_common");
-
-var CommunicationServer = require("../lib/tools/communication-server");
 
 var _helpers = require("./_helpers");
 

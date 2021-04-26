@@ -51,9 +51,9 @@ export interface CreateVersionMapEntryResult {
     timestamp: undefined | number;
 }
 
-import {Plan, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
-import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
+import type {Plan} from './recipes';
+import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
@@ -62,6 +62,7 @@ import {
     writeUTF8SystemMapFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
  * (Millisecond) Timestamps converted to strings can be of variable length. We left-pad such

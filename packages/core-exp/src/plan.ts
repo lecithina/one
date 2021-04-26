@@ -11,6 +11,75 @@
  * @module
  */
 
+declare module '@OneObjectInterfaces' {
+    /**
+     * This interface is a helper type is defined in `@OneCoreTypes.d.ts` to allow adding types to
+     * calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
+     * normally are untyped, or only have a lower bound type {@link AnyObjectCreation} (or
+     * {@link AnyObjectCreation[]}).
+     *
+     * However, by adding to this global helper type using the same namespace and declaration
+     * merging, same as adding to the ONE object types, users of this library can define the
+     * inputs and outputs of their Plan modules in a central place. Those types have to be
+     * carefully created, checked and maintained, because TypeScript has no way of detecting if
+     * they are correct. However, this has to be done only once which is still vastly superior
+     * over not having any types at all (apart from the lower bound).
+     *
+     * Example for an entry:
+     *
+     * ```
+     * '@one/access': {
+     *     args: any;
+     *     result: VersionedObjectResult<Access | IdAccess>[];
+     *  };
+     * ```
+     *
+     * This says that when the "`module`" Plan option selecting the module to execute is set to
+     * "`@one/access`" the Plan's return type will be based on the type
+     * `VersionedObjectResult<Access | IdAccess>[]`. Only "based on" because depending on
+     * whether you use the single-value or the array-value returning Plan creation function you
+     * may get the created array or the element inside of that array (only if there was only
+     * one!) returned.
+     * @global
+     * @typedef {object} PlanResultTypes
+     * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
+     * corresponding value is the return type of that module's `createObjects()` function.
+     */
+    export interface PlanResultTypes {
+        '@one/access': {
+            args: any;
+            result: Array<VersionedObjectResult<Access | IdAccess>>;
+        };
+        '@one/identity': {
+            args: any;
+            result: any[];
+        };
+        '@one/instance-creator': {
+            args: any;
+            result: VersionedObjectResult<Instance>;
+        };
+        '@one/instance-updater': {
+            args: any;
+            result: VersionedObjectResult<Instance>;
+        };
+        '@one/chum-sync': {
+            args: any;
+            result: VersionedObjectResult<Chum>;
+        };
+        '@one/module-importer': {
+            args: any;
+            result: VersionedObjectResult<Module>;
+        };
+
+        [module: string]: {
+            args: any;
+            result: AnyObjectCreation | AnyObjectCreation[] | void;
+        };
+    }
+}
+
+import type {PlanResultTypes} from '@OneObjectInterfaces';
+
 /**
  * A shortcut to the "result" property in @OneCoreType.d.ts virtual interface
  * `{@link PlanResultTypes}`
@@ -141,17 +210,6 @@ export interface WritersResults {
     errors: Error[];
 }
 
-import {
-    BLOB,
-    BlobCreationResult,
-    CLOB,
-    ClobCreationResult,
-    ObjectCreationResult,
-    Plan,
-    PlanResultTypes,
-    SHA256Hash,
-    VersionedObjectResult
-} from '@OneCoreTypes';
 import {createError} from './errors';
 import {load as loadModule, requireModule} from './module-loader';
 import {hasRecipe} from './object-recipes';
@@ -159,14 +217,34 @@ import {convertObjToMicrodata} from './object-to-microdata';
 import {handleExistingPurePlan} from './plan-existing-results';
 import {calculatePlanHash} from './plan-hash';
 import {createPlanStorageAPI} from './plan-storage-api';
-import {AnyObjectCreation, FileCreation, PlanOptions, UnversionedObjectResult} from './storage';
-import {getObjectWithType} from './storage-unversioned-objects';
+import type {
+    Access,
+    BLOB,
+    BlobCreationResult,
+    Chum,
+    CLOB,
+    ClobCreationResult,
+    IdAccess,
+    Instance,
+    Module,
+    ObjectCreationResult,
+    Plan
+} from './recipes';
+import type {
+    AnyObjectCreation,
+    FileCreation,
+    PlanOptions,
+    UnversionedObjectResult,
+    VersionedObjectResult
+} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {referenceObjectsHandler} from './storage-references-handler';
+import {getObjectWithType} from './storage-unversioned-objects';
 import {writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
 import {allSettled, AllSettledStatus, timeout} from './util/promise';
 import {stringify} from './util/sorted-stringify';
+import type {SHA256Hash} from './util/type-checks';
 import {isFunction, isObject, isString} from './util/type-checks-basic';
 
 // import {createMessageBus} from './message-bus';

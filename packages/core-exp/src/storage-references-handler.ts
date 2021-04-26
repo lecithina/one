@@ -10,14 +10,15 @@
  * @module
  */
 
-import {OneObjectTypeNames, OneObjectTypes, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
+import type {OneObjectTypeNames, OneObjectTypes} from './recipes';
 import {createReverseMapOrAppendEntry} from './reverse-map-updater';
-import {FileCreation} from './storage';
+import type {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';
 import {concatArrays} from './util/function';
 import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
+import type {SHA256IdHash} from './util/type-checks';
 
 /**
  * For these ONE core parent object types that reference other (core or non-core) objects

@@ -2,11 +2,11 @@
 
 import {expect} from 'chai';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as TypeChecks from '../lib/util/type-checks';
-import {SHA256Hash} from '@OneCoreTypes';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import {ensureHash, isHash} from '../lib/util/type-checks';
 
 const s1 = [
-    '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+    '<span itemscope itemtype="//refin.io/OneTest$Email">',
     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
     '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
@@ -46,27 +46,27 @@ describe('Crypto-helpers tests', () => {
 
     it('should create a correct SHA-256 hash', async () => {
         expect(await CryptoHelpers.createCryptoHash(s1)).to.equal(
-            'eef73d17db632e119297fddad49ec496a259706019d1026117abe22a005de0ee'
+            '73f764d028812faae3635cd6d2aecaa3bdf87d5d645a0ef7bb9ccabe69667510'
         );
     });
 
     it('should regex-check that string is a valid hash', () => {
-        expect(TypeChecks.isHash(testHash)).to.equal(true);
+        expect(isHash(testHash)).to.equal(true);
     });
 
     it('should regex-check that these strings are NOT valid hashes', () => {
         // too short
-        expect(TypeChecks.isHash(testHash.substr(1))).to.equal(false);
+        expect(isHash(testHash.substr(1))).to.equal(false);
         // only lowercase
-        expect(TypeChecks.isHash('testHash'.toUpperCase())).to.equal(false);
+        expect(isHash('testHash'.toUpperCase())).to.equal(false);
     });
 
     it('should create random hexaddecimal strings of the desired length', async () => {
         expect((await CryptoHelpers.createRandomString(32)).length).to.equal(32);
         expect((await CryptoHelpers.createRandomString(481)).length).to.equal(481);
         expect((await CryptoHelpers.createRandomSHA256Hash()).length).to.equal(64);
-        expect(TypeChecks.isHash(await CryptoHelpers.createRandomSHA256Hash())).to.be.true;
-        expect(TypeChecks.ensureHash(await CryptoHelpers.createRandomSHA256Hash())).to.exist;
+        expect(isHash(await CryptoHelpers.createRandomSHA256Hash())).to.be.true;
+        expect(ensureHash(await CryptoHelpers.createRandomSHA256Hash())).to.exist;
         expect(await CryptoHelpers.createRandomString(32)).to.not.equal(
             await CryptoHelpers.createRandomString(32)
         );

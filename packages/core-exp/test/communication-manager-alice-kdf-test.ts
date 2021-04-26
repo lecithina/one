@@ -1,11 +1,12 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyFunction} from '@OneCoreTypes';
-import {ChildProcess, fork} from 'child_process';
+import type {ChildProcess} from 'child_process';
+import {fork} from 'child_process';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 // import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import * as CommunicationServer from '../lib/tools/communication-server';
+import type {AnyFunction} from '../lib/util/function';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {deleteTestDB} from './_helpers';

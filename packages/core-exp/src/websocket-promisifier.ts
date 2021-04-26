@@ -157,17 +157,22 @@ export type WebsocketError = Error & {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction, Instance, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
+import {createError} from './errors';
 import {createCryptoAPI} from './instance-crypto';
 import {createMessageBus} from './message-bus';
-import {WriteStorageApi} from './storage';
+import type {Instance, Person, WebsocketStatistics} from './recipes';
+import type {WriteStorageApi} from './storage';
 import {createWebSocket} from './system/websocket';
+import type {AnyFunction} from './util/function';
 import {createReadonlyTrackingObj} from './util/object';
-import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/promise';
-import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks-basic';
-import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
-import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
-import {createError} from './errors';
+import type {PromiseRejectCb, PromiseResolveCb} from './util/promise';
+import {createTrackingPromise} from './util/promise';
+import type {SHA256IdHash} from './util/type-checks';
+import {isFunction, isNumber, isObject, isString, isSymbol} from './util/type-checks-basic';
+import type {WebsocketRequestHandler} from './websocket-request-handler';
+import {createRequestHandler} from './websocket-request-handler';
+import type {WebsocketResponseHandler} from './websocket-response-handler';
+import {createResponseHandler} from './websocket-response-handler';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 

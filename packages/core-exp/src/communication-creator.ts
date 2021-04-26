@@ -9,14 +9,11 @@
  * @module
  */
 
-import {Instance, Keys, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
-import {getInstanceIdHash} from './instance';
 
-import {createFileWriteStream} from './system/storage-streams';
 import {createError} from './errors';
+import {getInstanceIdHash} from './instance';
 import {
     createCryptoAPI,
     decryptSecretKey,
@@ -27,19 +24,18 @@ import {
     Uint8ArrayToString
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
+import type {Instance, Keys, Person} from './recipes';
 import {getAllValues} from './reverse-map-query';
-import {
-    FileCreationStatus,
-    getObject,
-    getObjectByIdHash,
-    getObjectWithType,
-    WriteStorageApi
-} from './storage';
+import type {FileCreationStatus, WriteStorageApi} from './storage';
+import {getObject, getObjectByIdHash, getObjectWithType} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
 import {createRandomString} from './system/crypto-helpers';
 import {deriveBinaryKey, scrypt} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
-import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
+import {createFileWriteStream} from './system/storage-streams';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {createWebsocketPromisifier} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('communication-creator');
 

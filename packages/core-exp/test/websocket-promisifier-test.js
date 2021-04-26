@@ -2,9 +2,15 @@
 
 var _chai = require("chai");
 
+var _instance = require("../lib/instance");
+
 var _logger = require("../lib/logger");
 
+var _platforms = require("../lib/platforms");
+
 var _storage = require("../lib/storage");
+
+var _platform = require("../lib/system/platform");
 
 var StorageStreams = require("../lib/system/storage-streams");
 
@@ -12,13 +18,7 @@ var PromiseUtils = require("../lib/util/promise");
 
 var _websocketPromisifier = require("../lib/websocket-promisifier");
 
-var _instance = require("../lib/instance");
-
 var StorageTestInit = require("./_helpers");
-
-var _platform = require("../lib/system/platform");
-
-var _platforms = require("../lib/platforms");
 
 const isBrowser = _platform.platform === _platforms.PLATFORMS.BROWSER;
 const commServerModule = '../lib/tools/communication-server.js';

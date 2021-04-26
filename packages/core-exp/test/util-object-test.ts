@@ -1,23 +1,22 @@
 /* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
 
-import {
-    AnyFunction,
-    AnyObject,
-    OneTest$Email,
-    OneTest$ImapAccount,
-    SHA256Hash
-} from '@OneCoreTypes';
-
 import {expect} from 'chai';
-
 import * as sinon from 'sinon';
+
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {convertObjToIdMicrodata} from '../lib/object-to-microdata';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as ObjectUtils from '../lib/util/object';
-
-import * as TestTypes from './_register-types';
+import type {AnyFunction} from '../lib/util/function';
+import type {AnyObject} from '../lib/util/object';
+import {
+    calculateHashOfObj,
+    calculateIdHashOfObj,
+    createReadonlyTrackingObj
+} from '../lib/util/object';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import type {OneTest$Email, OneTest$ImapAccount} from './_register-types';
+import {addTestTypes} from './_register-types';
 
 // The simulated filesystem
 const files: Record<string, string> = {};
@@ -33,7 +32,7 @@ const imapAcctObj: OneTest$ImapAccount = {
 } as const;
 
 const testMicrodata = [
-    '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+    '<span itemscope itemtype="//refin.io/OneTest$Email">',
     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
     '<a itemprop="from" data-type="obj"' +
         ' href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
@@ -70,7 +69,7 @@ const testMicrodata = [
 let testMicrodataHash: SHA256Hash;
 
 const personMicrodata = [
-    '<span itemscope itemtype="http://refin.io/Person">',
+    '<span itemscope itemtype="//refin.io/Person">',
     '<span itemprop="email">winfried@mail.com</span>',
     '</span>'
 ].join('');
@@ -86,7 +85,7 @@ describe('Object helpers tests', () => {
             .stub(StorageUnversionedObjects, 'getObject')
             .callsFake(hash => Promise.resolve(convertMicrodataToObject(files[hash])));
 
-        TestTypes.addTestTypes();
+        addTestTypes();
 
         testMicrodataHash = await CryptoHelpers.createCryptoHash(testMicrodata);
 
@@ -97,10 +96,10 @@ describe('Object helpers tests', () => {
 
         // Calculated manually using https://www.xorbin.com/tools/sha256-hash-calculator
         expect(testMicrodataHash).to.equal(
-            'fc54ed14c81ef86d3eb7fe78b06958890f1d0773437704f9c49c850273503071'
+            'a78c61c511e6362ec21cbf56c414a066722b520b6bfe33597b538f50ffc0193b'
         );
         expect(personHash).to.equal(
-            'd7c43a48fb93c8cb683e65385ad5be712a8591d7309dc4a8c7477c2d3ad89942'
+            'c829eef3ecc94adcac540a215382b412f93bb5d9df157ffd49f961e694aea74b'
         );
     });
 
@@ -112,13 +111,13 @@ describe('Object helpers tests', () => {
             subject: 'Subject line'
         };
 
-        expect(await ObjectUtils.calculateIdHashOfObj(emailObj)).to.not.equal(
-            await ObjectUtils.calculateHashOfObj(emailObj)
+        expect(await calculateIdHashOfObj(emailObj)).to.not.equal(
+            await calculateHashOfObj(emailObj)
         );
     });
 
     it('calculateObjIdHash should create object ID', async () => {
-        expect(await ObjectUtils.calculateIdHashOfObj(imapAcctObj)).to.equal(
+        expect(await calculateIdHashOfObj(imapAcctObj)).to.equal(
             // ID hash
             await CryptoHelpers.createCryptoHash(convertObjToIdMicrodata(imapAcctObj))
         );
@@ -127,7 +126,7 @@ describe('Object helpers tests', () => {
     it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
         try {
             // This object has an ID property that is a reference
-            await ObjectUtils.calculateIdHashOfObj({
+            await calculateIdHashOfObj({
                 $type$: 'Instance',
                 name: 'Instance Name',
                 owner: {
@@ -148,7 +147,7 @@ describe('Object helpers tests', () => {
 
     it('calculateHashOfObj should throw an error when given an imploded object', async () => {
         try {
-            await ObjectUtils.calculateHashOfObj({
+            await calculateHashOfObj({
                 $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
                 from: [{$type$: 'Person', email: 'Asomeone@somewhere.org'}],
@@ -174,7 +173,7 @@ describe('Object helpers tests', () => {
             s: Symbol.for('test')
         };
 
-        const trackingObj: AnyObject = ObjectUtils.createReadonlyTrackingObj(o);
+        const trackingObj: AnyObject = createReadonlyTrackingObj(o);
 
         function readFn(key: string): AnyFunction {
             return () => trackingObj[key];
@@ -218,7 +217,7 @@ describe('Object helpers tests', () => {
         o.s = Symbol.for('test');
 
         // Access to all properties including object references (DANGER - mutable)
-        const trackingObjWithReferences = ObjectUtils.createReadonlyTrackingObj(o, true);
+        const trackingObjWithReferences = createReadonlyTrackingObj(o, true);
 
         expect(trackingObjWithReferences).to.deep.equal(o);
         o.a = 123;

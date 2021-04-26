@@ -1,14 +1,11 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
-import {AnyObject, Instance, OneObjectTypes, Person, SHA256Hash} from '@OneCoreTypes';
-import {
-    AnyObjectCreation,
-    createSingleObjectThroughPurePlan,
-    exists,
-    VERSION_UPDATES
-} from '../lib/storage';
+import type {Instance, OneObjectTypes, Person} from '../lib/recipes';
+import type {AnyObjectCreation, VersionUpdatePolicyValues} from '../lib/storage';
+import {createSingleObjectThroughPurePlan, exists, VERSION_UPDATES} from '../lib/storage';
+import type {AnyObject} from '../lib/util/object';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {isString} from '../lib/util/type-checks-basic';
-import {VersionUpdatePolicyValues} from '../src/storage';
 
 // string values because the debug output is much easier to read
 export const FUNCTION = {

@@ -23,7 +23,7 @@
  *
  * console.log(
  *   convertMicrodataToObject(
- *     '<span itemscope itemtype="http://refin.io/Person">' +
+ *     '<span itemscope itemtype="//refin.io/Person">' +
  *       '<span itemprop="email">foo@bar.com</span>' +
  *       '<span itemprop="name">Foo Bar</span>' +
  *     '</span>'
@@ -122,7 +122,7 @@
  * };
  *
  * const microdata =
- * '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+ * '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
  *   '<span itemprop="name">MyKey =&gt; RandomText</span>' +
  *   '<span itemprop="keyJsType">number</span>' +
  *   '<span itemprop="valueJsType">string</span>' +
@@ -194,19 +194,19 @@ export interface ParseContext {
     position: number;
 }
 
-import {
-    AnyObject,
-    OneIdObjectInterfaces,
+import type {OneIdObjectInterfaces} from '@OneObjectInterfaces';
+import {createError} from './errors';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {getHashLinkTypeFromRule} from './object-to-microdata';
+import type {
     OneIdObjectTypes,
     OneObjectInterfaces,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
     RecipeRule
-} from '@OneCoreTypes';
-import {createError} from './errors';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypeFromRule} from './object-to-microdata';
+} from './recipes';
+import type {AnyObject} from './util/object';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
@@ -465,7 +465,7 @@ function parseNestedData(
     CONTEXT: ParseContext
 ): void | AnyObject {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
+    // <span itemscope itemtype="//refin.io/[TYPE]">...</span>
     const startStr = `<span itemprop="${itemprop}">`;
 
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
@@ -580,7 +580,7 @@ export function parseData<K extends OneObjectTypeNames>(
  *
  * Example
  * ```html
- * <span itemscope itemtype="http://refin.io/Person">
+ * <span itemscope itemtype="//refin.io/Person">
  * ```
  * leads to a return value of
  * ```javascript

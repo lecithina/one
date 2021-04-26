@@ -10,16 +10,14 @@
  * @module
  */
 
-import {Access, IdAccess, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
-import {
-    createStopIteratorError,
-    iterateGraphFromObject,
-    IteratorCbParam
-} from './object-graph-iterator';
-import {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
+import type {IteratorCbParam} from './object-graph-iterator';
+import {createStopIteratorError, iterateGraphFromObject} from './object-graph-iterator';
+import type {Access, IdAccess} from './recipes';
+import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {SET_ACCESS_MODE} from './storage-base-common';
 import {getObjectByIdObj} from './storage-versioned-objects';
+import type {SHA256Hash} from './util/type-checks';
 import {isHash} from './util/type-checks';
 
 /**

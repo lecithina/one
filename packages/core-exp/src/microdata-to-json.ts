@@ -40,11 +40,11 @@ interface ValueAndPosition<T> {
     readonly position: number;
 }
 
-import {RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from './errors';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
+import type {RecipeRule, ValueTypeStrings} from './recipes';
 import {isString} from './util/type-checks-basic';
 
 /**
@@ -207,7 +207,7 @@ function parseNestedData(
     itemprop: string
 ): ValueAndPosition<undefined | string> {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
+    // <span itemscope itemtype="//refin.io/[TYPE]">...</span>
     const startStr = `<span itemprop="${itemprop}">`;
 
     if (!html.startsWith(startStr, position)) {
@@ -349,14 +349,14 @@ function parseObject(
     itemprop?: string
 ): ValueAndPosition<undefined | string> {
     // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="http://refin.io/[TYPE]">...</span>
+    // <span itemscope itemtype="//refin.io/[TYPE]">...</span>
     const startStr = `<span${
         // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
         // but an included object does have this attribute in its outer frame.
         itemprop === undefined ? '' : ` itemprop="${itemprop}"`
-    } itemscope itemtype="http://refin.io/`; // +'">'
+    } itemscope itemtype="//refin.io/`; // +'">'
 
-    // Example: <span itemscope itemtype="http://refin.io/OneTest$Email">...inner html...</span>
+    // Example: <span itemscope itemtype="//refin.io/OneTest$Email">...inner html...</span>
     // returns {$type$:'OneTest$Email', html:[inner html]}
     if (!html.startsWith(startStr, position)) {
         // Only at the very beginning of an object do we make this distinction: If we expect an
@@ -412,7 +412,7 @@ function parseObject(
  * @example
  *
  * const json = convertMicrodataToJSON(
- *   '<span itemscope itemtype="http://refin.io/Person">' +
+ *   '<span itemscope itemtype="//refin.io/Person">' +
  *     '<span itemprop="email">winfried@mail.com</span>' +
  *   '</span>'
  * );

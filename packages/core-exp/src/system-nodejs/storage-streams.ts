@@ -24,22 +24,18 @@
  *    does not have it. Our createError() method always creates a createError.
  */
 
-import {BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
-
 import {createHash} from 'crypto';
 import {createReadStream, createWriteStream, promises} from 'fs';
 import {join} from 'path';
-import {createError} from '../errors';
 
-import {FileCreation, FileCreationStatus} from '../storage';
-import {
-    createTempFileName,
-    CREATION_STATUS,
-    SimpleReadStream,
-    SimpleWriteStream
-} from '../storage-base-common';
+import {createError} from '../errors';
+import type {BLOB, CLOB, HashTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
+import type {SHA256Hash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';

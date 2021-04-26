@@ -111,7 +111,7 @@ describe('Microdata to ID-hash tests', () => {
     (0, _chai.expect)(idHash1).to.be.undefined;
   });
   it('should throw an error when used on imploded objects', () => {
-    const imploded = ['<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">', '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">Asomeone@somewhere.org</span>', '</span>', '<span itemprop="data">Random data</span>', '<span itemprop="data">More random data</span>', '</span>'].join('');
+    const imploded = ['<span itemscope itemtype="//refin.io/OneTest$IdPropIsReference">', '<span itemprop="id1" itemscope itemtype="//refin.io/Person">', '<span itemprop="email">Asomeone@somewhere.org</span>', '</span>', '<span itemprop="data">Random data</span>', '<span itemprop="data">More random data</span>', '</span>'].join('');
 
     try {
       MicrodataToIdHash.extractIdObject(imploded);

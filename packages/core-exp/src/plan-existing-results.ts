@@ -10,17 +10,16 @@
  * @module
  */
 
-import {
+import {createError} from './errors';
+import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
+import type {PlanResult, PlanReturnTypeMany} from './plan';
+import type {
     ObjectCreationResult,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
-    Plan,
-    SHA256Hash
-} from '@OneCoreTypes';
-import {createError} from './errors';
-import {ensureVersionedObjectTypeName, isVersionedObjectType} from './object-recipes';
-import {PlanResult, PlanReturnTypeMany} from './plan';
-import {
+    Plan
+} from './recipes';
+import type {
     AnyObjectCreation,
     PlanOptions,
     UnversionedObjectResult,
@@ -30,6 +29,7 @@ import {
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {getObject, unversionedObjEvent} from './storage-unversioned-objects';
 import {versionedObjEvent} from './storage-versioned-objects';
+import type {SHA256Hash} from './util/type-checks';
 import {createVersionMapOrAppendEntry} from './version-map-updater';
 
 /**

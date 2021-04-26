@@ -3,26 +3,20 @@
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
-import {Person} from '../lib/recipes';
+import type {Person} from '../lib/recipes';
 import * as MicrodataImploder from '../lib/microdata-imploder';
 import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
-import {
-    createManyObjectsThroughPurePlan,
-    getTextFile,
-    UnversionedObjectResult,
-    VERSION_UPDATES,
-    VersionedObjectResult,
-    WriteStorageApi
-} from '../lib/storage';
+import type {UnversionedObjectResult, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
+import {createManyObjectsThroughPurePlan, getTextFile, VERSION_UPDATES} from '../lib/storage';
 import {readBlobAsBase64} from '../lib/storage-blob';
 import {createCodeModule, deleteTestDB, init} from './_helpers';
-import {
+import type {
     OneTest$Email,
     OneTest$ImploderRecipe,
     OneTest$Matryoschka,
     OneTest$NestedReferenceTest
 } from './_register-types';
-import {SHA256Hash} from '../lib/util/type-checks';
+import type {SHA256Hash} from '../lib/util/type-checks';
 
 start({includeInstanceName: true, types: ['error']});
 
@@ -265,21 +259,21 @@ describe('Microdata Imploder tests', () => {
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
         expect([...ref1.mapObj]).to.deep.equal([
-            ['from', [{start: 115, end: 289, hash: person1.idHash, hashLinkType: 'id'}]],
+            ['from', [{start: 109, end: 283, hash: person1.idHash, hashLinkType: 'id'}]],
             [
                 'to',
                 [
-                    {start: 289, end: 461, hash: person2.idHash, hashLinkType: 'id'},
-                    {start: 461, end: 633, hash: person3.idHash, hashLinkType: 'id'}
+                    {start: 283, end: 455, hash: person2.idHash, hashLinkType: 'id'},
+                    {start: 455, end: 627, hash: person3.idHash, hashLinkType: 'id'}
                 ]
             ],
-            ['html', [{start: 783, end: 959, hash: email.obj.html, hashLinkType: 'clob'}]],
+            ['html', [{start: 777, end: 953, hash: email.obj.html, hashLinkType: 'clob'}]],
             [
                 'attachment',
                 [
                     {
-                        start: 959,
-                        end: 1141,
+                        start: 953,
+                        end: 1135,
                         hash:
                             email.obj.attachment[0] < email.obj.attachment[1]
                                 ? email.obj.attachment[0]
@@ -287,8 +281,8 @@ describe('Microdata Imploder tests', () => {
                         hashLinkType: 'blob'
                     },
                     {
-                        start: 1141,
-                        end: 1323,
+                        start: 1135,
+                        end: 1317,
                         hash:
                             email.obj.attachment[0] > email.obj.attachment[1]
                                 ? email.obj.attachment[0]
@@ -306,31 +300,31 @@ describe('Microdata Imploder tests', () => {
             [
                 'reference',
                 [
-                    {start: 109, end: 289, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 289, end: 469, hash: person1.hash, hashLinkType: 'obj'},
-                    {start: 469, end: 649, hash: person3.hash, hashLinkType: 'obj'}
+                    {start: 104, end: 284, hash: person3.hash, hashLinkType: 'obj'},
+                    {start: 284, end: 464, hash: person2.hash, hashLinkType: 'obj'},
+                    {start: 464, end: 644, hash: person1.hash, hashLinkType: 'obj'}
                 ]
             ],
             [
                 'nestedReference1',
                 [
-                    {start: 748, end: 935, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 935, end: 1122, hash: person1.hash, hashLinkType: 'obj'},
-                    {start: 1122, end: 1309, hash: person3.hash, hashLinkType: 'obj'},
-                    {start: 1415, end: 1602, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 1602, end: 1789, hash: person1.hash, hashLinkType: 'obj'},
-                    {start: 1789, end: 1976, hash: person3.hash, hashLinkType: 'obj'}
+                    {start: 743, end: 930, hash: person3.hash, hashLinkType: 'obj'},
+                    {start: 930, end: 1117, hash: person2.hash, hashLinkType: 'obj'},
+                    {start: 1117, end: 1304, hash: person1.hash, hashLinkType: 'obj'},
+                    {start: 1410, end: 1597, hash: person3.hash, hashLinkType: 'obj'},
+                    {start: 1597, end: 1784, hash: person2.hash, hashLinkType: 'obj'},
+                    {start: 1784, end: 1971, hash: person1.hash, hashLinkType: 'obj'}
                 ]
             ],
             [
                 'nestedReference2',
                 [
-                    {start: 2080, end: 2267, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 2267, end: 2454, hash: person1.hash, hashLinkType: 'obj'},
-                    {start: 2454, end: 2641, hash: person3.hash, hashLinkType: 'obj'},
-                    {start: 2745, end: 2932, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 2932, end: 3119, hash: person1.hash, hashLinkType: 'obj'},
-                    {start: 3119, end: 3306, hash: person3.hash, hashLinkType: 'obj'}
+                    {start: 2075, end: 2262, hash: person3.hash, hashLinkType: 'obj'},
+                    {start: 2262, end: 2449, hash: person2.hash, hashLinkType: 'obj'},
+                    {start: 2449, end: 2636, hash: person1.hash, hashLinkType: 'obj'},
+                    {start: 2740, end: 2927, hash: person3.hash, hashLinkType: 'obj'},
+                    {start: 2927, end: 3114, hash: person2.hash, hashLinkType: 'obj'},
+                    {start: 3114, end: 3301, hash: person1.hash, hashLinkType: 'obj'}
                 ]
             ]
         ]);
@@ -366,22 +360,22 @@ describe('Microdata Imploder tests', () => {
         const result = await MicrodataImploder.implode(email.hash);
 
         expect(result).to.equal(
-            '<span itemscope itemtype="https://refin.io/OneTest$Email">' +
+            '<span itemscope itemtype="//refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
                 `<span itemprop="from" data-hash="${person1.hash}" ` +
                 `data-id-hash="${person1.idHash}" ` +
-                'itemscope itemtype="https://refin.io/Person">' +
+                'itemscope itemtype="//refin.io/Person">' +
                 '<span itemprop="email">Asomeone@somewhere.org</span>' +
-                '</span>' +
-                `<span itemprop="to" data-hash="${person2.hash}" ` +
-                `data-id-hash="${person2.idHash}" ` +
-                'itemscope itemtype="https://refin.io/Person">' +
-                '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</span>' +
                 `<span itemprop="to" data-hash="${person3.hash}" ` +
                 `data-id-hash="${person3.idHash}" ` +
-                'itemscope itemtype="https://refin.io/Person">' +
+                'itemscope itemtype="//refin.io/Person">' +
                 '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+                '</span>' +
+                `<span itemprop="to" data-hash="${person2.hash}" ` +
+                `data-id-hash="${person2.idHash}" ` +
+                'itemscope itemtype="//refin.io/Person">' +
+                '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</span>' +
                 '<span itemprop="date">1438418318011</span>' +
                 '<span itemprop="subject">' +
@@ -402,23 +396,23 @@ describe('Microdata Imploder tests', () => {
 
     it('should implode an object AND recurse to include an object referenced by an included object', async () => {
         expect(await MicrodataImploder.implode(nascha.hash)).to.equal(
-            '<span itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
+            '<span itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Nascha</span>' +
                 '<span itemprop="child" data-hash="' +
                 tascha.hash +
-                '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
+                '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Tascha</span>' +
                 '<span itemprop="child" data-hash="' +
                 sascha.hash +
-                '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
+                '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
                 [
                     `<span itemprop="child" data-hash="${mascha.hash}` +
-                        '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
+                        '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                         '<span itemprop="name">Mascha</span>' +
                         '</span>',
                     `<span itemprop="child" data-hash="${wascha.hash}` +
-                        '" itemscope itemtype="https://refin.io/OneTest$Matryoschka">' +
+                        '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                         '<span itemprop="name">Wascha</span>' +
                         '</span>'
                 ]

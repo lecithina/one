@@ -22,8 +22,9 @@ export interface StorageObjectsOverview {
     typeCounts: Record<string | 'BLOB', number>;
 }
 
-import {Plan, SHA256Hash} from '@OneCoreTypes';
+import type {Plan} from './recipes';
 import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
+import type {SHA256Hash} from './util/type-checks';
 
 /**
  * TODO Look in tmp storage now

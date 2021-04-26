@@ -5,38 +5,30 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import {
-    BLOB,
-    CLOB,
-    OneTest$Email,
-    OneTest$KeyValueMap,
-    OneTest$ReferenceTest,
-    Plan,
-    SHA256Hash
-} from '@OneCoreTypes';
-
 import {createObjects as createAccessObjects} from '../lib/access';
 import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
-import {
-    createManyObjectsThroughPurePlan,
+import type {BLOB, CLOB, Plan} from '../lib/recipes';
+import type {
     FileCreation,
     PlanOptions,
     UnversionedObjectResult,
-    VERSION_UPDATES,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
+import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {createRandomString} from '../lib/system/crypto-helpers';
 import {listAllIdHashes, storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber, isString} from '../lib/util/type-checks-basic';
 // import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {CONFIGURATION} from './_chum-sync-common';
 import {createCodeModule, init, objWithNumberValuesToReadableStr} from './_helpers';
+import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
 
 const FAKE_STORAGE_WRITE_API = {
     storeUnversionedObject,

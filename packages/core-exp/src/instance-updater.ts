@@ -24,11 +24,10 @@ export interface InstanceUpdaterOptions {
     modules: readonly Module[];
 }
 
-import {Instance, Module} from '@OneCoreTypes';
-
 import {createError} from './errors';
 import {getInstanceIdHash, InstanceOptions} from './instance';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
+import type {Instance, Module} from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {ensureRecipeObj} from './util/recipe-checks';
 

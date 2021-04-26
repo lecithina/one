@@ -28,11 +28,12 @@
  * @module
  */
 
-import {OneVersionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-import {VersionMapEntry} from './storage';
+import type {OneVersionedObjectTypes} from './recipes';
+import type {VersionMapEntry} from './storage';
 import {readASCIITextFileSection, readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureHash} from './util/type-checks';
 import {TIMESTAMP_LENGTH} from './version-map-updater';
 

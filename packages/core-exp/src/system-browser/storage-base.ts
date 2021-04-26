@@ -73,12 +73,14 @@
  * platform-independent.
  */
 
-import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus} from '../storage';
-import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
+import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
+import {CREATION_STATUS} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isNumber, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {

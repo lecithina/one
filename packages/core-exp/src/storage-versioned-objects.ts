@@ -10,22 +10,19 @@
  * @module
  */
 
-import {
-    OneIdObjectInterfaces,
-    OneIdObjectTypes,
-    OneVersionedObjectInterfaces,
-    OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes,
-    Plan,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import type {OneIdObjectInterfaces, OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
 import {convertIdMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata';
-import {FileCreationStatus, VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
+import type {
+    OneIdObjectTypes,
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes,
+    Plan
+} from './recipes';
+import type {FileCreationStatus, VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
@@ -34,7 +31,9 @@ import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile, storeUTF8Clob, writeUTF8TextFile} from './system/storage-base';
 import {clone} from './util/clone-object';
 import {calculateIdHashOfObj} from './util/object';
-import {createEventSource, OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
+import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
+import {createEventSource} from './util/one-event-source';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 import {createVersionMapOrAppendEntry} from './version-map-updater';

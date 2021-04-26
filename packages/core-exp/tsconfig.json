@@ -8,25 +8,29 @@
         "emitDeclarationOnly": false,
         "declaration": false,
         "declarationMap": false,
-        "downlevelIteration": true,
+        "downlevelIteration": false,
+        "importHelpers": false,
         "esModuleInterop": true,
-        "lib": ["esnext", "dom"],
+        "lib": [
+            "esnext",
+            "dom"
+        ],
         "module": "esnext",
         "target": "esnext",
+        "alwaysStrict": true,
+        "noImplicitAny": true,
+        "noImplicitThis": true,
+        "noImplicitReturns": true,
         "strict": true,
         "newLine": "LF",
         "allowJs": true,
         "checkJs": true,
         "noUnusedLocals": true,
-        "removeComments": true,
+        "removeComments": false,
         "preserveConstEnums": true,
         "forceConsistentCasingInFileNames": true,
-        "noImplicitReturns": true,
-        "baseUrl": ".",
+        "baseUrl": "./",
         "paths": {
-            "@OneCoreTypes": [
-                "./@OneCoreTypes.d.ts"
-            ]
         }
     },
     "include": [
@@ -34,11 +38,9 @@
         "src/**/*.ts",
         "test/*.ts",
         "test/**/*.ts",
-        "build.js",
-        "./@OneCoreTypes.d.ts"
+        "build.js"
     ],
     "exclude": [
-        "src/*.d.ts",
         ".*.js",
         "builds",
         "doc"

@@ -81,23 +81,24 @@ export type GraphIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>
  */
 export type ProcessAccessObjsDataFn = (o: readonly HashAndIdHashAndTimestamp[]) => Promise<boolean>;
 
-import {HashTypes, OneVersionedObjectTypes, SHA256Hash, SHA256IdHash, Person} from '@OneCoreTypes';
-import {AddHashToCollectionAndWait, createChumExporterCollector} from './chum-exporter-collector';
+import type {AddHashToCollectionAndWait} from './chum-exporter-collector';
+import {createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
 import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {
     createStopIteratorError,
     iterateGraphFromAllVersionsOfIdObject,
-    iterateGraphFromObject,
-    IteratorCbParam,
-    ObjectGraphIteratorOptions
+    iterateGraphFromObject
 } from './object-graph-iterator';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator';
+import type {HashTypes, OneVersionedObjectTypes, Person} from './recipes';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
-import {TrackingPromiseObj} from './util/promise';
+import type {TrackingPromiseObj} from './util/promise';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isNumber} from './util/type-checks-basic';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-exporter-find-objects');
 

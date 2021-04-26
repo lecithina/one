@@ -26,25 +26,20 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {
-    AnyObject,
-    CLOB,
-    HashTypes,
-    Instance,
-    OneObjectTypes,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
 import {constants, createReadStream, promises} from 'fs';
 import {join} from 'path';
 
-import {createCryptoHash} from './crypto-helpers';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus} from '../storage';
-import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
+import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
+import {CREATION_STATUS} from '../storage-base-common';
 import {flat} from '../util/function';
+import type {AnyObject} from '../util/object';
 import {getTypeFromMicrodata} from '../util/object';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isNumber, isString} from '../util/type-checks-basic';
+import {createCryptoHash} from './crypto-helpers';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, writeFile} = promises;

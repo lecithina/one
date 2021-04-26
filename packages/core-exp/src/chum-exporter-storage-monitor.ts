@@ -60,8 +60,7 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
-import {Access, Group, IdAccess, Person, SHA256IdHash} from '@OneCoreTypes';
-import {
+import type {
     GraphIteratorFn,
     HashesCollectorFn,
     ProcessAccessObjsDataFn
@@ -69,10 +68,12 @@ import {
 import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {iterateGraphFromObject} from './object-graph-iterator';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import {VersionedObjectResult} from './storage';
+import type {Access, Group, IdAccess, Person} from './recipes';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {VersionedObjectResult} from './storage';
 import {onVersionedObj} from './storage-versioned-objects';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
+import type {SHA256IdHash} from './util/type-checks';
 
 const MessageBus = createMessageBus('chum-exporter-find-objects');
 

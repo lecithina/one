@@ -73,8 +73,6 @@ export interface InstanceOptions {
     initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 
-import {Instance, OneObjectTypeNames, Person, Recipe, SHA256IdHash} from '@OneCoreTypes';
-
 import {createError} from './errors';
 import {loadPersonAndInstanceKeys} from './instance-crypto';
 import {createMessageBus} from './message-bus';
@@ -84,18 +82,17 @@ import {
     hasRecipe,
     removeRecipeFromRuntime
 } from './object-recipes';
-import {
-    createSingleObjectThroughImpurePlan,
-    createSingleObjectThroughPurePlan,
-    PlanReturnTypeSingle
-} from './plan';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
+import type {PlanReturnTypeSingle} from './plan';
+import type {Instance, OneObjectTypeNames, Person, Recipe} from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
+import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance');
@@ -288,7 +285,7 @@ export async function initInstance({
  * fore readability, not present in the actual microdata):
  *
  * ```html
- * <span itemscope itemtype="http://refin.io/Mailbox">
+ * <span itemscope itemtype="//refin.io/Mailbox">
  *   <span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa</span>
  *   <span itemprop="name">INBOX</span>
  *   <span itemprop="uidValidity">1455785767</span>

@@ -11,18 +11,53 @@
  * @module
  */
 
-import {
-    AnyObject,
-    HashTypes,
-    OneVersionedObjectTypes,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation} from '../storage';
-import {CREATION_STATUS, SimpleReadStream} from '../storage-base-common';
-import {OneEventSource, OneEventSourceConsumer} from './one-event-source';
+import type {
+    HashTypes,
+    OneIdObjectTypes,
+    OneObjectTypes,
+    OneVersionedObjectTypes
+} from '../recipes';
+import type {FileCreation} from '../storage';
+import type {SimpleReadStream} from '../storage-base-common';
+import {CREATION_STATUS} from '../storage-base-common';
+import type {AnyObject} from './object';
+import type {OneEventSource, OneEventSourceConsumer} from './one-event-source';
 import {isFunction, isObject, isString} from './type-checks-basic';
+
+/**
+ * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to
+ * concrete objects_.
+ *
+ * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
+ * as the virtual types {@link BLOB} and {@link CLOB}.
+ *
+ * This generic parameter is used by and passed through all major one.core functions' type
+ * definitions. For example, after storing an object the hashes in the object creation
+ * result object will be tagged with the typed of the object.
+ * @global
+ * @typedef {string} SHA256Hash
+ */
+export type SHA256Hash<T extends HashTypes = OneObjectTypes> = string & {
+    _: 'SHA256Hash';
+    type: T;
+};
+
+/**
+ * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
+ * objects, i.e. to all past, present and future versions of a versioned object_.
+ *
+ * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
+ * as the virtual types {@link BLOB} and {@link CLOB}.
+ * @global
+ * @typedef {string} SHA256IdHash
+ */
+export type SHA256IdHash<
+    T extends OneVersionedObjectTypes | OneIdObjectTypes = OneVersionedObjectTypes
+> = string & {
+    _: 'SHA256IdHash';
+    type: T;
+};
 
 /**
  * A regular expression that can be used to verify that a given string looks like a

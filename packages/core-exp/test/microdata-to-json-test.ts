@@ -4,7 +4,6 @@ import {expect} from 'chai';
 
 import * as MicrodataToJSON from '../lib/microdata-to-json';
 import * as ObjectUtils from '../lib/util/object';
-
 import * as TestTypes from './_register-types';
 
 describe('Microdata to JSON conversion tests', () => {
@@ -15,7 +14,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+                '<span itemscope itemtype="//refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '<a itemprop="from" data-type="id"' +
                     ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
@@ -75,7 +74,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert microdata of type "Person" to a JS object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="http://refin.io/Person">',
+                '<span itemscope itemtype="//refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
                 '</span>'
             ].join('')
@@ -88,8 +87,8 @@ describe('Microdata to JSON conversion tests', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="http://refin.io/Access">',
-                    '<span itemprop="object" itemscope itemtype="http://refin.io/Person">',
+                    '<span itemscope itemtype="//refin.io/Access">',
+                    '<span itemprop="object" itemscope itemtype="//refin.io/Person">',
                     '<span itemprop="email">michael@onehq.net</span>',
                     '</span>',
                     '</span>'
@@ -107,7 +106,7 @@ describe('Microdata to JSON conversion tests', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="http://refin.io/UNKNOWN">',
+                    '<span itemscope itemtype="//refin.io/UNKNOWN">',
                     '<span itemprop="email">winfried@mail.com</span>',
                     '</span>'
                 ].join('')
@@ -123,7 +122,7 @@ describe('Microdata to JSON conversion tests', () => {
     // (microdata) string to (JSON) string.
     // it('should FAIL to convert microdata with invalid JSON to a JS object', () => {
     //     const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON([
-    //         '<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">',
+    //         '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
     //             '<span itemprop="email">winfried@mail.com</span>',
     //             '<span itemprop="host">www.mail.com</span>',
     //             '<span itemprop="user">mail</span>',
@@ -138,7 +137,7 @@ describe('Microdata to JSON conversion tests', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="http://refin.io/OneTest$Email"', // ERROR
+                    '<span itemscope itemtype="//refin.io/OneTest$Email"', // ERROR
                     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                     '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
                         'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
@@ -166,7 +165,7 @@ describe('Microdata to JSON conversion tests', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+                    '<span itemscope itemtype="//refin.io/OneTest$Email">',
                     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                     '<span itemprop="fake">UNKNOWN TAG</span>',
                     '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
@@ -185,7 +184,7 @@ describe('Microdata to JSON conversion tests', () => {
             );
         }
 
-        expect(jsonFn).to.throw(Error, 'Expected end-tag </span> not found (position: 114)');
+        expect(jsonFn).to.throw(Error, 'Expected end-tag </span> not found (position: 109)');
     });
 
     it('should convert microdata with similar property names into JS object', async () => {
@@ -212,7 +211,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$ImapAccount">',
+                '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
                 '<span itemprop="email">tester@foo.com</span>',
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
@@ -246,7 +245,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert recursive microdata to a JS object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
@@ -321,7 +320,7 @@ describe('Microdata to JSON conversion tests', () => {
     it('should convert nested key-value map microdata to key-value map object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '<span itemprop="item">',
                 '<span itemprop="key">key1</span>',
@@ -369,7 +368,7 @@ describe('Microdata to JSON conversion tests', () => {
 
         const json2 = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="http://refin.io/OneTest$KeyValueMap">',
+                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '</span>'
             ].join('')

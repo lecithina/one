@@ -1,15 +1,19 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyObject, Chum, SHA256Hash, VersionedObjectResult} from '@OneCoreTypes';
+import type {ChumSyncOptions} from '../lib/chum-sync';
+import type {PairingInformation} from '../lib/communication-creator';
+import type {CommunicationManagerAPI} from '../lib/communication-manager';
+import {createCommunicationManager} from '../lib/communication-manager';
+import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 import {createMessageBus} from '../lib/message-bus';
-import {CommunicationManagerAPI, createCommunicationManager} from '../lib/communication-manager';
-import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
-import {PairingInformation} from '../lib/communication-creator';
-import {ChumSyncOptions} from '../lib/chum-sync';
 import {createSingleObjectThroughImpurePlan} from '../lib/plan';
+import type {Chum} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage';
 import {exists} from '../lib/storage';
+import type {AnyObject} from '../lib/util/object';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash} from '../lib/util/type-checks';
-import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {isFunction} from '../lib/util/type-checks-basic';
+import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 // import * as Logger from '../lib/logger';
 import {deleteTestDB} from './_helpers';
 

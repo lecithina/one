@@ -15,17 +15,15 @@
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 
-import {AnyFunction, BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation} from '../storage';
-import {
-    createTempFileName,
-    CREATION_STATUS,
-    SimpleReadStream,
-    SimpleWriteStream
-} from '../storage-base-common';
+import type {BLOB, CLOB, HashTypes} from '../recipes';
+import type {FileCreation} from '../storage';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
+import type {AnyFunction} from '../util/function';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
+import type {SHA256Hash} from '../util/type-checks';
 import {getStorageDirForFileType} from './storage-base';
 
 const {exists: fileExists, hash: createHash, mv, readStream, writeStream, unlink} = RNFetchBlob.fs;

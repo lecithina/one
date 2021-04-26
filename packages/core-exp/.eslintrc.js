@@ -63,7 +63,7 @@ module.exports = {
         '@typescript-eslint/ban-ts-comment': 'off',
         '@typescript-eslint/brace-style': ['error', '1tbs', {allowSingleLine: false}],
         '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
-        'func-call-spacing': 'off',
+        '@typescript-eslint/consistent-type-imports': ['error', {prefer: 'type-imports'}],
         '@typescript-eslint/func-call-spacing': ['error'],
         '@typescript-eslint/no-extra-parens': 'off', // 'all',{'nestedBinaryExpressions': false}
         '@typescript-eslint/consistent-type-assertions': 'off',
@@ -165,6 +165,7 @@ module.exports = {
         eqeqeq: 'error',
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
+        'func-call-spacing': 'off',
         'func-style': ['error', 'declaration'],
         // Enforce consistent line breaks inside function parentheses - off, conflicts with prettier
         'function-paren-newline': ['off'],
