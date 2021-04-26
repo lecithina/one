@@ -72,7 +72,7 @@ import {ORDERED_BY} from './recipes';
 import {ID_OBJECT_ATTR} from './util/object';
 import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
-import {getObjTypeName, isArrayOfObjects, isObject} from './util/type-checks-basic';
+import {getObjTypeName, isObject} from './util/type-checks-basic';
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
 
@@ -307,8 +307,10 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         newValues = [newValues];
     }
 
+    // An itemprop for which the recipe rule has a "rule" property (guaranteed to be an array of
+    // rules) is an itemprop with a nested object.
     if (Array.isArray(rule.rule)) {
-        if (!isArrayOfObjects(newValues)) {
+        if (!Array.isArray(newValues)) {
             throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
         }
 
@@ -347,7 +349,11 @@ function convertNestedObjects(
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
-        objects.map(obj => {
+        objects.map((obj, idx) => {
+            if (!isObject(obj)) {
+                throw createError('O2M-CVAL5', {itemprop, idx, type: typeof obj, obj});
+            }
+
             return `<span itemprop="${itemprop}">${
                 // The string between the enclosing <span ....>...</span> tags with the actual
                 // data.

@@ -100,7 +100,7 @@ const ERRORS = {
         'Type of secretEncryptionKey is $sekType\n' +
         'Type of publicEncryptionKey is $pekType\n' +
         'Type of secretSignKey is $sskType\n' +
-        'Type of publicSignKey is $pskType}n',
+        'Type of publicSignKey is $pskTypen',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
@@ -187,11 +187,15 @@ const ERRORS = {
     'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
     'O2M-CVAL1': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
     'O2M-CVAL2': 'Property "$itemprop" should not be array; Rule: $rule',
-    'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule;\nValue: $val}',
+    'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule;\nValue: $val',
     'O2M-CVAL4':
-        'Property "$itemprop" should be a nested object or an array of nested objects.\n' +
+        'Property "$itemprop" should be an array but it is not.\n' +
         'Rule: $rule\n' +
-        'Value: $val}',
+        'Value: $val',
+    'O2M-CVAL5':
+        'Property "$itemprop" should be a nested object or an array of nested objects.\n' +
+        'Item #$idx is not an object but is $type.\n' +
+        'Value: $obj',
     'O2M-COBJ1': 'Cannot make ID object from unversioned obj. $obj',
     'O2M-COBJ2': 'Unknown properties $objProperties in $obj',
     'O2M-CONV': 'Parameter must be an object',
