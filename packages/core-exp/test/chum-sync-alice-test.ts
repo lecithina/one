@@ -6,40 +6,31 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import {
-    AnyFunction,
-    AnyObject,
-    Chum,
-    CLOB,
-    OneTest$BlobAttachment,
-    OneTest$ClobAttachment,
-    OneTest$Email,
-    Person,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
-
 import {expect} from 'chai';
-
-import {ChildProcess, fork} from 'child_process';
+import type {ChildProcess} from 'child_process';
+import {fork} from 'child_process';
 import {promises} from 'fs';
 
 import {start} from '../lib/logger';
-
 import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
+import type {Chum, CLOB, Person} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
-    VERSION_UPDATES,
-    VersionedObjectResult
+    VERSION_UPDATES
 } from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 // import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import * as CommunicationServer from '../lib/tools/communication-server';
+import type {AnyFunction} from '../lib/util/function';
+
+import type {AnyObject} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
 import {
     checkExistence,
@@ -49,6 +40,11 @@ import {
     FUNCTION
 } from './_chum-sync-common';
 import {createCodeModule, deleteTestDB, init} from './_helpers';
+import type {
+    OneTest$BlobAttachment,
+    OneTest$ClobAttachment,
+    OneTest$Email
+} from './_register-types';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 start({includeInstanceName: true, types: ['error']});

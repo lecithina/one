@@ -1,13 +1,16 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens, @typescript-eslint/no-var-requires */
-import {AnyFunction, Instance, Person, SHA256IdHash} from '@OneCoreTypes';
 import {expect} from 'chai';
-import {ChildProcess, fork} from 'child_process';
-import {AuthenticatedContact} from '../lib/communication-creator';
+import type {ChildProcess} from 'child_process';
+import {fork} from 'child_process';
+import type {AuthenticatedContact} from '../lib/communication-creator';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 // import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
+import type {Instance, Person} from '../lib/recipes';
 import * as CommunicationServer from '../lib/tools/communication-server';
+import type {AnyFunction} from '../lib/util/function';
+import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';
 import {deleteTestDB} from './_helpers';

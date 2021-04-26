@@ -1,12 +1,12 @@
 import {toByteArray} from 'base64-js';
 import {secretbox, randomBytes, sign} from 'tweetnacl';
 import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
+import type {CryptoAPI} from '../lib/instance-crypto';
 import {
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
     stringToUint8Array,
-    createCryptoAPI,
-    CryptoAPI
+    createCryptoAPI
 } from '../lib/instance-crypto';
 import {expect} from 'chai';
 import * as Logger from '../lib/logger';

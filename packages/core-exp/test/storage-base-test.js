@@ -358,7 +358,7 @@ describe('Storage base test', () => {
       }, obj)]);
     } catch (err) {
       (0, _chai.expect)(err.name).to.equal('Error');
-      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module ' + '@one/identity already exists');
+      (0, _chai.expect)(err.message).to.include('PL-NP1: Previous tmp. Plan' + ' 53095bf54db2aa9088df11fcd5aad72cafb67ae5d519775808748c359df14104 module ' + '@one/identity already exists');
     }
   });
   it.skip('should handle the same Plan being started more than once simultaneously', async () => {

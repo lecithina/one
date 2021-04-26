@@ -65,14 +65,15 @@ type ModuleWrapper = (
     module: ModuleCreationObj
 ) => void;
 
-import {CLOB, Module, SHA256Hash} from '@OneCoreTypes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {translateRealToVirtualPath} from './module-importer';
+import type {CLOB, Module} from './recipes';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import {systemLoader} from './system/module-loader';
 import {readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import type {SHA256Hash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('module-loader');

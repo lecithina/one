@@ -1,33 +1,26 @@
 /* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
 
-import {
-    BLOB,
-    CLOB,
-    OneTest$Email,
-    OneTest$KeyValueMap,
-    OneTest$ReferenceTest,
-    Person,
-    SHA256Hash
-} from '@OneCoreTypes';
 import {expect} from 'chai';
 import * as sinon from 'sinon';
-
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
+
+import type {BLOB, CLOB, Person} from '../lib/recipes';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {
-    findLinkedHashesInObject,
-    findLinkedHashesAndItempropsInObject
+    findLinkedHashesAndItempropsInObject,
+    findLinkedHashesInObject
 } from '../lib/util/object-find-links';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash, ensureIdHash} from '../lib/util/type-checks';
-
+import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
 // The simulated filesystem
 const files: Record<string, string> = {};
 
 const testMicrodata = [
-    '<span itemscope itemtype="http://refin.io/OneTest$Email">',
+    '<span itemscope itemtype="//refin.io/OneTest$Email">',
     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
     '<a itemprop="from" data-type="id"' +
         ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +

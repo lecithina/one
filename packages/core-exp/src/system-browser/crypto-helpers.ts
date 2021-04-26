@@ -10,7 +10,8 @@
  * @module
  */
 
-import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
+import type {CLOB, OneObjectTypes} from '../recipes';
+import type {SHA256Hash} from '../util/type-checks';
 
 /**
  * @private

@@ -7,26 +7,27 @@
  *
  *******************************************************************/
 
-import {Instance, OneTest$ReferenceTest, SHA256IdHash, SHA256Hash} from '@OneCoreTypes';
-
 import {expect} from 'chai';
+import {getInstanceIdHash} from '../lib/instance';
 
 import {start} from '../lib/logger';
+import {PLATFORMS} from '../lib/platforms';
+import type {Instance} from '../lib/recipes';
+import type {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {
     createFileReadStream,
     createSingleObjectThroughPurePlan,
-    UnversionedObjectResult,
-    VERSION_UPDATES,
-    WriteStorageApi
+    VERSION_UPDATES
 } from '../lib/storage';
-import {SimpleReadStream} from '../lib/storage-base-common';
+import type {SimpleReadStream} from '../lib/storage-base-common';
+import {platform} from '../lib/system/platform';
 import * as StorageStreams from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
-import {createWebsocketPromisifier, WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {getInstanceIdHash} from '../lib/instance';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
+import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
 import * as StorageTestInit from './_helpers';
-import {platform} from '../lib/system/platform';
-import {PLATFORMS} from '../lib/platforms';
+import type {OneTest$ReferenceTest} from './_register-types';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;

@@ -1,19 +1,20 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {AnyObject, Chum, SHA256Hash} from '@OneCoreTypes';
-
 import {closeInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
+import type {Chum} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
     getAllVersionMapEntries,
-    VERSION_UPDATES,
-    VersionedObjectResult
+    VERSION_UPDATES
 } from '../lib/storage';
+import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
 

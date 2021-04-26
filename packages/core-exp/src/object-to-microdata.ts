@@ -65,14 +65,14 @@
  */
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
-import {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from './recipes';
 import {ORDERED_BY} from './recipes';
-import {stringify} from './util/sorted-stringify';
 import {ID_OBJECT_ATTR} from './util/object';
+import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
-import {getObjTypeName, isObject, isObjectArray} from './util/type-checks-basic';
+import {getObjTypeName, isArrayOfObjects, isObject} from './util/type-checks-basic';
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
 
@@ -308,7 +308,7 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     }
 
     if (Array.isArray(rule.rule)) {
-        if (!isObjectArray(newValues)) {
+        if (!isArrayOfObjects(newValues)) {
             throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
         }
 
@@ -443,7 +443,7 @@ function convertObject(
             // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
             // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
             (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
-            ' itemscope itemtype="http://refin.io/' +
+            ' itemscope itemtype="//refin.io/' +
             obj.$type$ +
             '">',
 

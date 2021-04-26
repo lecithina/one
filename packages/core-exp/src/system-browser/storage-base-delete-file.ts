@@ -11,7 +11,7 @@
  */
 
 import {createError} from '../errors';
-import {StorageDirTypes} from '../storage-base-common';
+import type {StorageDirTypes} from '../storage-base-common';
 import {getDbInstance} from './storage-base';
 import {getEncryptAllStorageFlag, encryptKey} from './storage-crypto';
 

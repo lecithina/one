@@ -12,6 +12,23 @@
  */
 
 /**
+ * The generic type "Function" was deprecated, but having a simple word is much more
+ * readable than the complex syntax that is supposed to be used instead. That is why we
+ * create our own alias name.
+ * @private
+ * @typedef {Function} AnyFunction
+ */
+export type AnyFunction = (...args: any[]) => any;
+
+/**
+ * The same as {@link AnyFunction} but the function must return a promise.
+ * @private
+ * @typedef {Function} AnyAsyncFunction
+ * @returns {Promise<*>} Returns a promise
+ */
+export type AnyAsyncFunction = (...args: any[]) => Promise<any>;
+
+/**
  * The function returned by calling the {@link NeverFailAsyncErrorWrapper} function returned by
  * {@link util/function.module:ts.createNeverFailAsyncErrorWrapper|`util/function.createNeverFailAsyncErrorWrapper`}. For an in-depth explanation see
  * {@link util/function.module:ts.createNeverFailAsyncErrorWrapper|`util/function.createNeverFailAsyncErrorWrapper`}
@@ -113,7 +130,6 @@ export interface ThrottledFunction {
     throttled: () => void;
 }
 
-import {AnyAsyncFunction, AnyFunction} from '@OneCoreTypes';
 import {createError} from '../errors';
 import {isFunction} from './type-checks-basic';
 

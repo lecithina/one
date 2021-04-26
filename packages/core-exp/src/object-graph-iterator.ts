@@ -100,12 +100,14 @@ export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
 }
 
-import {OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from './errors';
-import {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {OneObjectTypes} from './recipes';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObject} from './storage-unversioned-objects';
 import {flat} from './util/function';
-import {findLinkedHashesInObject, LinkedObjectsHashList} from './util/object-find-links';
+import type {LinkedObjectsHashList} from './util/object-find-links';
+import {findLinkedHashesInObject} from './util/object-find-links';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**

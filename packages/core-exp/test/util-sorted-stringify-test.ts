@@ -1,9 +1,8 @@
 /* eslint-disable require-jsdoc, no-sparse-arrays, @typescript-eslint/no-var-requires,quotes */
 
-import {AnyObject} from '@OneCoreTypes';
-
 import {expect} from 'chai';
 
+import type {AnyObject} from '../lib/util/object';
 import {stringify, stringifyWithCircles} from '../lib/util/sorted-stringify';
 
 // Overwrite the storage method so that the test does not actually store anything.

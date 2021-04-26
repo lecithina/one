@@ -10,23 +10,23 @@
  * @module
  */
 
-import {
-    OneObjectInterfaces,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    OneUnversionedObjectTypes,
-    SHA256Hash
-} from '@OneCoreTypes';
 import {createError} from './errors';
 import {convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
-import {UnversionedObjectResult} from './storage';
+import type {
+    OneObjectInterfaces,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    OneUnversionedObjectTypes
+} from './recipes';
+import type {UnversionedObjectResult} from './storage';
 import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
 import {createEventSource, OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
+import type {SHA256Hash} from './util/type-checks';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created

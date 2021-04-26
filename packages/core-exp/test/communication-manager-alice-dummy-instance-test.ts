@@ -1,24 +1,22 @@
-import {
-    AnyFunction,
-    Chum,
-    Instance,
-    Person,
-    SHA256IdHash,
-    VersionedObjectResult
-} from '@OneCoreTypes';
 import {expect} from 'chai';
-import {ChildProcess, fork} from 'child_process';
-import {AuthenticatedContact} from '../lib/communication-creator';
-import {ChumSyncOptions} from '../lib/chum-sync';
+import type {ChildProcess} from 'child_process';
+import {fork} from 'child_process';
+
+import type {ChumSyncOptions} from '../lib/chum-sync';
+import type {AuthenticatedContact} from '../lib/communication-creator';
 import {createCommunicationManager} from '../lib/communication-manager';
 import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 import {loadPersonAndInstanceKeys} from '../lib/instance-crypto';
 // import * as Logger from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {createManyObjectsThroughPurePlan, createSingleObjectThroughImpurePlan} from '../lib/plan';
+import type {Chum, Instance, Person} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage';
 import * as CommunicationServer from '../lib/tools/communication-server';
+import type {AnyFunction} from '../lib/util/function';
 import {calculateIdHashOfObj} from '../lib/util/object';
+import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
 import {createObj} from './_chum-sync-common';
 import {CONFIGURATION, FUNCTION} from './_communication_manager_common';

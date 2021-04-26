@@ -11,9 +11,10 @@
  * @module
  */
 
-import {HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import type {HashTypes} from '../recipes';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import type {SHA256Hash} from '../util/type-checks';
 
 /**
  * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
@@ -43,7 +44,7 @@ export function createFileReadStream(
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream<undefined | 'base64' | 'utf8'>;
+): SimpleReadStream;
 
 /**
  * The stream starts automatically as soon as the data event handler function has been added.
@@ -71,7 +72,7 @@ export function createFileReadStream(
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
-): SimpleReadStream<undefined | 'base64' | 'utf8'> {
+): SimpleReadStream {
     throw createError('DUMMY');
 }
 
@@ -79,9 +80,7 @@ export function createFileWriteStream(): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
-export function createFileWriteStream(
-    encoding?: undefined | 'base64' | 'utf8'
-): SimpleWriteStream<undefined | 'base64' | 'utf8'>;
+export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream;
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to

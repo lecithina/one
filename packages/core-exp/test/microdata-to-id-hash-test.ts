@@ -1,29 +1,22 @@
 /* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
-import {
+import {expect} from 'chai';
+
+import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
+import type {Instance, Person} from '../lib/recipes';
+import type {UnversionedObjectResult, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
+import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
+import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import * as ObjectUtils from '../lib/util/object';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import * as StorageTestInit from './_helpers';
+import type {
     OneTest$Email,
     OneTest$IdPropNestedNames,
     OneTest$TestUnversioned,
     OneTest$TestVersioned,
-    OneTest$VersionedReferenceTest,
-    Instance,
-    Person,
-    SHA256Hash
-} from '@OneCoreTypes';
-import {expect} from 'chai';
-import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
-import {
-    createManyObjectsThroughPurePlan,
-    VERSION_UPDATES,
-    WriteStorageApi,
-    UnversionedObjectResult,
-    VersionedObjectResult
-} from '../lib/storage';
-
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as ObjectUtils from '../lib/util/object';
-
-import * as StorageTestInit from './_helpers';
+    OneTest$VersionedReferenceTest
+} from './_register-types';
 
 /**
  * @param {object} WriteStorage
@@ -178,16 +171,16 @@ describe('Microdata to ID-hash tests', () => {
 
     it('should throw an error when used on imploded objects', () => {
         const imploded = [
-            '<span itemscope itemtype="http://refin.io/OneTest$IdPropIsReference">',
+            '<span itemscope itemtype="//refin.io/OneTest$IdPropIsReference">',
             // 1st ID property: must be ReferenceToId
-            '<span itemprop="id1" itemscope itemtype="http://refin.io/Person">',
+            '<span itemprop="id1" itemscope itemtype="//refin.io/Person">',
             '<span itemprop="email">Asomeone@somewhere.org</span>',
             '</span>',
             // // 2nd ID property: okay TODO See recipe, property is disabled
             // '<span itemprop="id2">',
-            // '<a itemprop="inner" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
-            // 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
-            // '</a>',
+            // '<a itemprop="inner" data-type="id"
+            // href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
+            // 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184', '</a>',
             // '</span>',
             '<span itemprop="data">Random data</span>',
             '<span itemprop="data">More random data</span>',

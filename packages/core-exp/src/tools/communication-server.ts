@@ -29,9 +29,11 @@
 /* eslint-disable no-console */
 
 import {parse} from 'url';
-import {Server as WebSocketServer, default as WebSocket} from 'ws';
+import type {default as WebSocket} from 'ws';
+import {Server as WebSocketServer} from 'ws';
 
-import {CLOSE_CODES, MsgResponseObject} from '../websocket-promisifier';
+import type {MsgResponseObject} from '../websocket-promisifier';
+import {CLOSE_CODES} from '../websocket-promisifier';
 import {isNumber, isObject, isString} from '../util/type-checks-basic';
 
 /**

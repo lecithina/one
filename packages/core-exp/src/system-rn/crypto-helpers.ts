@@ -12,8 +12,6 @@
  * @module
  */
 
-import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
-
 // https://github.com/LinusU/react-native-get-random-values
 // Simulates browser function window.crypto.getRandomValues by installing in global namespace a
 // function global.crypto.getRandomValues
@@ -21,6 +19,9 @@ import 'react-native-get-random-values';
 
 // @ts-ignore
 import {sha256} from 'react-native-sha256';
+
+import type {CLOB, OneObjectTypes} from '../recipes';
+import type {SHA256Hash} from '../util/type-checks';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

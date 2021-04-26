@@ -34,24 +34,17 @@ export type SendBlobFn = (data: unknown, encoding?: unknown) => SimpleReadStream
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
-import {
-    BLOB,
-    CLOB,
-    HashTypes,
-    OneObjectTypes,
-    Person,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
-import {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
+import type {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {ensureValidTypeName} from './object-recipes';
-import {SimpleReadStream} from './storage-base-common';
+import type {BLOB, CLOB, HashTypes, OneObjectTypes, Person} from './recipes';
+import type {SimpleReadStream} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
-import {NeverFailAsyncErrorWrappedFn} from './util/function';
+import type {NeverFailAsyncErrorWrappedFn} from './util/function';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash, isEncoding} from './util/type-checks';
 import {isNumber, isObject, isString} from './util/type-checks-basic';
 import {getNthVersionMapHash} from './version-map-query';

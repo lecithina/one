@@ -67,17 +67,15 @@ export interface ReverseMapEntry<T extends OneObjectTypes> {
     toIdHash: T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
 }
 
-import {
+import {createError} from './errors';
+import {isVersionedObjectType} from './object-recipes';
+import type {
     HashTypes,
     OneObjectTypeNames,
     OneObjectTypes,
-    OneVersionedObjectTypes,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
-import {createError} from './errors';
-import {isVersionedObjectType} from './object-recipes';
-import {FileCreationStatus} from './storage';
+    OneVersionedObjectTypes
+} from './recipes';
+import type {FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
@@ -85,6 +83,7 @@ import {
     writeUTF8SystemMapFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
  * Atomically write a reverse map entry.

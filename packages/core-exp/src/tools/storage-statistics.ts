@@ -49,7 +49,7 @@ async function run(): Promise<void> {
         email: 'foo@bar.com',
         secret: '',
         name: 'Dontcare',
-        directory: directory
+        directory
     });
 
     const result = await storageObjectsOverview();

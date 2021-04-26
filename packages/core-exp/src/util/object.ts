@@ -11,27 +11,30 @@
  * @module
  */
 
-import {
-    AnyObject,
-    OneIdObjectTypes,
-    OneObjectTypes,
-    OneVersionedObjectInterfaces,
-    OneVersionedObjectTypes,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
+import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from '../errors';
 import {BINARY} from '../object-recipes';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../object-to-microdata';
+import type {OneIdObjectTypes, OneObjectTypes, OneVersionedObjectTypes} from '../recipes';
 import {createCryptoHash} from '../system/crypto-helpers';
 import {substrForceMemCopy} from './string';
+import type {SHA256Hash, SHA256IdHash} from './type-checks';
+
+/**
+ * The generic type "Object" was deprecated, but having a simple word is much more readable than
+ * the complex syntax that is supposed to be used instead. That is why we create our own
+ * alias name.
+ * @private
+ * @typedef {object} AnyObject
+ */
+export type AnyObject = Record<string, any>;
 
 /**
  * A string constant containing the string any ONE microdata object would start with.
  * @static
- * @type {'<span itemscope itemtype="http://refin.io/'}
+ * @type {'<span itemscope itemtype="//refin.io/'}
  */
-export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
+export const MICRODATA_START = '<span itemscope itemtype="//refin.io/';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -43,11 +46,11 @@ export const MICRODATA_START = '<span itemscope itemtype="http://refin.io/';
  *
  * Normal object:
  *
- *   `<span itemScope itemType="http://refin.io/MyType">...</span>`
+ *   `<span itemScope itemType="//refin.io/MyType">...</span>`
  *
  * ID object (purely virtual):
  *
- *   `<span data-id-object="true" itemScope itemType="http://refin.io/MyType">...</span>`
+ *   `<span data-id-object="true" itemScope itemType="//refin.io/MyType">...</span>`
  *
  * @static
  * @type {'data-id-object="true"'}
@@ -57,9 +60,9 @@ export const ID_OBJECT_ATTR = 'data-id-object="true"';
 /**
  * A string constant containing the string any ONE microdata object would start with.
  * @static
- * @type {'<span itemscope itemtype="http://refin.io/'}
+ * @type {'<span itemscope itemtype="//refin.io/'}
  */
-export const ID_OBJ_MICRODATA_START = `<span ${ID_OBJECT_ATTR} itemscope itemtype="http://refin.io/`;
+export const ID_OBJ_MICRODATA_START = `<span ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/`;
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -126,7 +129,7 @@ export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
     }
 
     // Extracts the TYPE string from the opening span tag:
-    // <span itemscope itemtype="http://refin.io/TYPE">
+    // <span itemscope itemtype="//refin.io/TYPE">
     const type = substrForceMemCopy(
         microdata,
         MatchStr.length,

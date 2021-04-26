@@ -12,9 +12,9 @@ var StorageUnversionedObjects = require("../lib/storage-unversioned-objects");
 
 var CryptoHelpers = require("../lib/system/crypto-helpers");
 
-var ObjectUtils = require("../lib/util/object");
+var _object = require("../lib/util/object");
 
-var TestTypes = require("./_register-types");
+var _registerTypes = require("./_register-types");
 
 const files = {};
 const imapAcctObj = {
@@ -26,20 +26,20 @@ const imapAcctObj = {
   password: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81',
   port: 42
 };
-const testMicrodata = ['<span itemscope itemtype="http://refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<a itemprop="from" data-type="obj"' + ' href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="to" data-type="obj"' + ' href="4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="to" data-type="obj"' + ' href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>', '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE f6932c2374dcae897b03e3702d71dde1ba2465bce592dba4083219b9aabbd320</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join('');
+const testMicrodata = ['<span itemscope itemtype="//refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<a itemprop="from" data-type="obj"' + ' href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="to" data-type="obj"' + ' href="4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="to" data-type="obj"' + ' href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>', '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE f6932c2374dcae897b03e3702d71dde1ba2465bce592dba4083219b9aabbd320</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join('');
 let testMicrodataHash;
-const personMicrodata = ['<span itemscope itemtype="http://refin.io/Person">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join('');
+const personMicrodata = ['<span itemscope itemtype="//refin.io/Person">', '<span itemprop="email">winfried@mail.com</span>', '</span>'].join('');
 let personHash;
 describe('Object helpers tests', () => {
   before(async () => {
     sinon.stub(StorageUnversionedObjects, 'getObject').callsFake(hash => Promise.resolve((0, _microdataToObject.convertMicrodataToObject)(files[hash])));
-    TestTypes.addTestTypes();
+    (0, _registerTypes.addTestTypes)();
     testMicrodataHash = await CryptoHelpers.createCryptoHash(testMicrodata);
     personHash = await CryptoHelpers.createCryptoHash(personMicrodata);
     files[testMicrodataHash] = testMicrodata;
     files[personHash] = personMicrodata;
-    (0, _chai.expect)(testMicrodataHash).to.equal('fc54ed14c81ef86d3eb7fe78b06958890f1d0773437704f9c49c850273503071');
-    (0, _chai.expect)(personHash).to.equal('d7c43a48fb93c8cb683e65385ad5be712a8591d7309dc4a8c7477c2d3ad89942');
+    (0, _chai.expect)(testMicrodataHash).to.equal('a78c61c511e6362ec21cbf56c414a066722b520b6bfe33597b538f50ffc0193b');
+    (0, _chai.expect)(personHash).to.equal('c829eef3ecc94adcac540a215382b412f93bb5d9df157ffd49f961e694aea74b');
   });
   it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
     const emailObj = {
@@ -48,14 +48,14 @@ describe('Object helpers tests', () => {
       date: Date.now(),
       subject: 'Subject line'
     };
-    (0, _chai.expect)(await ObjectUtils.calculateIdHashOfObj(emailObj)).to.not.equal(await ObjectUtils.calculateHashOfObj(emailObj));
+    (0, _chai.expect)(await (0, _object.calculateIdHashOfObj)(emailObj)).to.not.equal(await (0, _object.calculateHashOfObj)(emailObj));
   });
   it('calculateObjIdHash should create object ID', async () => {
-    (0, _chai.expect)(await ObjectUtils.calculateIdHashOfObj(imapAcctObj)).to.equal(await CryptoHelpers.createCryptoHash((0, _objectToMicrodata.convertObjToIdMicrodata)(imapAcctObj)));
+    (0, _chai.expect)(await (0, _object.calculateIdHashOfObj)(imapAcctObj)).to.equal(await CryptoHelpers.createCryptoHash((0, _objectToMicrodata.convertObjToIdMicrodata)(imapAcctObj)));
   });
   it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
     try {
-      await ObjectUtils.calculateIdHashOfObj({
+      await (0, _object.calculateIdHashOfObj)({
         $type$: 'Instance',
         name: 'Instance Name',
         owner: {
@@ -73,7 +73,7 @@ describe('Object helpers tests', () => {
   });
   it('calculateHashOfObj should throw an error when given an imploded object', async () => {
     try {
-      await ObjectUtils.calculateHashOfObj({
+      await (0, _object.calculateHashOfObj)({
         $type$: 'OneTest$Email',
         messageID: 'dummy-123.123@dummy.com',
         from: [{
@@ -103,7 +103,7 @@ describe('Object helpers tests', () => {
       },
       s: Symbol.for('test')
     };
-    const trackingObj = ObjectUtils.createReadonlyTrackingObj(o);
+    const trackingObj = (0, _object.createReadonlyTrackingObj)(o);
 
     function readFn(key) {
       return () => trackingObj[key];
@@ -136,7 +136,7 @@ describe('Object helpers tests', () => {
     o.a = 1;
     o.b = true;
     o.s = Symbol.for('test');
-    const trackingObjWithReferences = ObjectUtils.createReadonlyTrackingObj(o, true);
+    const trackingObjWithReferences = (0, _object.createReadonlyTrackingObj)(o, true);
     (0, _chai.expect)(trackingObjWithReferences).to.deep.equal(o);
     o.a = 123;
     o.b = 123;

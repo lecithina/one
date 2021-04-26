@@ -2,19 +2,7 @@
  @typescript-eslint/no-var-requires,@typescript-eslint/no-non-null-assertion,
  @typescript-eslint/no-unsafe-return,@typescript-eslint/ban-ts-comment */
 
-import {
-    BLOB,
-    OneTest$Email,
-    OneTest$KeyValueMap,
-    OneTest$ReferenceTest,
-    OneTest$TestUnversioned,
-    PersonId,
-    Plan,
-    Recipe,
-    SHA256Hash
-} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
-
 import {expect} from 'chai';
 
 import {closeInstance, getInstanceIdHash, initInstance, registerRecipes} from '../lib/instance';
@@ -23,8 +11,15 @@ import {createCryptoAPI} from '../lib/instance-crypto';
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
-import {PlanReturnType} from '../lib/plan';
+import type {PlanReturnType} from '../lib/plan';
 import {PLATFORMS} from '../lib/platforms';
+import type {BLOB, PersonId, Plan, Recipe} from '../lib/recipes';
+import type {
+    UnversionedObjectResult,
+    VersionedObjectResult,
+    VersionMapEntry,
+    WriteStorageApi
+} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
@@ -36,11 +31,7 @@ import {
     listVersionsByIdObj,
     readBlobAsArrayBuffer,
     readBlobAsBase64,
-    UnversionedObjectResult,
-    VERSION_UPDATES,
-    VersionedObjectResult,
-    VersionMapEntry,
-    WriteStorageApi
+    VERSION_UPDATES
 } from '../lib/storage';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import {platform} from '../lib/system/platform';
@@ -54,10 +45,16 @@ import {
 } from '../lib/system/storage-base';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {serializeWithType} from '../lib/util/promise';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-
 import * as StorageTestInit from './_helpers';
+import type {
+    OneTest$Email,
+    OneTest$KeyValueMap,
+    OneTest$ReferenceTest,
+    OneTest$TestUnversioned
+} from './_register-types';
 import {RECIPES as TEST_RECIPES} from './_register-types';
 
 start({types: ['error']});
@@ -607,7 +604,7 @@ describe('Storage base test', () => {
             expect(err.name).to.equal('Error');
             expect(err.message).to.include(
                 'PL-NP1: Previous tmp. Plan' +
-                    ' a3fa684cd65f8c76b6dd21abc9b75d5eb34ed709bfa52610dd4b6f6c837a93e9 module ' +
+                    ' 53095bf54db2aa9088df11fcd5aad72cafb67ae5d519775808748c359df14104 module ' +
                     '@one/identity already exists'
             );
         }

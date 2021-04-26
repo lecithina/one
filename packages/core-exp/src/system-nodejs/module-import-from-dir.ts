@@ -29,10 +29,10 @@
 import {promises} from 'fs';
 import {join} from 'path';
 
-import {Module} from '@OneCoreTypes';
+import type {Module} from '../recipes';
 import {createError} from '../errors';
 import {createSingleObjectThroughPurePlan} from '../plan';
-import {VersionedObjectResult} from '../storage';
+import type {VersionedObjectResult} from '../storage';
 
 const {readdir, readFile} = promises;
 

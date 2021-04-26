@@ -215,7 +215,7 @@ function transform(code, options) {
  * @returns {Promise<void>}
  */
 async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget) {
-    if (file.endsWith('.d.ts') || !file.endsWith('.ts')) {
+    if (!file.endsWith('.ts')) {
         return;
     }
 
@@ -229,18 +229,25 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
 
     const destination = join(targetDir, file.replace(/\.ts$/, ''));
 
-    console.log(`Processing file ${join(srcDir, file)} ⇒ ${destination}[.ts]`);
+    if (file.endsWith('.d.ts')) {
+        console.log(`Copying file ${join(srcDir, file)} ⇒ ${destination}.ts`);
+        await writeFile(destination + '.ts', code, {flag: 'w'});
+    } else {
+        console.log(`Processing file ${join(srcDir, file)} ⇒ ${destination}[.ts]`);
 
-    BABEL_OPTS.filename = file;
+        BABEL_OPTS.filename = file;
 
-    const fileExtension =
-        targetDir !== 'test' && system === 'nodejs' && moduleTarget === 'es2015' ? '.mjs' : '.js';
+        const fileExtension =
+            targetDir !== 'test' && system === 'nodejs' && moduleTarget === 'es2015'
+                ? '.mjs'
+                : '.js';
 
-    const transformedCode = await transform(code, BABEL_OPTS);
-    await writeFile(destination + fileExtension, transformedCode, {flag: 'w'});
+        const transformedCode = await transform(code, BABEL_OPTS);
+        await writeFile(destination + fileExtension, transformedCode, {flag: 'w'});
 
-    if (destination.endsWith(join('tools', file.replace(/\.ts$/, '')))) {
-        await chmod(destination + fileExtension, '755');
+        if (destination.endsWith(join('tools', file.replace(/\.ts$/, '')))) {
+            await chmod(destination + fileExtension, '755');
+        }
     }
 }
 
@@ -275,45 +282,10 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
 }
 
 /**
- * Used by createDeclarationFiles when it temporarily rewrites the file
- * <PROJECT_ROOT>/@OneCoreTypes.d.ts. There is no way for the code below to know what an
- * imported type _is_. Here I hard-code those names and what to replace them with during the
- * declaration file creation par of the build.
- * @type {Record<string,string>}
- */
-const IMPORTED_TYPES = {
-    VersionedObjectResult: `interface VersionedObjectResult<O> {
-    [key: string]: any;
-}`,
-    AnyObjectCreation: `interface AnyObjectCreation {
-    [key: string]: any;
-}`,
-    FileCreationStatus: 'type FileCreationStatus = string;'
-};
-
-/**
  * @param {string} targetDir
  * @returns {Promise<void>}
  */
 async function createDeclarationFiles(targetDir) {
-    // HACK @OneCoreTypes.d.ts: Replace the imports - which would fail at this point - by generic
-    // interface definitions
-    const OneCoreTypesFile = join(__dirname, '@OneCoreTypes.d.ts');
-    const origCode = await readFile(OneCoreTypesFile, 'utf8');
-    const tmpCode = origCode.replace(/import {(.+)} from ['"][^'"]+['"];/g, (
-        _match,
-        /** @type {string} */ p1,
-        _offset,
-        _string
-    ) =>
-        p1
-            .replace(/ /g, '')
-            .split(',')
-            .map(item => IMPORTED_TYPES[item])
-            .join('\n')
-    );
-    await writeFile(OneCoreTypesFile, tmpCode, {flag: 'w'});
-
     console.log('Calling tsc to create declaration and map files...');
 
     try {
@@ -337,9 +309,6 @@ async function createDeclarationFiles(targetDir) {
         await deleteDirectory(join(targetDir, 'system'));
         await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
     }
-
-    // REVERT THE HACK and restore the original @OneCoreTypes.d.ts
-    await writeFile(OneCoreTypesFile, origCode, {flag: 'w'});
 }
 
 /**

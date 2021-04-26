@@ -10,9 +10,9 @@
  * @module
  */
 
-import {OneObjectTypes} from '@OneCoreTypes';
-import {AnyObjectCreation, WriteStorageApi} from './storage';
 import {createError} from './errors';
+import type {OneObjectTypes} from './recipes';
+import type {AnyObjectCreation, WriteStorageApi} from './storage';
 
 /**
  * This function merely saves its argument object(s) (which should be one or more ONE objects).

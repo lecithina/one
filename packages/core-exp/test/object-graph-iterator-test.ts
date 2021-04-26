@@ -1,24 +1,18 @@
 /* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
-import {OneTest$VersionedReferenceTest, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
 import {iterateGraphFromObject} from '../lib/object-graph-iterator';
-import {
-    AnyObjectCreation,
-    createManyObjectsThroughPurePlan,
-    getHashByIdHash,
-    VERSION_UPDATES,
-    WriteStorageApi
-} from '../lib/storage';
+import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
+import {createManyObjectsThroughPurePlan, getHashByIdHash, VERSION_UPDATES} from '../lib/storage';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
 // "util/object must be an "all as object" import for the createTestObjects() function to be able
 // to access the functions
 import * as ObjectUtils from '../lib/util/object';
-
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {createCodeModule, deleteTestDB, init} from './_helpers';
+import type {OneTest$VersionedReferenceTest} from './_register-types';
 
 start({types: ['error']});
 

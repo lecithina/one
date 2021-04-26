@@ -5,26 +5,26 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import {AnyFunction, AnyObject, Chum, Plan, SHA256Hash} from '@OneCoreTypes';
+import type {ChildProcess} from 'child_process';
+import {fork} from 'child_process';
 
-import {ChildProcess, fork} from 'child_process';
-
-import {ChumSyncOptions, createObjects as performCumSync} from '../lib/chum-sync';
+import type {ChumSyncOptions} from '../lib/chum-sync';
+import {createObjects as performCumSync} from '../lib/chum-sync';
 import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import {
-    createManyObjectsThroughPurePlan,
-    PlanOptions,
-    VersionedObjectResult,
-    WriteStorageApi
-} from '../lib/storage';
+import type {Chum, Plan} from '../lib/recipes';
+import type {PlanOptions, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
+import {createManyObjectsThroughPurePlan} from '../lib/storage';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import * as CommunicationServer from '../lib/tools/communication-server';
+import type {AnyFunction} from '../lib/util/function';
+import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
 import {init, objWithNumberValuesToReadableStr} from './_helpers';

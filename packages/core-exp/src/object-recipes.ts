@@ -19,16 +19,16 @@
  * @module
  */
 
-import {
+import {createError} from './errors';
+import {createMessageBus} from './message-bus';
+import type {
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Recipe,
     RecipeRule
-} from '@OneCoreTypes';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
+} from './recipes';
 import {CORE_RECIPES} from './recipes';
 import {ensureRecipeObj} from './util/recipe-checks';
 
@@ -225,7 +225,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  * fore readability, not present in the actual microdata):
  *
  * ```html
- * <span itemscope itemtype="http://refin.io/Mailbox">
+ * <span itemscope itemtype="//refin.io/Mailbox">
  *   <span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa</span>
  *   <span itemprop="name">INBOX</span>
  *   <span itemprop="uidValidity">1455785767</span>

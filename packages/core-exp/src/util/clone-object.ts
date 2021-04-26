@@ -15,7 +15,7 @@
  * @module
  */
 
-import {AnyObject} from '@OneCoreTypes';
+import type {AnyObject} from './object';
 import {isObject} from './type-checks-basic';
 
 /**

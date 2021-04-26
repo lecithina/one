@@ -36,9 +36,11 @@
  * @module
  */
 
-import {HashTypes, OneVersionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {calculateIdHash} from './microdata-to-id-hash';
-import {createLruMap, LruMapObj} from './util/lru-map';
+import type {HashTypes, OneVersionedObjectTypes} from './recipes';
+import {createLruMap} from './util/lru-map';
+import type {LruMapObj} from './util/lru-map';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
 

@@ -11,10 +11,11 @@
  * @module
  */
 
-import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus} from '../storage';
-import {StorageDirTypes} from '../storage-base-common';
+import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 

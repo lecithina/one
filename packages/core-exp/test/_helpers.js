@@ -12,7 +12,11 @@ exports.objWithNumberValuesToReadableStr = objWithNumberValuesToReadableStr;
 
 var _instance = require("../lib/instance");
 
+var _platforms = require("../lib/platforms");
+
 var _storage = require("../lib/storage");
+
+var _platform = require("../lib/system/platform");
 
 var StorageBase = require("../lib/system/storage-base");
 
@@ -21,10 +25,6 @@ var _storageBaseDeleteDb = require("../lib/system/storage-base-delete-db");
 var _typeChecksBasic = require("../lib/util/type-checks-basic");
 
 var TestTypes = require("./_register-types");
-
-var _platform = require("../lib/system/platform");
-
-var _platforms = require("../lib/platforms");
 
 const isBrowser = _platform.platform === _platforms.PLATFORMS.BROWSER;
 const defaultDbName = 'testDb';

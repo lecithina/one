@@ -10,7 +10,7 @@
  * @module
  */
 
-import {AnyObject} from '@OneCoreTypes';
+import type {AnyObject} from '../util/object';
 import {isObject} from '../util/type-checks-basic';
 
 /**

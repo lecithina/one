@@ -1,41 +1,27 @@
 /* eslint-disable no-await-in-loop, no-console, @typescript-eslint/no-var-requires */
 
-import {
-    Access,
-    BLOB,
-    CLOB,
-    Group,
-    OneTest$Email,
-    OneTest$KeyValueMap,
-    OneTest$ReferenceTest,
-    Person,
-    PersonId,
-    Recipe,
-    SHA256Hash,
-    SHA256IdHash,
-    UnversionedObjectResult
-} from '@OneCoreTypes';
 import {expect} from 'chai';
 import * as FindAccessObjects from '../lib/find-access-objects';
+import type {Access, BLOB, CLOB, Group, Person, PersonId, Recipe} from '../lib/recipes';
+import type {UnversionedObjectResult, VersionedObjectResult} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughPurePlan,
     getObjectWithType,
     SET_ACCESS_MODE,
-    VERSION_UPDATES,
-    VersionedObjectResult
+    VERSION_UPDATES
 } from '../lib/storage';
 
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
-import * as TypeChecks from '../lib/util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {isHash} from '../lib/util/type-checks';
 import * as StorageTestInit from './_helpers';
+import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 // import {start} from '../lib/logger';
 // start();
-
-const isHash = TypeChecks.isHash;
 
 const person1: PersonId = {
     $type$: 'Person',

@@ -88,18 +88,6 @@ type JsonCompatible<T> = {
         : JsonCompatible<T[P]>;
 };
 
-import {Instance, Person, SHA256IdHash} from '@OneCoreTypes';
-
-import {fromByteArray, toByteArray} from 'base64-js';
-import {box, randomBytes, secretbox, sign} from 'tweetnacl';
-
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import {getAllValues} from './reverse-map-query';
-import {getObjectWithType} from './storage-unversioned-objects';
-import {deriveBinaryKey} from './system/crypto-scrypt';
-import {readUTF8TextFile} from './system/storage-base';
-
 /**
  * This key should never be exposed so that PROGRAMMERS don't do something bad with it. This
  * guards against coding errors from people e.g. saving or transmitting or otherwise exposing
@@ -128,6 +116,18 @@ interface AvailableKeys {
     secretInstanceEncryptionKey: null | Uint8Array;
     publicInstanceEncryptionKey: null | Uint8Array;
 }
+
+import {fromByteArray, toByteArray} from 'base64-js';
+import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+
+import {createError} from './errors';
+import {createMessageBus} from './message-bus';
+import type {Instance, Person} from './recipes';
+import {getAllValues} from './reverse-map-query';
+import {getObjectWithType} from './storage-unversioned-objects';
+import {deriveBinaryKey} from './system/crypto-scrypt';
+import {readUTF8TextFile} from './system/storage-base';
+import type {SHA256IdHash} from './util/type-checks';
 
 const MessageBus = createMessageBus('instance-crypto');
 

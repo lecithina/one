@@ -47,7 +47,6 @@ export interface ExporterStats {
     nrOfAcknowledged: number;
 }
 
-import {AnyFunction, BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {MESSAGE_TYPES} from './chum-base';
 import {createFindAccessibleObjects} from './chum-exporter-find-objects';
 import {
@@ -57,11 +56,14 @@ import {
     createSendObjectFn,
     createSendRecipeFn
 } from './chum-exporter-service-functions';
+import {createError} from './errors';
 import {createMessageBus} from './message-bus';
+import type {BLOB, CLOB, HashTypes} from './recipes';
+import type {AnyFunction} from './util/function';
 import {createNeverFailAsyncErrorWrapper, createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-import {createError} from './errors';
+import type {SHA256Hash} from './util/type-checks';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-exporter');
 

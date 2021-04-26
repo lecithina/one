@@ -1,261 +1,268 @@
 <!DOCTYPE html>
 <!--suppress NestedFunctionJS, XHTMLIncompatabilitiesJS, ES6ModulesDependencies -->
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Browser Tests</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/mocha/5.2.0/mocha.min.css" rel="stylesheet"/>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mocha/5.2.0/mocha.min.js"></script>
-    <script src="http://sinonjs.org/releases/sinon-7.2.2.js"></script>
-    <script src="../node_modules/systemjs/dist/system.js"></script>
-    <style>
-        #errors pre {
-            width: 50em;
-            margin: 2em 4em;
-            padding: 1em;
-            border: 1px solid red;
-        }
-
-        #console-log-div p {
-            margin: 0;
-            padding: 0;
-            line-height: 1.5em;
-        }
-    </style>
-</head>
-<body>
-<div id="errors"></div>
-<div id="mocha"></div>
-<script>
-    /*global SystemJS, mocha, sinon */
-    'use strict';
-
-    // CAPTURE console. output and copy it to a DIV on page
-    (function initConsoleLogDiv () {
-        if (console.log.toDiv) {
-            return;
-        }
-
-        function toString (x) {
-            if (x instanceof Error) {
-                return x.message;
+    <head>
+        <meta charset="UTF-8" />
+        <title>Browser Tests</title>
+        <link
+            href="https://cdnjs.cloudflare.com/ajax/libs/mocha/5.2.0/mocha.min.css"
+            rel="stylesheet"
+        />
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mocha/5.2.0/mocha.min.js"></script>
+        <script src="http://sinonjs.org/releases/sinon-7.2.2.js"></script>
+        <script src="../node_modules/systemjs/dist/system.js"></script>
+        <style>
+            #errors pre {
+                width: 50em;
+                margin: 2em 4em;
+                padding: 1em;
+                border: 1px solid red;
             }
-            return typeof x === 'string' ? x : JSON.stringify(x);
-        }
 
-        const log = console.log.bind(console);
-        const error = console.error.bind(console);
-        const warn = console.warn.bind(console);
-        const table = console.table ? console.table.bind(console) : null;
-        const id = 'console-log-div';
-
-        function createOuterElement () {
-            let outer = document.getElementById(id);
-            if (!outer) {
-                outer = document.createElement('fieldset');
-                outer.id = id;
-                document.body.appendChild(outer);
+            #console-log-div p {
+                margin: 0;
+                padding: 0;
+                line-height: 1.5em;
             }
-            outer.classList.add(id);
-            const style = outer.style;
-            // style.width = '100%';
-            // style.minHeight = '200px';
-            style.fontFamily = 'monospace';
-            style.fontSize = '10px';
-            style.marginTop = '20px';
-            style.marginBottom = '30px';
-            style.marginLeft = '10px';
-            style.marginRight = '10px';
-            // style.whiteSpace = 'pre';
-            style.border = '1px solid black';
-            style.borderRadius = '5px';
-            style.padding = '5px 10px';
-            return outer;
-        }
+        </style>
+    </head>
+    <body>
+        <div id="errors"></div>
+        <div id="mocha"></div>
+        <script>
+            /*global SystemJS, mocha, sinon */
+            'use strict';
 
-        const logTo = (function createLogDiv () {
-            const outer = createOuterElement();
-            const caption = document.createTextNode('console output');
-            const legend = document.createElement('legend');
-            legend.appendChild(caption);
-            outer.appendChild(legend);
-            const div = document.createElement('div');
-            div.id = 'console-log-text';
-            outer.appendChild(div);
-            return div;
-        }());
-
-        function printToDiv () {
-            let msg;
-            if (
-              arguments.length === 2 &&
-              typeof arguments[0].includes === 'function' &&
-              arguments[0].includes('%c')
-            ) {
-                msg = `<p style="${arguments[1]}">${toString(arguments[0].replace('%c ', ''))}</p>`;
-            } else {
-                msg = `<p>${
-                    Array.prototype.slice.call(arguments, 0)
-                    .map(toString)
-                    .join(' ')
-                    }</p>`;
-            }
-            const text = logTo.innerHTML;
-            logTo.innerHTML = text + msg + '\n';
-        }
-
-        function logWithCopy () {
-            log.apply(null, arguments);
-            printToDiv.apply(null, arguments);
-        }
-
-        console.log = logWithCopy;
-        console.log.toDiv = true;
-
-        console.error = function errorWithCopy () {
-            error.apply(null, arguments);
-            const args = Array.prototype.slice.call(arguments, 0);
-            args.unshift('ERROR:');
-            printToDiv.apply(null, args);
-        };
-
-        console.warn = function logWarning () {
-            warn.apply(null, arguments);
-            const args = Array.prototype.slice.call(arguments, 0);
-            args.unshift('WARNING:');
-            printToDiv.apply(null, args);
-        };
-
-        function printTable (objArr, keys) {
-            const numCols = keys.length;
-            const len = objArr.length;
-            const $table = document.createElement('table');
-            $table.style.width = '100%';
-            $table.setAttribute('border', '1');
-            const $head = document.createElement('thead');
-            let $tdata = document.createElement('td');
-            $tdata.innerHTML = 'Index';
-            $head.appendChild($tdata);
-            for (let k = 0; k < numCols; k++) {
-                $tdata = document.createElement('td');
-                $tdata.innerHTML = keys[k];
-                $head.appendChild($tdata);
-            }
-            $table.appendChild($head);
-            for (let i = 0; i < len; i++) {
-                const $line = document.createElement('tr');
-                $tdata = document.createElement('td');
-                $tdata.innerHTML = String(i);
-                $line.appendChild($tdata);
-
-                for (let j = 0; j < numCols; j++) {
-                    $tdata = document.createElement('td');
-                    $tdata.innerHTML = objArr[i][keys[j]];
-                    $line.appendChild($tdata);
+            // CAPTURE console. output and copy it to a DIV on page
+            (function initConsoleLogDiv() {
+                if (console.log.toDiv) {
+                    return;
                 }
-                $table.appendChild($line);
-            }
-            const div = document.getElementById('console-log-text');
-            div.appendChild($table);
-        }
 
-        console.table = function logTable () {
-            if (typeof table === 'function') {
-                table.apply(null, arguments);
-            }
-            const objArr = arguments[0];
-            let keys;
-            if (typeof objArr[0] !== 'undefined') {
-                keys = Object.keys(objArr[0]);
-            }
-            printTable(objArr, keys);
-        };
+                function toString(x) {
+                    if (x instanceof Error) {
+                        return x.message;
+                    }
+                    return typeof x === 'string' ? x : JSON.stringify(x);
+                }
 
-        self.addEventListener('error', function (err) {
-            printToDiv(
-                'EXCEPTION:', err.message + '\n  ' + err.filename, err.lineno + ':' + err.colno
-            );
-        });
-    }());
+                const log = console.log.bind(console);
+                const error = console.error.bind(console);
+                const warn = console.warn.bind(console);
+                const table = console.table ? console.table.bind(console) : null;
+                const id = 'console-log-div';
 
-    mocha.setup({
-        ui: 'bdd',
-        ignoreLeaks: false,
-        timeout: 6000
-    });
+                function createOuterElement() {
+                    let outer = document.getElementById(id);
+                    if (!outer) {
+                        outer = document.createElement('fieldset');
+                        outer.id = id;
+                        document.body.appendChild(outer);
+                    }
+                    outer.classList.add(id);
+                    const style = outer.style;
+                    // style.width = '100%';
+                    // style.minHeight = '200px';
+                    style.fontFamily = 'monospace';
+                    style.fontSize = '10px';
+                    style.marginTop = '20px';
+                    style.marginBottom = '30px';
+                    style.marginLeft = '10px';
+                    style.marginRight = '10px';
+                    // style.whiteSpace = 'pre';
+                    style.border = '1px solid black';
+                    style.borderRadius = '5px';
+                    style.padding = '5px 10px';
+                    return outer;
+                }
 
-    SystemJS.config({
-        baseURL: '..',
-        // See https://stackoverflow.com/a/45015941/544779 for the reason
-        packages: {
-            '': {}
-        },
-        warnings: true,
-        map: {
-            'chai': '../node_modules/chai/chai.js',
-            'chai-as-promised': '../node_modules/chai-as-promised/lib/chai-as-promised.js',
-            // dependency of chai-as-promised
-            'check-error': '../node_modules/check-error/check-error.js',
-            'js-sha256': '../node_modules/js-sha256/build/sha256.min.js',
-            'base64-js': '../node_modules/base64-js/base64js.min.js',
-            'tweetnacl': '../node_modules/tweetnacl/nacl-fast.min.js',
-            'scrypt-js': '../node_modules/scrypt-js/scrypt.js',
-            '@one': '../lib',
-            // There is an if()-conditional require() statement in tweentnacl which loads the
-            // crypto module for node.js environments; SystemJS finds that require()
-            'crypto': '@empty'
-        }
-    });
+                const logTo = (function createLogDiv() {
+                    const outer = createOuterElement();
+                    const caption = document.createTextNode('console output');
+                    const legend = document.createElement('legend');
+                    legend.appendChild(caption);
+                    outer.appendChild(legend);
+                    const div = document.createElement('div');
+                    div.id = 'console-log-text';
+                    outer.appendChild(div);
+                    return div;
+                })();
 
-    SystemJS.registry.set('sinon', SystemJS.newModule(sinon));
-    SystemJS.registry.set('systemjs', SystemJS.newModule({__useDefault: SystemJS}));
+                function printToDiv() {
+                    let msg;
+                    if (
+                        arguments.length === 2 &&
+                        typeof arguments[0].includes === 'function' &&
+                        arguments[0].includes('%c')
+                    ) {
+                        msg = `<p style="${arguments[1]}">${toString(
+                            arguments[0].replace('%c ', '')
+                        )}</p>`;
+                    } else {
+                        msg = `<p>${Array.prototype.slice
+                            .call(arguments, 0)
+                            .map(toString)
+                            .join(' ')}</p>`;
+                    }
+                    const text = logTo.innerHTML;
+                    logTo.innerHTML = text + msg + '\n';
+                }
 
-    const mochaTestScripts = [
-        'crypto-helpers',
-        'find-access-objects',
-        'microdata-imploder',
-        'microdata-exploder',
-        'microdata-to-id-hash',
-        'microdata-to-json',
-        'microdata-to-object',
-        'object-graph-iterator',
-        'object-recipes',
-        'object-to-microdata',
-        'storage-base',
-        'storage-reverse-maps',
-        'util-clone-object',
-        'util-function',
-        'util-lru-map',
-        'util-object-find-links',
-        'util-object',
-        'util-queue',
-        'util-promise',
-        'util-sorted-stringify',
-        'websocket-promisifier'
-    ];
+                function logWithCopy() {
+                    log.apply(null, arguments);
+                    printToDiv.apply(null, arguments);
+                }
 
-    Promise.all(
-        mochaTestScripts.map(testScript =>
-            SystemJS.import('./' + testScript + '-test.js')
-            .catch(err => {
-                const div = document.getElementById('errors');
-                const pre = document.createElement('pre');
-                pre.appendChild(document.createTextNode('Test: ' + testScript + '\n\n' + err));
-                div.appendChild(pre);
-            })
-        )
-    )
-    .then(() => {
-        mocha.checkLeaks();
-        mocha.globals([]);
-        mocha.run();
-    })
-    .catch(err => {
-        const div = document.getElementById('errors');
-        const pre = document.createElement('pre');
-        pre.appendChild(document.createTextNode('GLOBAL ERROR\n' + err));
-        div.appendChild(pre);
-    });
-</script>
-</body>
+                console.log = logWithCopy;
+                console.log.toDiv = true;
+
+                console.error = function errorWithCopy() {
+                    error.apply(null, arguments);
+                    const args = Array.prototype.slice.call(arguments, 0);
+                    args.unshift('ERROR:');
+                    printToDiv.apply(null, args);
+                };
+
+                console.warn = function logWarning() {
+                    warn.apply(null, arguments);
+                    const args = Array.prototype.slice.call(arguments, 0);
+                    args.unshift('WARNING:');
+                    printToDiv.apply(null, args);
+                };
+
+                function printTable(objArr, keys) {
+                    const numCols = keys.length;
+                    const len = objArr.length;
+                    const $table = document.createElement('table');
+                    $table.style.width = '100%';
+                    $table.setAttribute('border', '1');
+                    const $head = document.createElement('thead');
+                    let $tdata = document.createElement('td');
+                    $tdata.innerHTML = 'Index';
+                    $head.appendChild($tdata);
+                    for (let k = 0; k < numCols; k++) {
+                        $tdata = document.createElement('td');
+                        $tdata.innerHTML = keys[k];
+                        $head.appendChild($tdata);
+                    }
+                    $table.appendChild($head);
+                    for (let i = 0; i < len; i++) {
+                        const $line = document.createElement('tr');
+                        $tdata = document.createElement('td');
+                        $tdata.innerHTML = String(i);
+                        $line.appendChild($tdata);
+
+                        for (let j = 0; j < numCols; j++) {
+                            $tdata = document.createElement('td');
+                            $tdata.innerHTML = objArr[i][keys[j]];
+                            $line.appendChild($tdata);
+                        }
+                        $table.appendChild($line);
+                    }
+                    const div = document.getElementById('console-log-text');
+                    div.appendChild($table);
+                }
+
+                console.table = function logTable() {
+                    if (typeof table === 'function') {
+                        table.apply(null, arguments);
+                    }
+                    const objArr = arguments[0];
+                    let keys;
+                    if (typeof objArr[0] !== 'undefined') {
+                        keys = Object.keys(objArr[0]);
+                    }
+                    printTable(objArr, keys);
+                };
+
+                self.addEventListener('error', function (err) {
+                    printToDiv(
+                        'EXCEPTION:',
+                        err.message + '\n  ' + err.filename,
+                        err.lineno + ':' + err.colno
+                    );
+                });
+            })();
+
+            mocha.setup({
+                ui: 'bdd',
+                ignoreLeaks: false,
+                timeout: 6000
+            });
+
+            SystemJS.config({
+                baseURL: '..',
+                // See https://stackoverflow.com/a/45015941/544779 for the reason
+                packages: {
+                    '': {}
+                },
+                warnings: true,
+                map: {
+                    chai: '../node_modules/chai/chai.js',
+                    'chai-as-promised': '../node_modules/chai-as-promised/lib/chai-as-promised.js',
+                    // dependency of chai-as-promised
+                    'check-error': '../node_modules/check-error/check-error.js',
+                    'js-sha256': '../node_modules/js-sha256/build/sha256.min.js',
+                    'base64-js': '../node_modules/base64-js/base64js.min.js',
+                    tweetnacl: '../node_modules/tweetnacl/nacl-fast.min.js',
+                    'scrypt-js': '../node_modules/scrypt-js/scrypt.js',
+                    '@one': '../lib',
+                    // There is an if()-conditional require() statement in tweentnacl which loads the
+                    // crypto module for node.js environments; SystemJS finds that require()
+                    crypto: '@empty'
+                }
+            });
+
+            SystemJS.registry.set('sinon', SystemJS.newModule(sinon));
+            SystemJS.registry.set('systemjs', SystemJS.newModule({__useDefault: SystemJS}));
+
+            const mochaTestScripts = [
+                'crypto-helpers',
+                'find-access-objects',
+                'microdata-imploder',
+                'microdata-exploder',
+                'microdata-to-id-hash',
+                'microdata-to-json',
+                'microdata-to-object',
+                'object-graph-iterator',
+                'object-recipes',
+                'object-to-microdata',
+                'storage-base',
+                'storage-reverse-maps',
+                'util-clone-object',
+                'util-function',
+                'util-lru-map',
+                'util-object-find-links',
+                'util-object',
+                'util-queue',
+                'util-promise',
+                'util-sorted-stringify',
+                'websocket-promisifier'
+            ];
+
+            Promise.all(
+                mochaTestScripts.map(testScript =>
+                    SystemJS.import('./' + testScript + '-test.js').catch(err => {
+                        const div = document.getElementById('errors');
+                        const pre = document.createElement('pre');
+                        pre.appendChild(
+                            document.createTextNode('Test: ' + testScript + '\n\n' + err)
+                        );
+                        div.appendChild(pre);
+                    })
+                )
+            )
+                .then(() => {
+                    mocha.checkLeaks();
+                    mocha.globals([]);
+                    mocha.run();
+                })
+                .catch(err => {
+                    const div = document.getElementById('errors');
+                    const pre = document.createElement('pre');
+                    pre.appendChild(document.createTextNode('GLOBAL ERROR\n' + err));
+                    div.appendChild(pre);
+                });
+        </script>
+    </body>
 </html>

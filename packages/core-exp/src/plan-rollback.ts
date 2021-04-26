@@ -5,7 +5,6 @@
  * @version 0.0.1
  */
 
-import {SHA256Hash} from '@OneCoreTypes';
 import {createMessageBus} from './message-bus';
 // import * as PromiseUtils from './promise';
 // import * as VersionMapQuery from './version-map-query';
@@ -14,6 +13,7 @@ import {createMessageBus} from './message-bus';
 // import * as StorageBaseCommon from './storage-base-common';
 // import * as StorageBase from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
+import type {SHA256Hash} from './util/type-checks';
 // import * as StorageUnversionedObjects from './storage-unversioned-objects';
 // import * as StorageVersionedObjects from './storage-versioned-objects';
 // import * as StorageReferencesHandler from './storage-references-handler';

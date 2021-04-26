@@ -78,23 +78,22 @@ export interface HashAndIdHashAndTimestamp<
     timestamp: number;
 }
 
-import {
+import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
+import {createError} from './errors';
+import {isVersionedObjectType} from './object-recipes';
+import type {
     HashTypes,
     OneObjectInterfaces,
     OneObjectTypeNames,
-    OneVersionedObjectInterfaces,
     OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
-import {createError} from './errors';
-import {isVersionedObjectType} from './object-recipes';
-import {ReverseMapEntry} from './reverse-map-updater';
+    OneVersionedObjectTypes
+} from './recipes';
+import type {ReverseMapEntry} from './reverse-map-updater';
 import {readUTF8TextFile} from './system/storage-base';
 import {createArrayValueMap} from './util/function';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureHash, ensureIdHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';

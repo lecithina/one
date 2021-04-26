@@ -6,19 +6,18 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import {AnyObject, Instance, Module, OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
 import {initInstance} from '../lib/instance';
-import {
-    createSingleObjectThroughPurePlan,
-    VERSION_UPDATES,
-    VersionedObjectResult
-} from '../lib/storage';
+import {PLATFORMS} from '../lib/platforms';
+import type {Instance, Module, OneObjectTypeNames} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage';
+import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
+import {platform} from '../lib/system/platform';
 import * as StorageBase from '../lib/system/storage-base';
 import {deleteDatabase} from '../lib/system/storage-base-delete-db';
+import type {AnyObject} from '../lib/util/object';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber, isString} from '../lib/util/type-checks-basic';
 import * as TestTypes from './_register-types';
-import {platform} from '../lib/system/platform';
-import {PLATFORMS} from '../lib/platforms';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;

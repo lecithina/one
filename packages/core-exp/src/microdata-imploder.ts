@@ -60,24 +60,19 @@ type MapFn = (
     values: ImploderSectionWithReference[]
 ) => Promise<ImploderSectionWithMicrodata>;
 
-import {
-    BLOB,
-    HashTypes,
-    OneObjectTypeNames,
-    RecipeRule,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
 import {escapeForHtml, HashLinkType, maybeSortAndCreateString} from './object-to-microdata';
+import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes';
 import {ORDERED_BY} from './recipes';
 import {readBlobAsBase64} from './storage-blob';
 import {getIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
-import {ArrayValueMap, createArrayValueMap} from './util/function';
+import type {ArrayValueMap} from './util/function';
+import {createArrayValueMap} from './util/function';
 import {MICRODATA_START} from './util/object';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
@@ -226,10 +221,10 @@ function createGetFile(
             // INJECT the "itemprop" and also attribute(s) with the Reference hash
             // attribute of the property with the reference. This changes the opening tag of
             // the included ONE object microdata from
-            //   <span itemscope itemType="http://refin.io/TYPE">...
+            //   <span itemscope itemType="//refin.io/TYPE">...
             // to
             //   <span itemprop="ITEMPROP" data-hash="..." itemScope
-            // itemType="http://refin.io/TYPE">...
+            // itemType="//refin.io/TYPE">...
             return (
                 `<span itemprop="${itemprop}" data-hash="${hash}"` +
                 (idHash ? ` data-id-hash="${idHash}"` : '') +

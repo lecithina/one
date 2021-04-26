@@ -139,9 +139,9 @@ export interface FileNotFoundError extends Error {
     type: StorageDirTypes;
 }
 
-import {BLOB, CLOB} from '@OneCoreTypes';
-import {FileCreation} from './storage';
-import {OneEventSourceConsumer} from './util/one-event-source';
+import type {BLOB, CLOB} from './recipes';
+import type {FileCreation} from './storage';
+import type {OneEventSourceConsumer} from './util/one-event-source';
 
 /**
  * These static strings describe object creation. If an object did not exist yet - for versioned

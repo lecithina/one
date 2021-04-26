@@ -1,32 +1,33 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
-import {BLOB, Module, OneTest$Email, OneTest$Matryoschka, Plan, SHA256Hash} from '@OneCoreTypes';
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
 import * as MicrodataExploder from '../lib/microdata-exploder';
-
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {escapeForHtml} from '../lib/object-to-microdata';
 import {calculatePlanHash} from '../lib/plan-hash';
-import {
+import type {BLOB, Module, Plan} from '../lib/recipes';
+import type {
     AnyObjectCreation,
-    createManyObjectsThroughPurePlan,
-    createSingleObjectThroughPurePlan,
-    getTextFile,
     UnversionedObjectResult,
-    VERSION_UPDATES,
     VersionedObjectResult,
     WriteStorageApi
 } from '../lib/storage';
-import {SimpleReadStream} from '../lib/storage-base-common';
-
+import {
+    createManyObjectsThroughPurePlan,
+    createSingleObjectThroughPurePlan,
+    getTextFile,
+    VERSION_UPDATES
+} from '../lib/storage';
+import type {SimpleReadStream} from '../lib/storage-base-common';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';
-
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import * as StorageTestInit from './_helpers';
+import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
 
 start({includeInstanceName: true, types: ['error']});
 
@@ -168,20 +169,20 @@ function createNaschaImploded(
     mascha: UnversionedObjectResult<OneTest$Matryoschka>
 ): string {
     return (
-        '<span itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        '<span itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Nascha</span>' +
         `<span itemprop="child" data-hash="${tascha.hash}" ` +
-        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Tascha</span>' +
         `<span itemprop="child" data-hash="${sascha.hash}" ` +
-        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Sascha</span>' +
         `<span itemprop="child" data-hash="${wascha.hash}" ` +
-        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Wascha</span>' +
         '</span>' +
         `<span itemprop="child" data-hash="${mascha.hash}" ` +
-        'itemscope itemtype="http://refin.io/OneTest$Matryoschka">' +
+        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Mascha</span>' +
         '</span>' +
         '</span>' +
@@ -232,18 +233,18 @@ describe('Microdata Exploder tests', () => {
         const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
 
         emailImploded =
-            '<span itemscope itemtype="http://refin.io/OneTest$Email">' +
+            '<span itemscope itemtype="//refin.io/OneTest$Email">' +
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
             `<span itemprop="from" data-hash="${person1.hash}" ` +
-            'itemscope itemtype="http://refin.io/Person">' +
+            'itemscope itemtype="//refin.io/Person">' +
             '<span itemprop="email">Asomeone@somewhere.org</span>' +
             '</span>' +
             `<span itemprop="to" data-hash="${person2.hash}" ` +
-            'itemscope itemtype="http://refin.io/Person">' +
+            'itemscope itemtype="//refin.io/Person">' +
             '<span itemprop="email">Bsomeother@someother.com</span>' +
             '</span>' +
             `<span itemprop="to" data-hash="${person3.hash}" ` +
-            'itemscope itemtype="http://refin.io/Person">' +
+            'itemscope itemtype="//refin.io/Person">' +
             '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
             '</span>' +
             '<span itemprop="date">1438418318011</span>' +
