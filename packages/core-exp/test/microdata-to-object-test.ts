@@ -5,12 +5,12 @@ import {expect} from 'chai';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object';
 import type {OneObjectTypes} from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
-import * as ObjectUtils from '../lib/util/object';
-import * as TestTypes from './_register-types';
+import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
+import {addTestTypes, RECIPES} from './_register-types';
 
 describe('Microdata to Object conversion tests', () => {
     before(() => {
-        TestTypes.addTestTypes();
+        addTestTypes();
     });
 
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
@@ -292,19 +292,19 @@ describe('Microdata to Object conversion tests', () => {
         const host = 'imap.gmail.com';
         const user = 'foo.bar@gmail.com';
 
-        const imapAcctIdHash = await ObjectUtils.calculateIdHashOfObj({
+        const imapAcctIdHash = await calculateIdHashOfObj({
             $type$: 'OneTest$ImapAccount',
             host,
             user
         });
 
-        const inboxIdHash = await ObjectUtils.calculateIdHashOfObj({
+        const inboxIdHash = await calculateIdHashOfObj({
             $type$: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'INBOX'
         });
 
-        const sentIdHash = await ObjectUtils.calculateIdHashOfObj({
+        const sentIdHash = await calculateIdHashOfObj({
             $type$: 'OneTest$Mailbox',
             account: imapAcctIdHash,
             name: 'Sent'
@@ -314,15 +314,15 @@ describe('Microdata to Object conversion tests', () => {
             [
                 '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
                 '<span itemprop="email">tester@demo.org</span>',
-                `<span itemprop="host">${host}</span>`,
-                `<span itemprop="user">${user}</span>`,
+                `<span itemprop='host'>${host}</span>`,
+                `<span itemprop='user'>${user}</span>`,
                 '<span itemprop="password">topsekret</span>',
                 '<span itemprop="port">993</span>',
                 '<span itemprop="tls">true</span>',
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
-                `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`,
-                `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`,
+                `<a itemprop='mailbox' data-type='id' href='${inboxIdHash}'>${inboxIdHash}</a>`,
+                `<a itemprop='mailbox' data-type='id' href='${sentIdHash}'>${sentIdHash}</a>`,
                 '</span>'
             ].join('')
         );
@@ -716,9 +716,8 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        const re: RegExp = (TestTypes.RECIPES.find(
-            recipe => recipe.name === 'OneTest$TypeTest'
-        ) as any).rule[0].regexp;
+        const re: RegExp = (RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest') as any)
+            .rule[0].regexp;
 
         expect(convertFn).to.throw(
             Error,
@@ -807,7 +806,7 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert ID microdata of type "Person" to a JS object', () => {
         const obj = convertIdMicrodataToObject(
             [
-                `<span ${ObjectUtils.ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person">`,
+                `<span ${ID_OBJECT_ATTR} itemscope itemtype='//refin.io/Person'>`,
                 '<span itemprop="email">winfried@mail.com</span>',
                 '</span>'
             ].join('')
