@@ -27,15 +27,6 @@ export function isObject(thing: unknown): thing is Record<string, any> {
  * @param {*} thing
  * @returns {boolean}
  */
-export function isArrayOfObjects(thing: unknown): thing is Array<Record<string, any>> {
-    return Array.isArray(thing) && thing.every(v => isObject(v));
-}
-
-/**
- * @static
- * @param {*} thing
- * @returns {boolean}
- */
 export function isString(thing: unknown): thing is string {
     return typeof thing === 'string';
 }
