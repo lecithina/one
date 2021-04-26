@@ -6,13 +6,13 @@ var _microdataToObject = require("../lib/microdata-to-object");
 
 var _recipes = require("../lib/recipes");
 
-var ObjectUtils = require("../lib/util/object");
+var _object = require("../lib/util/object");
 
-var TestTypes = require("./_register-types");
+var _registerTypes = require("./_register-types");
 
 describe('Microdata to Object conversion tests', () => {
   before(() => {
-    TestTypes.addTestTypes();
+    (0, _registerTypes.addTestTypes)();
   });
   it('should convert microdata of type "OneTest$Email" to a JS object', () => {
     const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="//refin.io/OneTest$Email">', '<span itemprop="messageID">dummy-123.123@dummy.com</span>', '<a itemprop="from" data-type="id"' + ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id"' + ' href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' + '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' + '</a>', '<a itemprop="to" data-type="id"' + ' href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' + 'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' + '</a>', '<span itemprop="date">1438418318000</span>', '<span itemprop="subject">Zwei Anhänge</span>', '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' + '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' + '</a>', '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' + '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' + '</a>', '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' + '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' + '</a>', '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' + 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' + '</a>', '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' + '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' + '</a>', '</span>'].join(''));
@@ -103,22 +103,22 @@ describe('Microdata to Object conversion tests', () => {
   it('should convert microdata with similar property names into JS object', async () => {
     const host = 'imap.gmail.com';
     const user = 'foo.bar@gmail.com';
-    const imapAcctIdHash = await ObjectUtils.calculateIdHashOfObj({
+    const imapAcctIdHash = await (0, _object.calculateIdHashOfObj)({
       $type$: 'OneTest$ImapAccount',
       host,
       user
     });
-    const inboxIdHash = await ObjectUtils.calculateIdHashOfObj({
+    const inboxIdHash = await (0, _object.calculateIdHashOfObj)({
       $type$: 'OneTest$Mailbox',
       account: imapAcctIdHash,
       name: 'INBOX'
     });
-    const sentIdHash = await ObjectUtils.calculateIdHashOfObj({
+    const sentIdHash = await (0, _object.calculateIdHashOfObj)({
       $type$: 'OneTest$Mailbox',
       account: imapAcctIdHash,
       name: 'Sent'
     });
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="//refin.io/OneTest$ImapAccount">', '<span itemprop="email">tester@demo.org</span>', `<span itemprop="host">${host}</span>`, `<span itemprop="user">${user}</span>`, '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`, `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`, '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="//refin.io/OneTest$ImapAccount">', '<span itemprop="email">tester@demo.org</span>', `<span itemprop='host'>${host}</span>`, `<span itemprop='user'>${user}</span>`, '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', `<a itemprop='mailbox' data-type='id' href='${inboxIdHash}'>${inboxIdHash}</a>`, `<a itemprop='mailbox' data-type='id' href='${sentIdHash}'>${sentIdHash}</a>`, '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       $type$: 'OneTest$ImapAccount',
       email: 'tester@demo.org',
@@ -270,7 +270,8 @@ describe('Microdata to Object conversion tests', () => {
       return (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="//refin.io/OneTest$TypeTest">', '<span itemprop="string">winfried</span>', '<span itemprop="string">' + improperValue + '</span>', '<span itemprop="string">WINFRied</span>', '</span>'].join(''));
     }
 
-    const re = TestTypes.RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest').rule[0].regexp;
+    const re = _registerTypes.RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest').rule[0].regexp;
+
     (0, _chai.expect)(convertFn).to.throw(Error, `Value "${improperValue}" does not match RegExp ` + re.toString());
   });
   it('should convert microdata of type "OneTest$Inherit1Recipe" to a JS object', () => {
@@ -312,7 +313,7 @@ describe('Microdata to Object conversion tests', () => {
     });
   });
   it('should convert ID microdata of type "Person" to a JS object', () => {
-    const obj = (0, _microdataToObject.convertIdMicrodataToObject)([`<span ${ObjectUtils.ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person">`, '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertIdMicrodataToObject)([`<span ${_object.ID_OBJECT_ATTR} itemscope itemtype='//refin.io/Person'>`, '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       $type$: 'Person',
       email: 'winfried@mail.com'
