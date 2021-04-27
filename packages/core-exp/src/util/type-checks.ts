@@ -11,20 +11,6 @@
  * @module
  */
 
-import {createError} from '../errors';
-import type {
-    HashTypes,
-    OneIdObjectTypes,
-    OneObjectTypes,
-    OneVersionedObjectTypes
-} from '../recipes';
-import type {FileCreation} from '../storage';
-import type {SimpleReadStream} from '../storage-base-common';
-import {CREATION_STATUS} from '../storage-base-common';
-import type {AnyObject} from './object';
-import type {OneEventSource, OneEventSourceConsumer} from './one-event-source';
-import {isFunction, isObject, isString} from './type-checks-basic';
-
 /**
  * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to
  * concrete objects_.
@@ -58,6 +44,20 @@ export type SHA256IdHash<
     _: 'SHA256IdHash';
     type: T;
 };
+
+import {createError} from '../errors';
+import type {
+    HashTypes,
+    OneIdObjectTypes,
+    OneObjectTypes,
+    OneVersionedObjectTypes
+} from '../recipes';
+import type {FileCreation} from '../storage';
+import type {SimpleReadStream} from '../storage-base-common';
+import {CREATION_STATUS} from '../storage-base-common';
+import type {AnyObject} from './object';
+import type {OneEventSource, OneEventSourceConsumer} from './one-event-source';
+import {isFunction, isObject, isString} from './type-checks-basic';
 
 /**
  * A regular expression that can be used to verify that a given string looks like a
