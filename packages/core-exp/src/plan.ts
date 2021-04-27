@@ -11,40 +11,40 @@
  * @module
  */
 
+/**
+ * This interface is a helper type is defined in `@OneObjectInterfaces.d.ts` to allow adding types to
+ * calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
+ * normally are untyped, or only have a lower bound type {@link AnyObjectCreation} (or
+ * {@link AnyObjectCreation[]}).
+ *
+ * However, by adding to this global helper type using the same namespace and declaration
+ * merging, same as adding to the ONE object types, users of this library can define the
+ * inputs and outputs of their Plan modules in a central place. Those types have to be
+ * carefully created, checked and maintained, because TypeScript has no way of detecting if
+ * they are correct. However, this has to be done only once which is still vastly superior
+ * over not having any types at all (apart from the lower bound).
+ *
+ * Example for an entry:
+ *
+ * ```
+ * '@one/access': {
+ *     args: any;
+ *     result: VersionedObjectResult<Access | IdAccess>[];
+ *  };
+ * ```
+ *
+ * This says that when the "`module`" Plan option selecting the module to execute is set to
+ * "`@one/access`" the Plan's return type will be based on the type
+ * `VersionedObjectResult<Access | IdAccess>[]`. Only "based on" because depending on
+ * whether you use the single-value or the array-value returning Plan creation function you
+ * may get the created array or the element inside of that array (only if there was only
+ * one!) returned.
+ * @global
+ * @typedef {object} PlanResultTypes
+ * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
+ * corresponding value is the return type of that module's `createObjects()` function.
+ */
 declare module '@OneObjectInterfaces' {
-    /**
-     * This interface is a helper type is defined in `@OneCoreTypes.d.ts` to allow adding types to
-     * calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
-     * normally are untyped, or only have a lower bound type {@link AnyObjectCreation} (or
-     * {@link AnyObjectCreation[]}).
-     *
-     * However, by adding to this global helper type using the same namespace and declaration
-     * merging, same as adding to the ONE object types, users of this library can define the
-     * inputs and outputs of their Plan modules in a central place. Those types have to be
-     * carefully created, checked and maintained, because TypeScript has no way of detecting if
-     * they are correct. However, this has to be done only once which is still vastly superior
-     * over not having any types at all (apart from the lower bound).
-     *
-     * Example for an entry:
-     *
-     * ```
-     * '@one/access': {
-     *     args: any;
-     *     result: VersionedObjectResult<Access | IdAccess>[];
-     *  };
-     * ```
-     *
-     * This says that when the "`module`" Plan option selecting the module to execute is set to
-     * "`@one/access`" the Plan's return type will be based on the type
-     * `VersionedObjectResult<Access | IdAccess>[]`. Only "based on" because depending on
-     * whether you use the single-value or the array-value returning Plan creation function you
-     * may get the created array or the element inside of that array (only if there was only
-     * one!) returned.
-     * @global
-     * @typedef {object} PlanResultTypes
-     * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
-     * corresponding value is the return type of that module's `createObjects()` function.
-     */
     export interface PlanResultTypes {
         '@one/access': {
             args: any;

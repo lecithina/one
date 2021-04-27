@@ -14,77 +14,80 @@
  * @module
  */
 
+/**
+ * A meta-type defined in `one.core/[src|lib]/@OneObjectInterfaces.d.ts` in module namespace
+ * `"@OneObjectInterfaces"` that can be extended through TypeScript's
+ * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
+ * feature to include ONE object definitions defined through recipes of the application.
+ *
+ * In order to add your own project's unversioned ONE object types create similar .d.ts
+ * file, declare a module namespace `@OneObjectInterfaces` and export an interface declaration for
+ * `OneUnversionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
+ * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
+ * definition files it will merge the declarations into one.
+ *
+ * To extend this structure have a look at file `one.core/@OneObjectInterfaces.d.ts` and do what was
+ * one there to add ONE object types defined for the one.core tests for your own application
+ * types.
+ *
+ * This interface contains the names (as keys) and TypeScript interface types (as values) of
+ * all unversioned objects.
+ *
+ * **Important:** The string keys for each entry must be exactly the ONE object type name as
+ * used in the "`name`" property of the recipe for that type.
+ * @global
+ * @typedef {object} OneUnversionedObjectInterfaces
+ * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
+ * the "type" property in your ONE object(s) as key and the TypeScript interface definition
+ * name as the value
+ */
 declare module '@OneObjectInterfaces' {
-    /**
-     * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
-     * that can be extended through TypeScript's
-     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
-     *
-     * In order to add your own project's unversioned ONE object types create similar .d.ts
-     * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
-     * `OneUnversionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
-     * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
-     * definition files it will merge the declarations into one.
-     *
-     * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
-     * one there to add ONE object types defined for the one.core tests for your own application
-     * types.
-     *
-     * This interface contains the names (as keys) and TypeScript interface types (as values) of
-     * all unversioned objects.
-     *
-     * **Important:** The string keys for each entry must be exactly the ONE object type name as
-     * used in the "`name`" property of the recipe for that type.
-     * @global
-     * @typedef {object} OneUnversionedObjectInterfaces
-     * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
-     * the "type" property in your ONE object(s) as key and the TypeScript interface definition
-     * name as the value
-     */
     export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
         Plan: Plan;
     }
+}
 
-    /**
-     * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
-     * that can be extended through TypeScript's
-     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
-     *
-     * In order to add your own project's ID ONE object types create similar .d.ts file,
-     * declare a module namespace `@OneCoreTypes` and export an interface declaration for
-     * `OneIdObjectInterfaces` just as in the one.core file. If you tell `tsc` (TypeScript
-     * server) via your `tsconfig.json` to include both one.core's and your own definition files
-     * it will merge the declarations into one.
-     *
-     * This interface contains the names (as keys) and TypeScript interface types (as values) of
-     * all ID objects. Unless you need to refer to the ID object types by name it probably is
-     * best to use TypeScript's built-in `Pick<T, K>` helper to pick the ID object properties
-     * from the full versioned object types. Usually only the latter will have named interfaces.
-     * If necessary, in .ts code files you can always refer to ID object interfaces using
-     * `OneIdObjectInterfaces[TypeId]`, where `TypeId` is the appropriate string key. For key
-     * names one.core follows the rule to take the name of the versioned object type and append
-     * "Id", for example.
-     *
-     * **Note** that ID object interfaces are special and must be used explicitly, they are not
-     * part in any of the unions or merged definitions of ONE object types.
-     * Except for in rare places ID object types are not to be permitted even when the
-     * respective versioned object types are, because the ID object types may miss properties
-     * that are not ID properties but still non-optional. ID objects are only used to calculate
-     * ID hashes and never written, nor should they be used for processing.
-     *
-     * That is why the name (key) you choose for the ID object type may be arbitrary, it is not
-     * used as type name. Only the values are used, i.e. the ID object declarations.
-     *
-     * This key/value interface still is necessary, the declarations cannot just be written
-     * directly to `OneIdObjectTypes`: Declaration merging of ID object types declared for the
-     * application requires this key/value structure.
-     * @global
-     * @typedef {object} OneIdObjectInterfaces
-     * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
-     * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
-     * name as the value
-     */
+/**
+ * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace `"@OneObjectInterfaces"`
+ * that can be extended through TypeScript's
+ * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
+ *
+ * In order to add your own project's ID ONE object types create similar .d.ts file,
+ * declare a module namespace `@OneObjectInterfaces` and export an interface declaration for
+ * `OneIdObjectInterfaces` just as in the one.core file. If you tell `tsc` (TypeScript
+ * server) via your `tsconfig.json` to include both one.core's and your own definition files
+ * it will merge the declarations into one.
+ *
+ * This interface contains the names (as keys) and TypeScript interface types (as values) of
+ * all ID objects. Unless you need to refer to the ID object types by name it probably is
+ * best to use TypeScript's built-in `Pick<T, K>` helper to pick the ID object properties
+ * from the full versioned object types. Usually only the latter will have named interfaces.
+ * If necessary, in .ts code files you can always refer to ID object interfaces using
+ * `OneIdObjectInterfaces[TypeId]`, where `TypeId` is the appropriate string key. For key
+ * names one.core follows the rule to take the name of the versioned object type and append
+ * "Id", for example.
+ *
+ * **Note** that ID object interfaces are special and must be used explicitly, they are not
+ * part in any of the unions or merged definitions of ONE object types.
+ * Except for in rare places ID object types are not to be permitted even when the
+ * respective versioned object types are, because the ID object types may miss properties
+ * that are not ID properties but still non-optional. ID objects are only used to calculate
+ * ID hashes and never written, nor should they be used for processing.
+ *
+ * That is why the name (key) you choose for the ID object type may be arbitrary, it is not
+ * used as type name. Only the values are used, i.e. the ID object declarations.
+ *
+ * This key/value interface still is necessary, the declarations cannot just be written
+ * directly to `OneIdObjectTypes`: Declaration merging of ID object types declared for the
+ * application requires this key/value structure.
+ * @global
+ * @typedef {object} OneIdObjectInterfaces
+ * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
+ * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
+ * name as the value
+ */
+declare module '@OneObjectInterfaces' {
     export interface OneIdObjectInterfaces {
         Access: Pick<Access, '$type$' | 'object'>;
         AccessMutable: Pick<Access, '$type$' | 'object'>;
@@ -96,29 +99,31 @@ declare module '@OneObjectInterfaces' {
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
     }
+}
 
-    /**
-     * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
-     * that can be extended through TypeScript's
-     * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
-     *
-     * In order to add your own project's versioned ONE object types create similar .d.ts
-     * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
-     * `OneVersionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
-     * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
-     * definition files it will merge the declarations into one.
-     *
-     * This interface contains the names (as keys) and TypeScript interface types (as values) of
-     * all versioned objects.
-     *
-     * **Important:** The string keys for each entry must be exactly the ONE object type name as
-     * used in the "`name`" property of the recipe for that type.
-     * @global
-     * @typedef {object} OneVersionedObjectInterfaces
-     * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
-     * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
-     * name as the value
-     */
+/**
+ * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace `"@OneObjectInterfaces"`
+ * that can be extended through TypeScript's
+ * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
+ *
+ * In order to add your own project's versioned ONE object types create similar .d.ts
+ * file, declare a module namespace `@OneObjectInterfaces` and export an interface declaration for
+ * `OneVersionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
+ * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
+ * definition files it will merge the declarations into one.
+ *
+ * This interface contains the names (as keys) and TypeScript interface types (as values) of
+ * all versioned objects.
+ *
+ * **Important:** The string keys for each entry must be exactly the ONE object type name as
+ * used in the "`name`" property of the recipe for that type.
+ * @global
+ * @typedef {object} OneVersionedObjectInterfaces
+ * @property {ONE-object-interface-type} type-name - Use the same string literal as used for
+ * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
+ * name as the value
+ */
+declare module '@OneObjectInterfaces' {
     export interface OneVersionedObjectInterfaces {
         Access: Access;
         AccessMutable: Access;
@@ -133,7 +138,7 @@ declare module '@OneObjectInterfaces' {
 }
 
 /**
- * Defined in one.core's `@OneCoreTypes.d.ts` file, this is the result of merging the
+ * Defined in one.core's `@OneObjectInterfaces.d.ts` file, this is the result of merging the
  * declarations of {@link OneUnversionedObjectInterfaces}, {@link OneVersionedObjectInterfaces}.
  *
  * This is a key/value map object where the keys are *all* valid ONE object type names, and the
