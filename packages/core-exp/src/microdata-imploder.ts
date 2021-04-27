@@ -63,7 +63,8 @@ type MapFn = (
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
-import {escapeForHtml, HashLinkType, maybeSortAndCreateString} from './object-to-microdata';
+import type {HashLinkType} from './object-to-microdata';
+import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
 import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes';
 import {ORDERED_BY} from './recipes';
 import {readBlobAsBase64} from './storage-blob';
@@ -232,13 +233,13 @@ function createGetFile(
             );
         } else if (hashLinkType === 'clob') {
             return (
-                `<span itemprop="${itemprop}" data-hash="${hash}">` +
+                `<span itemprop='${itemprop}' data-hash='${hash}'>` +
                 escapeForHtml(await readUTF8TextFile(hash)) +
                 '</span>'
             );
         } else if (hashLinkType === 'blob') {
             return (
-                `<span itemprop="${itemprop}" data-hash="${hash}">` +
+                `<span itemprop='${itemprop}' data-hash='${hash}'>` +
                 (await readBlobAsBase64(hash as SHA256Hash<BLOB>)) +
                 '</span>'
             );

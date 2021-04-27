@@ -37,7 +37,7 @@ import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('logger');
 
-// eslint-disable-next-line no-var
+// eslint-disable-next-line no-var,@typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
 
 // Just requiring the module starts the server at it's default values so that it can run as a

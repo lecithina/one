@@ -25,7 +25,8 @@ import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {createEventSource, OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
+import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
+import {createEventSource} from './util/one-event-source';
 import type {SHA256Hash} from './util/type-checks';
 
 /**
