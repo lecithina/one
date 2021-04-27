@@ -1,17 +1,23 @@
 {
     "compilerOptions": {
-        "noEmit": true,
-        "outDir": "lib",
+        "noEmit": false,
+        "outDir": ".",
         "isolatedModules": false,
         "moduleResolution": "node",
         "sourceMap": false,
-        "emitDeclarationOnly": false,
-        "declaration": false,
-        "declarationMap": false,
+        "emitDeclarationOnly": true,
+        "declaration": true,
+        "declarationMap": true,
         "downlevelIteration": false,
         "importHelpers": false,
         "esModuleInterop": true,
-        "lib": ["esnext", "dom"],
+        "importsNotUsedAsValues": "error",
+        "composite": true,
+        "tsBuildInfoFile": "../tsconfig.test.tsbuildinfo",
+        "lib": [
+            "esnext",
+            "dom"
+        ],
         "module": "esnext",
         "target": "esnext",
         "alwaysStrict": true,
@@ -22,13 +28,14 @@
         "newLine": "LF",
         "allowJs": true,
         "checkJs": true,
-        "noUnusedLocals": true,
         "removeComments": false,
-        "preserveConstEnums": true,
-        "forceConsistentCasingInFileNames": true,
-        "baseUrl": "src/",
-        "paths": {}
+        "forceConsistentCasingInFileNames": true
     },
-    "include": ["src/*.ts", "src/**/*.ts", "test/*.ts", "test/**/*.ts", "build.js"],
-    "exclude": [".*.js", "builds", "doc"]
+    "include": [
+        "./*.ts",
+        "./**/*.ts",
+        "../lib/*.ts",
+        "../lib/**/*.ts"
+    ],
+    "exclude": []
 }

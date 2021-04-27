@@ -10,6 +10,7 @@
         "declarationMap": true,
         "downlevelIteration": false,
         "esModuleInterop": true,
+        "importsNotUsedAsValues": "error",
         "lib": ["esnext", "dom"],
         "module": "es2015",
         "target": "esnext",
@@ -21,9 +22,7 @@
         "newLine": "LF",
         "allowJs": false,
         "checkJs": false,
-        "noUnusedLocals": true,
         "removeComments": false,
-        "preserveConstEnums": true,
         "forceConsistentCasingInFileNames": true,
         "baseUrl": "./",
         "paths": {

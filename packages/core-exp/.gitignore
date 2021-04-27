@@ -8,6 +8,8 @@ test/Alice/**
 test/Alice-large*/**
 test/Bob/**
 
+*.tsbuildinfo
+
 .idea/usage.statistics.xml
 OneStorage
 
