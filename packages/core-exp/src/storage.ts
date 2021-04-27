@@ -409,7 +409,7 @@ export type VersionMapUpdatePolicy = {
  * the module.
  * This is a type with a generic parameter for the module name used to set types for the
  * respective Plan module. See {@link PlanResultTypes} for a description. The "module" property
- * parameter is used as key into an interface type declared in the "@OneCoreTypes" namespace.
+ * parameter is used as key into an interface type declared in the "@OneObjectInterfaces" namespace.
  * @global
  * @typedef {object} PlanOptions
  * @property {string} module - The module whose createObjects() function is to be called
