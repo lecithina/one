@@ -230,6 +230,10 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
     const destination = join(targetDir, file.replace(/\.ts$/, ''));
 
     if (file.endsWith('.d.ts')) {
+        if (targetDir === 'test') {
+            return;
+        }
+
         console.log(`Copying file ${join(srcDir, file)} ⇒ ${destination}.ts`);
         await writeFile(destination + '.ts', code, {flag: 'w'});
     } else {
