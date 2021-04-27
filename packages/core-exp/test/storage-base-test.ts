@@ -59,6 +59,9 @@ import {RECIPES as TEST_RECIPES} from './_register-types';
 
 start({types: ['error']});
 
+// @ts-expect-error -- "Is always false/true" depending on the platform in lib/
+const isPlatformNodeJs = platform === PLATFORMS.NODE_JS;
+
 /**
  * Helper function to compare two ArrayBuffers
  * @param {ArrayBuffer} buf1
@@ -1006,7 +1009,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // Without storage-encryption failure is in instance-crypto "authenticateOwner"
         // Storage encryption comes before instance because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
-        expect(result.message).to.contain(platform === PLATFORMS.NODE_JS ? 'IC-AUTH' : 'SC-LDENC');
+        expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
@@ -1039,7 +1042,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain(platform === PLATFORMS.NODE_JS ? 'IC-CSKL2' : 'IN-INIT2');
+        expect(result.message).to.contain(isPlatformNodeJs ? 'IC-CSKL2' : 'IN-INIT2');
     });
 
     it('should start instance if "secret" is correct', async () => {
