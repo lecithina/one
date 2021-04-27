@@ -38,9 +38,11 @@
  * @module
  */
 
-import {Access, IdAccess, Person, SHA256IdHash} from '@OneCoreTypes';
-import {getAllValuesLinkingMostCurrent, HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {Access, IdAccess, Person} from './recipes';
+import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {getAllValuesLinkingMostCurrent} from './reverse-map-query';
 import {concatArrays, flat} from './util/function';
+import type {SHA256IdHash} from './util/type-checks';
 
 /**
  * This function checks if an Access[Mutable] object grants access to a given Person ID object

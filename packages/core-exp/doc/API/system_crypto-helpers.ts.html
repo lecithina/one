@@ -39,8 +39,9 @@
  * @module
  */
 
-import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {createError} from '../errors';
+import type {CLOB, OneObjectTypes} from '../recipes';
+import type {SHA256Hash} from '../util/type-checks';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

@@ -37,37 +37,33 @@
  * @module
  */
 
-import {Instance, Keys, Person, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-
 import {fromByteArray, toByteArray} from 'base64-js';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
-import {getInstanceIdHash} from './instance';
 
-import {createFileWriteStream} from './system/storage-streams';
 import {createError} from './errors';
+import {getInstanceIdHash} from './instance';
 import {
-    createCrypto,
+    createCryptoAPI,
     decryptSecretKey,
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
-    overwritePersonKeys,
+    reloadPersonKeys,
     stringToUint8Array,
     Uint8ArrayToString
 } from './instance-crypto';
 import {createMessageBus} from './message-bus';
+import type {Instance, Keys, Person} from './recipes';
 import {getAllValues} from './reverse-map-query';
-import {
-    FileCreationStatus,
-    getObject,
-    getObjectByIdHash,
-    getObjectWithType,
-    WriteStorageApi
-} from './storage';
+import type {FileCreationStatus, WriteStorageApi} from './storage';
+import {getObject, getObjectByIdHash, getObjectWithType} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
 import {createRandomString} from './system/crypto-helpers';
 import {deriveBinaryKey, scrypt} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
-import {createWebsocketPromisifier, WebsocketPromisifierAPI} from './websocket-promisifier';
+import {createFileWriteStream} from './system/storage-streams';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {createWebsocketPromisifier} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('communication-creator');
 
@@ -223,7 +219,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
     let otherInstanceKeysResolveFn = (): void => {
         // function used for resolving promise when the other instance keys are stored
     };
-    const otherInstanceKeysStored = new Promise(resolve => {
+    const otherInstanceKeysStored = new Promise&lt;void>(resolve => {
         otherInstanceKeysResolveFn = resolve;
     });
 
@@ -231,7 +227,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
     let otherInstancePersonKeysResolveFn = (): void => {
         // function used for resolving promise when the other instance person keys are stored
     };
-    const otherInstancePersonKeysStored = new Promise(resolve => {
+    const otherInstancePersonKeysStored = new Promise&lt;void>(resolve => {
         otherInstancePersonKeysResolveFn = resolve;
     });
 
@@ -239,7 +235,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
     let symmetricKeyExchangedResolveFn = (): void => {
         // function used for resolving promise when the symmetric key exchange is done
     };
-    const symmetricKeyExchanged = new Promise(resolve => {
+    const symmetricKeyExchanged = new Promise&lt;void>(resolve => {
         symmetricKeyExchangedResolveFn = resolve;
     });
 
@@ -247,7 +243,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
     let personKeyPairsOverwrittenResolveFn = (): void => {
         // function used for resolving promise when the person keys were overwritten (take over)
     };
-    const personKeyPairsOverwritten = new Promise(resolve => {
+    const personKeyPairsOverwritten = new Promise&lt;void>(resolve => {
         personKeyPairsOverwrittenResolveFn = resolve;
     });
 
@@ -255,7 +251,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
     let receivedMessageResolveFn = (): void => {
         // function used for resolving promise when the person keys were overwritten (take over)
     };
-    let receivedMessagePromise = new Promise(resolve => {
+    let receivedMessagePromise = new Promise&lt;void>(resolve => {
         receivedMessageResolveFn = resolve;
     });
     const receivedMessagesList: string[] = [];
@@ -266,13 +262,13 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
     let otherInstancePersonKeysObj: Keys;
     let verifyOtherInstancePersonKeys: Uint8Array;
 
-    let instanceCrypto = instanceIdHash ? createCrypto(instanceIdHash) : undefined;
+    let instanceCrypto = instanceIdHash ? createCryptoAPI(instanceIdHash) : undefined;
 
     // eslint-disable-next-line func-style
     let authenticateWithKDFResolveFn = (): void => {
         // function used for resolving promise when the person keys were overwritten (take over)
     };
-    const authenticateWithKDF = new Promise(resolve => {
+    const authenticateWithKDF = new Promise&lt;void>(resolve => {
         authenticateWithKDFResolveFn = resolve;
     });
 
@@ -568,14 +564,12 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
         // that the person keys that I received (otherInstancePersonKeysObj) belong to him.
         if (decryptedMessageAsUint8Array.toString() === verifyOtherInstancePersonKeys.toString()) {
             await minimalWritestorageApiObj.storeUnversionedObject(otherInstancePersonKeysObj);
-            authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash&lt;
-                Person
-            >;
+            authenticatedContact.personIdHash = otherInstancePersonKeysObj.owner as SHA256IdHash&lt;Person>;
             MessageBus.send('log', 'Other person keys stored.');
             otherInstancePersonKeysResolveFn();
-
             return decryptedMessage;
         }
+
         throw createError('STORE-OTHER-PERSON-PUB-KEYS');
     }
 
@@ -729,7 +723,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
         ]);
 
         authenticatedContact.personIdHash = pubKeys.owner as SHA256IdHash&lt;Person>;
-        await overwritePersonKeys(secret, authenticatedContact.personIdHash, instanceIdHash);
+        await reloadPersonKeys(secret, authenticatedContact.personIdHash, instanceIdHash);
 
         personKeyPairsOverwrittenResolveFn();
 
@@ -1033,7 +1027,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
      * Verify if the received authentication tag was encrypted using the same kdf, that means
      * that the other instance has used the same secret as me.
      * @param {string} encryptedAuthenticationTagString
-     * @returns {void}
+     * @returns {undefined}
      */
     function authenticateInstanceWithKDF(encryptedAuthenticationTagString: string): void {
         const encryptedAuthenticationTag = toByteArray(encryptedAuthenticationTagString);
@@ -1170,11 +1164,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
         authenticatedContact.personIdHash = pubKeys.owner as SHA256IdHash&lt;Person>;
 
         if (thisInstanceIdHash) {
-            await overwritePersonKeys(
-                secret,
-                authenticatedContact.personIdHash,
-                thisInstanceIdHash
-            );
+            await reloadPersonKeys(secret, authenticatedContact.personIdHash, thisInstanceIdHash);
 
             personKeyPairsOverwrittenResolveFn();
 
@@ -1249,7 +1239,7 @@ export function communicationCreator(instanceIdHash?: SHA256IdHash&lt;Instance>)
      * @param {SHA256IdHash&lt;Instance>} thisInstanceIdHash
      */
     function createInstanceCrypto(thisInstanceIdHash: SHA256IdHash&lt;Instance>): void {
-        instanceCrypto = createCrypto(thisInstanceIdHash);
+        instanceCrypto = createCryptoAPI(thisInstanceIdHash);
     }
 
     return {

@@ -39,8 +39,9 @@
  * @module
  */
 
-import {AnyFunction, AnyObject} from '@OneCoreTypes';
 import {createError} from '../errors';
+import type {AnyFunction} from './function';
+import type {AnyObject} from './object';
 import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks-basic';
 
 /**

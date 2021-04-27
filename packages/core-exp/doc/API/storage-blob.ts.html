@@ -49,8 +49,9 @@
  *  storage-stream module(s).
  */
 
-import {BLOB, SHA256Hash} from '@OneCoreTypes';
+import type {BLOB} from './recipes';
 import {createFileReadStream} from './system/storage-streams';
+import type {SHA256Hash} from './util/type-checks';
 
 /**
  * Concatenate an array of `ArrayBuffer` into a single `ArrayBuffer`.

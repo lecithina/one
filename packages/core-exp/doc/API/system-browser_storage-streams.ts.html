@@ -38,21 +38,24 @@
  * @module
  */
 
-import {BLOB, CLOB, HashTypes, SHA256Hash} from '@OneCoreTypes';
 import {
     fromByteArray as fromByteArrayToBase64,
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus} from '../storage';
-import {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import type {BLOB, CLOB, HashTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import {concatenateArrayBuffers} from '../storage-blob';
-import {createEventSource, OneEventSource} from '../util/one-event-source';
-import {createTrackingPromise, TrackingPromiseObj} from '../util/promise';
+import type {OneEventSource} from '../util/one-event-source';
+import {createEventSource} from '../util/one-event-source';
+import type {TrackingPromiseObj} from '../util/promise';
+import {createTrackingPromise} from '../util/promise';
+import type {SHA256Hash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
-import {decrypt, getEncryptAllStorageFlag, encryptKey} from './storage-crypto';
+import {decrypt, encryptKey, getEncryptAllStorageFlag} from './storage-crypto';
 
 const BLOB_STORAGE_TYPE = 'objects';
 

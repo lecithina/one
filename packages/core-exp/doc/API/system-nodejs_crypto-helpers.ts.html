@@ -50,10 +50,12 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {CLOB, OneObjectTypes, SHA256Hash} from '@OneCoreTypes';
 import {createHash, randomBytes} from 'crypto';
 import {promisify} from 'util';
+
 import {createError} from '../errors';
+import type {CLOB, OneObjectTypes} from '../recipes';
+import type {SHA256Hash} from '../util/type-checks';
 
 const randomBytesPromisified = promisify(randomBytes);
 

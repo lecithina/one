@@ -75,28 +75,30 @@ export interface ImporterRequestFunctions {
     ) => Promise&lt;AnyObjectCreation&lt;T>>;
 }
 
-import {
+import type {AccessibleObjectsRequestOptions} from './chum-base';
+import {MESSAGE_TYPES} from './chum-base';
+import {createError} from './errors';
+import {convertMicrodataToObject} from './microdata-to-object';
+import type {
     BLOB,
     CLOB,
     HashTypes,
     OneObjectTypeNames,
     OneObjectTypes,
-    OneVersionedObjectTypes,
-    SHA256Hash
-} from '@OneCoreTypes';
-import {AccessibleObjectsRequestOptions, MESSAGE_TYPES} from './chum-base';
-import {createError} from './errors';
-import {convertMicrodataToObject} from './microdata-to-object';
-import {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
+    OneVersionedObjectTypes
+} from './recipes';
+import type {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
 import {findLinkedHashesInObject} from './util/object-find-links';
-import {createTrackingPromise, TrackingPromiseObj} from './util/promise';
+import type {TrackingPromiseObj} from './util/promise';
+import {createTrackingPromise} from './util/promise';
+import type {SHA256Hash} from './util/type-checks';
 import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 // HACK
 // https://github.com/refinio/one.core/issues/86

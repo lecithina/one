@@ -135,91 +135,6 @@ mandatory.</p>
     
 
     
-        <h3 class="subsection-title">Members</h3>
-
-        
-            
-<h4 class="name" id=".ID_OBJECT_ATTR"><span class="type-signature">(static, constant) </span>ID_OBJECT_ATTR<span class="type-signature"> :'data-id-object="true"'</span></h4>
-
-
-
-
-<div class="description">
-    <p>ID objects have an attribute data-id-object=&quot;true&quot; in their outer span tag. This replaces
-the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
-data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
-and ID hashes different from the hash of an ordinary ONE object that happens to have only
-the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
-the same as its ID hash.</p>
-<p>Normal object:</p>
-<p><code>&lt;span itemScope itemType=&quot;http://refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
-<p>ID object (purely virtual):</p>
-<p><code>&lt;span data-id-object=&quot;true&quot; itemScope itemType=&quot;http://refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">'data-id-object="true"'</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line76">line 76</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-    
 
     
         <h3 class="subsection-title">Methods</h3>
@@ -338,7 +253,7 @@ string. Something to keep in mind should ONE microdata ever use attributes.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line99">line 99</a>
+        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line79">line 79</a>
     </li></ul></dd>
     
 
@@ -553,7 +468,7 @@ same microdata string is created no matter in which (random) order we get the ar
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line122">line 122</a>
+        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line102">line 102</a>
     </li></ul></dd>
     
 
@@ -702,7 +617,7 @@ same microdata string is created no matter in which (random) order we get the ar
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line181">line 181</a>
+        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line161">line 161</a>
     </li></ul></dd>
     
 
@@ -762,7 +677,7 @@ same microdata string is created no matter in which (random) order we get the ar
     
 
     
-    <h4 class="name" id=".convertObjToMicrodata"><span class="type-signature">(static) </span>convertObjToMicrodata<span class="signature">(obj, makeIdObject<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    <h4 class="name" id=".convertObjToMicrodata"><span class="type-signature">(static) </span>convertObjToMicrodata<span class="signature">(obj)</span><span class="type-signature"> &rarr; {string}</span></h4>
     
 
     
@@ -782,11 +697,7 @@ same microdata string is created no matter in which (random) order we get the ar
         <th>Type</th>
 
         
-        <th>Attributes</th>
-        
 
-        
-        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -811,65 +722,10 @@ same microdata string is created no matter in which (random) order we get the ar
             </td>
 
             
-                <td class="attributes">
-                
 
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                </td>
             
 
             <td class="description last"><p>A Javascript object describing a ONE object</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>makeIdObject</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                    false
-                
-                </td>
-            
-
-            <td class="description last"><p>If set to true only rules marked as ID-object rules are
-used, so the resulting microdata can be used to calculate an ID hash. This also adds an
-additional attribute <code>data-id-object=&quot;true&quot;</code> to the opening outer <code>&lt;span&gt;</code> tag so that we get
-a different SHA-256 compared to the one we would get for the same object, with the same
-data properties, but as a normal (non-ID) ONE object.</p></td>
         </tr>
 
     
@@ -926,7 +782,7 @@ indeed is no data for them.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line489">line 489</a>
+        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line480">line 480</a>
     </li></ul></dd>
     
 
@@ -978,6 +834,187 @@ indeed is no data for them.</p>
         
 <div class="param-desc">
     <p>Microdata representation of the object</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type">string</span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".convertObjToIdMicrodata"><span class="type-signature">(static) </span>convertObjToIdMicrodata<span class="signature">(obj)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>obj</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneIdObjectTypes">OneIdObjectTypes</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A Javascript object describing a ONE ID object</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Convert the Javascript object representation of a ONE object to ID microdata following the
+rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
+<strong>Note</strong> Any property not found in a rule is ignored - we iterate over the rules and
+then check for a property on the object. Also ignored are rules marked as <em>optional</em> if there
+indeed is no data for them.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="object-to-microdata.ts.html">object-to-microdata.ts</a>, <a href="object-to-microdata.ts.html#line499">line 499</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p>Throws an <code>Error</code> if the mandatory object parameter is missing</p>
+        </div>
+    </dt>
+    <dd></dd>
+
+    <dt>
+        <p>Type: 
+<span class="param-type">Error</span>
+
+</p>
+        
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>ID Microdata representation of the object</p>
 </div>
 
 

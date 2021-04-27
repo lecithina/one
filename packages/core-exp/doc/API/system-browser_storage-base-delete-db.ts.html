@@ -50,33 +50,51 @@ export function deleteDatabase(): Promise&lt;void> {
     return new Promise((resolve, reject) => {
         closeInstance();
 
-        let database = null;
+        let dbInstance: null | IDBDatabase = null;
+        let dbName: null | string = null;
 
         try {
-            database = getDbInstance();
-        } catch (ignore) {
+            // Throws error if null (no active instance)
+            dbInstance = getDbInstance();
+        } catch (_ignore) {
             // ignore
         }
 
-        // After tests the database still is open and must be closed. Before tests the value
-        // is "null".
-        if (database !== null) {
-            database.close();
+        try {
+            // Throws error if null (no active instance)
+            dbName = getDbName();
+        } catch (_ignore) {
+            // ignore
         }
 
-        const request = indexedDB.deleteDatabase(getDbName());
+        if (dbInstance !== null) {
+            dbInstance.close();
+        }
 
-        request.onerror = event => {
-            reject(event);
-        };
+        if (dbName === null) {
+            return resolve();
+        }
 
-        request.onblocked = event => {
-            reject(event);
-        };
+        // Give close() a little bit of time
+        setTimeout(function innerDelIndexedDB() {
+            if (dbName === null) {
+                return;
+            }
 
-        request.onsuccess = _event => {
-            resolve();
-        };
+            const request = indexedDB.deleteDatabase(dbName);
+
+            request.onerror = event => {
+                reject(event);
+            };
+
+            request.onblocked = _event => {
+                reject(new Error('Database deletion blocked'));
+            };
+
+            request.onsuccess = _event => {
+                resolve();
+            };
+        }, 10);
     });
 }
 </code></pre>

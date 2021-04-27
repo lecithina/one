@@ -44,20 +44,23 @@
  */
 type ProcessHashesFn = (data: unknown) => Promise&lt;void>;
 
-import {BLOB, CLOB, OneVersionedObjectTypes, Recipe, SHA256Hash} from '@OneCoreTypes';
-import {AccessibleObjectsEventData, MESSAGE_TYPES} from './chum-base';
-import {createRequestFunctions, ImporterRequestFunctions} from './chum-importer-request-functions';
+import type {AccessibleObjectsEventData} from './chum-base';
+import {MESSAGE_TYPES} from './chum-base';
+import type {ImporterRequestFunctions} from './chum-importer-request-functions';
+import {createRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
 import {registerRecipes} from './instance';
 import {createMessageBus} from './message-bus';
 import {BINARY, hasRecipe, UTF8} from './object-recipes';
-import {WriteStorageApi} from './storage';
+import type {BLOB, CLOB, OneVersionedObjectTypes, Recipe} from './recipes';
+import type {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, serializeWithType, retry} from './util/promise';
+import {createTrackingPromise, retry, serializeWithType} from './util/promise';
+import type {SHA256Hash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
 import {isNumber, isObject, isString} from './util/type-checks-basic';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-importer');
 

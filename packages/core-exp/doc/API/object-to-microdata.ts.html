@@ -93,34 +93,14 @@
  */
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
-import {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from '@OneCoreTypes';
 import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from './recipes';
 import {ORDERED_BY} from './recipes';
+import {ID_OBJECT_ATTR} from './util/object';
 import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
 import {getObjTypeName, isObject} from './util/type-checks-basic';
-
-/**
- * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
- * the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
- * data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
- * and ID hashes different from the hash of an ordinary ONE object that happens to have only
- * the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
- * the same as its ID hash.
- *
- * Normal object:
- *
- *   `&lt;span itemScope itemType="http://refin.io/MyType">...&lt;/span>`
- *
- * ID object (purely virtual):
- *
- *   `&lt;span data-id-object="true" itemScope itemType="http://refin.io/MyType">...&lt;/span>`
- *
- * @static
- * @type {'data-id-object="true"'}
- */
-export const ID_OBJECT_ATTR = 'data-id-object="true"';
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet&lt;string>;
 
@@ -337,7 +317,7 @@ function convertValue(rule: Readonly&lt;RecipeRule>, val: unknown): string {
     }
 
     if (rule.list !== undefined &amp;&amp; !Array.isArray(val)) {
-        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
+        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule, val});
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
@@ -355,9 +335,13 @@ function convertValue(rule: Readonly&lt;RecipeRule>, val: unknown): string {
         newValues = [newValues];
     }
 
+    // An itemprop for which the recipe rule has a "rule" property (guaranteed to be an array of
+    // rules) is an itemprop with a nested object.
     if (Array.isArray(rule.rule)) {
-        // Similar to "referenceToObj", but instead of the rules of another ONE object the rules
-        // are included in our own recipe, and the included object has no "type"
+        if (!Array.isArray(newValues)) {
+            throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
+        }
+
         return convertNestedObjects(
             newValues,
             rule.itemprop,
@@ -393,7 +377,11 @@ function convertNestedObjects(
     sort?: boolean
 ): string {
     return maybeSortAndCreateString(
-        objects.map(obj => {
+        objects.map((obj, idx) => {
+            if (!isObject(obj)) {
+                throw createError('O2M-CVAL5', {itemprop, idx, type: typeof obj, obj});
+            }
+
             return `&lt;span itemprop="${itemprop}">${
                 // The string between the enclosing &lt;span ....>...&lt;/span> tags with the actual
                 // data.
@@ -438,9 +426,10 @@ function convertNestedObjects(
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
- * used and the special attribute "data-id-object="true"" us added to the object's microdata outer
- * span tag, so the resulting microdata can be used to calculate an ID hash (it is not supposed
- * to ever be saved, it is a purely ephemeral construct).
+ * used, so the resulting microdata can be used to calculate an ID hash. This also adds an
+ * additional attribute `data-id-object="true"` to the opening outer `&lt;span>` tag so that we get
+ * a different SHA-256 compared to the one we would get for the same object, with the same
+ * data properties, but as a normal (non-ID) ONE object.
  * @returns {string}
  * @throws {(Error|Error)}
  */
@@ -455,7 +444,9 @@ function convertObject(
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
     function filterRulesIfIdObj(rules: RecipeRule[]): RecipeRule[] {
-        return makeIdObject ? rules.filter(rule => resolveRuleInheritance(rule).isId) : rules;
+        // Not "resolveRuleInheritance(rule)" but "rule" - inherited isId is ignored, ID properties
+        // must be defined in the actual recipe and cannot be inherited.
+        return makeIdObject ? rules.filter(rule => rule.isId) : rules;
     }
 
     const rules = filterRulesIfIdObj(getRecipe(obj.$type$).rule);
@@ -486,7 +477,7 @@ function convertObject(
             // versioned ONE object with only ID properties. The resulting SHA-256 hash now differs
             // from the one we get for that real object. This keeps ID objects (and hashes) "virtual".
             (makeIdObject ? ' ' + ID_OBJECT_ATTR : '') +
-            ' itemscope itemtype="http://refin.io/' +
+            ' itemscope itemtype="//refin.io/' +
             obj.$type$ +
             '">',
 
@@ -522,23 +513,34 @@ function convertObject(
  * indeed is no data for them.
  * @static
  * @param {OneObjectTypes} obj - A Javascript object describing a ONE object
- * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
- * used, so the resulting microdata can be used to calculate an ID hash. This also adds an
- * additional attribute `data-id-object="true"` to the opening outer `&lt;span>` tag so that we get
- * a different SHA-256 compared to the one we would get for the same object, with the same
- * data properties, but as a normal (non-ID) ONE object.
  * @returns {string} Microdata representation of the object
  * @throws {Error} Throws an `Error` if the mandatory object parameter is missing
  */
-export function convertObjToMicrodata(
-    obj: Readonly&lt;OneObjectTypes | OneIdObjectTypes>,
-    makeIdObject: boolean = false
-): string {
+export function convertObjToMicrodata(obj: Readonly&lt;OneObjectTypes>): string {
     if (!isObject(obj)) {
         throw createError('O2M-CONV');
     }
 
-    return convertObject(obj, '', makeIdObject);
+    return convertObject(obj, '', false);
+}
+
+/**
+ * Convert the Javascript object representation of a ONE object to ID microdata following the
+ * rules in object-recipes.js. An exception is thrown if there is a problem during the conversion.
+ * **Note** Any property not found in a rule is ignored - we iterate over the rules and
+ * then check for a property on the object. Also ignored are rules marked as *optional* if there
+ * indeed is no data for them.
+ * @static
+ * @param {OneIdObjectTypes} obj - A Javascript object describing a ONE ID object
+ * @returns {string} ID Microdata representation of the object
+ * @throws {Error} Throws an `Error` if the mandatory object parameter is missing
+ */
+export function convertObjToIdMicrodata(obj: Readonly&lt;OneIdObjectTypes | OneObjectTypes>): string {
+    if (!isObject(obj)) {
+        throw createError('O2M-CONV');
+    }
+
+    return convertObject(obj, '', true);
 }
 </code></pre>
         </article>

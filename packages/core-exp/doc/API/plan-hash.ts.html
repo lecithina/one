@@ -40,8 +40,9 @@
  * @module
  */
 
-import {Plan, SHA256Hash} from '@OneCoreTypes';
+import type {Plan} from './recipes';
 import {createCryptoHash} from './system/crypto-helpers';
+import type {SHA256Hash} from './util/type-checks';
 
 /**
  * Plan objects are metadata. A temporary Plan object is written to temporary (but persistent)
@@ -60,7 +61,7 @@ import {createCryptoHash} from './system/crypto-helpers';
  */
 export async function calculatePlanHash(plan: Plan): Promise&lt;SHA256Hash&lt;Plan>> {
     return await createCryptoHash&lt;Plan>(
-        '&lt;span itemscope itemtype="http://refin.io/Plan">' +
+        '&lt;span itemscope itemtype="//refin.io/Plan">' +
             // INPUT PARAMETERS
             `&lt;span itemprop="parameters">${plan.parameters}&lt;/span>` +
             (plan.impureParam === undefined
