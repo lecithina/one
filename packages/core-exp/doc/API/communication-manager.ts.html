@@ -39,21 +39,20 @@
  *
  * @module
  */
-import {Instance, SHA256IdHash} from '@OneCoreTypes';
 import {fromByteArray, toByteArray} from 'base64-js';
-import {
+import type {
+    AuthenticatedContact,
     CommunicationAPI,
-    communicationCreator,
-    PairingInformation,
-    MESSAGE_TYPES,
-    AuthenticatedContact
+    PairingInformation
 } from './communication-creator';
+import {communicationCreator, MESSAGE_TYPES} from './communication-creator';
 import {getInstanceOwnerIdHash} from './instance';
+import {createMessageBus} from './message-bus';
+import type {Instance} from './recipes';
 import {createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
-
-import {createMessageBus} from './message-bus';
+import type {SHA256IdHash} from './util/type-checks';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('communication-manager');
 
@@ -274,7 +273,7 @@ export function createCommunicationManager(
                     await communicationAPI.sendThisInstancePersonKeys();
                 }
 
-                // when the exchange of the person keys is successfully, the service is being removed
+                // When the exchange of the person keys is successful the service is removed
                 websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.STORE_PERSON_KEYS);
                 websocketPromisifierAPI.removeService(0, MESSAGE_TYPES.VERIFY_PERSON_KEYS);
 

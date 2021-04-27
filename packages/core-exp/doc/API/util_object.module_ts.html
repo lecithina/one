@@ -103,7 +103,7 @@
 
         
             
-<h4 class="name" id=".MICRODATA_START"><span class="type-signature">(static, constant) </span>MICRODATA_START<span class="type-signature"> :'&lt;span itemscope itemtype="http://refin.io/'</span></h4>
+<h4 class="name" id=".MICRODATA_START"><span class="type-signature">(static, constant) </span>MICRODATA_START<span class="type-signature"> :'&lt;span itemscope itemtype="//refin.io/'</span></h4>
 
 
 
@@ -118,7 +118,7 @@
     <ul>
         <li>
             
-<span class="param-type">'&lt;span itemscope itemtype="http://refin.io/'</span>
+<span class="param-type">'&lt;span itemscope itemtype="//refin.io/'</span>
 
 
         </li>
@@ -157,7 +157,160 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line29">line 29</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line60">line 60</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".ID_OBJECT_ATTR"><span class="type-signature">(static, constant) </span>ID_OBJECT_ATTR<span class="type-signature"> :'data-id-object="true"'</span></h4>
+
+
+
+
+<div class="description">
+    <p>ID objects have an attribute data-id-object=&quot;true&quot; in their outer span tag. This replaces
+the beginning of the outer span tag to make ONE ID object microdata from mere ONE object
+data. The purpose of the (never written, purely virtual!) attribute is to make ID objects
+and ID hashes different from the hash of an ordinary ONE object that happens to have only
+the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
+the same as its ID hash.</p>
+<p>Normal object:</p>
+<p><code>&lt;span itemScope itemType=&quot;//refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
+<p>ID object (purely virtual):</p>
+<p><code>&lt;span data-id-object=&quot;true&quot; itemScope itemType=&quot;//refin.io/MyType&quot;&gt;...&lt;/span&gt;</code></p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">'data-id-object="true"'</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line39">line 39</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".ID_OBJ_MICRODATA_START"><span class="type-signature">(static, constant) </span>ID_OBJ_MICRODATA_START<span class="type-signature"> :'&lt;span itemscope itemtype="//refin.io/'</span></h4>
+
+
+
+
+<div class="description">
+    <p>A string constant containing the string any ONE microdata object would start with.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">'&lt;span itemscope itemtype="//refin.io/'</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line60">line 60</a>
     </li></ul></dd>
     
 
@@ -234,8 +387,7 @@
             
 
             <td class="description last"><p>A ONE object in Javascript object format (if it was microdata
-format one could calculate the hash directly). If <code>makeIdObject</code> is <code>true</code> the given object
-can also be of type <a href="global.html#OneIdObjectTypes">OneIdObjectTypes</a>.</p></td>
+format one could calculate the hash directly).</p></td>
         </tr>
 
     
@@ -289,7 +441,7 @@ format and then calculates and returns the crypto-hash over that string.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line36">line 36</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line67">line 67</a>
     </li></ul></dd>
     
 
@@ -449,7 +601,7 @@ crypto-hash of that string.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line52">line 52</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line82">line 82</a>
     </li></ul></dd>
     
 
@@ -606,7 +758,7 @@ is why the return type only is <code>string</code> and not the much stronger <co
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line81">line 81</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line111">line 111</a>
     </li></ul></dd>
     
 
@@ -633,8 +785,9 @@ is why the return type only is <code>string</code> and not the much stronger <co
 
         
 <div class="param-desc">
-    <p>The type string of the given microdata object, or 'BLOB' if the
-given string does not look like ONE object microdata</p>
+    <p>The type string of the given microdata object, the type string
+plus &quot; [ID]&quot; if it is an ID object, or 'BLOB' if the given string does not look like ONE
+object microdata</p>
 </div>
 
 
@@ -825,7 +978,7 @@ of the object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line125">line 125</a>
+        <a href="util_object.ts.html">util/object.ts</a>, <a href="util_object.ts.html#line159">line 159</a>
     </li></ul></dd>
     
 

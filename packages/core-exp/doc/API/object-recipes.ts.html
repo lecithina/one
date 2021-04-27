@@ -47,16 +47,16 @@
  * @module
  */
 
-import {
+import {createError} from './errors';
+import {createMessageBus} from './message-bus';
+import type {
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Recipe,
     RecipeRule
-} from '@OneCoreTypes';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
+} from './recipes';
 import {CORE_RECIPES} from './recipes';
 import {ensureRecipeObj} from './util/recipe-checks';
 
@@ -253,7 +253,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  * fore readability, not present in the actual microdata):
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Mailbox">
+ * &lt;span itemscope itemtype="//refin.io/Mailbox">
  *   &lt;span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
  *   &lt;span itemprop="name">INBOX&lt;/span>
  *   &lt;span itemprop="uidValidity">1455785767&lt;/span>
@@ -278,7 +278,8 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly&lt;Recipe>): void {
     }
 
     // "isId:true" is only allowed in top level rules, so we don't have to recurse into nested
-    // object rules and only have to examine the top level in this loop.
+    // object rules and only have to examine the top level in this loop. We also don't need to
+    // look at inherited rules because isId cannot be inherited (the decision was made).
     if (recipe.rule.some(rule => rule.isId === true)) {
         versioneObjects.add(recipe.name);
     }
@@ -441,6 +442,16 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         resolveRuleInheritance(getRuleWithPath(source.inheritFrom)),
         source
     );
+
+    // This rule property cannot be inherited and is ignored should we encounter one
+    if (source.isId === undefined &amp;&amp; target.isId) {
+        target.isId = false;
+
+        MessageBus.send(
+            'debug',
+            `Rule ${source} inherits from an ID property rule (ignored and set to "false")`
+        );
+    }
 
     ruleInheritanceCache.set(source, target);
 

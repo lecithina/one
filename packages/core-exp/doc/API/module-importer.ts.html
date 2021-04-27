@@ -59,9 +59,9 @@
  * @module
  */
 
-import {Module} from '@OneCoreTypes';
 import {createMessageBus} from './message-bus';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
+import type {Module} from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 
 const MessageBus = createMessageBus('module-importer');

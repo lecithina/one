@@ -46,7 +46,7 @@ below:</p>
 
 console.log(
   convertMicrodataToObject(
-    '&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;>' +
+    '&lt;span itemscope itemtype=&quot;//refin.io/Person&quot;>' +
       '&lt;span itemprop=&quot;email&quot;>foo@bar.com&lt;/span>' +
       '&lt;span itemprop=&quot;name&quot;>Foo Bar&lt;/span>' +
     '&lt;/span>'
@@ -130,7 +130,7 @@ const ValueRule = {
 };
 
 const microdata =
-'&lt;span itemscope itemtype=&quot;http://refin.io/OneTest$KeyValueMap&quot;>',
+'&lt;span itemscope itemtype=&quot;//refin.io/OneTest$KeyValueMap&quot;>',
   '&lt;span itemprop=&quot;name&quot;>MyKey =&gt; RandomText&lt;/span>' +
   '&lt;span itemprop=&quot;keyJsType&quot;>number&lt;/span>' +
   '&lt;span itemprop=&quot;valueJsType&quot;>string&lt;/span>' +
@@ -488,7 +488,7 @@ the respective type, and return the result.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line300">line 300</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line306">line 306</a>
     </li></ul></dd>
     
 
@@ -620,7 +620,7 @@ This is the reverse of what we did when creating microdata strings in function
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line209">line 209</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line215">line 215</a>
     </li></ul></dd>
     
 
@@ -800,7 +800,7 @@ If this function cannot find a match it simply returns no value and the starting
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line338">line 338</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line344">line 344</a>
     </li></ul></dd>
     
 
@@ -998,7 +998,7 @@ preceding the last character parsed (matched) by this function.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line420">line 420</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line426">line 426</a>
     </li></ul></dd>
     
 
@@ -1207,7 +1207,7 @@ expected itemprop name).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line511">line 511</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line521">line 521</a>
     </li></ul></dd>
     
 
@@ -1378,7 +1378,7 @@ set to the Set object of the recipe rule, for top-level objects this is set by t
 string and optionally compares it to a given expected type, and advances the position counter
 to the next character after the tag it was responsible for parsing.</p>
 <p>Example</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Person&quot;>
 </code></pre>
 <p>leads to a return value of</p>
 <pre class="prettyprint source lang-javascript"><code>{value: 'Person', position: 51}
@@ -1427,7 +1427,7 @@ turn receives from the recipe used to parse a *sub-*object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line562">line 562</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line576">line 576</a>
     </li></ul></dd>
     
 
@@ -1644,7 +1644,7 @@ because it needs to be more flexible: It uses the recipe rule's <code>type</code
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line623">line 623</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line637">line 637</a>
     </li></ul></dd>
     
 
@@ -1806,8 +1806,8 @@ because it needs to be more flexible: It uses the recipe rule's <code>type</code
 
             <td class="description last"><p>An optional expected
 type or an array of expected type names which if not matched by the microdata leads to a
-<code>Error</code> when attempting to parse the microdata. Leaving this parameter undefined or
-setting it to '*' disables the type check.</p></td>
+<code>Error</code> when attempting to parse the microdata. Leaving this parameter undefined or setting
+it to '*' disables the type check.</p></td>
         </tr>
 
     
@@ -1877,7 +1877,239 @@ checks, if the code continues to run we know everything is fine.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line698">line 698</a>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line712">line 712</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+    <div class="param-desc">
+    
+        
+<span class="param-type">Error</span>
+|
+
+<span class="param-type">Error</span>
+
+
+    
+    </div>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Returns the Javascript object version of the parsed microdata</p>
+</div>
+
+
+
+    <p>Type: 
+<span class="param-type"><a href="global.html#OneObjectTypes">OneObjectTypes</a></span>
+
+</p>
+
+
+
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".convertIdMicrodataToObject"><span class="type-signature">(static) </span>convertIdMicrodataToObject<span class="signature">(html, expectedType<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {<a href="global.html#OneObjectTypes">OneObjectTypes</a>}</span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>html</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>One object in HTML (MicroData) representation</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>expectedType</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a></span>
+|
+
+<span class="param-type">Array.&lt;<a href="global.html#OneObjectTypeNames">OneObjectTypeNames</a>></span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>An optional expected
+type or an array of expected type names which if not matched by the microdata leads to a
+<code>Error</code> when attempting to parse the microdata. Leaving this parameter undefined or setting
+it to '*' disables the type check.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>See convertMicrodataToObject. This function is the same <em>except it expects ID object
+microdata</em>.with an extra ID object attribute <code>data-id-object=&quot;true&quot;</code> in the outer <code>&lt;span&gt;</code>.
+This is an extra function because ID objects are not valid ONE objects unless all non-ID
+properties are optional. They also serve a different purpose, instead of being used to store
+data they are used to point to ONE objects that are versions under the ID object.
+We keep ID objects only to be able to be able to tell, given an ID hash, which (ID) properties
+created it.</p>
+<p>Also, while microdata of ID objects is different from microdata of a ONE object that has the
+exact same type and properties (possible if all non-ID properties are optional), there is no
+Javascript object format for ID objects. That is because ID objects are created on the fly
+from regular ONE objects and are ephemeral, only used to create an ID hash.</p>
+<p>That means the objects returned by this function <em>look</em> like ONE objects, but rarely are
+(only when all non-ID properties of the <code>$type$</code> are optional).</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="microdata-to-object.ts.html">microdata-to-object.ts</a>, <a href="microdata-to-object.ts.html#line793">line 793</a>
     </li></ul></dd>
     
 

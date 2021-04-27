@@ -61,20 +61,23 @@ export interface PlanStorageApiAndWriters {
     writers: PlanWritersPromises;
 }
 
-import {
-    AnyFunction,
+import {createError} from './errors';
+import {isVersionedObject} from './object-recipes';
+import type {
+    PlanResult,
+    PlanReturnTypeMany,
+    PlanReturnTypeSingle,
+    PlanWritersPromises
+} from './plan';
+import type {
     BLOB,
     CLOB,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
-    Plan,
-    SHA256Hash
-} from '@OneCoreTypes';
-import {createError} from './errors';
-import {isVersionedObject} from './object-recipes';
-import {PlanResult, PlanReturnTypeMany, PlanReturnTypeSingle, PlanWritersPromises} from './plan';
-import {
+    Plan
+} from './recipes';
+import type {
     AnyObjectCreation,
     FileCreation,
     PlanOptions,
@@ -83,11 +86,13 @@ import {
     VersionMapUpdatePolicy,
     WriteStorageApi
 } from './storage';
-import {SimpleWriteStream} from './storage-base-common';
+import type {SimpleWriteStream} from './storage-base-common';
 import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
 import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
 import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
+import type {AnyFunction} from './util/function';
+import type {SHA256Hash} from './util/type-checks';
 import {isFunction} from './util/type-checks-basic';
 
 /**

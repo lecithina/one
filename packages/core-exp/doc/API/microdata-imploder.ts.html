@@ -88,24 +88,20 @@ type MapFn = (
     values: ImploderSectionWithReference[]
 ) => Promise&lt;ImploderSectionWithMicrodata>;
 
-import {
-    BLOB,
-    HashTypes,
-    OneObjectTypeNames,
-    RecipeRule,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
-import {escapeForHtml, HashLinkType, maybeSortAndCreateString} from './object-to-microdata';
+import type {HashLinkType} from './object-to-microdata';
+import {escapeForHtml, maybeSortAndCreateString} from './object-to-microdata';
+import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes';
 import {ORDERED_BY} from './recipes';
 import {readBlobAsBase64} from './storage-blob';
 import {getIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
-import {ArrayValueMap, createArrayValueMap} from './util/function';
+import type {ArrayValueMap} from './util/function';
+import {createArrayValueMap} from './util/function';
 import {MICRODATA_START} from './util/object';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
@@ -214,7 +210,7 @@ export function findAllReferenceHashes(
  * caller does not specify their own ID reference resolution callback we use this function and
  * get the hash of the latest version of the object.
  * @private
- * @param {SHA256Hash} idHash
+ * @param {SHA256IdHash} idHash
  * @returns {Promise&lt;SHA256Hash>}
  */
 async function defaultReferenceToIdCallback(idHash: SHA256IdHash): Promise&lt;SHA256Hash> {
@@ -254,10 +250,10 @@ function createGetFile(
             // INJECT the "itemprop" and also attribute(s) with the Reference hash
             // attribute of the property with the reference. This changes the opening tag of
             // the included ONE object microdata from
-            //   &lt;span itemscope itemType="http://refin.io/TYPE">...
+            //   &lt;span itemscope itemType="//refin.io/TYPE">...
             // to
             //   &lt;span itemprop="ITEMPROP" data-hash="..." itemScope
-            // itemType="http://refin.io/TYPE">...
+            // itemType="//refin.io/TYPE">...
             return (
                 `&lt;span itemprop="${itemprop}" data-hash="${hash}"` +
                 (idHash ? ` data-id-hash="${idHash}"` : '') +
@@ -265,13 +261,13 @@ function createGetFile(
             );
         } else if (hashLinkType === 'clob') {
             return (
-                `&lt;span itemprop="${itemprop}" data-hash="${hash}">` +
+                `&lt;span itemprop='${itemprop}' data-hash='${hash}'>` +
                 escapeForHtml(await readUTF8TextFile(hash)) +
                 '&lt;/span>'
             );
         } else if (hashLinkType === 'blob') {
             return (
-                `&lt;span itemprop="${itemprop}" data-hash="${hash}">` +
+                `&lt;span itemprop='${itemprop}' data-hash='${hash}'>` +
                 (await readBlobAsBase64(hash as SHA256Hash&lt;BLOB>)) +
                 '&lt;/span>'
             );
@@ -353,6 +349,7 @@ async function implodeMicrodata(
 
     const type = parseHeader(undefined, {
         html: microdata,
+        isIdObj: false,
         position: 0
     });
 

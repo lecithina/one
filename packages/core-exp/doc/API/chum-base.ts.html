@@ -109,7 +109,8 @@ export interface AccessibleObjectsEventData {
     timestamp?: number;
 }
 
-import {HashTypes, OneObjectTypeNames, SHA256Hash} from '@OneCoreTypes';
+import type {HashTypes, OneObjectTypeNames} from './recipes';
+import type {SHA256Hash} from './util/type-checks';
 
 /**
  * @static

@@ -56,12 +56,12 @@
  * @module
  */
 
-import {OneVersionedObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
-import {createError} from './errors';
-import {VersionMapEntry} from './storage';
-import {readUTF8TextFile} from './system/storage-base';
+import type {OneVersionedObjectTypes} from './recipes';
+import type {VersionMapEntry} from './storage';
+import {readASCIITextFileSection, readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureHash} from './util/type-checks';
 import {TIMESTAMP_LENGTH} from './version-map-updater';
 
@@ -87,31 +87,9 @@ const LINE_LENGTH = TIMESTAMP_LENGTH + 131;
  * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
  */
 function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise&lt;string> {
-    async function getNthLineSerializedCb(): Promise&lt;string> {
-        // Our policy: No writing to function parameters, even if it's a primitive value
-        let newIndex = index;
-
-        const mapData = await readUTF8TextFile(idHash, 'version-maps');
-        const total = mapData.length / LINE_LENGTH;
-
-        if (newIndex > total - 1 || newIndex &lt; -total) {
-            throw createError('VMQ-GNTH1', {
-                newIndex,
-                sOrL: newIndex &lt; 0 ? 'small' : 'large',
-                total
-            });
-        }
-
-        if (newIndex &lt; 0) {
-            // Note that this is a subtraction :-)
-            newIndex = total + newIndex;
-        }
-
-        // NO CHECKS: We expect this data loaded from storage to be correct.
-        return substrForceMemCopy(mapData, LINE_LENGTH * newIndex, LINE_LENGTH);
-    }
-
-    return serializeWithType('VersionMap ' + idHash, getNthLineSerializedCb);
+    return serializeWithType('VersionMap ' + idHash, () =>
+        readASCIITextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, 'version-maps')
+    );
 }
 
 /**
@@ -158,7 +136,7 @@ export async function getNthVersionMapEntry&lt;T extends OneVersionedObjectTypes
     const entry = await getNthLineSerialized(idHash, index);
 
     return {
-        timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+        timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
         planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
         hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
     };
@@ -183,7 +161,7 @@ export function getAllVersionMapEntries&lt;T extends OneVersionedObjectTypes>(
             .slice(0, -1) // Remove the final newline character
             .split('\n')
             .map(entry => ({
-                timestamp: +substrForceMemCopy(entry, 0, TIMESTAMP_LENGTH),
+                timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
                 planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
                 hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
             }));

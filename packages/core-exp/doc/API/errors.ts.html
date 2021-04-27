@@ -77,9 +77,7 @@ const ERRORS = {
     'CI-EAOED1': 'Bad request: Invalid data: $data',
     'CI-PHFN1': 'Chum import: No recipe for $type',
 
-    'CIRF-AUTH1': 'Expected undefined, got $response',
     'CIRF-AOER1': 'Expected undefined, got $response',
-    'CIRF-GRR1': 'Expected ONE Recipe object microdata string, got $type',
     'CIRF-GOR1': 'Expected ONE object microdata string, got $type',
     'CIRF-GOR2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
     'CIRF-GOR3': 'Reject received object of forbidden access-related type, obj: $obj',
@@ -92,15 +90,45 @@ const ERRORS = {
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
 
+    'IC-CSKL1':
+        'Expecting filenames to end in either ".sign" or ".encrypt" for sign- and for ' +
+        'encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.\n' +
+        'Filename we got: $filename',
+    'IC-CSKL2':
+        'Key length is $keyLength but expected keylength is $expectedKeylength\n' +
+        'Filename: $filename' +
+        'This can happen when secret is null but should be string or vice versa.\n' +
+        'The type of the secret is $typeOfSecret\n',
+    'IC-AUTH': 'Authentication failed for owner with ID $owner',
+    'IC-KEYS1': 'Expected exactly one "Keys" object for owner $owner, but found $l',
+    'IC-KEYS2': '"Keys" object for owner $owner has no publicSignKey (this should be impossible)',
+    'IC-KEYS3': 'Expected exactly one "Keys" object for instance $instance, but found $l',
+    'IC-KEYS4': 'Failed to decrypt secret instance encryption key for instance $instance',
+    'IC-RPK1': 'No previous keys found for owner $owner - missing instance initialization?',
+    'IC-RPK2': 'Decrypting secret keys for owner $owner failed',
+    'IC-DECP1': 'Decrypting message with their public key and our secret key failed',
+    'IC-DECS1': 'Decrypting message with symmetric key failed',
+    'IC-EAKA1': 'No keys found for owner $owner - missing instance initialization?',
+    'IC-EAKA2': 'Key is null/missing: $prop; Instance: $instanceIdHash',
+    'IC-DSWOK': 'Decrypting string message with a secret key failed',
+
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
 
-    'IN-AUTH1':
-        'Authentication of owner $owner failed because there should be exactly one ' +
-        '"Keys" object, but we found $nr',
-    'IN-AUTH2': 'Authentication failed for owner with ID $owner',
     'IN-INIT1': 'Instance "$iName" is already active',
-    'IN-INIT2': 'Instance "$iName" initialization aborted: no "secret" is given',
+    'IN-INIT2':
+        'Instance "$iName" initialization aborted: "secret" is not a string but storage ' +
+        'encryption is requested',
+
+    'INCR-WPK1': 'Instance "$iName" initialization aborted: "secret" is undefined',
+    'INCR-WPK2':
+        'Instance "$iName" initialization aborted.' +
+        'When one of secretEncryptionKey, publicEncryptionKey, secretSignKey, publicSignKey ' +
+        'is provided *all* must be provided, but one or more are undefined:\n' +
+        'Type of secretEncryptionKey is $sekType\n' +
+        'Type of publicEncryptionKey is $pekType\n' +
+        'Type of secretSignKey is $sskType\n' +
+        'Type of publicSignKey is $pskTypen',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
@@ -126,7 +154,7 @@ const ERRORS = {
         'Microdata: $html',
     'M2O-PHM1': 'Expected type $expectedType, got $type;\nMicrodata: $html',
     'M2O-PIH1': 'Parameter "itemprop" is undefined, html: $html',
-    'M2O-PH1': 'This does not look like valid ONE microdata: $html',
+    'M2O-PH1': 'This does not look like valid ONE microdata (isIdObj is $isIdObj): $html',
     'M2O-POM1': 'Expected end-tag $endStr not found (position: $position), Microdata: $html',
     'M2O-PCONV1': 'Mandatory string parameter (HTML) missing',
     'M2O-PCONV2': 'Failed to parse the last $nr characters in $html',
@@ -187,7 +215,15 @@ const ERRORS = {
     'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
     'O2M-CVAL1': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
     'O2M-CVAL2': 'Property "$itemprop" should not be array; Rule: $rule',
-    'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule}',
+    'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule;\nValue: $val',
+    'O2M-CVAL4':
+        'Property "$itemprop" should be an array but it is not.\n' +
+        'Rule: $rule\n' +
+        'Value: $val',
+    'O2M-CVAL5':
+        'Property "$itemprop" should be a nested object or an array of nested objects.\n' +
+        'Item #$idx is not an object but is $type.\n' +
+        'Value: $obj',
     'O2M-COBJ1': 'Cannot make ID object from unversioned obj. $obj',
     'O2M-COBJ2': 'Unknown properties $objProperties in $obj',
     'O2M-CONV': 'Parameter must be an object',
@@ -241,13 +277,15 @@ const ERRORS = {
         'fromHash: $fromHash, fromIdHash: $fromIdHash, toHash: $toHash',
     'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
-    'SB-NO-INIT': 'Storage not initialized',
+    'SB-NO-INIT1': 'Storage not initialized',
+    'SB-NO-INIT2': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
     'SB-INIT4':
         'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
         'supported on this platform',
     'SB-INIT5': 'Storage encryption is unsupported on this platform',
+    'SB-INIT6': '"secret" is null but must always be a string on tis platform',
     'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',
@@ -255,6 +293,33 @@ const ERRORS = {
     'SB-READ': 'Error while trying to read file $filename [$type]: $err',
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
+    'SB-RASEC1':
+        'Mandatory parameter missing or of the wrong type, ' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length',
+    // 'SB-RASEC2' is FileNotFound
+    'SB-RASEC3':
+        'Length is greater than the negative offset, ' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length',
+    'SB-RASEC4':
+        'Negative offset exceeds file size' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length, ' +
+        'file size: $size',
+    'SB-RASEC5':
+        'Offset + length exceed file size' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length, ' +
+        'file size: $size',
     'SB-RD-NOSTR': 'Requested file is not a string, filename: $filename',
     'SB-WRITE1': 'No contents given',
     'SB-WRITE2': 'No filename given',
@@ -271,6 +336,21 @@ const ERRORS = {
     'SB-EXISTS': 'No filename given',
     'SB-STORE': 'String undefined or it has zero length',
     'SB-STUV': 'Not implemented',
+
+    'SC-EK1': 'filenameEncryptionKey is null',
+    'SC-EK2': 'filenameNonce is null',
+    'SC-DK1': 'filenameEncryptionKey is null',
+    'SC-DK2': 'filenameNonce is null',
+    'SC-DK3': 'decryption of key failed (result is null)',
+    'SC-ENC1': 'Cannot encrypt: storageEncryptionKey is null (not yet initialized?)',
+    'SC-DEC1': 'Cannot decrypt: storageEncryptionKey is null (not yet initialized?)',
+    'SC-DEC2': '"contents" is not an ArrayBuffer, is typeof $type',
+    'SC-DEC3': 'Decryption of the inner box failed (result is null)',
+    'SC-DEC4': 'Expected text flag to be either string: $S or binary: $B, but found $textFlag',
+    'SC-READ1': 'Reading private file $filename failed, Error: $err',
+    'SC-READ2': 'Reading private file $filename failed, Error: $err',
+    'SC-READ3': 'File not found: $filename [private]',
+    'SC-LDENC': 'Decryption of private file $filename failed',
 
     'SBD-DEL1': 'No filename given [$type]',
 
@@ -519,6 +599,9 @@ export function createError(
             }
         }
 
+        // The "name" property of Error objects should follow basic rules. This check is just
+        // some basic insurance against accidental (mis-)use of this property, to catch when
+        // somebody didn't mean to set an error's name.
         if (
             additionalProps.name !== undefined &amp;&amp;
             (!isString(additionalProps.name) || !additionalProps.name.endsWith('Error'))

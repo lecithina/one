@@ -101,76 +101,6 @@ The secret key remains private within this module.</p></div>
     
 
     
-        <h3 class="subsection-title">Members</h3>
-
-        
-            
-<h4 class="name" id="~instanceKeys"><span class="type-signature">(inner, constant) </span>instanceKeys<span class="type-signature"></span></h4>
-
-
-
-
-<div class="description">
-    <p>This key should never be exposed so that PROGRAMMERS don't do something bad with it. This
-guards against coding errors from people e.g. saving or transmitting or otherwise exposing
-the key in code somehow - it is not meant as a runtime security feature (anyone able to read
-RAM can get it no matter in which module or scope it is &quot;hidden&quot;, here it is &quot;private&quot; at
-least for other JS code).</p>
-</div>
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line30">line 30</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-        
-    
 
     
         <h3 class="subsection-title">Methods</h3>
@@ -282,7 +212,7 @@ least for other JS code).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line70">line 70</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line139">line 139</a>
     </li></ul></dd>
     
 
@@ -434,7 +364,7 @@ least for other JS code).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line81">line 81</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line150">line 150</a>
     </li></ul></dd>
     
 
@@ -471,6 +401,195 @@ least for other JS code).</p>
 
 
     
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="~checkSecretKeyLength"><span class="type-signature">(inner) </span>checkSecretKeyLength<span class="signature">(filename, key, secret)</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+    <h5 class="params">Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>filename</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Expecting filenames to end in either &quot;.sign&quot; or &quot;.encrypt&quot; for
+sign- and for encryption-keys derived using (TweetNaCl) <code>sign</code> or <code>box</code> respectively.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>key</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Uint8Array</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A decrypted TweetNaCl encryption or sign key</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>secret</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Only included for error messages</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<div class="description">
+    <p>Not a complete test for checking if this is a valid TweetNaCl key. It catches when the
+instance is created with an encrypted key and is attempted to be started without secret, which
+would bypass the crypto-check of the key since the file would then be loaded as-is.
+This would lead to problems when the file is attempted to be used as key but we want
+an error to be thrown as early as possible.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line161">line 161</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -521,6 +640,9 @@ least for other JS code).</p>
             
                 
 <span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
 
 
             
@@ -530,7 +652,9 @@ least for other JS code).</p>
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>A value of <code>null</code> means no encryption. In this case the file is
+returned as-is, after conversion to a Uint8Array. That means there is no integrity check. If
+this is not a valid key this function will not detect it, if there is no encryption.</p></td>
         </tr>
 
     
@@ -553,7 +677,8 @@ least for other JS code).</p>
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>Expecting filenames to end in either &quot;.sign&quot; or &quot;.encrypt&quot; for
+sign- and for encryption-keys derived using (TweetNaCl) <code>sign</code> or <code>box</code> respectively.</p></td>
         </tr>
 
     
@@ -566,7 +691,8 @@ least for other JS code).</p>
 <div class="description">
     <p>Helper function for owner authentication to bundle handling of the decryption of both the owner's
 encrypted secret encryption key and the encrypted secret signature key. They are stored in
-files encrypted using a key derived from a &quot;secret&quot; (string).</p>
+files encrypted using a key derived from a &quot;secret&quot; (string), or in unencrypted form if
+secret is <code>null</code>.</p>
 </div>
 
 
@@ -608,7 +734,7 @@ files encrypted using a key derived from a &quot;secret&quot; (string).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line92">line 92</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line193">line 193</a>
     </li></ul></dd>
     
 
@@ -656,7 +782,7 @@ files encrypted using a key derived from a &quot;secret&quot; (string).</p>
     
 
     
-    <h4 class="name" id=".authenticateOwner"><span class="type-signature">(async, static) </span>authenticateOwner<span class="signature">(secret, owner, instance)</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
+    <h4 class="name" id=".loadPersonAndInstanceKeys"><span class="type-signature">(async, static) </span>loadPersonAndInstanceKeys<span class="signature">(secret, owner, instance)</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
     
 
     
@@ -695,6 +821,9 @@ files encrypted using a key derived from a &quot;secret&quot; (string).</p>
             
                 
 <span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
 
 
             
@@ -705,7 +834,9 @@ files encrypted using a key derived from a &quot;secret&quot; (string).</p>
             
 
             <td class="description last"><p>The secret used to encrypt the secret encryption as well as the
-secret signature keys of the owner to be able to decrypt those files</p></td>
+secret signature keys of the owner to be able to decrypt those files. A <code>null</code> secret skips
+en- and decryption but can only be used if the instance was create with a <code>null</code> secret to
+disable storing the cryptographic keys in encrypted form.</p></td>
         </tr>
 
     
@@ -762,10 +893,21 @@ secret signature keys of the owner to be able to decrypt those files</p></td>
 
 
 <div class="description">
-    <p>Look for the (one and only) PersonKey object for the given owner Person ID. We only need
+    <p>The main purpose of this function is to load the private and public keys for encryption (two
+key pairs: instance owner and instance) and for signing (one key pair: instance owner)</p>
+<p>This function has a 2nd indirect role - it is used for <em>authentication</em> because decrypting the
+keys stored in encrypted form requires the &quot;secret&quot;.</p>
+<p>Look for the (one and only) PersonKey object for the given owner Person ID. We only need
 the hash and not the object itself. The hash leads to the file in the &quot;private&quot; storage
-area holding the secret key encrypted using the &quot;secret&quot;.
-We attempt to decrypt this file using the secret given to us. We don't actually use any of
+area holding the secret key encrypted using the &quot;secret&quot;.</p>
+<p>We attempt to decrypt this file using the secret given to us. We don't actually use any of
+the public or secret keys of the owner - merely decrypting the secret key <em>is</em> the
+authentication. That works because TweetNaCl's  encrypted box format includes authentication.
+That means we don't need to check the decrypted result for validity any more.</p>
+<p>Next, look for the InstanceKey object for the given Instance ID. We only need
+the hash and not the object itself. The hash leads to the file in the &quot;private&quot; storage
+area holding the secret key encrypted using the &quot;secret&quot;.</p>
+<p>We attempt to decrypt this file using the secret given to us. We don't actually use any of
 the public or secret keys of the owner - merely decrypting the secret key <em>is</em> the
 authentication. That works because TweetNaCl's  encrypted box format includes authentication.
 That means we don't need to check the decrypted result for validity any more.</p>
@@ -810,7 +952,7 @@ That means we don't need to check the decrypted result for validity any more.</p
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line116">line 116</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line233">line 233</a>
     </li></ul></dd>
     
 
@@ -858,7 +1000,7 @@ That means we don't need to check the decrypted result for validity any more.</p
     
 
     
-    <h4 class="name" id=".loadInstanceKeys"><span class="type-signature">(static) </span>loadInstanceKeys<span class="signature">(secret, instance)</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
+    <h4 class="name" id=".reloadPersonKeys"><span class="type-signature">(async, static) </span>reloadPersonKeys<span class="signature">(secret, owner, instance)</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
     
 
     
@@ -897,184 +1039,9 @@ That means we don't need to check the decrypted result for validity any more.</p
             
                 
 <span class="param-type">string</span>
+|
 
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>instance</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type"><a href="global.html#SHA256IdHash">SHA256IdHash</a>.&lt;<a href="global.html#Instance">Instance</a>></span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<div class="description">
-    <p>Look for the InstanceKey object for the given Instance ID. We only need
-the hash and not the object itself. The hash leads to the file in the &quot;private&quot; storage
-area holding the secret key encrypted using the &quot;secret&quot;.
-We attempt to decrypt this file using the secret given to us. We don't actually use any of
-the public or secret keys of the owner - merely decrypting the secret key <em>is</em> the
-authentication. That works because TweetNaCl's  encrypted box format includes authentication.
-That means we don't need to check the decrypted result for validity any more.</p>
-</div>
-
-
-
-
-
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line132">line 132</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-
-
-    <p>Type: 
-<span class="param-type">Promise.&lt;void></span>
-
-</p>
-
-
-
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".overwritePersonKeys"><span class="type-signature">(async, static) </span>overwritePersonKeys<span class="signature">(secret, owner, instance)</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
-    
-
-    
-
-
-
-    <h5 class="params">Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>secret</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">string</span>
+<span class="param-type">null</span>
 
 
             
@@ -1185,7 +1152,7 @@ pair.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line220">line 220</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line354">line 354</a>
     </li></ul></dd>
     
 
@@ -1376,7 +1343,7 @@ pair.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line265">line 265</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line397">line 397</a>
     </li></ul></dd>
     
 
@@ -1424,7 +1391,7 @@ pair.</p>
     
 
     
-    <h4 class="name" id=".decryptWithPublicKey"><span class="type-signature">(static) </span>decryptWithPublicKey<span class="signature">(receiverPublicKey, messageWithNonceAsUint8Array, senderPrivateKey)</span><span class="type-signature"> &rarr; {Uint8Array}</span></h4>
+    <h4 class="name" id=".decryptWithPublicKey"><span class="type-signature">(static) </span>decryptWithPublicKey<span class="signature">(theirPublicKey, messageWithNonceAsUint8Array, ourPrivateKey)</span><span class="type-signature"> &rarr; {Uint8Array}</span></h4>
     
 
     
@@ -1456,7 +1423,7 @@ pair.</p>
 
         <tr>
             
-                <td class="name"><code>receiverPublicKey</code></td>
+                <td class="name"><code>theirPublicKey</code></td>
             
 
             <td class="type">
@@ -1502,7 +1469,7 @@ pair.</p>
 
         <tr>
             
-                <td class="name"><code>senderPrivateKey</code></td>
+                <td class="name"><code>ourPrivateKey</code></td>
             
 
             <td class="type">
@@ -1527,6 +1494,10 @@ pair.</p>
 
 
 
+
+<div class="description">
+    <p>If the decryption (including message authentication) fails an error is thrown.</p>
+</div>
 
 
 
@@ -1567,7 +1538,7 @@ pair.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line287">line 287</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line419">line 419</a>
     </li></ul></dd>
     
 
@@ -1735,7 +1706,7 @@ pair.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line329">line 329</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line447">line 447</a>
     </li></ul></dd>
     
 
@@ -1903,7 +1874,7 @@ pair.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line349">line 349</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line467">line 467</a>
     </li></ul></dd>
     
 
@@ -1951,7 +1922,7 @@ pair.</p>
     
 
     
-    <h4 class="name" id=".createCrypto"><span class="type-signature">(static) </span>createCrypto<span class="signature">(instanceIdHash)</span><span class="type-signature"> &rarr; {CryptoAPI}</span></h4>
+    <h4 class="name" id=".createCryptoAPI"><span class="type-signature">(static) </span>createCryptoAPI<span class="signature">(instanceIdHash)</span><span class="type-signature"> &rarr; {<a href="global.html#CryptoAPI">CryptoAPI</a>}</span></h4>
     
 
     
@@ -1999,7 +1970,8 @@ pair.</p>
 
             
 
-            <td class="description last"></td>
+            <td class="description last"><p>The ID hash of the main or an anonymous
+secondary instance whose crypto keys should be used</p></td>
         </tr>
 
     
@@ -2048,7 +2020,7 @@ pair.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line399">line 399</a>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line517">line 517</a>
     </li></ul></dd>
     
 
@@ -2077,7 +2049,7 @@ pair.</p>
 
 
     <p>Type: 
-<span class="param-type">CryptoAPI</span>
+<span class="param-type"><a href="global.html#CryptoAPI">CryptoAPI</a></span>
 
 </p>
 

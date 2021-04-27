@@ -122,7 +122,7 @@ possible to add new versions even after the access was granted.</p>
 };
 </code></pre>
 <p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Access&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Access&quot;>
   &lt;a itemprop=&quot;object&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
   &lt;a itemprop=&quot;grant&quot; href=&quot;${grantHash}&quot;>${grantHash}&lt;/a>
   &lt;a itemprop=&quot;grant&quot; href=&quot;${grantHash}&quot;>${grantHash}&lt;/a>
@@ -332,7 +332,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line412">line 412</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line297">line 297</a>
     </li></ul></dd>
     
 
@@ -1227,7 +1227,7 @@ available through the returned promise.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line70">line 70</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line87">line 87</a>
     </li></ul></dd>
     
 
@@ -1300,7 +1300,156 @@ for <a href="global.html#SHA256Hash">SHA256Hash</a> and <a href="global.html#SHA
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line364">line 364</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line269">line 269</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="BlobCreationResult">BlobCreationResult</h4>
+
+
+
+
+<div class="description">
+    <p>This is part of <a href="global.html#Plan">Plan</a> objects. The objects are created individually and
+only later added to a <a href="global.html#Plan">Plan</a> object, which is why there is this separate
+type instead of adding this object to the <a href="global.html#Plan">Plan</a> type.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reference</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Hash-link to the BLOB file</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>status</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#FileCreationStatus">FileCreationStatus</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The file is new or it already existed</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line642">line 642</a>
     </li></ul></dd>
     
 
@@ -1373,7 +1522,7 @@ parameter type for <a href="global.html#SHA256Hash">SHA256Hash</a> and <a href="
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line374">line 374</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line279">line 279</a>
     </li></ul></dd>
     
 
@@ -1400,7 +1549,7 @@ parameter type for <a href="global.html#SHA256Hash">SHA256Hash</a> and <a href="
     <p>An Chum object defines a filter for exchanging data with other instances.
 Initially it only filters by persons.</p>
 <h3 id="example">Example</h3>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Chum&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Chum&quot;>
   &lt;span itemprop=&quot;name&quot;>ThisChumsName&lt;/span>
   &lt;span itemprop=&quot;instance&quot;>${name1}&lt;/span>
   &lt;span itemprop=&quot;instance&quot;>${name2}&lt;/span>
@@ -1852,7 +2001,523 @@ sent/received</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line502">line 502</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line387">line 387</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="ClobCreationResult">ClobCreationResult</h4>
+
+
+
+
+<div class="description">
+    <p>This is part of <a href="global.html#Plan">Plan</a> objects. The objects are created individually and
+only later added to a <a href="global.html#Plan">Plan</a> object, which is why there is this separate
+type instead of adding this object to the <a href="global.html#Plan">Plan</a> type.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reference</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#SHA256Hash">SHA256Hash</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Link to the BLOB file</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>status</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#FileCreationStatus">FileCreationStatus</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The file is new or it already existed</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line656">line 656</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="CryptoAPI">CryptoAPI</h4>
+
+
+
+
+<div class="description">
+    <p>An object with crypto functions bound to a specific instances crypto keys created by module
+instance-crypto's <code>createCryptoAPI</code> function.
+instance-crypto.createCryptoAPI</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>getPublicEncryptionKeyAsBase64</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Returns the instance's owner's public
+encryption key in Base64 string format.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>getPublicSignKeyAsBase64</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Returns the instance's owner's public
+signature key in Base64 string format.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>getPublicInstanceEncryptionKeyAsBase64</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Returns the instance's public
+encryption key in Base64 string format.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>getPublicEncryptionKeyAsUint8Array</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Returns the instance's owner's
+public encryption key as Uint8Array.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>encryptWithPersonPublicKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>decryptWithPersonPublicKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>encryptWithInstancePublicKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>decryptWithInstancePublicKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>encryptStringWithOwnerKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Encrypts a string with the instance
+owner's secret key, after converting the string to a Uint8Array. The (binary) message can be
+decrypted by others using the public key of the owner. Returns a Uint8Array buffer with the
+nonce value and the encrypted message.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>decryptStringWithOwnerKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Decrypts a binary Uint8Array
+buffer with the instance owner's secret key. The message was a string (or so we presume)
+encrypted by others using the public key of the owner. Returns a Uint8Array buffer with the
+decrypted message, or <code>null</code> if the message could not be decrypted</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>createSignature</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Wrapper around nacl.sign because we don't
+export the secret keys</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="instance-crypto.ts.html">instance-crypto.ts</a>, <a href="instance-crypto.ts.html#line16">line 16</a>
     </li></ul></dd>
     
 
@@ -2015,340 +2680,6 @@ sent/received</p></td>
 
 
     
-
-
-
-
-
-            
-                
-<h4 class="name" id="EventSource">EventSource</h4>
-
-
-
-
-<div class="description">
-    <p>Object type created by the
-<code>util/event-source.createEventSource</code>
-method.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>consumer</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">OneEventSourceConsumer</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Object with functions for the intended consumer of
-events. This object can be exposed on API object property appropriately named to reflect the
-event type, e.g. &quot;onData&quot;, &quot;onError&quot;.</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>onListenerChange</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">null</span>
-|
-
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>WRITABLE —
-Default is <code>null</code>. Assign an event handler function that gets called every time a listener
-function is added or removed. The event handler receives the old and the new number of
-listeners as arguments, as well as the event handler function that was added or removed (in that
-order).</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>dispatch</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>A non-public function to send an event to all subscribed
-listeners. Any arguments given to the function are given as-is to all event handler functions.</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_one-event-source.ts.html">util/one-event-source.ts</a>, <a href="util_one-event-source.ts.html#line106">line 106</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-            
-                
-<h4 class="name" id="EventSourceConsumer">EventSourceConsumer</h4>
-
-
-
-
-<div class="description">
-    <p>Object with functions for the intended consumer of events.
-This object is part of the OneEventSource object type created by the
-<code>util/event-source.createEventSource</code>
-method.</p>
-</div>
-
-
-
-    <h5>Type:</h5>
-    <ul>
-        <li>
-            
-<span class="param-type">object</span>
-
-
-        </li>
-    </ul>
-
-
-
-
-
-    <h5 class="subsection-title">Properties:</h5>
-
-    
-
-<table class="props">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>OneEventSource.consumer.addListener</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Add an event handler
-function, unless this exact function is already subscribed, in which case an error is thrown</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>OneEventSource.consumer.removeListener</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>Remove an event
-handler function, unless the given function is not subscribed, in which case an error is thrown</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_one-event-source.ts.html">util/one-event-source.ts</a>, <a href="util_one-event-source.ts.html#line89">line 89</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
 
 
 
@@ -2774,7 +3105,7 @@ property!</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line120">line 120</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line121">line 121</a>
     </li></ul></dd>
     
 
@@ -2808,7 +3139,7 @@ property!</p>
 };
 </code></pre>
 <p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;http://refin.io/Group&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemprop=&quot;item&quot; itemscope itemtype=&quot;//refin.io/Group&quot;>
   &lt;span itemprop=&quot;name&quot;>${name}&lt;/span>
   &lt;span itemprop=&quot;person&quot;>${Person1-ID-hash}&lt;/span>
   &lt;span itemprop=&quot;person&quot;>${Person2-ID-hash}&lt;/span>
@@ -2959,7 +3290,7 @@ property!</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line561">line 561</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line446">line 446</a>
     </li></ul></dd>
     
 
@@ -3038,7 +3369,7 @@ application plus 'BLOB' for binary objects and 'CLOB' for UTF-8 objects.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line384">line 384</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line289">line 289</a>
     </li></ul></dd>
     
 
@@ -3267,7 +3598,7 @@ the latest version</em> of a group is granted access!</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line458">line 458</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line343">line 343</a>
     </li></ul></dd>
     
 
@@ -3294,7 +3625,7 @@ the latest version</em> of a group is granted access!</p></td>
     <p>An Instance object describes one instance of the app. Multiple instances can co-exist on
 one, and even in the same disk space. Both instances would share the same directory and
 much of their respective data.</p>
-<p>The ecnryption key pair is generated by TweetNaCl.js and is stored in two Base 64 encoded
+<p>The encryption key pair is generated by TweetNaCl.js and is stored in two Base 64 encoded
 strings:</p>
 <ul>
 <li>Base 64 character set: <a href="https://tools.ietf.org/html/rfc4648#section-4">https://tools.ietf.org/html/rfc4648#section-4</a></li>
@@ -3315,7 +3646,7 @@ for a total length of 44 characters.</li>
 };
 </code></pre>
 <p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Instance&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Instance&quot;>
   &lt;span itemscope=&quot;name&quot;>InstanceName&lt;/span>
   &lt;span itemprop=&quot;owner&quot;>${personIdHash}&lt;/span>
   &lt;span itemprop=&quot;publicKey&quot;>${publicKey}&lt;/span>
@@ -3540,7 +3871,7 @@ created.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line598">line 598</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line483">line 483</a>
     </li></ul></dd>
     
 
@@ -3673,6 +4004,9 @@ instance</p></td>
             
                 
 <span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
 
 
             
@@ -3688,7 +4022,7 @@ instance</p></td>
 
             
 
-            <td class="description last"><p>A secret used to authenticate the given email ID</p></td>
+            <td class="description last"><p>A secret used to authenticate the given email ID.</p></td>
         </tr>
 
     
@@ -3720,6 +4054,137 @@ instance</p></td>
             
 
             <td class="description last"><p>The name of the owner (optional)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>secretEncryptionKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Base64 format secret encryption key of the
+instance owner. If provided, <strong>all four keys</strong> must be provided together. In that case no new
+keys will be created upon instance creation, instead these keys will be used. The keys are
+only used for a new instance. If they are provided but an instance already exists nothing
+will happen.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>publicEncryptionKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Base64 format public encryption key of the
+instance owner. Also see the description for <code>secretEncryptionKey</code>.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>secretSignKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Base64 format secret sign key of the instance owner. Also
+see the description for <code>secretEncryptionKey</code>.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>publicSignKey</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Base64 format public sign key of the instance owner. Also
+see the description for <code>secretEncryptionKey</code>.</p></td>
         </tr>
 
     
@@ -3782,7 +4247,8 @@ the instance is initialized. All files means <em>every single file</em>. Storage
 
             
 
-            <td class="description last"><p>TODO The text...</p></td>
+            <td class="description last"><p>On supporting platforms (browser) filenames and
+file contents can be encrypted. <code>secret</code> must be a string and not <code>null</code>.</p></td>
         </tr>
 
     
@@ -4337,7 +4803,7 @@ active instance.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line658">line 658</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line543">line 543</a>
     </li></ul></dd>
     
 
@@ -5109,7 +5575,7 @@ MessageBus object.</p></td>
 
             
 
-            <td class="description last"><p><code>(type: string, fn: MessageHandlerCb) =&gt; void</code> &amp;mash; Remove the given callback function</p></td>
+            <td class="description last"><p><code>(type: string, fn: MessageHandlerCb) =&gt; void</code> — Remove the given callback function</p></td>
         </tr>
 
     
@@ -5212,7 +5678,7 @@ of that type would expect.</p></td>
 };
 </code></pre>
 <p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Module&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Module&quot;>
   &lt;span itemprop=&quot;name&quot;>@module/imap-mailbox-handler&lt;/span>
   &lt;span itemprop=&quot;version&quot;>1.0&lt;/span>
   &lt;span itemprop=&quot;requires&quot;>@module/imap-promisifier.js&lt;/span>
@@ -5482,7 +5948,7 @@ require() or import calls from its code</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line675">line 675</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line560">line 560</a>
     </li></ul></dd>
     
 
@@ -5558,7 +6024,7 @@ require() or import calls from its code</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line14">line 14</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line31">line 31</a>
     </li></ul></dd>
     
 
@@ -5714,7 +6180,7 @@ require() or import calls from its code</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line27">line 27</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line44">line 44</a>
     </li></ul></dd>
     
 
@@ -5763,17 +6229,351 @@ that takes a function and wraps it</p>
 
             
                 
+<h4 class="name" id="OneEventSource">OneEventSource</h4>
+
+
+
+
+<div class="description">
+    <p>Object type created by the
+<code>util/event-source.createEventSource</code>
+method.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>consumer</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type"><a href="global.html#OneEventSourceConsumer">OneEventSourceConsumer</a></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Object with functions for the intended consumer of
+events. This object can be exposed on API object property appropriately named to reflect the
+event type, e.g. &quot;onData&quot;, &quot;onError&quot;.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onListenerChange</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">null</span>
+|
+
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>WRITABLE —
+Default is <code>null</code>. Assign an event handler function that gets called every time a listener
+function is added or removed. The event handler receives the old and the new number of
+listeners as arguments, as well as the event handler function that was added or removed (in that
+order).</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>dispatch</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>A non-public function to send an event to all subscribed
+listeners. Any arguments given to the function are given as-is to all event handler functions.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_one-event-source.ts.html">util/one-event-source.ts</a>, <a href="util_one-event-source.ts.html#line106">line 106</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
+<h4 class="name" id="OneEventSourceConsumer">OneEventSourceConsumer</h4>
+
+
+
+
+<div class="description">
+    <p>Object with functions for the intended consumer of events.
+This object is part of the <a href="global.html#OneEventSource">OneEventSource</a> object type created by the
+<code>util/event-source.createEventSource</code>
+method.</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>OneEventSource.consumer.addListener</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Add an event handler
+function, unless this exact function is already subscribed, in which case an error is thrown</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>OneEventSource.consumer.removeListener</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Remove an event
+handler function, unless the given function is not subscribed, in which case an error is thrown</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="util_one-event-source.ts.html">util/one-event-source.ts</a>, <a href="util_one-event-source.ts.html#line89">line 89</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+                
 <h4 class="name" id="OneIdObjectInterfaces">OneIdObjectInterfaces</h4>
 
 
 
 
 <div class="description">
-    <p>A meta-type defined in <code>one.core/@OneCoreTypes.d.ts</code> in module namespace <code>&quot;@OneCoreTypes&quot;</code>
+    <p>A meta-type defined in <code>one.core/@OneObjectInterfaces.d.ts</code> in module namespace <code>&quot;@OneObjectInterfaces&quot;</code>
 that can be extended through TypeScript's
 <a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a> feature to include ONE object definitions defined through recipes of the application.</p>
 <p>In order to add your own project's ID ONE object types create similar .d.ts file,
-declare a module namespace <code>@OneCoreTypes</code> and export an interface declaration for
+declare a module namespace <code>@OneObjectInterfaces</code> and export an interface declaration for
 <code>OneIdObjectInterfaces</code> just as in the one.core file. If you tell <code>tsc</code> (TypeScript
 server) via your <code>tsconfig.json</code> to include both one.core's and your own definition files
 it will merge the declarations into one.</p>
@@ -5897,7 +6697,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line226">line 226</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line51">line 51</a>
     </li></ul></dd>
     
 
@@ -5990,7 +6790,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line345">line 345</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line192">line 192</a>
     </li></ul></dd>
     
 
@@ -6014,7 +6814,7 @@ name as the value</p></td>
 
 
 <div class="description">
-    <p>Defined in one.core's <code>@OneCoreTypes.d.ts</code> file, this is the result of merging the
+    <p>Defined in one.core's <code>@OneObjectInterfaces.d.ts</code> file, this is the result of merging the
 declarations of <a href="global.html#OneUnversionedObjectInterfaces">OneUnversionedObjectInterfaces</a>, <a href="global.html#OneVersionedObjectInterfaces">OneVersionedObjectInterfaces</a>.</p>
 <p>This is a key/value map object where the keys are <em>all</em> valid ONE object type names, and the
 values are the interface type (i.e. ONE object) definitions.</p>
@@ -6070,7 +6870,7 @@ nor should they be used for processing.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line169">line 169</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line140">line 140</a>
     </li></ul></dd>
     
 
@@ -6147,7 +6947,7 @@ application. The type is created as union of <a href="global.html#OneUnversioned
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line355">line 355</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line202">line 202</a>
     </li></ul></dd>
     
 
@@ -6226,7 +7026,7 @@ and (UTF8) CLOBs.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line392">line 392</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line211">line 211</a>
     </li></ul></dd>
     
 
@@ -6303,7 +7103,7 @@ type is created as union of <a href="global.html#OneUnversionedObjectTypes">OneU
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line403">line 403</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line222">line 222</a>
     </li></ul></dd>
     
 
@@ -6327,15 +7127,16 @@ type is created as union of <a href="global.html#OneUnversionedObjectTypes">OneU
 
 
 <div class="description">
-    <p>A meta-type defined in <code>one.core/@OneCoreTypes.d.ts</code> in module namespace <code>&quot;@OneCoreTypes&quot;</code>
-that can be extended through TypeScript's
-<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a> feature to include ONE object definitions defined through recipes of the application.</p>
+    <p>A meta-type defined in <code>one.core/[src|lib]/@OneObjectInterfaces.d.ts</code> in module namespace
+<code>&quot;@OneObjectInterfaces&quot;</code> that can be extended through TypeScript's
+<a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a>
+feature to include ONE object definitions defined through recipes of the application.</p>
 <p>In order to add your own project's unversioned ONE object types create similar .d.ts
-file, declare a module namespace <code>@OneCoreTypes</code> and export an interface declaration for
+file, declare a module namespace <code>@OneObjectInterfaces</code> and export an interface declaration for
 <code>OneUnversionedObjectInterfaces</code> just as in the one.core file. If you tell <code>tsc</code>
 (TypeScript server) via your <code>tsconfig.json</code> to include both one.core's and your own
 definition files it will merge the declarations into one.</p>
-<p>To extend this structure have a look at file <code>one.core/@OneCoreTypes.d.ts</code> and do what was
+<p>To extend this structure have a look at file <code>one.core/@OneObjectInterfaces.d.ts</code> and do what was
 one there to add ONE object types defined for the one.core tests for your own application
 types.</p>
 <p>This interface contains the names (as keys) and TypeScript interface types (as values) of
@@ -6443,7 +7244,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line186">line 186</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line17">line 17</a>
     </li></ul></dd>
     
 
@@ -6521,7 +7322,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line310">line 310</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line157">line 157</a>
     </li></ul></dd>
     
 
@@ -6599,7 +7400,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line317">line 317</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line164">line 164</a>
     </li></ul></dd>
     
 
@@ -6623,11 +7424,11 @@ name as the value</p></td>
 
 
 <div class="description">
-    <p>A meta-type defined in <code>one.core/@OneCoreTypes.d.ts</code> in module namespace <code>&quot;@OneCoreTypes&quot;</code>
+    <p>A meta-type defined in <code>one.core/@OneObjectInterfaces.d.ts</code> in module namespace <code>&quot;@OneObjectInterfaces&quot;</code>
 that can be extended through TypeScript's
 <a href="https://www.typescriptlang.org/docs/handbook/declaration-merging.html"><em>declaration merging</em></a> feature to include ONE object definitions defined through recipes of the application.</p>
 <p>In order to add your own project's versioned ONE object types create similar .d.ts
-file, declare a module namespace <code>@OneCoreTypes</code> and export an interface declaration for
+file, declare a module namespace <code>@OneObjectInterfaces</code> and export an interface declaration for
 <code>OneVersionedObjectInterfaces</code> just as in the one.core file. If you tell <code>tsc</code>
 (TypeScript server) via your <code>tsconfig.json</code> to include both one.core's and your own
 definition files it will merge the declarations into one.</p>
@@ -6736,7 +7537,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line276">line 276</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line104">line 104</a>
     </li></ul></dd>
     
 
@@ -6832,7 +7633,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line324">line 324</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line171">line 171</a>
     </li></ul></dd>
     
 
@@ -6928,7 +7729,7 @@ name as the value</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line335">line 335</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line182">line 182</a>
     </li></ul></dd>
     
 
@@ -7000,6 +7801,8 @@ partial parser functions that parse only a small section).</p>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
         
 
@@ -7025,10 +7828,48 @@ partial parser functions that parse only a small section).</p>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+                </td>
+            
 
             
 
             <td class="description last"><p>Read-only property pointing to the microdata string being parsed</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>isIdObj</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>If <code>true</code> expect ID object microdata (with its additional special
+outer header attribute of <code>data-id-object=&quot;true&quot;</code>)</p></td>
         </tr>
 
     
@@ -7047,6 +7888,12 @@ partial parser functions that parse only a small section).</p>
             
             </td>
 
+            
+                <td class="attributes">
+                
+
+                
+                </td>
             
 
             
@@ -7124,7 +7971,7 @@ parsing got so far</p></td>
 };
 </code></pre>
 <p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Person&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Person&quot;>
   &lt;span itemprop=&quot;email&quot;>members@gmx.net&lt;/span>
 &lt;/span>
 </code></pre>
@@ -7295,7 +8142,7 @@ parsing got so far</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line725">line 725</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line610">line 610</a>
     </li></ul></dd>
     
 
@@ -7336,7 +8183,7 @@ before a Plan is started:</p>
 };
 </code></pre>
 <p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Plan&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Plan&quot;>
   &lt;span itemprop=&quot;parameters&quot;>[&quot;214bc57....585644c949233e&quot;]&lt;/span>
   &lt;span itemprop=&quot;moduleName&quot;>@module/email-blob-parser&lt;/span>
   &lt;a itemprop=&quot;moduleHash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
@@ -7350,7 +8197,7 @@ objects previously created by the Plan.</p>
 <h3 id="example-2">Example</h3>
 <p>Example for a final Plan object in regular object storage, written after a Plan was
 completed:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Plan&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Plan&quot;>
   &lt;span itemprop=&quot;parameters&quot;>[&quot;214bc57....585644c949233e&quot;]&lt;/span>
   &lt;span itemprop=&quot;moduleName&quot;>@module/email-blob-parser&lt;/span>
   &lt;a itemprop=&quot;moduleHash&quot; href=&quot;${hash}&quot;>${hash}&lt;/a>
@@ -7973,7 +8820,7 @@ for a versioned object</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;BlobCreationResult></span>
+<span class="param-type">Array.&lt;<a href="global.html#BlobCreationResult">BlobCreationResult</a>></span>
 
 
             
@@ -8006,7 +8853,7 @@ object creation. (<em>Only present finished Plans</em>)</p></td>
             <td class="type">
             
                 
-<span class="param-type">Array.&lt;ClobCreationResult></span>
+<span class="param-type">Array.&lt;<a href="global.html#ClobCreationResult">ClobCreationResult</a>></span>
 
 
             
@@ -8131,7 +8978,7 @@ ASSUME IT IS ORDERED (i.e. we will keep the order we get from the module).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line757">line 757</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line670">line 670</a>
     </li></ul></dd>
     
 
@@ -8162,7 +9009,7 @@ parameters for Plan execution and version map control, when versioned objects ar
 the module.
 This is a type with a generic parameter for the module name used to set types for the
 respective Plan module. See <a href="global.html#PlanResultTypes">PlanResultTypes</a> for a description. The &quot;module&quot; property
-parameter is used as key into an interface type declared in the &quot;@OneCoreTypes&quot; namespace.</p>
+parameter is used as key into an interface type declared in the &quot;@OneObjectInterfaces&quot; namespace.</p>
 </div>
 
 
@@ -8341,7 +9188,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line403">line 403</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line404">line 404</a>
     </li></ul></dd>
     
 
@@ -8365,7 +9212,7 @@ type. Make sure you read and understand <a href="global.html#VersionMapUpdatePol
 
 
 <div class="description">
-    <p>This interface is a helper type is defined in <code>@OneCoreTypes.d.ts</code> to allow adding types to
+    <p>This interface is a helper type is defined in <code>@OneObjectInterfaces.d.ts</code> to allow adding types to
 calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
 normally are untyped, or only have a lower bound type <a href="global.html#AnyObjectCreation">AnyObjectCreation</a> (or
 AnyObjectCreation[]).</p>
@@ -8487,7 +9334,7 @@ corresponding value is the return type of that module's <code>createObjects()</c
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line104">line 104</a>
+        <a href="plan.ts.html">plan.ts</a>, <a href="plan.ts.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -8595,7 +9442,7 @@ returning function despite the module being typed as having an array return.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="plan.ts.html">plan.ts</a>, <a href="plan.ts.html#line14">line 14</a>
+        <a href="plan.ts.html">plan.ts</a>, <a href="plan.ts.html#line83">line 83</a>
     </li></ul></dd>
     
 
@@ -8649,7 +9496,7 @@ written microdata representation).</p>
 };
 </code></pre>
 <p>HTML microdata representation:</p>
-<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;http://refin.io/Recipe&quot;>
+<pre class="prettyprint source lang-html"><code>&lt;span itemscope itemtype=&quot;//refin.io/Recipe&quot;>
   &lt;span itemprop=&quot;name&quot;>${ONE-object-type-name}&lt;/span>
   &lt;span itemprop=&quot;rule&quot;>
     &lt;span itemprop=&quot;itemprop&quot;>${property1-name}&lt;/span>
@@ -8814,7 +9661,7 @@ written microdata representation).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line978">line 978</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line863">line 863</a>
     </li></ul></dd>
     
 
@@ -8842,7 +9689,7 @@ written microdata representation).</p>
 on their own in parts of the code, where those rules are given to functions to process parts
 of ONE objects.</p>
 <p>NOTE: If this type is updated don't forget to also update function <code>ensureRecipeRule()</code> in
-&lt;PROJECT_HOME&gt;/src/type-checks.js</p>
+&lt;PROJECT_HOME&gt;/src/util/recipe-checks.js</p>
 </div>
 
 
@@ -8958,7 +9805,7 @@ below) or an actual value (string).</p></td>
             <td class="description last"><p>Include another recipe as a
 sub-item.
 Create microdata span tag for complex data with attributes <code>itemscope</code> and
-<code>itemtype=&quot;http://refin.io/{THIS TYPE}&quot;</code>. The actual values are placed in inner span tags
+<code>itemtype=&quot;//refin.io/{THIS TYPE}&quot;</code>. The actual values are placed in inner span tags
 with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
 itemprop` either is a hash link, or in imploded microdata those objects themselves are
 included. If the list includes the type string '*' the meaning is &quot;any type&quot;.</p></td>
@@ -9402,7 +10249,7 @@ that inherits may not be inherited from by another rule.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line1049">line 1049</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line934">line 934</a>
     </li></ul></dd>
     
 
@@ -9479,7 +10326,7 @@ For an in-depth explanation see
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line41">line 41</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line58">line 58</a>
     </li></ul></dd>
     
 
@@ -9636,7 +10483,7 @@ For an in-depth explanation see
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line55">line 55</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line72">line 72</a>
     </li></ul></dd>
     
 
@@ -9892,7 +10739,7 @@ we point back to (&quot;reverse&quot;)</p></td>
     <p>(Simulated) opaque type name alias for strings that are SHA-256 hashes <em>pointing to
 concrete objects</em>.</p>
 <p>This type has a generic parameter: A member or a union of <a href="global.html#OneObjectTypes">OneObjectTypes</a> as well
-as the vitual types <a href="global.html#BLOB">BLOB</a> and <a href="global.html#CLOB">CLOB</a>.</p>
+as the virtual types <a href="global.html#BLOB">BLOB</a> and <a href="global.html#CLOB">CLOB</a>.</p>
 <p>This generic parameter is used by and passed through all major one.core functions' type
 definitions. For example, after storing an object the hashes in the object creation
 result object will be tagged with the typed of the object.</p>
@@ -9943,7 +10790,7 @@ result object will be tagged with the typed of the object.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line17">line 17</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line14">line 14</a>
     </li></ul></dd>
     
 
@@ -9970,7 +10817,7 @@ result object will be tagged with the typed of the object.</p>
     <p>(Simulated) opaque type name alias for strings that are SHA-256 hashes <em>pointing to ID
 objects, i.e. to all past, present and future versions of a versioned object</em>.</p>
 <p>This type has a generic parameter: A member or a union of <a href="global.html#OneObjectTypes">OneObjectTypes</a> as well
-as the vitual types <a href="global.html#BLOB">BLOB</a> and <a href="global.html#CLOB">CLOB</a>.</p>
+as the virtual types <a href="global.html#BLOB">BLOB</a> and <a href="global.html#CLOB">CLOB</a>.</p>
 </div>
 
 
@@ -10018,7 +10865,7 @@ as the vitual types <a href="global.html#BLOB">BLOB</a> and <a href="global.html
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line35">line 35</a>
+        <a href="util_type-checks.ts.html">util/type-checks.ts</a>, <a href="util_type-checks.ts.html#line32">line 32</a>
     </li></ul></dd>
     
 
@@ -10094,7 +10941,7 @@ access rights and create <a href="global.html#IdAccess">IdAccess</a> or <a href=
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line434">line 434</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line435">line 435</a>
     </li></ul></dd>
     
 
@@ -10369,7 +11216,7 @@ the Plan's options).</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line442">line 442</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line443">line 443</a>
     </li></ul></dd>
     
 
@@ -10493,7 +11340,7 @@ Requests for CLOBs and ONE objects: <code>utf8</code></p></td>
             <td class="type">
             
                 
-<span class="param-type">OneEventSourceConsumer.&lt;(string|ArrayBuffer)></span>
+<span class="param-type"><a href="global.html#OneEventSourceConsumer">OneEventSourceConsumer</a>.&lt;(string|ArrayBuffer)></span>
 
 
             
@@ -10667,7 +11514,7 @@ for 3rd parties to get the result when the stream ends (stream completed or erro
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line21">line 21</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line22">line 22</a>
     </li></ul></dd>
     
 
@@ -10894,7 +11741,7 @@ for 3rd parties to get the result when the stream ends (stream completed or erro
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line62">line 62</a>
+        <a href="storage-base-common.ts.html">storage-base-common.ts</a>, <a href="storage-base-common.ts.html#line63">line 63</a>
     </li></ul></dd>
     
 
@@ -11540,7 +12387,7 @@ function, and the throttled function wrapper function itself.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line101">line 101</a>
+        <a href="util_function.ts.html">util/function.ts</a>, <a href="util_function.ts.html#line118">line 118</a>
     </li></ul></dd>
     
 
@@ -12012,7 +12859,7 @@ information. By default everything remains a string.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line75">line 75</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line240">line 240</a>
     </li></ul></dd>
     
 
@@ -13010,7 +13857,7 @@ ignored because they were either unparsable (invalid JSON) or otherwise unusable
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line480">line 480</a>
+        <a href="recipes.ts.html">recipes.ts</a>, <a href="recipes.ts.html#line365">line 365</a>
     </li></ul></dd>
     
 
@@ -13397,7 +14244,7 @@ current one: <code>(planOptions:PlanOptions, ...args:Array&lt;*&gt;) =&gt; Promi
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line481">line 481</a>
+        <a href="storage.ts.html">storage.ts</a>, <a href="storage.ts.html#line482">line 482</a>
     </li></ul></dd>
     
 

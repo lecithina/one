@@ -95,19 +95,12 @@ interface ValueAndPosition&lt;T> {
  */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256IdHash];
 
-import {
-    BLOB,
-    CLOB,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    RecipeRule,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
 import {createError} from './errors';
 import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {AnyObjectCreation, WriteStorageApi} from './storage';
+import type {BLOB, CLOB, OneObjectTypeNames, OneObjectTypes, RecipeRule} from './recipes';
+import type {AnyObjectCreation, WriteStorageApi} from './storage';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureHash, ensureIdHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 
@@ -349,7 +342,7 @@ async function parseNestedData(
     itemprop: string
 ): Promise&lt;ValueAndPosition&lt;undefined | Record&lt;string, any>>> {
     // The type is the last word in the URL value of attribute "itemtype":
-    // &lt;span itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
+    // &lt;span itemscope itemtype="//refin.io/[TYPE]">...&lt;/span>
     const startStr = `&lt;span itemprop="${itemprop}">`;
 
     if (!html.startsWith(startStr, position)) {
@@ -504,9 +497,9 @@ function parseHeaderType(
 }
 
 // The type is the last word in the URL value of attribute "itemtype":
-// &lt;span itemscope itemtype="http://refin.io/[TYPE]">...&lt;/span>
-const OUTER_HEADER_TYPE_START = '&lt;span itemscope itemtype="http://refin.io/';
-const INNER_HEADER_TYPE_START = ' itemscope itemtype="http://refin.io/';
+// &lt;span itemscope itemtype="//refin.io/[TYPE]">...&lt;/span>
+const OUTER_HEADER_TYPE_START = '&lt;span itemscope itemtype="//refin.io/';
+const INNER_HEADER_TYPE_START = ' itemscope itemtype="//refin.io/';
 const DATA_HASH_START = 'data-hash="';
 const DATA_ID_HASH_START = ' data-id-hash="';
 
@@ -580,7 +573,7 @@ function parseInnerHeader(
 
     // Outer &lt;span> tag structure:
     // &lt;span itemprop="..." data-hash="..." data-id-hash="..." itemscope
-    //   itemtype="http://refin.io/[TYPE]">...&lt;/span>
+    //   itemtype="//refin.io/[TYPE]">...&lt;/span>
     const startStr = `&lt;span itemprop="${itemprop}" `;
 
     if (!html.startsWith(startStr, position)) {
@@ -627,7 +620,7 @@ function parseInnerHeader(
  * ### Example
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Person">
+ * &lt;span itemscope itemtype="//refin.io/Person">
  * ```
  *
  * leads to a return value of

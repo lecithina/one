@@ -101,13 +101,15 @@
  * platform-independent.
  */
 
-import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus} from '../storage';
-import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
+import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
+import {CREATION_STATUS} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
-import {isString} from '../util/type-checks-basic';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
+import {isNumber, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {
     decrypt,
@@ -137,7 +139,7 @@ export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  */
 export function getDbInstance(): IDBDatabase {
     if (DB === null) {
-        throw createError('SB-NO-INIT');
+        throw createError('SB-NO-INIT1');
     }
 
     return DB;
@@ -153,7 +155,7 @@ export function getDbInstance(): IDBDatabase {
  */
 export function getDbName(): string {
     if (DB_NAME === null) {
-        throw createError('SB-NO-INIT');
+        throw createError('SB-NO-INIT2');
     }
 
     return DB_NAME;
@@ -212,7 +214,7 @@ function wipeStorageFn(): Promise&lt;void> {
  * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
  * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
  * always encrypted.
- * @param {string} [options.secretForStorageKey] - This secret is used to derive a key to be
+ * @param {string|null} [options.secretForStorageKey] - This secret is used to derive a key to be
  * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
  * depending on the value of `encryptStorage`.
  * @returns {Promise&lt;undefined>}
@@ -231,11 +233,15 @@ export function initStorage({
     name: string;
     nHashCharsForSubDirs: number;
     encryptStorage: boolean;
-    secretForStorageKey: string;
+    secretForStorageKey: string | null;
 }): Promise&lt;void> {
     return new Promise((resolve, reject) => {
         if (nHashCharsForSubDirs > 0) {
             throw createError('SB-INIT4', {nHashCharsForSubDirs});
+        }
+
+        if (secretForStorageKey === null) {
+            throw createError('SB-INIT6');
         }
 
         // This initStorage() call is a re-initialization of the instance: First close the old
@@ -372,6 +378,50 @@ export function readUTF8TextFile(
 }
 
 /**
+ * Read *a section* of the given UTF-8 encoded file as string.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {number} offset - Where to start reading the UTF-8 encoded file. On this platform
+ * this is a character offset, since strings are stored as-is in IndexedDB and we don't have
+ * access to their byte representation. If the offset is negative it is counted backwards from
+ * the end of the file.
+ * @param {number} length - How many characters to read (same as bytes assuming UTF-8 encoded
+ * ASCII set characters) starting at the given offset (always forward)..
+ * @returns {Promise&lt;string>} - Returns the given string section
+ * @param {StorageDirTypes} [type='objects']
+ * @throws {Error} Throws a `Error` if a parameter is missing
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function readASCIITextFileSection(
+    filename: string,
+    offset: number,
+    length: number,
+    type: StorageDirTypes = 'objects'
+): Promise&lt;string> {
+    if (!isString(filename) || !isNumber(offset) || !isNumber(length)) {
+        throw createError('SB-RASEC1', {filename, type, offset, length});
+    }
+
+    const contents = await readUTF8TextFile(filename, type);
+
+    if (offset &lt; 0) {
+        if (-offset &lt; length) {
+            throw createError('SB-RASEC3', {filename, type, offset, length});
+        }
+
+        if (-offset > contents.length) {
+            throw createError('SB-RASEC4', {filename, type, offset, length, size: contents.length});
+        }
+    } else if (offset + length > contents.length) {
+        throw createError('SB-RASEC5', {filename, type, offset, length, size: contents.length});
+    }
+
+    return contents.substr(offset, length);
+}
+
+/**
  * **Note that existing files will not be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
@@ -446,7 +496,7 @@ export function writeUTF8TextFile(
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('version-maps' | 'reverse-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
@@ -509,17 +559,17 @@ export function writeUTF8SystemMapFile(
  * @static
  * @param {string} contents - The string to append
  * @param {string} filename - Plain filename
- * @param {('reverse-maps'|'version-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'reverse-maps' | 'version-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise&lt;FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -530,7 +580,7 @@ export function appendUTF8SystemMapFile(
             throw createError('SB-APPEND2');
         }
 
-        if (type !== 'reverse-maps' &amp;&amp; type !== 'version-maps') {
+        if (type !== 'version-maps' &amp;&amp; type !== 'reverse-maps') {
             throw createError('SB-APPEND3', {type});
         }
 
@@ -539,10 +589,12 @@ export function appendUTF8SystemMapFile(
 
         transaction.onerror = () => reject(createError('SB-APPEND', transaction.error));
 
+        let status: FileCreationStatus = CREATION_STATUS.EXISTS;
+
         // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
         // may not be on the disk yet. At this point the browser told the OS to write the data
         // but there is no guarantee it actually happened.
-        transaction.oncomplete = () => resolve(CREATION_STATUS.NEW);
+        transaction.oncomplete = () => resolve(status);
 
         const objectStore = transaction.objectStore(type);
 
@@ -560,6 +612,10 @@ export function appendUTF8SystemMapFile(
 
         readRequest.onsuccess = () => {
             try {
+                if (readRequest.result === undefined) {
+                    status = CREATION_STATUS.NEW;
+                }
+
                 const prevContents =
                     readRequest.result === undefined
                         ? ''
@@ -609,7 +665,7 @@ export function appendUTF8SystemMapFile(
 export async function getNCharacters(
     filename: string,
     position: number = 0,
-    length: number = 100
+    length: number = 256
 ): Promise&lt;string> {
     if (filename === undefined) {
         throw createError('SB-GETN1');

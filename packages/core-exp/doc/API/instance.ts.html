@@ -44,11 +44,23 @@
  * @property {string} name - A name given to the instance by the user
  * @property {string} email - The email address of the user owning this ONE application
  * instance
- * @property {string} secret - A secret used to authenticate the given email ID
+ * @property {string|null} secret - A secret used to authenticate the given email ID.
  * @property {string} [ownerName] - The name of the owner (optional)
+ * @property {string} [secretEncryptionKey] - Base64 format secret encryption key of the
+ * instance owner. If provided, **all four keys** must be provided together. In that case no new
+ * keys will be created upon instance creation, instead these keys will be used. The keys are
+ * only used for a new instance. If they are provided but an instance already exists nothing
+ * will happen.
+ * @property {string} [publicEncryptionKey] - Base64 format public encryption key of the
+ * instance owner. Also see the description for `secretEncryptionKey`.
+ * @property {string} [secretSignKey] - Base64 format secret sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
+ * @property {string} [publicSignKey] - Base64 format public sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
- * @property {boolean} [encryptStorage] - TODO The text...
+ * @property {boolean} [encryptStorage] - On supporting platforms (browser) filenames and
+ * file contents can be encrypted. `secret` must be a string and not `null`.
  * @property {string} [directory] - For filesystem based storage (node.js) the directory
  * where this ONE instances can store and read its objects. On browsers the name of the
  * IndexedDB database, if this is not set a default of "OneDB" is used. This option is
@@ -75,8 +87,12 @@
 export interface InstanceOptions {
     name: string;
     email: string;
-    secret: string;
+    secret: string | null;
     ownerName?: string;
+    secretEncryptionKey?: string;
+    publicEncryptionKey?: string;
+    secretSignKey?: string;
+    publicSignKey?: string;
     wipeStorage?: boolean;
     encryptStorage?: boolean;
     directory?: string;
@@ -85,10 +101,8 @@ export interface InstanceOptions {
     initiallyEnabledReverseMapTypes?: Map&lt;OneObjectTypeNames, null | Set&lt;string>>;
 }
 
-import {Instance, OneObjectTypeNames, Person, Recipe, SHA256IdHash} from '@OneCoreTypes';
-
 import {createError} from './errors';
-import {authenticateOwner, loadInstanceKeys} from './instance-crypto';
+import {loadPersonAndInstanceKeys} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {
     addRecipeToRuntime,
@@ -96,25 +110,24 @@ import {
     hasRecipe,
     removeRecipeFromRuntime
 } from './object-recipes';
-import {
-    createSingleObjectThroughImpurePlan,
-    createSingleObjectThroughPurePlan,
-    PlanReturnTypeSingle
-} from './plan';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
+import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
+import type {PlanReturnTypeSingle} from './plan';
+import type {Instance, OneObjectTypeNames, Person, Recipe} from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
+import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance');
 
-let instanceName: undefined | string;
-let instanceIdHash: undefined | SHA256IdHash&lt;Instance>;
-let instanceOwnerIdHash: undefined | SHA256IdHash&lt;Person>;
+let InstanceName: undefined | string;
+let InstanceIdHash: undefined | SHA256IdHash&lt;Instance>;
+let InstanceOwnerIdHash: undefined | SHA256IdHash&lt;Person>;
 
 /**
  * @static
@@ -122,7 +135,7 @@ let instanceOwnerIdHash: undefined | SHA256IdHash&lt;Person>;
  * currently active instance, or `undefined` if the instance has not been initialized yet
  */
 export function getInstanceName(): undefined | string {
-    return instanceName;
+    return InstanceName;
 }
 
 /**
@@ -130,7 +143,7 @@ export function getInstanceName(): undefined | string {
  * @returns {SHA256IdHash&lt;Instance>|undefined} Returns the ID hash of the instance
  */
 export function getInstanceIdHash(): undefined | SHA256IdHash&lt;Instance> {
-    return instanceIdHash;
+    return InstanceIdHash;
 }
 
 /**
@@ -139,7 +152,7 @@ export function getInstanceIdHash(): undefined | SHA256IdHash&lt;Instance> {
  * object
  */
 export function getInstanceOwnerIdHash(): undefined | SHA256IdHash&lt;Person> {
-    return instanceOwnerIdHash;
+    return InstanceOwnerIdHash;
 }
 
 /**
@@ -161,6 +174,10 @@ export async function initInstance({
     email,
     secret,
     ownerName,
+    secretEncryptionKey,
+    publicEncryptionKey,
+    secretSignKey,
+    publicSignKey,
     wipeStorage = false,
     encryptStorage = false,
     directory,
@@ -171,11 +188,11 @@ export async function initInstance({
     // Our architecture is set up so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
     // environment. Each instance has its own storage space identified by the Instance ID hash.
-    if (instanceName !== undefined) {
-        throw createError('IN-INIT1', {iName: instanceName});
+    if (InstanceName !== undefined) {
+        throw createError('IN-INIT1', {iName: InstanceName});
     }
 
-    if (!isString(secret) || secret === '') {
+    if (encryptStorage &amp;&amp; !isString(secret)) {
         throw createError('IN-INIT2', {iName: name});
     }
 
@@ -189,14 +206,14 @@ export async function initInstance({
     // especially given that instance-updater doesn't do the calculation itself but it happens
     // implicitly further down the call stack when it tries to load already existing owner and
     // instance objects.
-    instanceIdHash = await calculateIdHashOfObj({
+    InstanceIdHash = await calculateIdHashOfObj({
         $type$: 'Instance',
         name,
         owner: await calculateIdHashOfObj({$type$: 'Person', email})
     });
 
     await initStorage({
-        instanceIdHash,
+        instanceIdHash: InstanceIdHash,
         wipeStorage,
         name: directory,
         nHashCharsForSubDirs,
@@ -207,8 +224,7 @@ export async function initInstance({
     let instance: undefined | VersionedObjectResult&lt;Instance>;
 
     try {
-        instance = await getObjectByIdHash(instanceIdHash, 'Instance');
-        await authenticateOwner(secret, instance.obj.owner, instanceIdHash);
+        instance = await getObjectByIdHash(InstanceIdHash, 'Instance');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -225,18 +241,19 @@ export async function initInstance({
             {
                 name,
                 email,
-                secret,
                 ownerName,
+                secretEncryptionKey,
+                publicEncryptionKey,
+                secretSignKey,
+                publicSignKey,
+                secret,
                 initialRecipes,
                 initiallyEnabledReverseMapTypes
             }
         );
-
-        // needed for memorising in the instance-crypto file the values for the owner keys
-        await authenticateOwner(secret, instance.obj.owner, instance.idHash);
     }
 
-    await loadInstanceKeys(secret, instanceIdHash);
+    await loadPersonAndInstanceKeys(secret, instance.obj.owner, instance.idHash);
 
     (await Promise.all((instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))))
         .filter(recipe => !hasRecipe(recipe.name))
@@ -244,8 +261,8 @@ export async function initInstance({
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
 
-    instanceName = name;
-    instanceOwnerIdHash = instance.obj.owner;
+    InstanceName = name;
+    InstanceOwnerIdHash = instance.obj.owner;
 
     return instance.obj;
 }
@@ -296,7 +313,7 @@ export async function initInstance({
  * fore readability, not present in the actual microdata):
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Mailbox">
+ * &lt;span itemscope itemtype="//refin.io/Mailbox">
  *   &lt;span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa&lt;/span>
  *   &lt;span itemprop="name">INBOX&lt;/span>
  *   &lt;span itemprop="uidValidity">1455785767&lt;/span>
@@ -352,8 +369,8 @@ export function closeInstance(): void {
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
-    instanceName = undefined;
-    instanceIdHash = undefined;
+    InstanceName = undefined;
+    InstanceIdHash = undefined;
     clearRvMapTypes();
 }
 </code></pre>

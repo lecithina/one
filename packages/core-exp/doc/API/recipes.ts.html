@@ -43,186 +43,18 @@
  */
 
 /**
- * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to
- * concrete objects_.
- *
- * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
- * as the vitual types {@link BLOB} and {@link CLOB}.
- *
- * This generic parameter is used by and passed through all major one.core functions' type
- * definitions. For example, after storing an object the hashes in the object creation
- * result object will be tagged with the typed of the object.
- * @global
- * @typedef {string} SHA256Hash
- */
-export type SHA256Hash&lt;T extends HashTypes = OneObjectTypes> = string &amp; {
-    _: 'SHA256Hash';
-    type: T;
-};
-
-/**
- * (Simulated) opaque type name alias for strings that are SHA-256 hashes _pointing to ID
- * objects, i.e. to all past, present and future versions of a versioned object_.
- *
- * This type has a generic parameter: A member or a union of {@link OneObjectTypes} as well
- * as the vitual types {@link BLOB} and {@link CLOB}.
- * @global
- * @typedef {string} SHA256IdHash
- */
-export type SHA256IdHash&lt;T extends OneVersionedObjectTypes = OneVersionedObjectTypes> = string &amp; {
-    _: 'SHA256IdHash';
-    type: T;
-};
-
-/**
- * The generic type "Function" was deprecated, but having a simple word is much more
- * readable than the complex syntax that is supposed to be used instead. That is why we
- * create our own alias name.
- * @private
- * @typedef {Function} AnyFunction
- */
-export type AnyFunction = (...args: any[]) => any;
-
-/**
- * The same as {@link AnyFunction} but the function must return a promise.
- * @private
- * @typedef {Function} AnyAsyncFunction
- * @returns {Promise&lt;*>} Returns a promise
- */
-export type AnyAsyncFunction = (...args: any[]) => Promise&lt;any>;
-
-/**
- * The generic type "Object" was deprecated, but having a simple word is much more readable than
- * the complex syntax that is supposed to be used instead. That is why we create our own
- * alias name.
- * @private
- * @typedef {object} AnyObject
- */
-export type AnyObject = Record&lt;string, any>;
-
-/**
- * ONE microdata object properties can store one of these types:
- *
- * - string  (default)
- * - boolean
- * - number
- * - regexp (A regular Expression object)
- * - object (includes arrays)
- * - Map (Javascript Map object)
- * - Set (Javascript Set object)
- *
- * Conversion from and to the types is performed upon writing and reading ONE microdata objects:
- *
- * When reading microdata and creating a Javascript object representation of the ONE object
- * the strings will be converted to these types if the respective rule for the item has type
- * information. By default everything remains a string.
- *
- * @global
- * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
- */
-export type ValueTypeStrings =
-    | 'string'
-    | 'boolean'
-    | 'number'
-    | 'regexp'
-    | 'object'
-    | 'Map'
-    | 'Set';
-
-/**
- * This interface is a helper type is defined in `@OneCoreTypes.d.ts` to allow adding types to
- * calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
- * normally are untyped, or only have a lower bound type {@link AnyObjectCreation} (or
- * {@link AnyObjectCreation[]}).
- *
- * However, by adding to this global helper type using the same namespace and declaration
- * merging, same as adding to the ONE object types, users of this library can define the
- * inputs and outputs of their Plan modules in a central place. Those types have to be
- * carefully created, checked and maintained, because TypeScript has no way of detecting if
- * they are correct. However, this has to be done only once which is still vastly superior
- * over not having any types at all (apart from the lower bound).
- *
- * Example for an entry:
- *
- * ```
- * '@one/access': {
- *     args: any;
- *     result: VersionedObjectResult&lt;Access | IdAccess>[];
- *  };
- * ```
- *
- * This says that when the "`module`" Plan option selecting the module to execute is set to
- * "`@one/access`" the Plan's return type will be based on the type
- * `VersionedObjectResult&lt;Access | IdAccess>[]`. Only "based on" because depending on
- * whether you use the single-value or the array-value returning Plan creation function you
- * may get the created array or the element inside of that array (only if there was only
- * one!) returned.
- * @global
- * @typedef {object} PlanResultTypes
- * @property {AnyObjectCreation} Plan-module-name - Key is the name of a Plan module. The
- * corresponding value is the return type of that module's `createObjects()` function.
- */
-export interface PlanResultTypes {
-    '@one/access': {
-        args: any;
-        result: Array&lt;VersionedObjectResult&lt;Access | IdAccess>>;
-    };
-    '@one/identity': {
-        args: any;
-        result: any[];
-    };
-    '@one/instance-creator': {
-        args: any;
-        result: VersionedObjectResult&lt;Instance>;
-    };
-    '@one/instance-updater': {
-        args: any;
-        result: VersionedObjectResult&lt;Instance>;
-    };
-    '@one/chum-sync': {
-        args: any;
-        result: VersionedObjectResult&lt;Chum>;
-    };
-    '@one/module-importer': {
-        args: any;
-        result: VersionedObjectResult&lt;Module>;
-    };
-
-    [module: string]: {
-        args: any;
-        result: AnyObjectCreation | AnyObjectCreation[] | void;
-    };
-}
-
-/**
- * Defined in one.core's `@OneCoreTypes.d.ts` file, this is the result of merging the
- * declarations of {@link OneUnversionedObjectInterfaces}, {@link OneVersionedObjectInterfaces}.
- *
- * This is a key/value map object where the keys are *all* valid ONE object type names, and the
- * values are the interface type (i.e. ONE object) definitions.
- *
- * ID object interface definitions are not included in this map because except for in rare
- * places ID object types are not to be permitted even when the respective versioned object
- * types are, because the ID object types may miss properties that are not ID properties but
- * still non-optional. ID objects are only used to calculate ID hashes and never written,
- * nor should they be used for processing.
- * @global
- * @typedef {object} OneObjectInterfaces
- */
-export type OneObjectInterfaces = OneUnversionedObjectInterfaces &amp; OneVersionedObjectInterfaces;
-
-/**
- * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
- * that can be extended through TypeScript's
- * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
+ * A meta-type defined in `one.core/[src|lib]/@OneObjectInterfaces.d.ts` in module namespace
+ * `"@OneObjectInterfaces"` that can be extended through TypeScript's
+ * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
+ * feature to include ONE object definitions defined through recipes of the application.
  *
  * In order to add your own project's unversioned ONE object types create similar .d.ts
- * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
+ * file, declare a module namespace `@OneObjectInterfaces` and export an interface declaration for
  * `OneUnversionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
  * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
  * definition files it will merge the declarations into one.
  *
- * To extend this structure have a look at file `one.core/@OneCoreTypes.d.ts` and do what was
+ * To extend this structure have a look at file `one.core/@OneObjectInterfaces.d.ts` and do what was
  * one there to add ONE object types defined for the one.core tests for your own application
  * types.
  *
@@ -237,27 +69,20 @@ export type OneObjectInterfaces = OneUnversionedObjectInterfaces &amp; OneVersio
  * the "type" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
  */
-export interface OneUnversionedObjectInterfaces {
-    Keys: Keys;
-    Plan: Plan;
+declare module '@OneObjectInterfaces' {
+    export interface OneUnversionedObjectInterfaces {
+        Keys: Keys;
+        Plan: Plan;
+    }
 }
 
 /**
- * The ID object of a Person with only "email" as the sole ID property of {@link Person}
- * obejcts.
- * @typedef {object} PersonId
- * @property {'Person'} $type$
- * @property {string} email
- */
-export type PersonId = Pick&lt;Person, '$type$' | 'email'>;
-
-/**
- * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
+ * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace `"@OneObjectInterfaces"`
  * that can be extended through TypeScript's
  * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
  *
  * In order to add your own project's ID ONE object types create similar .d.ts file,
- * declare a module namespace `@OneCoreTypes` and export an interface declaration for
+ * declare a module namespace `@OneObjectInterfaces` and export an interface declaration for
  * `OneIdObjectInterfaces` just as in the one.core file. If you tell `tsc` (TypeScript
  * server) via your `tsconfig.json` to include both one.core's and your own definition files
  * it will merge the declarations into one.
@@ -290,24 +115,27 @@ export type PersonId = Pick&lt;Person, '$type$' | 'email'>;
  * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
  */
-export interface OneIdObjectInterfaces {
-    Access: Pick&lt;Access, '$type$' | 'object'>;
-    Chum: Pick&lt;Chum, '$type$' | 'name' | 'instance' | 'person'>;
-    Group: Pick&lt;Group, '$type$' | 'name'>;
-    IdAccess: Pick&lt;IdAccess, '$type$' | 'id'>;
-    Instance: Pick&lt;Instance, '$type$' | 'name' | 'owner'>;
-    Module: Pick&lt;Module, '$type$' | 'name'>;
-    Person: PersonId;
-    Recipe: Pick&lt;Recipe, '$type$' | 'name'>;
+declare module '@OneObjectInterfaces' {
+    export interface OneIdObjectInterfaces {
+        Access: Pick&lt;Access, '$type$' | 'object'>;
+        AccessMutable: Pick&lt;Access, '$type$' | 'object'>;
+        Chum: Pick&lt;Chum, '$type$' | 'name' | 'instance' | 'person'>;
+        Group: Pick&lt;Group, '$type$' | 'name'>;
+        IdAccess: Pick&lt;IdAccess, '$type$' | 'id'>;
+        Instance: Pick&lt;Instance, '$type$' | 'name' | 'owner'>;
+        Module: Pick&lt;Module, '$type$' | 'name'>;
+        Person: PersonId;
+        Recipe: Pick&lt;Recipe, '$type$' | 'name'>;
+    }
 }
 
 /**
- * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
+ * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace `"@OneObjectInterfaces"`
  * that can be extended through TypeScript's
  * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
  *
  * In order to add your own project's versioned ONE object types create similar .d.ts
- * file, declare a module namespace `@OneCoreTypes` and export an interface declaration for
+ * file, declare a module namespace `@OneObjectInterfaces` and export an interface declaration for
  * `OneVersionedObjectInterfaces` just as in the one.core file. If you tell `tsc`
  * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
  * definition files it will merge the declarations into one.
@@ -323,17 +151,36 @@ export interface OneIdObjectInterfaces {
  * the "$type$" property in your ONE object(s) as key and the TypeScript interface definition
  * name as the value
  */
-export interface OneVersionedObjectInterfaces {
-    Access: Access;
-    AccessMutable: Access;
-    Chum: Chum;
-    Group: Group;
-    IdAccess: IdAccess;
-    Instance: Instance;
-    Module: Module;
-    Person: Person;
-    Recipe: Recipe;
+declare module '@OneObjectInterfaces' {
+    export interface OneVersionedObjectInterfaces {
+        Access: Access;
+        AccessMutable: Access;
+        Chum: Chum;
+        Group: Group;
+        IdAccess: IdAccess;
+        Instance: Instance;
+        Module: Module;
+        Person: Person;
+        Recipe: Recipe;
+    }
 }
+
+/**
+ * Defined in one.core's `@OneObjectInterfaces.d.ts` file, this is the result of merging the
+ * declarations of {@link OneUnversionedObjectInterfaces}, {@link OneVersionedObjectInterfaces}.
+ *
+ * This is a key/value map object where the keys are *all* valid ONE object type names, and the
+ * values are the interface type (i.e. ONE object) definitions.
+ *
+ * ID object interface definitions are not included in this map because except for in rare
+ * places ID object types are not to be permitted even when the respective versioned object
+ * types are, because the ID object types may miss properties that are not ID properties but
+ * still non-optional. ID objects are only used to calculate ID hashes and never written,
+ * nor should they be used for processing.
+ * @global
+ * @typedef {object} OneObjectInterfaces
+ */
+export type OneObjectInterfaces = OneUnversionedObjectInterfaces &amp; OneVersionedObjectInterfaces;
 
 /**
  * This union is obtained by extracting all keys from {@link OneUnversionedObjectInterfaces}.
@@ -390,6 +237,64 @@ export type OneIdObjectTypes = OneIdObjectInterfaces[keyof OneIdObjectInterfaces
 export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
 
 /**
+ * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
+ * are not ONE objects (which are UTF-8 too). The storage function `getFileType` uses this type,
+ * while Chums use {@OneObjectTypeNamesAndBinaryAndUTF8} because they don't check the filesystem
+ * but get their type information from object recipes, which have a different marker for BLOBS
+ * and (UTF8) CLOBs.
+ * @global
+ * @typedef {(OneObjectTypeNames|'BINARY')} OneObjectTypeNamesAndBinary
+ */
+export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BLOB';
+
+/**
+ * The union of all interfaces of ONE object types used by one.core and the application. The
+ * type is created as union of {@link OneUnversionedObjectTypes} and
+ * {@link OneVersionedObjectTypes}.
+ * @global
+ * @typedef {OneUnversionedObjectTypes | OneVersionedObjectTypes} OneObjectTypes
+ */
+export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes;
+
+/**
+ * The ID object of a Person with only "email" as the sole ID property of {@link Person}
+ * objects.
+ * @typedef {object} PersonId
+ * @property {'Person'} $type$
+ * @property {string} email
+ */
+export type PersonId = Pick&lt;Person, '$type$' | 'email'>;
+
+/**
+ * ONE microdata object properties can store one of these types:
+ *
+ * - string  (default)
+ * - boolean
+ * - number
+ * - regexp (A regular Expression object)
+ * - object (includes arrays)
+ * - Map (Javascript Map object)
+ * - Set (Javascript Set object)
+ *
+ * Conversion from and to the types is performed upon writing and reading ONE microdata objects:
+ *
+ * When reading microdata and creating a Javascript object representation of the ONE object
+ * the strings will be converted to these types if the respective rule for the item has type
+ * information. By default everything remains a string.
+ *
+ * @global
+ * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
+ */
+export type ValueTypeStrings =
+    | 'string'
+    | 'boolean'
+    | 'number'
+    | 'regexp'
+    | 'object'
+    | 'Map'
+    | 'Set';
+
+/**
  * This is a *virtual type* representing BLOB files. It is used as a generic parameter type
  * for {@link SHA256Hash} and {@link SHA256IdHash}.
  * @global
@@ -418,26 +323,6 @@ export interface CLOB {
 export type HashTypes = OneObjectTypes | BLOB | CLOB;
 
 /**
- * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
- * are not ONE objects (which are UTF-8 too). The storage function `getFileType` uses this type,
- * while Chums use {@OneObjectTypeNamesAndBinaryAndUTF8} because they don't check the filesystem
- * but get their type information from object recipes, which have a different marker for BLOBS
- * and (UTF8) CLOBs.
- * @global
- * @typedef {(OneObjectTypeNames|'BINARY')} OneObjectTypeNamesAndBinary
- */
-export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BLOB';
-
-/**
- * The union of all interfaces of ONE object types used by one.core and the application. The
- * type is created as union of {@link OneUnversionedObjectTypes} and
- * {@link OneVersionedObjectTypes}.
- * @global
- * @typedef {OneUnversionedObjectTypes | OneVersionedObjectTypes} OneObjectTypes
- */
-export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes;
-
-/**
  * There are two Access objects that are identical in structure and purpose except for in name:
  * 'Access' points to immutable graphs, 'AccessMutable' points to mutable graphs that contain at
  * least one ID object link.
@@ -460,7 +345,7 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Access">
+ * &lt;span itemscope itemtype="//refin.io/Access">
  *   &lt;a itemprop="object" href="${hash}">${hash}&lt;/a>
  *   &lt;a itemprop="grant" href="${grantHash}">${grantHash}&lt;/a>
  *   &lt;a itemprop="grant" href="${grantHash}">${grantHash}&lt;/a>
@@ -534,7 +419,7 @@ export interface WebsocketStatistics {
  * ### Example
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Chum">
+ * &lt;span itemscope itemtype="//refin.io/Chum">
  *   &lt;span itemprop="name">ThisChumsName&lt;/span>
  *   &lt;span itemprop="instance">${name1}&lt;/span>
  *   &lt;span itemprop="instance">${name2}&lt;/span>
@@ -604,7 +489,7 @@ export interface Chum {
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemprop="item" itemscope itemtype="http://refin.io/Group">
+ * &lt;span itemprop="item" itemscope itemtype="//refin.io/Group">
  *   &lt;span itemprop="name">${name}&lt;/span>
  *   &lt;span itemprop="person">${Person1-ID-hash}&lt;/span>
  *   &lt;span itemprop="person">${Person2-ID-hash}&lt;/span>
@@ -628,7 +513,7 @@ export interface Group {
  * one, and even in the same disk space. Both instances would share the same directory and
  * much of their respective data.
  *
- * The ecnryption key pair is generated by TweetNaCl.js and is stored in two Base 64 encoded
+ * The encryption key pair is generated by TweetNaCl.js and is stored in two Base 64 encoded
  * strings:
  *  - Base 64 character set: {@link https://tools.ietf.org/html/rfc4648#section-4}
  *  - Base 64 length: {@link https://stackoverflow.com/q/13378815/544779}
@@ -654,7 +539,7 @@ export interface Group {
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Instance">
+ * &lt;span itemscope itemtype="//refin.io/Instance">
  *   &lt;span itemscope="name">InstanceName&lt;/span>
  *   &lt;span itemprop="owner">${personIdHash}&lt;/span>
  *   &lt;span itemprop="publicKey">${publicKey}&lt;/span>
@@ -722,7 +607,7 @@ export interface Keys {
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Module">
+ * &lt;span itemscope itemtype="//refin.io/Module">
  *   &lt;span itemprop="name">@module/imap-mailbox-handler&lt;/span>
  *   &lt;span itemprop="version">1.0&lt;/span>
  *   &lt;span itemprop="requires">@module/imap-promisifier.js&lt;/span>
@@ -766,7 +651,7 @@ export interface Module {
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Person">
+ * &lt;span itemscope itemtype="//refin.io/Person">
  *   &lt;span itemprop="email">members@gmx.net&lt;/span>
  * &lt;/span>
  * ```
@@ -780,6 +665,34 @@ export interface Person {
     $type$: 'Person';
     email: string;
     name?: string;
+}
+
+/**
+ * This is part of {@link Plan|Plan} objects. The objects are created individually and
+ * only later added to a {@link Plan|Plan} object, which is why there is this separate
+ * type instead of adding this object to the {@link Plan|Plan} type.
+ * @global
+ * @typedef {object} BlobCreationResult
+ * @property {SHA256Hash} reference - Hash-link to the BLOB file
+ * @property {FileCreationStatus} status - The file is new or it already existed
+ */
+export interface BlobCreationResult {
+    reference: SHA256Hash&lt;BLOB>;
+    status: FileCreationStatus;
+}
+
+/**
+ * This is part of {@link Plan|Plan} objects. The objects are created individually and
+ * only later added to a {@link Plan|Plan} object, which is why there is this separate
+ * type instead of adding this object to the {@link Plan|Plan} type.
+ * @global
+ * @typedef {object} ClobCreationResult
+ * @property {SHA256Hash} reference - Link to the BLOB file
+ * @property {FileCreationStatus} status - The file is new or it already existed
+ */
+export interface ClobCreationResult {
+    reference: SHA256Hash&lt;CLOB>;
+    status: FileCreationStatus;
 }
 
 /**
@@ -808,7 +721,7 @@ export interface Person {
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Plan">
+ * &lt;span itemscope itemtype="//refin.io/Plan">
  *   &lt;span itemprop="parameters">["214bc57....585644c949233e"]&lt;/span>
  *   &lt;span itemprop="moduleName">@module/email-blob-parser&lt;/span>
  *   &lt;a itemprop="moduleHash" href="${hash}">${hash}&lt;/a>
@@ -827,7 +740,7 @@ export interface Person {
  * completed:
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Plan">
+ * &lt;span itemscope itemtype="//refin.io/Plan">
  *   &lt;span itemprop="parameters">["214bc57....585644c949233e"]&lt;/span>
  *   &lt;span itemprop="moduleName">@module/email-blob-parser&lt;/span>
  *   &lt;a itemprop="moduleHash" href="${hash}">${hash}&lt;/a>
@@ -976,34 +889,6 @@ export interface ObjectCreationResult&lt;T extends OneObjectTypes = OneObjectTyp
 }
 
 /**
- * This is part of {@link Plan|Plan} objects. The objects are created individually and
- * only later added to a {@link Plan|Plan} object, which is why there is this separate
- * type instead of adding this object to the {@link Plan|Plan} type.
- * @private
- * @typedef {object} BlobCreationResult
- * @property {SHA256Hash} reference - Hash-link to the BLOB file
- * @property {FileCreationStatus} status - The file is new or it already existed
- */
-export interface BlobCreationResult {
-    reference: SHA256Hash&lt;BLOB>;
-    status: FileCreationStatus;
-}
-
-/**
- * This is part of {@link Plan|Plan} objects. The objects are created individually and
- * only later added to a {@link Plan|Plan} object, which is why there is this separate
- * type instead of adding this object to the {@link Plan|Plan} type.
- * @private
- * @typedef {object} ClobCreationResult
- * @property {SHA256Hash} reference - Link to the BLOB file
- * @property {FileCreationStatus} status - The file is new or it already existed
- */
-export interface ClobCreationResult {
-    reference: SHA256Hash&lt;CLOB>;
-    status: FileCreationStatus;
-}
-
-/**
  * The array of rules determines the properties of the ONE object and their order (in the
  * written microdata representation).
  *
@@ -1041,7 +926,7 @@ export interface ClobCreationResult {
  * HTML microdata representation:
  *
  * ```html
- * &lt;span itemscope itemtype="http://refin.io/Recipe">
+ * &lt;span itemscope itemtype="//refin.io/Recipe">
  *   &lt;span itemprop="name">${ONE-object-type-name}&lt;/span>
  *   &lt;span itemprop="rule">
  *     &lt;span itemprop="itemprop">${property1-name}&lt;/span>
@@ -1080,7 +965,7 @@ export interface Recipe {
  * of ONE objects.
  *
  * NOTE: If this type is updated don't forget to also update function `ensureRecipeRule()` in
- * &lt;PROJECT_HOME>/src/type-checks.js
+ * &lt;PROJECT_HOME>/src/util/recipe-checks.js
  * @global
  * @typedef {object} RecipeRule
  * @property {string} itemprop - Create a microdata span tag with attribute "itemprop".
@@ -1090,7 +975,7 @@ export interface Recipe {
  * @property {Set&lt;OneObjectTypeNames|'*'>} [referenceToObj] - Include another recipe as a
  * sub-item.
  * Create microdata span tag for complex data with attributes `itemscope` and
- * `itemtype="http://refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
+ * `itemtype="//refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
  * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
  * itemprop` either is a hash link, or in imploded microdata those objects themselves are
  * included. If the list includes the type string '*' the meaning is "any type".
@@ -1174,6 +1059,15 @@ export interface RecipeRule {
     rule?: RecipeRule[];
     inheritFrom?: string;
 }
+
+import type {
+    OneIdObjectInterfaces,
+    OneUnversionedObjectInterfaces,
+    OneVersionedObjectInterfaces
+} from '@OneObjectInterfaces';
+
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import type {FileCreationStatus} from './storage';
 
 /**
  * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more

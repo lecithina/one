@@ -54,26 +54,23 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {
-    AnyObject,
-    CLOB,
-    HashTypes,
-    Instance,
-    OneObjectTypes,
-    SHA256Hash,
-    SHA256IdHash
-} from '@OneCoreTypes';
-import {constants, promises} from 'fs';
+import {constants, createReadStream, promises} from 'fs';
 import {join} from 'path';
 
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus} from '../storage';
-import {CREATION_STATUS, StorageDirTypes} from '../storage-base-common';
+import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
+import {CREATION_STATUS} from '../storage-base-common';
 import {flat} from '../util/function';
+import type {AnyObject} from '../util/object';
 import {getTypeFromMicrodata} from '../util/object';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
+import {isNumber, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 
-const {access, appendFile, chmod, mkdir, open, readFile, readdir, rmdir, writeFile} = promises;
+const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
+const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, writeFile} = promises;
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -128,7 +125,7 @@ let SUB_DIR_LVL = 0;
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
-        throw createError('SB-NO-INIT');
+        throw createError('SB-NO-INIT1');
     }
 
     return STORAGE_DIR[type];
@@ -141,7 +138,7 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
  */
 async function fileExists(file: string): Promise&lt;boolean> {
     // See the note at the top about the use of .catch()
-    return await access(file, constants.F_OK)
+    return await access(file, F_OK)
         .then(() => true)
         .catch((err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
@@ -243,7 +240,7 @@ export function normalizeFilename(filename: string, type: StorageDirTypes = 'obj
  * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
  * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
  * always encrypted.
- * @param {string} [options.secretForStorageKey] - This secret is used to derive a key to be
+ * @param {string|null} [options.secretForStorageKey] - This secret is used to derive a key to be
  * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
  * depending on the value of `encryptStorage`.
  * @returns {Promise&lt;undefined>}
@@ -262,7 +259,7 @@ export async function initStorage({
     name: string;
     nHashCharsForSubDirs: number;
     encryptStorage: boolean;
-    secretForStorageKey: string;
+    secretForStorageKey: string | null;
 }): Promise&lt;void> {
     if (encryptStorage) {
         throw createError('SB-INIT5');
@@ -289,7 +286,7 @@ export async function initStorage({
     const instanceExists = await fileExists(instanceDir);
 
     if (instanceExists &amp;&amp; wipeStorage) {
-        await rmdir(instanceDir, {recursive: true, maxRetries: 3});
+        await rm(instanceDir, {recursive: true, maxRetries: 3});
     }
 
     if (!instanceExists || wipeStorage) {
@@ -298,7 +295,8 @@ export async function initStorage({
 }
 
 /**
- * Promisified version of node.js method fs.readFile()
+ * Promisified version of node.js method fs.readFile(). `ENOENT` errors are normalized to
+ * `FileNotFound`.
  * @static
  * @async
  * @param {string} filename
@@ -328,6 +326,70 @@ export async function readUTF8TextFile(
             throw createError('SB-READ', err);
         }
     );
+}
+
+/**
+ * Read *a section* of the given UTF-8 encoded file as string. If the file has a bOM the offset
+ * will be off. If a UTF-8 character used in the file uses more than one byte the offset will be
+ * off. That is why unless you calculate the byte offset yourself the byte offset only matches the
+ * character offset in the Javascript string representation of the file contents if the file
+ * only contains characters from the ASCII-compatible section of UTF-8 codes.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {number} offset - **Byte*** offset: Where to start reading the UTF-8 encoded file. If the
+ * offset is negative it is counted backwards from the end of the file. If the offset is
+ * negative it is counted backwards from the end of the file.
+ * @param {number} length - **Byte** length: How many bytes to read starting at the given offset
+ * (always forward).
+ * @returns {Promise&lt;string>} - Returns the given section converted to a Javascript string
+ * @param {StorageDirTypes} [type='objects']
+ * @throws {Error} Throws a `Error` if a parameter is missing
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function readASCIITextFileSection(
+    filename: string,
+    offset: number,
+    length: number,
+    type: StorageDirTypes = 'objects'
+): Promise&lt;string> {
+    if (!isString(filename) || !isNumber(offset) || !isNumber(length)) {
+        throw createError('SB-RASEC1', {filename, type, offset, length});
+    }
+
+    const fd = await open(normalizeFilename(filename, type), 'r').catch(err => {
+        if (err.code === 'ENOENT') {
+            throw createError('SB-RASEC2', {name: 'FileNotFoundError', filename, type});
+        }
+
+        throw err;
+    });
+
+    const stats = await fd.stat();
+
+    if (offset &lt; 0) {
+        if (-offset &lt; length) {
+            throw createError('SB-RASEC3', {filename, type, offset, length});
+        }
+
+        if (-offset > stats.size) {
+            throw createError('SB-RASEC4', {filename, type, offset, length, size: stats.size});
+        }
+    } else if (offset + length > stats.size) {
+        throw createError('SB-RASEC5', {filename, type, offset, length, size: stats.size});
+    }
+
+    const {buffer} = await fd.read(
+        Buffer.alloc(length),
+        0,
+        length,
+        offset &lt; 0 ? stats.size + offset : offset
+    );
+
+    await fd.close();
+
+    return buffer.toString('utf-8');
 }
 
 /**
@@ -380,11 +442,11 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR
- * @param {('version-maps' | 'reverse-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export async function writeUTF8SystemMapFile(
     contents: string,
@@ -416,22 +478,23 @@ export async function writeUTF8SystemMapFile(
  * **This function is reserved for system internal version-map and reverse-map files.** All other
  * files written by ONE are static, and apart from Plan object files saved under the SHA-256
  * hash of their initial temporary pre-Plan-execution version.
- * @see {@link system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
+ * @see {@link
+ *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('reverse-maps'|'version-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'reverse-maps' | 'version-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise&lt;FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-APPEND1');
@@ -445,13 +508,29 @@ export async function appendUTF8SystemMapFile(
         throw createError('SB-APPEND3', {type});
     }
 
-    // Silently creates the file if it does not exist
-    // See the note at the top about the use of .catch()
-    return await appendFile(join(STORAGE_DIR[type], filename), contents)
-        .then(() => CREATION_STATUS.NEW)
-        .catch((err: NodeJS.ErrnoException) => {
-            throw createError('SB-APPEND', err);
-        });
+    let status: FileCreationStatus = CREATION_STATUS.EXISTS;
+
+    try {
+        await appendFile(join(STORAGE_DIR[type], filename), contents, {flag: O_APPEND | O_WRONLY});
+    } catch (err) {
+        if (err.code === 'ENOENT') {
+            status = CREATION_STATUS.NEW;
+        } else {
+            throw createError('SB-APPEND4', err);
+        }
+    }
+
+    if (status === CREATION_STATUS.NEW) {
+        try {
+            await appendFile(join(STORAGE_DIR[type], filename), contents, {
+                flag: O_APPEND | O_CREAT | O_WRONLY
+            });
+        } catch (err) {
+            throw createError('SB-APPEND5', err);
+        }
+    }
+
+    return status;
 }
 
 /**
@@ -472,41 +551,42 @@ export async function appendUTF8SystemMapFile(
  * @throws {Error} Throws an Error object whose name property is set to `FileNotFoundError` if the
  * file cannot be found
  */
-export async function getNCharacters(
+function getNCharacters(
     filename: string,
     position: number = 0,
-    length: number = 100
+    length: number = 256
 ): Promise&lt;string> {
-    if (filename === undefined) {
-        throw createError('SB-GETN1');
-    }
-
-    // See the note at the top about the use of .catch()
-    const fd = await open(normalizeFilename(filename), 'r').catch((err: NodeJS.ErrnoException) => {
-        if (err.code === 'EEXIST') {
-            throw createError('SB-GETN2', {name: 'FileNotFoundError', filename});
+    return new Promise((resolve, reject) => {
+        if (filename === undefined) {
+            reject(createError('SB-GETN1'));
         }
 
-        throw createError('SB-GETN3', err);
-    });
-
-    // See the note at the top about the use of .catch()
-    const buf = await fd
-        .read(
-            Buffer.alloc(length),
-            0, // the offset in the buffer to start writing at
-            length, // an integer specifying the number of bytes to read.
-            position // an integer specifying where to begin reading from in the file
-        )
-        .catch(err => {
-            throw createError('SB-GETN4', err);
+        const stream = createReadStream(normalizeFilename(filename), {
+            encoding: 'utf8',
+            start: position
         });
 
-    await fd.close().catch(err => {
-        throw createError('SB-GETN5', err);
-    });
+        stream.on('error', (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                reject(
+                    createError('SB-GETN2', {name: 'FileNotFoundError', filename, type: 'objects'})
+                );
+            } else {
+                reject(createError('SB-GETN5', err));
+            }
+        });
 
-    return buf.buffer.toString('utf8');
+        stream.on('readable', () => {
+            let content = '';
+            let chunk: string;
+
+            while (content.length &lt; length &amp;&amp; (chunk = stream.read()) !== null) {
+                content += chunk;
+            }
+
+            return resolve(content);
+        });
+    });
 }
 
 /**

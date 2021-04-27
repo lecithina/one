@@ -67,16 +67,30 @@
  * @module
  */
 
-import {Plan, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
+/**
+ * The return value of version map updater module's function {@link createVersionMapOrAppendEntry}.
+ * @private
+ * @typedef {object} CreateVersionMapEntryResult
+ * @property {FileCreationStatus} status
+ * @property {number|undefined} timestamp
+ */
+export interface CreateVersionMapEntryResult {
+    status: FileCreationStatus;
+    timestamp: undefined | number;
+}
+
 import {createError} from './errors';
-import {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
+import type {Plan} from './recipes';
+import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
+    readASCIITextFileSection,
     readUTF8TextFile,
     writeUTF8SystemMapFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
  * (Millisecond) Timestamps converted to strings can be of variable length. We left-pad such
@@ -136,8 +150,9 @@ function checkHashParameters(
  * @param {SHA256Hash} objectHash - The hash of the object itself
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
- * @returns {Promise&lt;number=>} Returns the timestamp for the version map entry or undefined if
- * no entry was added
+ * @returns {Promise&lt;FileCreationStatus|number>} Returns a {@link CreateVersionMapEntryResult}
+ * object. The timestamp for the version map entry or undefined if no entry was added as well
+ * as if the version map had to be created or if it already existed.
  * @throws {Error} Throws a `Error` if any of the three required parameters are missing
  */
 export function createVersionMapOrAppendEntry(
@@ -146,22 +161,21 @@ export function createVersionMapOrAppendEntry(
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
-): Promise&lt;undefined | number> {
-    async function addEntry(): Promise&lt;undefined | number> {
+): Promise&lt;CreateVersionMapEntryResult> {
+    async function addEntry(): Promise&lt;CreateVersionMapEntryResult> {
         // To ensure every object has at least one entry for its creation in the version map
         // (otherwise we would not be able to find it using the ID object): Overwrite the
         // version map policy and set to ALWAYS if the object is new
         const policy =
             status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
 
-        // If we get here and VERSION_UPDATES.NONE is the policy we know that the object
-        // already
+        // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
         // existed when it was attempted to be written, and therefore there is at least the
         // entry of its first creation in the map because when the object is new the policy is
         // set to "ALWAYS" no matter what policy the Plan had for the object. Therefore we can
         // safely return from here without even looking at the version map.
         if (policy === VERSION_UPDATES.NONE) {
-            return;
+            return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
         }
 
         checkHashParameters(idHash, planHash, objectHash);
@@ -179,61 +193,72 @@ export function createVersionMapOrAppendEntry(
         // "Always" is the default policy when none is set, or a new object is created, or the
         // Plan set it explicitly.
         if (policy === VERSION_UPDATES.ALWAYS) {
-            await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
-            return timestampNumeric;
+            const vmapStatus = await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+            return {status: vmapStatus, timestamp: timestampNumeric};
         }
 
-        // No fast way to do this, we actually have to read the whole file now.
+        // ==============================================
+        // VERSION MAP DEFINITELY EXISTS BELOW THIS POINT
+        // ==============================================
 
-        // NOTE: We only get here when the version map already exists! That's because if after
-        // writing the object we have a status of "new" for the object file the version map
-        // policy is set to ALWAYS.
+        // We only get here when the version map already exists! That's because if after writing
+        // the object we have a status of "new" for the object file the version map policy is
+        // set to ALWAYS. (If on the other hand the object's creation status was "exists" then
+        // the version map already exists too.)
 
+        if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
+            const lastHash = await serializeWithType('VersionMap ' + idHash, () =>
+                // Hash length is 64 and skip the "\n" at the end of the file
+                readASCIITextFileSection(idHash, -65, 64, 'version-maps')
+            );
+
+            // Which Plan created it does not matter, we only make sure this object(-hash)
+            // is the last entry ("current version" for versions in time, not space).
+            if (lastHash === objectHash) {
+                return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
+            } else {
+                await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+                return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
+            }
+        }
+
+        // For the last two cases there is no fast way to do this, we actually have to read the
+        // whole file now.
         const mapData = await readUTF8TextFile(idHash, 'version-maps');
 
         // Note: Duplicate Plan hashes are okay! Even duplicate Plan-hash/object-hash entries.
 
-        switch (policy) {
-            case VERSION_UPDATES.NONE_IF_LATEST:
-                // Which Plan created it does not matter, we only make sure this object(-hash)
-                // is the last entry ("current version" for versions in time, not space).
-                if (mapData.endsWith(objectHash + '\n')) {
-                    return;
-                }
+        if (
+            policy === VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN &amp;&amp;
+            mapData.includes(planHash + ',' + objectHash + '\n')
+        ) {
+            // Check if this entire map entry Plan-hash plus object-hash already exists
+            // somewhere in the map. The position does not matter, only that there is an
+            // entry about this PLan creating this object (the same object could be created
+            // by different Plans). NOTE: We need to leave out the timestamp from the match
+            // string
+            return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
+        }
 
-                break;
-
-            case VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN:
-                // Check if this entire map entry Plan-hash plus object-hash already exists
-                // somewhere in the map. The position does not matter, only that there is an
-                // entry about this PLan creating this object (the same object could be created
-                // by different Plans). NOTE: We need to leave out the timestamp from the match
-                // string
-                if (mapData.includes(planHash + ',' + objectHash + '\n')) {
-                    return;
-                }
-
-                break;
-
-            case VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN:
-                // Note that it is sufficient if the current Plan created (or attempted to
-                // create) the object at *any* time, it does not have to be the latest entry.
-                // We just want to ensure there is an entry for this Plan at all. The check for
-                // "latest" is independent of the check for the Plan! Plan hash search: We
-                // include the comma to limit a match to the 2nd column, because it is easier
-                // to have the comma here in the code than demonstrating that that hash could
-                // never occur in the 3rd column object-hash position. With the comma you don't
-                // need to care or think about that possibility.
-                if (mapData.includes(planHash + ',') &amp;&amp; mapData.endsWith(objectHash + '\n')) {
-                    return;
-                }
-
-                break;
+        if (
+            policy === VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN &amp;&amp;
+            mapData.includes(planHash + ',') &amp;&amp;
+            mapData.endsWith(objectHash + '\n')
+        ) {
+            // Note that it is sufficient if the current Plan created (or attempted to
+            // create) the object at *any* time, it does not have to be the latest entry.
+            // We just want to ensure there is an entry for this Plan at all. The check for
+            // "latest" is independent of the check for the Plan! Plan hash search: We
+            // include the comma to limit a match to the 2nd column, because it is easier
+            // to have the comma here in the code than demonstrating that that hash could
+            // never occur in the 3rd column object-hash position. With the comma you don't
+            // need to care or think about that possibility.
+            return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
         }
 
         await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
 
-        return timestampNumeric;
+        return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
     }
 
     return serializeWithType(

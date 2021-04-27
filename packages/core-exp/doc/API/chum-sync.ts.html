@@ -127,15 +127,16 @@ export interface ChumSyncOptions {
     nrOfInitialRequestRetries?: number;
 }
 
-import {AnyObject, BLOB, Chum, CLOB, SHA256Hash} from '@OneCoreTypes';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
-import {createMessageBus} from './message-bus';
-import {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectByIdObj} from './storage-versioned-objects';
-
-import {WebsocketPromisifierAPI} from './websocket-promisifier';
 import {createError} from './errors';
+import {createMessageBus} from './message-bus';
+import type {BLOB, Chum, CLOB} from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
+import {getObjectByIdObj} from './storage-versioned-objects';
+import type {AnyObject} from './util/object';
+import type {SHA256Hash} from './util/type-checks';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-sync');
 

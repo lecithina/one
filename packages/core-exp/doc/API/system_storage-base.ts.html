@@ -39,10 +39,11 @@
  * @module
  */
 
-import {CLOB, HashTypes, Instance, OneObjectTypes, SHA256Hash, SHA256IdHash} from '@OneCoreTypes';
 import {createError} from '../errors';
-import {FileCreation, FileCreationStatus} from '../storage';
-import {StorageDirTypes} from '../storage-base-common';
+import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
+import type {FileCreation, FileCreationStatus} from '../storage';
+import type {StorageDirTypes} from '../storage-base-common';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -72,7 +73,7 @@ export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
  * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
  * always encrypted.
- * @param {string} [options.secretForStorageKey] - This secret is used to derive a key to be
+ * @param {string|null} [options.secretForStorageKey] - This secret is used to derive a key to be
  * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
  * depending on the value of `encryptStorage`.
  * @returns {Promise&lt;undefined>}
@@ -91,13 +92,13 @@ export async function initStorage({
     name: string | undefined;
     nHashCharsForSubDirs: number;
     encryptStorage: boolean;
-    secretForStorageKey: string;
+    secretForStorageKey: string | null;
 }): Promise&lt;void> {
     throw createError('DUMMY');
 }
 
 /**
- * Read the given file as UTF-8 string.
+ * Read the given file as UTF-8 string. If the file has a bOM it is not stripped.
  * @static
  * @async
  * @param {string} filename
@@ -109,6 +110,36 @@ export async function initStorage({
  */
 export async function readUTF8TextFile(
     filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise&lt;string> {
+    throw createError('DUMMY');
+}
+
+/**
+ * Read *a section* of the given UTF-8 encoded file as string. If the file has a bOM the offset
+ * will be off. If a UTF-8 character used in the file uses more than one byte the offset will be
+ * off. That is why unless you calculate the byte offset yourself the byte offset only matches the
+ * character offset in the Javascript string representation of the file contents if the file
+ * only contains characters from the ASCII-compatible section of UTF-8 codes.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {number} offset - Where to start reading the UTF-8 encoded file. Depending on how the
+ * platform stores text files this is a byte offset (node.js) or a character offset (browser,
+ * strings stored in IndexedDB). Those are equal if there is no BOM and the stored string only
+ * contains characters from the ASCII character set. If the offset is **negative** it is counted
+ * backwards from the end of the file.
+ * @param {number} length - How many bytes to read starting at the given offset (always forward).
+ * @returns {Promise&lt;string>} - Returns the given section converted to a Javascript string
+ * @param {StorageDirTypes} [type='objects']
+ * @throws {Error} Throws a `Error` if a parameter is missing
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
+ * cannot be found
+ */
+export async function readASCIITextFileSection(
+    filename: string,
+    offset: number,
+    length: number,
     type: StorageDirTypes = 'objects'
 ): Promise&lt;string> {
     throw createError('DUMMY');
@@ -148,11 +179,11 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('version-maps' | 'reverse-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export async function writeUTF8SystemMapFile(
     contents: string,
@@ -171,17 +202,17 @@ export async function writeUTF8SystemMapFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('reverse-maps'|'version-maps')} type
+ * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise&lt;FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * parameter is not "reverse-maps" or "version-maps"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'reverse-maps' | 'version-maps'
+    type: 'version-maps' | 'reverse-maps'
 ): Promise&lt;FileCreationStatus> {
     throw createError('DUMMY');
 }
@@ -207,7 +238,7 @@ export async function appendUTF8SystemMapFile(
 export async function getNCharacters(
     filename: string,
     position: number = 0,
-    length: number = 100
+    length: number = 256
 ): Promise&lt;string> {
     throw createError('DUMMY');
 }

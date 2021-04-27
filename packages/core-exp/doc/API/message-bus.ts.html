@@ -77,7 +77,7 @@ export type MessageHandlerCb = (src: string, ...messages: unknown[]) => void;
  * @property {function(string,MessageHandlerCb)} once - `(type: string, fn: MessageHandlerCb) =>
  * void` &amp;mdash; Like `on` but the callback is removed after it is called
  * @property {function(string,MessageHandlerCb)} remove - `(type: string, fn: MessageHandlerCb)
- * => void` &amp;mash; Remove the given callback function
+ * => void` &amp;mdash; Remove the given callback function
  * @property {function(string,...*)} send - `(type: string, ...messages: unknown[]) => void`
  * &amp;mdash; Send a message of the given type. The arguments must match what potential recipients
  * of that type would expect.
