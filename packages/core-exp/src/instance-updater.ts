@@ -25,7 +25,8 @@ export interface InstanceUpdaterOptions {
 }
 
 import {createError} from './errors';
-import {getInstanceIdHash, InstanceOptions} from './instance';
+import type {InstanceOptions} from './instance';
+import {getInstanceIdHash} from './instance';
 import type {Instance, Module} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash} from './storage-versioned-objects';
