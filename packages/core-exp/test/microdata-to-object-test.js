@@ -118,7 +118,7 @@ describe('Microdata to Object conversion tests', () => {
       account: imapAcctIdHash,
       name: 'Sent'
     });
-    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="//refin.io/OneTest$ImapAccount">', '<span itemprop="email">tester@demo.org</span>', `<span itemprop='host'>${host}</span>`, `<span itemprop='user'>${user}</span>`, '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', `<a itemprop='mailbox' data-type='id' href='${inboxIdHash}'>${inboxIdHash}</a>`, `<a itemprop='mailbox' data-type='id' href='${sentIdHash}'>${sentIdHash}</a>`, '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertMicrodataToObject)(['<span itemscope itemtype="//refin.io/OneTest$ImapAccount">', '<span itemprop="email">tester@demo.org</span>', `<span itemprop="host">${host}</span>`, `<span itemprop="user">${user}</span>`, '<span itemprop="password">topsekret</span>', '<span itemprop="port">993</span>', '<span itemprop="tls">true</span>', '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>', '<span itemprop="delimiter">/</span>', `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`, `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`, '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       $type$: 'OneTest$ImapAccount',
       email: 'tester@demo.org',
@@ -313,7 +313,7 @@ describe('Microdata to Object conversion tests', () => {
     });
   });
   it('should convert ID microdata of type "Person" to a JS object', () => {
-    const obj = (0, _microdataToObject.convertIdMicrodataToObject)([`<span ${_object.ID_OBJECT_ATTR} itemscope itemtype='//refin.io/Person'>`, '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
+    const obj = (0, _microdataToObject.convertIdMicrodataToObject)([`<span ${_object.ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person">`, '<span itemprop="email">winfried@mail.com</span>', '</span>'].join(''));
     (0, _chai.expect)(obj).to.deep.equal({
       $type$: 'Person',
       email: 'winfried@mail.com'

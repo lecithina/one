@@ -314,15 +314,15 @@ describe('Microdata to Object conversion tests', () => {
             [
                 '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
                 '<span itemprop="email">tester@demo.org</span>',
-                `<span itemprop='host'>${host}</span>`,
-                `<span itemprop='user'>${user}</span>`,
+                `<span itemprop="host">${host}</span>`,
+                `<span itemprop="user">${user}</span>`,
                 '<span itemprop="password">topsekret</span>',
                 '<span itemprop="port">993</span>',
                 '<span itemprop="tls">true</span>',
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
-                `<a itemprop='mailbox' data-type='id' href='${inboxIdHash}'>${inboxIdHash}</a>`,
-                `<a itemprop='mailbox' data-type='id' href='${sentIdHash}'>${sentIdHash}</a>`,
+                `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`,
+                `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`,
                 '</span>'
             ].join('')
         );
@@ -806,7 +806,7 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert ID microdata of type "Person" to a JS object', () => {
         const obj = convertIdMicrodataToObject(
             [
-                `<span ${ID_OBJECT_ATTR} itemscope itemtype='//refin.io/Person'>`,
+                `<span ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person">`,
                 '<span itemprop="email">winfried@mail.com</span>',
                 '</span>'
             ].join('')
