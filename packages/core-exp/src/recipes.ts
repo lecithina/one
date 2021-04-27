@@ -14,9 +14,6 @@
  * @module
  */
 
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import type {FileCreationStatus} from './storage';
-
 declare module '@OneObjectInterfaces' {
     /**
      * A meta-type defined in `one.core/@OneCoreTypes.d.ts` in module namespace `"@OneCoreTypes"`
@@ -134,12 +131,6 @@ declare module '@OneObjectInterfaces' {
         Recipe: Recipe;
     }
 }
-
-import type {
-    OneIdObjectInterfaces,
-    OneUnversionedObjectInterfaces,
-    OneVersionedObjectInterfaces
-} from '@OneObjectInterfaces';
 
 /**
  * Defined in one.core's `@OneCoreTypes.d.ts` file, this is the result of merging the
@@ -644,6 +635,34 @@ export interface Person {
 }
 
 /**
+ * This is part of {@link Plan|Plan} objects. The objects are created individually and
+ * only later added to a {@link Plan|Plan} object, which is why there is this separate
+ * type instead of adding this object to the {@link Plan|Plan} type.
+ * @global
+ * @typedef {object} BlobCreationResult
+ * @property {SHA256Hash} reference - Hash-link to the BLOB file
+ * @property {FileCreationStatus} status - The file is new or it already existed
+ */
+export interface BlobCreationResult {
+    reference: SHA256Hash<BLOB>;
+    status: FileCreationStatus;
+}
+
+/**
+ * This is part of {@link Plan|Plan} objects. The objects are created individually and
+ * only later added to a {@link Plan|Plan} object, which is why there is this separate
+ * type instead of adding this object to the {@link Plan|Plan} type.
+ * @global
+ * @typedef {object} ClobCreationResult
+ * @property {SHA256Hash} reference - Link to the BLOB file
+ * @property {FileCreationStatus} status - The file is new or it already existed
+ */
+export interface ClobCreationResult {
+    reference: SHA256Hash<CLOB>;
+    status: FileCreationStatus;
+}
+
+/**
  * Plan is an *unversioned* object.
  *
  * When a Plan starts it is written into temporary storage. When the Plan is finished the now
@@ -837,34 +856,6 @@ export interface ObjectCreationResult<T extends OneObjectTypes = OneObjectTypes>
 }
 
 /**
- * This is part of {@link Plan|Plan} objects. The objects are created individually and
- * only later added to a {@link Plan|Plan} object, which is why there is this separate
- * type instead of adding this object to the {@link Plan|Plan} type.
- * @private
- * @typedef {object} BlobCreationResult
- * @property {SHA256Hash} reference - Hash-link to the BLOB file
- * @property {FileCreationStatus} status - The file is new or it already existed
- */
-export interface BlobCreationResult {
-    reference: SHA256Hash<BLOB>;
-    status: FileCreationStatus;
-}
-
-/**
- * This is part of {@link Plan|Plan} objects. The objects are created individually and
- * only later added to a {@link Plan|Plan} object, which is why there is this separate
- * type instead of adding this object to the {@link Plan|Plan} type.
- * @private
- * @typedef {object} ClobCreationResult
- * @property {SHA256Hash} reference - Link to the BLOB file
- * @property {FileCreationStatus} status - The file is new or it already existed
- */
-export interface ClobCreationResult {
-    reference: SHA256Hash<CLOB>;
-    status: FileCreationStatus;
-}
-
-/**
  * The array of rules determines the properties of the ONE object and their order (in the
  * written microdata representation).
  *
@@ -1035,6 +1026,15 @@ export interface RecipeRule {
     rule?: RecipeRule[];
     inheritFrom?: string;
 }
+
+import type {
+    OneIdObjectInterfaces,
+    OneUnversionedObjectInterfaces,
+    OneVersionedObjectInterfaces
+} from '@OneObjectInterfaces';
+
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import type {FileCreationStatus} from './storage';
 
 /**
  * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more
