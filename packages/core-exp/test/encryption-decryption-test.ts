@@ -30,13 +30,13 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         name: 'personA',
         email: 'personA',
         secret: 'personA',
-        directory: 'OneStorage'
+        directory: 'test/testDb'
     };
     const instanceBOptions = {
         name: 'personB',
         email: 'personB',
         secret: 'personB',
-        directory: 'OneStorage'
+        directory: 'test/testDb'
     };
 
     before(async () => {
