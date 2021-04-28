@@ -8,6 +8,15 @@ test/Alice/**
 test/Alice-large*/**
 test/Bob/**
 
+test/*.js
+test/**/*.js
+test/*.d.ts
+test/**/*.d.ts
+test/*.d.ts.map
+test/**/*.d.ts.map
+
+doc/API/**
+
 *.tsbuildinfo
 
 .idea/usage.statistics.xml
