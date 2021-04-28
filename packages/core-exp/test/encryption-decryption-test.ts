@@ -82,7 +82,12 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         closeInstance();
     });
 
-    after(() => deleteTestDB());
+    after(async () => {
+        await initInstance(instanceAOptions);
+        await deleteTestDB();
+        await initInstance(instanceBOptions);
+        await deleteTestDB();
+    });
 
     it('should transfer symmetric keys using public key encryption', async function test25() {
         // The symmetric key will be sent from PersonA to PersonB, so first we ned to reopen
