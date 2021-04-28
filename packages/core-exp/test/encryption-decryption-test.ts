@@ -1,15 +1,16 @@
 import {toByteArray} from 'base64-js';
-import {secretbox, randomBytes, sign} from 'tweetnacl';
-import {initInstance, closeInstance, getInstanceIdHash} from '../lib/instance';
+import {expect} from 'chai';
+import {randomBytes, secretbox, sign} from 'tweetnacl';
+import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
 import type {CryptoAPI} from '../lib/instance-crypto';
 import {
+    createCryptoAPI,
     decryptWithSymmetricKey,
     encryptWithSymmetricKey,
-    stringToUint8Array,
-    createCryptoAPI
+    stringToUint8Array
 } from '../lib/instance-crypto';
-import {expect} from 'chai';
 import * as Logger from '../lib/logger';
+import {deleteTestDB} from './_helpers';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
@@ -80,6 +81,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         // close PersonB instance
         closeInstance();
     });
+
+    after(() => deleteTestDB());
 
     it('should transfer symmetric keys using public key encryption', async function test25() {
         // The symmetric key will be sent from PersonA to PersonB, so first we ned to reopen
