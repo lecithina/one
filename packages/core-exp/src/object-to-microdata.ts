@@ -190,7 +190,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
 
     return maybeSortAndCreateString(
         values.map(val => {
-            if (hashLinkType) {
+            if (hashLinkType !== undefined) {
                 // Check hash format validity: While this is an additional cost writing a string
                 // that is not a hash would only get caught with an obscure "could not parse" error
                 // when trying to read such an object, because the microdata-to-object parser
@@ -252,9 +252,9 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
             newVal = escapeForHtml(newVal);
 
             // Example: property "hash" in a Reference object should become a link
-            return hashLinkType
-                ? `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="${newVal}">${newVal}</a>`
-                : `<span itemprop="${rule.itemprop}">${newVal}</span>`;
+            return hashLinkType === undefined
+                ? `<span itemprop="${rule.itemprop}">${newVal}</span>`
+                : `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="${newVal}">${newVal}</a>`;
         }),
         rule.list !== ORDERED_BY.APP
     );
