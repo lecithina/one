@@ -1183,7 +1183,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Milliseconds-since 1/1/1970 timestamp
                 // <span itemprop="highestRemoteTimestamp">timestamp</span>
                 itemprop: 'highestRemoteTimestamp',
-                valueType: 'number'
+                valueType: 'integer'
             },
             // The transfer lists cannot be saved as "array of two" (pairs) because they already
             // are arrays (list:'orderedByONE'), and saving them as JSON-encoded strings is not
@@ -1424,7 +1424,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                valueType: 'number',
+                valueType: 'integer',
                 optional: true
             },
             {
@@ -1435,7 +1435,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                valueType: 'number',
+                valueType: 'integer',
                 optional: true
             },
             {
@@ -1484,7 +1484,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         // Only used when the object is versioned
                         // <span itemprop="timestamp">${number}</span>
                         itemprop: 'timestamp',
-                        valueType: 'number',
+                        valueType: 'integer',
                         optional: true
                     }
                 ]
