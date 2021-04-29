@@ -65,6 +65,7 @@ export interface MessageBusObj {
 import {createError} from './errors';
 
 const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
+const persistedMessageBusesIds: string[] = [];
 
 /* ************************************************************************************
  *  EVENT SYSTEM
@@ -257,7 +258,7 @@ export function createMessageBus(moduleId: string): MessageBusObj {
         : moduleId;
 
     // Return an API object to access this module's methods
-    return {
+    const messageBus: MessageBusObj = {
         id,
         on,
         once,
@@ -265,6 +266,8 @@ export function createMessageBus(moduleId: string): MessageBusObj {
         send: (type, ...messages): void => send(id, type, ...messages)
         // request
     };
+    persistedMessageBusesIds.push(messageBus.id);
+    return messageBus;
 }
 
 // Create a per-module hash storage for a counter that is increased for each new MessageBus
@@ -319,4 +322,13 @@ export function createWithRunningId(moduleId: string): MessageBusObj {
 
     // Return an API object to access this module's methods
     return createMessageBus(`${name}-${counter}`);
+}
+
+/**
+ *
+ * @static
+ * @return {MessageBusObj[]}
+ */
+export function messageBusesIds(): string[] {
+    return [...persistedMessageBusesIds];
 }

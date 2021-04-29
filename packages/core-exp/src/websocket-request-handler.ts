@@ -46,10 +46,11 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
 
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
-import type {SimpleReadStream} from './storage-base-common';
+import {SimpleReadStream} from './storage-base-common';
 import {isSimpleReadStream} from './util/type-checks';
 import {isFunction, isString} from './util/type-checks-basic';
-import type {
+import {
+    EncryptedConnectionInterface,
     FindServiceByChannelAndId,
     MsgRequestObject,
     MsgResponseObject
@@ -100,17 +101,19 @@ const STREAM_HIGH_WATER_MARK = 262144;
  * or base64 encoded string chunks or as binary chunks.
  * @private
  * @function
- * @param {WebSocket} ws - The connection to send results to
+ * @param {EncryptedConnectionInterface} encryptedConnection - The connection to send results to
  * @param {Map<number,SimpleReadStream>} streams - MUTATED! Entries are added and removed.
  * @returns {ReadStreamHandler} Returns a {@link ReadStreamHandler} for SimpleReadStream results.
  */
 function createReadStreamHandler(
-    ws: WebSocket,
+    encryptedConnection: EncryptedConnectionInterface,
     streams: Map<number, SimpleReadStream>
 ): ReadStreamHandler {
     return (msg: MsgRequestObject, stream: SimpleReadStream): void => {
+        const ws = encryptedConnection.webSocketPB.webSocket;
+
         function resumeWhenBufferDrained(): void {
-            if (ws.bufferedAmount < STREAM_LOW_WATER_MARK) {
+            if (ws !== null && ws.bufferedAmount < STREAM_LOW_WATER_MARK) {
                 stream.resume();
             } else {
                 setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
@@ -118,24 +121,28 @@ function createReadStreamHandler(
         }
 
         function onStreamData(chunk: string | ArrayBuffer): void {
-            if (ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
+            if (ws !== null && ws.bufferedAmount > STREAM_HIGH_WATER_MARK) {
                 stream.pause();
                 setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
             }
 
             if (isString(chunk)) {
-                ws.send(
-                    stringifyResponseMsg({
-                        channel: 0,
-                        responseId: msg.requestId,
-                        chunk,
-                        encoding: encodingSent
-                            ? undefined
-                            : // "Overly clever code", comma expression, resolves with 2nd
-                              // expression
-                              ((encodingSent = true), stream.encoding)
-                    })
-                );
+                encryptedConnection
+                    .sendMessage(
+                        stringifyResponseMsg({
+                            channel: 0,
+                            responseId: msg.requestId,
+                            chunk,
+                            encoding: encodingSent
+                                ? undefined
+                                : // "Overly clever code", comma expression, resolves with 2nd
+                                  // expression
+                                  ((encodingSent = true), stream.encoding)
+                        })
+                    )
+                    .catch(() => {
+                        return;
+                    });
             } else {
                 // We need to add the requestId so that the client knows which request the
                 // message belongs to. The client needs to extract the actual data of which
@@ -152,7 +159,9 @@ function createReadStreamHandler(
                 const dataBytes = new Uint8Array(buf, 8);
                 dataBytes.set(new Uint8Array(chunk));
 
-                ws.send(buf);
+                encryptedConnection.sendBinaryMessage(new Uint8Array(buf)).catch(() => {
+                    return;
+                });
             }
         }
 
@@ -172,14 +181,18 @@ function createReadStreamHandler(
         stream.promise.catch((err: Error) => {
             MessageBus.send('error', err);
 
-            ws.send(
-                stringifyResponseMsg({
-                    channel: 0,
-                    responseId: msg.requestId,
-                    chunk: null, // 1) This is a stream response, 2) The stream ends
-                    error: 'Error while reading the file stream'
-                })
-            );
+            encryptedConnection
+                .sendMessage(
+                    stringifyResponseMsg({
+                        channel: 0,
+                        responseId: msg.requestId,
+                        chunk: null, // 1) This is a stream response, 2) The stream ends
+                        error: 'Error while reading the file stream'
+                    })
+                )
+                .catch(() => {
+                    return;
+                });
         });
 
         stream.promise.then(
@@ -189,13 +202,17 @@ function createReadStreamHandler(
             () => {
                 streams.delete(msg.requestId);
 
-                ws.send(
-                    stringifyResponseMsg({
-                        channel: 0,
-                        responseId: msg.requestId,
-                        chunk: null
-                    })
-                );
+                encryptedConnection
+                    .sendMessage(
+                        stringifyResponseMsg({
+                            channel: 0,
+                            responseId: msg.requestId,
+                            chunk: null
+                        })
+                    )
+                    .catch(() => {
+                        return;
+                    });
             },
             // If the stream promise rejected this ensures that the new promise created by then()
             // does not reject. We already have a catch() handler attached separately above.
@@ -211,13 +228,13 @@ function createReadStreamHandler(
  * channel's ID and the requested service ID (both integers) to a function that is executed. The
  * result of the function execution is returned to the communication partner. If the result is a
  * promise we wait for the promise to resolve (or reject).
- * @param {WebSocket} ws - The connection to send results to
+ * @param {EncryptedConnectionInterface} encryptedConnection - The connection to send results to
  * @param {Map<number,SimpleReadStream>} streams - MUTATED! Entries are added and removed.
  * @returns {function(MsgRequestObject)} Returns a function
  */
 function createRequestMsgHandler(
     getServiceById: FindServiceByChannelAndId,
-    ws: WebSocket,
+    encryptedConnection: EncryptedConnectionInterface,
     streams: Map<number, SimpleReadStream>
 ): WebsocketMessageRequestHandler {
     return (msg: MsgRequestObject): void => {
@@ -242,13 +259,18 @@ function createRequestMsgHandler(
         const fn = getServiceById(msg.channel, msg.type);
 
         if (!isFunction(fn)) {
-            return ws.send(
-                stringifyResponseMsg({
-                    channel: 0,
-                    responseId: msg.requestId,
-                    error: `Unknown service ${String(msg.type)} [${typeof msg.type}]`
-                })
-            );
+            encryptedConnection
+                .sendMessage(
+                    stringifyResponseMsg({
+                        channel: 0,
+                        responseId: msg.requestId,
+                        error: `Unknown service ${String(msg.type)} [${typeof msg.type}]`
+                    })
+                )
+                .catch(() => {
+                    return;
+                });
+            return;
         }
 
         // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
@@ -260,7 +282,7 @@ function createRequestMsgHandler(
             .then(data => {
                 // We interpret this to mean that this is a SimpleReadStream
                 if (isSimpleReadStream(data)) {
-                    const readStreamHandler = createReadStreamHandler(ws, streams);
+                    const readStreamHandler = createReadStreamHandler(encryptedConnection, streams);
 
                     readStreamHandler(msg, data);
                 } else if (data instanceof ArrayBuffer) {
@@ -271,35 +293,47 @@ function createRequestMsgHandler(
                             ' Request: ' +
                             JSON.stringify(msg)
                     );
-                    ws.send(
-                        stringifyResponseMsg({
-                            channel: 0,
-                            responseId: msg.requestId,
-                            error:
-                                'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
-                        })
-                    );
+                    encryptedConnection
+                        .sendMessage(
+                            stringifyResponseMsg({
+                                channel: 0,
+                                responseId: msg.requestId,
+                                error:
+                                    'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                            })
+                        )
+                        .catch(() => {
+                            return;
+                        });
                 } else {
-                    ws.send(
-                        stringifyResponseMsg({
-                            channel: 0,
-                            responseId: msg.requestId,
-                            data
-                        })
-                    );
+                    encryptedConnection
+                        .sendMessage(
+                            stringifyResponseMsg({
+                                channel: 0,
+                                responseId: msg.requestId,
+                                data
+                            })
+                        )
+                        .catch(() => {
+                            return;
+                        });
                 }
             })
             .catch(err => {
                 MessageBus.send('error', err);
 
-                ws.send(
-                    stringifyResponseMsg({
-                        channel: 0,
-                        responseId: msg.requestId,
-                        // We don't reveal any details to strangers
-                        error: 'ERROR'
-                    })
-                );
+                encryptedConnection
+                    .sendMessage(
+                        stringifyResponseMsg({
+                            channel: 0,
+                            responseId: msg.requestId,
+                            // We don't reveal any details to strangers
+                            error: 'ERROR'
+                        })
+                    )
+                    .catch(() => {
+                        return;
+                    });
             });
     };
 }
@@ -311,13 +345,13 @@ function createRequestMsgHandler(
  * channel's ID and the requested service ID (both integers) to a function that is executed. The
  * result of the function execution is returned to the communication partner. If the result is a
  * promise we wait for the promise to resolve (or reject).
- * @param {WebSocket} ws - The connection to send results to
+ * @param {EncryptedConnectionInterface} encryptedConnection - The connection to send results to
  * @returns {WebsocketMessageRequestHandler} Returns a {@link WebsocketMessageRequestHandler}
  * function
  */
 export function createRequestHandler(
     getServiceByChannelAndId: FindServiceByChannelAndId,
-    ws: WebSocket
+    encryptedConnection: EncryptedConnectionInterface
 ): WebsocketRequestHandler {
     // INNER SCOPE -- THIS IS PER WEBSOCKET
     // Keep a Map of all ongoing streams in case we have to cancel one
@@ -334,7 +368,11 @@ export function createRequestHandler(
     }
 
     return {
-        requestMsgHandler: createRequestMsgHandler(getServiceByChannelAndId, ws, streams),
+        requestMsgHandler: createRequestMsgHandler(
+            getServiceByChannelAndId,
+            encryptedConnection,
+            streams
+        ),
         cancelReadStreams
     };
 }

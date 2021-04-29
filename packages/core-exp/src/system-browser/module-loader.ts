@@ -22,6 +22,7 @@ import {isObject} from '../util/type-checks-basic';
  */
 export function systemLoader(name: string): unknown | Promise<unknown> {
     const file = name.replace(/^\.\//, '');
+    const fileNoJs = file.replace(/\.js$/, '');
 
     // We assume that we *either* run in an environment with SystemJS loaded globally
     // *or* that we run from within a webpack bundle. SystemJS is used by the mocha tests.
@@ -36,5 +37,5 @@ export function systemLoader(name: string): unknown | Promise<unknown> {
 
     // If we run from within a webpack bundle webpack will add all files that
     // match the fixed part of the following "require" statement to the bundle.
-    return require('one.core/lib/' + file); // eslint-disable-line global-require
+    return require('one.core/lib/' + fileNoJs + '.js'); // eslint-disable-line global-require
 }
