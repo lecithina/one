@@ -335,6 +335,7 @@ export const CONVERSION_FUNCTIONS = {
     string: stringToString,
     boolean: stringToBoolean,
     number: stringToNumber,
+    integer: stringToNumber,
     regexp: stringToRegexp,
     object: stringToObject,
     Map: stringToMap,
