@@ -133,6 +133,10 @@ function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'):
         return true;
     }
 
+    if (valueType === 'integer' && Number.isInteger(newVal)) {
+        return true;
+    }
+
     if (valueType === 'regexp' && getObjTypeName(newVal) === 'RegExp') {
         return true;
     }
@@ -268,28 +272,50 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
  * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
  * is expected to **have inheritance already resolved** (property `inheritFrom`)
  * @param {Array<(string|number|object|OneObjectTypes)>} val
+ * @param {OneObjectTypes} obj
  * @returns {string}
  * @throws {Error}
  */
-function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
+function convertValue(
+    rule: Readonly<RecipeRule>,
+    val: unknown,
+    obj: Readonly<OneObjectTypes | OneIdObjectTypes | Record<string, any>>
+): string {
     // If there is no value for a rule in the recipe then we simply leave out the output for that
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
     if (val === undefined || val === null) {
+        // Javascript has three very different kinds of undefined for object properties:
+        // - The don't exist, leading any access attempt to return undefined
+        // - They don't exist on the object but they do exist in the prototype chain and are set
+        // to "undefined" as value
+        // - They exist in the object and are deliberately set to "undefined" (or null)
+        // Our microdata has no representation for non-existing values, they are simply left
+        // out. That means that if somebody *deliberately* wants an optional property to exist
+        // and to have "undefined" or "null" will run into problems when a ONE object is re-read
+        // from storage, because the property they thought is there (albeit undefined) will not
+        // be there. For this reason we will prevent such a "hack" use case. If there is no
+        // value there is no value. The Javascript situation with the different "meanings" of
+        // undefined should not be relied upon when the data is stored in the general purpose
+        // HTML Microdata format.
+        if (Object.prototype.hasOwnProperty.call(obj, rule.itemprop)) {
+            throw createError('O2M-CVAL1', {itemprop: rule.itemprop, rule, val});
+        }
+
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
-            throw createError('O2M-CVAL1', {itemprop: rule.itemprop, rule, val});
+            throw createError('O2M-CVAL2', {itemprop: rule.itemprop, rule, val});
         }
 
         return '';
     }
 
     if (rule.list === undefined && Array.isArray(val) && rule.valueType !== 'object') {
-        throw createError('O2M-CVAL2', {itemprop: rule.itemprop, rule});
+        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
     }
 
     if (rule.list !== undefined && !Array.isArray(val)) {
-        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule, val});
+        throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
@@ -311,7 +337,7 @@ function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     // rules) is an itemprop with a nested object.
     if (Array.isArray(rule.rule)) {
         if (!Array.isArray(newValues)) {
-            throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
+            throw createError('O2M-CVAL5', {itemprop: rule.itemprop, rule, val});
         }
 
         return convertNestedObjects(
@@ -351,7 +377,7 @@ function convertNestedObjects(
     return maybeSortAndCreateString(
         objects.map((obj, idx) => {
             if (!isObject(obj)) {
-                throw createError('O2M-CVAL5', {itemprop, idx, type: typeof obj, obj});
+                throw createError('O2M-CNO1', {itemprop, idx, type: typeof obj, obj});
             }
 
             return `<span itemprop="${itemprop}">${
@@ -364,7 +390,9 @@ function convertNestedObjects(
                 // of rules, leading to the exact same sequence of microdata strings, leading to
                 // the same SHA256 hash for the same data.
                 rules
-                    .map(rule => convertValue(resolveRuleInheritance(rule), obj[rule.itemprop]))
+                    .map(rule =>
+                        convertValue(resolveRuleInheritance(rule), obj[rule.itemprop], obj)
+                    )
                     .join('')
             }</span>`;
         }),
@@ -463,7 +491,8 @@ function convertObject(
             objProperties.delete(rule.itemprop);
             return convertValue(
                 resolveRuleInheritance(rule),
-                obj[rule.itemprop as keyof typeof obj]
+                obj[rule.itemprop as keyof typeof obj],
+                obj
             );
         }),
 
@@ -488,7 +517,7 @@ function convertObject(
  * @returns {string} Microdata representation of the object
  * @throws {Error} Throws an `Error` if the mandatory object parameter is missing
  */
-export function convertObjToMicrodata(obj: Readonly<OneObjectTypes>): string {
+export function convertObjToMicrodata(obj: Readonly<OneObjectTypes | OneIdObjectTypes>): string {
     if (!isObject(obj)) {
         throw createError('O2M-CONV');
     }

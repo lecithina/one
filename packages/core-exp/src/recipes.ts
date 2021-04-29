@@ -243,6 +243,7 @@ export type PersonId = Pick<Person, '$type$' | 'email'>;
  * - string  (default)
  * - boolean
  * - number
+ * - integer
  * - regexp (A regular Expression object)
  * - object (includes arrays)
  * - Map (Javascript Map object)
@@ -255,12 +256,13 @@ export type PersonId = Pick<Person, '$type$' | 'email'>;
  * information. By default everything remains a string.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
+ * @typedef {("string"|"boolean"|"number"|"integer"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
  */
 export type ValueTypeStrings =
     | 'string'
     | 'boolean'
     | 'number'
+    | 'integer'
     | 'regexp'
     | 'object'
     | 'Map'
@@ -1608,7 +1610,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         // valueType?: ValueTypeStrings
                         // <span itemprop="valueType">...</span>
                         itemprop: 'valueType',
-                        regexp: /^(string|boolean|number|regexp|object|Map|Set)$/,
+                        regexp: /^(string|boolean|number|integer|regexp|object|Map|Set)$/,
                         optional: true
                     },
                     {

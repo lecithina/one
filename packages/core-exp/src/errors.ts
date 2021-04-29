@@ -185,14 +185,21 @@ const ERRORS = {
     'O2M-CBAS2': 'Unexpected object as value for itemprop "$itemprop": ", Value: $val',
     'O2M-CBAS3': 'Property "$itemprop" is not a valid hash: "$val"',
     'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
-    'O2M-CVAL1': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
-    'O2M-CVAL2': 'Property "$itemprop" should not be array; Rule: $rule',
-    'O2M-CVAL3': 'Property "$itemprop" should be an array; Rule: $rule;\nValue: $val',
-    'O2M-CVAL4':
+    'O2M-CVAL1':
+        'Property "$itemprop" exists but is set to "$val".\n' +
+        'Since "undefined" and "null" have no microdata representation and the property simply ' +
+        'is left out rereading such microdata will not recreate this property but just leave ' +
+        'it out. This may lead to problems if you rely on the property existing with the ' +
+        'special value of either undefined or null.\n.' +
+        'Rule: $rule;\nValue: $val',
+    'O2M-CVAL2': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
+    'O2M-CVAL3': 'Property "$itemprop" should not be array; Rule: $rule',
+    'O2M-CVAL4': 'Property "$itemprop" should be an array; Rule: $rule;\nValue: $val',
+    'O2M-CVAL5':
         'Property "$itemprop" should be an array but it is not.\n' +
         'Rule: $rule\n' +
         'Value: $val',
-    'O2M-CVAL5':
+    'O2M-CNO1':
         'Property "$itemprop" should be a nested object or an array of nested objects.\n' +
         'Item #$idx is not an object but is $type.\n' +
         'Value: $obj',

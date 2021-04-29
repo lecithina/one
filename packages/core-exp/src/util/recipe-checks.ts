@@ -52,6 +52,7 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
     'string',
     'boolean',
     'number',
+    'integer',
     'regexp',
     'object',
     'Map',

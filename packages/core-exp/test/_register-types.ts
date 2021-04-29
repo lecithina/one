@@ -170,6 +170,7 @@ export interface OneTest$TypeTest {
     string?: string[];
     boolean?: boolean[];
     number?: number[];
+    integer?: number[];
     object?: AnyObject;
     Map?: Array<Map<any, any>>;
     Set?: Array<Set<any>>;
@@ -434,6 +435,12 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'number',
                 valueType: 'number',
+                list: ORDERED_BY.APP,
+                optional: true
+            },
+            {
+                itemprop: 'integer',
+                valueType: 'integer',
                 list: ORDERED_BY.APP,
                 optional: true
             },
