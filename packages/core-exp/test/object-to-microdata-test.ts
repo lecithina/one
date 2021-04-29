@@ -92,12 +92,44 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
+    it('should refuse to convert "Person" object with optional prop set to undefined', () => {
+        function createMicrodataFn(): () => string {
+            return () =>
+                convertObjToMicrodata({
+                    $type$: 'Person',
+                    email: 'winfried@mail.com',
+                    name: undefined
+                });
+        }
+
+        expect(createMicrodataFn()).to.throw(
+            Error,
+            'O2M-CVAL1: Property "name" exists but is set to "undefined".'
+        );
+    });
+
+    it('should refuse to convert object with integer prop set to non-integer', () => {
+        function createMicrodataFn(): () => string {
+            return () =>
+                convertObjToMicrodata({
+                    $type$: 'OneTest$TypeTest',
+                    integer: [4, 1.1]
+                });
+        }
+
+        expect(createMicrodataFn()).to.throw(
+            Error,
+            'O2M-CBAS1: Value for itemprop "integer" should be of type "integer", Value: 1.1'
+        );
+    });
+
     it('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$TypeTest',
             string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [true, false],
             number: [123.123, 42, 1.2e23, 0.01],
+            integer: [123, 42, 1, 0],
             Map: [
                 new Map(),
                 new Map([
@@ -134,6 +166,10 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="number">42</span>',
                 '<span itemprop="number">1.2e+23</span>',
                 '<span itemprop="number">0.01</span>',
+                '<span itemprop="integer">123</span>',
+                '<span itemprop="integer">42</span>',
+                '<span itemprop="integer">1</span>',
+                '<span itemprop="integer">0</span>',
                 '<span itemprop="object">',
                 '[',
                 '{',
