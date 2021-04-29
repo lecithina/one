@@ -66,15 +66,18 @@
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
 import {createError} from './errors';
+import {createMessageBus} from './message-bus';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from './recipes';
 import {ORDERED_BY} from './recipes';
 import {ID_OBJECT_ATTR} from './util/object';
-import {stringify} from './util/sorted-stringify';
+import {stringify, stringifyWithCircles} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
 import {getObjTypeName, isObject} from './util/type-checks-basic';
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
+
+const MessageBus = createMessageBus('object-to-microdata');
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -286,20 +289,28 @@ function convertValue(
     // missing value is an error.
     if (val === undefined || val === null) {
         // Javascript has three very different kinds of undefined for object properties:
-        // - The don't exist, leading any access attempt to return undefined
+        //
+        // - They don't exist, leading any access attempt to return undefined
         // - They don't exist on the object but they do exist in the prototype chain and are set
-        // to "undefined" as value
-        // - They exist in the object and are deliberately set to "undefined" (or null)
-        // Our microdata has no representation for non-existing values, they are simply left
+        //   to "undefined" as value
+        // - They exist in the object and are set to "undefined" (or null)
+        //
+        // Our microdata has only one representation for non-existing values: They are simply left
         // out. That means that if somebody *deliberately* wants an optional property to exist
-        // and to have "undefined" or "null" will run into problems when a ONE object is re-read
-        // from storage, because the property they thought is there (albeit undefined) will not
-        // be there. For this reason we will prevent such a "hack" use case. If there is no
-        // value there is no value. The Javascript situation with the different "meanings" of
-        // undefined should not be relied upon when the data is stored in the general purpose
-        // HTML Microdata format.
+        // and to have a value of "undefined" or "null" they will run into problems when a ONE
+        // object is re-read from storage. The property they thought is there (albeit undefined)
+        // will not be there.
+        //
+        // The messy Javascript situation with the different "meanings" of undefined should not
+        // be relied upon when the data is stored in the general purpose HTML Microdata format.
         if (Object.prototype.hasOwnProperty.call(obj, rule.itemprop)) {
-            throw createError('O2M-CVAL1', {itemprop: rule.itemprop, rule, val});
+            MessageBus.send(
+                'debug',
+                `Object has (own) property ${rule.itemprop} set to undefined or null.\n` +
+                    'The property will be left out of the microdata. When it is read back in\n' +
+                    'the property will not be there at all.\n' +
+                    `Object: ${stringifyWithCircles(obj)}`
+            );
         }
 
         // Using an explicit check for clarity, the variable is "boolean | undefined".

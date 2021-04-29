@@ -80,7 +80,8 @@ describe('Object to Microdata conversion tests', () => {
     it('should convert "Person" object to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'Person',
-            email: 'winfried@mail.com'
+            email: 'winfried@mail.com',
+            name: undefined
         });
 
         expect(microdata).to.equal(
@@ -89,22 +90,6 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="email">winfried@mail.com</span>',
                 '</span>'
             ].join('')
-        );
-    });
-
-    it('should refuse to convert "Person" object with optional prop set to undefined', () => {
-        function createMicrodataFn(): () => string {
-            return () =>
-                convertObjToMicrodata({
-                    $type$: 'Person',
-                    email: 'winfried@mail.com',
-                    name: undefined
-                });
-        }
-
-        expect(createMicrodataFn()).to.throw(
-            Error,
-            'O2M-CVAL1: Property "name" exists but is set to "undefined".'
         );
     });
 
