@@ -378,6 +378,7 @@ const ERRORS = {
     'WSP-SN1': 'Websocket has not been created yet (undefined)',
     'WSP-SN2': 'Connection is not open',
     'WSP-SN3': '"type" must be a number > 0 but is $type ($typeofType)',
+    'WSP-SN4': 'Error on sending message over an encrypted connection',
     'WSP-CL': 'Websocket has not been created yet (undefined)',
     'WSP-CTO': 'Connection timeout',
     'WSP-ONCL': '$reason',
