@@ -151,16 +151,21 @@ export type WebsocketError = Error & {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {AnyFunction, Person, SHA256IdHash, WebsocketStatistics} from '@OneCoreTypes';
 import {EventEmitter} from 'events';
-import {createMessageBus} from './message-bus';
-import {WriteStorageApi} from './storage';
-import {createReadonlyTrackingObj} from './util/object';
-import {createTrackingPromise, PromiseRejectCb, PromiseResolveCb} from './util/promise';
-import {isFunction, isNumber, isObject, isSymbol, isString} from './util/type-checks-basic';
-import {createRequestHandler, WebsocketRequestHandler} from './websocket-request-handler';
-import {createResponseHandler, WebsocketResponseHandler} from './websocket-response-handler';
 import {createError} from './errors';
+import {createMessageBus} from './message-bus';
+import type {Person, WebsocketStatistics} from './recipes';
+import type {WriteStorageApi} from './storage';
+import type {AnyFunction} from './util/function';
+import {createReadonlyTrackingObj} from './util/object';
+import type {PromiseRejectCb, PromiseResolveCb} from './util/promise';
+import {createTrackingPromise} from './util/promise';
+import type {SHA256IdHash} from './util/type-checks';
+import {isFunction, isNumber, isObject, isString, isSymbol} from './util/type-checks-basic';
+import type {WebsocketRequestHandler} from './websocket-request-handler';
+import {createRequestHandler} from './websocket-request-handler';
+import type {WebsocketResponseHandler} from './websocket-response-handler';
+import {createResponseHandler} from './websocket-response-handler';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 
@@ -397,10 +402,14 @@ export interface WebSocketPromiseBasedInterface {
 
 export abstract class EncryptedConnectionInterface extends EventEmitter {
     abstract webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
-    abstract close(reason?: string): void;
-    abstract sendMessage(data: string): Promise<void>;
-    abstract sendBinaryMessage(data: Uint8Array): Promise<void>;
+
     abstract set switchToEvents(value: boolean);
+
+    abstract close(reason?: string): void;
+
+    abstract sendMessage(data: string): Promise<void>;
+
+    abstract sendBinaryMessage(data: Uint8Array): Promise<void>;
 }
 
 /**
@@ -635,7 +644,6 @@ export function createWebsocketPromisifier(
             jsonResponseMsgHandler,
             statistics
         );
-
 
         ws.addEventListener('close', ev => {
             const error = createError('WSP-ONCL', {

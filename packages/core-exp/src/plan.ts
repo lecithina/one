@@ -81,10 +81,9 @@ declare module '@OneObjectInterfaces' {
 import type {PlanResultTypes} from '@OneObjectInterfaces';
 
 /**
- * A shortcut to the "result" property in @OneCoreType.d.ts virtual interface
- * `{@link PlanResultTypes}`
- * for the given key, which is a Plan module name (string). **You probably never need to use
- * this type directly yourself.** It is used "under the hood" in the plan module.<br>
+ * A shortcut to the "result" property in `{@link PlanResultTypes}` for the given key, which is
+ * a Plan module name (string). **You probably never need to use this type directly yourself.**
+ * It is used "under the hood" in the plan module.<br>
  *
  * **This is the raw return type of the Plan module.** Since the Plan module internally wraps
  * single values in an array one can use either the single-value or the array-value returning
@@ -118,10 +117,10 @@ import type {PlanResultTypes} from '@OneObjectInterfaces';
 export type PlanReturnType<M extends string> = PlanResultTypes[M]['result'];
 
 /**
- * An _array value_ shortcut to the "result" property in @OneCoreType.d.ts virtual interface
- * `PlanResultTypes` for the given key, which is a Plan module name (string).
- * If the type written there is an array value this becomes the returned type, if it is a single
- * value (of AnyObjectCreation) an array-version of the type is returned
+ * An _array value_ shortcut to the "result" property in`PlanResultTypes` for the given key,
+ * which is a Plan module name (string). If the type written there is an array value this
+ * becomes the returned type, if it is a single value (of AnyObjectCreation) an array-version of
+ * the type is returned
  * Also see {@link PlanReturnType}
  * @private
  * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
@@ -135,10 +134,10 @@ export type PlanReturnTypeMany<M extends string> = PlanResultTypes[M]['result'] 
     : never;
 
 /**
- * A _single value_ shortcut to the "result" property in @OneCoreType.d.ts virtual interface
- * `PlanResultTypes` for the given key, which is a Plan module name (string).
- * If the type written there is a single value this becomes the returned type, if it is an array
- * (of AnyObjectCreation) the first item's type is returned.
+ * A _single value_ shortcut to the "result" property in `PlanResultTypes` for the given key,
+ * which is a Plan module name (string). If the type written there is a single value this
+ * becomes the returned type, if it is an array (of AnyObjectCreation) the first item's type is
+ * returned.
  * Also see {@link PlanReturnType}
  * @private
  * @typedef {(AnyObjectCreation|AnyObjectCreation[]|void)} PlanReturnTypeSingle
