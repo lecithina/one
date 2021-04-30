@@ -335,9 +335,7 @@ describe('Microdata to Object conversion tests', () => {
             password: 'topsekret',
             port: 993,
             tls: true,
-            tlsOptions: {
-                rejectUnauthorized: false
-            },
+            tlsOptions: {rejectUnauthorized: false},
             delimiter: '/',
             mailbox: [inboxIdHash, sentIdHash]
         });
