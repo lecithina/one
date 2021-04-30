@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
-
+/* eslint-disable no-console */
 import {expect} from 'chai';
 
 import * as MicrodataToJSON from '../lib/microdata-to-json';
 import * as ObjectUtils from '../lib/util/object';
+import {stringify} from '../lib/util/sorted-stringify';
 import * as TestTypes from './_register-types';
 
 describe('Microdata to JSON conversion tests', () => {
@@ -235,11 +235,118 @@ describe('Microdata to JSON conversion tests', () => {
                 password: 'topsekret',
                 port: 993,
                 tls: true,
-                tlsOptions: '{"rejectUnauthorized":false}',
+                tlsOptions: {rejectUnauthorized: false},
                 delimiter: '/',
                 mailbox: [inboxIdHash, sentIdHash]
             })
         );
+    });
+
+    it('should convert "OneTest$TypeTest" microdata to object', () => {
+        const json = MicrodataToJSON.convertMicrodataToJSON(
+            [
+                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
+                '<span itemprop="string">winfried</span>',
+                '<span itemprop="string"></span>',
+                '<span itemprop="boolean">true</span>',
+                '<span itemprop="boolean">false</span>',
+                '<span itemprop="number">123.123</span>',
+                '<span itemprop="number">42</span>',
+                '<span itemprop="number">1.2e+23</span>',
+                '<span itemprop="number">0.01</span>',
+                '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
+                '<span itemprop="Map">[]</span>',
+                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
+                '<span itemprop="Set">[]</span>',
+                '<span itemprop="Set">[1,2,3]</span>',
+                '</span>'
+            ].join('')
+        );
+
+        const expectedJSON =
+            '{' +
+            '"$type$":"OneTest$TypeTest",' +
+            '"string":["winfried",""],' +
+            '"boolean":[true,false],' +
+            '"number":[123.123,42,1.2e+23,0.01],' +
+            '"object":[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]],' +
+            '"Map":[[],[["key1","value1"],["key2","value2"]]],' +
+            '"Set":[[],[1,2,3]]' +
+            '}';
+
+        expect(json).to.equal(expectedJSON);
+
+        let obj;
+
+        try {
+            obj = JSON.parse(json);
+        } catch (err) {
+            console.log('Expected:', expectedJSON);
+            console.log('Actual:  ', json);
+            console.log(err);
+        }
+
+        if (!obj.Map || !obj.Set) {
+            throw new Error('no Map, no Set');
+        }
+
+        expect(obj).to.deep.equal({
+            $type$: 'OneTest$TypeTest',
+            string: ['winfried', ''],
+            boolean: [true, false],
+            number: [123.123, 42, 1.2e23, 0.01],
+            // Map and Set objects are represented as arrays in JSON and would need to be revived
+            Map: [
+                [],
+                [
+                    ['key1', 'value1'],
+                    ['key2', 'value2']
+                ]
+            ],
+            Set: [[], [1, 2, 3]],
+            // Always stored as single value even if list was set (which checks forbid)
+            object: [
+                {
+                    array: [1, 2, 3],
+                    bar: 'foo',
+                    obj: {}
+                },
+                [1, 2, 3]
+            ]
+        });
+    });
+
+    it('should convert "object" value type properties with primitive types', () => {
+        const values = {
+            bool: ['true', 'false'],
+            str: ['"String with spaces"', '"1STRING"', '"Greek word \\"kosme\\": \\"κόσμε\\""'],
+            nr: ['3.141592653589793', '42', '1.32e+23', '123.456789']
+        } as const;
+
+        for (const type of Object.keys(values)) {
+            values[type as keyof typeof values].forEach((v: any, idx: number) => {
+                const microdata = [
+                    '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
+                    `<span itemprop="object">${v}</span>`,
+                    '</span>'
+                ].join('');
+
+                const expected = {
+                    bool: [true, false],
+                    str: ['String with spaces', '1STRING', 'Greek word "kosme": "κόσμε"'],
+                    nr: [Math.PI, 42, 1.32e23, 123.456789]
+                } as const;
+
+                const json = MicrodataToJSON.convertMicrodataToJSON(microdata);
+
+                expect(json).to.equal(`{"$type$":"OneTest$TypeTest","object":${v}}`);
+
+                expect(JSON.parse(json)).to.deep.equal({
+                    $type$: 'OneTest$TypeTest',
+                    object: expected[type as keyof typeof expected][idx]
+                });
+            });
+        }
     });
 
     it('should convert recursive microdata to a JS object', () => {
