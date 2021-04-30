@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
+import {convertMicrodataToObject} from '../lib/microdata-to-object';
 
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata';
 import type {BLOB, CLOB, Person} from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import type {OneTest$TypeTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
 describe('Object to Microdata conversion tests', () => {
@@ -174,6 +176,43 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>'
             ].join('')
         );
+    });
+
+    it('should convert "object" value type properties with primitive types', () => {
+        const values = {
+            bool: [true, false],
+            str: ['String with spaces', '1STRING', 'Greek word "kosme": "κόσμε"'],
+            nr: [Math.PI, 42, 1.32e23, 123.456789]
+        } as const;
+
+        const expected = {
+            bool: ['true', 'false'],
+            str: ['"String with spaces"', '"1STRING"', '"Greek word \\"kosme\\": \\"κόσμε\\""'],
+            nr: ['3.141592653589793', '42', '1.32e+23', '123.456789']
+        } as const;
+
+        for (const type of Object.keys(values)) {
+            values[type as keyof typeof values].forEach((v: any, idx: number) => {
+                const obj: OneTest$TypeTest = {
+                    $type$: 'OneTest$TypeTest',
+                    object: v
+                };
+
+                const microdata = convertObjToMicrodata(obj);
+
+                expect(microdata).to.equal(
+                    [
+                        '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
+                        `<span itemprop="object">${
+                            expected[type as keyof typeof expected][idx]
+                        }</span>`,
+                        '</span>'
+                    ].join('')
+                );
+
+                expect(convertMicrodataToObject(microdata)).to.deep.equal(obj);
+            });
+        }
     });
 
     /*

@@ -397,6 +397,35 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
+    it('should convert "object" value type properties with primitive types', () => {
+        const values = {
+            bool: ['true', 'false'],
+            str: ['"String with spaces"', '"1STRING"', '"Greek word \\"kosme\\": \\"κόσμε\\""'],
+            nr: ['3.141592653589793', '42', '1.32e+23', '123.456789']
+        } as const;
+
+        const expected = {
+            bool: [true, false],
+            str: ['String with spaces', '1STRING', 'Greek word "kosme": "κόσμε"'],
+            nr: [Math.PI, 42, 1.32e23, 123.456789]
+        } as const;
+
+        for (const type of Object.keys(values)) {
+            values[type as keyof typeof values].forEach((v: any, idx: number) => {
+                const microdata = [
+                    '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
+                    `<span itemprop="object">${v}</span>`,
+                    '</span>'
+                ].join('');
+
+                expect(convertMicrodataToObject(microdata)).to.deep.equal({
+                    $type$: 'OneTest$TypeTest',
+                    object: expected[type as keyof typeof expected][idx]
+                });
+            });
+        }
+    });
+
     it('should convert recursive microdata to a JS object', () => {
         const obj = convertMicrodataToObject(
             [

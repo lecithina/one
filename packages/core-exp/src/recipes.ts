@@ -1632,6 +1632,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     },
                     {
                         itemprop: 'inheritFrom',
+                        valueType: 'object',
                         optional: true
                     }
                 ],
