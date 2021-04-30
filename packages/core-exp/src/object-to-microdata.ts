@@ -73,7 +73,7 @@ import {ORDERED_BY} from './recipes';
 import {ID_OBJECT_ATTR} from './util/object';
 import {stringify, stringifyWithCircles} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
-import {getObjTypeName, isObject} from './util/type-checks-basic';
+import {getObjTypeName, isObject, isString} from './util/type-checks-basic';
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
 
@@ -242,6 +242,8 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
                     default:
                         throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
                 }
+            } else if (isString(newVal) && rule.valueType === 'object') {
+                newVal = stringify(newVal);
             }
 
             if (

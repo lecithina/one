@@ -171,7 +171,7 @@ export interface OneTest$TypeTest {
     boolean?: boolean[];
     number?: number[];
     integer?: number[];
-    object?: AnyObject;
+    object?: AnyObject | string | number | boolean;
     Map?: Array<Map<any, any>>;
     Set?: Array<Set<any>>;
 }

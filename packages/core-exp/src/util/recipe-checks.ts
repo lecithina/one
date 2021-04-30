@@ -187,9 +187,11 @@ function ensureRecipeRule(
             // The valueType does not apply to nested rules
             thing.rule === undefined &&
             // "regexp", "Map", "Set" cannot be tested using "typeof"
+            // "object" can be anything including the primitive types boolean, number, string
             valueType !== 'regexp' &&
             valueType !== 'Map' &&
             valueType !== 'Set' &&
+            valueType !== 'object' &&
             typeof thing[prop] !== valueType
         ) {
             throw createError('URC-ERECI5', {index, prop, valueType, propType: typeof thing[prop]});
