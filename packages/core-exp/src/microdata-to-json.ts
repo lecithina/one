@@ -56,13 +56,13 @@ import {isString} from './util/type-checks-basic';
  * @returns {string}
  */
 function wrapStringValuesInQuotes(type: ValueTypeStrings = 'string', value: string): string {
-    const escapedValue = unescapeFromHtml(value).replace(/"/g, '\\"');
+    const escapedValue = unescapeFromHtml(value);
 
     // See object-recipes: string, boolean, number, object, and the latter is a string too since
     // it was saved in JSON-stringified form in the microdata.
-    if (type === 'string' || type === 'object') {
+    if (type === 'string') {
         // Any internal " (quote) characters are automatically escaped
-        return '"' + escapedValue + '"';
+        return '"' + escapedValue.replace(/"/g, '\\"') + '"';
     } else {
         return escapedValue;
     }
