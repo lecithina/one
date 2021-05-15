@@ -472,11 +472,14 @@ const ERRORS = {
         ' when an array of rules is imported from another module but because of a circular' +
         ' reference issue ends up being undefined.',
     'URC-ERECI26':
-        'Rule #$index, itemprop "$itemprop": This nested object rule creates a circle and' +
-        ' infinite recursion. ONE object recipes must be tree structured without circles.',
+        'Rule #$index, itemprop "$itemprop": This nested object rule creates a circle and ' +
+        'infinite recursion. ONE object recipes must be tree structured without circles.',
     'URC-ERECI27':
-        'Rule #$index: "inheritFrom" must denote a path of type Recipe.itemprop[.itemprop]' +
-        ' but it does not look like one; value: "$inheritFrom"',
+        'Rule #$index: "inheritFrom" is a string, therefore it must be a path of type ' +
+        'Recipe.itemprop[.itemprop] but it does not look like one; value: "$inheritFrom"',
+    'URC-ERECI28':
+        'Rule #$index: "inheritFrom" is an object, therefore it must be of type ' +
+        'RuleInheritanceWithOptions; value: "$inheritFrom"',
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
