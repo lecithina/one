@@ -30,7 +30,9 @@ import type {
     RecipeRule
 } from './recipes';
 import {CORE_RECIPES} from './recipes';
+import type {AnyObject} from './util/object';
 import {ensureRecipeObj} from './util/recipe-checks';
+import {isObject} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('object-recipes');
 
@@ -408,16 +410,29 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         return cachedTarget;
     }
 
-    const target = Object.assign(
+    const targetRule = isObject(source.inheritFrom) ? source.inheritFrom.rule : source.inheritFrom;
+
+    // For inheritance with options this creates an object with key:undefined properties that
+    // will override and "silence" those same properties from the target rule, should they exist
+    // there.
+    const exclude = isObject(source.inheritFrom)
+        ? source.inheritFrom.exclude.reduce((obj, itemprop) => {
+              obj[itemprop] = undefined;
+              return obj;
+          }, {} as AnyObject)
+        : null;
+
+    const newRule = Object.assign(
         {},
         // Allow recursion, the target rule could also have "inheritFrom"
-        resolveRuleInheritance(getRuleWithPath(source.inheritFrom)),
+        resolveRuleInheritance(getRuleWithPath(targetRule)),
+        exclude,
         source
     );
 
     // This rule property cannot be inherited and is ignored should we encounter one
-    if (source.isId === undefined && target.isId) {
-        target.isId = false;
+    if (source.isId === undefined && newRule.isId) {
+        newRule.isId = false;
 
         MessageBus.send(
             'debug',
@@ -425,9 +440,9 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         );
     }
 
-    ruleInheritanceCache.set(source, target);
+    ruleInheritanceCache.set(source, newRule);
 
-    return target;
+    return newRule;
 }
 
 // INITIALIZATION - Add the core ONE types to the runtime environment

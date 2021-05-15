@@ -27,7 +27,7 @@ interface CachedRuleProperties {
 }
 
 import {createError} from '../errors';
-import type {Recipe, RecipeRule, ValueTypeStrings} from '../recipes';
+import type {Recipe, RecipeRule, RuleInheritanceWithOptions, ValueTypeStrings} from '../recipes';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
@@ -132,6 +132,37 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
         ])
     );
 })(); // IIFE
+
+/**
+ * @private
+ * @static
+ * @param {*} thing - An argument that can be of any type
+ * @returns {boolean} True if the argument is a `RuleInheritanceWithOptions` object, false if not
+ */
+function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceWithOptions {
+    if (!isObject(thing)) {
+        return false;
+    }
+
+    if (!isString(thing.rule)) {
+        return false;
+    }
+
+    if (thing.rule.split('.').length < 2) {
+        return false;
+    }
+
+    if (!Array.isArray(thing.excludes)) {
+        return false;
+    }
+
+    // noinspection RedundantIfStatementJS
+    if (!thing.excludes.every(item => isString(item))) {
+        return false;
+    }
+
+    return true;
+}
 
 /**
  * @private
@@ -372,7 +403,13 @@ function ensureRecipeRule(
     // inherits from another rule, possibly in another recipe, is actually being used.
     // That's why we only perform a very rudimentary test to catch the most basic error(s).
     if (isString(thing.inheritFrom) && thing.inheritFrom.split('.').length < 2) {
-        throw createError('URC-EREC27', {index, inheritFrom: thing.inheritFrom});
+        throw createError('URC-ERECI27', {index, inheritFrom: thing.inheritFrom});
+    }
+
+    // Similar to when it is a string, but it can also be an object that in addition to the
+    // path-string
+    if (isObject(thing.inheritFrom) && !isRuleInheritanceWithOptions(thing.inheritFrom)) {
+        throw createError('URC-ERECI28', {index, inheritFrom: thing.inheritFrom});
     }
 
     return (thing as unknown) as RecipeRule;

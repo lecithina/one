@@ -934,6 +934,19 @@ export interface Recipe {
 }
 
 /**
+ * The recipe-rule property "inheritFrom" can be either a string (common inheritance) or an
+ * object (inheritance with additional options). This is the type of the object in the latter case.
+ * @global
+ * @typedef {object} RuleInheritanceWithOptions
+ * @property {string} rule - The rule to inherit from as "." separated path Recipe.itemprop
+ * @property {string[]} exclude - List of *itemprop* to exclude when inheriting from the rule
+ */
+export interface RuleInheritanceWithOptions {
+    rule: string;
+    exclude: string[];
+}
+
+/**
  * This object is part of {@link Recipe} but has an extra type because the rule objects  appear
  * on their own in parts of the code, where those rules are given to functions to process parts
  * of ONE objects.
@@ -978,18 +991,16 @@ export interface Recipe {
  * object is converted to microdata. This includes objects transferred via Chum exchanges with
  * other ONE instances, where each received object is converted and checked against its recipe.
  * @property {boolean} [optional] - If undefined `false` is assumed, if set to `true` the
- *     property may be left out.
+ * property may be left out.
  * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
  * property. It works just like including a full ONE object on a `referenceToObj` enabled
- *     property but without using an actual ONE object, only the data.
- * @property {string} [inheritFrom] - Optional link to a named rule. The current rule
- * *inherits* all properties of the linked rule and can override them or add to them with its
- * own properties.
- * **Note: It is only possible to link to rules in the same recipe.** Forward-links to rules at
- * higher positions in the rules array are allowed. Linked rules can be used to define recursive
- * nested structures. **Note:** We only support single inheritance (one level). It is not
- * possible to have both "`name`" and "`inheritFrom`" in the same rule because a rule
- * that inherits may not be inherited from by another rule.
+ * property but without using an actual ONE object, only the data.
+ * @property {(string|RuleInheritanceWithOptions)} [inheritFrom] - Inherit properties from the
+ * given rule. The current rule inherits all properties of the linked rule and can override them
+ * or add to them with its own properties. In the simple case it is a string of the for
+ * Recipe[.itemprop].itemprop pointing to an itemprop in any known recipe. Recipe resolution
+ * happens at runtime, when "inheritFrom" is encountered for the first time in a recipe rule.
+ * The second case with options requires an object of the form {@link RuleInheritanceWithOptions}.
  *
  * ### Example
  *
@@ -1031,7 +1042,7 @@ export interface RecipeRule {
     optional?: boolean;
     // Nested objects
     rule?: RecipeRule[];
-    inheritFrom?: string;
+    inheritFrom?: string | RuleInheritanceWithOptions;
 }
 
 import type {
