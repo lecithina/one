@@ -415,11 +415,13 @@ async function createNewPlanResult<M extends string>(
             `Plan ${planHash} (${planOptions.module}) timed out`
         );
 
-        returnedResults = (Array.isArray(planReturns)
-            ? planReturns
-            : planReturns === undefined
-            ? []
-            : [planReturns]) as PlanReturnTypeMany<M>;
+        returnedResults = (
+            Array.isArray(planReturns)
+                ? planReturns
+                : planReturns === undefined
+                ? []
+                : [planReturns]
+        ) as PlanReturnTypeMany<M>;
     } catch (err) {
         // PLAN ABORTED (either timeout or a rejected Plan promise from within the Plan function)
         try {

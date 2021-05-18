@@ -14,10 +14,7 @@
         "importsNotUsedAsValues": "error",
         "composite": true,
         "tsBuildInfoFile": "../tsconfig.test.tsbuildinfo",
-        "lib": [
-            "esnext",
-            "dom"
-        ],
+        "lib": ["esnext", "dom"],
         "module": "esnext",
         "target": "esnext",
         "alwaysStrict": true,
@@ -31,11 +28,6 @@
         "removeComments": false,
         "forceConsistentCasingInFileNames": true
     },
-    "include": [
-        "./*.ts",
-        "./**/*.ts",
-        "../lib/*.ts",
-        "../lib/**/*.ts"
-    ],
+    "include": ["./*.ts", "./**/*.ts", "../lib/*.ts", "../lib/**/*.ts"],
     "exclude": []
 }

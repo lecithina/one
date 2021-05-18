@@ -18,21 +18,7 @@ import {wait} from '../lib/util/promise';
 describe('Function helpers tests', () => {
     it('Should flatten arrays (depth=1)', () => {
         expect(flat([1, 2, 3, [1, 2, 3, 4, 5], 6, 7, [1, 2, 3], 8, 9])).to.deep.equal([
-            1,
-            2,
-            3,
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            1,
-            2,
-            3,
-            8,
-            9
+            1, 2, 3, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 8, 9
         ]);
 
         expect(flat([1, 2, 3, [1, 2, 3, 4, 5, [1, 2, 3]], 6, 7, [1, 2, 3], 8, 9])).to.deep.equal([

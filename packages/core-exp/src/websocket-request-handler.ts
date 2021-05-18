@@ -298,8 +298,7 @@ function createRequestMsgHandler(
                             stringifyResponseMsg({
                                 channel: 0,
                                 responseId: msg.requestId,
-                                error:
-                                    'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                                error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
                             })
                         )
                         .catch(() => {

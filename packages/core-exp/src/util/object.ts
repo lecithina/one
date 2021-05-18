@@ -100,7 +100,7 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
     // don't want SHA256IdHash to use ID objects, since those objects never really exist apart
     // from right here and their interface declarations would mess with the real ones and cause
     // problems.
-    return ((await createCryptoHash(microdata)) as unknown) as SHA256IdHash<
+    return (await createCryptoHash(microdata)) as unknown as SHA256IdHash<
         // Using OneVersionedObjectInterfaces[T['$type$']] because if we used T directly it would
         // include ID object interfaces, using this construct we always get the non-ID interface of
         // the object type

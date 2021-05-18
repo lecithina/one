@@ -37,16 +37,14 @@ describe('Promise helpers tests', () => {
     it('should not timeout a 0ms delayed promise with undefined timeout', async () => {
         let result;
 
-        result = await PromiseUtils.timeout(
-            undefined,
-            makeDelayedResolvingPromise(0)
-        ).catch(err => ({isError: err instanceof Error, name: err.name, msg: err.message}));
+        result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise(0)).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
+        );
         expect(result).to.equal(42);
 
-        result = await PromiseUtils.timeout(
-            undefined,
-            makeDelayedRejectingPromise(0)
-        ).catch(err => ({isError: err instanceof Error, name: err.name, msg: err.message}));
+        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise(0)).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
+        );
         expect(result).to.deep.equal({
             isError: true,
             name: 'Error',
@@ -57,16 +55,14 @@ describe('Promise helpers tests', () => {
     it('should not timeout a 10ms delayed promise with undefined timeout', async () => {
         let result;
 
-        result = await PromiseUtils.timeout(
-            undefined,
-            makeDelayedResolvingPromise(10)
-        ).catch(err => ({isError: err instanceof Error, name: err.name, msg: err.message}));
+        result = await PromiseUtils.timeout(undefined, makeDelayedResolvingPromise(10)).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
+        );
         expect(result).to.equal(42);
 
-        result = await PromiseUtils.timeout(
-            undefined,
-            makeDelayedRejectingPromise(10)
-        ).catch(err => ({isError: err instanceof Error, name: err.name, msg: err.message}));
+        result = await PromiseUtils.timeout(undefined, makeDelayedRejectingPromise(10)).catch(
+            err => ({isError: err instanceof Error, name: err.name, msg: err.message})
+        );
         expect(result).to.deep.equal({
             isError: true,
             name: 'Error',

@@ -358,10 +358,8 @@ export function getAllEntries<T extends OneObjectTypeNames>(
             throw err;
         }
 
-        const from1HashToNTargets = createArrayValueMap<
-            SHA256Hash<HashTypes>,
-            ReverseMapEntry<OneObjectInterfaces[T]>
-        >();
+        const from1HashToNTargets =
+            createArrayValueMap<SHA256Hash<HashTypes>, ReverseMapEntry<OneObjectInterfaces[T]>>();
 
         mapData
             .slice(0, -1) // Remove the final newline character

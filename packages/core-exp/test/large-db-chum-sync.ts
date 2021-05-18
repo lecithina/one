@@ -155,7 +155,8 @@ async function chumTest(dir: string): Promise<void> {
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
         personForAuthAtRemote: await calculateIdHashOfObj(CONFIGURATION.alice.person),
-        secretForAuthAtRemote: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
+        secretForAuthAtRemote:
+            'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
         getStopFunction: (wsClose: any) => wsClose,
         keepRunning: false,
         idObjectLatestOnly: false,

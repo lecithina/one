@@ -316,7 +316,13 @@ export async function serializeWithType<T>(
         // will immediately be unwrapped by serialize(), which executes the first function, before
         // adding the new function(s) to the chain. This function-returning function fixes p in
         // its scope, so that the function it creates always returns the current value of p.
-        p = serialize((pp => () => pp)(p), ...functions);
+        p = serialize(
+            (
+                pp => () =>
+                    pp
+            )(p),
+            ...functions
+        );
     } else {
         // There are no previous elements in this chain.
         p = serialize(...functions);
@@ -594,7 +600,7 @@ export function createTrackingPromise<T>(): TrackingPromiseObj<T> {
     return {
         promise,
         // Type casts: We know that the PROMISE CREATION ABOVE IS SYNCHRONOUS!
-        resolve: (resolver as unknown) as PromiseResolveCb<T>,
-        reject: (rejecter as unknown) as PromiseRejectCb
+        resolve: resolver as unknown as PromiseResolveCb<T>,
+        reject: rejecter as unknown as PromiseRejectCb
     };
 }

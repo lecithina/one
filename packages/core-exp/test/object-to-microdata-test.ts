@@ -29,7 +29,8 @@ describe('Object to Microdata conversion tests', () => {
             ],
             subject: 'Zwei Anhänge',
             date: 1438418318001,
-            rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<BLOB>,
+            rawEmail:
+                '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' as SHA256Hash<BLOB>,
             html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' as SHA256Hash<CLOB>,
             text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' as SHA256Hash<BLOB>,
             attachment: [
