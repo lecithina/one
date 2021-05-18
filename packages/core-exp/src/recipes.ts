@@ -166,7 +166,8 @@ export type OneUnversionedObjectTypeNames = keyof OneUnversionedObjectInterfaces
  * @global
  * @typedef {Keys | Plan | AllYourUnversionedTypes} OneUnversionedObjectTypes
  */
-export type OneUnversionedObjectTypes = OneUnversionedObjectInterfaces[keyof OneUnversionedObjectInterfaces];
+export type OneUnversionedObjectTypes =
+    OneUnversionedObjectInterfaces[keyof OneUnversionedObjectInterfaces];
 
 /**
  * This union is obtained by extracting all keys from {@link OneVersionedObjectInterfaces}.
@@ -187,7 +188,8 @@ export type OneVersionedObjectTypeNames = keyof OneVersionedObjectInterfaces;
  *     AllYourVersionedTypes
  * } OneVersionedObjectTypes
  */
-export type OneVersionedObjectTypes = OneVersionedObjectInterfaces[keyof OneVersionedObjectInterfaces];
+export type OneVersionedObjectTypes =
+    OneVersionedObjectInterfaces[keyof OneVersionedObjectInterfaces];
 
 /**
  * This union is obtained by extracting all values from {@link OneIdObjectInterfaces}.

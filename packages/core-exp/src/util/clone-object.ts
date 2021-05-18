@@ -75,7 +75,7 @@ function cloneFunc<O extends any>(obj: O, seenObjects: Map<any, O>): O {
     // object previously created as clone for the given original.
     seenObjects.set(obj, objectClone);
 
-    for (const prop of Reflect.ownKeys((obj as unknown) as AnyObject)) {
+    for (const prop of Reflect.ownKeys(obj as unknown as AnyObject)) {
         // TS issue: Symbols cannot be used as index type
         // https://github.com/microsoft/TypeScript/issues/1863
         objectClone[prop] = isObject(obj[prop as string])

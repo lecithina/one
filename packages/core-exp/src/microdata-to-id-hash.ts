@@ -291,7 +291,7 @@ export async function calculateIdHash<T extends OneVersionedObjectTypeNames>(
         return;
     }
 
-    return ((await createCryptoHash(idObjectMicrodata)) as unknown) as SHA256IdHash<
+    return (await createCryptoHash(idObjectMicrodata)) as unknown as SHA256IdHash<
         OneVersionedObjectInterfaces[T]
     >;
 }

@@ -321,11 +321,11 @@ describe('Storage reverse map test', () => {
         // 4 VersionMap (OneTest$Email)
         // =============================================================================
 
-        const expectedEmailIdHash = ((await CryptoHelpers.createCryptoHash(
+        const expectedEmailIdHash = (await CryptoHelpers.createCryptoHash(
             '<span data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">randomMsgId@email</span>' +
                 '</span>'
-        )) as unknown) as SHA256IdHash;
+        )) as unknown as SHA256IdHash;
 
         // stored under expectedOneTest$Email IdHash
         const expectedEmailVersionMapObj = expectedPlanObjHash + ',' + expectedEmailObjHash + '\n';

@@ -119,7 +119,8 @@ describe('ChumSync Alice tests', () => {
             localInstanceName: CONFIGURATION.alice.instance.name,
             remoteInstanceName: CONFIGURATION.bob.instance.name,
             personForAuthAtRemote: alice.idHash,
-            secretForAuthAtRemote: 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
+            secretForAuthAtRemote:
+                'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
             getStopFunction: (wsClose: any) => wsClose,
             keepRunning: false,
             idObjectLatestOnly: false,

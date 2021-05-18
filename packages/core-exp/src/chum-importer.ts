@@ -59,7 +59,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
                     Array.isArray(ensureArrayOfSHA256Hash(item[2])))
         )
     ) {
-        return (data as unknown) as AccessibleObjectsEventData;
+        return data as unknown as AccessibleObjectsEventData;
     }
 
     throw createError('CI-EAOED1', {data});

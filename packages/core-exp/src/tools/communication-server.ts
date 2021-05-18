@@ -136,7 +136,7 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
         throw createRegistrationError('Expected args to be a one-string array with the group name');
     }
 
-    return (thing as unknown) as RegistrationRequestMsg;
+    return thing as unknown as RegistrationRequestMsg;
 }
 
 /**

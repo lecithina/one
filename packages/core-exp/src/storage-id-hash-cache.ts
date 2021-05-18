@@ -51,9 +51,8 @@ const ID_HASH_CACHE_MAX_SIZE = 500;
  * @static
  * @type {LruMapObj<SHA256Hash, null|SHA256IdHash>}
  */
-const idHashCache: LruMapObj<SHA256Hash<any>, null | SHA256IdHash> = createLruMap(
-    ID_HASH_CACHE_MAX_SIZE
-);
+const idHashCache: LruMapObj<SHA256Hash<any>, null | SHA256IdHash> =
+    createLruMap(ID_HASH_CACHE_MAX_SIZE);
 
 /**
  * Add an ID hash to the ID hash cache (LRU).
@@ -94,9 +93,9 @@ export async function getIdHash<T extends HashTypes>(
 
     if (cachedIdHash !== undefined) {
         // null is the cached value for unversioned object hashes
-        return (cachedIdHash === null
-            ? undefined
-            : cachedIdHash) as T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
+        return (
+            cachedIdHash === null ? undefined : cachedIdHash
+        ) as T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
     }
 
     const idHash = await calculateIdHash(hash as SHA256Hash<any>);

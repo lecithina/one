@@ -144,10 +144,10 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
-    const objId = ((await createCryptoHash(
+    const objId = (await createCryptoHash(
         // This is a string: We know we have a versioned object so we will not get undefined
         extractIdObject(objMicrodata) as string
-    )) as unknown) as SHA256IdHash<T>;
+    )) as unknown as SHA256IdHash<T>;
 
     // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
     // error, so subsequent "then()" steps chained to this one below are not executed. We don't

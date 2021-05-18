@@ -252,10 +252,8 @@ export function createChumExporterCollector(
         });
     }
 
-    const {
-        cancel: cancelThrottled,
-        throttled: sendThrottled
-    }: ThrottledFunction = throttleWithFixedDelay(sendNow, maxNotificationDelay, onSendError);
+    const {cancel: cancelThrottled, throttled: sendThrottled}: ThrottledFunction =
+        throttleWithFixedDelay(sendNow, maxNotificationDelay, onSendError);
 
     /**
      * Hashes can be added from:

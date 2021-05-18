@@ -412,7 +412,7 @@ function ensureRecipeRule(
         throw createError('URC-ERECI28', {index, inheritFrom: thing.inheritFrom});
     }
 
-    return (thing as unknown) as RecipeRule;
+    return thing as unknown as RecipeRule;
 }
 
 /**
@@ -498,5 +498,5 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         throw err;
     }
 
-    return (thing as unknown) as Recipe;
+    return thing as unknown as Recipe;
 }

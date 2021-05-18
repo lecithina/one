@@ -227,7 +227,7 @@ export function createPlanStorageAPI(
             ? function wrappedStoreNodeJSReadStream(
                   readStream: NodeJS.ReadStream
               ): Promise<FileCreation<BLOB>> {
-                  const stream = ((storeNodeJSReadStream as unknown) as AnyFunction)(readStream);
+                  const stream = (storeNodeJSReadStream as unknown as AnyFunction)(readStream);
                   writers.blobs.push(stream);
                   return stream;
               }
