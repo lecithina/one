@@ -23,7 +23,14 @@ module.exports = {
         browser: true
     },
     globals: {
-        NodeJS: 'readonly'
+        NodeJS: 'readonly',
+        name: 'off',
+        self: 'off',
+        status: 'off',
+        length: 'off',
+        history: 'off',
+        event: 'off',
+        top: 'off'
     },
     plugins: ['@typescript-eslint', 'jsdoc', 'prettier'],
     rules: {
@@ -227,6 +234,7 @@ module.exports = {
         'no-func-assign': 'error',
         // Disallow assignment to native objects or read-only global variables
         'no-global-assign': 'error',
+        'no-implicit-globals': 'error', // Disallow declarations in the global scope
         // Disallow this keywords outside of classes or class-like objects
         'no-invalid-this': 'error',
         // Disallow irregular whitespace outside of strings and comments
@@ -251,7 +259,29 @@ module.exports = {
         'no-plusplus': ['off', {allowForLoopAfterthoughts: true}],
         // Disallow redeclaring variables
         'no-redeclare': 'off',
-        // Disallows "return await" -- THIS RULE IS STUPID, in current versions of V8 using
+        'no-restricted-globals': [
+            'error',
+            {
+                name: 'name',
+                message:
+                    'You are using global window.name. If that is intentional write it ' +
+                    'as "window.name".'
+            },
+            {
+                name: 'event',
+                message:
+                    'You are using global window.event. If that is intentional write it ' +
+                    'as "window.event".'
+            },
+            {
+                name: 'length',
+                message:
+                    'You are using global window.length. If that is intentional write it ' +
+                    'as "window.length".'
+            }
+        ],
+        // Disallows "return await" -- THIS RULE IS STUPID, in current versions of V8
+        // using
         // "return awiat promise;" is MANDATORY - it enables free ("zero cost") asynchrous stack
         // traces that include the calling function. If it returns the promise instead of waiting
         // for the promise's result it will not appear in the stack trace!
