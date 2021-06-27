@@ -306,6 +306,18 @@ export function createResponseHandler(
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
     function jsonResponseMsgHandler(msg: Readonly<MsgResponseObject>): void {
+        const [resolve, reject] = requests.get(msg.responseId) || [undefined, undefined];
+
+        // THIS CHECK COMES BEFORE THE STREAM FUNCTIONS: Otherwise we could react to (malicious)
+        // stream response data which we never requested, writing data to storage that we did
+        // not ask for.
+        if (!resolve || !reject) {
+            return MessageBus.send(
+                'alert',
+                'Received response for non-existent request: ' + JSON.stringify(msg)
+            );
+        }
+
         if (isString(msg.chunk)) {
             // Base64 encoded stream
             return stringStreamResponseHandler(msg);
@@ -314,15 +326,6 @@ export function createResponseHandler(
         if (msg.chunk === null) {
             // Normal (actual) end, or forced due to error
             return streamEndResponseHandler(msg);
-        }
-
-        const [resolve, reject] = requests.get(msg.responseId) || [undefined, undefined];
-
-        if (!resolve || !reject) {
-            return MessageBus.send(
-                'alert',
-                'Received response for non-existent request: ' + JSON.stringify(msg)
-            );
         }
 
         if (isString(msg.error)) {
