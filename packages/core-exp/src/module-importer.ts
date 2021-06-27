@@ -20,7 +20,7 @@
  *   `<PROJECT_HOME>/node_modules/one.core/lib/`
  * - Other modules that during runtime will be loaded from ONE storage and used by the current
  *   module being processed are either<br>
- *   a) located in the same directory, i.e their import filename is something like
+ *   a) located in the same directory, i.e. their import filename is something like
  *      `'./module.js'`, or<br>
  *   b) they are addressed generically using `'@module/namespace/module.js'`, which addresses
  *      modules in ONE storage.
@@ -124,7 +124,7 @@ function extractRequires(jsModuleCode: string): string[] {
  * Plan-creating functions, 2) they can be called from other modules stored thus.
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {object} options - An object with options
  * @param {string} options.moduleName - Name of the module (used by other modules and Plan creation
  * to import it). **It should create a namespace component path!**

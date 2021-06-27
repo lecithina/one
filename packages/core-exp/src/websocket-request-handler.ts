@@ -20,14 +20,14 @@
  * response to a request we sent
  * @returns {undefined} Returns nothing. The actual "return" value is the received response
  * (data or error), which is used to resolve (or reject) the promise for the given responseId
- * (a.k.a request ID when we sent it).
+ * (a.k.a. request ID when we sent it).
  */
 export type WebsocketMessageRequestHandler = (msg: MsgRequestObject) => void;
 
 /**
  * @typedef {object} WebsocketRequestHandler
  * @property {WebsocketMessageRequestHandler} requestMsgHandler
- * @property {function()} cancelReadStreams
+ * @property {function():void} cancelReadStreams
  */
 export interface WebsocketRequestHandler {
     requestMsgHandler: WebsocketMessageRequestHandler;
@@ -74,7 +74,7 @@ function stringifyResponseMsg(msg: MsgResponseObject): string {
 
 /**
  * Paused read streams are told to resume when the websocket's bufferedAmount number of bytes
- * falls below this number. Default: 8192 = 8 kBytes
+ * falls below this value. Default: 8192 = 8 kBytes
  * @private
  */
 const STREAM_LOW_WATER_MARK = 8192;
@@ -87,7 +87,7 @@ const STREAM_LOW_WATER_MARK = 8192;
 const PAUSED_STREAM_CHECK_INTERVAL = 100;
 
 /**
- * When the websocket's bufferedAmount number of bytes rises above this number the read stream
+ * When the websocket's bufferedAmount number of bytes rises above this value the read stream
  * is told to pause. Default: 262144 = 256 kBytes
  * @private
  */
@@ -173,7 +173,7 @@ function createReadStreamHandler(
         streams.set(msg.requestId, stream);
 
         // For string streams: The encoding needs to be sent only in the very first stream response
-        // message, because that is when the recipient creates the corresponding write stream
+        // message, because that is when the recipient creates the corresponding write-stream
         let encodingSent = false;
 
         stream.onData.addListener(onStreamData);
@@ -230,7 +230,7 @@ function createReadStreamHandler(
  * promise we wait for the promise to resolve (or reject).
  * @param {EncryptedConnectionInterface} encryptedConnection - The connection to send results to
  * @param {Map<number,SimpleReadStream>} streams - MUTATED! Entries are added and removed.
- * @returns {function(MsgRequestObject)} Returns a function
+ * @returns {function(MsgRequestObject):void} Returns a function
  */
 function createRequestMsgHandler(
     getServiceById: FindServiceByChannelAndId,
@@ -273,7 +273,7 @@ function createRequestMsgHandler(
             return;
         }
 
-        // Wrap in a promise to ensure that it always is a promise (NOOP if it already is one)
+        // Wrap in a promise to ensure that it is always a promise (NOOP if it already is one)
         // See http://www.ecma-international.org/ecma-262/6.0/#sec-promise.resolve
         const result = Promise.resolve(msg.args === undefined ? fn() : fn(...msg.args));
 

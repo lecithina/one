@@ -42,9 +42,9 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * Requests for CLOBs and ONE objects: `utf8`
  * @property {OneEventSourceConsumer<string|ArrayBuffer>} onData - Event source property with its
  * public methods to subscribe to events
- * @property {function():undefined} pause - Pause the read stream; `() => void`
- * @property {function():undefined} resume - Resume the read stream; `() => void`
- * @property {function():undefined} cancel - Cancel the read stream; `() => void`
+ * @property {function():void} pause - Pause the read stream; `() => void`
+ * @property {function():void} resume - Resume the read stream; `() => void`
+ * @property {function():void} cancel - Cancel the read stream; `() => void`
  * @property {Promise<void>} promise - A
  * {@link util/promise.module:ts.createTrackingPromise|tracking promise}
  * for 3rd parties to get the result when the stream ends (stream completed or error)
@@ -76,7 +76,7 @@ export interface SimpleReadStream<
  *
  * ## Style
  *
- * This write stream object assumes two different kinds of clients:
+ * This write-stream object assumes two different kinds of clients:
  *
  * - A single instance of code that actually uses and manages the stream
  *
@@ -97,8 +97,8 @@ export interface SimpleReadStream<
  * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
  * @global
  * @typedef {object} SimpleWriteStream
- * @property {function((string|ArrayBuffer))} write - `(data: E extends undefined ? ArrayBuffer :
- * string) => void` - If the write stream was created without an encoding the parameter must be
+ * @property {function(string|ArrayBuffer):void} write - `(data: E extends undefined ? ArrayBuffer :
+ * string) => void` - If the write-stream was created without an encoding the parameter must be
  * an ArrayBuffer. If it was created with an encoding there must be a string, either UTF-8 or a
  * Base64 encoded binary, depending on the encoding.
  * @property {function():Promise<undefined>} cancel - `() => Promise<void>` -  Cancel stream and

@@ -41,7 +41,7 @@ import {ensureRecipeObj} from './util/recipe-checks';
  * Instance object.
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {InstanceUpdaterOptions} options
  * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
  * if provided Recipe and Module objects. The Instance object creation result always is in the

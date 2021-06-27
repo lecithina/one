@@ -539,7 +539,7 @@ export async function retry<T>(
  * promise at all.**
  *
  * It is used only in case the tracking promise is not used, if nothing is attached to it. This
- * can happen, for example, if a tracking promise is an optional property in an API object to
+ * can happen, for example, if a tracking promise is an optional property in an API-object to
  * indicate overall end with failure or success of a process. We use it for file streams on the
  * system level, for example.
  *

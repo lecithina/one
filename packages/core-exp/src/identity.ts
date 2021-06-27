@@ -47,7 +47,7 @@ import type {AnyObjectCreation, WriteStorageApi} from './storage';
  *
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {...OneObjectType} objects - One or more ONE objects
  * @returns {Promise<ObjectCreation[]>}
  */

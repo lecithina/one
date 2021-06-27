@@ -296,7 +296,7 @@ export async function initInstance({
  * @async
  * @param {Recipe[]} recipes - Array of {@link Recipe|ONE "Recipe" objects} to add to
  * the currently active instance **permanently**
- * @param {WriteStorageApi} [WriteAPI] - Optional storage API object with write
+ * @param {WriteStorageApi} [WriteAPI] - Optional storage API-object with write
  * functions, supplied when the calling code is executed from a Plan and wants the Instance
  * object update to appear in that Plan. If not present the function executes its own Plan
  * @returns {ObjectCreation[]} Returns the result of creating the new Instance object
@@ -310,7 +310,7 @@ export async function registerRecipes(
     // This will throw an error if there is a problem with a Recipe object.
     recipes.filter(recipe => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
 
-    // If we are given a storage write API object from a running Plan we will use its Plan
+    // If we are given a storage write API-object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
     // appears as sub-Plan in the results of the calling Plan.
     // NOTE: We have no way to detect if this is run from a Plan, this requires that the

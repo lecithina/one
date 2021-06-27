@@ -15,10 +15,10 @@
  * single options object parameter of this type
  * @private
  * @typedef {object} ChumExporterOptions
- * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API object
- * @property {function(SHA256Hash)} logSentObject - Log ONE object transfers
- * @property {function(SHA256Hash)} logSentBlob - Log BLOB transfers
- * @property {function(Error)} logError - Log Errors
+ * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API-object
+ * @property {function(SHA256Hash):void} logSentObject - Log ONE object transfers
+ * @property {function(SHA256Hash):void} logSentBlob - Log BLOB transfers
+ * @property {function(Error):void} logError - Log Errors
  * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
  */
 export interface ChumExporterOptions {
@@ -129,10 +129,10 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         // rejections of the new Promise created by the finally() method
         .catch(ignore => undefined);
 
-    // Track the end condition of the decoupled running "find accessible objects" object
-    // graph iterator with a promise (fits better into our async/await based code than
-    // callbacks). The function starts another decoupled function for sending "accessible
-    // objects" events to the remote instance, its errors are reported here too.
+    // Track the end condition of the decoupled "find accessible objects" object graph iterator
+    // with a promise. It fits better into our async/await based code than callbacks. The
+    // function starts another decoupled function for sending "accessible objects" events to the
+    // remote instance, its errors are reported here too.
     const findObjectsTracker = createTrackingPromise<void>();
 
     // End condition #4 - The iterator errors are exporter errors
@@ -150,7 +150,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // instance acknowledged processing this hash.
     const accessibleHashes: Map<SHA256Hash<HashTypes>, boolean> = new Map();
 
-    // Returns a boolean indicating whether or not the hash was added
+    // Returns a boolean indicating whether the hash was added
     function addAccessible(hash: SHA256Hash<HashTypes>): boolean {
         // Duplicates are possible because the object graph iterator only prevents duplicates
         // within each graph, but a new iterator is created for each Access[Mutable] object, and
@@ -228,8 +228,8 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // Callback for all functions not called from here, but which are exporter functions. It is
     // like a human organisational structure where you are responsible for employees but the
     // work they do is for and controlled by somebody else. We give them this function to also
-    // report any problems to us. In our context they work for the customer (the remote
-    // instance sending requests to us), but we sure want to remain in control of them overall.
+    // report any problems to us. In our context they work for the customer, i.e. the remote
+    // instance sending requests to us. We want to remain in control of them overall.
     function onServiceError(err: Error): void {
         // No logError() here because this happens at the end of the create() function which
         // "await"s the promise
@@ -244,8 +244,8 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     function onIteratorError(err: Error): void {
         logError(err);
-        // This also rejects the exporterTracker promise (set up in the parent create()
-        // function), and since the iterator listens on exporterTracker promise it stops itself.
+        // This also rejects the exporterTracker promise set up in the parent create()
+        // function. and since the iterator listens on exporterTracker promise it stops itself.
         findObjectsTracker.reject(err);
     }
 

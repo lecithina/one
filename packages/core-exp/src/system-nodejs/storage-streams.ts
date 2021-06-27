@@ -429,7 +429,7 @@ export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<Fi
         // it is consistent.
         const cryptoHashObj = createHash('sha256');
 
-        // Each I/O operation can result in an error: the incoming stream, the write stream, and
+        // Each I/O operation can result in an error: the incoming stream, the write-stream, and
         // at the end the renaming of the file we have just written.
         writeStream.once('error', err => reject(createError('SST-STS1', err)));
         // Second error possibility: the stream we read from.

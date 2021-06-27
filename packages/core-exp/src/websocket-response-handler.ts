@@ -30,7 +30,7 @@ export type WebsocketBinaryMessageHandler = (chunk: ArrayBuffer) => void;
  * to a request we sent
  * @returns {undefined} Returns nothing. The actual "return" value is the received response
  * (data or error), which is used to resolve (or reject) the promise for the given responseId
- * (a.k.a request ID when we sent it).
+ * (a.k.a. request ID when we sent it).
  */
 export type WebsocketMessageResponseHandler = (msg: MsgResponseObject) => void;
 
@@ -38,7 +38,7 @@ export type WebsocketMessageResponseHandler = (msg: MsgResponseObject) => void;
  * @typedef {object} WebsocketResponseHandler
  * @property {WebsocketBinaryMessageHandler} binaryResponseMsgHandler
  * @property {WebsocketMessageResponseHandler} jsonResponseMsgHandler
- * @property {function()} cancelWriteStreams
+ * @property {function():void} cancelWriteStreams
  */
 export interface WebsocketResponseHandler {
     binaryResponseMsgHandler: WebsocketBinaryMessageHandler;
@@ -62,8 +62,8 @@ const MessageBus = createMessageBus('websocket-request-handler');
  * should tell the sender about it so that the stream does not needlessly continue sending the
  * rest of the chunks that we cannot handle and would have to discard.
  * We use the exact error message text for signalling, so we need to ensure that both sides,
- * sender (websocket-request-handler handling the request for a file stream) as well as
- * recipient (this module which made the request) are in sync about what exactly that string is.
+ * sender (websocket-request-handler handling the request for a file stream) and recipient (this
+ * module which made the request) are in sync about what exactly that string is.
  * That is why we declare it only ones, right here, and import it from the other module. What
  * the string is does not actually matter, as long as it is unique.
  * @static
@@ -73,7 +73,7 @@ export const RECIPIENT_STREAM_ERROR = 'Error writing chunk';
 
 /**
  * @static
- * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {Map<number,Function[]>} requests - Map: Request ID => [resolve,reject]
  * function for the promise for the given request
  * @param {EncryptedConnectionInterface} encryptedConnection - WebSocket for the connection
@@ -94,11 +94,11 @@ export function createResponseHandler(
      * requests we receive). The request ID is expected to be encoded as a 64 bit Javascript
      * number (IEEE 754 Double-precision floating-point format) in the first 8 bytes of the
      * binary chunk, using LE endianness. Binary streams may come in chunks and need to be
-     * assembled. If there isn't an entry and therefore an existing write stream for a
+     * assembled. If there isn't an entry and therefore an existing write-stream for a
      * previously received chunk a new one is created and added to this map. When a
      * (non-binary, JSON-encoded) message arrives for the same request ID telling us that we
      * received all chunks (websocket messages arrive here in-order, regardless of network
-     * order) we can end the write stream and remove the entry from the Map.
+     * order) we can end the write-stream and remove the entry from the Map.
      * NULL: The special value null is used to mark streams that caused an error.
      * @private
      * @type {Map<number, null | SimpleWriteStream>}
@@ -106,7 +106,7 @@ export function createResponseHandler(
     const streams: Map<number, null | SimpleWriteStream> = new Map();
 
     /**
-     * Creates a write stream and saves it in the Map of active write streams.
+     * Creates a write-stream and saves it in the Map of active write streams.
      * @private
      * @param {number} responseId - The responseId (and therefore the requestId) the stream
      * belongs to
@@ -128,14 +128,14 @@ export function createResponseHandler(
         streams.set(responseId, stream);
 
         stream.promise.catch(err => {
-            // The write stream automatically cancels itself when an error occurs
-            // NO DELETION: There may still be chunks of this stream on their way so we cannot
+            // The write-stream automatically cancels itself when an error occurs
+            // NO DELETION: There may still be chunks of this stream on their way, so we cannot
             // simply remove the entry
             streams.set(responseId, null);
 
             // This is special and needs special handling by the other party too: This message is
             // neither a request nor a response to one. We send it so that the other party knows
-            // they should stop sending any more messages - after an error we cannot continue
+            // they should stop sending more messages - after an error we cannot continue
             // writing to the write-stream and would have to throw away any further chunks of the
             // stream.
             // This message will be received and interpreted by the websocket-request-handler
@@ -158,7 +158,7 @@ export function createResponseHandler(
             const [, reject] = requests.get(responseId) || [undefined, undefined];
 
             // The probability of this error is significantly increased by delaying the lookup
-            // until an error occurs, instead of in the outer scope when the write stream is
+            // until an error occurs, instead of in the outer scope when the write-stream is
             // created. However, it would be a false sense of safety - at this point in time the
             // entry *should* still exist.
             if (!isFunction(reject)) {
@@ -272,13 +272,12 @@ export function createResponseHandler(
                 reject(err);
             });
         } else {
-            // With catch(): Handle the promise completely - there is nobody to return it
-            // to.
+            // Asynchronous and decoupled from the rest of the current function
             stream
                 .end()
                 .then(resolve)
                 .catch(err => {
-                    // Error trying to normally end the write stream:
+                    // Error trying to normally end the write-stream:
                     // At this point informing the other party would be futile - for them the
                     // stream request was already over when they sent this last message
                     reject(err);
@@ -322,7 +321,7 @@ export function createResponseHandler(
         } else {
             // Resolve the pending request promise with the response we got - the type is unknown
             // to us, we cannot do any checks here. The communicating parties must do their checks
-            // in the code that calls this low-level communications module.
+            // in the code that calls this low-level communication module.
             resolve(msg.data);
         }
 

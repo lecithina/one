@@ -15,7 +15,7 @@
  * @global
  * @typedef {object} StorageMonitorOptions
  * @property {boolean} keepRunning
- * @property {function(Error)} onError
+ * @property {function(Error):void} onError
  * @property {SHA256IdHash} remotePersonIdHash
  * @property {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @property {ProcessAccessObjsDataFn} processAccessObjData
@@ -81,8 +81,7 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
  * @private
  * @param {SHA256IdHash} remotePersonIdHash
  * @param {ProcessAccessObjsDataFn} processAccessObjData
- * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
- * updates
+ * @returns {ProcessNewGroupObjFn} Returns a function used to subscribe to version map updates
  */
 function createOnNewGroupObjectFn(
     remotePersonIdHash: SHA256IdHash<Person>,
@@ -107,8 +106,7 @@ function createOnNewGroupObjectFn(
  * @private
  * @param {SHA256IdHash} remotePersonIdHash
  * @param {ProcessAccessObjsDataFn} processAccessObjData
- * @returns {function(VersionMapUpdateInfo)} Returns a function used to subscribe to version map
- * updates
+ * @returns {ProcessNewAccessObjFn} Returns a function used to subscribe to version map updates
  */
 function createOnNewAccessObjectFn(
     remotePersonIdHash: SHA256IdHash<Person>,
@@ -245,13 +243,13 @@ function createOnNewVersionedObjectFn(
  * @function
  * @param {StorageMonitorOptions} options
  * @param {boolean} options.keepRunning
- * @param {function(Error)} options.onError
+ * @param {function(Error):void} options.onError
  * @param {SHA256IdHash} options.remotePersonIdHash
  * @param {function(SHA256IdHash):boolean} options.isMonitoredIdHash
  * @param {ProcessAccessObjsDataFn} options.processAccessObjData
  * @param {HashesCollectorFn} options.onIteratorObject
  * @param {boolean} options.idObjectsLatestOnly
- * @returns {function()} Returns a function that stops the storage monitoring
+ * @returns {function():void} Returns a function that stops the storage monitoring
  */
 export function initStorageMonitor({
     keepRunning,

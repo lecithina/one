@@ -195,7 +195,7 @@ async function getHashesForIdHashes(
  * @private
  * @param {SHA256Hash} hash
  * @param {SHA256Hash[]} path
- * @param {function(IteratorCbParam)} cb - Callback called for each object
+ * @param {function(IteratorCbParam):void} cb - Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set<SHA256Hash>} [seenHashes] - Internal parameter to avoid duplicates. It is
  * supposed to be set to a new empty Set at the beginning of the iteration, so when calling this

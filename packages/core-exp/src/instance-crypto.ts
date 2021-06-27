@@ -19,28 +19,28 @@
  * {@link instance-crypto.createCryptoAPI}
  * @global
  * @typedef {object} CryptoAPI
- * @property {function()} getPublicEncryptionKeyAsBase64 - Returns the instance's owner's public
- * encryption key in Base64 string format.
- * @property {function()} getPublicSignKeyAsBase64 - Returns the instance's owner's public
+ * @property {function():string} getPublicEncryptionKeyAsBase64 - Returns the instance's owner's
+ * public encryption key in Base64 string format.
+ * @property {function():string} getPublicSignKeyAsBase64 - Returns the instance's owner's public
  * signature key in Base64 string format.
- * @property {function()} getPublicInstanceEncryptionKeyAsBase64 - Returns the instance's public
- * encryption key in Base64 string format.
- * @property {function()} getPublicEncryptionKeyAsUint8Array - Returns the instance's owner's
- * public encryption key as Uint8Array.
- * @property {function(Uint8Array,Uint8Array)} encryptWithPersonPublicKey
- * @property {function(Uint8Array,Uint8Array)} decryptWithPersonPublicKey
- * @property {function(Uint8Array,Uint8Array)} encryptWithInstancePublicKey
- * @property {function(Uint8Array,Uint8Array)} decryptWithInstancePublicKey
- * @property {function(string)} encryptStringWithOwnerKey - Encrypts a string with the instance
- * owner's secret key, after converting the string to a Uint8Array. The (binary) message can be
- * decrypted by others using the public key of the owner. Returns a Uint8Array buffer with the
- * nonce value and the encrypted message.
- * @property {function(Uint8Array)} decryptStringWithOwnerKey - Decrypts a binary Uint8Array
- * buffer with the instance owner's secret key. The message was a string (or so we presume)
- * encrypted by others using the public key of the owner. Returns a Uint8Array buffer with the
- * decrypted message, or `null` if the message could not be decrypted
- * @property {function(Uint8Array)} createSignature - Wrapper around nacl.sign because we don't
- * export the secret keys
+ * @property {function():string} getPublicInstanceEncryptionKeyAsBase64 - Returns the instance's
+ * public encryption key in Base64 string format.
+ * @property {function():Uint8Array} getPublicEncryptionKeyAsUint8Array - Returns the instance's
+ * owner's public encryption key as Uint8Array.
+ * @property {function(Uint8Array,Uint8Array):Uint8Array} encryptWithPersonPublicKey
+ * @property {function(Uint8Array,Uint8Array):Uint8Array} decryptWithPersonPublicKey
+ * @property {function(Uint8Array,Uint8Array):Uint8Array} encryptWithInstancePublicKey
+ * @property {function(Uint8Array,Uint8Array):Uint8Array} decryptWithInstancePublicKey
+ * @property {function(string):Uint8Array} encryptStringWithOwnerKey - Encrypts a string with
+ * the instance owner's secret key, after converting the string to a Uint8Array. The (binary)
+ * message can be decrypted by others using the public key of the owner. Returns a Uint8Array
+ * buffer with the nonce value and the encrypted message.
+ * @property {function(Uint8Array):string|null} decryptStringWithOwnerKey - Decrypts a binary
+ * Uint8Array buffer with the instance owner's secret key. The message was a string (or so we
+ * presume) encrypted by others using the public key of the owner. Returns a Uint8Array buffer
+ * with the decrypted message, or `null` if the message could not be decrypted
+ * @property {function(Uint8Array):Uint8Array} createSignature - Wrapper around nacl.sign
+ * because we don't export the secret keys
  */
 export interface CryptoAPI {
     getPublicEncryptionKeyAsBase64: () => string;

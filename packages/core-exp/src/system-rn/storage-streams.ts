@@ -188,7 +188,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     // bytes).
     const tmpFile = createTempFileName();
 
-    // In react-native-fetch-blob write stream object creation is asynchronous
+    // In react-native-fetch-blob write-stream object creation is asynchronous
     // https://github.com/wkh237/react-native-fetch-blob/wiki/File-System-Access-API
     // RNFetchBlobReadStream
     const stream: typeof RNFetchBlob = writeStream(
@@ -201,7 +201,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
 
     /**
      * This function may look a little strange - but that is because the platform-independent
-     * behavior choice for the write method, based on node.js write stream behavior, was that
+     * behavior choice for the write method, based on node.js write-stream behavior, was that
      * write() should return undefined immediately and successes and errors are reported through
      * the stream as a whole. What is unique for this platform and the react-native-fetch-blob
      * module in particular is that the only operation that can create errors for that global

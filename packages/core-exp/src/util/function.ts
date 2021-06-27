@@ -85,21 +85,22 @@ export type RethrowingAsyncErrorWrapper = <F extends AnyFunction>(
 ) => RethrowingAsyncErrorWrappedFn<F>;
 
 /**
- * An API object interface to a `Map<K, V[]>` object created by
+ * An API-object interface to a `Map<K, V[]>` object created by
  * {@link util/function.module:ts.createArrayValueMap|`util/function.createArrayValueMap`} (also
  * see the description there) whose values are arrays of values of type `<V>`. Provides a
  * function to add values to the array identified by a given key.
  * The purpose is to serve as an accumulator of values under a set of keys, with 1...n values
  * per key (0 values means no entry, i.e. no key, there is no key with no value).
  * @global
+ * @template K,V
  * @typedef {object} ArrayValueMap
- * @property {Map<*,Array<*>>} mapObj - The underlying Map object exposed - the `ArrayValueMap` is
+ * @property {Map<K,Array<V>>} mapObj - The underlying Map object exposed - the `ArrayValueMap` is
  * not meant to be an encapsulating abstraction but a convenience function layer providing two
  * additional functions for `Map` objects
- * @property {function(*,*)} add - Add a new value for a given key. If there is no entry in the
+ * @property {function(K,V):void} add - Add a new value for a given key. If there is no entry in the
  * `Map` for this key yet, a new Array with the new value in it is created for the key. If there
  * already is an entry - which is an Array - the value is added to it.
- * @property {function(function(*,*)):Map} map - A function of type `<U> (fn: (K, V[]) => U):
+ * @property {function(function(K,V):U):Map<K,U>} map - A function of type `<U> (fn: (K, V[]) => U):
  * Map<K, U>` that creates a `Map` object with the same keys by applying the given callback
  * function to each value in the map. The callback function receives the key and the array of
  * values as arguments. The key and the value returned by the callback are used to build the new
@@ -122,8 +123,9 @@ export interface ArrayValueMap<K, V> {
  * function, and the throttled function wrapper function itself.
  * @global
  * @typedef {object} ThrottledFunction
- * @property {function()} cancel - Cancel any active timers that will run the throttled function.
- * @property {function()} throttled - The original function wrapped into a throttled function.
+ * @property {function():void} cancel - Cancel any active timers that will run the throttled
+ * function.
+ * @property {function():void} throttled - The original function wrapped into a throttled function.
  */
 export interface ThrottledFunction {
     cancel: () => void;
@@ -146,10 +148,9 @@ import {isFunction} from './type-checks-basic';
  *    error through a callback function, but then rethrow the exception so that the function's
  *    parent (caller) does not notice the interception.
  *
- * 2. Functions that run decoupled from the code that started the, for example through
- *    `setTimeout`. They have no parent, if they throw the exception would immediately end up
- *    with the runtime. The wrapper catches the exception and redirects the error object to a
- *    callback.
+ * 2. Functions that run decoupled from the code that were started through `setTimeout`, for
+ *    example. They have no parent, if they throw the exception would immediately end up with
+ *    the runtime. The wrapper catches the exception and redirects the error object to a callback.
  *
  * ### Explanation
  *
@@ -169,16 +170,16 @@ import {isFunction} from './type-checks-basic';
  * 3. Those three steps are potentially located in very different places/modules.
  *
  * Functions returning functions are a method to cross-connect different places in modules
- * independent of their lexical hierarchy. Imagine a traveler wandering to many different
- * places, collecting data and learning new methods, and at the end, after coming back home,
- * putting it all together, using the new methods learned on the journey and the information
- * collected in the many places they visited to create something new in the final location.
+ * independent of their lexical hierarchy. Imagine a traveler wandering to different places,
+ * collecting data and learning new methods, and at the end, after coming back home, putting it
+ * all together, using the new methods learned on the journey and the information collected in
+ * the many places they visited to create something new in the final location.
  *
  * Our scenario is that you have one error callback function to collect errors from several
- * functions that you don't invoke but that you control (for example, our chum-exporter service
+ * functions that you don't invoke but that you control. For example, our chum-exporter service
  * functions are even invoked from an external 3rd party, but the exporter as the "manager" of
  * the "employees" (the service functions) should be informed, not the "customer" who placed
- * an order (the remote instance).
+ * an order, i.e. the remote instance.
  *
  * That single callback is used to collect errors from several functions, and each of the
  * functions are expected to be called many times.
@@ -232,7 +233,7 @@ import {isFunction} from './type-checks-basic';
  *
  * @static
  * @function
- * @param {function(Error)} onError - Callback function to receive the error object
+ * @param {function(Error):void} onError - Callback function to receive the error object
  * @returns {NeverFailAsyncErrorWrapper} Returns a {@link NeverFailAsyncErrorWrapper} function
  * that takes a function as argument, which is then wrapped by a try/catch and returns a
  * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
@@ -270,7 +271,7 @@ export function createNeverFailAsyncErrorWrapper(
  * instance, even if it does not do any error handling for it.
  * @static
  * @function
- * @param {function(Error)} onError - Callback function to receive the error object
+ * @param {function(Error):void} onError - Callback function to receive the error object
  * @returns {RethrowingAsyncErrorWrapper} Returns a {@link RethrowingAsyncErrorWrapper} function
  * that takes a function as argument, which is then wrapped by a try/catch and returns a
  * {@link NeverFailAsyncErrorWrappedFn} function. The wrapped function returns the return value of
@@ -305,7 +306,7 @@ export function createRethrowingAsyncErrorWrapper(
  * @static
  * @param {Map<*,Array<*>>} [mapObj] - An existing `Map` object can be provided, if not a new one
  * is created
- * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API object
+ * @returns {ArrayValueMap} Returns an {@link ArrayValueMap} API-object
  */
 export function createArrayValueMap<K, V>(mapObj: Map<K, V[]> = new Map()): ArrayValueMap<K, V> {
     /**
@@ -326,8 +327,9 @@ export function createArrayValueMap<K, V>(mapObj: Map<K, V[]> = new Map()): Arra
 
     /**
      * @see {@link ArrayValueMap}
-     * @param {function(*,Array<*>)} fn
-     * @returns {Map<*,*>}
+     * @template U, K, V
+     * @param {function(K,Array<V>):U} fn
+     * @returns {Map<K,U>}
      */
     function map<U>(fn: (key: K, value: V[]) => U): Map<K, U> {
         return new Map(Array.from(mapObj).map(([key, values]): [K, U] => [key, fn(key, values)]));
@@ -335,8 +337,9 @@ export function createArrayValueMap<K, V>(mapObj: Map<K, V[]> = new Map()): Arra
 
     /**
      * @see {@link ArrayValueMap}
-     * @param {function(*,Array<*>)} fn
-     * @returns {Promise<Map<*,*>>}
+     * @template U,K,V
+     * @param {function(K,Array<V>):Promise<U>} fn
+     * @returns {Promise<Map<K,U>>}
      */
     async function mapAsync<U>(fn: (key: K, value: V[]) => Promise<U>): Promise<Map<K, U>> {
         return new Map(
@@ -408,8 +411,8 @@ export function flat<T>(arr: ReadonlyArray<T[] | T>, depth: number = 1): T[] {
 
     // Fastest but does not work for very large arrays, and it becomes slow when used over and
     // over recursively because it creates a new array each time, so we use it only for the special
-    // (but most common common) case. In tests in Chrome, node.js, Firefox and IE 100,000
-    // elements could still be handled but a common limit of earlier versions was 65535 elements.
+    // (but most common) case. In tests in Chrome, node.js, Firefox and IE 100,000 elements
+    // could still be handled but a common limit of earlier versions was 65535 elements.
     // The maximum size varies greatly between JS engines, this should be a safe upper limit for
     // the "happy path".
     // Also see https://stackoverflow.com/a/11211669/544779 and
@@ -478,7 +481,7 @@ export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | nu
  * @static
  * @param {Function} fn - The function whose results are to be cached
  * @param {Function} [keyFunc] - An optional function that receives the arguments as an array
- * parameter to create a key for the cache. By default the first argument to the `fn` function
+ * parameter to create a key for the cache. By default, the first argument to the `fn` function
  * is used. Since the cache is a `Map` object types other than strings can be used, but if the
  * type is an object remember that it must be the exact same object (memory reference) to get
  * the cached result.
@@ -520,20 +523,20 @@ export function memoize<T extends AnyFunction>(
  * **Arguments:** The throttled function does not take any arguments. The reason is that since
  * calls to the function other than the ones that start the timer are discarded. Since it is
  * unforeseeable which ones are discarded allowing the function to take arguments might lead to
- * hard- to debug errors in your code unless you design for that fact. Whatever the function
+ * hard-to-debug errors in your code unless you design for that fact. Whatever the function
  * needs should be provided from its environment, e.g. an array that accumulates data and is
  * processed and emptied by the throttled function. The reference to the data should be bound or
  * provided in the function's lexical scope before the throttled wrapper is created.
  *
  * @static
- * @param {function(*)} fn - The function whose calls are to be throttled but with fixed delay
+ * @param {AnyFunction} fn - The function whose calls are to be throttled but with fixed delay
  * execution guarantee. Its return values, if there are any, are lost.
  * **NOTE:** If there is no `onError` function make sure the function does not throw or returns
  * a rejected promise. The function must completely handle all its errors in that case.
  * @param {number} delay - The fixed "best effort" delay in milliseconds. It is only as accurate
  * as a Javascript timer can be, so slight deviations are to be expected (also depends on how
  * full the Javascript event loop is at the time).
- * @param {function(Error)} [onError] - Since the function will be run through `setTimeout` it
+ * @param {function(Error):void} [onError] - Since the function will be run through `setTimeout` it
  * should not throw any errors or return a rejected promise. If an `onError` callback function
  * is provided errors will be caught and reported through this callback.
  * @returns {ThrottledFunction} Returns an object with the throttled function and a function to

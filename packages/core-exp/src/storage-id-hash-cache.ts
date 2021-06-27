@@ -11,8 +11,8 @@
  *
  * We used to pass ID hashes through from object creation to object use and also store them in
  * {@link Reference|Reference} objects when the reference pointed to a versioned object.
- * Since we decided to remove the ID hash from all references unless they are (pure) ID
- * references the ID hash is frequently missing in many places where it is needed.
+ * Because we decided to remove the ID hash from all references unless they are (pure) ID
+ * references, the ID hash is frequently missing in many places where it is needed.
  *
  * Instead of having a mix of passing it through and calculating it on demand we introduce a
  * central place where ID hashes are cached. We replace determinism - but more complicated code
@@ -51,13 +51,14 @@ const ID_HASH_CACHE_MAX_SIZE = 500;
  * @static
  * @type {LruMapObj<SHA256Hash, null|SHA256IdHash>}
  */
-const idHashCache: LruMapObj<SHA256Hash<any>, null | SHA256IdHash> =
-    createLruMap(ID_HASH_CACHE_MAX_SIZE);
+const idHashCache: LruMapObj<SHA256Hash<any>, null | SHA256IdHash> = createLruMap(
+    ID_HASH_CACHE_MAX_SIZE
+);
 
 /**
  * Add an ID hash to the ID hash cache (LRU).
  *
- * Currently called by storage-versioned-objects' function storeVersionedObject() and by
+ * This function is called by storage-versioned-objects' function storeVersionedObject() and by
  * storage-unversioned-objects' function storeUnversionedObject() (the latter to fill the cache
  * with negatives, i.e. "no ID hash for this hash", too).
  * @static
@@ -75,8 +76,8 @@ export function setIdHash(hash: SHA256Hash<any>, idHash: null | SHA256IdHash): v
  * microdata of the given object is loaded, the ID properties are extracted directly from this
  * string, and the SHA-256 of the ID object microdata is calculated.
  *
- * Currently called by storage-references-handler's function referenceObjectsHandler() for every
- * "Reference" (hash). Since references point to unversioned as well as to (concrete versions
+ * This function is called by storage-references-handler's function referenceObjectsHandler() for
+ * every "Reference" (hash). Since references point to unversioned as well as to (concrete versions
  * of) versioned objects we have to deal with "no ID hash" (unversioned object hash) too
  * (represented by `null` as value).
  * @static

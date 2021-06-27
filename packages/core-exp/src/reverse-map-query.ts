@@ -25,11 +25,11 @@
  * For example, if we have an app that stores the contents of a user's IMAP folder in ONE we may
  * have ONE objects for Email and Mailbox. It is easy to find which Emails are in any given
  * Mailbox object because the Email objects are directly linked from there. However, when given
- * an Email object, to find out which Mailbox objects link to it - after all, any one email be
- * be found in several IMAP mailboxes - we need to consult the reverse map for the given Email
- * object *which contains the map of Mailbox objects linking to it*. It was updated each
- * time a(ny) Mailbox object was written that contained a link to this Email object. There will
- * be other reverse map files for other types of objects linking to the Email object.
+ * an Email object, to find out which Mailbox objects link to it - after all, any email is found
+ * in several IMAP mailboxes - we need to consult the reverse map for the given Email object
+ * *which contains the map of Mailbox objects linking to it*. It was updated each time a(ny)
+ * Mailbox object was written that contained a link to this Email object. There will be other
+ * reverse map files for other types of objects linking to the Email object.
  *
  * Map name pattern:
  *
@@ -43,7 +43,7 @@
  * By having this one letter as part of the name, and at a fixed position, we can use that
  * information much more easily if we need it.
  *
- * Similarly for the type string at the end of the filename. We could read the hash we found in
+ * Similar for the type string at the end of the filename. We could read the hash we found in
  * the map and find the type, but this comes at a cost. By having it in the name we can select
  * the appropriate reverse map using this simple naming pattern without any effort.
  *
@@ -121,7 +121,7 @@ import {getNthVersionMapEntry} from './version-map-query';
  * any object of this type with a hash link to `idHash` or one of the concrete versions
  * @returns {Promise<ReverseMapEntry[]>} Returns an array of pairs of hashes and ID
  * hashes (undefined for unversioned object hashes) of objects referencing the object(s) the
- * reverse map is for. If the map file does not exist an empty array is returned.
+ * reverse map is for. An empty array is returned if the map file does not exist.
  */
 export function getAllValues<T extends OneObjectTypeNames>(
     fromHash: SHA256Hash<HashTypes> | SHA256IdHash,
@@ -184,7 +184,7 @@ export function getAllValues<T extends OneObjectTypeNames>(
 /**
  * This function takes {@link ReverseMapEntry} entries found in a reverse map and filters out those
  * where the hash is not the most current version of the versioned object identified by the
- * ID hash. If there is any entry without an ID hash a `Error` is thrown.
+ * ID hash. An `Error` is thrown if there is any entry without an ID hash.
  * This function only works for reverse maps pointing to versioned objects, since it reads the
  * version maps.
  * @private
@@ -192,8 +192,8 @@ export function getAllValues<T extends OneObjectTypeNames>(
  * @param {number} [createdAfter=0] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
  * @returns {HashAndIdHashAndTimestamp[]} Array of triples hash, ID hash and a creation
- * timestamp. Both the hashes as well as the ID hashes will be unique by themselves, because
- * there will be only and exactly one concrete object hash for any given ID hash.
+ * timestamp. Both the hashes and the ID hashes will be unique by themselves, because there will
+ * be only and exactly one concrete object hash for any given ID hash.
  */
 async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
     values: Array<ReverseMapEntry<T>>,
@@ -309,7 +309,7 @@ export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjec
 }
 
 /**
- * Reads the given reverse map and returns the data in a 1:N hash to hashes form. It collects
+ * Reads the given reverse map and returns the data in a 1:N hash => hashes form. It collects
  * the fromHash,toIdHash,toHash tuples where fromHash can occur many times. It puts all toHash
  * and toIdHash values for the same fromHash key into an array for that fromHash. An unversioned
  * object's reverse map will contain only a single hash (key) because there are no other
@@ -358,8 +358,10 @@ export function getAllEntries<T extends OneObjectTypeNames>(
             throw err;
         }
 
-        const from1HashToNTargets =
-            createArrayValueMap<SHA256Hash<HashTypes>, ReverseMapEntry<OneObjectInterfaces[T]>>();
+        const from1HashToNTargets = createArrayValueMap<
+            SHA256Hash<HashTypes>,
+            ReverseMapEntry<OneObjectInterfaces[T]>
+        >();
 
         mapData
             .slice(0, -1) // Remove the final newline character

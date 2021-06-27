@@ -323,13 +323,13 @@ function stringToSet(val: string): Set<any> {
  * the respective type, and return the result.
  * @static
  * @type {object}
- * @property {function(string):*} string - (string) => string
- * @property {function(string):*} boolean - (string) => boolean
- * @property {function(string):*} number - (string) => number
- * @property {function(string):*} regexp - (string) => RegExp
- * @property {function(string):*} object - (string) => Object
- * @property {function(string):*} Map - (string) => Map
- * @property {function(string):*} Set - (string) => Set
+ * @property {function(string):string} string - (string) => string
+ * @property {function(string):boolean} boolean - (string) => boolean
+ * @property {function(string):number} number - (string) => number
+ * @property {function(string):RegExp} regexp - (string) => RegExp
+ * @property {function(string):object} object - (string) => Object
+ * @property {function(string):Map} Map - (string) => Map
+ * @property {function(string):Set} Set - (string) => Set
  */
 export const CONVERSION_FUNCTIONS = {
     string: stringToString,

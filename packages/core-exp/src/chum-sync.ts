@@ -77,7 +77,6 @@
  * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
- * @property {function(function())} [getStopFunction] - Obtain function to stop Chum synchronization
  * @property {boolean} [idObjectsLatestOnly=false] - See {@link AccessibleObjectsRequestOptions}
  * @property {number} [options.initialRequestRetryDelay=300] - To synchronize the two Chum
  * instances started at different times the initial request from importer => exporter of the
@@ -120,7 +119,7 @@ const MessageBus = createMessageBus('chum-sync');
  * the Chum object.
  * @private
  * @param {SHA256Hash[]} hashes
- * @returns {function(SHA256Hash)}
+ * @returns {function(SHA256Hash):void}
  */
 function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void {
     return (hash: SHA256Hash): void => {
@@ -133,7 +132,7 @@ function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void
  * BLOBs directly to the prepared Chum object.
  * @private
  * @param {SHA256Hash[]} blobs
- * @returns {function(SHA256Hash)}
+ * @returns {function(SHA256Hash):void}
  */
 function createLogSentBlobFn(
     blobs: Array<SHA256Hash<BLOB | CLOB>>
@@ -162,7 +161,7 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
  * a new Chum object with a log of what was exchanged.
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Storage API object with write functions
+ * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {ChumSyncOptions} options
  * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
  * object.

@@ -16,17 +16,18 @@
  * as it is a single item. Note that none of the API functions need to be bound (they don't use
  * `this`).
  * See {@link util/queue.ts}
+ * @template T
  * @typedef {object} SimpleQueue
- * @property {function(*)} enqueue - `(T) => void` &mdash; Add to the head of the queue
- * @property {function(Array<*>)} enqueueN - `(T[]) => void` &mdash; Add n values at once
- * @property {function():*} dequeue - `() => T` &mdash; Return the oldest entry and remove it
+ * @property {function(T):void} enqueue - `(T) => void` &mdash; Add to the head of the queue
+ * @property {function(Array<T>):void} enqueueN - `(T[]) => void` &mdash; Add n values at once
+ * @property {function():T} dequeue - `() => T` &mdash; Return the oldest entry and remove it
  * from the queue
- * @property {function(number):Array} dequeueN - `(number) => T[]` &mdash; Return n queue
- * items at once
- * @property {function(): number} size - `() => number` &mdash; Size of the queue
+ * @property {function(number):T[]} dequeueN - `(number) => T[]` &mdash; Return n queue items at
+ * once
+ * @property {function():number} size - `() => number` &mdash; Size of the queue
  * @property {function():boolean} isEmpty - `() => boolean` &mdash; `true` if the queue is empty,
  * `false` if not
- * @property {function()} clear - `() => void` &mdash; Removes all elements from this queue
+ * @property {function():void} clear - `() => void` &mdash; Removes all elements from this queue
  */
 export interface SimpleQueue<T> {
     enqueue: (item: T) => void;
@@ -87,7 +88,7 @@ import {createError} from '../errors';
 /**
  * Creates a queue instance that uses a singly linked list
  * @static
- * @returns {SimpleQueue} Returns an API object for a simple queue
+ * @returns {SimpleQueue} Returns an API-object for a simple queue
  */
 export function createSimpleQueue<T>(): SimpleQueue<T> {
     let first: null | QueueItem<T> = null;
