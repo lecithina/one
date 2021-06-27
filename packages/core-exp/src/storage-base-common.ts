@@ -97,7 +97,8 @@ export interface SimpleReadStream<
  * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
  * @global
  * @typedef {object} SimpleWriteStream
- * @property {function(string|ArrayBuffer):void} write - `(data: E extends undefined ? ArrayBuffer :
+ * @property {function((string|ArrayBuffer)):void} write - `(data: E extends undefined ?
+ * ArrayBuffer :
  * string) => void` - If the write-stream was created without an encoding the parameter must be
  * an ArrayBuffer. If it was created with an encoding there must be a string, either UTF-8 or a
  * Base64 encoded binary, depending on the encoding.
