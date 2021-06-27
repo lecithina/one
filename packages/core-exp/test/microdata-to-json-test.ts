@@ -3,7 +3,6 @@ import {expect} from 'chai';
 
 import * as MicrodataToJSON from '../lib/microdata-to-json';
 import * as ObjectUtils from '../lib/util/object';
-import {stringify} from '../lib/util/sorted-stringify';
 import * as TestTypes from './_register-types';
 
 describe('Microdata to JSON conversion tests', () => {
