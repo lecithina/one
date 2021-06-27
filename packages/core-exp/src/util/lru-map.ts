@@ -21,13 +21,14 @@ import {isNumber} from './type-checks-basic';
  * Map iterator there will always be the least recently used item.
  * See {@link util/lru-map.module:ts|util/lru-map}
  * @global
+ * @template K, V
  * @typedef {object} LruMapObj
  * @property {function(*):Iterator} $Iterator - The iterator `[Symbol.iterator]` of the
  * underlying `Map` object so that this object can be used e.g. in a `for...of` loop. The
  * iterator is obtained by calling `entries()` on the underlying `Map` object.
- * @property {function(*):*} get - `(K) => void | V>`
- * @property {function(*,*)} set - `(K, V) => void`
- * @property {function()} clear - `() => void`
+ * @property {function(K):void} get - `(K) => void | V>`
+ * @property {function(K,V):void} set - `(K, V) => void`
+ * @property {function():void} clear - `() => void`
  */
 export interface LruMapObj<K, V> {
     [Symbol.iterator](): IterableIterator<[K, V]>;

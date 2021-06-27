@@ -58,7 +58,7 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
  * generic one, but on our side we log the real error (message-bus "log" service).
  * @static
  * @function
- * @param {function(SHA256IdHash):undefined} onAuthenticated - Can be callback or a
+ * @param {function(SHA256IdHash):void} onAuthenticated - Can be callback or a
  * {@link util/promise.module:ts.createTrackingPromise|tracking-promise's} `resolve` function
  * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
  * authentication of the remote Chum importer
@@ -151,7 +151,7 @@ export function createRunFindAccessibleObjectsFn(
  * transferred ONE object.
  * @static
  * @function
- * @param {function(SHA256Hash):undefined} logSentObject
+ * @param {function(SHA256Hash):void} logSentObject
  * @returns {function(string):string} Returns a function that takes a ONE object type string
  * and returns a ONE Recipe object in microdata form
  */
@@ -171,8 +171,8 @@ export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): S
         // is not in our runtime, but maybe on disk, means there is something weird going on
         // somewhere. If the recipe is available in storage, shouldn't it have been loaded into
         // the current instance too? How would the remote client be told about the recipe if it
-        // is not part of the current instance? Therefore this check is meant to enforce, or
-        // hint at, a clean and logical application that does not do weird things.
+        // is not part of the current instance? Therefore, this check is meant to enforce or
+        // hint at a clean and logical application that does not do weird things.
 
         const recipeIdHash = await calculateIdHashOfObj({
             $type$: 'Recipe',
@@ -199,12 +199,12 @@ export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): S
  * in the BLOB object having been created right away on the receiving side.
  * @static
  * @function
- * @param {function(SHA256Hash):undefined} logSentBlob
+ * @param {function(SHA256Hash):void} logSentBlob
  * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
  * means the hash is accessible and the boolean value shows whether the remote instance already
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
- * @param {function(SHA256Hash)} addToUnacknowledgedList
+ * @param {function(SHA256Hash):void} addToUnacknowledgedList
  * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise<SimpleReadStream>} Returns an
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
@@ -264,12 +264,12 @@ export function createSendBlobFn(
  * in the BLOB object having been created right away on the receiving side.
  * @static
  * @function
- * @param {function(SHA256Hash):undefined} logSentObject
+ * @param {function(SHA256Hash):void} logSentObject
  * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
  * means the hash is accessible and the boolean value shows whether the remote instance already
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
- * @param {function(SHA256Hash)} addToUnacknowledgedList
+ * @param {function(SHA256Hash):void} addToUnacknowledgedList
  * @returns {function(SHA256Hash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
@@ -323,14 +323,14 @@ export function createSendObjectFn(
  *
  * The purpose of the removal from the sent-and-unacknowledged-hashes list is obvious.
  *
- * The purpose of the removal from the accessible-hashes-hashes list is to limit the potential
- * size of that list by removing entries that are no longer needed. Once a hash has been
- * acknowledged by the remote Chum importer we expect it to not issue another request for that
- * hash, so whether the remote instance transferred the file or not does not
+ * The purpose of the removal of no longer needed entries from the accessible-hashes list is to
+ * limit the size of that list. Once a hash has been acknowledged by the remote Chum importer we
+ * expect it to not send another request for that hash. Therefore, whether the remote instance
+ * transferred the file or not is irrelevant.
  * @static
  * @function
- * @param {function(SHA256Hash[])} onAcknowledgeMsg
- * @returns {function(SHA256Hash[])} Returns a function that handles ACKNOWLEDGE requests
+ * @param {function(SHA256Hash[]):void} onAcknowledgeMsg
+ * @returns {AcknowledgeFn} Returns a function that handles ACKNOWLEDGE requests
  */
 export function createAcknowledgeFn(
     onAcknowledgeMsg: (hashes: Array<SHA256Hash<HashTypes>>) => void

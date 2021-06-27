@@ -57,7 +57,7 @@ interface ModuleCreationObj {
 /**
  * Loaded module code (string) is wrapped in a function of this type before eval() is called on it.
  * @private
- * @typedef {function()} ModuleWrapper
+ * @typedef {function(object,function(string):unknown,ModuleCreationObj):void} ModuleWrapper
  */
 type ModuleWrapper = (
     exports: ModuleCreationObj['exports'],

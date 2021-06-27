@@ -129,9 +129,9 @@ const SIMULTANEOUS_ITERATORS = 1;
  * a number for sure. We only collect the object and send it to the remote instance if it's
  * `createdAtOrBefore` timestamp is later than this cutoff timestamp, because that means it was
  * created after the last synchronization took place.
- * @param {function(SHA256Hash)} addIdLinkHashesForMonitoring - The cache used to subscribe to
- *     version map update events
- * @param {function(*)} addHashAndWaitForRemote
+ * @param {function(SHA256Hash):void} addIdLinkHashesForMonitoring - The cache used to subscribe to
+ * version map update events
+ * @param {function(*):void} addHashAndWaitForRemote
  * @returns {HashesCollectorFn} Returns function to collect hash and type from the iterator and
  * place them in an array to collect some of them before sending the collected hashes to the
  * remote instance
@@ -168,9 +168,9 @@ function createCollectHashesCb(
         // #2
         // Don't send objects to the remote instance that were created before the timestamp of the
         // last synchronization. This usually is the creation timestamp of a parent linking the
-        // object, i.e usually the timestamp is even later than the actual creation date of the
-        // object, which is the right direction (we would not err towards the other side, making an
-        // object older than it is so that we erroneously assume the other instance already got it).
+        // object, i.e. usually the timestamp is even later than the actual creation date of the
+        // object, which is the right direction. We would not err towards the other side, making an
+        // object older than it is so that we erroneously assume the other instance already got it.
         if (
             isNumber(objectData.createdAtOrBefore) &&
             objectData.createdAtOrBefore < cutoffTimestamp
@@ -181,9 +181,9 @@ function createCollectHashesCb(
         // #3 - TWO FUNCTIONS IN ONE (data collection and synchronization)
         // This function includes a wait that pauses the collector and with it the iterator if
         // there is a backlog of hashes sent to the remote instance that has not yet been
-        // acknowledged by the remote instance (i.e. it either determined it does not need a
-        // hash or it just obtained it from us). We add the hash of the current object - but
-        // also all its hash links to BLOBs. The iterator only visits ONE object nodes linked
+        // acknowledged by the remote instance, i.e. it either determined it does not need a
+        // hash or it just obtained it from us. We add the hash of the current object - but
+        // all its hash links to BLOBs. The iterator only visits ONE object nodes linked
         // through Reference object links.
         await addHashAndWaitForRemote(objectData);
     };
@@ -201,7 +201,7 @@ function createCollectHashesCb(
  * @private
  * @param {HashesCollectorFn} collector
  * @param {number} _createdAfter - TODO why is this here
- * @param {function(SHA256Hash[])} addIdLinkHashes - The cache used to subscribe to version
+ * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
@@ -237,8 +237,8 @@ function createIterateOverAccessibleGraphFn(
             // a ONE object can be sure that it already received at least all the hashes of all
             // dependencies, because the parent will come _after_all its direct and indirect
             // children in the flat array of hashes of accessible objects. This means the remote
-            // importer can rely on either having the dependency (just retrieved or it already
-            // had it previously), or that there is an active transfer and an unfulfilled
+            // importer can rely on either having the dependency, just retrieved or it already
+            // had it previously, or that there is an active transfer and an unfulfilled
             // promise for the transfer to wait for. This is to ensure that the importer does
             // not write an object until all dependencies have been saved: While we create a
             // flat list and perform all transfers in parallel the partial sequentialization is
@@ -258,7 +258,7 @@ function createIterateOverAccessibleGraphFn(
  * @private
  * @param {HashesCollectorFn} onIteratorObject
  * @param {number} createdAfter
- * @param {function(SHA256Hash[])} addIdLinkHashes - The cache used to subscribe to version
+ * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {boolean} idObjectsLatestOnly
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
@@ -323,13 +323,13 @@ function createProcessAccessObjDataFn(
  * @param {SHA256IdHash} remotePersonIdHash
  * @param {function(SHA256Hash):boolean} addAccessibleHashToCache - The cache is used for access
  * control for incoming requests
- * @param {function(function(number,number))} subscribeToOnAcknowledgeMsg
- * @param {TrackingPromiseObj} exporterTracker - The promise is resolved when a) the iterator
- * @param {TrackingPromiseObj} findObjectsTracker - The promise is resolved when a) the iterator
- * is done and b) the queue of accessible hashes is empty (everything has been sent). The
- * promise is rejected when there is an exception in this function (caught by the parent function
- * that called us using an error wrapper function) or in the decoupled queue processor function
- * @param {function (Error)} logError
+ * @param {function(function(number,number):void):void} subscribeToOnAcknowledgeMsg
+ * @param {TrackingPromiseObj} exporterTracker - The promise is resolved when the exporter is done
+ * @param {TrackingPromiseObj} findObjectsTracker - The promise is resolved when the iterator is
+ * done and the queue of accessible hashes is empty (everything has been sent). The promise is
+ * rejected when there is an exception in this function (caught by the parent function that
+ * called us using an error wrapper function) or in the decoupled queue processor function
+ * @param {function (Error):void} logError
  * @returns {FindAccessibleObjectsFn} Returns a function that handles the decoupled part of the
  * remote request to send accessible object events
  */
@@ -387,9 +387,9 @@ export function createFindAccessibleObjects(
         exporterTracker.promise
             .finally(() => {
                 stopIterator = true;
-                // IMPORTANT: In order for this to never be undefined we must ensure that object is
-                // indeed created synchronously when the other function is executed. That means
-                // between setting of this promise failure callback and the assigment to
+                // IMPORTANT: In order for this to never be undefined we must ensure that the
+                // object is indeed created synchronously when the other function is executed.
+                // That means between setting of this promise failure callback and the assigment to
                 // hashesCollection THERE MUST BE NO "await"
                 hashesCollection.stop();
             })
@@ -401,8 +401,8 @@ export function createFindAccessibleObjects(
         // STEP #1
         // Access objects are root objects pointing to graphs of linked ONE objects accessible to
         // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
-        // is used to filter "Access" graph roots, but not "AccessMutable" roots (they may contain
-        // ID hash links which may link to objects newer than the root).
+        // is used to filter "Access" graph roots, but not "AccessMutable" roots. They may contain
+        // ID hash links which may link to objects newer than the root.
         const accessObjectData = await findAccessObjsForPerson(remotePersonIdHash, createdAfter);
 
         // Used when keepRunning is true, then we need to monitor ID object link hashes for updates

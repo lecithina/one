@@ -6,7 +6,7 @@
  */
 
 /**
- * This module creates the storage API object for Plans, whenever a new Plan is created.
+ * This module creates the storage API-object for Plans, whenever a new Plan is created.
  * @private
  * @module
  */
@@ -26,7 +26,7 @@ type SingleObjectFn<M extends string> = (
  * @typedef {object} PlanStorageApiAndWriters
  * @property {WriteStorageApi} api - The storage API with write methods
  * @property {PlanWritersPromises} writers - All collected storage writer promises created by the
- * Plan module using the write API object
+ * Plan module using the write API-object
  */
 export interface PlanStorageApiAndWriters {
     api: WriteStorageApi;
@@ -69,11 +69,11 @@ import {isFunction} from './util/type-checks-basic';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
- * per-Plan write-storage API object for ONE object creating modules to use.
+ * per-Plan write-storage API-object for ONE object creating modules to use.
  * @static
  * @param {PlanOptions} planOptions
  * @param {SHA256Hash} planHash - The hash of the Plan creating the objects
- * @param {function(PlanOptions)} checkPlanParams
+ * @param {function(PlanOptions):void} checkPlanParams
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} createObjectsWithPurePlan
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} createObjectsWithImpurePlan
  * @returns {PlanStorageApiAndWriters} A {@link PlanStorageApiAndWriters} object

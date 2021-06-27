@@ -7,7 +7,7 @@
 
 /**
  * Helper function that creates an object that can serve as an event source that is used in an
- * API object property.
+ * API-object property.
  *
  * Events are all over the place in Javascript, with several major themes:
  *
@@ -20,7 +20,7 @@
  * - Generalized node.js events (EventEmitter: on, once, emit, removeListener,... - a large API)<br>
  *   See {@link https://nodejs.org/dist/latest-v11.x/docs/api/events.html}
  *
- * We only need a very limited subset of those features. Neither things like event bubbling nor
+ * We only need a very limited subset of those features. Nether things like event bubbling nor
  * lots of different API functions to subscribe and control events are necessary. The
  * specialized (exactly one per event type) "on-" event handlers, without event names (i.e. they
  * are implicitly named by the property they are made available under) comes closest, but is
@@ -47,7 +47,7 @@
  *     // If this functionality is needed
  *     onDataEventSource.onListenerChange = (oldSize, newSize) => {
  *         // Start a process as soon as there is at least one listener
- *         // Stop a process if there is no listener any more
+ *         // Stop a process if there is no listener anymore
  *     };
  *
  *     function receiveAsynchronousResults(data, err) {
@@ -93,10 +93,12 @@ export type EventHandlerCb<T> = (param: T) => void | Promise<void>;
  * method.
  * @global
  * @typedef {object} OneEventSourceConsumer
- * @property {function(function(T))} OneEventSource.consumer.addListener - Add an event handler
- * function, unless this exact function is already subscribed, in which case an error is thrown
- * @property {function(function(T))} OneEventSource.consumer.removeListener - Remove an event
- * handler function, unless the given function is not subscribed, in which case an error is thrown
+ * @property {function(EventHandlerCb):void} OneEventSource.consumer.addListener - Add an event
+ * handler function, unless this exact function is already subscribed, in which case an error is
+ * thrown
+ * @property {function(EventHandlerCb):void} OneEventSource.consumer.removeListener - Remove an
+ * event handler function, unless the given function is not subscribed, in which case an error
+ * is thrown
  */
 export interface OneEventSourceConsumer<T> {
     addListener: (cb: EventHandlerCb<T>) => void;
@@ -110,14 +112,14 @@ export interface OneEventSourceConsumer<T> {
  * @global
  * @typedef {object} OneEventSource
  * @property {OneEventSourceConsumer} consumer - Object with functions for the intended consumer of
- * events. This object can be exposed on API object property appropriately named to reflect the
+ * events. This object can be exposed on API-object property appropriately named to reflect the
  * event type, e.g. "onData", "onError".
- * @property {null|function(number,number,EventHandlerCb)} onListenerChange - WRITABLE &mdash;
+ * @property {null|function(number,number,EventHandlerCb):void} onListenerChange - WRITABLE &mdash;
  * Default is `null`. Assign an event handler function that gets called every time a listener
  * function is added or removed. The event handler receives the old and the new number of
  * listeners as arguments, as well as the event handler function that was added or removed (in that
  * order).
- * @property {function(T)} dispatch - A non-public function to send an event to all subscribed
+ * @property {function(*):void} dispatch - A non-public function to send an event to all subscribed
  * listeners. Any arguments given to the function are given as-is to all event handler functions.
  */
 export interface OneEventSource<T> {

@@ -8,7 +8,7 @@
 /**
  * These are the methods we expose to ONE object creating modules. The creation of objects is
  * only possible through a Plan, which will provide a local (per Plan) version of the storage
- * API object with the storage functions filled in. The Plan creation function is going to
+ * API-object with the storage functions filled in. The Plan creation function is going to
  * observe what objects (including CLOBs/BLOBs and non-versioned objects, i.e. Map objects as
  * the only non-versioned type allowed to be created by apps) are created and include their
  * hashes in the final Plan object written at the end of a Plan. Apps or modules can use this API
@@ -480,7 +480,7 @@ export interface SetAccessParam {
 }
 
 /**
- * This API object is given to createObjects() functions of modules called through Plans to get
+ * This API-object is given to createObjects() functions of modules called through Plans to get
  * write access through the Plan. The regular storage API only has read functions, and two
  * versions of the Plan creation function. Those functions are used to call modules that create
  * and store ONE objects, the actual storage functions are then available inside those modules only.

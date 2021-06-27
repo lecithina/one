@@ -30,8 +30,8 @@
 export type MessageHandlerCb = (src: string, ...messages: unknown[]) => void;
 
 /**
- * An API object that provides several functions bound to a context established by the function
- * that created the API object.
+ * An API-object that provides several functions bound to a context established by the function
+ * that created the API-object.
  *
  * ### Example
  *
@@ -44,13 +44,13 @@ export type MessageHandlerCb = (src: string, ...messages: unknown[]) => void;
  * @typedef {object} MessageBusObj
  * @property {string} id - The ID used on the message bus to identify messages sent through this
  * MessageBus object.
- * @property {function(string,MessageHandlerCb)} on - `(type: string, fn: MessageHandlerCb) =>
+ * @property {function(string,MessageHandlerCb):void} on - `(type: string, fn: MessageHandlerCb) =>
  * void` &mdash; Register a callback for a given type of message
- * @property {function(string,MessageHandlerCb)} once - `(type: string, fn: MessageHandlerCb) =>
- * void` &mdash; Like `on` but the callback is removed after it is called
- * @property {function(string,MessageHandlerCb)} remove - `(type: string, fn: MessageHandlerCb)
+ * @property {function(string,MessageHandlerCb):void} once - `(type: string, fn:
+ * MessageHandlerCb) => void` &mdash; Like `on` but the callback is removed after it is called
+ * @property {function(string,MessageHandlerCb):void} remove - `(type: string, fn: MessageHandlerCb)
  * => void` &mdash; Remove the given callback function
- * @property {function(string,...*)} send - `(type: string, ...messages: unknown[]) => void`
+ * @property {function(string,...*):void} send - `(type: string, ...messages: unknown[]) => void`
  * &mdash; Send a message of the given type. The arguments must match what potential recipients
  * of that type would expect.
  */
@@ -72,7 +72,7 @@ const persistedMessageBusesIds: string[] = [];
  * ************************************************************************************/
 
 /**
- * This function is available on the {@link MessageBusObj} API object returned by the
+ * This function is available on the {@link MessageBusObj} API-object returned by the
  * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
  * Note that if you call "on" more than once with the same callback function a) there will be no
@@ -127,7 +127,7 @@ function on(type: string, fn: MessageHandlerCb): void {
 }
 
 /**
- * This function is available on the {@link MessageBusObj} API object returned by the
+ * This function is available on the {@link MessageBusObj} API-object returned by the
  * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
  * Note that unlike with "on", when you call "once" more than once with the same callback
@@ -151,7 +151,7 @@ function once(type: string, fn: MessageHandlerCb): void {
 }
 
 /**
- * This function is available on the {@link MessageBusObj} API object returned by the
+ * This function is available on the {@link MessageBusObj} API-object returned by the
  * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  * @instance
  * @param {string} type
@@ -167,7 +167,7 @@ function remove(type: string, fn: MessageHandlerCb): void {
 }
 
 /**
- * This function is available on the {@link MessageBusObj} API object returned by the
+ * This function is available on the {@link MessageBusObj} API-object returned by the
  * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
  * Listeners are called synchronously in insertion order - but all specific listeners, those who
@@ -246,7 +246,7 @@ function send(src: string, type: string, ...messages: readonly unknown[]): void 
  * @static
  * @param {string} moduleId - A string used to identify the source of any messages sent through
  * the returned MessageBus object's methods.
- * @returns {MessageBusObj} An API object that makes several functions available.
+ * @returns {MessageBusObj} An API-object that makes several functions available.
  */
 export function createMessageBus(moduleId: string): MessageBusObj {
     if (moduleId === undefined) {
@@ -257,7 +257,7 @@ export function createMessageBus(moduleId: string): MessageBusObj {
         ? moduleId.slice(0, -3) // remove ".js" ending
         : moduleId;
 
-    // Return an API object to access this module's methods
+    // Return an API-object to access this module's methods
     const messageBus: MessageBusObj = {
         id,
         on,
@@ -281,7 +281,7 @@ const runningIdStore: Map<string, number> = new Map();
  * `moduleId` string is used. This function is for creating {@link MessageBusObj} instances for
  * modules that are not singletons. The created moduleId that can be used to subscribe to
  * messages from this component will be of the form `${moduleId}-${number}`, for example, if
- * `moduleId` is `myModule` the actual ID associated with the {@link MessageBusObj} API object
+ * `moduleId` is `myModule` the actual ID associated with the {@link MessageBusObj} API-object
  * will be `myModule-3` if this method is called three times with this same `moduleId`.
  * @static
  * @param {string} moduleId - A string used to identify the source of any messages sent through
@@ -320,14 +320,14 @@ export function createWithRunningId(moduleId: string): MessageBusObj {
 
     runningIdStore.set(name, counter);
 
-    // Return an API object to access this module's methods
+    // Return an API-object to access this module's methods
     return createMessageBus(`${name}-${counter}`);
 }
 
 /**
- *
+ * Creates and returns a cloned copy of the internal array of message bus IDs currently in use
  * @static
- * @return {MessageBusObj[]}
+ * @returns {MessageBusObj[]}
  */
 export function messageBusesIds(): string[] {
     return [...persistedMessageBusesIds];

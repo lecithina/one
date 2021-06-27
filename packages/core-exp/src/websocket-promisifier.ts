@@ -15,7 +15,7 @@
  * Receiving events from the communication partner(s) is possible by providing an
  * event-message receiving service on the client's side.
  *
- * ONE.core uses this modules for its {@link chum-sync.ts|chum-sync} module. The entire module,
+ * ONE.core uses this module for its {@link chum-sync.ts|chum-sync} module. The entire module,
  * or channels of an existing connection, can be used by apps using the one.core library on both
  * sides to provide cross-client communication.
  * @module
@@ -24,8 +24,8 @@
 /**
  * The API assumes that all communication goes through a communication server that forwards
  * messages between clients that usually could not connect directly to one another. Client code
- * receives the API object of this type when the other client has connected to the same
- * communication server, so that an end-to-end connection exists with the comm.server in the
+ * receives the API-object of this type when the other client has connected to the same
+ * communication server, so that an end-to-end connection exists with the comm-server in the
  * middle as forwarding agent.
  *
  * Use `send()` to send requests, use `close()` to end the connection. The final close status
@@ -41,12 +41,13 @@
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @typedef {object} WebsocketPromisifierAPI
  * @property {Promise<{code:number,reason:string}>} promise - Promise tracking the websocket state
- * @property {function(number,number,AnyFunction)} addService
- * @property {function(number,number)} removeService
- * @property {function(number)} clearServices
+ * @property {function(number,number,AnyFunction):void} addService
+ * @property {function(number,number):void} removeService
+ * @property {function(number):void} clearServices
  * @property {function(string,string,number=):Promise<undefined>} connect
- * @property {function(number,...*)} send - 1st param: Service ID, rest: params for service function
- * @property {function()} close - Initiate connection shutdown, results are in `promise`
+ * @property {function(number,...*):Promise<*>} send - 1st param: Service ID, rest: params for
+ * service function
+ * @property {function():void} close - Initiate connection shutdown, results are in `promise`
  * @property {WebsocketStatistics} stats - Read-only access to sent/received bytes and nr.
  * of requests statistics
  */
@@ -88,11 +89,11 @@ export interface MsgResponseObject {
     chunk?: null | string;
     // If "chunk" is present and a string this tells the recipient how the chunk string is
     // encoded. This only needs to be set in the very first chunk of a string-encoded binary
-    // stream because that is when the recipient creates a corresponding write stream.
+    // stream because that is when the recipient creates a corresponding write-stream.
     encoding?: undefined | 'base64' | 'utf8';
-    // If this exists it is interpreted as error. With the exception of errors of our local write
-    // streams for received file stream responses the error property is only set in responses to
-    // the other party signaling that a request they made could not be fulfilled.
+    // If this exists it is interpreted as error. Except for errors of our local write streams
+    // for received file stream responses the error property is only set in responses to the
+    // other party signaling that a request they made could not be fulfilled.
     error?: string;
 }
 
@@ -344,7 +345,7 @@ function stringifyRequestMsg(
  * - Responses to our requests
  * - Client-errors encountered when saving stream chunks it requested (the only kind of client
  *   errors we need to learn about, to stop the stream and not waste bandwidth for data the
- *   client cannot handle any more)
+ *   client cannot handle anymore)
  * - Messages from the communication server
  * @private
  * @param {WebsocketMessageResponseHandler} requestHandler
@@ -416,7 +417,7 @@ export abstract class EncryptedConnectionInterface extends EventEmitter {
  * The function requires a {@link WriteStorageApi} object provided to object-creating functions
  * run through a Plan creation storage method. Write access is only possible through a Plan.
  * @static
- * @param {WriteStorageApi} WriteStorage - Storage API object with write functions made
+ * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions made
  * available to modules called through a Plan.
  * @param {EncryptedConnectionInterface} encryptedConnection
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object
@@ -435,7 +436,7 @@ export function createWebsocketPromisifier(
     // These are the services we make available to remote ONE instances.
     const services: Map<number, Map<number, AnyFunction>> = new Map();
 
-    // 1. Internal use to find a service
+    // 1. For internal use: To find a service
     function getService(channel: number, id: number): void | AnyFunction {
         const channelServices = services.get(channel);
 
@@ -446,7 +447,7 @@ export function createWebsocketPromisifier(
         return channelServices.get(id);
     }
 
-    // 2. Exported for external use to control services
+    // 2. Exported for external use: To control services
     function addService(channel: number, id: number, fn: AnyFunction): void {
         let channelServices = services.get(channel);
 
@@ -503,8 +504,8 @@ export function createWebsocketPromisifier(
 
     const ws = encryptedConnection.webSocketPB.webSocket;
 
-    // The key, a number, is a numeric request ID. The value is a pair of functions: the send
-    // request's promise's resolve() and reject() functions, respectively. The promise is
+    // The key, a number, is a numeric request ID. The value is a pair of functions: The
+    // send-request's promise's resolve() and reject() functions, respectively. The promise is
     // created when a request is sent. It can be resolved when a message with the same request
     // ID is received (but the property will be called "responseId" to show it is a response
     // to one of our requests). It can be rejected if communication ends, either because of
@@ -545,12 +546,12 @@ export function createWebsocketPromisifier(
             // Always >0 because "0" is the initial message sent by connect(), and there is no
             // open websocket (ws) before that. So a collision of the initial value of
             // requestsSentTotal of 0 with that hard-coded-as-request-ID-of-0 initial request
-            // with the first request here is not possible.
+            // with the first request here is impossible.
             // Ideally that would follow from the code without having to laboriously follow the
             // sequence of events at runtime, but either we would have to initialize the
             // statistics to 1, which might raise eyebrows of anyone looking at that value
-            // before connect() was called, or we add an additional variable. I went with the
-            // "write a very long comment" solution :-)
+            // before connect() was called, or we add a variable. I went with the "write a very
+            // long comment" solution :-)
             const requestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
@@ -737,7 +738,7 @@ export function createWebsocketPromisifier(
 
     addHandlers();
 
-    // The API object is used to resolve the current promise of connectAndRegisterServices()
+    // The API-object is used to resolve the current promise of connectAndRegisterServices()
     // with - as soon as the communication server sends a response to our request #0 sent by
     // the websocket's "onopen" event handler below.
     return {

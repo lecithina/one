@@ -71,9 +71,9 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * errors.
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
- * @param {function(number)} onTimestampReceived
- * @param {function(SHA256Hash=):undefined} onObjectSaved
- * @param {function(SHA256Hash):undefined} onBlobSaved
+ * @param {function(number):void} onTimestampReceived
+ * @param {function(SHA256Hash=):void} onObjectSaved
+ * @param {function(SHA256Hash):void} onBlobSaved
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
  */
@@ -151,9 +151,9 @@ function createProcessHashesFn(
  * @param {object} options - An object with options
  * @param {WriteStorageApi} options.WriteStorage
  * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(SHA256Hash)} options.logSavedObject
- * @param {function(SHA256Hash)} options.logSavedBlob
- * @param {function(SHA256Hash)} options.logError
+ * @param {function(SHA256Hash):void} options.logSavedObject
+ * @param {function(SHA256Hash):void} options.logSavedBlob
+ * @param {function(SHA256Hash):void} options.logError
  * @param {number} [options.highestRemoteTimestamp=0]
  * @param {boolean} [options.keepRunning=false]
  * @param {boolean} [options.idObjectsLatestOnly=false] - See
