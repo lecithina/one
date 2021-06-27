@@ -32,6 +32,9 @@ import type {OneTest$ReferenceTest} from './_register-types';
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
 
+// The SHA-256 of a zero-length file is this constant
+const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
 // Just requiring the module starts the server at it's default values so that it can run as a
 // standalone script as well.
 // const isBrowser =
@@ -98,28 +101,35 @@ receptive fields are required.
 
         const blobResult = await blobStream.end();
 
+        const zeroBlob = await WriteStorage.storeArrayBufferAsBlob(new ArrayBuffer(0));
+
         return WriteStorage.storeUnversionedObject({
             $type$: 'OneTest$ReferenceTest',
             clob: [clobResult.hash],
-            blob: [blobResult.hash]
+            blob: [blobResult.hash, zeroBlob.hash]
         });
     }.toString();
 
 /**
  * The purpose of this function is to silence TypeScript without using "@ts-ignore"
  * @param {*} obj
+ * @param {number} [idx=0]
  * @returns {SHA256Hash}
  */
-function getHashFromResult(obj: any): SHA256Hash {
+function getHashFromResult(obj: any[] | undefined, idx = 0): SHA256Hash {
     if (!Array.isArray(obj)) {
         throw new Error('Not an array');
     }
 
-    if (typeof obj[0] === undefined) {
+    if (idx > obj.length) {
+        throw new Error(`Index too big: idx: ${idx}, array length: ${obj.length}`);
+    }
+
+    if (typeof obj[idx] === undefined) {
         throw new Error('No such index #0');
     }
 
-    return obj[0];
+    return obj[idx];
 }
 
 const MESSAGE_TYPES = {
@@ -307,6 +317,17 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         expect(result).to.deep.equal({
             hash: getHashFromResult(fileCreationResult.obj.blob),
+            status: 'exists'
+        });
+    });
+
+    it('should get zero-length binary file through a stream from the remote site', async () => {
+        expect(getHashFromResult(fileCreationResult.obj.blob, 1)).to.equal(ZERO_LENGTH_SHA256);
+
+        const result = await WS1.send(MESSAGE_TYPES.GET_OBJECT, ZERO_LENGTH_SHA256);
+
+        expect(result).to.deep.equal({
+            hash: ZERO_LENGTH_SHA256,
             status: 'exists'
         });
     });
