@@ -249,24 +249,31 @@ export function createResponseHandler(
 
         const stream = streams.get(responseId);
 
+        // This is valid for zero-length files, which don't have a "data" event so the "end"
+        // stream event is the only one. A write-stream is created when stream data arrives, if no
+        // data was sent no write-stream was created.
         if (!isObject(stream)) {
-            // This is a code error - it just should not happen
-            // TODO why is this no Error object
-            const errMsg = '(No stream found for ending stream: ' + responseId;
-            reject(errMsg);
-            return MessageBus.send('alert', errMsg);
+            requests.delete(responseId);
+
+            if (isString(msg.error)) {
+                return reject(createError('WSRQ-SEH1', {msg}));
+            }
+
+            // Asynchronous and decoupled from the rest of the current function
+            WriteStorage.storeArrayBufferAsBlob(new ArrayBuffer(0))
+                .then(resolve)
+                .catch(err => reject(err));
+
+            return;
         }
 
-        streams.delete(responseId);
-
-        // Normal end of stream, or forced ending due to error?
+        // The normal end of the stream, or is it a forced ending due to error?
         if (isString(msg.error)) {
             reject(createError('WSRQ-SEH1', {msg}));
 
-            // With catch(): Handle the promise completely - there is nobody to return it
-            // to.
+            // With "catch()": Handle the promise completely. There is nobody to return it to.
             stream.cancel().catch(err => {
-                // Error trying to cancel the write stream:
+                // Error trying to cancel the write-stream:
                 // At this point informing the other party would be futile - for them the
                 // stream request was already over when they sent this last message.
                 reject(err);
@@ -283,6 +290,8 @@ export function createResponseHandler(
                     reject(err);
                 });
         }
+
+        streams.delete(responseId);
 
         // Since websocket messages unlike IP packets are received in-order we can be sure
         // that there will be no more messages for this ID of a stream request
