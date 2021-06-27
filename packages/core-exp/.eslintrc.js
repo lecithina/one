@@ -413,6 +413,7 @@ module.exports = {
     },
     settings: {
         jsdoc: {
+            mode: 'typescript',
             tagNamePreference: {
                 function: 'function',
                 file: 'file',
