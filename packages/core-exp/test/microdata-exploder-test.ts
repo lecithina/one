@@ -45,7 +45,7 @@ const identity = {
  */
 function readBlobAsBase64(hash: SHA256Hash<BLOB>): Promise<string> {
     return new Promise((resolve, reject) => {
-        const stream: SimpleReadStream<'base64'> = createFileReadStream(hash, 'base64');
+        const stream = createFileReadStream(hash, 'base64');
 
         let data = '';
 
