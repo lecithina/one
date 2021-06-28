@@ -230,7 +230,7 @@ export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with an Error if it
  * is of the wrong type.
  */
 export async function getObjectByIdHash(
@@ -281,7 +281,7 @@ export async function getObjectByIdHash(
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with an Error if it
  * is of the wrong type.
  */
 export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneIdObjectTypes>(

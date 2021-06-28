@@ -187,7 +187,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  * A recipe consists of an array of objects of type RecipeRule for the given type ("name")
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
- * have the wrong type of item on a rule property a Error is thrown. However, for "type" and
+ * have the wrong type of item on a rule property an Error is thrown. However, for "type" and
  * a rule's "itemprop" string property we only guard against HTML-breaking "<" and ">" and
  * against whitespace, and we don't check if any other recipes you refer to exist and a wide
  * range of conceivable problems.
@@ -238,11 +238,11 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  * @param {Recipe} uncheckedRecipe - (Hopefully) a {@link Recipe|ONE "Recipe" object}
  * @returns {undefined} Returns nothing, but if a type with the given name already exists it
  * throws an error, also if the given recipe does not pass a few basic tests
- * @throws {Error} Throws a Error when there is an error in the recipe that our
+ * @throws {Error} Throws an Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
-    // Throws a Error if it is not a valid Recipe object
+    // Throws an Error if it is not a valid Recipe object
     const recipe = ensureRecipeObj(uncheckedRecipe);
 
     // We could ignore this because it has no immediate effect, but code that avoids it usually

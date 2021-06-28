@@ -174,7 +174,7 @@ function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceW
  * nested object definitions form a circle
  * @param {boolean} [isNested]
  * @returns {RecipeRule} Returns the RecipeRule ONE object
- * @throws {Error} Throws a Error when there is an error in the recipe that our
+ * @throws {Error} Throws an Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 function ensureRecipeRule(
@@ -454,7 +454,7 @@ function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
  * @static
  * @param {*} thing
  * @returns {Recipe} Returns the Recipe ONE object
- * @throws {Error} Throws a Error when there is an error in the recipe that our
+ * @throws {Error} Throws an Error when there is an error in the recipe that our
  * (incomplete) tests detect
  */
 export function ensureRecipeObj(thing: unknown): Recipe {
