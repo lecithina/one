@@ -99,16 +99,6 @@ let DB_NAME: null | string = null;
 // systems based on a filesystem simply use the
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
-/**
- * The value has been chosen after some testing done with different CPU loads (10-20%, 50%,
- * 80%+), on Chrome and Firefox. The biggest values obtained were between 400-500ms.
- * The value is set to 1000ms because we want to make sure that even slow computers with high
- * loads get the change to open the db before rejecting the promise. We want to reject only the
- * cases in which the db open hangs completely (Safari...).
- * @type {number}
- */
-const INDEXED_DB_OPEN_TIMEOUT = 1000;
-
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
@@ -236,32 +226,29 @@ export function initStorage({
 
         DB_NAME = `${name}#${instanceIdHash}`;
 
+        // https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest
         const request = indexedDB.open(DB_NAME, 1);
 
-        setTimeout(() => reject(new Error('Timeout')), INDEXED_DB_OPEN_TIMEOUT);
-
-        request.onerror = () => reject(createError('SB-INIT10', request.error));
+        // Special IDBOpenDBRequest event
         request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
 
         // Create the ObjectStores. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
-        request.onupgradeneeded = (_event: IDBVersionChangeEvent) => {
-            const db: IDBDatabase = request.result;
+        // Special IDBOpenDBRequest event
+        request.onupgradeneeded = _event => {
+            const db = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
             db.onerror = () => reject(createError('SB-INIIT12"', {dbName: name}));
             db.onabort = () => reject(createError('SB-INIIT13', {dbName: name}));
+
             // "close" is fired only for unexpected events
             db.onclose = () => reject(createError('SB-INIIT14', {dbName: name}));
 
-            db.onversionchange = (_event2: IDBVersionChangeEvent) => {
-                if (DB !== null) {
-                    DB.close();
-                    DB = null;
-                    DB_NAME = null;
-                }
+            db.onversionchange = _vc_event => {
+                // Nothing here yet.
             };
 
             // Now store is available to be populated
@@ -278,6 +265,10 @@ export function initStorage({
             }
         };
 
+        // Standard IDBRequest event (inherited by IDBOpenDBRequest)
+        request.onerror = () => reject(createError('SB-INIT10', request.error));
+
+        // Standard IDBRequest event (inherited by IDBOpenDBRequest)
         request.onsuccess = () => {
             DB = request.result;
 
