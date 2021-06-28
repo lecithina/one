@@ -25,8 +25,8 @@
  * In this module each function uses exactly one transaction, and each call produces a new one.
  * There are no transactions that spans across functions. The only place where transactions
  * across several writes would be useful would be to catch Plans that end up with a rejected
- * promise, because then we would not have to rollback that Plan. However, the difficulty is
- * that object creation within the Plan is asynchronous and can take a long time. Therefore it
+ * promise, because then we would not have to roll back that Plan. However, the difficulty is
+ * that object creation within the Plan is asynchronous and can take a long time. Therefore, it
  * is not possible to use IndexedDB transactions for ONE Plans, it all depends on the individual
  * application and use case.
  *
@@ -69,7 +69,7 @@
  * errors: see https://nodejs.org/api/errors.html#errors_system_errors for details.
  *
  * General errors are just passed through as-is with the current function added to the stacktrace.
- * Some errors, at this point FileNotFoundError, are "normalized" - created new and they will be
+ * Some errors, at this point FileNotFoundError, are "normalized" - created new, and they will be
  * platform-independent.
  */
 
@@ -98,6 +98,16 @@ let DB_NAME: null | string = null;
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
+
+/**
+ * The value has been chosen after some testing done with different CPU loads (10-20%, 50%,
+ * 80%+), on Chrome and Firefox. The biggest values obtained were between 400-500ms.
+ * The value is set to 1000ms because we want to make sure that even slow computers with high
+ * loads get the change to open the db before rejecting the promise. We want to reject only the
+ * cases in which the db open hangs completely (Safari...).
+ * @type {number}
+ */
+const INDEXED_DB_OPEN_TIMEOUT = 1000;
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -228,6 +238,8 @@ export function initStorage({
 
         const request = indexedDB.open(DB_NAME, 1);
 
+        setTimeout(() => reject(new Error('Timeout')), INDEXED_DB_OPEN_TIMEOUT);
+
         request.onerror = () => reject(createError('SB-INIT10', request.error));
         request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
 
@@ -355,11 +367,11 @@ export function readUTF8TextFile(
  * @async
  * @param {string} filename
  * @param {number} offset - Where to start reading the UTF-8 encoded file. On this platform
- * this is a character offset, since strings are stored as-is in IndexedDB and we don't have
+ * this is a character offset, since strings are stored as-is in IndexedDB, and we don't have
  * access to their byte representation. If the offset is negative it is counted backwards from
  * the end of the file.
  * @param {number} length - How many characters to read (same as bytes assuming UTF-8 encoded
- * ASCII set characters) starting at the given offset (always forward)..
+ * ASCII set characters) starting at the given offset (always forward).
  * @returns {Promise<string>} - Returns the given string section
  * @param {StorageDirTypes} [type='objects']
  * @throws {Error} Throws a `Error` if a parameter is missing
@@ -453,7 +465,7 @@ export function writeUTF8TextFile(
             }
         };
 
-        // Unused, because the write is not final yet, only when the transaction is complete.
+        // Unused, because writing is not final yet, only when the transaction is complete.
         // request.onsuccess = () => undefined;
     });
 }
@@ -519,7 +531,7 @@ export function writeUTF8SystemMapFile(
             reject(createError('SB-WRITEM', request.error));
         };
 
-        // Unused, because the write is not final yet, only when the transaction is complete.
+        // Unused, because writing is not final yet, only when the transaction is complete.
         // request.onsuccess = () => undefined;
     });
 }
@@ -618,7 +630,7 @@ export function appendUTF8SystemMapFile(
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
- * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
+ * By default, the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
  * If the function reads less than `length` characters it just returns what it was able to get
  * without raising an exception. If the file was shorter so be it, in the context of our main use
