@@ -42,7 +42,11 @@
  * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
  * n=2, then the file will be located not in directory `objects/` but in directory
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
- * this option has a number higher than 0 on a platform that does not support it an error is thrown.
+ * this option has a number higher than 0 on a platform that does not support it an Error is thrown.
+ * @property {number} [storageInitTimeout] - The browser platform accepts this parameter to time
+ * out the `indexedDB.open()` attempt in case the request blocks (found on Safari). Default is
+ * 1000ms. This can or should be used together with `one.core/util/promise method` `retry`. On
+ * other platforms this parameter is ignored.
  * @property {Recipe[]} [initialRecipes] - An optional array of {@link Recipe} ONE objects.
  * **This option is only used for initial Instance object creation.** If there is an existing
  * Instance it is simply ignored. You can use {@link registerRecipes} to add recipes to an
@@ -69,6 +73,7 @@ export interface InstanceOptions {
     encryptStorage?: boolean;
     directory?: string;
     nHashCharsForSubDirs?: number;
+    storageInitTimeout?: number;
     initialRecipes?: readonly Recipe[];
     initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
@@ -154,6 +159,7 @@ export async function initInstance({
     encryptStorage = false,
     directory,
     nHashCharsForSubDirs = 0,
+    storageInitTimeout = 1000,
     initialRecipes = [],
     initiallyEnabledReverseMapTypes
 }: InstanceOptions): Promise<Instance> {
@@ -189,6 +195,7 @@ export async function initInstance({
         wipeStorage,
         name: directory,
         nHashCharsForSubDirs,
+        storageInitTimeout,
         encryptStorage,
         secretForStorageKey: secret
     });

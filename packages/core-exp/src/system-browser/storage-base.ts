@@ -183,6 +183,12 @@ function wipeStorageFn(): Promise<void> {
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
  * this option has a number higher than 0 on a platform that does not support it an error is thrown.
  * **On this platform (browser) this option is not supported.**
+ * @param {number} [options.storageInitTimeout=1000] - The browser platform accepts this
+ * parameter to time out the `indexedDB.open()` attempt in case the request blocks (found on
+ * Safari). Default is 1000ms. This can or should be used together with `one.core/util/promise
+ * method` `retry`. On other platforms this parameter is ignored.
+ * The value of 1000 as default was chosen after some testing done with different CPU loads (10-20%,
+ * 50%, 80%+), on Chrome and Firefox. The highest values obtained were between 400-500ms.
  * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
  * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
  * always encrypted.
@@ -197,6 +203,7 @@ export function initStorage({
     wipeStorage = false,
     name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0,
+    storageInitTimeout = 1000,
     encryptStorage = false,
     secretForStorageKey
 }: {
@@ -204,6 +211,7 @@ export function initStorage({
     wipeStorage: boolean;
     name: string;
     nHashCharsForSubDirs: number;
+    storageInitTimeout: number;
     encryptStorage: boolean;
     secretForStorageKey: string | null;
 }): Promise<void> {
@@ -281,6 +289,24 @@ export function initStorage({
                 initEncryption(secretForStorageKey, encryptStorage).then(resolve).catch(reject);
             }
         };
+
+        setTimeout(() => {
+            if (DB !== null) {
+                DB.close();
+                DB = null;
+            }
+
+            // This property can be null for certain requests, for example those returned from
+            // IDBFactory.open unless an upgrade is needed.
+            // https://developer.mozilla.org/en-US/docs/Web/API/IDBRequest
+            if (request.transaction !== null) {
+                request.transaction.abort();
+            }
+
+            DB_NAME = null;
+
+            reject(new Error(`Timeout after ${storageInitTimeout} ms`));
+        }, storageInitTimeout);
     });
 }
 
