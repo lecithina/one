@@ -42,6 +42,10 @@ export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  * n=2, then the file will be located not in directory `objects/` but in directory
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
  * this option has a number higher than 0 on a platform that does not support it an error is thrown.
+ * @param {number} [options.storageInitTimeout=1000] - The browser platform accepts this
+ * parameter to time out the `indexedDB.open()` attempt in case the request blocks (found on
+ * Safari). Default is 1000ms. This can or should be used together with `one.core/util/promise
+ * method` `retry`. On other platforms this parameter is ignored.
  * @param {boolean} [options.encryptStorage=false] - **Only if the platform supports it.**
  * If set to `true` all items in all storage spaces are encrypted. Storage space "private" is
  * always encrypted.
@@ -56,6 +60,7 @@ export async function initStorage({
     wipeStorage = false,
     name = DEFAULT_STORAGE_DIRECTORY,
     nHashCharsForSubDirs = 0,
+    storageInitTimeout = 1000,
     encryptStorage = false,
     secretForStorageKey
 }: {
@@ -63,6 +68,7 @@ export async function initStorage({
     wipeStorage: boolean;
     name: string | undefined;
     nHashCharsForSubDirs: number;
+    storageInitTimeout: number;
     encryptStorage: boolean;
     secretForStorageKey: string | null;
 }): Promise<void> {

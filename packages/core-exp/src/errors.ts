@@ -258,7 +258,9 @@ const ERRORS = {
         'supported on this platform',
     'SB-INIT5': 'Storage encryption is unsupported on this platform',
     'SB-INIT6': '"secret" is null but must always be a string on tis platform',
-    'SB-INIIT11': 'Upgrade of database "$dbName" blocked by open connections',
+    'SB-INIIT11':
+        'Upgrade of database "$dbName" on indexedDB.open() blocked by open connections ' +
+        'somewhere else (e.g. another tab)',
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',
     'SB-INIIT14': 'Opening of database "$dbName" aborted: Unexpected close event',
