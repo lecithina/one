@@ -772,7 +772,7 @@ export {getObject};
  * constant from ONE object recipes for any ONE object, or an array of those names.
  * @returns {Promise<OneObjectTypes>} Resolves with a ONE object created from the contents of the
  * file referenced by "hash" - if possible. The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with an Error if it
  * is of the wrong type.
  */
 export {getObjectWithType};
@@ -828,7 +828,7 @@ export {createFileReadStream};
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with an Error if it
  * is of the wrong type.
  */
 export {getObjectByIdHash};
@@ -852,7 +852,7 @@ export {getObjectByIdHash};
  * -1, -2 for the last but one, etc. If no index is provided the latest version will be returned,
  * equivalent to an index of -1.
  * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with a Error if it
+ * property is set to "FileNotFoundError" if the object does not exist, or with an Error if it
  * is of the wrong type.
  */
 export {getObjectByIdObj};

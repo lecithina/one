@@ -130,7 +130,7 @@ export function isHash<T extends HashTypes>(
 
 /**
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
- * throws a Error if this is not the case.
+ * throws an Error if this is not the case.
  * @static
  * @param {*} thing
  * @returns {SHA256Hash}
@@ -146,7 +146,7 @@ export function ensureHash<T extends HashTypes>(thing: unknown): SHA256Hash<T> {
 
 /**
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
- * throws a Error if this is not the case.
+ * throws an Error if this is not the case.
  * @static
  * @param {*} thing
  * @returns {SHA256Hash}
@@ -223,7 +223,7 @@ export function isFileCreationResult(thing: unknown): thing is FileCreation<any>
  * @static
  * @param {*} thing - Data e.g. from a network connection expected to be of format SHA256Hash[]
  * @returns {SHA256Hash[]} Returns the data now confirmed to be of type Array of SHA256Hash
- * @throws {Error} Throws a Error when the given data is not an array of (only) SHA-256
+ * @throws {Error} Throws an Error when the given data is not an array of (only) SHA-256
  * hashes
  */
 export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTypes>> {

@@ -243,7 +243,7 @@ export async function initInstance({
  * Adds a recipe consisting of an array of objects of type RecipeRule for the given type
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
- * have the wrong type of item on a rule property a Error is thrown. However, for "type" and
+ * have the wrong type of item on a rule property an Error is thrown. However, for "type" and
  * a rule's "itemprop" string property we only guard against HTML-breaking "<" and ">" and
  * against whitespace, and we don't check if any other recipes you refer to exist and a wide
  * range of conceivable problems.
