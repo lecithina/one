@@ -7,9 +7,12 @@ import type {
     OneVersionedObjectTypes,
     Person,
     Recipe,
-    RecipeRule
+    RecipeRule,
+    CRDTMetaData,
+    OneCrdtObjectTypes
 } from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
+import {generateCrdtRecipe} from '../lib/crdt-recipes';
 import type {
     AnyObjectCreation,
     UnversionedObjectResult,
@@ -32,6 +35,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$ImploderRecipe: OneTest$ImploderRecipe;
         OneTest$Inherit1Recipe: OneTest$Inherit1Recipe;
         OneTest$Inherit2Recipe: OneTest$Inherit2Recipe;
+        OneTest$CRDTMeta: OneTest$CRDTMeta;
     }
 
     export interface OneIdObjectInterfaces {
@@ -58,6 +62,10 @@ declare module '@OneObjectInterfaces' {
     }
 
     export interface PlanResultTypes {
+        '@module/CRDTWriteObject': {
+            args: any;
+            result: VersionedObjectResult<OneCrdtObjectTypes>;
+        };
         '@module/CreateObjGraphIteratorTestObjs': {
             args: any;
             result: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>;
@@ -137,6 +145,38 @@ declare module '@OneObjectInterfaces' {
             result: AnyObjectCreation;
         };
     }
+
+    export interface OneCrdtObjectInterfaces {
+        OneTest$CRDT: OneTest$CRDT;
+    }
+
+    export interface OneCrdtIdObjectInterfaces {
+        OneTest$CRDT: Pick<OneTest$CRDT, '$type$' | 'id'>;
+    }
+
+    export interface OneCrdtMetaObjectInterfaces {
+        OneTest$CRDTMeta: OneTest$CRDTMeta;
+    }
+
+    export interface OneCrdtToMetaObjectInterfaces {
+        OneTest$CRDT: OneTest$CRDTMeta;
+    }
+}
+
+export interface OneTest$CRDT {
+    $type$: 'OneTest$CRDT';
+    id: string;
+    str: string;
+    listStrOne: string[];
+    listStrApp: string[];
+    rule: {
+        rstr: string;
+        rlistStrOne: string[];
+    };
+}
+
+export interface OneTest$CRDTMeta extends CRDTMetaData<OneTest$CRDT> {
+    $type$: 'OneTest$CRDTMeta';
 }
 
 export interface OneTest$KeyValueMap {
@@ -335,6 +375,51 @@ const SharedNamedRuleRef2: RecipeRule = {
         }
     ]
 };
+
+export const OneTest$CRDTRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$CRDT',
+    rule: [
+        {
+            itemprop: 'id',
+            valueType: 'string',
+            isId: true
+        },
+        {
+            itemprop: 'str',
+            valueType: 'string'
+        },
+        {
+            itemprop: 'listStrOne',
+            valueType: 'string',
+            list: ORDERED_BY.ONE
+        },
+        {
+            itemprop: 'listStrApp',
+            valueType: 'string',
+            list: ORDERED_BY.APP
+        },
+        {
+            itemprop: 'rule',
+            rule: [
+                {
+                    itemprop: 'rstr',
+                    valueType: 'string'
+                },
+                {
+                    itemprop: 'rlistStrOne',
+                    valueType: 'string',
+                    list: ORDERED_BY.ONE
+                }
+            ]
+        }
+    ]
+};
+
+export const OneTest$CRDTMetaRecipe: Recipe = generateCrdtRecipe(
+    OneTest$CRDTRecipe,
+    'OneTest$CRDTMeta'
+);
 
 export const RECIPES: Recipe[] = [
     {
@@ -903,7 +988,9 @@ export const RECIPES: Recipe[] = [
             SharedNamedRuleRef1,
             SharedNamedRuleRef2
         ]
-    }
+    },
+    OneTest$CRDTRecipe,
+    OneTest$CRDTMetaRecipe
 ];
 
 export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe: Recipe) => {

@@ -53,6 +53,7 @@ import {
     createAcknowledgeFn,
     createRunFindAccessibleObjectsFn,
     createSendBlobFn,
+    createSendCrdtMetaObjectFn,
     createSendObjectFn,
     createSendRecipeFn
 } from './chum-exporter-service-functions';
@@ -278,6 +279,10 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [
             MESSAGE_TYPES.GET_OBJECT,
             createSendObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
+        ],
+        [
+            MESSAGE_TYPES.GET_CRDT_META_OBJECT,
+            createSendCrdtMetaObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
         ],
         [
             MESSAGE_TYPES.GET_BLOB,

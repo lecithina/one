@@ -119,5 +119,8 @@ export const MESSAGE_TYPES = {
     GET_BLOB: 7,
 
     // Acknowledge reception of objects (after they have been saved locally)
-    ACKNOWLEDGE: 8
+    ACKNOWLEDGE: 8,
+
+    // Get ONE microdata (UTF-8 string) for metadata object of a crdt object.
+    GET_CRDT_META_OBJECT: 9
 } as const;

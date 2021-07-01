@@ -54,12 +54,20 @@ import {convertMicrodataToObject} from './microdata-to-object';
 import type {
     BLOB,
     CLOB,
+    CRDTMetaData,
     HashTypes,
+    OneCrdtObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypes
 } from './recipes';
-import type {AnyObjectCreation, FileCreation, WriteStorageApi} from './storage';
+import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
+import type {
+    AnyObjectCreation,
+    FileCreation,
+    VersionedObjectResult,
+    WriteStorageApi
+} from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
@@ -71,6 +79,7 @@ import type {SHA256Hash} from './util/type-checks';
 import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 
 // HACK
 // https://github.com/refinio/one.core/issues/86
@@ -285,9 +294,63 @@ export function createRequestFunctions(
 
         await waitForDependencies(obj, hashesForIdReferences);
 
-        // Once all referenced/linked sub-objects have been stored it is finally okay to store
-        // the object.
-        return await WriteStorage.storeObject(obj);
+        // CRDT Case
+        if (isCrdtObject(obj)) {
+            // Write the versioned object without updating the version map
+            const objResult = await WriteStorage.storeVersionedObjectOmitVersionmap(obj);
+
+            // Request the crdt meta object and write the merged result in the version map
+            const metaObjResult = await sendGetCrdtMetaObjectRequest(
+                hash as SHA256Hash<typeof obj>,
+                obj.$type$
+            );
+
+            // Create a fake object creation result
+            // The object was written with the specified hash, but it was not added to the
+            // version map with the specified id hash. Instead the new version was written with
+            // a different hash (merge result). But we have to return it like this, so that
+            // the AtoB and BtoA lists are equal on both sides.
+            return {
+                obj: obj,
+                hash: objResult.hash,
+                idHash: metaObjResult.idHash,
+                status: metaObjResult.status,
+                timestamp: metaObjResult.timestamp
+            } as AnyObjectCreation<T>;
+        } else {
+            // Once all referenced/linked sub-objects have been stored it is finally okay to store
+            // the object.
+            return await WriteStorage.storeObject(obj);
+        }
+    }
+
+    async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
+        hash: SHA256Hash<T>,
+        crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
+    ): Promise<VersionedObjectResult<T>> {
+        const microdataMetaObj = await wsSend(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
+
+        if (!isString(microdataMetaObj)) {
+            throw createError('CIRF-GOR4', {type: typeof microdataMetaObj});
+        }
+
+        // Instead of storing the string directly we convert the microdata to Javascript object
+        // form. This step ensures that the microdata really is a syntactically correct ONE
+        // object.
+        // This operation throws an Error (object) if it cannot completely parse the
+        // microdata to the last character, which leads to a rejected promise - so we don't
+        // need to add any additional "if"-checks.
+        const metaObj = convertMicrodataToObject(microdataMetaObj);
+
+        if (isCrdtMetaObjectForCrdtObjectTypeName(metaObj, crdtTypeName)) {
+            // This 'as' cast is weird. It should in theory work to directly cast to
+            // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
+            // necessary altogether ...
+            return WriteStorage.storeVersionedObjectCRDTMergeOnly(
+                metaObj as unknown as CRDTMetaData<T>
+            );
+        }
+        throw createError('CIRF-GOR5');
     }
 
     async function sendGetBlobRequest(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>>;
