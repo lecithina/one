@@ -22,7 +22,12 @@ import type {
     OneVersionedObjectTypes,
     Plan
 } from './recipes';
-import type {FileCreationStatus, VersionedObjectResult, VersionUpdatePolicyValues} from './storage';
+import type {
+    FileCreationStatus,
+    VersionedObjectOmitVersionmapResult,
+    VersionedObjectResult,
+    VersionUpdatePolicyValues
+} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
@@ -157,7 +162,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     // already exists we don't want to update the version map, but we simply do nothing.
     const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
 
-    // Optional, an optimization. If we don't put it into the cache and it is queried it would
+    // Optional, an optimization. If we don't put it into the cache, and it is queried, it would
     // have to be loaded from storage and calculated. We assume that there is a significant
     // probability that when we store a versioned object its ID hash will be needed very soon,
     // for example to write reverse maps when shortly hereafter another object is written
@@ -193,7 +198,34 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     return objCreationResult;
 }
 
-// OVERLOADED DEFINITIONS for this functions different parameter options
+/**
+ * Stores the passed versioned object without appending it to the version map.
+ *
+ * @param {T} obj
+ * @returns {Promise<VersionedObjectOmitVersionmapResult<T>>}
+ */
+export async function storeVersionedObjectOmitVersionmap<T extends OneVersionedObjectTypes>(
+    obj: T
+): Promise<VersionedObjectOmitVersionmapResult<T>> {
+    if (!isObject(obj)) {
+        throw createError('SVOOV-SO1', {type: obj === null ? 'null' : typeof obj, obj});
+    }
+
+    if (!isVersionedObject(obj)) {
+        throw createError('SVOOV-SO2', {obj});
+    }
+
+    const clonedObj = clone(obj);
+    const objMicrodata = convertObjToMicrodata(clonedObj);
+    const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
+    return {
+        obj: clonedObj,
+        hash: objFileWriteResult.hash,
+        status: objFileWriteResult.status
+    };
+}
+
+// OVERLOADED DEFINITIONS for this function's different parameter options
 export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>
 ): Promise<VersionedObjectResult<T>>;
@@ -254,7 +286,7 @@ export async function getObjectByIdHash(
     };
 }
 
-// // OVERLOADED DEFINITIONS for this functions different parameter options
+// // OVERLOADED DEFINITIONS for this function's different parameter options
 // export async function getObjectByIdObj<T extends OneVersionedObjectTypes>(
 //     obj: T,
 //     index?: number

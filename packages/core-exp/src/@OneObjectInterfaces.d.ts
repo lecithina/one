@@ -39,4 +39,18 @@
  * See one.core's src/recipes.ts and src/plan.ts for how one.core adds types.
  */
 
-declare module '@OneObjectInterfaces' {}
+declare module '@OneObjectInterfaces' {
+    export interface OneUnversionedObjectInterfaces extends OneCrdtMetaObjectInterfaces {}
+
+    export interface OneIdObjectInterfaces extends OneCrdtIdObjectInterfaces {}
+
+    export interface OneVersionedObjectInterfaces extends OneCrdtObjectInterfaces {}
+
+    export interface OneCrdtObjectInterfaces {}
+
+    export interface PlanResultTypes {}
+
+    // added for extends
+    export interface OneCrdtMetaObjectInterfaces {}
+    export interface OneCrdtIdObjectInterfaces {}
+}

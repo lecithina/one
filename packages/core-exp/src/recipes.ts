@@ -42,7 +42,7 @@
  * name as the value
  */
 declare module '@OneObjectInterfaces' {
-    export interface OneUnversionedObjectInterfaces {
+    export interface OneUnversionedObjectInterfaces extends OneCrdtMetaObjectInterfaces {
         Keys: Keys;
         Plan: Plan;
     }
@@ -88,7 +88,7 @@ declare module '@OneObjectInterfaces' {
  * name as the value
  */
 declare module '@OneObjectInterfaces' {
-    export interface OneIdObjectInterfaces {
+    export interface OneIdObjectInterfaces extends OneCrdtIdObjectInterfaces {
         Access: Pick<Access, '$type$' | 'object'>;
         AccessMutable: Pick<Access, '$type$' | 'object'>;
         Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
@@ -98,12 +98,13 @@ declare module '@OneObjectInterfaces' {
         Module: Pick<Module, '$type$' | 'name'>;
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
+        MetaObjectList: Pick<MetaObjectList, 'object' | '$type$'>;
     }
 }
 
 /**
- * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace `"@OneObjectInterfaces"`
- * that can be extended through TypeScript's
+ * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace
+ * `"@OneObjectInterfaces"` that can be extended through TypeScript's
  * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
  *
  * In order to add your own project's versioned ONE object types create similar .d.ts
@@ -124,7 +125,7 @@ declare module '@OneObjectInterfaces' {
  * name as the value
  */
 declare module '@OneObjectInterfaces' {
-    export interface OneVersionedObjectInterfaces {
+    export interface OneVersionedObjectInterfaces extends OneCrdtObjectInterfaces {
         Access: Access;
         AccessMutable: Access;
         Chum: Chum;
@@ -134,6 +135,7 @@ declare module '@OneObjectInterfaces' {
         Module: Module;
         Person: Person;
         Recipe: Recipe;
+        MetaObjectList: MetaObjectList;
     }
 }
 
@@ -1047,12 +1049,138 @@ export interface RecipeRule {
     inheritFrom?: string | RuleInheritanceWithOptions;
 }
 
+/**
+ * This type stores a collection of metadata objects for a specific object (version).
+ *
+ * Example:
+ * If you have an object with hash AB34... and you want to get metaobject (e.g. creation
+ * time or crdt metadata objects) you can get the corresponding metaobject list that holds
+ * all metadata objects pointing to object AB34...
+ *
+ * ```
+ * const metaObjectList = await getObjectByIdObj({
+ *     $type$: 'MetaObjectList',
+ *     object: 'AB34...'
+ * });
+ *
+ * // the metaobjects are available via
+ * const objs = metaObjectList.obj.metaobjects;
+ * ```
+ *
+ * We should add convenience functions to get metaobjects of a specific type for a specific
+ * object.
+ */
+export interface MetaObjectList {
+    $type$: 'MetaObjectList';
+    object: SHA256Hash<OneObjectTypes>;
+    metaobject: Array<SHA256Hash<OneUnversionedObjectTypes>>;
+}
+
+// ######## CRDT Types ########
+
+/**
+ * Interface that lists all crdt capable versioned one objects.
+ *
+ * This interface is very similar to OneVersionedObjectInterfaces. The only difference is,
+ * that this interface collects the one types that use CRDTs for synchronization. All types
+ * that appear here are automatically inheritied by OneVersionedObjectInterfaces.
+ */
+declare module '@OneObjectInterfaces' {
+    export interface OneCrdtObjectInterfaces {
+        CrdtDummy: CrdtDummy;
+    }
+}
+
+/**
+ * The id types for the OneCrdtObjectInterfaces.
+ */
+declare module '@OneObjectInterfaces' {
+    export interface OneCrdtIdObjectInterfaces {
+        CrdtDummy: Pick<CrdtDummy, 'id' | '$type$'>;
+    }
+}
+
+/**
+ * The types of all crdt capable versioned objects.
+ */
+export type OneCrdtObjectTypes = OneCrdtObjectInterfaces[keyof OneCrdtObjectInterfaces];
+
+/**
+ * The type names of all crdt capable versioned objects.
+ */
+export type OneCrdtObjectTypeNames = keyof OneCrdtObjectInterfaces;
+
+/**
+ * This type only exists, so that the OneCrdtObjectInterfaces is initially not empty.
+ *
+ * The empty interface poses sometimes a problem. If you have a useful crdt capable object
+ * in one.core, you can remove this. We don't register the recipe of this object, so that
+ * nobody attempts to use it.
+ */
+export interface CrdtDummy {
+    $type$: 'CrdtDummy';
+    id: string;
+}
+
+/**
+ * See CrdtDummy type for explanation why this type exists.
+ */
+export interface CrdtDummyMeta extends CRDTMetaData<CrdtDummy> {
+    $type$: 'CrdtDummyMeta';
+}
+
+// ######## CRDT Metadata Types ########
+
+/**
+ * The typescript interface for crdt metadata objects.
+ */
+export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
+    $type$: OneCrdtToMetaObjectInterfaces[T['$type$']]['$type$'];
+    data: SHA256Hash<T>; // Pointer to the data
+    crdt: Record<string, any>; // The crdt metadata.
+    source?: 'local' | 'remote'; // A source string that let's us distinguish between remote and
+    // local merges. It is mostly for debugging prposes.
+}
+
+/**
+ * This interface defines the metadata types for the crdt types.
+ *
+ * These types are the types that store the crdt metadata for the object that are specified
+ * in OneCrdtObjectInterfaces. So there is a 1:1 relationship between them.
+ */
+declare module '@OneObjectInterfaces' {
+    export interface OneCrdtMetaObjectInterfaces {
+        CrdtDummyMeta: CrdtDummyMeta;
+    }
+}
+
+/**
+ * This interface maps the crdt types to its metadata type.
+ */
+declare module '@OneObjectInterfaces' {
+    export interface OneCrdtToMetaObjectInterfaces {
+        CrdtDummy: CrdtDummyMeta;
+    }
+}
+
+/**
+ * The types of all crdt metadata objects.
+ */
+export type OneCrdtMetaObjectTypes = OneCrdtMetaObjectInterfaces[keyof OneCrdtMetaObjectInterfaces];
+
+/**
+ * The type names of all crdt metadata objects.
+ */
+export type OneCrdtMetaObjectTypeNames = keyof OneCrdtMetaObjectInterfaces;
+
 import type {
     OneIdObjectInterfaces,
     OneUnversionedObjectInterfaces,
-    OneVersionedObjectInterfaces
+    OneVersionedObjectInterfaces,
+    OneCrdtToMetaObjectInterfaces,
+    OneCrdtObjectInterfaces,
+    OneCrdtMetaObjectInterfaces
 } from '@OneObjectInterfaces';
-
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {FileCreationStatus} from './storage';
 
@@ -1650,6 +1778,24 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     }
                 ],
                 list: ORDERED_BY.APP
+            }
+        ]
+    },
+
+    {
+        $type$: 'Recipe',
+        name: 'MetaObjectList',
+        rule: [
+            {
+                itemprop: 'object',
+                isId: true,
+                referenceToObj: new Set(['*'])
+            },
+            {
+                itemprop: 'metaobject',
+                referenceToObj: new Set(['*']),
+                // TODO: This should be a map from type to object
+                list: ORDERED_BY.ONE
             }
         ]
     }

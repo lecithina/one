@@ -20,19 +20,24 @@ type SingleObjectFn<M extends string> = (
 ) => Promise<PlanReturnTypeSingle<M>>;
 
 /**
- * This is a helper object to return two items from the function that creates the write API
+ * This is a helper object to return two items from the function that creates the write-API
  * object for every Plan.
  * @private
  * @typedef {object} PlanStorageApiAndWriters
  * @property {WriteStorageApi} api - The storage API with write methods
  * @property {PlanWritersPromises} writers - All collected storage writer promises created by the
- * Plan module using the write API-object
+ * Plan module using the write-API object
  */
 export interface PlanStorageApiAndWriters {
     api: WriteStorageApi;
     writers: PlanWritersPromises;
 }
 
+import {
+    storeVersionedObjectCRDT as internalStoreVersionedObjectCRDTFn,
+    storeVersionedObjectCRDTMergeOnly as internalStoreVersionedObjectCRDTMergeOnlyFn
+} from './crdt';
+import {isCrdtObject} from './crdt-recipes';
 import {createError} from './errors';
 import {isVersionedObject} from './object-recipes';
 import type {
@@ -44,6 +49,8 @@ import type {
 import type {
     BLOB,
     CLOB,
+    CRDTMetaData,
+    OneCrdtObjectTypes,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
@@ -54,13 +61,17 @@ import type {
     FileCreation,
     PlanOptions,
     UnversionedObjectResult,
+    VersionedObjectOmitVersionmapResult,
     VersionedObjectResult,
     VersionMapUpdatePolicy,
     WriteStorageApi
 } from './storage';
 import type {SimpleWriteStream} from './storage-base-common';
 import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
-import {storeVersionedObject as internalStoreVersionedObjectFn} from './storage-versioned-objects';
+import {
+    storeVersionedObject as internalStoreVersionedObjectFn,
+    storeVersionedObjectOmitVersionmap as internalStoreVersionedObjectOmitVersionmapFn
+} from './storage-versioned-objects';
 import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
 import type {AnyFunction} from './util/function';
@@ -91,7 +102,7 @@ export function createPlanStorageAPI(
         args: readonly any[]
     ) => Promise<PlanResult<M>>
 ): PlanStorageApiAndWriters {
-    // Containers to collect all promises for the respective object type writers created by the
+    // Containers to collect all promises for the respective object type-writers created by the
     // module. To be used when creating the Plan object at the end of the Plan.
     const writers: PlanWritersPromises = {
         objects: [],
@@ -126,12 +137,47 @@ export function createPlanStorageAPI(
     async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         obj: T
     ): Promise<VersionedObjectResult<T>> {
+        if (isCrdtObject(obj)) {
+            return Promise.reject(createError('PSA-SO2'));
+        }
+
         const writerPromise = internalStoreVersionedObjectFn(
             obj,
             planHash,
             // If undefined defaults to always updating the version map
             versionMapPolicy[obj.$type$] || versionMapPolicy['*']
         );
+
+        writers.objects.push(writerPromise);
+
+        return await writerPromise;
+    }
+
+    async function storeVersionedObjectOmitVersionmap<T extends OneVersionedObjectTypes>(
+        obj: T
+    ): Promise<VersionedObjectOmitVersionmapResult<T>> {
+        const writerPromise = internalStoreVersionedObjectOmitVersionmapFn(obj);
+
+        writers.objects.push(writerPromise);
+
+        return await writerPromise;
+    }
+
+    async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
+        obj: T,
+        objBase?: SHA256Hash<T>
+    ): Promise<VersionedObjectResult<T>> {
+        const writerPromise = internalStoreVersionedObjectCRDTFn(obj, objBase, planHash);
+
+        writers.objects.push(writerPromise);
+
+        return await writerPromise;
+    }
+
+    async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
+        metadata: CRDTMetaData<T>
+    ): Promise<VersionedObjectResult<T>> {
+        const writerPromise = internalStoreVersionedObjectCRDTMergeOnlyFn(metadata, planHash);
 
         writers.objects.push(writerPromise);
 
@@ -208,6 +254,9 @@ export function createPlanStorageAPI(
 
         storeUnversionedObject,
         storeVersionedObject,
+        storeVersionedObjectOmitVersionmap,
+        storeVersionedObjectCRDT,
+        storeVersionedObjectCRDTMergeOnly,
 
         storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
             // Type cast because of TS issue https://github.com/Microsoft/TypeScript/issues/13995

@@ -1,0 +1,639 @@
+import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
+import type {
+    CRDTMetaData,
+    MetaObjectList,
+    OneCrdtMetaObjectTypes,
+    OneCrdtObjectTypeNames,
+    OneCrdtObjectTypes,
+    Plan,
+    RecipeRule
+} from './recipes';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+
+import {
+    getCrdtMetaRecipeName,
+    isCrdtMetaObjectForCrdtObjectTypeName,
+    isCrdtMetaObjectTypeNameForCrdtObjectTypeName,
+    isCrdtTypeName
+} from './crdt-recipes';
+import {getCrdtImplementation} from './crdt/CRDTRegistry';
+import {createError} from './errors';
+import {parseHeader} from './microdata-to-object';
+import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import type {VersionedObjectResult} from './storage';
+import {getObject, getObjectByIdHash, getObjectByIdObj} from './storage';
+import {storeUnversionedObject} from './storage-unversioned-objects';
+import {
+    storeVersionedObject,
+    storeVersionedObjectOmitVersionmap
+} from './storage-versioned-objects';
+import {readUTF8TextFile} from './system/storage-base';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import {serializeWithType} from './util/promise';
+
+/**
+ * This stores a new version for a crdt based data type.
+ *
+ * Functionality:
+ * 1) A diff is calculated between ob and objBase.
+ * 2) The metadata is updated based on the changes. The details depend on the CRDT
+ * implementation. For a set a list of add / remove objects might be generated, or for a
+ * LWWRegister the current time might be recorded for the new value ...
+ * 3) This metadata is then merged into the latest version generating a new version for the
+ * versioned object.
+ *
+ * The interface differs from the normal storeVersionedObject only by one additional
+ * parameter: objBase. For most CRDTs we need to calculate the changes that
+ * have happened since the last version. So you have to specify on which version
+ * you based your new object on.
+ * We can't just use the latest version that is stored, because other changes might have arrived
+ * via chum in the meantime.
+ *
+ * @param {T} obj
+ * @param {SHA256Hash<T>} objBase
+ * @param {SHA256Hash<Plan>} planHash
+ * @returns {Promise<VersionedObjectResult<T>>}
+ */
+export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
+    obj: T,
+    objBase: SHA256Hash<T> | undefined,
+    planHash: SHA256Hash<Plan>
+): Promise<VersionedObjectResult<T>> {
+    // Calculate the new metadata by
+    // 1) grabbing the old metadata (from objBase)
+    // 2) update the metadata by using the diff between obj and objBase
+    // TODO: Perhaps it is enough not return the whole metadata, but just the
+    //       operations that are required to do the diff.
+    //       The next merge step then will integrate it.
+    const metaData = await generateCrdtMetaData(obj, objBase);
+
+    // Now write the versioned object without updating the version map
+    const objHash: SHA256Hash<T> = (await storeVersionedObjectOmitVersionmap(obj)).hash;
+
+    // Create the metadata object
+    const wholeMetaData: CRDTMetaData<T> = {
+        $type$: getCrdtMetaRecipeName(obj.$type$),
+        data: objHash,
+        crdt: metaData
+    };
+
+    // Now merge the object into the version
+    return mergeCRDTData(obj, wholeMetaData, planHash, 'local');
+}
+
+/**
+ * Generate a new version of the versioned object by merging the passed information.
+ *
+ * The data is referenced by the metadata object, so effectively you pass in metadata and data.
+ *
+ * @param {CRDTMetaData<T>} metadata
+ * @param {SHA256Hash<Plan>} planHash
+ * @returns {Promise<VersionedObjectResult<T>>}
+ */
+export async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
+    metadata: CRDTMetaData<T>,
+    planHash: SHA256Hash<Plan>
+): Promise<VersionedObjectResult<T>> {
+    const obj = await getObject(metadata.data);
+    return mergeCRDTData(obj, metadata, planHash, 'remote');
+}
+
+// ######## CRDT METADATA STEP ########
+
+/**
+ * This generates / updates metadata for all crdt variables.
+ *
+ * This function diffs the obj against the base object in order to see what data was added /
+ * removed from the object. Then it computes new metadata that then can be merged into the
+ * versioned object with the mergeCRDTData call.
+ *
+ * Note: This call does not write anything at the moment. It just gets the base version,
+ * compares it to the new version and returns the metadata that reflects this diff.
+ *
+ * @param {T} obj - The new version of the object that shall be written
+ * @param {SHA256Hash<T>} objBaseHash - The base object. It is used to see what
+ *                                      changes were made in the original object.
+ * @returns {Promise<unknown>} - This
+ */
+async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
+    obj: T,
+    objBaseHash?: SHA256Hash<T>
+): Promise<Record<string, any>> {
+    // Step 1: Get the metadata object and the recipe
+    const objBaseData = objBaseHash
+        ? await getCrdtAndMetaObject(objBaseHash)
+        : {
+              data: undefined,
+              metadata: {
+                  crdt: undefined
+              }
+          };
+    const recipe = getRecipe(obj.$type$);
+
+    // Step 2: Get the metadata object
+
+    // Step 3: Iterate the object / recipe and then call the crdt implementations
+    return generateCrdtMetaDataForRules(
+        obj,
+        objBaseData.data,
+        objBaseData.metadata.crdt,
+        recipe.rule
+    );
+}
+
+/**
+ * This is the recursive part of generateCrdtMetaData.
+ *
+ * It iterates the rules / objects and calls the correct CRDT implementation functions. It
+ * accumulates the results of the CRDT implementation calls and returns them.
+ *
+ * @param {Record<string, any>} obj
+ * @param {Record<string, any> | undefined} objBase
+ * @param {Record<string, any> | undefined} metadataBase
+ * @param {RecipeRule[]} rules
+ * @returns {Record<string, any>}
+ */
+function generateCrdtMetaDataForRules(
+    obj: Record<string, any>,
+    objBase: Record<string, any> | undefined,
+    metadataBase: Record<string, any> | undefined,
+    rules: RecipeRule[]
+): Record<string, any> {
+    const metaData: Record<string, any> = {};
+
+    for (let rule of rules) {
+        // noinspection AssignmentToForLoopParameterJS
+        rule = resolveRuleInheritance(rule);
+
+        const objChild = obj && obj[rule.itemprop];
+        const objBaseChild = objBase && objBase[rule.itemprop];
+        const metadataBaseChild = metadataBase && metadataBase[rule.itemprop];
+
+        // If the objects don't have data, then we need to skip this rule.
+        // If we don't stop we might have an endless loop, because rules can be recursive.
+        if (objChild === undefined && objBaseChild === undefined) {
+            continue;
+        }
+
+        // Here we have three classes of data:
+        // 1) Containers of datatype in (2)
+        //    * rule.list ordered by one
+        //    * rule.list ordered by app
+        // 2) Data types
+        //    * rule.referenceToObj (1 reference contrained by unversioned type)
+        //    * rule.referenceToId (1 reference contrained by versioned type)
+        //    * rule.referenceToClob (1 reference to CLOB)
+        //    * rule.referenceToBlob (1 reference to BLOB)
+        //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
+        //    -> valueType can be constrained by a regular expression (rule.regex)
+        // 3) Reference to another type
+
+        // Handle lists by choosing the default list crdt
+        if (rule.list) {
+            const listCrdt = getCrdtImplementation('list');
+
+            if (listCrdt) {
+                metaData[rule.itemprop] = listCrdt.generateMetaData(
+                    objBaseChild,
+                    objChild,
+                    metadataBaseChild,
+                    rule
+                );
+            }
+        } else if (rule.rule) {
+            // Handle child rules by handling members individually
+            metaData[rule.itemprop] = generateCrdtMetaDataForRules(
+                objChild,
+                objBaseChild,
+                metadataBaseChild,
+                rule.rule
+            );
+        } else if (rule.referenceToObj) {
+            // Handle links to objects
+            // TODO: At the moment we handle sub-objects as register.
+            //       Later we need to step into them and handle them
+            //       separately - this will get interesting, if the
+            //       link allows different object types.
+            const registerCrdt = getCrdtImplementation('register');
+
+            if (registerCrdt) {
+                metaData[rule.itemprop] = registerCrdt.generateMetaData(
+                    objBaseChild,
+                    objChild,
+                    metadataBaseChild,
+                    rule
+                );
+            }
+        } else {
+            // Handle normal types, id links CLOB and BLOB types as register
+            const registerCrdt = getCrdtImplementation('register');
+
+            if (registerCrdt) {
+                metaData[rule.itemprop] = registerCrdt.generateMetaData(
+                    objBaseChild,
+                    objChild,
+                    metadataBaseChild,
+                    rule
+                );
+            }
+        }
+    }
+
+    return metaData;
+}
+
+// ######## CRDT MEREGE STEP ########
+
+/**
+ * Merges an object with CRDT Annotations into a versioned object
+ *
+ * This will generate a new version of the versioned object (if neccesary).
+ *
+ * @param {T} obj
+ * @param {CRDTMetaData<T>} metadata
+ * @param {SHA256Hash<Plan>} planHash
+ * @param {"local" | "remote"} source
+ * @returns {Promise<VersionedObjectResult<T>>}
+ */
+async function mergeCRDTData<T extends OneCrdtObjectTypes>(
+    obj: T,
+    metadata: CRDTMetaData<T>,
+    planHash: SHA256Hash<Plan>,
+    source?: 'local' | 'remote'
+): Promise<VersionedObjectResult<T>> {
+    const versionIdHash = await calculateIdHashOfObj(obj);
+
+    return serializeWithType(`crdtmerge_${versionIdHash}`, async () => {
+        // Step 1: Load the latest version & recipe
+        let latestVersion;
+
+        try {
+            latestVersion = await getCrdtAndMetaObjectByIdHash(versionIdHash);
+        } catch (ignore) {
+            latestVersion = {
+                data: undefined,
+                metadata: {
+                    $type$: metadata.$type$,
+                    crdt: undefined,
+                    data: undefined
+                }
+            };
+        }
+
+        const recipe = getRecipe(obj.$type$);
+
+        // Step 2: Iterate the object / recipe and then call the crdt implementations
+        const mergedData = mergeCRDTDataForRules(
+            latestVersion.data,
+            latestVersion.metadata.crdt,
+            obj,
+            metadata.crdt,
+            recipe.rule
+        );
+        (mergedData.data as T).$type$ = obj.$type$;
+
+        // Create the object for the hash on disk
+        const objResult = await storeVersionedObjectOmitVersionmap(mergedData.data as T);
+
+        // Store the new version
+        return storeCrdtAndMetaObject(
+            {
+                $type$: getCrdtMetaRecipeName(obj.$type$),
+                data: objResult.hash,
+                crdt: mergedData.metadata,
+                source: source
+            },
+            planHash
+        );
+    });
+}
+
+/**
+ * This is the recursive part of generateCrdtMetaData.
+ *
+ * It iterates the rules / objects and calls the correct CRDT implementation functions. It
+ * accumulates the results of the CRDT implementation calls and returns them.
+ *
+ * @param {Record<string, any> | undefined} objLatestVersion
+ * @param {Record<string, any> | undefined} metadataLatestVersion
+ * @param {Record<string, any>} objToMerge
+ * @param {Record<string, any>} metadataToMerge
+ * @param {RecipeRule[]} rules
+ * @returns {{metadata: Record<string, any>, data: Record<string, any>}}
+ */
+function mergeCRDTDataForRules(
+    objLatestVersion: Record<string, any> | undefined,
+    metadataLatestVersion: Record<string, any> | undefined,
+    objToMerge: Record<string, any>,
+    metadataToMerge: Record<string, any>,
+    rules: RecipeRule[]
+): {metadata: Record<string, any>; data: Record<string, any>} {
+    const objMerged: Record<string, any> = {};
+    const metadataMerged: Record<string, any> = {};
+
+    for (let rule of rules) {
+        // noinspection AssignmentToForLoopParameterJS
+        rule = resolveRuleInheritance(rule);
+
+        const objLatestVersionChild = objLatestVersion && objLatestVersion[rule.itemprop];
+        const metadataLatestVersionChild =
+            metadataLatestVersion && metadataLatestVersion[rule.itemprop];
+        const objToMergeChild = objToMerge && objToMerge[rule.itemprop];
+        const metadataToMergeChild = metadataToMerge && metadataToMerge[rule.itemprop];
+
+        // If the objects don't have data, then we need to skip this rule.
+        // If we don't stop we might have an endless loop, because rules can be recursive.
+        if (objLatestVersionChild === undefined && objToMergeChild === undefined) {
+            continue;
+        }
+
+        // Here we have three classes of data:
+        // 1) Containers of datatype in (2)
+        //    * rule.list ordered by one
+        //    * rule.list ordered by app
+        // 2) Data types
+        //    * rule.referenceToObj (1 reference contrained by unversioned type)
+        //    * rule.referenceToId (1 reference contrained by versioned type)
+        //    * rule.referenceToClob (1 reference to CLOB)
+        //    * rule.referenceToBlob (1 reference to BLOB)
+        //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
+        //    -> valueType can be constrained by a regular expression (rule.regex)
+        // 3) Reference to another type
+
+        // Handle lists by choosing the default list crdt
+        if (rule.list) {
+            const listCrdt = getCrdtImplementation('list');
+
+            if (listCrdt) {
+                const mergeData = listCrdt.mergeMetaData(
+                    objLatestVersionChild,
+                    metadataLatestVersionChild,
+                    objToMergeChild,
+                    metadataToMergeChild,
+                    rule
+                );
+                objMerged[rule.itemprop] = mergeData.data;
+                metadataMerged[rule.itemprop] = mergeData.metadata;
+            }
+        } else if (rule.rule) {
+            // Handle child rules by handling members individually
+            const mergeData = mergeCRDTDataForRules(
+                objLatestVersionChild,
+                metadataLatestVersionChild,
+                objToMergeChild,
+                metadataToMergeChild,
+                rule.rule
+            );
+            objMerged[rule.itemprop] = mergeData.data;
+            metadataMerged[rule.itemprop] = mergeData.metadata;
+        } else if (rule.referenceToObj) {
+            // Handle links to objects
+            // TODO: At the moment we handle subobjects as register.
+            //       Later we need to step into them and handle them
+            //       separately - this will get interesting, if the
+            //       link allows several different object types.
+            const registerCrdt = getCrdtImplementation('register');
+
+            if (registerCrdt) {
+                const mergeData = registerCrdt.mergeMetaData(
+                    objLatestVersionChild,
+                    metadataLatestVersionChild,
+                    objToMergeChild,
+                    metadataToMergeChild,
+                    rule
+                );
+                objMerged[rule.itemprop] = mergeData.data;
+                metadataMerged[rule.itemprop] = mergeData.metadata;
+            }
+        } else {
+            // Handle normal types, id links CBLOB and BLOB types as register
+            const registerCrdt = getCrdtImplementation('register');
+
+            if (registerCrdt) {
+                const mergeData = registerCrdt.mergeMetaData(
+                    objLatestVersionChild,
+                    metadataLatestVersionChild,
+                    objToMergeChild,
+                    metadataToMergeChild,
+                    rule
+                );
+                objMerged[rule.itemprop] = mergeData.data;
+                metadataMerged[rule.itemprop] = mergeData.metadata;
+            }
+        }
+    }
+
+    return {
+        data: objMerged,
+        metadata: metadataMerged
+    };
+}
+
+// ######## Low level get / store of object and metadata object ########
+
+/**
+ * Loads the latest data and metadata object for the versioned object.
+ *
+ * @param {SHA256IdHash<T>} idHash
+ * @returns {{data: T, metadata: CRDTMetaData<T>}}
+ */
+async function getCrdtAndMetaObjectByIdHash<T extends OneCrdtObjectTypes>(
+    idHash: SHA256IdHash<T>
+): Promise<{data: T; metadata: OneCrdtToMetaObjectInterfaces[T['$type$']]}> {
+    const latestObject = await getObjectByIdHash(idHash);
+    return {
+        data: latestObject.obj,
+        metadata: await getCrdtMetaObjectWithType(latestObject.hash, latestObject.obj.$type$)
+    };
+}
+
+/**
+ * Loads the latest data and metadata object for the versioned object.
+ * @template T
+ * @param {SHA256Hash<T>} hash - The hash of a specific object version for which to load data and
+ *                               metadata.
+ * @returns {{data: T, metadata: unknown}}
+ */
+async function getCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
+    hash: SHA256Hash<T>
+): Promise<{data: T; metadata: OneCrdtToMetaObjectInterfaces[T['$type$']]}> {
+    const requestedObject = await getObject(hash);
+    return {
+        data: requestedObject,
+        metadata: await getCrdtMetaObjectWithType(hash, requestedObject.$type$)
+    };
+}
+
+/**
+ * Obtain the meta object of a certain type for the passed object hash.
+ *
+ * @param {SHA256Hash<T>} hash
+ * @param {OneCrdtObjectTypeNames} type
+ * @returns {Promise<OneUnversionedObjectTypes>}
+ */
+export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
+    hash: SHA256Hash<T>,
+    type: T['$type$']
+): Promise<OneCrdtToMetaObjectInterfaces[T['$type$']]> {
+    const metaObjectList = await getObjectByIdObj({
+        $type$: 'MetaObjectList',
+        object: hash
+    });
+
+    for (let i = metaObjectList.obj.metaobject.length - 1; i >= 0; --i) {
+        // We don't have to load all objects. In 99% of the time the last object is the correct one.
+        // For the 1% we need to loop.
+        // eslint-disable-next-line no-await-in-loop
+        const metaObj = await getObject(metaObjectList.obj.metaobject[i]);
+
+        // I am not sure wy the explicit generic argument is required. I guess this has
+        // something to do with getObjectByIdObj not resolving T of latestObject properly.
+        if (isCrdtMetaObjectForCrdtObjectTypeName(metaObj, type)) {
+            return metaObj;
+        }
+    }
+
+    throw new Error('No metadata exists for the specified version. The data structure is corrupt!');
+}
+
+/**
+ * Obtain the meta object for the passed object hash.
+ *
+ * @param {SHA256Hash<T>} hash
+ * @param {T["$type$"]} type
+ * @returns {Promise<OneCrdtToMetaObjectInterfaces[T["$type$"]]>}
+ */
+export async function getCrdtMetaObject(
+    hash: SHA256Hash<OneCrdtObjectTypes>,
+    type: OneCrdtObjectTypeNames
+): Promise<OneCrdtMetaObjectTypes> {
+    const metaObjectList = await getObjectByIdObj({
+        $type$: 'MetaObjectList',
+        object: hash
+    });
+
+    for (let i = metaObjectList.obj.metaobject.length - 1; i >= 0; --i) {
+        // We don't have to load all objects. In 99% of the time the last object is the correct one.
+        // For the 1% we need to loop.
+        // eslint-disable-next-line no-await-in-loop
+        const metaObj = await getObject(metaObjectList.obj.metaobject[i]);
+
+        // I am not sure wy the explicit generic argument is required. I guess this has
+        // something to do with getObjectByIdObj not resolving T of latestObject properly.
+        if (isCrdtMetaObjectForCrdtObjectTypeName(metaObj, type)) {
+            return metaObj;
+        }
+    }
+
+    throw new Error('No metadata exists for the specified version. The data structure is corrupt!');
+}
+
+/**
+ * Obtain the meta object for the passed object hash.
+ *
+ * @param {SHA256Hash<T>} hash
+ * @param {T["$type$"]} type
+ * @returns {Promise<OneCrdtToMetaObjectInterfaces[T["$type$"]]>}
+ */
+export async function getCrdtMetaObjectAsMicrodata(
+    hash: SHA256Hash<OneCrdtObjectTypes>,
+    type: OneCrdtObjectTypeNames
+): Promise<{microdata: string; hash: SHA256Hash<OneCrdtMetaObjectTypes>}> {
+    const metaObjectList = await getObjectByIdObj({
+        $type$: 'MetaObjectList',
+        object: hash
+    });
+
+    for (let i = metaObjectList.obj.metaobject.length - 1; i >= 0; --i) {
+        // Read the file to get the type
+        // It is okay to do this in a loop, because in 99% of time the first entry
+        // will be the desired file.
+        // eslint-disable-next-line no-await-in-loop
+        const microdata = await readUTF8TextFile(metaObjectList.obj.metaobject[i]);
+
+        if (!microdata.startsWith(MICRODATA_START)) {
+            throw createError('CRDT-GCMOAM001', {hash});
+        }
+
+        // Get the tye from file
+        const metaType = parseHeader(undefined, {
+            html: microdata,
+            isIdObj: false,
+            position: 0
+        });
+
+        if (!isCrdtTypeName(type)) {
+            throw createError('CRDT-GCMOAM002', {hash});
+        }
+
+        // I am not sure wy the explicit generic argument is required. I guess this has
+        // something to do with getObjectByIdObj not resolving T of latestObject properly.
+        if (isCrdtMetaObjectTypeNameForCrdtObjectTypeName(metaType, type)) {
+            return {
+                microdata: microdata,
+                hash: metaObjectList.obj.metaobject[i] as SHA256Hash<OneCrdtMetaObjectTypes>
+            };
+        }
+    }
+
+    throw new Error('No metadata exists for the specified version. The data structure is corrupt!');
+}
+
+/**
+ * Stores a new version of the data and metadata.
+ *
+ * The data is not part of the interface because we expect the data object already be written to
+ * disk - but without beign recorded in the version map. This can be achieved with the call
+ * storeVersionedObjectOmitVersionmap.
+ *
+ * @param {CRDTMetaData<T>} metadata
+ * @param {SHA256Hash<Plan>} planHash
+ * @returns {Promise<VersionedObjectResult<T>>}
+ */
+async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
+    metadata: CRDTMetaData<T>,
+    planHash: SHA256Hash<Plan>
+): Promise<VersionedObjectResult<T>> {
+    // Store metadata object
+    // TODO: check this 'as' conversion again.
+    const metadataResult = await storeUnversionedObject(
+        metadata as unknown as OneCrdtToMetaObjectInterfaces[T['$type$']]
+    );
+
+    // Generate the meta data object list that links the metadata
+    let newMetaObjectList: MetaObjectList;
+
+    try {
+        // Load the latest meta object list
+        newMetaObjectList = (
+            await getObjectByIdObj({
+                $type$: 'MetaObjectList',
+                object: metadata.data
+            })
+        ).obj;
+
+        // Add the metaobject to the list and store the new list.
+        newMetaObjectList.metaobject.push(metadataResult.hash);
+    } catch (ignore) {
+        newMetaObjectList = {
+            $type$: 'MetaObjectList',
+            object: metadata.data,
+            metaobject: [metadataResult.hash]
+        };
+    }
+
+    // Create a new version for the metadata and after that for the data.
+    // The order is important, because if the code is interrupted and you
+    // wrote the metadata after the data itself, then we might have a version
+    // without metadata which will corrupt the crdts.
+    await storeVersionedObject(newMetaObjectList, planHash);
+
+    // Create a new version for the data.
+    // The object already exists, though it is not part of the version map!
+    // TODO: There are two ways to make it more efficient
+    //       1) Pass the object as argument to this function (bad: caller might make an error)
+    //       2) Implement a storeVersionedObject function that can accept a hash instead of an
+    //          object.
+    const obj = await getObject(metadata.data);
+    return storeVersionedObject(obj, planHash);
+}

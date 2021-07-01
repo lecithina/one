@@ -66,18 +66,15 @@
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
 import {createError} from './errors';
-import {createMessageBus} from './message-bus';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from './recipes';
 import {ORDERED_BY} from './recipes';
 import {ID_OBJECT_ATTR} from './util/object';
-import {stringify, stringifyWithCircles} from './util/sorted-stringify';
+import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
 import {getObjTypeName, isObject, isString} from './util/type-checks-basic';
 
 const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
-
-const MessageBus = createMessageBus('object-to-microdata');
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -207,7 +204,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
                     throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val});
                 }
             } else if (!isTypeCorrect(val, rule.valueType)) {
-                // After this check we don't need to look at the actual type of the value any more,
+                // After this check we don't need to look at the actual type of the value
                 // because we will already have established that they are of the type expected for
                 // the given rule (the given itemprop)
                 throw createError('O2M-CBAS1', {
@@ -277,44 +274,14 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
  * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
  * is expected to **have inheritance already resolved** (property `inheritFrom`)
  * @param {Array<(string|number|object|OneObjectTypes)>} val
- * @param {OneObjectTypes} obj
  * @returns {string}
  * @throws {Error}
  */
-function convertValue(
-    rule: Readonly<RecipeRule>,
-    val: unknown,
-    obj: Readonly<OneObjectTypes | OneIdObjectTypes | Record<string, any>>
-): string {
+export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     // If there is no value for a rule in the recipe then we simply leave out the output for that
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
     if (val === undefined || val === null) {
-        // Javascript has three very different kinds of undefined for object properties:
-        //
-        // - They don't exist, leading any access attempt to return undefined
-        // - They don't exist on the object but they do exist in the prototype chain and are set
-        //   to "undefined" as value
-        // - They exist in the object and are set to "undefined" (or null)
-        //
-        // Our microdata has only one representation for non-existing values: They are simply left
-        // out. That means that if somebody *deliberately* wants an optional property to exist
-        // and to have a value of "undefined" or "null" they will run into problems when a ONE
-        // object is re-read from storage. The property they thought is there (albeit undefined)
-        // will not be there.
-        //
-        // The messy Javascript situation with the different "meanings" of undefined should not
-        // be relied upon when the data is stored in the general purpose HTML Microdata format.
-        if (Object.prototype.hasOwnProperty.call(obj, rule.itemprop)) {
-            MessageBus.send(
-                'debug',
-                `Object has (own) property ${rule.itemprop} set to undefined or null.\n` +
-                    'The property will be left out of the microdata. When it is read back in\n' +
-                    'the property will not be there at all.\n' +
-                    `Object: ${stringifyWithCircles(obj)}`
-            );
-        }
-
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
             throw createError('O2M-CVAL2', {itemprop: rule.itemprop, rule, val});
@@ -403,9 +370,7 @@ function convertNestedObjects(
                 // of rules, leading to the exact same sequence of microdata strings, leading to
                 // the same SHA256 hash for the same data.
                 rules
-                    .map(rule =>
-                        convertValue(resolveRuleInheritance(rule), obj[rule.itemprop], obj)
-                    )
+                    .map(rule => convertValue(resolveRuleInheritance(rule), obj[rule.itemprop]))
                     .join('')
             }</span>`;
         }),
@@ -440,7 +405,7 @@ function convertNestedObjects(
  * of a higher-level object.
  * @param {boolean} [makeIdObject=false] - If set to true only rules marked as ID-object rules are
  * used, so the resulting microdata can be used to calculate an ID hash. This also adds an
- * additional attribute `data-id-object="true"` to the opening outer `<span>` tag so that we get
+ * attribute `data-id-object="true"` to the opening outer `<span>` tag so that we get
  * a different SHA-256 compared to the one we would get for the same object, with the same
  * data properties, but as a normal (non-ID) ONE object.
  * @returns {string}
@@ -504,8 +469,7 @@ function convertObject(
             objProperties.delete(rule.itemprop);
             return convertValue(
                 resolveRuleInheritance(rule),
-                obj[rule.itemprop as keyof typeof obj],
-                obj
+                obj[rule.itemprop as keyof typeof obj]
             );
         }),
 

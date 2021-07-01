@@ -144,6 +144,19 @@ export interface VersionedObjectResult<
 }
 
 /**
+ * Result value for storing versioned objects without altering the version map.
+ */
+export interface VersionedObjectOmitVersionmapResult<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> {
+    readonly obj: T;
+    hash: SHA256Hash<T>;
+    idHash?: void;
+    status: FileCreationStatus;
+    timestamp?: void;
+}
+
+/**
  * Result of listing all versions of a versioned ONE object. The version map that describes all
  * versions of a ONE object contains the millisecond timestamp of when the version map was
  * updated, the hash of the Plan that created it and the hash of the actual object. Using the
@@ -535,6 +548,19 @@ export interface WriteStorageApi {
         obj: T
     ): Promise<VersionedObjectResult<T>>;
 
+    storeVersionedObjectOmitVersionmap<T extends OneVersionedObjectTypes>(
+        obj: T
+    ): Promise<VersionedObjectOmitVersionmapResult<T>>;
+
+    storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
+        obj: T,
+        objBase?: SHA256Hash<T>
+    ): Promise<VersionedObjectResult<T>>;
+
+    storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
+        metadata: CRDTMetaData<T>
+    ): Promise<VersionedObjectResult<T>>;
+
     storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>>;
 
     createSingleObjectThroughPureSubPlan<M extends string>(
@@ -575,7 +601,9 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Person,
-    Plan
+    Plan,
+    OneCrdtObjectTypes,
+    CRDTMetaData
 } from './recipes';
 import type {SimpleWriteStream} from './storage-base-common';
 import {CREATION_STATUS, SET_ACCESS_MODE, VERSION_UPDATES} from './storage-base-common';

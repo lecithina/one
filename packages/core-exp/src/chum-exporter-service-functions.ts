@@ -35,10 +35,13 @@ export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
 import type {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
+import {getCrdtMetaObjectAsMicrodata} from './crdt';
+import {isCrdtTypeName} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
+import {parseHeader} from './microdata-to-object';
 import {ensureValidTypeName} from './object-recipes';
-import type {BLOB, CLOB, HashTypes, OneObjectTypes, Person} from './recipes';
+import type {BLOB, CLOB, HashTypes, OneCrdtObjectTypes, OneObjectTypes, Person} from './recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
@@ -308,6 +311,74 @@ export function createSendObjectFn(
         addToUnacknowledgedList(hash);
 
         return microdata;
+    };
+}
+
+/**
+ * Sends a crdt meta object belonging to a certain object.
+ * @static
+ * @function
+ * @param {function(SHA256Hash):void} logSentObject
+ * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
+ * means the hash is accessible and the boolean value shows whether the remote instance already
+ * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
+ * hash in the map of accessible objects.
+ * @param {function(SHA256Hash):void} addToUnacknowledgedList
+ * @returns {function(SHA256Hash):Promise<string>} Returns a function returns an asynchronous
+ * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
+ * microdata string of the ONE object identified by the given SHA-256 hash
+ */
+export function createSendCrdtMetaObjectFn(
+    logSentObject: (hash: SHA256Hash) => void,
+    getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
+    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void
+): SendObjectFn {
+    return async function SendObject(data) {
+        MessageBus.send('log', 'SEND-CRDT-META-OBJECT: ' + JSON.stringify(data));
+
+        // RECEIVES NETWORK DATA (type enforced below)
+        const hash = ensureHash<OneObjectTypes>(data);
+
+        const status = getAccessibleHashStatus(hash);
+
+        // NOTE: The remote instance will not receive the concrete error message(s)
+
+        if (status === undefined) {
+            throw createError('CESCM-SENDO1', {hash});
+        }
+
+        if (status) {
+            throw createError('CESCM-SENDO2', {hash});
+        }
+
+        // Get the type from the file of the crdt object and check that the object is a crdt object.
+        const microdata = await readUTF8TextFile(hash);
+
+        if (!microdata.startsWith(MICRODATA_START)) {
+            throw createError('CESCM-SENDO3');
+        }
+
+        const type = parseHeader(undefined, {
+            html: microdata,
+            isIdObj: false,
+            position: 0
+        });
+
+        if (!isCrdtTypeName(type)) {
+            throw createError('CESCM-SENDO4', {hash});
+        }
+
+        // Get the metadata end send it over
+        const metadata = await getCrdtMetaObjectAsMicrodata(
+            hash as SHA256Hash<OneCrdtObjectTypes>,
+            type
+        );
+
+        logSentObject(metadata.hash);
+
+        addToUnacknowledgedList(metadata.hash);
+
+        return metadata.microdata;
     };
 }
 
