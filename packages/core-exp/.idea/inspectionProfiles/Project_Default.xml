@@ -135,8 +135,8 @@
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
     <inspection_tool class="Eslint" enabled="true" level="ERROR" enabled_by_default="true">
-      <scope name="one.core Test" level="ERROR" enabled="true" />
       <scope name="one.core Source and Tests" level="ERROR" enabled="true" />
+      <scope name="one.core Test" level="ERROR" enabled="true" />
     </inspection_tool>
     <inspection_tool class="ExceptionCaughtLocallyJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
@@ -565,6 +565,7 @@
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
     </inspection_tool>
     <inspection_tool class="TypeScriptPreferShortImport" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="TypeScriptRedundantGenericType" enabled="false" level="WEAK WARNING" enabled_by_default="false" />
     <inspection_tool class="TypeScriptValidateJSTypes" enabled="false" level="WEAK WARNING" enabled_by_default="false" />
     <inspection_tool class="UnnecessaryContinueJS" enabled="true" level="WARNING" enabled_by_default="false">
       <scope name="one.core Source and Tests" level="WARNING" enabled="true" />
