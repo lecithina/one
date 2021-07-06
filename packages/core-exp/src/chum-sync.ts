@@ -301,7 +301,8 @@ export async function createObjects(
         connection.close();
 
         try {
-            // TODO
+            // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
+            //  write a text! (2nd occurence)
             chumObj.statistics = await connection.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
