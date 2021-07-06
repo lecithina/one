@@ -66,7 +66,7 @@ describe('CRDT test', () => {
 
     it('Write CRDT Object', async () => {
         const res1 = await storeVersionedObjectCRDT({
-            $type$: 'OneTest$CRDTRecipe',
+            $type$: 'OneTest$CRDT',
             id: 'id_value',
             str: 'str_value',
             listStrOne: ['a'],
@@ -80,7 +80,7 @@ describe('CRDT test', () => {
             'OBJ1',
             (
                 await getObjectByIdObj({
-                    $type$: 'OneTest$CRDTRecipe',
+                    $type$: 'OneTest$CRDT',
                     id: 'id_value'
                 })
             ).obj
@@ -89,7 +89,7 @@ describe('CRDT test', () => {
 
         const res2 = await storeVersionedObjectCRDT(
             {
-                $type$: 'OneTest$CRDTRecipe',
+                $type$: 'OneTest$CRDT',
                 id: 'id_value',
                 str: 'arf',
                 listStrOne: ['a', 'b'],
@@ -105,7 +105,7 @@ describe('CRDT test', () => {
             'OBJ2',
             (
                 await getObjectByIdObj({
-                    $type$: 'OneTest$CRDTRecipe',
+                    $type$: 'OneTest$CRDT',
                     id: 'id_value'
                 })
             ).obj
@@ -114,7 +114,7 @@ describe('CRDT test', () => {
 
         const res3 = await storeVersionedObjectCRDT(
             {
-                $type$: 'OneTest$CRDTRecipe',
+                $type$: 'OneTest$CRDT',
                 id: 'id_value',
                 str: 'arf2',
                 listStrOne: ['c'],
@@ -130,7 +130,7 @@ describe('CRDT test', () => {
             'OBJ3',
             (
                 await getObjectByIdObj({
-                    $type$: 'OneTest$CRDTRecipe',
+                    $type$: 'OneTest$CRDT',
                     id: 'id_value'
                 })
             ).obj
