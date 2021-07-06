@@ -8,8 +8,7 @@ import type {
     Person,
     Recipe,
     RecipeRule,
-    CRDTMetaData,
-    OneCrdtObjectTypes
+    CRDTMetaData
 } from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
 import {generateCrdtRecipe} from '../lib/crdt-recipes';
@@ -26,6 +25,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$KeyValueMap: OneTest$KeyValueMap;
         OneTest$NestedKeyValueMap: OneTest$NestedKeyValueMap;
         OneTest$NestedReferenceTest: OneTest$NestedReferenceTest;
+        OneTest$UnversionedReferenceListTest: OneTest$UnversionedReferenceListTest;
         OneTest$TypeTest: OneTest$TypeTest;
         OneTest$ReferenceTest: OneTest$ReferenceTest;
         OneTest$Matryoschka: OneTest$Matryoschka;
@@ -49,6 +49,10 @@ declare module '@OneObjectInterfaces' {
             OneTest$IdPropNestedNames,
             '$type$' | 'propertyName' | 'thirdIdProp'
         >;
+        OneTest$VersionedReferenceListTest: Pick<
+            OneTest$VersionedReferenceListTest,
+            '$type$' | 'identifier'
+        >;
     }
 
     export interface OneVersionedObjectInterfaces {
@@ -59,12 +63,13 @@ declare module '@OneObjectInterfaces' {
         OneTest$IdPropIsReference: OneTest$IdPropIsReference;
         OneTest$TestVersioned: OneTest$TestVersioned;
         OneTest$IdPropNestedNames: OneTest$IdPropNestedNames;
+        OneTest$VersionedReferenceListTest: OneTest$VersionedReferenceListTest;
     }
 
     export interface PlanResultTypes {
-        '@module/CRDTWriteObject': {
+        '@module/CreateCRDTsTestObjects': {
             args: any;
-            result: VersionedObjectResult<OneCrdtObjectTypes>;
+            result: VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>;
         };
         '@module/CreateObjGraphIteratorTestObjs': {
             args: any;
@@ -148,18 +153,22 @@ declare module '@OneObjectInterfaces' {
 
     export interface OneCrdtObjectInterfaces {
         OneTest$CRDT: OneTest$CRDT;
+        OneTest$NESTED_CRDT: OneTest$NESTED_CRDT;
     }
 
     export interface OneCrdtIdObjectInterfaces {
         OneTest$CRDT: Pick<OneTest$CRDT, '$type$' | 'id'>;
+        OneTest$NESTED_CRDT: Pick<OneTest$NESTED_CRDT, '$type$' | 'id'>;
     }
 
     export interface OneCrdtMetaObjectInterfaces {
         OneTest$CRDTMeta: OneTest$CRDTMeta;
+        OneTest$NESTED_CRDTMeta: OneTest$NESTED_CRDTMeta;
     }
 
     export interface OneCrdtToMetaObjectInterfaces {
         OneTest$CRDT: OneTest$CRDTMeta;
+        OneTest$NESTED_CRDT: OneTest$NESTED_CRDTMeta;
     }
 }
 
@@ -167,16 +176,33 @@ export interface OneTest$CRDT {
     $type$: 'OneTest$CRDT';
     id: string;
     str: string;
+    num: number;
     listStrOne: string[];
     listStrApp: string[];
+    listNumOne: number[];
     rule: {
         rstr: string;
         rlistStrOne: string[];
     };
 }
 
+export interface OneTest$NESTED_CRDT {
+    $type$: 'OneTest$NESTED_CRDT';
+    id: string;
+    hashListStrOne: SHA256Hash[];
+    idHashListStrOne: SHA256IdHash[];
+    rule: {
+        rstr: string;
+        hashrlistStrOne: SHA256Hash[];
+    };
+}
+
 export interface OneTest$CRDTMeta extends CRDTMetaData<OneTest$CRDT> {
     $type$: 'OneTest$CRDTMeta';
+}
+
+export interface OneTest$NESTED_CRDTMeta extends CRDTMetaData<OneTest$NESTED_CRDT> {
+    $type$: 'OneTest$NESTED_CRDTMeta';
 }
 
 export interface OneTest$KeyValueMap {
@@ -203,6 +229,18 @@ export interface OneTest$NestedReferenceTest {
         name: string;
         nestedReference2: SHA256Hash[];
     }>;
+}
+
+export interface OneTest$UnversionedReferenceListTest {
+    $type$: 'OneTest$UnversionedReferenceListTest';
+    reference: Array<SHA256Hash<OneTest$UnversionedReferenceListTest>>;
+}
+
+export interface OneTest$VersionedReferenceListTest {
+    $type$: 'OneTest$VersionedReferenceListTest';
+    identifier: string;
+    name: string;
+    reference: Array<SHA256IdHash<OneTest$VersionedReferenceListTest>>;
 }
 
 export interface OneTest$TypeTest {
@@ -376,6 +414,42 @@ const SharedNamedRuleRef2: RecipeRule = {
     ]
 };
 
+export const OneTest$NESTED_CRDTRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$NESTED_CRDT',
+    rule: [
+        {
+            itemprop: 'id',
+            valueType: 'string',
+            isId: true
+        },
+        {
+            itemprop: 'hashListStrOne',
+            referenceToObj: new Set(['OneTest$UnversionedReferenceListTest']),
+            list: ORDERED_BY.ONE
+        },
+        {
+            itemprop: 'idHashListStrOne',
+            referenceToId: new Set(['OneTest$VersionedReferenceListTest']),
+            list: ORDERED_BY.ONE
+        },
+        {
+            itemprop: 'rule',
+            rule: [
+                {
+                    itemprop: 'rstr',
+                    valueType: 'string'
+                },
+                {
+                    itemprop: 'hashrlistStrOne',
+                    referenceToObj: new Set(['OneTest$UnversionedReferenceListTest']),
+                    list: ORDERED_BY.ONE
+                }
+            ]
+        }
+    ]
+};
+
 export const OneTest$CRDTRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDT',
@@ -390,6 +464,10 @@ export const OneTest$CRDTRecipe: Recipe = {
             valueType: 'string'
         },
         {
+            itemprop: 'num',
+            valueType: 'number'
+        },
+        {
             itemprop: 'listStrOne',
             valueType: 'string',
             list: ORDERED_BY.ONE
@@ -398,6 +476,13 @@ export const OneTest$CRDTRecipe: Recipe = {
             itemprop: 'listStrApp',
             valueType: 'string',
             list: ORDERED_BY.APP
+        },
+        {
+            itemprop: 'listNumOne',
+            valueType: 'number',
+            list: ORDERED_BY.ONE
+            // @todo Optional fields does not work for CRDTs - see src/crdt/LWWSet.ts
+            // optional: true
         },
         {
             itemprop: 'rule',
@@ -419,6 +504,11 @@ export const OneTest$CRDTRecipe: Recipe = {
 export const OneTest$CRDTMetaRecipe: Recipe = generateCrdtRecipe(
     OneTest$CRDTRecipe,
     'OneTest$CRDTMeta'
+);
+
+export const OneTest$NESTED_CRDTMetaRecipe: Recipe = generateCrdtRecipe(
+    OneTest$NESTED_CRDTRecipe,
+    'OneTest$NESTED_CRDTMeta'
 );
 
 export const RECIPES: Recipe[] = [
@@ -497,6 +587,38 @@ export const RECIPES: Recipe[] = [
                         list: ORDERED_BY.ONE
                     }
                 ]
+            }
+        ]
+    },
+
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$UnversionedReferenceListTest',
+        rule: [
+            {
+                itemprop: 'reference',
+                referenceToObj: new Set(['OneTest$UnversionedReferenceListTest']),
+                list: ORDERED_BY.ONE
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$VersionedReferenceListTest',
+        rule: [
+            {
+                itemprop: 'identifier',
+                valueType: 'string',
+                isId: true
+            },
+            {
+                itemprop: 'name',
+                valueType: 'string'
+            },
+            {
+                itemprop: 'reference',
+                referenceToId: new Set(['OneTest$VersionedReferenceListTest']),
+                list: ORDERED_BY.ONE
             }
         ]
     },
@@ -990,7 +1112,9 @@ export const RECIPES: Recipe[] = [
         ]
     },
     OneTest$CRDTRecipe,
-    OneTest$CRDTMetaRecipe
+    OneTest$CRDTMetaRecipe,
+    OneTest$NESTED_CRDTRecipe,
+    OneTest$NESTED_CRDTMetaRecipe
 ];
 
 export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe: Recipe) => {
