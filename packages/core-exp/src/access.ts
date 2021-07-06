@@ -37,7 +37,7 @@ function stopIteratorIfIdLinkFound({links}: IteratorCbParam): void {
  * @private
  * @param {SetAccessParam} accessRequest
  * @returns {boolean} Returns `true` if the given object is a {@link SetAccessParam} object
- * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
+ * @throws {Error} If there are missing oir conflicting parameters an `Error` is thrown
  */
 function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAccessParam {
     if (
@@ -112,7 +112,7 @@ async function graphHasIdLinks(hash: SHA256Hash): Promise<boolean> {
  * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
  * @returns {Promise<VersionedObjectResult>}
- * @throws {Error} If there are missing oir conflicting parameters a `Error` is thrown
+ * @throws {Error} If there are missing oir conflicting parameters an `Error` is thrown
  */
 async function setAccessForOneObject(
     WriteStorage: WriteStorageApi,

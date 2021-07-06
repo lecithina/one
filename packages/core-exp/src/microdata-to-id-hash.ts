@@ -265,13 +265,13 @@ export function extractIdObject<T extends OneObjectTypeNames>(
  * represents a valid ONE object.
  *
  * However, if the header itself cannot be parsed an Error is thrown. An error is also thrown if
- * for a detected opening <span> tag no matching closing tag can be found, and a `Error` is
+ * for a detected opening <span> tag no matching closing tag can be found, and an `Error` is
  * thrown if there is an `expectedType` parameter and the type found in the header is not a match.
  * @static
  * @async
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|ypeNames[])} [expectedType] - An optional expected type or an
- * array of expected type names which if not matched by the microdata leads to a `Error` when
+ * array of expected type names which if not matched by the microdata leads to an `Error` when
  * attempting to parse the microdata. Leaving this parameter undefined or setting it to '*'
  * disables the type check.
  * @returns {Promise<undefined|SHA256Hash>} Returns undefined if the hash points to an

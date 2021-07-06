@@ -20,7 +20,6 @@ import {
     getTextFile,
     VERSION_UPDATES
 } from '../lib/storage';
-import type {SimpleReadStream} from '../lib/storage-base-common';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';

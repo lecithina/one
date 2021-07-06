@@ -39,7 +39,7 @@ import type {StorageDirTypes} from '../storage-base-common';
  * @param {string} filename - The filename to be deleted
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
- * @throws {Error} Throws a `Error` if no filename is given
+ * @throws {Error} Throws an `Error` if no filename is given
  */
 export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
     return Promise.reject(createError('DUMMY'));

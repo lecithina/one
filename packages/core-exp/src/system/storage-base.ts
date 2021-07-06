@@ -53,7 +53,7 @@ export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  * used to en- and decrypt all items in all storage spaces, or only the ones in "private",
  * depending on the value of `encryptStorage`.
  * @returns {Promise<undefined>}
- * @throws {Error} Throws a `Error` if the first parameter is not a hash
+ * @throws {Error} Throws an `Error` if the first parameter is not a hash
  */
 export async function initStorage({
     instanceIdHash,
@@ -65,11 +65,11 @@ export async function initStorage({
     secretForStorageKey
 }: {
     instanceIdHash: SHA256IdHash<Instance>;
-    wipeStorage: boolean;
-    name: string | undefined;
-    nHashCharsForSubDirs: number;
-    storageInitTimeout: number;
-    encryptStorage: boolean;
+    wipeStorage?: boolean;
+    name?: string | undefined;
+    nHashCharsForSubDirs?: number;
+    storageInitTimeout?: number;
+    encryptStorage?: boolean;
     secretForStorageKey: string | null;
 }): Promise<void> {
     throw createError('DUMMY');
@@ -82,7 +82,7 @@ export async function initStorage({
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<string>}
- * @throws {Error} Throws a `Error` if no filename is given
+ * @throws {Error} Throws an `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
@@ -110,7 +110,7 @@ export async function readUTF8TextFile(
  * @param {number} length - How many bytes to read starting at the given offset (always forward).
  * @returns {Promise<string>} - Returns the given section converted to a Javascript string
  * @param {StorageDirTypes} [type='objects']
- * @throws {Error} Throws a `Error` if a parameter is missing
+ * @throws {Error} Throws an `Error` if a parameter is missing
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
@@ -134,7 +134,7 @@ export async function readASCIITextFileSection(
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given
+ * @throws {Error} Throws an `Error` if no filename and/or no contents is given
  */
 export async function writeUTF8TextFile(
     contents: string,
@@ -160,7 +160,7 @@ export async function writeUTF8TextFile(
  * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
  * parameter is not "reverse-maps" or "version-maps"
  */
 export async function writeUTF8SystemMapFile(
@@ -184,7 +184,7 @@ export async function writeUTF8SystemMapFile(
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
- * @throws {Error} Throws a `Error` if no filename and/or no contents is given, or if the 3rd
+ * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
  * parameter is not "reverse-maps" or "version-maps"
  */
 export async function appendUTF8SystemMapFile(
@@ -209,7 +209,7 @@ export async function appendUTF8SystemMapFile(
  * @param {number} [position=0]
  * @param {number} [length=100]
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
- * @throws {Error} Throws a `Error` if no filename is given
+ * @throws {Error} Throws an `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
@@ -227,7 +227,7 @@ export async function getNCharacters(
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
- * @throws {Error} Throws a `Error` if no filename is given
+ * @throws {Error} Throws an `Error` if no filename is given
  */
 export async function exists(
     filename: string,
