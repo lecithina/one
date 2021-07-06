@@ -100,7 +100,7 @@ function looksLikeHash(s: unknown): boolean {
  * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {undefined} Returns nothing
- * @throws {Error} Throws a `Error` if a parameter is missing or wrong
+ * @throws {Error} Throws an `Error` if a parameter is missing or wrong
  */
 function checkHashParameters(
     idHash: SHA256IdHash,
@@ -125,7 +125,7 @@ function checkHashParameters(
  * @returns {Promise<FileCreationStatus|number>} Returns a {@link CreateVersionMapEntryResult}
  * object. The timestamp for the version map entry or undefined if no entry was added as well
  * as if the version map had to be created or if it already existed.
- * @throws {Error} Throws a `Error` if any of the three required parameters are missing
+ * @throws {Error} Throws an `Error` if any of the three required parameters are missing
  */
 export function createVersionMapOrAppendEntry(
     idHash: SHA256IdHash,
@@ -261,7 +261,7 @@ export function createVersionMapOrAppendEntry(
  * @param {SHA256Hash} objectHash - A value already converted to a string.
  * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
  * removed and with `false` if it could not be found and therefore not be removed.
- * @throws {Error} Throws a `Error` if any of the three required parameters are missing
+ * @throws {Error} Throws an `Error` if any of the three required parameters are missing
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
  * exist
  */

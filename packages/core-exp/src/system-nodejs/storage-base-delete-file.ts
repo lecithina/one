@@ -46,7 +46,7 @@ const {unlink} = promises;
  * @param {string} filename - The name of the file to be deleted
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
- * @throws {Error} Throws a `Error` if no filename is given
+ * @throws {Error} Throws an `Error` if no filename is given
  */
 export async function deleteFile(
     filename: string,

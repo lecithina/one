@@ -24,7 +24,7 @@ import {getEncryptAllStorageFlag, encryptKey} from './storage-crypto';
  * @param {string} filename - The key to be deleted from the database
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
- * @throws {Error} Throws a `Error` if no filename is given of the IndexedDB database
+ * @throws {Error} Throws an `Error` if no filename is given of the IndexedDB database
  * has not yet been initialized
  */
 export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {

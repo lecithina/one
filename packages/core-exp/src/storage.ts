@@ -734,7 +734,7 @@ export async function getTextFile(hash: SHA256Hash<CLOB | OneObjectTypes>): Prom
  * @param {string} filename - With full path
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
- * @throws {Error} Throws a `Error` if no filename is given
+ * @throws {Error} Throws an `Error` if no filename is given
  */
 export {exists};
 
@@ -847,7 +847,7 @@ export {createFileReadStream};
  * @param {SHA256IdHash} idHash - Hash of a ONE ID object
  * @param {OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]} [type='*'] - Any one of the
  * type string constant from ONE object recipes for a versioned object. If a type name or an
- * array of type names are provided the object must be of this type or a `Error` will be
+ * array of type names are provided the object must be of this type or an `Error` will be
  * thrown, if the parameter is left undefined or set to '*' (the default) no type check will be
  * performed.
  * @param {number} [index=-1] - An optional zero-based integer index (0, 1,...) in the version map
