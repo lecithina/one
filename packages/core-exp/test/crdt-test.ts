@@ -1,332 +1,80 @@
-import {start} from '../lib/logger';
-import {VERSION_UPDATES, getObjectByIdObj, createManyObjectsThroughPurePlan} from '../lib/storage';
-import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createCryptoHash} from '../lib/system/crypto-helpers';
+import {expect} from 'chai';
 import {getCrdtMetaObject} from '../lib/crdt';
+import {start} from '../lib/logger';
+import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
+import {
+    createManyObjectsThroughPurePlan,
+    createSingleObjectThroughPurePlan,
+    getObjectByIdObj,
+    getObject,
+    VERSION_UPDATES
+} from '../lib/storage';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import {createCryptoHash} from '../lib/system/crypto-helpers';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {calculateHashOfObj} from '../lib/util/object';
 
 import * as StorageTestInit from './_helpers';
-import {expect} from 'chai';
-import type {OneTest$CRDT, OneTest$NESTED_CRDT} from './_register-types';
+import type {
+    OneTest$CRDT,
+    OneTest$NESTED_CRDT,
+    OneTest$UnversionedReferenceListTest,
+    OneTest$UnversionedReferenceTest,
+    OneTest$VersionedReferenceListTest
+} from './_register-types';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 start({types: ['error']});
 
-interface ObjHashesContainer {
-    [key: string]: undefined | SHA256Hash;
-}
-interface ObjIdHashesContainer {
-    [key: string]: undefined | SHA256IdHash;
+interface HashesContainer {
+    OneTest$UnversionedReferenceListTest: {
+        [key: string]: SHA256Hash<OneTest$UnversionedReferenceListTest> | undefined;
+    };
+    OneTest$UnversionedReferenceTest: {
+        [key: string]: SHA256Hash<OneTest$UnversionedReferenceTest> | undefined;
+    };
+    OneTest$VersionedReferenceListTest: {
+        [key: string]: SHA256IdHash<OneTest$VersionedReferenceListTest> | undefined;
+    };
 }
 
-const UnversionedObjectHashesContainer: ObjHashesContainer = {
-    o111: undefined,
-    o112: undefined,
-    o113: undefined,
-    o11_V1: undefined,
-    o11_V2: undefined,
-    o11: undefined,
-    root: undefined,
-    root_V1: undefined,
-    root_V2: undefined
+/** Contains all the hashes of the generated objects **/
+const hashesOf: HashesContainer = {
+    OneTest$UnversionedReferenceListTest: {
+        o111: undefined,
+        o112: undefined,
+        o113: undefined,
+        o11_V1: undefined,
+        o11_V2: undefined,
+        o11: undefined,
+        root: undefined,
+        root_V1: undefined,
+        root_V2: undefined
+    },
+    OneTest$UnversionedReferenceTest: {
+        ref4: undefined,
+        ref3: undefined,
+        ref2: undefined,
+        ref1: undefined
+    },
+    OneTest$VersionedReferenceListTest: {
+        a1: undefined,
+        a2: undefined,
+        b1: undefined,
+        b2: undefined,
+        b3: undefined,
+        a: undefined,
+        b: undefined,
+        versioned_root: undefined
+    }
 };
 
-const VersionedObjectIdHashesContainer: ObjIdHashesContainer = {
-    versioned_root: undefined,
-    a: undefined,
-    b: undefined,
-    a1: undefined,
-    a2: undefined,
-    b1: undefined,
-    b2: undefined,
-    b3: undefined
+/** Test objects generator **/
+const Generator = {
+    generateObjectsWithIdReferences,
+    generateObjectsWithReferenceList,
+    generateObjectsWithReferences
 };
-
-/**
- * Creates test objects for the test
- * @param {WriteStorageApi} WriteStorage
- * @param {ObjHashesContainer} unversionedObjectHashesContainer
- * @param {ObjIdHashesContainer} versionedObjIdHashesContainer
- * @returns {Promise<Array<VersionedObjectResult<OneTest$CRDT>>>}
- */
-async function createTestObjects(
-    WriteStorage: WriteStorageApi,
-    unversionedObjectHashesContainer: ObjHashesContainer,
-    versionedObjIdHashesContainer: ObjIdHashesContainer
-): Promise<Array<VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>>> {
-    // prepare the nested references - a tree structures that looks like this for the
-    // Unversioned References
-    //
-    //                   root                       root_V1     root_V2
-    //                   o11                        o11_V1      o11_V2
-    //          o111     o112     o113              o111        o112 o113
-    // Versioned References
-    //
-    //                   root
-    //                a        b
-    //              a1 a2     b1 b2 b3
-
-    // ----------------------------
-    // Unversioned Object Creation
-    // ----------------------------
-    const o111 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: []
-    });
-    unversionedObjectHashesContainer.o111 = o111.hash;
-
-    const o112 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: []
-    });
-    unversionedObjectHashesContainer.o112 = o112.hash;
-
-    const o113 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: []
-    });
-    unversionedObjectHashesContainer.o113 = o113.hash;
-
-    const o11_V1 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: [o111.hash]
-    });
-    unversionedObjectHashesContainer.o11_V1 = o11_V1.hash;
-
-    const o11_V2 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: [o112.hash, o113.hash]
-    });
-    unversionedObjectHashesContainer.o11_V2 = o11_V2.hash;
-
-    const o11 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: [o111.hash, o112.hash, o113.hash]
-    });
-    unversionedObjectHashesContainer.o11 = o11.hash;
-
-    const root = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: [o11.hash]
-    });
-    unversionedObjectHashesContainer.root = root.hash;
-
-    const root_V1 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: [o11_V1.hash]
-    });
-    unversionedObjectHashesContainer.root_V1 = root_V1.hash;
-
-    const root_V2 = await WriteStorage.storeUnversionedObject({
-        $type$: 'OneTest$UnversionedReferenceListTest',
-        reference: [o11_V2.hash]
-    });
-    unversionedObjectHashesContainer.root_V2 = root_V2.hash;
-
-    // ----------------------------
-    // Versioned Object Creation
-    // ----------------------------
-
-    const a1 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'a1',
-        name: 'a1',
-        reference: []
-    });
-    versionedObjIdHashesContainer.a1 = a1.idHash;
-
-    const a2 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'a2',
-        name: 'a2',
-        reference: []
-    });
-    versionedObjIdHashesContainer.a2 = a2.idHash;
-
-    const b1 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'b1',
-        name: 'b1',
-        reference: []
-    });
-    versionedObjIdHashesContainer.b1 = b1.idHash;
-
-    const b2 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'b2',
-        name: 'b2',
-        reference: []
-    });
-    versionedObjIdHashesContainer.b2 = b2.idHash;
-
-    const b3 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'b3',
-        name: 'b3',
-        reference: []
-    });
-    versionedObjIdHashesContainer.b3 = b3.idHash;
-
-    const a = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'a',
-        name: 'a',
-        reference: [a1.idHash, a2.idHash]
-    });
-    versionedObjIdHashesContainer.a = a.idHash;
-
-    const b = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'b',
-        name: 'b',
-        reference: [b1.idHash, b2.idHash]
-    });
-    versionedObjIdHashesContainer.b = b.idHash;
-
-    const versioned_root = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'root',
-        name: 'root',
-        reference: [a.idHash]
-    });
-    versionedObjIdHashesContainer.versioned_root = versioned_root.idHash;
-
-    // The order in which they are saved it's not important, in the end, it should always be the
-    // same result no matter the saving order
-    const createdObjects: Array<VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>> =
-        await Promise.all([
-            // ----------------------------
-            // those are non-nested objects
-            // ----------------------------
-            WriteStorage.storeVersionedObjectCRDT({
-                $type$: 'OneTest$CRDT',
-                id: 'id_value',
-                str: 'str_value',
-                num: 1,
-                listStrOne: ['o1'],
-                listStrApp: ['o11'],
-                listNumOne: [1, 2, 3],
-                rule: {
-                    rstr: 'rule.rstr_value',
-                    rlistStrOne: []
-                }
-            }),
-            WriteStorage.storeVersionedObjectCRDT({
-                $type$: 'OneTest$CRDT',
-                id: 'id_value',
-                str: 'str_value',
-                num: 2,
-                listStrOne: ['o1', 'o2'],
-                listStrApp: ['o11', 'o22'],
-                listNumOne: [1, 2, 3],
-                rule: {
-                    rstr: 'rule.rstr_value',
-                    rlistStrOne: []
-                }
-            }),
-            WriteStorage.storeVersionedObjectCRDT({
-                $type$: 'OneTest$CRDT',
-                id: 'id_value',
-                str: 'str_value',
-                num: 3,
-                listStrOne: ['o3'],
-                listStrApp: ['o33'],
-                listNumOne: [4, 5, 6],
-                rule: {
-                    rstr: 'rule.rstr_value',
-                    rlistStrOne: ['rule.some_new_value_appeared']
-                }
-            }),
-            // ----------------------------
-            // those are nested objects
-            // ----------------------------
-            WriteStorage.storeVersionedObjectCRDT({
-                $type$: 'OneTest$NESTED_CRDT',
-                id: 'id_value',
-                hashListStrOne: [root_V1.hash],
-                idHashListStrOne: [],
-                rule: {
-                    rstr: 'rule.rstr_value',
-                    hashrlistStrOne: [root_V1.hash]
-                }
-            }),
-            WriteStorage.storeVersionedObjectCRDT({
-                $type$: 'OneTest$NESTED_CRDT',
-                id: 'id_value',
-                hashListStrOne: [root_V2.hash],
-                idHashListStrOne: [],
-                rule: {
-                    rstr: 'rule.rstr_value',
-                    hashrlistStrOne: [root_V2.hash]
-                }
-            }),
-            WriteStorage.storeVersionedObjectCRDT({
-                $type$: 'OneTest$NESTED_CRDT',
-                id: 'id_value',
-                hashListStrOne: [root_V1.hash, root_V2.hash],
-                idHashListStrOne: [],
-                rule: {
-                    rstr: 'rule.rstr_value',
-                    hashrlistStrOne: [root_V1.hash, root_V2.hash]
-                }
-            }),
-            WriteStorage.storeVersionedObjectCRDT({
-                $type$: 'OneTest$NESTED_CRDT',
-                id: 'id_value',
-                hashListStrOne: [root.hash],
-                idHashListStrOne: [versioned_root.idHash],
-                rule: {
-                    rstr: 'rule.rstr_value',
-                    hashrlistStrOne: [root.hash]
-                }
-            })
-        ]);
-
-    // Explanation:
-    // The id references tree was created like this in the NESTED_CRDT object
-    // root -> a -> [a1,a2]
-    //
-    // Later, it's edited like this
-    // root -> b -> [b1,b2,b3]
-    //
-    // The final result should look like this
-    // root -> [a,b] -> [[a1,a2], [b1,b2,b3]]
-
-    const updatedB3 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'b3',
-        name: 'b3_UPDATED',
-        reference: []
-    });
-
-    const updatedB = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'root',
-        name: 'root',
-        reference: [b1.idHash, b2.idHash, updatedB3.idHash]
-    });
-
-    const updatedVersionedRoot = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceListTest',
-        identifier: 'root',
-        name: 'root',
-        reference: [updatedB.idHash]
-    });
-    versionedObjIdHashesContainer.versioned_root = updatedVersionedRoot.idHash;
-
-    await WriteStorage.storeVersionedObjectCRDT({
-        $type$: 'OneTest$NESTED_CRDT',
-        id: 'id_value',
-        hashListStrOne: [root.hash],
-        idHashListStrOne: [updatedVersionedRoot.idHash],
-        rule: {
-            rstr: 'rule.rstr_value',
-            hashrlistStrOne: [root.hash]
-        }
-    });
-
-    return createdObjects;
-}
 
 describe('CRDT object creation & merging test', () => {
     before(async () => {
@@ -350,10 +98,11 @@ describe('CRDT object creation & merging test', () => {
                     module: '@module/CreateCRDTsTestObjects',
                     versionMapPolicy: {'*': VERSION_UPDATES.NONE}
                 },
-                UnversionedObjectHashesContainer,
-                VersionedObjectIdHashesContainer
+                Generator.generateObjectsWithReferences,
+                Generator.generateObjectsWithReferenceList,
+                Generator.generateObjectsWithIdReferences
             );
-        expect(planResults.length).to.equal(7); /**/
+        expect(planResults.length).to.equal(7);
     });
 
     it('Should test the latest version of the non-nested created object', async () => {
@@ -362,10 +111,56 @@ describe('CRDT object creation & merging test', () => {
             id: 'id_value'
         });
 
+        const referenceObject1 = await getObject(
+            hashesOf.OneTest$UnversionedReferenceTest
+                .ref1 as SHA256Hash<OneTest$UnversionedReferenceTest>
+        );
+        const referenceObject2 = await getObject(
+            hashesOf.OneTest$UnversionedReferenceTest
+                .ref2 as SHA256Hash<OneTest$UnversionedReferenceTest>
+        );
+        const referenceObject3 = await getObject(
+            hashesOf.OneTest$UnversionedReferenceTest
+                .ref3 as SHA256Hash<OneTest$UnversionedReferenceTest>
+        );
+        const referenceObject4 = await getObject(
+            hashesOf.OneTest$UnversionedReferenceTest
+                .ref4 as SHA256Hash<OneTest$UnversionedReferenceTest>
+        );
+
+        // the desired object after the merge should look like this
+        //
+        // {
+        //   '$type$': 'OneTest$UnversionedReferenceTest',
+        //   arr: [ 'a', 'b', 'c', 'd' ],
+        //   str: 'some-other-string',
+        //   ref: '284fc8bcfd70902fbc3d6b9270e5820cb275459482295078d4552f657c4d246e'
+        // }
+        //
+        // where '284fc8bcfd70902fbc3d6b9270e5820cb275459482295078d4552f657c4d246e' is
+        //
+        // {
+        //   '$type$': 'OneTest$UnversionedReferenceTest',
+        //   arr: [ 'a1', 'b1', 'c1', 'd1' ],
+        //   str: 'some-other-string'
+        // }
+        //
+        const desiredReferenceObjectAfterMergeHash = await calculateHashOfObj({
+            $type$: 'OneTest$UnversionedReferenceTest',
+            arr: referenceObject1.arr.concat(referenceObject3.arr),
+            str: referenceObject3.str,
+            ref: await calculateHashOfObj({
+                $type$: 'OneTest$UnversionedReferenceTest',
+                arr: referenceObject2.arr.concat(referenceObject4.arr),
+                str: referenceObject4.str
+            })
+        });
+
         expect(obj).to.deep.equal({
             $type$: 'OneTest$CRDT',
             id: 'id_value',
             str: 'str_value',
+            ref: desiredReferenceObjectAfterMergeHash,
             num: 3,
             listStrOne: ['o1', 'o2', 'o3'],
             listStrApp: ['o11', 'o22', 'o33'],
@@ -386,6 +181,7 @@ describe('CRDT object creation & merging test', () => {
         expect(crdt).to.have.property('id');
         expect(crdt).to.have.property('str');
         expect(crdt).to.have.property('num');
+        expect(crdt).to.have.property('ref');
 
         expect(crdt).to.have.property('listStrOne');
         expect(crdt.listStrOne).to.have.property('addList');
@@ -420,19 +216,394 @@ describe('CRDT object creation & merging test', () => {
             $type$: 'OneTest$NESTED_CRDT',
             id: 'id_value',
             hashListStrOne: [
-                UnversionedObjectHashesContainer.root_V1,
-                UnversionedObjectHashesContainer.root,
-                UnversionedObjectHashesContainer.root_V2
+                hashesOf.OneTest$UnversionedReferenceListTest.root_V1,
+                hashesOf.OneTest$UnversionedReferenceListTest.root,
+                hashesOf.OneTest$UnversionedReferenceListTest.root_V2
             ],
-            idHashListStrOne: [VersionedObjectIdHashesContainer.versioned_root],
+            idHashListStrOne: [hashesOf.OneTest$VersionedReferenceListTest.versioned_root],
             rule: {
                 rstr: 'rule.rstr_value',
                 hashrlistStrOne: [
-                    UnversionedObjectHashesContainer.root_V1,
-                    UnversionedObjectHashesContainer.root,
-                    UnversionedObjectHashesContainer.root_V2
+                    hashesOf.OneTest$UnversionedReferenceListTest.root_V1,
+                    hashesOf.OneTest$UnversionedReferenceListTest.root,
+                    hashesOf.OneTest$UnversionedReferenceListTest.root_V2
                 ]
             }
         });
     });
 });
+
+//  ----------------------------------------- Test Helpers -----------------------------------------
+
+/**
+ * Creates test objects for the test
+ * @param {WriteStorageApi} WriteStorage
+ * @param {() => Promise<References$Test>} createReferenceObjects
+ * @param {() => Promise<ListReferences$Test>} createReferenceListObjects
+ * @param {() => Promise<IdReferences$Test>} createIdReferencesTestObjects
+ * @returns {Promise<Array<VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>>>}
+ */
+async function createTestObjects(
+    WriteStorage: WriteStorageApi,
+    createReferenceObjects: () => Promise<GeneratedReferenceContainer>,
+    createReferenceListObjects: () => Promise<GeneratedReferenceListContainer>,
+    createIdReferencesTestObjects: () => Promise<GeneratedIdReferenceListContainer>
+): Promise<Array<VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>>> {
+    const {versioned_root} = await createIdReferencesTestObjects();
+    const {ref1, ref3} = await createReferenceObjects();
+    const {root, root_V1, root_V2} = await createReferenceListObjects();
+
+    // The order in which they are saved it's not important, in the end, it should always be the
+    // same result no matter the saving order
+    return await Promise.all([
+        // ----------------------------
+        // those are non-nested array objects
+        // ----------------------------
+        WriteStorage.storeVersionedObjectCRDT({
+            $type$: 'OneTest$CRDT',
+            id: 'id_value',
+            str: 'str_value',
+            num: 1,
+            ref: ref1,
+            listStrOne: ['o1'],
+            listStrApp: ['o11'],
+            listNumOne: [1, 2, 3],
+            rule: {
+                rstr: 'rule.rstr_value',
+                rlistStrOne: []
+            }
+        }),
+        WriteStorage.storeVersionedObjectCRDT({
+            $type$: 'OneTest$CRDT',
+            id: 'id_value',
+            str: 'str_value',
+            num: 2,
+            ref: ref1,
+            listStrOne: ['o1', 'o2'],
+            listStrApp: ['o11', 'o22'],
+            listNumOne: [1, 2, 3],
+            rule: {
+                rstr: 'rule.rstr_value',
+                rlistStrOne: []
+            }
+        }),
+        WriteStorage.storeVersionedObjectCRDT({
+            $type$: 'OneTest$CRDT',
+            id: 'id_value',
+            str: 'str_value',
+            num: 3,
+            ref: ref3,
+            listStrOne: ['o3'],
+            listStrApp: ['o33'],
+            listNumOne: [4, 5, 6],
+            rule: {
+                rstr: 'rule.rstr_value',
+                rlistStrOne: ['rule.some_new_value_appeared']
+            }
+        }),
+        // ----------------------------
+        // those are nested array objects
+        // ----------------------------
+        WriteStorage.storeVersionedObjectCRDT({
+            $type$: 'OneTest$NESTED_CRDT',
+            id: 'id_value',
+            hashListStrOne: [root_V1],
+            idHashListStrOne: [],
+            rule: {
+                rstr: 'rule.rstr_value',
+                hashrlistStrOne: [root_V1]
+            }
+        }),
+        WriteStorage.storeVersionedObjectCRDT({
+            $type$: 'OneTest$NESTED_CRDT',
+            id: 'id_value',
+            hashListStrOne: [root_V2],
+            idHashListStrOne: [],
+            rule: {
+                rstr: 'rule.rstr_value',
+                hashrlistStrOne: [root_V2]
+            }
+        }),
+        WriteStorage.storeVersionedObjectCRDT({
+            $type$: 'OneTest$NESTED_CRDT',
+            id: 'id_value',
+            hashListStrOne: [root_V1, root_V2],
+            idHashListStrOne: [],
+            rule: {
+                rstr: 'rule.rstr_value',
+                hashrlistStrOne: [root_V1, root_V2]
+            }
+        }),
+        WriteStorage.storeVersionedObjectCRDT({
+            $type$: 'OneTest$NESTED_CRDT',
+            id: 'id_value',
+            hashListStrOne: [root],
+            idHashListStrOne: [versioned_root],
+            rule: {
+                rstr: 'rule.rstr_value',
+                hashrlistStrOne: [root]
+            }
+        })
+    ]);
+}
+
+interface GeneratedReferenceListContainer {
+    [key: string]: SHA256Hash<OneTest$UnversionedReferenceListTest>;
+}
+
+interface GeneratedReferenceContainer {
+    [key: string]: SHA256Hash<OneTest$UnversionedReferenceTest>;
+}
+
+interface GeneratedIdReferenceListContainer {
+    [key: string]: SHA256IdHash<OneTest$VersionedReferenceListTest>;
+}
+
+/**
+ * Creates and populates the {@link idReferences$TestObjectsHashes} with idHashes
+ * @returns {Promise<ObjIdHashesContainer>}
+ */
+async function generateObjectsWithIdReferences(): Promise<GeneratedIdReferenceListContainer> {
+    // ----------------------------
+    // Versioned Object Creation
+    // ----------------------------
+    const a1 = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'a1',
+            name: 'a1',
+            reference: []
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.a1 = a1.idHash;
+
+    const a2 = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'a2',
+            name: 'a2',
+            reference: []
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.a2 = a2.idHash;
+
+    const b1 = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'b1',
+            name: 'b1',
+            reference: []
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.b1 = b1.idHash;
+
+    const b2 = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'b2',
+            name: 'b2',
+            reference: []
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.b2 = b2.idHash;
+
+    const b3 = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'b3',
+            name: 'b3',
+            reference: []
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.b3 = b3.idHash;
+
+    const a = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'a',
+            name: 'a',
+            reference: [a1.idHash, a2.idHash]
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.a = a.idHash;
+
+    const b = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'b',
+            name: 'b',
+            reference: [b1.idHash, b2.idHash]
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.b = b.idHash;
+
+    const versioned_root = await createSingleObjectThroughPurePlan(
+        {
+            module: '@one/identity',
+            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+        },
+        {
+            $type$: 'OneTest$VersionedReferenceListTest',
+            identifier: 'root',
+            name: 'root',
+            reference: [a.idHash]
+        }
+    );
+    hashesOf.OneTest$VersionedReferenceListTest.versioned_root = versioned_root.idHash;
+
+    return {
+        versioned_root: versioned_root.idHash,
+        a: a.idHash,
+        b: b.idHash,
+        a1: a1.idHash,
+        a2: a2.idHash,
+        b1: b1.idHash,
+        b2: b2.idHash,
+        b3: b3.idHash
+    };
+}
+
+/**
+ * Creates and populates {@Link references$TestObjectsHashes} with hashes
+ * @returns {Promise<GeneratedReferenceContainer>}
+ */
+async function generateObjectsWithReferences(): Promise<GeneratedReferenceContainer> {
+    const ref4 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceTest',
+        arr: ['c1', 'd1'],
+        str: 'some-other-string'
+    });
+    hashesOf.OneTest$UnversionedReferenceTest.ref4 = ref4.hash;
+
+    const ref3 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceTest',
+        ref: ref4.hash,
+        arr: ['c', 'd'],
+        str: 'some-other-string'
+    });
+    hashesOf.OneTest$UnversionedReferenceTest.ref3 = ref3.hash;
+
+    const ref2 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceTest',
+        arr: ['a1', 'b1'],
+        str: 'some-string'
+    });
+    hashesOf.OneTest$UnversionedReferenceTest.ref2 = ref2.hash;
+
+    const ref1 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceTest',
+        ref: ref2.hash,
+        arr: ['a', 'b'],
+        str: 'some-string'
+    });
+    hashesOf.OneTest$UnversionedReferenceTest.ref1 = ref1.hash;
+
+    return {
+        ref1: ref1.hash,
+        ref2: ref2.hash,
+        ref3: ref3.hash,
+        ref4: ref4.hash
+    };
+}
+
+/**
+ * Creates and populates the {@Link listReferences$TestObjectsHashes} with hashes
+ * @returns {Promise<ObjHashesContainer>}
+ */
+async function generateObjectsWithReferenceList(): Promise<GeneratedReferenceListContainer> {
+    // ----------------------------
+    // Unversioned Object Creation
+    // ----------------------------
+    const o111 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: []
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.o111 = o111.hash;
+
+    const o112 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: []
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.o112 = o112.hash;
+
+    const o113 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: []
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.o113 = o113.hash;
+
+    const o11_V1 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: [o111.hash]
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.o11_V1 = o11_V1.hash;
+
+    const o11_V2 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: [o112.hash, o113.hash]
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.o11_V2 = o11_V2.hash;
+
+    const o11 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: [o111.hash, o112.hash, o113.hash]
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.o11 = o11.hash;
+
+    const root = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: [o11.hash]
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.root = root.hash;
+
+    const root_V1 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: [o11_V1.hash]
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.root_V1 = root_V1.hash;
+
+    const root_V2 = await storeUnversionedObject({
+        $type$: 'OneTest$UnversionedReferenceListTest',
+        reference: [o11_V2.hash]
+    });
+    hashesOf.OneTest$UnversionedReferenceListTest.root_V2 = root_V2.hash;
+    return {
+        o111: o111.hash,
+        o112: o112.hash,
+        o113: o113.hash,
+        o11_V1: o11_V1.hash,
+        o11_V2: o11_V2.hash,
+        o11: o11.hash,
+        root: root.hash,
+        root_V1: root_V1.hash,
+        root_V2: root_V2.hash
+    };
+}

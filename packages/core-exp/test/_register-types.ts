@@ -26,6 +26,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$NestedKeyValueMap: OneTest$NestedKeyValueMap;
         OneTest$NestedReferenceTest: OneTest$NestedReferenceTest;
         OneTest$UnversionedReferenceListTest: OneTest$UnversionedReferenceListTest;
+        OneTest$UnversionedReferenceTest: OneTest$UnversionedReferenceTest;
         OneTest$TypeTest: OneTest$TypeTest;
         OneTest$ReferenceTest: OneTest$ReferenceTest;
         OneTest$Matryoschka: OneTest$Matryoschka;
@@ -175,6 +176,7 @@ declare module '@OneObjectInterfaces' {
 export interface OneTest$CRDT {
     $type$: 'OneTest$CRDT';
     id: string;
+    ref: SHA256Hash<OneTest$UnversionedReferenceTest>;
     str: string;
     num: number;
     listStrOne: string[];
@@ -234,6 +236,13 @@ export interface OneTest$NestedReferenceTest {
 export interface OneTest$UnversionedReferenceListTest {
     $type$: 'OneTest$UnversionedReferenceListTest';
     reference: Array<SHA256Hash<OneTest$UnversionedReferenceListTest>>;
+}
+
+export interface OneTest$UnversionedReferenceTest {
+    $type$: 'OneTest$UnversionedReferenceTest';
+    ref?: SHA256Hash<OneTest$UnversionedReferenceTest>;
+    arr: string[];
+    str: string;
 }
 
 export interface OneTest$VersionedReferenceListTest {
@@ -460,6 +469,10 @@ export const OneTest$CRDTRecipe: Recipe = {
             isId: true
         },
         {
+            itemprop: 'ref',
+            referenceToObj: new Set(['OneTest$UnversionedReferenceTest'])
+        },
+        {
             itemprop: 'str',
             valueType: 'string'
         },
@@ -590,7 +603,26 @@ export const RECIPES: Recipe[] = [
             }
         ]
     },
-
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$UnversionedReferenceTest',
+        rule: [
+            {
+                itemprop: 'ref',
+                referenceToObj: new Set(['OneTest$UnversionedReferenceTest']),
+                optional: true
+            },
+            {
+                itemprop: 'arr',
+                valueType: 'string',
+                list: ORDERED_BY.ONE
+            },
+            {
+                itemprop: 'str',
+                valueType: 'string'
+            }
+        ]
+    },
     {
         $type$: 'Recipe',
         name: 'OneTest$UnversionedReferenceListTest',
