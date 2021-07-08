@@ -261,7 +261,7 @@ export async function initInstance({
         recipe => recipe.name !== 'ProfileCRDTMeta'
     );
 
-    // @ts-ignore recipe name can be 'ProfileCRDTMeta'
+    /*// @ts-ignore recipe name can be 'ProfileCRDTMeta'
     const profileCRDTMetaRecipe = recipes.find(recipe => recipe.name === 'ProfileCRDTMeta');
 
     if (!profileCRDTMetaRecipe || !profileCRDTMetaRecipe.rule) {
@@ -296,10 +296,10 @@ export async function initInstance({
             }
             valueRule.list = undefined;
         });
-    });
+    });*/
 
     recipesWithoutProfileCRDTMeta.map(recipe => addRecipeToRuntime(recipe));
-    addRecipeToRuntime(profileCRDTMetaRecipe);
+    // addRecipeToRuntime(profileCRDTMetaRecipe);
     // END of ProfileCRDTMeta recipe hack
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
