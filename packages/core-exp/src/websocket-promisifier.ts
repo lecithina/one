@@ -152,7 +152,8 @@ export type WebsocketError = Error & {
  */
 export type FindServiceByChannelAndId = (channel: number, id: number) => void | AnyFunction;
 
-import {EventEmitter} from 'events';
+import type {EventEmitter} from 'events';
+
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {Person, WebsocketStatistics} from './recipes';
@@ -271,7 +272,7 @@ const UNDEFINED_STR = '$__undefined$';
  * @param {*} value - Any value
  * @returns {*} Returns the input value <i>except</i> for when the input value is `undefined`,
  * in which case a replacement string is returned
- * @throws {Error} Throws a `Error` if a value is of an unsupported type
+ * @throws {Error} Throws an `Error` if a value is of an unsupported type
  */
 function encodeUnstringifiableValues<T extends unknown>(
     key: string,
@@ -401,16 +402,12 @@ export interface WebSocketPromiseBasedInterface {
     webSocket: WebSocket | null;
 }
 
-export abstract class EncryptedConnectionInterface extends EventEmitter {
-    abstract webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
-
-    abstract set switchToEvents(value: boolean);
-
-    abstract close(reason?: string): void;
-
-    abstract sendMessage(data: string): Promise<void>;
-
-    abstract sendBinaryMessage(data: Uint8Array): Promise<void>;
+export interface EncryptedConnectionInterface extends EventEmitter {
+    webSocketPB: WebSocketPromiseBasedInterface; // Websocket used for communication
+    switchToEvents: boolean;
+    close(reason?: string): void;
+    sendMessage(data: string): Promise<void>;
+    sendBinaryMessage(data: Uint8Array): Promise<void>;
 }
 
 /**

@@ -597,7 +597,7 @@ async function buildInitialPlanObj(
  * @private
  * @param {PlanOptions} planOptions - Plan options passed through from the Plan API function
  * @returns {undefined} Returns `undefined`
- * @throws {Error} Throws a `Error` if a problem is detected with a Plan function argument
+ * @throws {Error} Throws an `Error` if a problem is detected with a Plan function argument
  */
 function checkPlanParams(planOptions: PlanOptions): void {
     if (!isObject(planOptions)) {

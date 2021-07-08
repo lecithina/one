@@ -181,8 +181,8 @@ export async function initInstance({
     // has been initialized. To escape this contradiction we have to do the hash calculation
     // ourselves, even though the instance-updater will do the same later.
     // Trying to micro-optimize and to avoid doing the same work twice is not worth it though,
-    // especially given that instance-updater doesn't do the calculation itself but it happens
-    // implicitly further down the call stack when it tries to load already existing owner and
+    // especially given that instance-updater doesn't do the calculation itself, but it happens
+    // implicitly further down the call stack when it tries to load an already existing owner and
     // instance objects.
     InstanceIdHash = await calculateIdHashOfObj({
         $type$: 'Instance',
@@ -260,6 +260,7 @@ export async function initInstance({
         // @ts-ignore recipe name can be 'ProfileCRDTMeta'
         recipe => recipe.name !== 'ProfileCRDTMeta'
     );
+
     // @ts-ignore recipe name can be 'ProfileCRDTMeta'
     const profileCRDTMetaRecipe = recipes.find(recipe => recipe.name === 'ProfileCRDTMeta');
 
@@ -282,7 +283,8 @@ export async function initInstance({
         if (commOrDescriptionRule === undefined || commOrDescriptionRule.rule === undefined) {
             throw new Error('communicationEndpoints and description rules are undefined');
         }
-        commOrDescriptionRule.rule.map(timestampOrValueRule => {
+
+        commOrDescriptionRule.rule.forEach(timestampOrValueRule => {
             if (timestampOrValueRule.rule === undefined) {
                 throw new Error('');
             }
@@ -341,7 +343,7 @@ export async function initInstance({
  * },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
- *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
+ *             // still valid. This 32-bit integer can be fully represented by a Javascript number.
  *             { itemprop: 'uidValidity', valueType: 'number' },
  *             // A JSON-stringified UID => Email-BLOB-hash map
  *             { itemprop: 'uidEmailBlobMap', valueType: 'object' },

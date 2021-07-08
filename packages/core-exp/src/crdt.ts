@@ -184,8 +184,8 @@ async function generateCrdtMetaDataForRules(
                 //    * rule.list ordered by one
                 //    * rule.list ordered by app
                 // 2) Data types
-                //    * rule.referenceToObj (1 reference contrained by unversioned type)
-                //    * rule.referenceToId (1 reference contrained by versioned type)
+                //    * rule.referenceToObj (1 reference constrained by unversioned type)
+                //    * rule.referenceToId (1 reference constrained by versioned type)
                 //    * rule.referenceToClob (1 reference to CLOB)
                 //    * rule.referenceToBlob (1 reference to BLOB)
                 //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
@@ -291,12 +291,12 @@ async function generateCrdtMetaDataForRules(
     return metaData;
 }
 
-// ######## CRDT MEREGE STEP ########
+// ######## CRDT MERGE STEP ########
 
 /**
  * Merges an object with CRDT Annotations into a versioned object
  *
- * This will generate a new version of the versioned object (if neccesary).
+ * This will generate a new version of the versioned object (if necessary).
  *
  * @param {T} obj
  * @param {CRDTMetaData<T>} metadata
@@ -403,8 +403,8 @@ async function mergeCRDTDataForRules(
                 //    * rule.list ordered by one
                 //    * rule.list ordered by app
                 // 2) Data types
-                //    * rule.referenceToObj (1 reference contrained by unversioned type)
-                //    * rule.referenceToId (1 reference contrained by versioned type)
+                //    * rule.referenceToObj (1 reference constrained by unversioned type)
+                //    * rule.referenceToId (1 reference constrained by versioned type)
                 //    * rule.referenceToClob (1 reference to CLOB)
                 //    * rule.referenceToBlob (1 reference to BLOB)
                 //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
@@ -513,7 +513,7 @@ async function mergeCRDTDataForRules(
                         };
                     }
                 } else {
-                    // Handle normal types, id links CBLOB and BLOB types as register
+                    // Handle normal types, id links CLOB and BLOB types as register
                     const registerCrdt = getCrdtImplementation('register');
 
                     if (registerCrdt) {
@@ -588,7 +588,7 @@ async function getCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
 }
 
 /**
- * Obtain the meta object of a certain type for the passed object hash.
+ * Obtain the meta-object of a certain type for the passed object hash.
  *
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
@@ -620,11 +620,11 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
 }
 
 /**
- * Obtain the meta object for the passed object hash.
+ * Obtain the meta-object for the passed object hash.
  *
  * @param {SHA256Hash<T>} hash
- * @param {T["$type$"]} type
- * @returns {Promise<OneCrdtToMetaObjectInterfaces[T["$type$"]]>}
+ * @param {OneCrdtObjectTypeNames} type
+ * @returns {Promise<OneCrdtMetaObjectTypes>}
  */
 export async function getCrdtMetaObject(
     hash: SHA256Hash<OneCrdtObjectTypes>,
@@ -652,11 +652,10 @@ export async function getCrdtMetaObject(
 }
 
 /**
- * Obtain the meta object for the passed object hash.
- *
+ * Obtain the meta-object for the passed object hash.
  * @param {SHA256Hash<T>} hash
- * @param {T["$type$"]} type
- * @returns {Promise<OneCrdtToMetaObjectInterfaces[T["$type$"]]>}
+ * @param {OneCrdtObjectTypeNames} type
+ * @returns {Promise<{microdata:string, hash:SHA256Hash<OneCrdtMetaObjectTypes>}>}
  */
 export async function getCrdtMetaObjectAsMicrodata(
     hash: SHA256Hash<OneCrdtObjectTypes>,
@@ -706,7 +705,7 @@ export async function getCrdtMetaObjectAsMicrodata(
  * Stores a new version of the data and metadata.
  *
  * The data is not part of the interface because we expect the data object already be written to
- * disk - but without beign recorded in the version map. This can be achieved with the call
+ * disk - but without being recorded in the version map. This can be achieved with the call
  * storeVersionedObjectOmitVersionmap.
  *
  * @param {CRDTMetaData<T>} metadata
@@ -717,17 +716,15 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     metadata: CRDTMetaData<T>,
     planHash: SHA256Hash<Plan>
 ): Promise<VersionedObjectResult<T>> {
-    // Store metadata object
     // TODO: check this 'as' conversion again.
     const metadataResult = await storeUnversionedObject(
         metadata as unknown as OneCrdtToMetaObjectInterfaces[T['$type$']]
     );
 
-    // Generate the meta data object list that links the metadata
+    // Generate the metadata object list that links the metadata
     let newMetaObjectList: MetaObjectList;
 
     try {
-        // Load the latest meta object list
         newMetaObjectList = (
             await getObjectByIdObj({
                 $type$: 'MetaObjectList',
@@ -735,7 +732,6 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
             })
         ).obj;
 
-        // Add the metaobject to the list and store the new list.
         newMetaObjectList.metaobject.push(metadataResult.hash);
     } catch (ignore) {
         newMetaObjectList = {
@@ -748,7 +744,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     // Create a new version for the metadata and after that for the data.
     // The order is important, because if the code is interrupted and you
     // wrote the metadata after the data itself, then we might have a version
-    // without metadata which will corrupt the crdts.
+    // without metadata which will corrupt the CRDTs.
     await storeVersionedObject(newMetaObjectList, planHash);
 
     // Create a new version for the data.

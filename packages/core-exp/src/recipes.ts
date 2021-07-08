@@ -10,7 +10,7 @@
  * recipes.
  *
  * **The module deliberately does not import any other module.** This ensures that there are no
- * cyclic imports (type imports don't count, they don't exist any more at runtime).
+ * cyclic imports (type imports don't count, they don't exist at runtime).
  * @module
  */
 
@@ -88,6 +88,7 @@ declare module '@OneObjectInterfaces' {
  * name as the value
  */
 declare module '@OneObjectInterfaces' {
+    // eslint-disable-next-line no-undef -- OneCrdtIdObjectInterfaces *is* defined
     export interface OneIdObjectInterfaces extends OneCrdtIdObjectInterfaces {
         Access: Pick<Access, '$type$' | 'object'>;
         AccessMutable: Pick<Access, '$type$' | 'object'>;
@@ -257,7 +258,7 @@ export type PersonId = Pick<Person, '$type$' | 'email'>;
  *
  * When reading microdata and creating a Javascript object representation of the ONE object
  * the strings will be converted to these types if the respective rule for the item has type
- * information. By default everything remains a string.
+ * information. By default, everything remains a string.
  *
  * @global
  * @typedef {("string"|"boolean"|"number"|"integer"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
@@ -391,7 +392,7 @@ export interface WebsocketStatistics {
 }
 
 /**
- * An Chum object defines a filter for exchanging data with other instances.
+ * A Chum object defines a filter for exchanging data with other instances.
  * Initially it only filters by persons.
  *
  * ### Example
@@ -652,7 +653,7 @@ export interface Person {
  * @global
  * @typedef {object} BlobCreationResult
  * @property {SHA256Hash} reference - Hash-link to the BLOB file
- * @property {FileCreationStatus} status - The file is new or it already existed
+ * @property {FileCreationStatus} status - The file is new, or it already existed
  */
 export interface BlobCreationResult {
     reference: SHA256Hash<BLOB>;
@@ -666,7 +667,7 @@ export interface BlobCreationResult {
  * @global
  * @typedef {object} ClobCreationResult
  * @property {SHA256Hash} reference - Link to the BLOB file
- * @property {FileCreationStatus} status - The file is new or it already existed
+ * @property {FileCreationStatus} status - The file is new, or it already existed
  */
 export interface ClobCreationResult {
     reference: SHA256Hash<CLOB>;
@@ -767,7 +768,7 @@ export interface ClobCreationResult {
  * (i.e. objects) when called with the exact same parameters. Since we cannot represent the at
  * Plan object creation still unknown external state we add this *dummy property*, which
  * is a timestamp combined with a random number as string. The random part serves two purposes:
- * For one, the timestamp only has millisecond resolution and it is plausible that there could
+ * For one, the timestamp only has millisecond resolution, and it is plausible that there could
  * be calls to the same Plan within the same millisecond. Second, timestamps may not be
  * completely accurate all the time. If time is adjusted it is possible to end up with the same
  * timestamp again. Inclusion of this property into the Plan object leads to the creation of

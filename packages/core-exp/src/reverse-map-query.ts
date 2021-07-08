@@ -110,7 +110,7 @@ import {getNthVersionMapEntry} from './version-map-query';
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
  * Hash-of-object-the-map-is-for.[H|I].ReferencingOneObjectTypeName
- * and a `Error` is thrown if the pattern does not fit.
+ * and an `Error` is thrown if the pattern does not fit.
  * @static
  * @async
  * @param {SHA256Hash|SHA256IdHash} fromHash - Object owning the reverse map to query. **For
@@ -262,7 +262,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
  *
  * This function is only useful if the reverse map is for referencing objects that are
  * *versioned*. If it is called for an unversioned referencing object type, where the
- * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws a `Error`.
+ * reverse map has no entries for ID hashes (the 2nd hash is empty), it throws an `Error`.
  *
  * The function takes the results returned by
  * {@link reverse-map-query.module:ts.getAllValues|reverse-map-query.getAllValues} and uses the
@@ -289,7 +289,7 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an array of triples of hash, ID hash
  * and timestamp of the latest version of versioned objects referencing the object the reverse
  * map is for. **Note** that this function guarantees that there always are ID hashes, since it
- * throws a `Error` if invoked for unversioned object type reverse maps.
+ * throws an `Error` if invoked for unversioned object type reverse maps.
  * @throws {Error} Throws an error if the given 2nd parameter `toType` is not a versioned object
  * type (only versioned objects can have a "most current" version)
  */
@@ -320,7 +320,7 @@ export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjec
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
  *   Hash-of-object-the-map-is-for.[H|I].ReferencingOneObjectTypeName
- * and a `Error` is thrown if the pattern does not fit.
+ * and an `Error` is thrown if the pattern does not fit.
  * @static
  * @async
  * @param {SHA256Hash|SHA256IdHash} fromHash - Object owning the reverse map to query. **For

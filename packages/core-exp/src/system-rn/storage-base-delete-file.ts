@@ -35,7 +35,7 @@ const {exists: fileExists, unlink} = RNFetchBlob.fs;
  * @param {string} filename - Plain filename without directory
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<undefined>} A promise resolving with `undefined`
- * @throws {Error} Throws a `Error` if no filename is given
+ * @throws {Error} Throws an `Error` if no filename is given
  */
 export async function deleteFile(
     filename: string,
