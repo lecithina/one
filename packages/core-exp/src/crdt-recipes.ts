@@ -10,7 +10,7 @@ import type {
     OneObjectTypes
 } from './recipes';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
-import {getRecipe, hasRecipe, isVersionedObjectType} from './object-recipes';
+import {getRecipe, isVersionedObjectType} from './object-recipes';
 
 // ######## Recipe Implementation ########
 
