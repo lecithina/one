@@ -514,16 +514,6 @@ export const OneTest$CRDTRecipe: Recipe = {
     ]
 };
 
-export const OneTest$CRDTMetaRecipe: Recipe = generateCrdtRecipe(
-    OneTest$CRDTRecipe,
-    'OneTest$CRDTMeta'
-);
-
-export const OneTest$NESTED_CRDTMetaRecipe: Recipe = generateCrdtRecipe(
-    OneTest$NESTED_CRDTRecipe,
-    'OneTest$NESTED_CRDTMeta'
-);
-
 export const RECIPES: Recipe[] = [
     {
         $type$: 'Recipe',
@@ -1144,9 +1134,7 @@ export const RECIPES: Recipe[] = [
         ]
     },
     OneTest$CRDTRecipe,
-    OneTest$CRDTMetaRecipe,
-    OneTest$NESTED_CRDTRecipe,
-    OneTest$NESTED_CRDTMetaRecipe
+    OneTest$NESTED_CRDTRecipe
 ];
 
 export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe: Recipe) => {
@@ -1167,4 +1155,19 @@ export function addTestTypes(): void {
             addRecipeToRuntime(recipe);
         }
     });
+
+    // The meta-recipes must be generated after the other recipes have been added to the runtime
+    // because the recursive mechanism from the meta-recipe generation will try to load them.
+    const OneTest$CRDTMetaRecipe: Recipe = generateCrdtRecipe(
+        OneTest$CRDTRecipe,
+        'OneTest$CRDTMeta'
+    );
+
+    const OneTest$NESTED_CRDTMetaRecipe: Recipe = generateCrdtRecipe(
+        OneTest$NESTED_CRDTRecipe,
+        'OneTest$NESTED_CRDTMeta'
+    );
+
+    addRecipeToRuntime(OneTest$CRDTMetaRecipe);
+    addRecipeToRuntime(OneTest$NESTED_CRDTMetaRecipe);
 }
