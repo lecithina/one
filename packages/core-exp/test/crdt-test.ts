@@ -105,6 +105,8 @@ describe('CRDT object creation & merging test', () => {
         expect(planResults.length).to.equal(7);
     });
 
+    //TODO This test will fail for the 'ref' property, as it expects the unversioned object circular
+    // dependency to be handled recursively. This is not happening in the first iteration of CRDTs.
     it('Should test the latest version of the non-nested created object', async () => {
         const {obj} = await getObjectByIdObj({
             $type$: 'OneTest$CRDT',
@@ -169,7 +171,7 @@ describe('CRDT object creation & merging test', () => {
         });
     });
 
-    xit('Should test meta-data object of the non-nested created object', async () => {
+    it('Should test meta-data object of the non-nested created object', async () => {
         const {hash} = await getObjectByIdObj({
             $type$: 'OneTest$CRDT',
             id: 'id_value'
@@ -207,7 +209,7 @@ describe('CRDT object creation & merging test', () => {
         expect(crdt.rule.rlistStrOne.addList.length).to.not.equal(0);
     });
 
-    xit('Should test the latest version of the nested created object', async () => {
+    it('Should test the latest version of the nested created object', async () => {
         const {obj} = await getObjectByIdObj({
             $type$: 'OneTest$NESTED_CRDT',
             id: 'id_value'
