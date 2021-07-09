@@ -255,8 +255,6 @@ async function createTestObjects(
     const {ref1, ref3} = await createReferenceObjects();
     const {root, root_V1, root_V2} = await createReferenceListObjects();
     const testObjects: Array<VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>> = [];
-    // The order in which they are saved it's not important, in the end, it should always be the
-    // same result no matter the saving order
 
     // ----------------------------
     // those are non-nested array objects
