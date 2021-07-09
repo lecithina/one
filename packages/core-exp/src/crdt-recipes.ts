@@ -153,6 +153,9 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
     for (const rule of rules) {
         const currPath = path + '.' + rule.itemprop;
 
+        if (rule.list && rule.optional) {
+            throw new Error('Optional lists for CRDTs are not supported.');
+        }
         // Here we have three classes of data:
         // 1) Containers of datatype in (2)
         //    * rule.list ordered by one
@@ -197,7 +200,8 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
             if (
                 !isVersionedObjectType(referenceToObject) &&
                 referenceToObject !== '*' &&
-                rule.referenceToObj.size === 1
+                rule.referenceToObj.size === 1 &&
+                rule.optional === false
             ) {
                 const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
 
