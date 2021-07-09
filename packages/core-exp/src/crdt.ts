@@ -207,7 +207,7 @@ async function generateCrdtMetaDataForRules(
                     }
                 } else if (rule.rule) {
                     // Handle child rules by handling members individually
-                    const metaDataPart = generateCrdtMetaDataForRules(
+                    const metaDataPart = await generateCrdtMetaDataForRules(
                         objChild,
                         objBaseChild,
                         metadataBaseChild,
@@ -233,7 +233,8 @@ async function generateCrdtMetaDataForRules(
                     if (
                         !isVersionedObjectType(referenceToObj) &&
                         referenceToObj !== '*' &&
-                        rule.referenceToObj.size === 1
+                        rule.referenceToObj.size === 1 &&
+                        rule.optional === false
                     ) {
                         const recipeOfUnversionedObj = getRecipe(
                             referenceToObj as OneObjectTypeNames
@@ -464,7 +465,8 @@ async function mergeCRDTDataForRules(
                     if (
                         !isVersionedObjectType(referenceToObj) &&
                         referenceToObj !== '*' &&
-                        rule.referenceToObj.size === 1
+                        rule.referenceToObj.size === 1 &&
+                        rule.optional === false
                     ) {
                         // Handle child rules by handling members individually
                         const recipeOfUnversionedObj = getRecipe(
