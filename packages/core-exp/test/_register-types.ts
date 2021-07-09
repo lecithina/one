@@ -1168,6 +1168,9 @@ export function addTestTypes(): void {
         'OneTest$NESTED_CRDTMeta'
     );
 
-    addRecipeToRuntime(OneTest$CRDTMetaRecipe);
-    addRecipeToRuntime(OneTest$NESTED_CRDTMetaRecipe);
+    [OneTest$CRDTMetaRecipe, OneTest$NESTED_CRDTMetaRecipe].forEach(recipe => {
+        if (!hasRecipe(recipe.name)) {
+            addRecipeToRuntime(recipe);
+        }
+    });
 }
