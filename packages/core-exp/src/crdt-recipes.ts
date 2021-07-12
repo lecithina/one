@@ -17,7 +17,15 @@ const crdtMetaTypesMap = new Map<OneObjectTypeNames, OneCrdtMetaObjectTypeNames>
 const crdtMetaTypesSet = new Set<OneCrdtMetaObjectTypeNames>();
 
 /**
- * Get teh metadata recipe name based on the data crdt recipe name.
+ * Empty the CRDT meta types map and set.
+ */
+export function emptyCrdtMetaTypes(): void {
+    crdtMetaTypesMap.clear();
+    crdtMetaTypesSet.clear();
+}
+
+/**
+ * Get the metadata recipe name based on the data crdt recipe name.
  *
  * @param {T} crdtObjectName
  * @returns {OneCrdtMetaObjectTypeNames}
