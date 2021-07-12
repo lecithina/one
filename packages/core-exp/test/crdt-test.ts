@@ -19,10 +19,10 @@ start({types: ['error']});
  *
  * It is stringified and then added as module to the instance.
  *
- * @param {} WriteStorage
+ * @param {WriteStorageApi} WriteStorage
  * @param {OneCrdtObjectTypes} obj
  * @param {SHA256Hash<OneCrdtObjectTypes>} objBase
- * @returns {Promise<<OneCrdtTypes>>}
+ * @returns {Promise<OneCrdtTypes>}
  */
 async function writeCRDTObject(
     WriteStorage: WriteStorageApi,
@@ -33,11 +33,11 @@ async function writeCRDTObject(
 }
 
 /**
- * Write an CRDT Object
- *
+ * Write a CRDT Object
+ * @template T
  * @param {T} obj
  * @param {SHA256Hash<T>} objBase
- * @returns {Promise<<T>>}
+ * @returns {Promise<T>}
  */
 async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     obj: T,
@@ -65,7 +65,7 @@ describe('CRDT test', () => {
     after(() => StorageTestInit.deleteTestDB());
 
     it('Write CRDT Object', async () => {
-        const res1 = await storeVersionedObjectCRDT({
+        await storeVersionedObjectCRDT({
             $type$: 'OneTest$CRDT',
             id: 'id_value',
             str: 'str_value',
@@ -112,7 +112,7 @@ describe('CRDT test', () => {
         );
         console.log('###### OBJ3 ######');
 
-        const res3 = await storeVersionedObjectCRDT(
+        await storeVersionedObjectCRDT(
             {
                 $type$: 'OneTest$CRDT',
                 id: 'id_value',
