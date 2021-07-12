@@ -234,73 +234,13 @@ export async function initInstance({
 
     await loadPersonAndInstanceKeys(secret, instance.obj.owner, instance.idHash);
 
-    /**
-     * TODO hack for ProfileCRDTMetadata
-     *
-     * Problem: When the instance is stored, it gets converted from object -> microdata and back
-     * from microdata -> object. The instance object also contains the recipes, including the
-     * ProfileCRDTMeta recipe. The meta recipe contains rules of type 'addList' and 'removeList',
-     * which hold the arrays of values which have been removed or added in object's arrays.
-     * An 'addList' element contains a timestamp and a value. The 'value' rule contains the
-     * property 'list:undefined' which is lost during the microdata conversion.
-     *
-     * Hotfix: The ProfileCRDTMeta recipe is updated after conversion, adding 'list:undefined' back
-     * for the proper rules.
-     *
-     * Long-term fix to be done (Michael): Probably a good solution is to make the conversions
-     * object->microdata and microdata->object not loose the properties with undefined values.
-     */
     const recipes = (
         await Promise.all(
             (instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))
         )
     ).filter(recipe => !hasRecipe(recipe.name));
 
-    const recipesWithoutProfileCRDTMeta = recipes.filter(
-        // @ts-ignore recipe name can be 'ProfileCRDTMeta'
-        recipe => recipe.name !== 'ProfileCRDTMeta'
-    );
-
-    /*// @ts-ignore recipe name can be 'ProfileCRDTMeta'
-    const profileCRDTMetaRecipe = recipes.find(recipe => recipe.name === 'ProfileCRDTMeta');
-
-    if (!profileCRDTMetaRecipe || !profileCRDTMetaRecipe.rule) {
-        throw new Error('ProfileCRDTMeta recipe and its rules should be found.');
-    }
-
-    const crdtRules = profileCRDTMetaRecipe.rule.find(rule => rule.itemprop === 'crdt');
-
-    if (crdtRules === undefined || crdtRules.rule === undefined) {
-        throw new Error('crdt rules or its rules are missing in ProfileCRDTMeta recipe');
-    }
-
-    const communicationAndDescriptionRules = crdtRules.rule.filter(
-        rule =>
-            rule.itemprop === 'communicationEndpoints' || rule.itemprop === 'contactDescriptions'
-    );
-
-    communicationAndDescriptionRules.forEach(commOrDescriptionRule => {
-        if (commOrDescriptionRule === undefined || commOrDescriptionRule.rule === undefined) {
-            throw new Error('communicationEndpoints and description rules are undefined');
-        }
-
-        commOrDescriptionRule.rule.forEach(timestampOrValueRule => {
-            if (timestampOrValueRule.rule === undefined) {
-                throw new Error('');
-            }
-
-            const valueRule = timestampOrValueRule.rule.find(r => r.itemprop === 'value');
-
-            if (valueRule === undefined) {
-                throw new Error('value rule is undefined');
-            }
-            valueRule.list = undefined;
-        });
-    });*/
-
-    recipesWithoutProfileCRDTMeta.map(recipe => addRecipeToRuntime(recipe));
-    // addRecipeToRuntime(profileCRDTMetaRecipe);
-    // END of ProfileCRDTMeta recipe hack
+    recipes.map(recipe => addRecipeToRuntime(recipe));
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
 

@@ -152,12 +152,12 @@ function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceW
         return false;
     }
 
-    if (!Array.isArray(thing.excludes)) {
+    if (!Array.isArray(thing.exclude)) {
         return false;
     }
 
     // noinspection RedundantIfStatementJS
-    if (!thing.excludes.every(item => isString(item))) {
+    if (!thing.exclude.every(item => isString(item))) {
         return false;
     }
 

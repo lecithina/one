@@ -11,7 +11,7 @@ import type {
     CRDTMetaData
 } from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
-import {generateCrdtRecipe} from '../lib/crdt-recipes';
+import {generateCrdtRecipe, emptyCrdtMetaTypes} from '../lib/crdt-recipes';
 import type {
     AnyObjectCreation,
     UnversionedObjectResult,
@@ -1150,6 +1150,10 @@ export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe
  * @returns {undefined}
  */
 export function addTestTypes(): void {
+    // disable comment: false positive
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    emptyCrdtMetaTypes();
+
     RECIPES.forEach(recipe => {
         if (!hasRecipe(recipe.name)) {
             addRecipeToRuntime(recipe);
