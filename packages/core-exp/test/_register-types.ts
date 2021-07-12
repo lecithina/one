@@ -12,7 +12,7 @@ import type {
     OneCrdtObjectTypes
 } from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
-import {generateCrdtRecipe} from '../lib/crdt-recipes';
+import {generateCrdtRecipe, emptyCrdtMetaTypes} from '../lib/crdt-recipes';
 import type {
     AnyObjectCreation,
     UnversionedObjectResult,
@@ -415,11 +415,6 @@ export const OneTest$CRDTRecipe: Recipe = {
         }
     ]
 };
-
-export const OneTest$CRDTMetaRecipe: Recipe = generateCrdtRecipe(
-    OneTest$CRDTRecipe,
-    'OneTest$CRDTMeta'
-);
 
 export const RECIPES: Recipe[] = [
     {
@@ -989,8 +984,7 @@ export const RECIPES: Recipe[] = [
             SharedNamedRuleRef2
         ]
     },
-    OneTest$CRDTRecipe,
-    OneTest$CRDTMetaRecipe
+    OneTest$CRDTRecipe
 ];
 
 export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe: Recipe) => {
@@ -1006,7 +1000,24 @@ export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe
  * @returns {undefined}
  */
 export function addTestTypes(): void {
+    // disable comment: false positive
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    emptyCrdtMetaTypes();
+
     RECIPES.forEach(recipe => {
+        if (!hasRecipe(recipe.name)) {
+            addRecipeToRuntime(recipe);
+        }
+    });
+
+    // The meta-recipes must be generated after the other recipes have been added to the runtime
+    // because the recursive mechanism from the meta-recipe generation will try to load them.
+    const OneTest$CRDTMetaRecipe: Recipe = generateCrdtRecipe(
+        OneTest$CRDTRecipe,
+        'OneTest$CRDTMeta'
+    );
+
+    [OneTest$CRDTMetaRecipe].forEach(recipe => {
         if (!hasRecipe(recipe.name)) {
             addRecipeToRuntime(recipe);
         }
