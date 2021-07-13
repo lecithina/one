@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// noinspection JSValidateTypes
+
 'use strict';
 
 /*
@@ -32,8 +34,6 @@ const babel = require('@babel/core');
 /** @type {Record<string, string[]>} */
 const PLATFORMS = {
     nodejs: ['commonjs', 'es2015'],
-    lowjs: ['es2015'],
-    moddable: ['es2015'],
     browser: ['es2015'],
     rn: ['es2015']
 };
@@ -107,8 +107,6 @@ Options:
   Target:
 
   nodejs     Build for node.js
-  lowjs      Build for low.js
-  moddable   Build for Moddable
   browser    Build for webbrowsers
   rn         Build for React Native
 
@@ -167,6 +165,7 @@ async function deleteFile(dir, dirent) {
  * @returns {Promise<void>}
  */
 async function deleteDirectory(dir) {
+    /** @type fs.Dirent[] */
     let files;
 
     try {
@@ -194,7 +193,7 @@ function transform(code, options) {
     return new Promise((resolve, reject) => {
         // See https://babeljs.io/docs/en/babel-core
         // result: {code, map, ast}
-        babel.transform(code, options, (/** @type {Error}*/ err, /** @type {any}*/ result) => {
+        babel.transform(code, options, (/** @type {Error|null}*/ err, /** @type {any}*/ result) => {
             if (err) {
                 return reject(err);
             }
@@ -210,7 +209,7 @@ function transform(code, options) {
  * @param {string} targetDir - Where to write the transpiled file to
  * @param {string} srcDir - Directory relative to PROJECT_ROOT
  * @param {string} file - The filename without path
- * @param {string} system - nodejs, browser, rn, lowjs, moddable
+ * @param {string} system - nodejs, browser, rn
  * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
@@ -290,28 +289,43 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
  * @returns {Promise<void>}
  */
 async function createDeclarationFiles(targetDir) {
-    console.log('Calling tsc to create declaration and map files...');
+    for (const dir of ['src', 'test']) {
+        console.log(`Calling tsc for ${dir} to create declaration and map files...`);
 
-    try {
-        execSync(`tsc -p tsconfig.declarations.json --outDir ${targetDir}`, {stdio: 'inherit'});
-    } catch (err) {
-        console.error(
-            '\ntsc failed with ' +
-                err.message +
-                '   ERRORS CAN BE IGNORED if the declaration files were creasted.\n'
-        );
-    } finally {
-        const system = getSystem();
-
-        // Remove extraneous system folders
-        for (const p of Object.keys(PLATFORMS)) {
-            if (p !== system) {
-                await deleteDirectory(join(targetDir, `system-${p}`));
+        // The incremental build files can lead to unpredictable build issues for the full-build
+        // run, possibly because the target directory is deleted first.
+        try {
+            await unlink(join('.', `tsconfig.${dir}.tsbuildinfo`));
+        } catch (err) {
+            if (err.code !== 'ENOENT') {
+                throw err;
             }
         }
 
-        await deleteDirectory(join(targetDir, 'system'));
-        await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
+        try {
+            execSync(
+                `tsc -p ${dir}/tsconfig.json --outDir ` + (dir === 'test' ? 'test' : targetDir),
+                {
+                    stdio: 'inherit'
+                }
+            );
+        } catch (err) {
+            console.error(
+                '\ntsc failed with ' +
+                    err.message +
+                    '   ERRORS CAN BE IGNORED if the declaration files were creasted.\n'
+            );
+        }
+    }
+
+    const system = getSystem();
+
+    await deleteDirectory(join(targetDir, 'system'));
+    await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
+
+    // Remove extraneous system folders
+    for (const p of Object.keys(PLATFORMS)) {
+        await deleteDirectory(join(targetDir, `system-${p}`));
     }
 }
 
@@ -323,11 +337,7 @@ async function createDeclarationFiles(targetDir) {
 function getSystem() {
     let system = 'nodejs';
 
-    if (process.argv.includes('low') || process.argv.includes('lowjs')) {
-        system = 'lowjs';
-    } else if (process.argv.includes('mod') || process.argv.includes('moddable')) {
-        system = 'moddable';
-    } else if (process.argv.includes('browser')) {
+    if (process.argv.includes('browser')) {
         system = 'browser';
     } else if (process.argv.includes('rn') || process.argv.includes('react-native')) {
         system = 'rn';
@@ -421,7 +431,7 @@ function calledForSingleFile() {
 async function run() {
     const system = getSystem();
     const targetDir = getTargetDir();
-    const moduleTarget = setModuleTarget(); // Call with side-effect
+    const moduleTarget = setModuleTarget(); // Call with side effect
     const singleFile = calledForSingleFile();
 
     if (singleFile !== '') {
