@@ -59,7 +59,7 @@ import {RECIPES as TEST_RECIPES} from './_register-types';
 
 start({types: ['error']});
 
-// @ts-expect-error -- "Is always false/true" depending on the platform in lib/
+// @ts-ignore -- "Is always false/true" depending on the platform in lib/
 const isPlatformNodeJs = platform === PLATFORMS.NODE_JS;
 
 /**
