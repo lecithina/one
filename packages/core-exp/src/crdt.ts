@@ -135,16 +135,12 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
     // Step 2: Get the metadata object
 
     // Step 3: Iterate the object / recipe and then call the crdt implementations
-    const meta = await generateCrdtMetaDataForRules(
+    return await generateCrdtMetaDataForRules(
         obj,
         objBaseData.data,
         objBaseData.metadata.crdt,
         recipe.rule
     );
-
-    // console.log('METADATA', JSON.stringify(meta));
-
-    return meta;
 }
 
 /**
