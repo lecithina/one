@@ -135,12 +135,16 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
     // Step 2: Get the metadata object
 
     // Step 3: Iterate the object / recipe and then call the crdt implementations
-    return await generateCrdtMetaDataForRules(
+    const meta = await generateCrdtMetaDataForRules(
         obj,
         objBaseData.data,
         objBaseData.metadata.crdt,
         recipe.rule
     );
+
+    // console.log('METADATA', JSON.stringify(meta));
+
+    return meta;
 }
 
 /**
@@ -381,64 +385,47 @@ async function mergeCRDTDataForRules(
     const objMerged: Record<string, any> = {};
     const metadataMerged: Record<string, any> = {};
 
-    const mergeObjects: Array<{itemprop: string; data: unknown; metadata: unknown} | undefined> =
-        await Promise.all(
-            rules.map(async ruleParam => {
-                // noinspection AssignmentToForLoopParameterJS
-                const rule = resolveRuleInheritance(ruleParam);
+    const mergeObjects = await Promise.all(
+        rules.map(async ruleParam => {
+            // noinspection AssignmentToForLoopParameterJS
+            const rule = resolveRuleInheritance(ruleParam);
 
-                const objLatestVersionChild = objLatestVersion && objLatestVersion[rule.itemprop];
-                const metadataLatestVersionChild =
-                    metadataLatestVersion && metadataLatestVersion[rule.itemprop];
-                const objToMergeChild = objToMerge && objToMerge[rule.itemprop];
-                const metadataToMergeChild = metadataToMerge && metadataToMerge[rule.itemprop];
+            const objLatestVersionChild = objLatestVersion && objLatestVersion[rule.itemprop];
+            const metadataLatestVersionChild =
+                metadataLatestVersion && metadataLatestVersion[rule.itemprop];
+            const objToMergeChild = objToMerge && objToMerge[rule.itemprop];
+            const metadataToMergeChild = metadataToMerge && metadataToMerge[rule.itemprop];
 
-                // If the objects don't have data, then we need to skip this rule.
-                // If we don't stop we might have an endless loop, because rules can be recursive.
-                if (objLatestVersionChild === undefined && objToMergeChild === undefined) {
-                    return;
-                }
+            // If the objects don't have data, then we need to skip this rule.
+            // If we don't stop we might have an endless loop, because rules can be recursive.
+            if (objLatestVersionChild === undefined && objToMergeChild === undefined) {
+                return;
+            }
 
-                // Here we have three classes of data:
-                // 1) Containers of datatype in (2)
-                //    * rule.list ordered by one
-                //    * rule.list ordered by app
-                // 2) Data types
-                //    * rule.referenceToObj (1 reference constrained by unversioned type)
-                //    * rule.referenceToId (1 reference constrained by versioned type)
-                //    * rule.referenceToClob (1 reference to CLOB)
-                //    * rule.referenceToBlob (1 reference to BLOB)
-                //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-                //    -> valueType can be constrained by a regular expression (rule.regex)
-                // 3) Reference to another type
+            // Here we have three classes of data:
+            // 1) Containers of datatype in (2)
+            //    * rule.list ordered by one
+            //    * rule.list ordered by app
+            // 2) Data types
+            //    * rule.referenceToObj (1 reference constrained by unversioned type)
+            //    * rule.referenceToId (1 reference constrained by versioned type)
+            //    * rule.referenceToClob (1 reference to CLOB)
+            //    * rule.referenceToBlob (1 reference to BLOB)
+            //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
+            //    -> valueType can be constrained by a regular expression (rule.regex)
+            // 3) Reference to another type
 
-                // Handle lists by choosing the default list crdt
-                if (rule.list) {
-                    const listCrdt = getCrdtImplementation('list');
+            // Handle lists by choosing the default list crdt
+            if (rule.list) {
+                const listCrdt = getCrdtImplementation('list');
 
-                    if (listCrdt) {
-                        const mergeData = listCrdt.mergeMetaData(
-                            objLatestVersionChild,
-                            metadataLatestVersionChild,
-                            objToMergeChild,
-                            metadataToMergeChild,
-                            rule
-                        );
-
-                        return {
-                            itemprop: rule.itemprop,
-                            data: mergeData.data,
-                            metadata: mergeData.metadata
-                        };
-                    }
-                } else if (rule.rule) {
-                    // Handle child rules by handling members individually
-                    const mergeData = await mergeCRDTDataForRules(
+                if (listCrdt) {
+                    const mergeData = listCrdt.mergeMetaData(
                         objLatestVersionChild,
                         metadataLatestVersionChild,
                         objToMergeChild,
                         metadataToMergeChild,
-                        rule.rule
+                        rule
                     );
 
                     return {
@@ -446,98 +433,112 @@ async function mergeCRDTDataForRules(
                         data: mergeData.data,
                         metadata: mergeData.metadata
                     };
-                } else if (rule.referenceToObj) {
-                    // Handle links to objects
+                }
+            } else if (rule.rule) {
+                // Handle child rules by handling members individually
+                const mergeData = await mergeCRDTDataForRules(
+                    objLatestVersionChild,
+                    metadataLatestVersionChild,
+                    objToMergeChild,
+                    metadataToMergeChild,
+                    rule.rule
+                );
 
-                    // Extract the first object reference from the set
-                    const referenceToObj = [...rule.referenceToObj][0];
+                return {
+                    itemprop: rule.itemprop,
+                    data: mergeData.data,
+                    metadata: mergeData.metadata
+                };
+            } else if (rule.referenceToObj) {
+                // Handle links to objects
 
-                    /**
-                     * We treat recursively only the recipes of unversioned children objects with
-                     * only one concrete type. The arrays of unversioned objects will be treated
-                     * using CRDT list implementation.
-                     *
-                     * NOT HANDLED recursively:
-                     * - references to recipes of versioned objects
-                     * - references to recipes of objects with multiple possible types
-                     * - references to recipes of objects with any type ('*')
-                     */
-                    if (
-                        !isVersionedObjectType(referenceToObj) &&
-                        referenceToObj !== '*' &&
-                        rule.referenceToObj.size === 1 &&
-                        rule.optional === false
-                    ) {
-                        // Handle child rules by handling members individually
-                        const recipeOfUnversionedObj = getRecipe(
-                            referenceToObj as OneObjectTypeNames
-                        );
+                // Extract the first object reference from the set
+                const referenceToObj = [...rule.referenceToObj][0];
 
-                        // load the child object to be merged
-                        const childrenObjToMerge = await getObjectWithType(objToMergeChild);
+                /**
+                 * We treat recursively only the recipes of unversioned children objects with
+                 * only one concrete type. The arrays of unversioned objects will be treated
+                 * using CRDT list implementation.
+                 *
+                 * NOT HANDLED recursively:
+                 * - references to recipes of versioned objects
+                 * - references to recipes of objects with multiple possible types
+                 * - references to recipes of objects with any type ('*')
+                 */
+                if (
+                    !isVersionedObjectType(referenceToObj) &&
+                    referenceToObj !== '*' &&
+                    rule.referenceToObj.size === 1 &&
+                    rule.optional === false
+                ) {
+                    // Handle child rules by handling members individually
+                    const recipeOfUnversionedObj = getRecipe(referenceToObj as OneObjectTypeNames);
 
-                        const mergeData = await mergeCRDTDataForRules(
-                            objLatestVersionChild,
-                            metadataLatestVersionChild,
-                            childrenObjToMerge,
-                            metadataToMergeChild,
-                            recipeOfUnversionedObj.rule
-                        );
+                    // load the child object to be merged
+                    const childrenObjToMerge = await getObjectWithType(objToMergeChild);
 
-                        mergeData.data.$type$ = childrenObjToMerge.$type$;
+                    const mergeData = await mergeCRDTDataForRules(
+                        objLatestVersionChild,
+                        metadataLatestVersionChild,
+                        childrenObjToMerge,
+                        metadataToMergeChild,
+                        recipeOfUnversionedObj.rule
+                    );
 
-                        const unversionedObjectResult = await storeUnversionedObject(
-                            mergeData.data as OneUnversionedObjectTypes
-                        );
+                    mergeData.data.$type$ = childrenObjToMerge.$type$;
 
-                        return {
-                            itemprop: rule.itemprop,
-                            data: unversionedObjectResult.hash,
-                            metadata: mergeData.metadata
-                        };
-                    }
+                    const unversionedObjectResult = await storeUnversionedObject(
+                        mergeData.data as OneUnversionedObjectTypes
+                    );
 
-                    const registerCrdt = getCrdtImplementation('register');
-
-                    if (registerCrdt) {
-                        const mergeData = registerCrdt.mergeMetaData(
-                            objLatestVersionChild,
-                            metadataLatestVersionChild,
-                            objToMergeChild,
-                            metadataToMergeChild,
-                            rule
-                        );
-
-                        return {
-                            itemprop: rule.itemprop,
-                            data: mergeData.data,
-                            metadata: mergeData.metadata
-                        };
-                    }
-                } else {
-                    // Handle normal types, id links CLOB and BLOB types as register
-                    const registerCrdt = getCrdtImplementation('register');
-
-                    if (registerCrdt) {
-                        const mergeData = registerCrdt.mergeMetaData(
-                            objLatestVersionChild,
-                            metadataLatestVersionChild,
-                            objToMergeChild,
-                            metadataToMergeChild,
-                            rule
-                        );
-
-                        return {
-                            itemprop: rule.itemprop,
-                            data: mergeData.data,
-                            metadata: mergeData.metadata
-                        };
-                    }
+                    return {
+                        itemprop: rule.itemprop,
+                        data: unversionedObjectResult.hash,
+                        metadata: mergeData.metadata
+                    };
                 }
 
-                return;
-            })
-        );
+                const registerCrdt = getCrdtImplementation('register');
+
+                if (registerCrdt) {
+                    const mergeData = registerCrdt.mergeMetaData(
+                        objLatestVersionChild,
+                        metadataLatestVersionChild,
+                        objToMergeChild,
+                        metadataToMergeChild,
+                        rule
+                    );
+
+                    return {
+                        itemprop: rule.itemprop,
+                        data: mergeData.data,
+                        metadata: mergeData.metadata
+                    };
+                }
+            } else {
+                // Handle normal types, id links CLOB and BLOB types as register
+                const registerCrdt = getCrdtImplementation('register');
+
+                if (registerCrdt) {
+                    const mergeData = registerCrdt.mergeMetaData(
+                        objLatestVersionChild,
+                        metadataLatestVersionChild,
+                        objToMergeChild,
+                        metadataToMergeChild,
+                        rule
+                    );
+
+                    return {
+                        itemprop: rule.itemprop,
+                        data: mergeData.data,
+                        metadata: mergeData.metadata
+                    };
+                }
+            }
+
+            return;
+        })
+    );
 
     // Build to object after all the promises are settled to ensure the same order of the props
     for (const mergeObject of mergeObjects) {
