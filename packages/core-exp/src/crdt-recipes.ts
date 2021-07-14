@@ -164,6 +164,7 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
         if (rule.list && rule.optional) {
             throw new Error('Optional lists for CRDTs are not supported.');
         }
+
         // Here we have three classes of data:
         // 1) Containers of datatype in (2)
         //    * rule.list ordered by one
