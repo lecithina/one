@@ -490,11 +490,11 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
         object: hash
     });
 
-    for (let i = metaObjectList.obj.metaobject.length - 1; i >= 0; --i) {
+    for (const metaObject of metaObjectList.obj.metaobject.reverse()) {
         // We don't have to load all objects. In 99% of the time the last object is the correct one.
         // For the 1% we need to loop.
         // eslint-disable-next-line no-await-in-loop
-        const metaObj = await getObject(metaObjectList.obj.metaobject[i]);
+        const metaObj = await getObject(metaObject);
 
         // I am not sure wy the explicit generic argument is required. I guess this has
         // something to do with getObjectByIdObj not resolving T of latestObject properly.
@@ -522,11 +522,11 @@ export async function getCrdtMetaObject(
         object: hash
     });
 
-    for (let i = metaObjectList.obj.metaobject.length - 1; i >= 0; --i) {
+    for (const metaObject of metaObjectList.obj.metaobject.reverse()) {
         // We don't have to load all objects. In 99% of the time the last object is the correct one.
         // For the 1% we need to loop.
         // eslint-disable-next-line no-await-in-loop
-        const metaObj = await getObject(metaObjectList.obj.metaobject[i]);
+        const metaObj = await getObject(metaObject);
 
         // I am not sure wy the explicit generic argument is required. I guess this has
         // something to do with getObjectByIdObj not resolving T of latestObject properly.
@@ -553,12 +553,12 @@ export async function getCrdtMetaObjectAsMicrodata(
         object: hash
     });
 
-    for (let i = metaObjectList.obj.metaobject.length - 1; i >= 0; --i) {
+    for (const metaobject of metaObjectList.obj.metaobject.reverse()) {
         // Read the file to get the type
         // It is okay to do this in a loop, because in 99% of time the first entry
         // will be the desired file.
         // eslint-disable-next-line no-await-in-loop
-        const microdata = await readUTF8TextFile(metaObjectList.obj.metaobject[i]);
+        const microdata = await readUTF8TextFile(metaobject);
 
         if (!microdata.startsWith(MICRODATA_START)) {
             throw createError('CRDT-GCMOAM001', {hash});
@@ -580,7 +580,7 @@ export async function getCrdtMetaObjectAsMicrodata(
         if (isCrdtMetaObjectTypeNameForCrdtObjectTypeName(metaType, type)) {
             return {
                 microdata: microdata,
-                hash: metaObjectList.obj.metaobject[i] as SHA256Hash<OneCrdtMetaObjectTypes>
+                hash: metaobject as SHA256Hash<OneCrdtMetaObjectTypes>
             };
         }
     }
