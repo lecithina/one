@@ -122,7 +122,7 @@ async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     );
 }
 
-process.on('message', msg => {
+process.on('message', (msg: {type: string; id: number; data: any}) => {
     MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
 
     try {

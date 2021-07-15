@@ -59,7 +59,7 @@ import {RECIPES as TEST_RECIPES} from './_register-types';
 
 start({types: ['error']});
 
-// @ts-expect-error -- "Is always false/true" depending on the platform in lib/
+// @ts-ignore -- "Is always false/true" depending on the platform in lib/
 const isPlatformNodeJs = platform === PLATFORMS.NODE_JS;
 
 /**
@@ -353,7 +353,7 @@ describe('Storage base test', () => {
         const [, , refTest] = planResults;
         const [bStream, bBuffer, bBase64] = refTest.obj.blob as Array<SHA256Hash<BLOB>>;
 
-        // The stream was created using random numbers so we only check the length
+        // The stream was created using random numbers, so we only check the length
         const bStreamReadAsBuffer = await readBlobAsArrayBuffer(bStream);
         expect(bStreamReadAsBuffer.byteLength).to.equal(16 * 64 * 1002);
 
@@ -613,7 +613,7 @@ describe('Storage base test', () => {
         }
     });
 
-    // Disabled: This behavior currently is disabled and you get a "Plan already running" error.
+    // Disabled: This behavior currently is disabled, and you get a "Plan already running" error.
     // It would be a "business decision" to let developers write sloppy code that starts the
     // same Plan twice.
     it.skip('should handle the same Plan being started more than once simultaneously', async () => {
@@ -1007,7 +1007,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.instanceof(Error);
         // Browser uses storage-crypto and fails in storage-crypto fn "loadEncrypted"
         // Without storage-encryption failure is in instance-crypto "authenticateOwner"
-        // Storage encryption comes before instance because without initialized storage crypto
+        // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
     });
@@ -1266,7 +1266,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const personPublicEncKey = instanceCrypto.getPublicEncryptionKeyAsUint8Array();
 
         const publicEncryptionKey = fromByteArray(personPublicEncKey);
-        // check that its the same as supplied
         expect(publicEncryptionKey).to.equal(instanceKeyOptions.publicEncryptionKey);
 
         const something = toByteArray('NfNTQhsQ0Smf');

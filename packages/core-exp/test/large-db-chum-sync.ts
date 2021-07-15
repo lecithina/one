@@ -9,7 +9,7 @@ import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
 
 import type {ChumSyncOptions} from '../lib/chum-sync';
-import {createObjects as performCumSync} from '../lib/chum-sync';
+import {createObjects as performChumSync} from '../lib/chum-sync';
 import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
@@ -148,7 +148,7 @@ async function chumTest(dir: string): Promise<void> {
     //     chumConf
     // );
 
-    const alicePromise = performCumSync(FAKE_STORAGE_WRITE_API, {
+    const alicePromise = performChumSync(FAKE_STORAGE_WRITE_API, {
         commServerUrl: `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
         commServerGroupName: `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
         chumName: 'MochaTest',
