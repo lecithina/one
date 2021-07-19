@@ -129,6 +129,18 @@ export function isHash<T extends HashTypes>(
 }
 
 /**
+ * Non-regex version of the "isHash" function in an attempt to save a tiny bit of CPU because we
+ * don't need a full regex check here. "Premature optimization" vs. "it's cheap and easy", and
+ * according to reported real world runtime experience these hash checks can add up and become
+ * significant.
+ * @param {*} s
+ * @returns {boolean}
+ */
+export function looksLikeHash(s: unknown): boolean {
+    return typeof s === 'string' && s.length === 64;
+}
+
+/**
  * The function returns the given value after making sure it is a SHA-256 hexadecimal string. It
  * throws an Error if this is not the case.
  * @static
