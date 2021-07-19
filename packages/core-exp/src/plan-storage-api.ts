@@ -51,6 +51,7 @@ import type {
     CLOB,
     CRDTMetaData,
     OneCrdtObjectTypes,
+    OneIdObjectTypes,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
@@ -59,6 +60,7 @@ import type {
 import type {
     AnyObjectCreation,
     FileCreation,
+    IdFileCreation,
     PlanOptions,
     UnversionedObjectResult,
     VersionedObjectOmitVersionmapResult,
@@ -69,6 +71,7 @@ import type {
 import type {SimpleWriteStream} from './storage-base-common';
 import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './storage-unversioned-objects';
 import {
+    storeIdObject as internalStoreIdObjectFn,
     storeVersionedObject as internalStoreVersionedObjectFn,
     storeVersionedObjectOmitVersionmap as internalStoreVersionedObjectOmitVersionmapFn
 } from './storage-versioned-objects';
@@ -131,6 +134,18 @@ export function createPlanStorageAPI(
     }
 
     /**
+     * @async
+     * @param {OneVersionedObjectTypes} obj
+     * @returns {Promise<FileCreationStatus>}
+     */
+    async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+        obj: T
+    ): Promise<IdFileCreation<T>> {
+        return await internalStoreIdObjectFn(obj);
+    }
+
+    /**
+     * @async
      * @param {OneVersionedObjectTypes} obj
      * @returns {Promise<VersionedObjectResult>}
      */
@@ -253,6 +268,7 @@ export function createPlanStorageAPI(
         },
 
         storeUnversionedObject,
+        storeIdObject,
         storeVersionedObject,
         storeVersionedObjectOmitVersionmap,
         storeVersionedObjectCRDT,
