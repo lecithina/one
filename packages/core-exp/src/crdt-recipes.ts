@@ -253,7 +253,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         !isVersionedObjectType(referenceToObject) &&
         referenceToObject !== '*' &&
         rule.referenceToObj.size === 1 &&
-        rule.optional === false
+        (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
 

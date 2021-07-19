@@ -2,20 +2,21 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} from '../lib/storage';
-import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtRecipe} from '../lib/crdt-recipes';
-import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
-import {getCrdtMetaObjectWithType} from '../lib/crdt';
 import * as StorageTestInit from './_helpers';
 
 /**
- *  These CRDT tests are intended to test the asynchronous use cases. e.g.: when to use the
- *  instances modify the same CRDT object, the first one writes the update, but the second one
- *  will come later and will have the base-hash reference to the first version of the object.
+ *  These CRDT tests are intended to test the asynchronous use cases.
+ *  e.g.: When to use the instances modify the same CRDT object, the first one writes the
+ *  update, but the second one will come later and will have the base-hash reference to the
+ *  first version of the object.
+ *
+ *  If a CRDT metadata comes from another instance and that instance did updates on an older
+ *  version, the merge shouldn't delete elements which were unknown to it.
  */
 
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -23,25 +24,31 @@ start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
-    export interface OneUnversionedObjectInterfaces {
-        OneTest$CRDTSimpleMeta: OneTest$CRDTSimpleMeta;
-    }
-
     export interface OneCrdtObjectInterfaces {
         OneTest$CRDTSimple: OneTest$CRDTSimple;
+        OneTest$CRDTList: OneTest$CRDTList;
     }
 
     export interface OneCrdtIdObjectInterfaces {
         OneTest$CRDTSimple: Pick<OneTest$CRDTSimple, '$type$' | 'id'>;
+        OneTest$CRDTList: Pick<OneTest$CRDTList, '$type$' | 'id'>;
     }
 
     export interface OneCrdtMetaObjectInterfaces {
         OneTest$CRDTSimpleMeta: OneTest$CRDTSimpleMeta;
+        OneTest$CRDTListMeta: OneTest$CRDTListMeta;
     }
 
     export interface OneCrdtToMetaObjectInterfaces {
         OneTest$CRDTSimple: OneTest$CRDTSimpleMeta;
+        OneTest$CRDTList: OneTest$CRDTListMeta;
     }
+}
+
+interface OneTest$CRDTList {
+    $type$: 'OneTest$CRDTList';
+    id: string;
+    listNumApp: number[];
 }
 
 interface OneTest$CRDTSimple {
@@ -57,6 +64,27 @@ interface OneTest$CRDTSimple {
 interface OneTest$CRDTSimpleMeta extends CRDTMetaData<OneTest$CRDTSimple> {
     $type$: 'OneTest$CRDTSimpleMeta';
 }
+
+interface OneTest$CRDTListMeta extends CRDTMetaData<OneTest$CRDTList> {
+    $type$: 'OneTest$CRDTListMeta';
+}
+
+const OneTest$CRDTListRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$CRDTList',
+    rule: [
+        {
+            itemprop: 'id',
+            valueType: 'string',
+            isId: true
+        },
+        {
+            itemprop: 'listNumApp',
+            valueType: 'number',
+            list: ORDERED_BY.APP
+        }
+    ]
+};
 
 const OneTest$CRDTSimpleRecipe: Recipe = {
     $type$: 'Recipe',
@@ -93,7 +121,7 @@ const OneTest$CRDTSimpleRecipe: Recipe = {
     ]
 };
 
-const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTSimpleRecipe];
+const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTSimpleRecipe, OneTest$CRDTListRecipe];
 
 // ---------------------- Plans ----------------------
 /**
@@ -151,24 +179,6 @@ async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     )) as VersionedObjectResult<T>;
 }
 
-/**
- * Store a CRDT object with the same API the chum uses.
- * @template T
- * @param {T} obj
- * @returns {Promise<T>}
- */
-async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-    obj: CRDTMetaData<T>
-): Promise<VersionedObjectResult<T>> {
-    return (await createSingleObjectThroughPurePlan(
-        {
-            module: '@module/CRDTWriteObjectMergeOnly',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        },
-        obj
-    )) as VersionedObjectResult<T>;
-}
-
 // ---------------------- Tests ----------------------
 describe('CRDT async test suite', () => {
     before(async () => {
@@ -196,7 +206,12 @@ describe('CRDT async test suite', () => {
             'OneTest$CRDTSimpleMeta'
         );
 
-        [OneTest$CRDTSimpleMetaRecipe].forEach(recipe => {
+        const OneTest$CRDTListMetaRecipe: Recipe = generateCrdtRecipe(
+            OneTest$CRDTListRecipe,
+            'OneTest$CRDTListMeta'
+        );
+
+        [OneTest$CRDTSimpleMetaRecipe, OneTest$CRDTListMetaRecipe].forEach(recipe => {
             if (!hasRecipe(recipe.name)) {
                 addRecipeToRuntime(recipe);
             }
@@ -207,7 +222,7 @@ describe('CRDT async test suite', () => {
     it(
         'Should store 3rd version of CRDT with base hash of first version and check data has not' +
             ' been lost. The 3rd store call should not remove data added by the second call and' +
-            ' which is not known to the caller of the first store call.',
+            ' which is unknown to the caller of the third store call.',
         async () => {
             const crdtV1: OneTest$CRDTSimple = {
                 $type$: 'OneTest$CRDTSimple',
@@ -219,10 +234,6 @@ describe('CRDT async test suite', () => {
                 listNumApp: [1, 2, 3]
             };
             const crdtV1Result = await storeVersionedObjectCRDT(crdtV1);
-            const metaV1 = await getCrdtMetaObjectWithType(
-                crdtV1Result.hash,
-                crdtV1Result.obj.$type$
-            );
 
             const crdtFetchedV1 = (
                 await getObjectByIdObj({
@@ -248,12 +259,7 @@ describe('CRDT async test suite', () => {
                 listStrApp: ['app3', 'app5', 'app6'],
                 listNumApp: [3, 5, 6]
             };
-
-            const crdtV2Result = await storeVersionedObjectCRDT(crdtV2, crdtV1Result.hash);
-            const metaV2 = await getCrdtMetaObjectWithType(
-                crdtV2Result.hash,
-                crdtV2Result.obj.$type$
-            );
+            await storeVersionedObjectCRDT(crdtV2, crdtV1Result.hash);
 
             const crdtFetchedV2 = (
                 await getObjectByIdObj({
@@ -279,11 +285,7 @@ describe('CRDT async test suite', () => {
                 listNumApp: [3, 4, 5]
             };
 
-            const crdtV3Result = await storeVersionedObjectCRDT(crdtV3, crdtV1Result.hash);
-            const metaV3 = await getCrdtMetaObjectWithType(
-                crdtV3Result.hash,
-                crdtV3Result.obj.$type$
-            );
+            await storeVersionedObjectCRDT(crdtV3, crdtV1Result.hash);
 
             const crdtFetchedV3 = (
                 await getObjectByIdObj({
@@ -297,6 +299,66 @@ describe('CRDT async test suite', () => {
             expect(crdtFetchedV3.num).to.equal(crdtV3.num);
             expect(crdtFetchedV3.listStrOne).to.have.same.members(['one3', 'one4', 'one5', 'one6']);
             expect(crdtFetchedV3.listStrApp).to.have.same.members(['app3', 'app4', 'app5', 'app6']);
+            expect(crdtFetchedV3.listNumApp).to.have.same.members([3, 4, 5, 6]);
+        }
+    );
+
+    it(
+        'Should check asynchronous store calls result in the corect data. The tested CRDT object' +
+            'contains only one list of numbers as property. The asynchronous call is simulated' +
+            ' by using the same base hash for 2 different store calls.',
+        async () => {
+            const crdtV1: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'async_list_crdt',
+                listNumApp: [1, 2, 3]
+            };
+
+            const crdtV1Result = await storeVersionedObjectCRDT(crdtV1);
+
+            const crdtFetchedV1 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'async_list_crdt'
+                })
+            ).obj;
+
+            expect(crdtFetchedV1.$type$).to.equal(crdtV1.$type$);
+            expect(crdtFetchedV1.id).to.equal(crdtV1.id);
+            expect(crdtFetchedV1.listNumApp).to.deep.equal(crdtV1.listNumApp);
+
+            const crdtV2: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'async_list_crdt',
+                listNumApp: [3, 5, 6]
+            };
+            await storeVersionedObjectCRDT(crdtV2, crdtV1Result.hash);
+
+            const crdtFetchedV2 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'async_list_crdt'
+                })
+            ).obj;
+            expect(crdtFetchedV2.$type$).to.equal(crdtV2.$type$);
+            expect(crdtFetchedV2.id).to.equal(crdtV2.id);
+            expect(crdtFetchedV2.listNumApp).to.have.same.members(crdtV2.listNumApp);
+
+            const crdtV3: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'async_list_crdt',
+                listNumApp: [3, 4, 5]
+            };
+
+            await storeVersionedObjectCRDT(crdtV3, crdtV1Result.hash);
+
+            const crdtFetchedV3 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'async_list_crdt'
+                })
+            ).obj;
+
             expect(crdtFetchedV3.listNumApp).to.have.same.members([3, 4, 5, 6]);
         }
     );
