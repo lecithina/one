@@ -8,8 +8,10 @@ import type {
     Plan,
     RecipeRule,
     OneObjectTypeNames,
-    OneUnversionedObjectTypes
+    OneUnversionedObjectTypes,
+    OneObjectTypes
 } from './recipes';
+import {ensureHash} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
@@ -32,6 +34,7 @@ import {
 import {readUTF8TextFile} from './system/storage-base';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {serializeWithType} from './util/promise';
+import {isObject} from './util/type-checks-basic';
 
 /**
  * This stores a new version for a crdt based data type.
@@ -194,7 +197,7 @@ async function generateCrdtMetaDataForRules(
 
                 // Handle lists by choosing the default list crdt
                 if (rule.list) {
-                    return generateMetadataForListRule(
+                    return await generateMetadataForListRule(
                         rule,
                         objBaseChild,
                         objChild,
@@ -210,7 +213,6 @@ async function generateCrdtMetaDataForRules(
                     );
                     return {itemprop: rule.itemprop, metaDataPart};
                 } else if (rule.referenceToObj) {
-                    // Handle links to objects
                     return await generateMetadataForRuleWithReferenceToObj(
                         rule,
                         objBaseChild,
@@ -647,24 +649,29 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
 /**
  * Generate the metadata object for the given list rule.
  * @param {RecipeRule} rule
- * @param {any} objBaseChild
- * @param {any} objChild
- * @param {any} metadataBaseChild
+ * @param {unknown} objBaseChild
+ * @param {unknown} objChild
+ * @param {unknown} metadataBaseChild
  * @returns {{itemprop: string, metaDataPart: unknown}}
  */
-function generateMetadataForListRule(
+async function generateMetadataForListRule(
     rule: RecipeRule,
-    objBaseChild: any,
-    objChild: any,
-    metadataBaseChild: any
-): {itemprop: string; metaDataPart: unknown} {
+    objBaseChild: unknown,
+    objChild: unknown,
+    metadataBaseChild: unknown
+): Promise<{itemprop: string; metaDataPart: unknown}> {
     const listCrdt = getCrdtImplementation('list');
 
     if (listCrdt === undefined) {
         throw new Error('List CRDT implementation not found.');
     }
 
-    const metaDataPart = listCrdt.generateMetaData(objBaseChild, objChild, metadataBaseChild, rule);
+    const metaDataPart = await listCrdt.generateMetaData(
+        objBaseChild,
+        objChild,
+        metadataBaseChild,
+        rule
+    );
 
     return {itemprop: rule.itemprop, metaDataPart};
 }
@@ -677,19 +684,31 @@ function generateMetadataForListRule(
  * - the referenced object has a concrete type ('*' - not accepted; it is handled with CRDT-Register
  * algorithm)
  * @param {RecipeRule} rule
- * @param {any} objBaseChild
- * @param {any} objChild
- * @param {any} metadataBaseChild
+ * @param {unknown} objBaseChild
+ * @param {unknown} objChild
+ * @param {unknown} metadataBaseChild
  * @returns {Promise<{itemprop: string, metaDataPart: unknown}>}
  */
 async function generateMetadataForRuleWithReferenceToObj(
     rule: RecipeRule,
-    objBaseChild: any,
-    objChild: any,
-    metadataBaseChild: any
+    objBaseChild: unknown,
+    objChild: unknown,
+    metadataBaseChild: unknown
 ): Promise<{itemprop: string; metaDataPart: unknown}> {
     if (rule.referenceToObj === undefined) {
         throw new Error('referenceToObj is undefined');
+    }
+
+    const objChildHash = ensureHash<OneObjectTypes>(objChild);
+
+    let objBaseChildHash = undefined;
+
+    if (objBaseChild !== undefined) {
+        objBaseChildHash = ensureHash<OneObjectTypes>(objBaseChild);
+    }
+
+    if (metadataBaseChild !== undefined && !isObject(metadataBaseChild)) {
+        throw new Error('generateMetadataForRuleWithReferenceToObj metadataBaseChild not object');
     }
 
     // Extract the first object reference from the set
@@ -699,15 +718,21 @@ async function generateMetadataForRuleWithReferenceToObj(
         !isVersionedObjectType(referenceToObj) &&
         referenceToObj !== '*' &&
         rule.referenceToObj.size === 1 &&
-        rule.optional === false
+        (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObj as OneObjectTypeNames);
 
-        const objectChild = await getObjectWithType(objChild);
+        const objectChild = await getObjectWithType(objChildHash);
+
+        let objectBaseChild = undefined;
+
+        if (objBaseChildHash !== undefined) {
+            objectBaseChild = await getObjectWithType(objBaseChildHash);
+        }
 
         const metaDataPart = await generateCrdtMetaDataForRules(
             objectChild,
-            objBaseChild,
+            objectBaseChild,
             metadataBaseChild,
             recipeOfUnversionedObj.rule
         );
@@ -721,8 +746,8 @@ async function generateMetadataForRuleWithReferenceToObj(
     }
 
     const metaDataPart = registerCrdt.generateMetaData(
-        objBaseChild,
-        objChild,
+        objBaseChildHash,
+        objChildHash,
         metadataBaseChild,
         rule
     );
@@ -733,18 +758,18 @@ async function generateMetadataForRuleWithReferenceToObj(
 /**
  * Merge CRDT data for list rule.
  * @param {RecipeRule} rule
- * @param {any} objLatestVersionChild
- * @param {any} metadataLatestVersionChild
- * @param {any} objToMergeChild
- * @param {any} metadataToMergeChild
+ * @param {unknown} objLatestVersionChildHash
+ * @param {unknown} metadataLatestVersionChild
+ * @param {unknown} objToMergeChild
+ * @param {unknown} metadataToMergeChild
  * @returns {{itemprop: string, data: unknown, metadata: unknown}}
  */
 function mergeCRDTDataForListRule(
     rule: RecipeRule,
-    objLatestVersionChild: Record<string, any> | undefined,
-    metadataLatestVersionChild: Record<string, any> | undefined,
-    objToMergeChild: Record<string, any> | undefined,
-    metadataToMergeChild: Record<string, any> | undefined
+    objLatestVersionChildHash: unknown,
+    metadataLatestVersionChild: unknown,
+    objToMergeChild: unknown,
+    metadataToMergeChild: unknown
 ): {itemprop: string; data: unknown; metadata: unknown} {
     const listCrdt = getCrdtImplementation('list');
 
@@ -753,7 +778,7 @@ function mergeCRDTDataForListRule(
     }
 
     const mergeData = listCrdt.mergeMetaData(
-        objLatestVersionChild,
+        objLatestVersionChildHash,
         metadataLatestVersionChild,
         objToMergeChild,
         metadataToMergeChild,
@@ -775,21 +800,37 @@ function mergeCRDTDataForListRule(
  * - the referenced object has a concrete type ('*' - not accepted; it is handled with CRDT-Register
  * algorithm)
  * @param {RecipeRule} rule
- * @param {any} objLatestVersionChild
- * @param {any} metadataLatestVersionChild
- * @param {any} metadataToMergeChild
- * @param {any} objToMergeChild
+ * @param {unknown} objLatestVersionChild
+ * @param {unknown} metadataLatestVersionChild
+ * @param {unknown} metadataToMergeChild
+ * @param {unknown} objToMergeChild
  * @returns {Promise<{itemprop: string, data: unknown, metadata: unknown}>}
  */
 async function mergeCRDTDataForRuleWithReferenceToObj(
     rule: RecipeRule,
-    objLatestVersionChild: any,
-    metadataLatestVersionChild: any,
-    metadataToMergeChild: any,
-    objToMergeChild: any
+    objLatestVersionChild: unknown,
+    metadataLatestVersionChild: unknown,
+    metadataToMergeChild: unknown,
+    objToMergeChild: unknown
 ): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
     if (rule.referenceToObj === undefined) {
         throw new Error('referenceToObj is undefined');
+    }
+
+    const objToMergeChildHash = ensureHash<OneObjectTypes>(objToMergeChild);
+
+    let objLatestVersionChildHash = undefined;
+
+    if (objLatestVersionChild !== undefined) {
+        objLatestVersionChildHash = ensureHash<OneObjectTypes>(objLatestVersionChild);
+    }
+
+    if (metadataLatestVersionChild !== undefined && !isObject(metadataLatestVersionChild)) {
+        throw new Error('metadataLatestVersionChild is defined, but it is not an object');
+    }
+
+    if (!isObject(metadataToMergeChild)) {
+        throw new Error('metadataToMergeChild is not an object');
     }
 
     // Extract the first object reference from the set
@@ -799,23 +840,29 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         !isVersionedObjectType(referenceToObj) &&
         referenceToObj !== '*' &&
         rule.referenceToObj.size === 1 &&
-        rule.optional === false
+        (rule.optional === false || rule.optional === undefined)
     ) {
         // Handle child rules by handling members individually
         const recipeOfUnversionedObj = getRecipe(referenceToObj as OneObjectTypeNames);
 
         // load the child object to be merged
-        const childrenObjToMerge = await getObjectWithType(objToMergeChild);
+        const objectToMergeChild = await getObjectWithType(objToMergeChildHash);
+
+        let objectLatestVersionChild = undefined;
+
+        if (objLatestVersionChildHash !== undefined) {
+            objectLatestVersionChild = await getObjectWithType(objLatestVersionChildHash);
+        }
 
         const mergeData = await mergeCRDTDataForRules(
-            objLatestVersionChild,
+            objectLatestVersionChild,
             metadataLatestVersionChild,
-            childrenObjToMerge,
+            objectToMergeChild,
             metadataToMergeChild,
             recipeOfUnversionedObj.rule
         );
 
-        mergeData.data.$type$ = childrenObjToMerge.$type$;
+        mergeData.data.$type$ = objectToMergeChild.$type$;
 
         const unversionedObjectResult = await storeUnversionedObject(
             mergeData.data as OneUnversionedObjectTypes
@@ -828,6 +875,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         };
     }
 
+    // Handle referenced object non-recursively
     const registerCrdt = getCrdtImplementation('register');
 
     if (registerCrdt === undefined) {
@@ -835,9 +883,9 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     }
 
     const mergeData = registerCrdt.mergeMetaData(
-        objLatestVersionChild,
+        objLatestVersionChildHash,
         metadataLatestVersionChild,
-        objToMergeChild,
+        objToMergeChildHash,
         metadataToMergeChild,
         rule
     );
