@@ -62,7 +62,7 @@ function isORSetMetadata(data: any, fastCheck: boolean = false): data is ORSetMe
  */
 export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (!rule.list) {
+        if (rule.list === undefined) {
             throw new Error(
                 'generateRecipeRules: You cannot use the ORSet implementation if the data type' +
                     ' is not a set.'
@@ -110,7 +110,7 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (!rule.list) {
+        if (rule.list === undefined) {
             throw new Error(
                 'generateMetaData: You cannot use the ORSet implementation if the data type is' +
                     ' not a set.'
@@ -215,7 +215,7 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (!rule.list) {
+        if (rule.list === undefined) {
             throw new Error(
                 'mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
                     ' a set.'
@@ -292,7 +292,7 @@ export class ORSet implements CRDTImplementation {
     ): MetaListEntry[] {
         const mergedList = [...list1, ...list2];
 
-        //filter duplicates
+        // filter duplicates
         return mergedList.filter((elem: MetaListEntry, index: number, self: MetaListEntry[]) => {
             return index === self.findIndex(metaListEntry => metaListEntry.value === elem.value);
         });
@@ -325,7 +325,7 @@ export class ORSet implements CRDTImplementation {
         for (const removedElement of removeList) {
             const latestAdd = map.get(removedElement.uniqueId);
 
-            if (latestAdd) {
+            if (latestAdd !== undefined) {
                 map.delete(removedElement.uniqueId);
             }
         }
