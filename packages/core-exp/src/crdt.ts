@@ -194,14 +194,14 @@ async function generateCrdtMetaDataForRules(
             // 3) Reference to another type
 
             // Handle lists by choosing the default list crdt
-            if (actualRule.list) {
+            if (actualRule.list !== undefined) {
                 return await generateMetadataForListRule(
                     actualRule,
                     objBaseChild,
                     objChild,
                     metadataBaseChild
                 );
-            } else if (actualRule.rule) {
+            } else if (actualRule.rule !== undefined) {
                 // Handle child rules by handling members individually
                 const metaDataPart = await generateCrdtMetaDataForRules(
                     objChild,
@@ -210,7 +210,9 @@ async function generateCrdtMetaDataForRules(
                     actualRule.rule
                 );
                 return {itemprop: actualRule.itemprop, metaDataPart};
-            } else if (actualRule.referenceToObj) {
+
+                // eslint-disable-next-line no-negated-condition
+            } else if (actualRule.referenceToObj !== undefined) {
                 return await generateMetadataForRuleWithReferenceToObj(
                     actualRule,
                     objBaseChild,
@@ -221,7 +223,7 @@ async function generateCrdtMetaDataForRules(
                 // Handle normal types, id links CLOB and BLOB types as register
                 const registerCrdt = getCrdtImplementation('register');
 
-                if (registerCrdt) {
+                if (registerCrdt !== undefined) {
                     const metaDataPart = await registerCrdt.generateMetaData(
                         objBaseChild,
                         objChild,
@@ -366,7 +368,7 @@ async function mergeCRDTDataForRules(
             // 3) Reference to another type
 
             // Handle lists by choosing the default list crdt
-            if (actualRule.list) {
+            if (actualRule.list !== undefined) {
                 return mergeCRDTDataForListRule(
                     actualRule,
                     objLatestVersionChild,
@@ -374,7 +376,7 @@ async function mergeCRDTDataForRules(
                     objToMergeChild,
                     metadataToMergeChild
                 );
-            } else if (actualRule.rule) {
+            } else if (actualRule.rule !== undefined) {
                 // Handle child rules by handling members individually
                 const mergeData = await mergeCRDTDataForRules(
                     objLatestVersionChild,
@@ -389,7 +391,9 @@ async function mergeCRDTDataForRules(
                     data: mergeData.data,
                     metadata: mergeData.metadata
                 };
-            } else if (actualRule.referenceToObj) {
+
+                // eslint-disable-next-line no-negated-condition
+            } else if (actualRule.referenceToObj !== undefined) {
                 // Handle links to objects
                 return await mergeCRDTDataForRuleWithReferenceToObj(
                     actualRule,
@@ -402,7 +406,7 @@ async function mergeCRDTDataForRules(
                 // Handle normal types, id links CLOB and BLOB types as register
                 const registerCrdt = getCrdtImplementation('register');
 
-                if (registerCrdt) {
+                if (registerCrdt !== undefined) {
                     const mergeData = registerCrdt.mergeMetaData(
                         objLatestVersionChild,
                         metadataLatestVersionChild,
@@ -708,16 +712,15 @@ async function generateMetadataForRuleWithReferenceToObj(
         throw new Error('generateMetadataForRuleWithReferenceToObj metadataBaseChild not object');
     }
 
-    // Extract the first object reference from the set
-    const referenceToObj = [...rule.referenceToObj][0];
+    const referenceToObjType = [...rule.referenceToObj][0];
 
     if (
-        !isVersionedObjectType(referenceToObj) &&
-        referenceToObj !== '*' &&
+        !isVersionedObjectType(referenceToObjType) &&
+        referenceToObjType !== '*' &&
         rule.referenceToObj.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
-        const recipeOfUnversionedObj = getRecipe(referenceToObj as OneObjectTypeNames);
+        const recipeOfUnversionedObj = getRecipe(referenceToObjType as OneObjectTypeNames);
 
         const objectChild = await getObjectWithType(objChildHash);
 
@@ -830,19 +833,17 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         throw new Error('metadataToMergeChild is not an object');
     }
 
-    // Extract the first object reference from the set
-    const referenceToObj = [...rule.referenceToObj][0];
+    const referenceToObjType = [...rule.referenceToObj][0];
 
     if (
-        !isVersionedObjectType(referenceToObj) &&
-        referenceToObj !== '*' &&
+        !isVersionedObjectType(referenceToObjType) &&
+        referenceToObjType !== '*' &&
         rule.referenceToObj.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         // Handle child rules by handling members individually
-        const recipeOfUnversionedObj = getRecipe(referenceToObj as OneObjectTypeNames);
+        const recipeOfUnversionedObj = getRecipe(referenceToObjType as OneObjectTypeNames);
 
-        // load the child object to be merged
         const objectToMergeChild = await getObjectWithType(objToMergeChildHash);
 
         let objectLatestVersionChild = undefined;
