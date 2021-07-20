@@ -1,6 +1,6 @@
 import type {CRDTImplementation} from './CRDTImplementation';
 import {LWWRegister} from './LWWRegister';
-import {LWWSet} from './LWWSet';
+import {ORSet} from './ORSet';
 
 const crdtImplementations = new Map<string, CRDTImplementation>();
 
@@ -13,6 +13,6 @@ export function getCrdtImplementation(type: string): CRDTImplementation | undefi
 }
 
 // Don't do this here. There is a better place for it.
-registerCrdtImplementation('list', new LWWSet());
-registerCrdtImplementation('set', new LWWSet());
+registerCrdtImplementation('list', new ORSet());
+registerCrdtImplementation('set', new ORSet());
 registerCrdtImplementation('register', new LWWRegister());
