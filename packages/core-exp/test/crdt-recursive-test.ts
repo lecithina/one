@@ -27,9 +27,8 @@ start({types: ['error']});
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
-        OneTest$UnversionedLvl1: OneTest$UnversionedLvl1;
-        OneTest$UnversionedLvl2: OneTest$UnversionedLvl2;
-        OneTest$CRDTRecursiveMeta: OneTest$CRDTRecursiveMeta;
+        OneTest$RecursiveUnversionedLvl1: OneTest$RecursiveUnversionedLvl1;
+        OneTest$RecursiveUnversionedLvl2: OneTest$RecursiveUnversionedLvl2;
     }
 
     export interface OneCrdtObjectInterfaces {
@@ -52,26 +51,21 @@ declare module '@OneObjectInterfaces' {
 interface OneTest$CRDTRecursive {
     $type$: 'OneTest$CRDTRecursive';
     id: string;
+    unversionedLvl1: SHA256Hash<OneTest$RecursiveUnversionedLvl1>;
+}
+
+interface OneTest$RecursiveUnversionedLvl1 {
+    $type$: 'OneTest$RecursiveUnversionedLvl1';
     str: string;
     num: number;
     listStrOne: string[];
     listStrApp: string[];
     listNumApp: number[];
-    unversionedLvl1: SHA256Hash<OneTest$UnversionedLvl1>;
+    unversionedLvl2: SHA256Hash<OneTest$RecursiveUnversionedLvl2>;
 }
 
-interface OneTest$UnversionedLvl1 {
-    $type$: 'OneTest$UnversionedLvl1';
-    str: string;
-    num: number;
-    listStrOne: string[];
-    listStrApp: string[];
-    listNumApp: number[];
-    unversionedLvl2: SHA256Hash<OneTest$UnversionedLvl2>;
-}
-
-interface OneTest$UnversionedLvl2 {
-    $type$: 'OneTest$UnversionedLvl2';
+interface OneTest$RecursiveUnversionedLvl2 {
+    $type$: 'OneTest$RecursiveUnversionedLvl2';
     str: string;
     num: number;
     listStrOne: string[];
@@ -94,30 +88,7 @@ const OneTest$CRDTRecursiveRecipe: Recipe = {
         },
         {
             itemprop: 'unversionedLvl1',
-            referenceToObj: new Set(['OneTest$UnversionedLvl1'])
-        },
-        {
-            itemprop: 'str',
-            valueType: 'string'
-        },
-        {
-            itemprop: 'num',
-            valueType: 'number'
-        },
-        {
-            itemprop: 'listStrOne',
-            valueType: 'string',
-            list: ORDERED_BY.ONE
-        },
-        {
-            itemprop: 'listStrApp',
-            valueType: 'string',
-            list: ORDERED_BY.APP
-        },
-        {
-            itemprop: 'listNumApp',
-            valueType: 'number',
-            list: ORDERED_BY.APP
+            referenceToObj: new Set(['OneTest$RecursiveUnversionedLvl1'])
         }
     ]
 };
@@ -125,7 +96,7 @@ const OneTest$CRDTRecursiveRecipe: Recipe = {
 const CRDT_TEST_RECIPES: Recipe[] = [
     {
         $type$: 'Recipe',
-        name: 'OneTest$UnversionedLvl2',
+        name: 'OneTest$RecursiveUnversionedLvl2',
         rule: [
             {
                 itemprop: 'str',
@@ -154,11 +125,11 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     },
     {
         $type$: 'Recipe',
-        name: 'OneTest$UnversionedLvl1',
+        name: 'OneTest$RecursiveUnversionedLvl1',
         rule: [
             {
                 itemprop: 'unversionedLvl2',
-                referenceToObj: new Set(['OneTest$UnversionedLvl2'])
+                referenceToObj: new Set(['OneTest$RecursiveUnversionedLvl2'])
             },
             {
                 itemprop: 'str',
@@ -246,187 +217,322 @@ async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
 }
 
 // ---------------------- Tests ----------------------
-describe('CRDT recursive suite', () => {
-    before(async () => {
-        await StorageTestInit.init();
+describe(
+    'CRDT recursive suite. The purpose of the suite is to check rather the CRDT' +
+        ' implementation works recursively in the desired use-cases.',
+    () => {
+        before(async () => {
+            await StorageTestInit.init();
 
-        const storeCrdtModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObject.toString();
-        await StorageTestInit.createCodeModule('CRDTWriteObject', storeCrdtModuleCode);
+            const storeCrdtModuleCode =
+                '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObject.toString();
+            await StorageTestInit.createCodeModule('CRDTWriteObject', storeCrdtModuleCode);
 
-        const storeCRDTMergeOnlyModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObjectMergeOnly.toString();
-        await StorageTestInit.createCodeModule(
-            'CRDTWriteObjectMergeOnly',
-            storeCRDTMergeOnlyModuleCode
-        );
+            const storeCRDTMergeOnlyModuleCode =
+                '"use strict;"\nmodule.exports.createObjects = ' +
+                writeCRDTObjectMergeOnly.toString();
+            await StorageTestInit.createCodeModule(
+                'CRDTWriteObjectMergeOnly',
+                storeCRDTMergeOnlyModuleCode
+            );
 
-        CRDT_TEST_RECIPES.forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
+            CRDT_TEST_RECIPES.forEach(recipe => {
+                if (!hasRecipe(recipe.name)) {
+                    addRecipeToRuntime(recipe);
+                }
+            });
+
+            const OneTest$CRDTRecursiveMetaRecipe: Recipe = generateCrdtRecipe(
+                OneTest$CRDTRecursiveRecipe,
+                'OneTest$CRDTRecursiveMeta'
+            );
+
+            [OneTest$CRDTRecursiveMetaRecipe].forEach(recipe => {
+                if (!hasRecipe(recipe.name)) {
+                    addRecipeToRuntime(recipe);
+                }
+            });
         });
+        after(() => StorageTestInit.deleteTestDB());
 
-        const OneTest$CRDTRecursiveMetaRecipe: Recipe = generateCrdtRecipe(
-            OneTest$CRDTRecursiveRecipe,
-            'OneTest$CRDTRecursiveMeta'
-        );
+        it(
+            'Synchronous test: Should store 2 versions of crdt and check unversioned children are' +
+                ' being treated recursively as CRDTs',
+            async () => {
+                // First Version of the CRDT
+                const unversionedLvl2V1: OneTest$RecursiveUnversionedLvl2 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl2',
+                    str: 'lvl2V1',
+                    num: 1,
+                    listStrOne: ['1', '2', '3'],
+                    listStrApp: ['a', 'b', 'c'],
+                    listNumApp: [1, 2, 3]
+                };
+                const unversionedLvl2V1Hash = (await storeUnversionedObject(unversionedLvl2V1))
+                    .hash;
 
-        [OneTest$CRDTRecursiveMetaRecipe].forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
-    });
-    after(() => StorageTestInit.deleteTestDB());
+                const unversionedLvl1V1: OneTest$RecursiveUnversionedLvl1 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl1',
+                    str: 'lvl1V1',
+                    num: 11,
+                    listStrOne: ['11', '22', '33'],
+                    listStrApp: ['aa', 'bb', 'cc'],
+                    listNumApp: [11, 22, 33],
+                    unversionedLvl2: unversionedLvl2V1Hash
+                };
+                const unversionedLvl1V1Hash = (await storeUnversionedObject(unversionedLvl1V1))
+                    .hash;
 
-    it(
-        'Should store 2 versions of crdt and check unversioned children are being treated' +
-            ' recursively as CRDTs',
-        async () => {
-            // First Version of the CRDT
-            const unversionedLvl2V1: OneTest$UnversionedLvl2 = {
-                $type$: 'OneTest$UnversionedLvl2',
-                str: 'lvl2V1',
-                num: 1,
-                listStrOne: ['1', '2', '3'],
-                listStrApp: ['a', 'b', 'c'],
-                listNumApp: [1, 2, 3]
-            };
-            const unversionedLvl2V1Hash = (await storeUnversionedObject(unversionedLvl2V1)).hash;
-
-            const unversionedLvl1V1: OneTest$UnversionedLvl1 = {
-                $type$: 'OneTest$UnversionedLvl1',
-                str: 'lvl1V1',
-                num: 11,
-                listStrOne: ['11', '22', '33'],
-                listStrApp: ['aa', 'bb', 'cc'],
-                listNumApp: [11, 22, 33],
-                unversionedLvl2: unversionedLvl2V1Hash
-            };
-            const unversionedLvl1V1Hash = (await storeUnversionedObject(unversionedLvl1V1)).hash;
-
-            const crdtV1: OneTest$CRDTRecursive = {
-                $type$: 'OneTest$CRDTRecursive',
-                id: 'merge_crdt',
-                str: 'crdtV1',
-                num: 111,
-                listStrOne: ['crdt1', 'crdt2', 'crdt3'],
-                listStrApp: ['crdt11', 'crdt22', 'crdt33'],
-                listNumApp: [111, 222, 333, 444],
-                unversionedLvl1: unversionedLvl1V1Hash
-            };
-            const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtV1);
-
-            // Second version of the CRDT
-            const unversionedLvl2V2: OneTest$UnversionedLvl2 = {
-                $type$: 'OneTest$UnversionedLvl2',
-                str: 'lvl2V2',
-                num: 2,
-                listStrOne: ['2', '4', '5', '6'],
-                listStrApp: ['b', 'd', 'e', 'f'],
-                listNumApp: [2, 4, 5, 6, 7]
-            };
-            const unversionedLvl2V2Hash = (await storeUnversionedObject(unversionedLvl2V2)).hash;
-
-            const unversionedLvl1V2: OneTest$UnversionedLvl1 = {
-                $type$: 'OneTest$UnversionedLvl1',
-                str: 'lvl1V2',
-                num: 22,
-                listStrOne: ['22', '44', '55', '66'],
-                listStrApp: ['bb', 'dd', 'ee', 'ff'],
-                listNumApp: [22, 44, 55, 66, 77],
-                unversionedLvl2: unversionedLvl2V2Hash
-            };
-            const unversionedLvl1V2Hash = (await storeUnversionedObject(unversionedLvl1V2)).hash;
-
-            const crdtV2: OneTest$CRDTRecursive = {
-                $type$: 'OneTest$CRDTRecursive',
-                id: 'merge_crdt',
-                str: '2',
-                num: 2,
-                listStrOne: ['crdt2', 'crdt4', 'crdt5', 'crdt6'],
-                listStrApp: ['crdt22', 'crdt44', 'crdt55', 'crdt66'],
-                listNumApp: [444, 222, 555, 666, 777],
-                unversionedLvl1: unversionedLvl1V2Hash
-            };
-            await storeVersionedObjectCRDT(crdtV2, storeCrdtV1Result.hash);
-
-            const crdtMergeResult = (
-                await getObjectByIdObj({
+                const crdtV1: OneTest$CRDTRecursive = {
                     $type$: 'OneTest$CRDTRecursive',
-                    id: 'merge_crdt'
-                })
-            ).obj;
+                    id: 'merge_crdt',
+                    unversionedLvl1: unversionedLvl1V1Hash
+                };
+                const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtV1);
 
-            // Check the result of the CRDT merge
-            expect(crdtMergeResult.id).equal('merge_crdt', 'proper object has been fetched');
-            expect(crdtMergeResult.str).equal(
-                '2',
-                'the latest stored value should be the result for crdt-register fields'
-            );
-            expect(crdtMergeResult.num).equal(
-                2,
-                'the latest stored value should be the result for  crdt-register fields'
-            );
-            expect(crdtMergeResult.listStrOne).to.have.same.members(
-                ['crdt2', 'crdt4', 'crdt5', 'crdt6'],
-                'one value kept from V1, other 3 from V2'
-            );
-            expect(crdtMergeResult.listStrApp).to.have.same.members(
-                ['crdt22', 'crdt44', 'crdt55', 'crdt66'],
-                'one value kept from V1, other 3 from V2'
-            );
-            expect(crdtMergeResult.listNumApp).to.have.same.members(
-                [444, 222, 555, 666, 777],
-                'one value kept from V1, other 4 from V2'
-            );
+                // Second version of the CRDT
+                const unversionedLvl2V2: OneTest$RecursiveUnversionedLvl2 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl2',
+                    str: 'lvl2V2',
+                    num: 2,
+                    listStrOne: ['2', '4', '5', '6'],
+                    listStrApp: ['b', 'd', 'e', 'f'],
+                    listNumApp: [2, 4, 5, 6, 7]
+                };
+                const unversionedLvl2V2Hash = (await storeUnversionedObject(unversionedLvl2V2))
+                    .hash;
 
-            // Check the result of the CRDT merge level 1 reference to unversioned child
-            const lvl1MergeResult = await getObjectWithType(crdtMergeResult.unversionedLvl1);
-            expect(lvl1MergeResult.str).equal(
-                'lvl1V2',
-                'the latest stored value should be the result for crdt-register fields'
-            );
-            expect(lvl1MergeResult.num).equal(
-                22,
-                'the latest stored value should be the result for crdt-register fields'
-            );
-            expect(lvl1MergeResult.listStrApp).to.deep.equal(
-                ['bb', 'dd', 'ee', 'ff'],
-                'one value kept from V1, other 2 from V2'
-            );
-            expect(lvl1MergeResult.listStrOne).to.deep.equal(
-                ['22', '44', '55', '66'],
-                'one value kept from V1, other 2 from V2'
-            );
-            expect(lvl1MergeResult.listNumApp).to.deep.equal(
-                [22, 44, 55, 66, 77],
-                'one value kept from V1, other 3 from V2'
-            );
+                const unversionedLvl1V2: OneTest$RecursiveUnversionedLvl1 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl1',
+                    str: 'lvl1V2',
+                    num: 22,
+                    listStrOne: ['22', '44', '55', '66'],
+                    listStrApp: ['bb', 'dd', 'ee', 'ff'],
+                    listNumApp: [22, 44, 55, 66, 77],
+                    unversionedLvl2: unversionedLvl2V2Hash
+                };
+                const unversionedLvl1V2Hash = (await storeUnversionedObject(unversionedLvl1V2))
+                    .hash;
 
-            // Check the result of the CRDT merge level 2 reference to unversioned child
-            const lvl2MergeResult = await getObjectWithType(lvl1MergeResult.unversionedLvl2);
-            expect(lvl2MergeResult.str).equal(
-                'lvl2V2',
-                'the latest stored value should be the result for crdt-register fields'
-            );
-            expect(lvl2MergeResult.num).equal(
-                2,
-                'the latest stored value should be the result for crdt-register fields'
-            );
-            expect(lvl2MergeResult.listStrApp).to.deep.equal(
-                ['b', 'd', 'e', 'f'],
-                'crdt-set impl merge result should be the concatanation of the arrays'
-            );
-            expect(lvl2MergeResult.listStrOne).to.deep.equal(
-                ['2', '4', '5', '6'],
-                'crdt-set impl merge result should be the concatanation of the arrays'
-            );
-            expect(lvl2MergeResult.listNumApp).to.deep.equal(
-                [2, 4, 5, 6, 7],
-                'crdt-set impl merge result should be the concatanation of the arrays'
-            );
-        }
-    );
-});
+                const crdtV2: OneTest$CRDTRecursive = {
+                    $type$: 'OneTest$CRDTRecursive',
+                    id: 'merge_crdt',
+                    unversionedLvl1: unversionedLvl1V2Hash
+                };
+                await storeVersionedObjectCRDT(crdtV2, storeCrdtV1Result.hash);
+
+                const crdtMergeResult = (
+                    await getObjectByIdObj({
+                        $type$: 'OneTest$CRDTRecursive',
+                        id: 'merge_crdt'
+                    })
+                ).obj;
+
+                // Check the result of the CRDT merge
+                expect(crdtMergeResult.id).equal('merge_crdt', 'proper object has been fetched');
+
+                // Check the result of the CRDT merge level 1 reference to unversioned child
+                const lvl1MergeResult = await getObjectWithType(crdtMergeResult.unversionedLvl1);
+                expect(lvl1MergeResult.str).equal(
+                    'lvl1V2',
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl1MergeResult.num).equal(
+                    22,
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl1MergeResult.listStrApp).to.deep.equal(
+                    ['bb', 'dd', 'ee', 'ff'],
+                    'one value kept from V1, other 2 from V2'
+                );
+                expect(lvl1MergeResult.listStrOne).to.deep.equal(
+                    ['22', '44', '55', '66'],
+                    'one value kept from V1, other 2 from V2'
+                );
+                expect(lvl1MergeResult.listNumApp).to.deep.equal(
+                    [22, 44, 55, 66, 77],
+                    'one value kept from V1, other 3 from V2'
+                );
+
+                // Check the result of the CRDT merge level 2 reference to unversioned child
+                const lvl2MergeResult = await getObjectWithType(lvl1MergeResult.unversionedLvl2);
+                expect(lvl2MergeResult.str).equal(
+                    'lvl2V2',
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl2MergeResult.num).equal(
+                    2,
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl2MergeResult.listStrApp).to.deep.equal(
+                    ['b', 'd', 'e', 'f'],
+                    'crdt-set impl merge result should be the concatanation of the arrays'
+                );
+                expect(lvl2MergeResult.listStrOne).to.deep.equal(
+                    ['2', '4', '5', '6'],
+                    'crdt-set impl merge result should be the concatanation of the arrays'
+                );
+                expect(lvl2MergeResult.listNumApp).to.deep.equal(
+                    [2, 4, 5, 6, 7],
+                    'crdt-set impl merge result should be the concatanation of the arrays'
+                );
+            }
+        );
+
+        it(
+            'Asynchronous test: Should store 2 versions of crdt and check unversioned children are' +
+                ' being treated recursively as CRDTs',
+            async () => {
+                // First Version of the CRDT
+                const unversionedLvl2V1: OneTest$RecursiveUnversionedLvl2 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl2',
+                    str: 'lvl2V1',
+                    num: 1,
+                    listStrOne: ['1', '2', '3'],
+                    listStrApp: ['a', 'b', 'c'],
+                    listNumApp: [1, 2, 3]
+                };
+                const unversionedLvl2V1Hash = (await storeUnversionedObject(unversionedLvl2V1))
+                    .hash;
+
+                const unversionedLvl1V1: OneTest$RecursiveUnversionedLvl1 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl1',
+                    str: 'lvl1V1',
+                    num: 11,
+                    listStrOne: ['11', '22', '33'],
+                    listStrApp: ['aa', 'bb', 'cc'],
+                    listNumApp: [11, 22, 33],
+                    unversionedLvl2: unversionedLvl2V1Hash
+                };
+                const unversionedLvl1V1Hash = (await storeUnversionedObject(unversionedLvl1V1))
+                    .hash;
+
+                const crdtV1: OneTest$CRDTRecursive = {
+                    $type$: 'OneTest$CRDTRecursive',
+                    id: 'merge_crdt_async',
+                    unversionedLvl1: unversionedLvl1V1Hash
+                };
+
+                const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtV1);
+
+                // Second version of the CRDT
+                const unversionedLvl2V2: OneTest$RecursiveUnversionedLvl2 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl2',
+                    str: 'lvl2V2',
+                    num: 2,
+                    listStrOne: ['2', '4', '5', '6'],
+                    listStrApp: ['b', 'd', 'e', 'f'],
+                    listNumApp: [2, 4, 5, 6, 7]
+                };
+                const unversionedLvl2V2Hash = (await storeUnversionedObject(unversionedLvl2V2))
+                    .hash;
+
+                const unversionedLvl1V2: OneTest$RecursiveUnversionedLvl1 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl1',
+                    str: 'lvl1V2',
+                    num: 22,
+                    listStrOne: ['22', '44', '55', '66'],
+                    listStrApp: ['bb', 'dd', 'ee', 'ff'],
+                    listNumApp: [22, 44, 55, 66, 77],
+                    unversionedLvl2: unversionedLvl2V2Hash
+                };
+                const unversionedLvl1V2Hash = (await storeUnversionedObject(unversionedLvl1V2))
+                    .hash;
+
+                const crdtV2: OneTest$CRDTRecursive = {
+                    $type$: 'OneTest$CRDTRecursive',
+                    id: 'merge_crdt_async',
+                    unversionedLvl1: unversionedLvl1V2Hash
+                };
+
+                await storeVersionedObjectCRDT(crdtV2, storeCrdtV1Result.hash);
+
+                // Third version of the CRDT
+                const unversionedLvl2V3: OneTest$RecursiveUnversionedLvl2 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl2',
+                    str: 'lvl2V3',
+                    num: 3,
+                    listStrOne: ['6', '7', '10'],
+                    listStrApp: ['b', 'c', 'e', 'x'],
+                    listNumApp: [2, 3, 7, 8]
+                };
+                const unversionedLvl2V3Hash = (await storeUnversionedObject(unversionedLvl2V3))
+                    .hash;
+
+                const unversionedLvl1V3: OneTest$RecursiveUnversionedLvl1 = {
+                    $type$: 'OneTest$RecursiveUnversionedLvl1',
+                    str: 'lvl1V3',
+                    num: 33,
+                    listStrOne: ['66', '77', '100'],
+                    listStrApp: ['bb', 'cc', 'ee', 'xx'],
+                    listNumApp: [22, 33, 77, 88],
+                    unversionedLvl2: unversionedLvl2V3Hash
+                };
+                const unversionedLvl1V3Hash = (await storeUnversionedObject(unversionedLvl1V3))
+                    .hash;
+
+                const crdtV3: OneTest$CRDTRecursive = {
+                    $type$: 'OneTest$CRDTRecursive',
+                    id: 'merge_crdt_async',
+                    unversionedLvl1: unversionedLvl1V3Hash
+                };
+
+                // Use the base hash of the first version of the CRDT, to simulate an async use-case
+                await storeVersionedObjectCRDT(crdtV3, storeCrdtV1Result.hash);
+
+                const crdtMergeResult = (
+                    await getObjectByIdObj({
+                        $type$: 'OneTest$CRDTRecursive',
+                        id: 'merge_crdt_async'
+                    })
+                ).obj;
+
+                // Check the result of the CRDT merge
+                expect(crdtMergeResult.id).equal(
+                    'merge_crdt_async',
+                    'proper object has been fetched'
+                );
+
+                // Check the result of the CRDT merge level 1 reference to unversioned child
+                const lvl1MergeResult = await getObjectWithType(crdtMergeResult.unversionedLvl1);
+                expect(lvl1MergeResult.str).equal(
+                    'lvl1V3',
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl1MergeResult.num).equal(
+                    33,
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl1MergeResult.listStrApp).to.have.same.members([
+                    'bb',
+                    'dd',
+                    'ee',
+                    'ff',
+                    'xx'
+                ]);
+                expect(lvl1MergeResult.listStrOne).to.have.same.members([
+                    '44',
+                    '55',
+                    '66',
+                    '77',
+                    '100'
+                ]);
+                expect(lvl1MergeResult.listNumApp).to.have.same.members([22, 44, 55, 66, 77, 88]);
+
+                // Check the result of the CRDT merge level 2 reference to unversioned child
+                const lvl2MergeResult = await getObjectWithType(lvl1MergeResult.unversionedLvl2);
+                expect(lvl2MergeResult.str).equal(
+                    'lvl2V3',
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl2MergeResult.num).equal(
+                    3,
+                    'the latest stored value should be the result for crdt-register fields'
+                );
+                expect(lvl2MergeResult.listStrApp).to.have.same.members(['b', 'd', 'e', 'f', 'x']);
+                expect(lvl2MergeResult.listStrOne).to.have.same.members(['4', '5', '6', '7', '10']);
+                expect(lvl2MergeResult.listNumApp).to.have.same.members([2, 4, 5, 6, 7, 8]);
+            }
+        );
+    }
+);

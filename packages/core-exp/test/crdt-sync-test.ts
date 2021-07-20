@@ -22,8 +22,8 @@ start({types: ['error']});
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
-        OneTest$UnversionedOptionalLvl1: OneTest$UnversionedOptionalLvl1;
-        OneTest$UnversionedOptionalLvl2: OneTest$UnversionedOptionalLvl2;
+        OneTest$OptionalUnversionedLvl1: OneTest$OptionalUnversionedLvl1;
+        OneTest$OptionalUnversionedLvl2: OneTest$OptionalUnversionedLvl2;
     }
 
     export interface OneCrdtObjectInterfaces {
@@ -31,6 +31,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDTSimple: OneTest$CRDTSimple;
         OneTest$CRDTString: OneTest$CRDTString;
         OneTest$CRDTThrow: OneTest$CRDTThrow;
+        OneTest$CRDTList: OneTest$CRDTList;
     }
 
     export interface OneCrdtIdObjectInterfaces {
@@ -38,6 +39,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDTSimple: Pick<OneTest$CRDTSimple, '$type$' | 'id'>;
         OneTest$CRDTString: Pick<OneTest$CRDTString, '$type$' | 'id'>;
         OneTest$CRDTThrow: Pick<OneTest$CRDTThrow, '$type$' | 'id'>;
+        OneTest$CRDTList: Pick<OneTest$CRDTList, '$type$' | 'id'>;
     }
 
     export interface OneCrdtMetaObjectInterfaces {
@@ -45,6 +47,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDTSimpleMeta: OneTest$CRDTSimpleMeta;
         OneTest$CRDTStringMeta: OneTest$CRDTStringMeta;
         OneTest$CRDTThrowMeta: OneTest$CRDTThrowMeta;
+        OneTest$CRDTListMeta: OneTest$CRDTListMeta;
     }
 
     export interface OneCrdtToMetaObjectInterfaces {
@@ -52,7 +55,14 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDTSimple: OneTest$CRDTSimpleMeta;
         OneTest$CRDTString: OneTest$CRDTStringMeta;
         OneTest$CRDTThrow: OneTest$CRDTThrowMeta;
+        OneTest$CRDTList: OneTest$CRDTListMeta;
     }
+}
+
+interface OneTest$CRDTList {
+    $type$: 'OneTest$CRDTList';
+    id: string;
+    listNumApp: number[];
 }
 
 interface OneTest$CRDTString {
@@ -80,17 +90,17 @@ interface OneTest$CRDTSimple {
 interface OneTest$CRDTOptional {
     $type$: 'OneTest$CRDTOptional';
     id: string;
-    unversionedOptionalLvl1?: SHA256Hash<OneTest$UnversionedOptionalLvl1>;
+    unversionedOptionalLvl1?: SHA256Hash<OneTest$OptionalUnversionedLvl1>;
 }
 
-interface OneTest$UnversionedOptionalLvl1 {
-    $type$: 'OneTest$UnversionedOptionalLvl1';
+interface OneTest$OptionalUnversionedLvl1 {
+    $type$: 'OneTest$OptionalUnversionedLvl1';
     listNumApp: number[];
-    unversionedOptionalLvl2: SHA256Hash<OneTest$UnversionedOptionalLvl2>;
+    unversionedOptionalLvl2: SHA256Hash<OneTest$OptionalUnversionedLvl2>;
 }
 
-interface OneTest$UnversionedOptionalLvl2 {
-    $type$: 'OneTest$UnversionedOptionalLvl2';
+interface OneTest$OptionalUnversionedLvl2 {
+    $type$: 'OneTest$OptionalUnversionedLvl2';
     listNumApp: number[];
 }
 
@@ -110,6 +120,10 @@ interface OneTest$CRDTThrowMeta extends CRDTMetaData<OneTest$CRDTThrow> {
     $type$: 'OneTest$CRDTThrowMeta';
 }
 
+interface OneTest$CRDTListMeta extends CRDTMetaData<OneTest$CRDTList> {
+    $type$: 'OneTest$CRDTListMeta';
+}
+
 const OneTest$CRDTThrowRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTThrow',
@@ -124,6 +138,23 @@ const OneTest$CRDTThrowRecipe: Recipe = {
             valueType: 'string',
             list: ORDERED_BY.APP,
             optional: true
+        }
+    ]
+};
+
+const OneTest$CRDTListRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$CRDTList',
+    rule: [
+        {
+            itemprop: 'id',
+            valueType: 'string',
+            isId: true
+        },
+        {
+            itemprop: 'listNumApp',
+            valueType: 'number',
+            list: ORDERED_BY.APP
         }
     ]
 };
@@ -173,7 +204,7 @@ const OneTest$CRDTOptionalRecipe: Recipe = {
         },
         {
             itemprop: 'unversionedOptionalLvl1',
-            referenceToObj: new Set(['OneTest$UnversionedOptionalLvl1']),
+            referenceToObj: new Set(['OneTest$OptionalUnversionedLvl1']),
             optional: true
         }
     ]
@@ -198,11 +229,11 @@ const OneTest$CRDTStringRecipe: Recipe = {
 const CRDT_TEST_RECIPES: Recipe[] = [
     {
         $type$: 'Recipe',
-        name: 'OneTest$UnversionedOptionalLvl1',
+        name: 'OneTest$OptionalUnversionedLvl1',
         rule: [
             {
                 itemprop: 'unversionedOptionalLvl2',
-                referenceToObj: new Set(['OneTest$UnversionedOptionalLvl2'])
+                referenceToObj: new Set(['OneTest$OptionalUnversionedLvl2'])
             },
             {
                 itemprop: 'listNumApp',
@@ -213,7 +244,7 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     },
     {
         $type$: 'Recipe',
-        name: 'OneTest$UnversionedOptionalLvl2',
+        name: 'OneTest$OptionalUnversionedLvl2',
         rule: [
             {
                 itemprop: 'listNumApp',
@@ -225,7 +256,8 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneTest$CRDTOptionalRecipe,
     OneTest$CRDTSimpleRecipe,
     OneTest$CRDTStringRecipe,
-    OneTest$CRDTThrowRecipe
+    OneTest$CRDTThrowRecipe,
+    OneTest$CRDTListRecipe
 ];
 
 // ---------------------- Plans ----------------------
@@ -339,10 +371,16 @@ describe('CRDT sychronous test suite', () => {
             'OneTest$CRDTStringMeta'
         );
 
+        const OneTest$CRDTListMetaRecipe: Recipe = generateCrdtRecipe(
+            OneTest$CRDTListRecipe,
+            'OneTest$CRDTListMeta'
+        );
+
         [
             OneTest$CRDTOptionalMetaRecipe,
             OneTest$CRDTSimpleMetaRecipe,
-            OneTest$CRDTStringMetaRecipe
+            OneTest$CRDTStringMetaRecipe,
+            OneTest$CRDTListMetaRecipe
         ].forEach(recipe => {
             if (!hasRecipe(recipe.name)) {
                 addRecipeToRuntime(recipe);
@@ -391,6 +429,121 @@ describe('CRDT sychronous test suite', () => {
             expect(crdtFetched.listStrOne).to.deep.equal(crdt.listStrOne);
             expect(crdtFetched.listStrApp).to.deep.equal(crdt.listStrApp);
             expect(crdtFetched.listNumApp).to.deep.equal(crdt.listNumApp);
+        }
+    );
+
+    it(
+        'Should store a CRDT object which contains only a list 3 times and its content should' +
+            ' not change.',
+        async () => {
+            const crdtV1: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'same_list_crdt',
+                listNumApp: [1, 2, 3, 4, 5, 6]
+            };
+            const crdtV1Result = await storeVersionedObjectCRDT(crdtV1);
+
+            const crdtFetchedV1 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'same_list_crdt'
+                })
+            ).obj;
+            expect(crdtFetchedV1.$type$).to.equal(crdtV1.$type$);
+            expect(crdtFetchedV1.id).to.equal(crdtV1.id);
+            expect(crdtFetchedV1.listNumApp).to.deep.equal(crdtV1.listNumApp);
+
+            const crdtV2: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'same_list_crdt',
+                listNumApp: [1, 2, 3, 4, 5, 6]
+            };
+            const crdtV2Result = await storeVersionedObjectCRDT(crdtV2, crdtV1Result.hash);
+
+            const crdtFetchedV2 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'same_list_crdt'
+                })
+            ).obj;
+            expect(crdtFetchedV2.$type$).to.equal(crdtV2.$type$);
+            expect(crdtFetchedV2.id).to.equal(crdtV2.id);
+            expect(crdtFetchedV2.listNumApp).to.deep.equal(crdtV2.listNumApp);
+
+            const crdtV3: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'same_list_crdt',
+                listNumApp: [1, 2, 3, 4, 5, 6]
+            };
+            await storeVersionedObjectCRDT(crdtV3, crdtV2Result.hash);
+
+            const crdtFetchedV3 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'same_list_crdt'
+                })
+            ).obj;
+            expect(crdtFetchedV3.$type$).to.equal(crdtV3.$type$);
+            expect(crdtFetchedV3.id).to.equal(crdtV3.id);
+            expect(crdtFetchedV3.listNumApp).to.deep.equal(crdtV3.listNumApp);
+        }
+    );
+
+    it(
+        'Should store synchronously 3 versions of CRDT object which contains only a list of' +
+            ' numbers. The content of the CRDT object is checked after each upgrade',
+        async () => {
+            const crdtV1: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'list_crdt',
+                listNumApp: [1, 2]
+            };
+
+            const crdtV1Result = await storeVersionedObjectCRDT(crdtV1);
+
+            const crdtFetchedV1 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'list_crdt'
+                })
+            ).obj;
+            expect(crdtFetchedV1.$type$).to.equal(crdtV1.$type$);
+            expect(crdtFetchedV1.id).to.equal(crdtV1.id);
+            expect(crdtFetchedV1.listNumApp).to.deep.equal(crdtV1.listNumApp);
+
+            const crdtV2: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'list_crdt',
+                listNumApp: [1, 3]
+            };
+            const crdtV2Result = await storeVersionedObjectCRDT(crdtV2, crdtV1Result.hash);
+
+            const crdtFetchedV2 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'list_crdt'
+                })
+            ).obj;
+            expect(crdtFetchedV2.$type$).to.equal(crdtV2.$type$);
+            expect(crdtFetchedV2.id).to.equal(crdtV2.id);
+            expect(crdtFetchedV2.listNumApp).to.deep.equal(crdtV2.listNumApp);
+
+            const crdtV3: OneTest$CRDTList = {
+                $type$: 'OneTest$CRDTList',
+                id: 'list_crdt',
+                listNumApp: [1, 3, 4]
+            };
+            await storeVersionedObjectCRDT(crdtV3, crdtV2Result.hash);
+
+            const crdtFetchedV3 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTList',
+                    id: 'list_crdt'
+                })
+            ).obj;
+            expect(crdtFetchedV3.$type$).to.equal(crdtV3.$type$);
+            expect(crdtFetchedV3.id).to.equal(crdtV3.id);
+            expect(crdtFetchedV3.listNumApp).to.deep.equal(crdtV3.listNumApp);
         }
     );
 
@@ -480,15 +633,15 @@ describe('CRDT sychronous test suite', () => {
             ' children should be handled with the CRDT-Register algorithm.',
         async () => {
             // First Version of the CRDT
-            const unversionedLvl2V1: OneTest$UnversionedOptionalLvl2 = {
-                $type$: 'OneTest$UnversionedOptionalLvl2',
+            const unversionedLvl2V1: OneTest$OptionalUnversionedLvl2 = {
+                $type$: 'OneTest$OptionalUnversionedLvl2',
                 listNumApp: [1, 2, 3]
             };
             const unversionedOptionalLvl2V1Hash = (await storeUnversionedObject(unversionedLvl2V1))
                 .hash;
 
-            const unversionedOptionalLvl1V1: OneTest$UnversionedOptionalLvl1 = {
-                $type$: 'OneTest$UnversionedOptionalLvl1',
+            const unversionedOptionalLvl1V1: OneTest$OptionalUnversionedLvl1 = {
+                $type$: 'OneTest$OptionalUnversionedLvl1',
                 listNumApp: [11, 22, 33],
                 unversionedOptionalLvl2: unversionedOptionalLvl2V1Hash
             };
@@ -505,16 +658,16 @@ describe('CRDT sychronous test suite', () => {
             const crdOptionalV1Hash = (await storeVersionedObjectCRDT(crdtOptionalV1)).hash;
 
             // Second version of the CRDT
-            const unversionedOptionalLvl2V2: OneTest$UnversionedOptionalLvl2 = {
-                $type$: 'OneTest$UnversionedOptionalLvl2',
+            const unversionedOptionalLvl2V2: OneTest$OptionalUnversionedLvl2 = {
+                $type$: 'OneTest$OptionalUnversionedLvl2',
                 listNumApp: [2, 4, 5, 6, 7]
             };
             const unversionedOptionalLvl2V2Hash = (
                 await storeUnversionedObject(unversionedOptionalLvl2V2)
             ).hash;
 
-            const unversionedOptionalLvl1V2: OneTest$UnversionedOptionalLvl1 = {
-                $type$: 'OneTest$UnversionedOptionalLvl1',
+            const unversionedOptionalLvl1V2: OneTest$OptionalUnversionedLvl1 = {
+                $type$: 'OneTest$OptionalUnversionedLvl1',
                 listNumApp: [22, 44, 55, 66, 77],
                 unversionedOptionalLvl2: unversionedOptionalLvl2V2Hash
             };

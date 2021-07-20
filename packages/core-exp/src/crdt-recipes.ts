@@ -161,7 +161,7 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
     for (const rule of rules) {
         const currPath = path + '.' + rule.itemprop;
 
-        if (rule.list && rule.optional) {
+        if (rule.list !== undefined && rule.optional) {
             throw new Error('Optional lists for CRDTs are not supported.');
         }
 
@@ -183,12 +183,14 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
         };
 
         // Handle lists by choosing the default list crdt
-        if (rule.list) {
+        if (rule.list !== undefined) {
             generateMetaRecipeRuleFromListRule(rule, subrule, currPath);
-        } else if (rule.rule) {
+        } else if (rule.rule !== undefined) {
             // Handle child rules by handling members individually
             subrule.rule = generateCrdtRecipeRulesFromRules(rule.rule, currPath);
-        } else if (rule.referenceToObj) {
+
+            // eslint-disable-next-line no-negated-condition
+        } else if (rule.referenceToObj !== undefined) {
             generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, subrule, currPath);
         } else {
             // Handle normal types, id links CLOB and BLOB types as register
@@ -223,7 +225,7 @@ function generateMetaRecipeRuleFromListRule(
 ): void {
     const listCrdt = getCrdtImplementation('list');
 
-    if (listCrdt) {
+    if (listCrdt !== undefined) {
         subrule.rule = listCrdt.generateRecipeRules(rule, currPath);
     }
 }
@@ -253,7 +255,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         !isVersionedObjectType(referenceToObject) &&
         referenceToObject !== '*' &&
         rule.referenceToObj.size === 1 &&
-        rule.optional === false
+        (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
 
@@ -266,7 +268,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         // If not a container, then we have a register crdt
         const registerCrdt = getCrdtImplementation('register');
 
-        if (registerCrdt) {
+        if (registerCrdt !== undefined) {
             subrule.rule = registerCrdt.generateRecipeRules(rule, currPath);
         }
     }

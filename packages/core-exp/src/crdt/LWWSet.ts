@@ -212,12 +212,12 @@ export class LWWSet implements CRDTImplementation {
         ];
     }
 
-    generateMetaData(
+    async generateMetaData(
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
         rule: Readonly<RecipeRule>
-    ): LWWSetMetaData {
+    ): Promise<LWWSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
@@ -301,7 +301,7 @@ export class LWWSet implements CRDTImplementation {
             });
         }
 
-        return metadataNew;
+        return Promise.resolve(metadataNew);
     }
 
     mergeMetaData(
