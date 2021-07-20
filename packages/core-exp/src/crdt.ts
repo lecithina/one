@@ -167,13 +167,12 @@ async function generateCrdtMetaDataForRules(
     const metaData: Record<string, any> = {};
 
     const metaDataParts = await Promise.all(
-        rules.map(async ruleParam => {
-            // noinspection AssignmentToForLoopParameterJS
-            const rule = resolveRuleInheritance(ruleParam);
+        rules.map(async rule => {
+            const actualRule = resolveRuleInheritance(rule);
 
-            const objChild = obj && obj[rule.itemprop];
-            const objBaseChild = objBase && objBase[rule.itemprop];
-            const metadataBaseChild = metadataBase && metadataBase[rule.itemprop];
+            const objChild = obj && obj[actualRule.itemprop];
+            const objBaseChild = objBase && objBase[actualRule.itemprop];
+            const metadataBaseChild = metadataBase && metadataBase[actualRule.itemprop];
 
             // If the objects don't have data, then we need to skip this rule.
             // If we don't stop we might have an endless loop, because rules can be recursive.
@@ -195,25 +194,25 @@ async function generateCrdtMetaDataForRules(
             // 3) Reference to another type
 
             // Handle lists by choosing the default list crdt
-            if (rule.list) {
+            if (actualRule.list) {
                 return await generateMetadataForListRule(
-                    rule,
+                    actualRule,
                     objBaseChild,
                     objChild,
                     metadataBaseChild
                 );
-            } else if (rule.rule) {
+            } else if (actualRule.rule) {
                 // Handle child rules by handling members individually
                 const metaDataPart = await generateCrdtMetaDataForRules(
                     objChild,
                     objBaseChild,
                     metadataBaseChild,
-                    rule.rule
+                    actualRule.rule
                 );
-                return {itemprop: rule.itemprop, metaDataPart};
-            } else if (rule.referenceToObj) {
+                return {itemprop: actualRule.itemprop, metaDataPart};
+            } else if (actualRule.referenceToObj) {
                 return await generateMetadataForRuleWithReferenceToObj(
-                    rule,
+                    actualRule,
                     objBaseChild,
                     objChild,
                     metadataBaseChild
@@ -227,9 +226,9 @@ async function generateCrdtMetaDataForRules(
                         objBaseChild,
                         objChild,
                         metadataBaseChild,
-                        rule
+                        actualRule
                     );
-                    return {itemprop: rule.itemprop, metaDataPart};
+                    return {itemprop: actualRule.itemprop, metaDataPart};
                 }
             }
 
@@ -338,15 +337,14 @@ async function mergeCRDTDataForRules(
     const metadataMerged: Record<string, any> = {};
 
     const mergeObjects = await Promise.all(
-        rules.map(async ruleParam => {
-            // noinspection AssignmentToForLoopParameterJS
-            const rule = resolveRuleInheritance(ruleParam);
+        rules.map(async rule => {
+            const actualRule = resolveRuleInheritance(rule);
 
-            const objLatestVersionChild = objLatestVersion && objLatestVersion[rule.itemprop];
+            const objLatestVersionChild = objLatestVersion && objLatestVersion[actualRule.itemprop];
             const metadataLatestVersionChild =
-                metadataLatestVersion && metadataLatestVersion[rule.itemprop];
-            const objToMergeChild = objToMerge && objToMerge[rule.itemprop];
-            const metadataToMergeChild = metadataToMerge && metadataToMerge[rule.itemprop];
+                metadataLatestVersion && metadataLatestVersion[actualRule.itemprop];
+            const objToMergeChild = objToMerge && objToMerge[actualRule.itemprop];
+            const metadataToMergeChild = metadataToMerge && metadataToMerge[actualRule.itemprop];
 
             // If the objects don't have data, then we need to skip this rule.
             // If we don't stop we might have an endless loop, because rules can be recursive.
@@ -368,33 +366,33 @@ async function mergeCRDTDataForRules(
             // 3) Reference to another type
 
             // Handle lists by choosing the default list crdt
-            if (rule.list) {
+            if (actualRule.list) {
                 return mergeCRDTDataForListRule(
-                    rule,
+                    actualRule,
                     objLatestVersionChild,
                     metadataLatestVersionChild,
                     objToMergeChild,
                     metadataToMergeChild
                 );
-            } else if (rule.rule) {
+            } else if (actualRule.rule) {
                 // Handle child rules by handling members individually
                 const mergeData = await mergeCRDTDataForRules(
                     objLatestVersionChild,
                     metadataLatestVersionChild,
                     objToMergeChild,
                     metadataToMergeChild,
-                    rule.rule
+                    actualRule.rule
                 );
 
                 return {
-                    itemprop: rule.itemprop,
+                    itemprop: actualRule.itemprop,
                     data: mergeData.data,
                     metadata: mergeData.metadata
                 };
-            } else if (rule.referenceToObj) {
+            } else if (actualRule.referenceToObj) {
                 // Handle links to objects
                 return await mergeCRDTDataForRuleWithReferenceToObj(
-                    rule,
+                    actualRule,
                     objLatestVersionChild,
                     metadataLatestVersionChild,
                     metadataToMergeChild,
@@ -410,11 +408,11 @@ async function mergeCRDTDataForRules(
                         metadataLatestVersionChild,
                         objToMergeChild,
                         metadataToMergeChild,
-                        rule
+                        actualRule
                     );
 
                     return {
-                        itemprop: rule.itemprop,
+                        itemprop: actualRule.itemprop,
                         data: mergeData.data,
                         metadata: mergeData.metadata
                     };
