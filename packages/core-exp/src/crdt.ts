@@ -222,7 +222,7 @@ async function generateCrdtMetaDataForRules(
                 const registerCrdt = getCrdtImplementation('register');
 
                 if (registerCrdt) {
-                    const metaDataPart = registerCrdt.generateMetaData(
+                    const metaDataPart = await registerCrdt.generateMetaData(
                         objBaseChild,
                         objChild,
                         metadataBaseChild,
@@ -742,7 +742,7 @@ async function generateMetadataForRuleWithReferenceToObj(
         throw new Error('Register CRDT implementation not found.');
     }
 
-    const metaDataPart = registerCrdt.generateMetaData(
+    const metaDataPart = await registerCrdt.generateMetaData(
         objBaseChildHash,
         objChildHash,
         metadataBaseChild,
