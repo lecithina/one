@@ -166,77 +166,76 @@ async function generateCrdtMetaDataForRules(
 ): Promise<Record<string, any>> {
     const metaData: Record<string, any> = {};
 
-    const metaDataParts: Array<{itemprop: string; metaDataPart: unknown} | undefined> =
-        await Promise.all(
-            rules.map(async ruleParam => {
-                // noinspection AssignmentToForLoopParameterJS
-                const rule = resolveRuleInheritance(ruleParam);
+    const metaDataParts = await Promise.all(
+        rules.map(async ruleParam => {
+            // noinspection AssignmentToForLoopParameterJS
+            const rule = resolveRuleInheritance(ruleParam);
 
-                const objChild = obj && obj[rule.itemprop];
-                const objBaseChild = objBase && objBase[rule.itemprop];
-                const metadataBaseChild = metadataBase && metadataBase[rule.itemprop];
+            const objChild = obj && obj[rule.itemprop];
+            const objBaseChild = objBase && objBase[rule.itemprop];
+            const metadataBaseChild = metadataBase && metadataBase[rule.itemprop];
 
-                // If the objects don't have data, then we need to skip this rule.
-                // If we don't stop we might have an endless loop, because rules can be recursive.
-                if (objChild === undefined && objBaseChild === undefined) {
-                    return;
-                }
+            // If the objects don't have data, then we need to skip this rule.
+            // If we don't stop we might have an endless loop, because rules can be recursive.
+            if (objChild === undefined && objBaseChild === undefined) {
+                return;
+            }
 
-                // Here we have three classes of data:
-                // 1) Containers of datatype in (2)
-                //    * rule.list ordered by one
-                //    * rule.list ordered by app
-                // 2) Data types
-                //    * rule.referenceToObj (1 reference constrained by unversioned type)
-                //    * rule.referenceToId (1 reference constrained by versioned type)
-                //    * rule.referenceToClob (1 reference to CLOB)
-                //    * rule.referenceToBlob (1 reference to BLOB)
-                //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-                //    -> valueType can be constrained by a regular expression (rule.regex)
-                // 3) Reference to another type
+            // Here we have three classes of data:
+            // 1) Containers of datatype in (2)
+            //    * rule.list ordered by one
+            //    * rule.list ordered by app
+            // 2) Data types
+            //    * rule.referenceToObj (1 reference constrained by unversioned type)
+            //    * rule.referenceToId (1 reference constrained by versioned type)
+            //    * rule.referenceToClob (1 reference to CLOB)
+            //    * rule.referenceToBlob (1 reference to BLOB)
+            //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
+            //    -> valueType can be constrained by a regular expression (rule.regex)
+            // 3) Reference to another type
 
-                // Handle lists by choosing the default list crdt
-                if (rule.list) {
-                    return await generateMetadataForListRule(
-                        rule,
+            // Handle lists by choosing the default list crdt
+            if (rule.list) {
+                return await generateMetadataForListRule(
+                    rule,
+                    objBaseChild,
+                    objChild,
+                    metadataBaseChild
+                );
+            } else if (rule.rule) {
+                // Handle child rules by handling members individually
+                const metaDataPart = await generateCrdtMetaDataForRules(
+                    objChild,
+                    objBaseChild,
+                    metadataBaseChild,
+                    rule.rule
+                );
+                return {itemprop: rule.itemprop, metaDataPart};
+            } else if (rule.referenceToObj) {
+                return await generateMetadataForRuleWithReferenceToObj(
+                    rule,
+                    objBaseChild,
+                    objChild,
+                    metadataBaseChild
+                );
+            } else {
+                // Handle normal types, id links CLOB and BLOB types as register
+                const registerCrdt = getCrdtImplementation('register');
+
+                if (registerCrdt) {
+                    const metaDataPart = registerCrdt.generateMetaData(
                         objBaseChild,
                         objChild,
-                        metadataBaseChild
-                    );
-                } else if (rule.rule) {
-                    // Handle child rules by handling members individually
-                    const metaDataPart = await generateCrdtMetaDataForRules(
-                        objChild,
-                        objBaseChild,
                         metadataBaseChild,
-                        rule.rule
+                        rule
                     );
                     return {itemprop: rule.itemprop, metaDataPart};
-                } else if (rule.referenceToObj) {
-                    return await generateMetadataForRuleWithReferenceToObj(
-                        rule,
-                        objBaseChild,
-                        objChild,
-                        metadataBaseChild
-                    );
-                } else {
-                    // Handle normal types, id links CLOB and BLOB types as register
-                    const registerCrdt = getCrdtImplementation('register');
-
-                    if (registerCrdt) {
-                        const metaDataPart = registerCrdt.generateMetaData(
-                            objBaseChild,
-                            objChild,
-                            metadataBaseChild,
-                            rule
-                        );
-                        return {itemprop: rule.itemprop, metaDataPart};
-                    }
                 }
+            }
 
-                return;
-            })
-        );
+            return;
+        })
+    );
 
     // Build to object after all the promises are settled to ensure the same order of the props
     for (const metaDataPart of metaDataParts) {
