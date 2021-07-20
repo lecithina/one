@@ -246,9 +246,9 @@ describe('CRDT async test suite', () => {
             expect(crdtFetchedV1.id).to.equal(crdtV1.id);
             expect(crdtFetchedV1.str).to.equal(crdtV1.str);
             expect(crdtFetchedV1.num).to.equal(crdtV1.num);
-            expect(crdtFetchedV1.listStrOne).to.deep.equal(crdtV1.listStrOne);
-            expect(crdtFetchedV1.listStrApp).to.deep.equal(crdtV1.listStrApp);
-            expect(crdtFetchedV1.listNumApp).to.deep.equal(crdtV1.listNumApp);
+            expect(crdtFetchedV1.listStrOne).to.have.same.members(crdtV1.listStrOne);
+            expect(crdtFetchedV1.listStrApp).to.have.same.members(crdtV1.listStrApp);
+            expect(crdtFetchedV1.listNumApp).to.have.same.members(crdtV1.listNumApp);
 
             const crdtV2: OneTest$CRDTSimple = {
                 $type$: 'OneTest$CRDTSimple',
