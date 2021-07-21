@@ -163,7 +163,7 @@ import {createReadonlyTrackingObj} from './util/object';
 import type {PromiseRejectCb, PromiseResolveCb} from './util/promise';
 import {createTrackingPromise} from './util/promise';
 import type {SHA256IdHash} from './util/type-checks';
-import {isFunction, isNumber, isObject, isString, isSymbol} from './util/type-checks-basic';
+import {isFunction, isInteger, isObject, isString, isSymbol} from './util/type-checks-basic';
 import type {WebsocketRequestHandler} from './websocket-request-handler';
 import {createRequestHandler} from './websocket-request-handler';
 import type {WebsocketResponseHandler} from './websocket-response-handler';
@@ -177,7 +177,7 @@ const MessageBus = createMessageBus('websocket-promisifier');
  * @returns {boolean}
  */
 function isMsgResponseObject(thing: unknown): thing is MsgResponseObject {
-    return isObject(thing) && isNumber(thing.channel) && isNumber(thing.responseId);
+    return isObject(thing) && isInteger(thing.channel) && isInteger(thing.responseId);
 }
 
 /**
@@ -188,9 +188,9 @@ function isMsgResponseObject(thing: unknown): thing is MsgResponseObject {
 function isMsgRequestObject(thing: unknown): thing is MsgRequestObject {
     return (
         isObject(thing) &&
-        isNumber(thing.channel) &&
-        isNumber(thing.requestId) &&
-        isNumber(thing.type)
+        isInteger(thing.channel) &&
+        isInteger(thing.requestId) &&
+        isInteger(thing.type)
     );
 }
 
@@ -529,7 +529,7 @@ export function createWebsocketPromisifier(
                 );
             }
 
-            if (!isNumber(type) || type <= 0) {
+            if (!isInteger(type) || type <= 0) {
                 return reject(
                     createError('WSP-SN3', {
                         name: 'WebsocketError',
