@@ -49,7 +49,7 @@ import type {NeverFailAsyncErrorWrappedFn} from './util/function';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash, isEncoding} from './util/type-checks';
-import {isNumber, isObject, isString} from './util/type-checks-basic';
+import {isObject, isString, isInteger} from './util/type-checks-basic';
 import {getNthVersionMapHash} from './version-map-query';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
@@ -119,14 +119,14 @@ export function createRunFindAccessibleObjectsFn(
 
         // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
 
-        const createdAfter = isNumber(options.createdAfter) ? options.createdAfter : 0;
+        const createdAfter = isInteger(options.createdAfter) ? options.createdAfter : 0;
 
         const idObjectsLatestOnly =
             typeof options.idObjectsLatestOnly === 'boolean' ? options.idObjectsLatestOnly : false;
 
         const keepRunning = typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
 
-        const maxNotificationDelay = isNumber(options.maxNotificationDelay)
+        const maxNotificationDelay = isInteger(options.maxNotificationDelay)
             ? options.maxNotificationDelay
             : DEFAULT_MAX_NOTIFICATION_DELAY;
 
