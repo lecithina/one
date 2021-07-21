@@ -244,8 +244,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     currPath: string
 ): void {
     if (rule.referenceToObj === undefined) {
-        // this shouldn't happen
-        return;
+        throw new Error('referenceToObj is undefined');
     }
 
     // Extract the first object reference from the set

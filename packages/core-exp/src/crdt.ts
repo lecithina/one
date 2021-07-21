@@ -168,73 +168,7 @@ async function generateCrdtMetaDataForRules(
 
     const metaDataParts = await Promise.all(
         rules.map(async rule => {
-            const actualRule = resolveRuleInheritance(rule);
-
-            const objChild = obj && obj[actualRule.itemprop];
-            const objBaseChild = objBase && objBase[actualRule.itemprop];
-            const metadataBaseChild = metadataBase && metadataBase[actualRule.itemprop];
-
-            // If the objects don't have data, then we need to skip this rule.
-            // If we don't stop we might have an endless loop, because rules can be recursive.
-            if (objChild === undefined && objBaseChild === undefined) {
-                return;
-            }
-
-            // Here we have three classes of data:
-            // 1) Containers of datatype in (2)
-            //    * rule.list ordered by one
-            //    * rule.list ordered by app
-            // 2) Data types
-            //    * rule.referenceToObj (1 reference constrained by unversioned type)
-            //    * rule.referenceToId (1 reference constrained by versioned type)
-            //    * rule.referenceToClob (1 reference to CLOB)
-            //    * rule.referenceToBlob (1 reference to BLOB)
-            //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-            //    -> valueType can be constrained by a regular expression (rule.regex)
-            // 3) Reference to another type
-
-            // Handle lists by choosing the default list crdt
-            if (actualRule.list !== undefined) {
-                return await generateMetadataForListRule(
-                    actualRule,
-                    objBaseChild,
-                    objChild,
-                    metadataBaseChild
-                );
-            } else if (actualRule.rule !== undefined) {
-                // Handle child rules by handling members individually
-                const metaDataPart = await generateCrdtMetaDataForRules(
-                    objChild,
-                    objBaseChild,
-                    metadataBaseChild,
-                    actualRule.rule
-                );
-                return {itemprop: actualRule.itemprop, metaDataPart};
-
-                // eslint-disable-next-line no-negated-condition
-            } else if (actualRule.referenceToObj !== undefined) {
-                return await generateMetadataForRuleWithReferenceToObj(
-                    actualRule,
-                    objBaseChild,
-                    objChild,
-                    metadataBaseChild
-                );
-            } else {
-                // Handle normal types, id links CLOB and BLOB types as register
-                const registerCrdt = getCrdtImplementation('register');
-
-                if (registerCrdt !== undefined) {
-                    const metaDataPart = await registerCrdt.generateMetaData(
-                        objBaseChild,
-                        objChild,
-                        metadataBaseChild,
-                        actualRule
-                    );
-                    return {itemprop: actualRule.itemprop, metaDataPart};
-                }
-            }
-
-            return;
+            return await generateCrdtMetadataForRule(rule, obj, objBase, metadataBase);
         })
     );
 
@@ -247,6 +181,90 @@ async function generateCrdtMetaDataForRules(
     }
 
     return metaData;
+}
+
+/**
+ * Generate the metadata for the given rule. If case, it is recursive for unversioned reference
+ * objects.
+ * @param {RecipeRule} rule
+ * @param {Record<string, any>} obj
+ * @param {Record<string, any> | undefined} objBase
+ * @param {Record<string, any> | undefined} metadataBase
+ * @returns {Promise<ReturnType<typeof generateMetadataForListRule> | undefined>}
+ */
+async function generateCrdtMetadataForRule(
+    rule: RecipeRule,
+    obj: Record<string, any>,
+    objBase: Record<string, any> | undefined,
+    metadataBase: Record<string, any> | undefined
+): Promise<undefined | ReturnType<typeof generateMetadataForListRule>> {
+    const actualRule = resolveRuleInheritance(rule);
+
+    const objChild = obj && obj[actualRule.itemprop];
+    const objBaseChild = objBase && objBase[actualRule.itemprop];
+    const metadataBaseChild = metadataBase && metadataBase[actualRule.itemprop];
+
+    // If the objects don't have data, then we need to skip this rule.
+    // If we don't stop we might have an endless loop, because rules can be recursive.
+    if (objChild === undefined && objBaseChild === undefined) {
+        return;
+    }
+
+    // Here we have three classes of data:
+    // 1) Containers of datatype in (2)
+    //    * rule.list ordered by one
+    //    * rule.list ordered by app
+    // 2) Data types
+    //    * rule.referenceToObj (1 reference constrained by unversioned type)
+    //    * rule.referenceToId (1 reference constrained by versioned type)
+    //    * rule.referenceToClob (1 reference to CLOB)
+    //    * rule.referenceToBlob (1 reference to BLOB)
+    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
+    //    -> valueType can be constrained by a regular expression (rule.regex)
+    // 3) Reference to another type
+
+    // Handle lists by choosing the default list crdt
+    if (actualRule.list) {
+        return await generateMetadataForListRule(
+            actualRule,
+            objBaseChild,
+            objChild,
+            metadataBaseChild
+        );
+    } else if (actualRule.rule) {
+        // Handle child rules by handling members individually
+        const metaDataPart = await generateCrdtMetaDataForRules(
+            objChild,
+            objBaseChild,
+            metadataBaseChild,
+            actualRule.rule
+        );
+        return {itemprop: actualRule.itemprop, metaDataPart};
+    } else if (actualRule.referenceToObj) {
+        // Handle links to objects
+        return await generateMetadataForRuleWithReferenceToObj(
+            actualRule,
+            objBaseChild,
+            objChild,
+            metadataBaseChild
+        );
+    }
+
+    // Handle normal types, id links CLOB and BLOB types as register
+    const registerCrdt = getCrdtImplementation('register');
+
+    if (registerCrdt === undefined) {
+        throw new Error('CRDT-register implementation not found');
+    }
+
+    const metaDataPart = await registerCrdt.generateMetaData(
+        objBaseChild,
+        objChild,
+        metadataBaseChild,
+        actualRule
+    );
+
+    return {itemprop: actualRule.itemprop, metaDataPart};
 }
 
 // ######## CRDT MERGE STEP ########
@@ -340,90 +358,13 @@ async function mergeCRDTDataForRules(
 
     const mergeObjects = await Promise.all(
         rules.map(async rule => {
-            const actualRule = resolveRuleInheritance(rule);
-
-            const objLatestVersionChild = objLatestVersion && objLatestVersion[actualRule.itemprop];
-            const metadataLatestVersionChild =
-                metadataLatestVersion && metadataLatestVersion[actualRule.itemprop];
-            const objToMergeChild = objToMerge && objToMerge[actualRule.itemprop];
-            const metadataToMergeChild = metadataToMerge && metadataToMerge[actualRule.itemprop];
-
-            // If the objects don't have data, then we need to skip this rule.
-            // If we don't stop we might have an endless loop, because rules can be recursive.
-            if (objLatestVersionChild === undefined && objToMergeChild === undefined) {
-                return;
-            }
-
-            // Here we have three classes of data:
-            // 1) Containers of datatype in (2)
-            //    * rule.list ordered by one
-            //    * rule.list ordered by app
-            // 2) Data types
-            //    * rule.referenceToObj (1 reference constrained by unversioned type)
-            //    * rule.referenceToId (1 reference constrained by versioned type)
-            //    * rule.referenceToClob (1 reference to CLOB)
-            //    * rule.referenceToBlob (1 reference to BLOB)
-            //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-            //    -> valueType can be constrained by a regular expression (rule.regex)
-            // 3) Reference to another type
-
-            // Handle lists by choosing the default list crdt
-            if (actualRule.list !== undefined) {
-                return mergeCRDTDataForListRule(
-                    actualRule,
-                    objLatestVersionChild,
-                    metadataLatestVersionChild,
-                    objToMergeChild,
-                    metadataToMergeChild
-                );
-            } else if (actualRule.rule !== undefined) {
-                // Handle child rules by handling members individually
-                const mergeData = await mergeCRDTDataForRules(
-                    objLatestVersionChild,
-                    metadataLatestVersionChild,
-                    objToMergeChild,
-                    metadataToMergeChild,
-                    actualRule.rule
-                );
-
-                return {
-                    itemprop: actualRule.itemprop,
-                    data: mergeData.data,
-                    metadata: mergeData.metadata
-                };
-
-                // eslint-disable-next-line no-negated-condition
-            } else if (actualRule.referenceToObj !== undefined) {
-                // Handle links to objects
-                return await mergeCRDTDataForRuleWithReferenceToObj(
-                    actualRule,
-                    objLatestVersionChild,
-                    metadataLatestVersionChild,
-                    metadataToMergeChild,
-                    objToMergeChild
-                );
-            } else {
-                // Handle normal types, id links CLOB and BLOB types as register
-                const registerCrdt = getCrdtImplementation('register');
-
-                if (registerCrdt !== undefined) {
-                    const mergeData = registerCrdt.mergeMetaData(
-                        objLatestVersionChild,
-                        metadataLatestVersionChild,
-                        objToMergeChild,
-                        metadataToMergeChild,
-                        actualRule
-                    );
-
-                    return {
-                        itemprop: actualRule.itemprop,
-                        data: mergeData.data,
-                        metadata: mergeData.metadata
-                    };
-                }
-            }
-
-            return;
+            return await mergeCRDTDataForRule(
+                objLatestVersion,
+                metadataLatestVersion,
+                objToMerge,
+                metadataToMerge,
+                rule
+            );
         })
     );
 
@@ -439,6 +380,108 @@ async function mergeCRDTDataForRules(
     return {
         data: objMerged,
         metadata: metadataMerged
+    };
+}
+
+/**
+ * Merge CRDT data for given rule. If case, it is recursive for unversioned referenced objects.
+ * @param {Record<string, any> | undefined} objLatestVersion
+ * @param {Record<string, any> | undefined} metadataLatestVersion
+ * @param {Record<string, any> | undefined} objToMerge
+ * @param {Record<string, any> | undefined} metadataToMerge
+ * @param {RecipeRule} rule
+ * @returns {Promise<ReturnType<typeof mergeCRDTDataForListRule> | undefined>}
+ */
+async function mergeCRDTDataForRule(
+    objLatestVersion: Record<string, any> | undefined,
+    metadataLatestVersion: Record<string, any> | undefined,
+    objToMerge: Record<string, any> | undefined,
+    metadataToMerge: Record<string, any> | undefined,
+    rule: RecipeRule
+): Promise<undefined | ReturnType<typeof mergeCRDTDataForListRule>> {
+    const actualRule = resolveRuleInheritance(rule);
+
+    const objLatestVersionChild = objLatestVersion && objLatestVersion[actualRule.itemprop];
+    const metadataLatestVersionChild =
+        metadataLatestVersion && metadataLatestVersion[actualRule.itemprop];
+    const objToMergeChild = objToMerge && objToMerge[actualRule.itemprop];
+    const metadataToMergeChild = metadataToMerge && metadataToMerge[actualRule.itemprop];
+
+    // If the objects don't have data, then we need to skip this rule.
+    // If we don't stop we might have an endless loop, because rules can be recursive.
+    if (objLatestVersionChild === undefined && objToMergeChild === undefined) {
+        return;
+    }
+
+    // Here we have three classes of data:
+    // 1) Containers of datatype in (2)
+    //    * rule.list ordered by one
+    //    * rule.list ordered by app
+    // 2) Data types
+    //    * rule.referenceToObj (1 reference constrained by unversioned type)
+    //    * rule.referenceToId (1 reference constrained by versioned type)
+    //    * rule.referenceToClob (1 reference to CLOB)
+    //    * rule.referenceToBlob (1 reference to BLOB)
+    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
+    //    -> valueType can be constrained by a regular expression (rule.regex)
+    // 3) Reference to another type
+
+    // Handle lists by choosing the default list crdt
+    if (actualRule.list !== undefined) {
+        return mergeCRDTDataForListRule(
+            actualRule,
+            objLatestVersionChild,
+            metadataLatestVersionChild,
+            objToMergeChild,
+            metadataToMergeChild
+        );
+    } else if (actualRule.rule !== undefined) {
+        // Handle child rules by handling members individually
+        const mergeData = await mergeCRDTDataForRules(
+            objLatestVersionChild,
+            metadataLatestVersionChild,
+            objToMergeChild,
+            metadataToMergeChild,
+            actualRule.rule
+        );
+
+        return {
+            itemprop: actualRule.itemprop,
+            data: mergeData.data,
+            metadata: mergeData.metadata
+        };
+
+        // eslint-disable-next-line no-negated-condition
+    } else if (actualRule.referenceToObj !== undefined) {
+        // Handle links to objects
+        return await mergeCRDTDataForRuleWithReferenceToObj(
+            actualRule,
+            objLatestVersionChild,
+            metadataLatestVersionChild,
+            metadataToMergeChild,
+            objToMergeChild
+        );
+    }
+
+    // Handle normal types, id links CLOB and BLOB types as register
+    const registerCrdt = getCrdtImplementation('register');
+
+    if (registerCrdt === undefined) {
+        throw new Error('CRDT-register implementation not found');
+    }
+
+    const mergeData = registerCrdt.mergeMetaData(
+        objLatestVersionChild,
+        metadataLatestVersionChild,
+        objToMergeChild,
+        metadataToMergeChild,
+        actualRule
+    );
+
+    return {
+        itemprop: actualRule.itemprop,
+        data: mergeData.data,
+        metadata: mergeData.metadata
     };
 }
 
