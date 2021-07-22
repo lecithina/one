@@ -341,15 +341,15 @@ describe(
                     22,
                     'the latest stored value should be the result for crdt-register fields'
                 );
-                expect(lvl1MergeResult.listStrApp).to.deep.equal(
+                expect(lvl1MergeResult.listStrApp).to.have.same.members(
                     ['bb', 'dd', 'ee', 'ff'],
                     'one value kept from V1, other 2 from V2'
                 );
-                expect(lvl1MergeResult.listStrOne).to.deep.equal(
+                expect(lvl1MergeResult.listStrOne).to.have.same.members(
                     ['22', '44', '55', '66'],
                     'one value kept from V1, other 2 from V2'
                 );
-                expect(lvl1MergeResult.listNumApp).to.deep.equal(
+                expect(lvl1MergeResult.listNumApp).to.have.same.members(
                     [22, 44, 55, 66, 77],
                     'one value kept from V1, other 3 from V2'
                 );
@@ -364,15 +364,15 @@ describe(
                     2,
                     'the latest stored value should be the result for crdt-register fields'
                 );
-                expect(lvl2MergeResult.listStrApp).to.deep.equal(
+                expect(lvl2MergeResult.listStrApp).to.have.same.members(
                     ['b', 'd', 'e', 'f'],
                     'crdt-set impl merge result should be the concatanation of the arrays'
                 );
-                expect(lvl2MergeResult.listStrOne).to.deep.equal(
+                expect(lvl2MergeResult.listStrOne).to.have.same.members(
                     ['2', '4', '5', '6'],
                     'crdt-set impl merge result should be the concatanation of the arrays'
                 );
-                expect(lvl2MergeResult.listNumApp).to.deep.equal(
+                expect(lvl2MergeResult.listNumApp).to.have.same.members(
                     [2, 4, 5, 6, 7],
                     'crdt-set impl merge result should be the concatanation of the arrays'
                 );
