@@ -103,9 +103,9 @@ export class ORSet implements CRDTImplementation {
     }
 
     async generateMetaData(
-        dataOld: unknown,
+        dataOld: unknown = [],
         dataNew: unknown,
-        metadataOld: unknown,
+        metadataOld: unknown = {addList: [], removeList: []},
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
@@ -118,37 +118,19 @@ export class ORSet implements CRDTImplementation {
             );
         }
 
-        // If data old is undefined it means, that we don't have any data in it, it is
-        // equivalent to an empty array.
-        if (dataOld === undefined) {
-            // eslint-disable-next-line no-param-reassign
-            dataOld = [];
-
-            if (metadataOld === undefined) {
-                // eslint-disable-next-line no-param-reassign
-                metadataOld = {
-                    addList: [],
-                    removeList: []
-                };
-            }
-        }
-
         if (!isORSetMetadata(metadataOld)) {
             throw new Error('Old medatata has invalid format');
         }
 
         if (!Array.isArray(dataOld)) {
-            throw new Error('The ORSet needs dataOld to be of type array');
+            throw new Error('The ORSet needs dataOld to be of type array or undefined');
         }
 
         if (!Array.isArray(dataNew)) {
             throw new Error('The ORSet needs dataNew to be of type array');
         }
 
-        // Create maps that have a unique identifier based on the content as key
-        // and the value itself as value. They are used to determine added / removed elements
-        const ruleNoList: RecipeRule = Object.assign({}, rule);
-        delete ruleNoList.list;
+        const {list, ...ruleNoList} = rule;
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
 
