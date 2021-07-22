@@ -1,7 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import {ORDERED_BY} from '../recipes';
 import {createRandomString} from '../system/crypto-helpers';
-import {isObject} from '../util/type-checks-basic';
+import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
 
@@ -40,11 +40,11 @@ function isORSetMetadata(data: unknown, fastCheck: boolean = false): data is ORS
     }
 
     if (!fastCheck) {
-        if (data.addList.some(addEntry => typeof addEntry.uniqueId !== 'string')) {
+        if (data.addList.some(addEntry => !isString(addEntry.uniqueId))) {
             return false;
         }
 
-        if (data.removeList.some(removeEntry => typeof removeEntry.uniqueId !== 'string')) {
+        if (data.removeList.some(removeEntry => !isString(removeEntry.uniqueId))) {
             return false;
         }
     }
