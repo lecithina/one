@@ -1,6 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import {ORDERED_BY} from '../recipes';
 import {createRandomString} from '../system/crypto-helpers';
+import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
 
@@ -29,22 +30,22 @@ export interface ORSetMetaData {
  * @param {boolean} fastCheck - If true don't check each array element, just the array types.
  * @returns {boolean}
  */
-function isORSetMetadata(data: any, fastCheck: boolean = false): data is ORSetMetaData {
+function isORSetMetadata(data: unknown, fastCheck: boolean = false): data is ORSetMetaData {
+    if (!isObject(data)) {
+        return false;
+    }
+
     if (!data || !Array.isArray(data.addList) || !Array.isArray(data.removeList)) {
         return false;
     }
 
     if (!fastCheck) {
-        for (const addEntry of data.addList) {
-            if (typeof addEntry.uniqueId !== 'string') {
-                return false;
-            }
+        if (data.addList.some(addEntry => typeof addEntry.uniqueId !== 'string')) {
+            return false;
         }
 
-        for (const removeEntry of data.removeList) {
-            if (typeof removeEntry.uniqueId !== 'string') {
-                return false;
-            }
+        if (data.removeList.some(removeEntry => typeof removeEntry.uniqueId !== 'string')) {
+            return false;
         }
     }
 
