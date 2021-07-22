@@ -135,11 +135,11 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
 
         // Leads to: [[string, content], ...]
-        const dataOldSerialized: Array<[string, any]> = dataOld.map(elem => [
+        const dataOldSerialized: Array<[string, unknown]> = dataOld.map(elem => [
             convertValue(ruleNoList, elem),
             elem
         ]);
-        const dataNewSerialized: Array<[string, any]> = dataNew.map(elem => [
+        const dataNewSerialized: Array<[string, unknown]> = dataNew.map(elem => [
             convertValue(ruleNoList, elem),
             elem
         ]);
