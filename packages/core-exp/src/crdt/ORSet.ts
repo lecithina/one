@@ -186,15 +186,19 @@ export class ORSet implements CRDTImplementation {
             })
         );
 
+        const serializedDataToBeDeleted = dataOldSerialized.filter(
+            elem => !dataNewMap.has(elem[0])
+        );
+
         // Add deleted elements to removeList
-        for (const deletedElement of dataOldSerialized.filter(elem => !dataNewMap.has(elem[0]))) {
+        for (const deletedElement of serializedDataToBeDeleted) {
             // Create removeList entry for each known uniqueId entry in the addList for the
             // deleted value
-            const removeMetaListEntry = metadataNew.addList.filter(
-                metaListEntry => metaListEntry.value === deletedElement[1]
+            const metaListEntriesToBeDeleted = metadataNew.addList.filter(
+                metaListEntry => convertValue(ruleNoList, metaListEntry.value) === deletedElement[0]
             );
 
-            removeMetaListEntry.forEach(removeUniqueId => {
+            metaListEntriesToBeDeleted.forEach(removeUniqueId => {
                 metadataNew.removeList.push({
                     uniqueId: removeUniqueId.uniqueId,
                     value: deletedElement[1]
@@ -269,18 +273,39 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 3: Generate the new data object ####
         const data = ORSet.computeAliveElements(mergedAddList, mergedRemoveList);
 
+        const filteredData = ORSet.filterDuplicateValues(data, ruleNoList);
+
         // #### STEP 4: return metadata and data ####
         return {
             metadata: {
                 addList: mergedAddList,
                 removeList: mergedRemoveList
             },
-            data: data
+            data: filteredData
         };
     }
 
     /**
-     * Merge and filter the duplicates.
+     * Filter duplicate values by comparing serialized values.
+     * @param {unknown[]} values
+     * @param {RecipeRule} ruleNoList
+     * @returns {unknown[]}
+     * @private
+     */
+    private static filterDuplicateValues(values: unknown[], ruleNoList: RecipeRule): unknown[] {
+        const serializedValues: Array<[string, any]> = values.map(elem => {
+            return [convertValue(ruleNoList, elem), elem];
+        });
+
+        // map creation will eliminate the duplicates because the key is the microdata
+        // representation
+        const dataOldMap = new Map(serializedValues);
+
+        return [...dataOldMap.values()];
+    }
+
+    /**
+     * Merge and filter the duplicates based on unique ids.
      * @param {MetaListEntry[]} list1
      * @param {MetaListEntry[]} list2
      * @returns {MetaListEntry[]}
@@ -292,9 +317,11 @@ export class ORSet implements CRDTImplementation {
     ): MetaListEntry[] {
         const mergedList = [...list1, ...list2];
 
-        // filter duplicates
+        // filter duplicates based on unique id
         return mergedList.filter((elem: MetaListEntry, index: number, self: MetaListEntry[]) => {
-            return index === self.findIndex(metaListEntry => metaListEntry.value === elem.value);
+            return (
+                index === self.findIndex(metaListEntry => metaListEntry.uniqueId === elem.uniqueId)
+            );
         });
     }
 
@@ -310,7 +337,7 @@ export class ORSet implements CRDTImplementation {
         addList: MetaListEntry[],
         removeList: MetaListEntry[]
     ): unknown[] {
-        // This maps tha hash to elements.
+        // This maps the hash to elements.
         const map = new Map<string, MetaListEntry>();
 
         // Fill the map with all added values.
