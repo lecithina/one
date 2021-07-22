@@ -191,8 +191,7 @@ export class ORSet implements CRDTImplementation {
             elem => !dataNewMap.has(elem[0])
         );
 
-        // Add deleted elements to removeList
-        for (const deletedElement of serializedDataToBeDeleted) {
+        serializedDataToBeDeleted.forEach(deletedElement => {
             // Create removeList entry for each known uniqueId entry in the addList for the
             // deleted value
             const metaListEntriesToBeDeleted = metadataNew.addList.filter(
@@ -205,7 +204,7 @@ export class ORSet implements CRDTImplementation {
                     value: deletedElement[1]
                 });
             });
-        }
+        });
 
         return metadataNew;
     }
