@@ -13,7 +13,7 @@ import {expect} from 'chai';
 async function createTestObjects(WriteStorage: WriteStorageApi): Promise<UnversionedObjectResult> {
     return await WriteStorage.storeUnversionedObject({
         $type$: 'OneTest$NativeMap',
-        someMap: new Map()
+        referenceMap: new Map()
     });
 }
 
