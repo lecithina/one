@@ -36,6 +36,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$Inherit1Recipe: OneTest$Inherit1Recipe;
         OneTest$Inherit2Recipe: OneTest$Inherit2Recipe;
         OneTest$CRDTMeta: OneTest$CRDTMeta;
+        OneTest$NativeMap: OneTest$NativeMap;
     }
 
     export interface OneIdObjectInterfaces {
@@ -275,6 +276,11 @@ export interface OneTest$IdPropIsReference {
     id2: Array<{inner: SHA256Hash | {$type$: 'Person', email: string}}>;
      */
     data: string[];
+}
+
+export interface OneTest$NativeMap {
+    $type$: 'OneTest$NativeMap';
+    map: Map<any, any>;
 }
 
 export interface OneTest$TestVersioned {
@@ -803,6 +809,16 @@ export const RECIPES: Recipe[] = [
                 referenceToObj: new Set(['OneTest$Matryoschka']),
                 list: ORDERED_BY.ONE,
                 optional: true
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$NativeMap',
+        rule: [
+            {
+                itemprop: 'someMap',
+                map: true
             }
         ]
     },
