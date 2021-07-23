@@ -818,9 +818,7 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'someMap',
-                isReferenceMap: true,
-                valueReferenceToObj: new Set(['Profile']),
-                keyReferenceToObj: new Set(['Person'])
+                valueType: 'Map',
             }
         ]
     },
