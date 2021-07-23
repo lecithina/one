@@ -280,7 +280,7 @@ export interface OneTest$IdPropIsReference {
 
 export interface OneTest$NativeMap {
     $type$: 'OneTest$NativeMap';
-    map: Map<any, any>;
+    referenceMap: Map<SHA256Hash, SHA256Hash> | Map<SHA256Hash, SHA256Hash[]>;
 }
 
 export interface OneTest$TestVersioned {
@@ -817,8 +817,8 @@ export const RECIPES: Recipe[] = [
         name: 'OneTest$NativeMap',
         rule: [
             {
-                itemprop: 'someMap',
-                valueType: 'Map',
+                itemprop: 'referenceMap',
+                valueType: 'Map<SHA256Hash<Person>,SHA256Hash<Person>>'
             }
         ]
     },
