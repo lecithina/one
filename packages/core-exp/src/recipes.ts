@@ -1752,6 +1752,21 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         optional: true
                     },
                     {
+                        itemprop: 'isReferenceMap',
+                        valueType: 'boolean',
+                        optional: true
+                    },
+                    {
+                        itemprop: 'valueReferenceToObj',
+                        valueType: 'Set',
+                        optional: true
+                    },
+                    {
+                        itemprop: 'keyReferenceToObj',
+                        valueType: 'Set',
+                        optional: true
+                    },
+                    {
                         // <span itemprop="list">${'orderedByONE'|'orderedByApp'}</span>
                         itemprop: 'list',
                         regexp: /^(orderedByONE|orderedByApp)$/,
