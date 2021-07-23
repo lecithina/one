@@ -198,7 +198,6 @@ function ensureRecipeRule(
     // Make sure there are no additional properties that we don't know (and therefore would not
     // otherwise check)
     for (const prop of Object.keys(thing)) {
-        console.log(RECIPE_RULE_PROPERTIES);
         if (!RECIPE_RULE_PROPERTIES.has(prop)) {
             throw createError('URC-ERECI3', {index, prop});
         }

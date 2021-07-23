@@ -979,12 +979,6 @@ export interface RuleInheritanceWithOptions {
  *     a BLOB hash. It also is just a boolean value.
  * @property {boolean} [isId=false] - Whether this is an ID field for this type. If not present
  * "false" is assumed.
- * @property {boolean} [isReferenceMap=false] - Describes if a referenceMap is present or not. If
- * not present "false" is assumed.
- * @property {Set<OneObjectTypeNames | '*'>} [valueReferenceToObj] - Same as `referenceToObj` but
- * the field refers to the value of a referenceMap.
- * @property {Set<OneObjectTypeNames | '*'>} [keyReferenceToObj] - Same as `referenceToObj` but
- * the field refers to the key of a referenceMap.
  * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
  * value. If set the rule describes a list of items represented by an Array object in
  * Javascript. See {@link recipes.module:ts.ORDERED_BY|`recipes.ORDERED_BY`} for
@@ -1047,9 +1041,6 @@ export interface RecipeRule {
     referenceToClob?: boolean;
     referenceToBlob?: boolean;
     isId?: boolean;
-    isReferenceMap?: boolean;
-    valueReferenceToObj?: Set<OneObjectTypeNames | '*'>;
-    keyReferenceToObj?: Set<OneObjectTypeNames | '*'>;
     list?: 'orderedByONE' | 'orderedByApp';
     valueType?: ValueTypeStrings;
     regexp?: RegExp;
@@ -1749,21 +1740,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         // <span itemprop="isId">${true}</span>
                         itemprop: 'isId',
                         valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'isReferenceMap',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'valueReferenceToObj',
-                        valueType: 'Set',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'keyReferenceToObj',
-                        valueType: 'Set',
                         optional: true
                     },
                     {
