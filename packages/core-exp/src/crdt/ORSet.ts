@@ -239,8 +239,7 @@ export class ORSet implements CRDTImplementation {
             throw new Error('The ORSet needs dataMerge to be of type array');
         }
 
-        const ruleNoList: RecipeRule = Object.assign({}, rule);
-        delete ruleNoList.list;
+        const {list, ...ruleNoList} = rule;
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = ORSet.mergeFilterList(
