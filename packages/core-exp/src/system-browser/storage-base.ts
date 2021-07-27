@@ -291,19 +291,12 @@ export function initStorage({
         };
 
         setTimeout(() => {
-            if (DB !== null) {
-                DB.close();
-                DB = null;
-            }
-
             // This property can be null for certain requests, for example those returned from
             // IDBFactory.open unless an upgrade is needed.
             // https://developer.mozilla.org/en-US/docs/Web/API/IDBRequest
             if (request.transaction !== null) {
                 request.transaction.abort();
             }
-
-            DB_NAME = null;
 
             reject(new Error(`Timeout after ${storageInitTimeout} ms`));
         }, storageInitTimeout);
