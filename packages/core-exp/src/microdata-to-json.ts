@@ -87,11 +87,11 @@ function parseValue(
     position: number,
     rule: RecipeRule
 ): ValueAndPosition<undefined | string> {
-    if (Array.isArray(rule.rule)) {
+    if (Array.isArray(rule.object)) {
         // An included object.
         const {value, position: newPosition} = parseNestedData(
             html,
-            rule.rule,
+            rule.object,
             position,
             rule.itemprop
         );
@@ -141,7 +141,7 @@ function parseValue(
     }
 
     return {
-        value: wrapStringValuesInQuotes(rule.valueType, valueStr),
+        value: wrapStringValuesInQuotes(rule.type, valueStr),
         position: position + startStrLen + valueStr.length + endStr.length
     };
 }

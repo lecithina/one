@@ -261,8 +261,8 @@ function findRuleByItemprop(rules: RecipeRule[], itemprop: string): RecipeRule |
     for (const rule of rules) {
         if (rule.itemprop === itemprop) {
             return rule;
-        } else if (Array.isArray(rule.rule)) {
-            return findRuleByItemprop(rule.rule, itemprop);
+        } else if (Array.isArray(rule.object)) {
+            return findRuleByItemprop(rule.object, itemprop);
         }
     }
 }

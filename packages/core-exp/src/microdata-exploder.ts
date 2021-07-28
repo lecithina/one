@@ -203,9 +203,9 @@ async function parseValue(
         return await parseInnerClob(WriteStorage, html, position, rule);
     }
 
-    if (Array.isArray(rule.rule)) {
+    if (Array.isArray(rule.object)) {
         // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
-        return await parseNestedData(WriteStorage, html, rule.rule, position, rule.itemprop);
+        return await parseNestedData(WriteStorage, html, rule.object, position, rule.itemprop);
     }
 
     const startStr = `<span itemprop="${rule.itemprop}">`;
@@ -235,7 +235,7 @@ async function parseValue(
         throw createError('MEX-PV2', {endStr, pos: position + startStrLen});
     }
 
-    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
+    const value = CONVERSION_FUNCTIONS[rule.type || 'string'](valueStr);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp

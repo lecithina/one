@@ -136,11 +136,11 @@ export function generateCrdtRecipe(
             },
             {
                 itemprop: 'crdt',
-                rule: generateCrdtRecipeRulesFromRules(recipe.rule, recipe.name)
+                object: generateCrdtRecipeRulesFromRules(recipe.rule, recipe.name)
             },
             {
                 itemprop: 'source',
-                valueType: 'string',
+                type: 'string',
                 optional: true
             }
         ]
@@ -182,11 +182,11 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
             const listCrdt = getCrdtImplementation('list');
 
             if (listCrdt) {
-                subrule.rule = listCrdt.generateRecipeRules(rule, currPath);
+                subrule.object = listCrdt.generateRecipeRules(rule, currPath);
             }
-        } else if (rule.rule) {
+        } else if (rule.object) {
             // Handle child rules by handling members individually
-            subrule.rule = generateCrdtRecipeRulesFromRules(rule.rule, currPath);
+            subrule.object = generateCrdtRecipeRulesFromRules(rule.object, currPath);
         } else if (rule.referenceToObj) {
             // Handle links to objects
             // TODO: At the moment we handle sub-objects as register.
@@ -197,7 +197,7 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
             const registerCrdt = getCrdtImplementation('register');
 
             if (registerCrdt) {
-                subrule.rule = registerCrdt.generateRecipeRules(rule, currPath);
+                subrule.object = registerCrdt.generateRecipeRules(rule, currPath);
             }
         } else {
             // Handle normal types, id links CLOB and BLOB types as register
@@ -205,13 +205,13 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
             const registerCrdt = getCrdtImplementation('register');
 
             if (registerCrdt) {
-                subrule.rule = registerCrdt.generateRecipeRules(rule, currPath);
+                subrule.object = registerCrdt.generateRecipeRules(rule, currPath);
             }
         }
 
         // Ignore empty rules
         // This happens if no crdt relevant child exists
-        if (subrule.rule && subrule.rule.length > 0) {
+        if (subrule.object && subrule.object.length > 0) {
             crdtRules.push(subrule);
         }
     }
