@@ -60,16 +60,6 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
 ]);
 
 /**
- * A Regular Expresion to check if the given string matches a reference map structure
- * or not
- * @private
- * @type {RegExp}
- */
-const IS_REFERENCE_MAP = new RegExp(
-    '^Map<SHA256Hash<?[-a-zA-Z0-9@$%_]+>,(\\s*)SHA256Hash<?[-a-zA-Z0-9@$%_]+>(\\[])*>$'
-);
-
-/**
  * When using nested objects the rule that has a "rule" array property with sub-rules for the
  * nested object (not "included object", that's a whole ONE object and only exists in imploded
  * objects). When a property contains a nested object instead of a value only those other rule
@@ -339,11 +329,7 @@ function ensureRecipeRule(
         throw createError('URC-ERECI18', {index});
     }
 
-    if (
-        thing.valueType !== undefined &&
-        !IS_REFERENCE_MAP.test(thing.valueType) &&
-        !JS_TYPE_STRINGS.has(thing.valueType)
-    ) {
+    if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType)) {
         throw createError('URC-ERECI19', {
             index,
             jsTypeString: JS_TYPE_STRINGS,

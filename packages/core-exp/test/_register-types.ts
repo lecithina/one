@@ -817,8 +817,7 @@ export const RECIPES: Recipe[] = [
         name: 'OneTest$NativeMap',
         rule: [
             {
-                itemprop: 'referenceMap',
-                valueType: 'Map<SHA256Hash<Person>,SHA256Hash<Person>>'
+                itemprop: 'referenceMap'
             }
         ]
     },
