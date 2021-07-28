@@ -253,10 +253,7 @@ export type PersonId = Pick<Person, '$type$' | 'email'>;
  * - object (includes arrays)
  * - Map (Javascript Map object)
  * - Set (Javascript Set object)
- * - Map<${SHA256Hash}, ${SHA256Hash}> (Javascript Map
- * object that has a hash as the key and a hash as a value)
- * - Map<${SHA256Hash}, ${SHA256Hash}[]> (A Map that has
- * a hash as a key and an array of hashes as a value)
+ *
  * Conversion from and to the types is performed upon writing and reading ONE microdata objects:
  *
  * When reading microdata and creating a Javascript object representation of the ONE object
@@ -274,16 +271,7 @@ export type ValueTypeStrings =
     | 'regexp'
     | 'object'
     | 'Map'
-    | 'Set'
-    | `Map<${SHA256Hash}, ${SHA256Hash}>`
-    | `Map<${SHA256Hash}, ${SHA256Hash}[]>`;
-
-// With the types bellow you would achieve TS type checking when you write the valueType in the
-// rule but Michael pointed out this issue when creating big union types
-// https://github.com/microsoft/TypeScript/issues/37744
-//
-// | `Map<SHA256Hash<${OneObjectTypeNames}>,SHA256Hash<${OneObjectTypeNames}>>`
-// | `Map<SHA256Hash<${OneObjectTypeNames}>,SHA256Hash<${OneObjectTypeNames}>[]>`;
+    | 'Set';
 
 /**
  * This is a *virtual type* representing BLOB files. It is used as a generic parameter type
@@ -1764,7 +1752,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         // valueType?: ValueTypeStrings
                         // <span itemprop="valueType">...</span>
                         itemprop: 'valueType',
-                        regexp: /^(string|boolean|number|integer|regexp|object|Map|Set|Map<SHA256Hash<?[-a-zA-Z0-9@$%_]+>,(\s*)SHA256Hash<?[-a-zA-Z0-9@$%_]+>(\[])*>)$/,
+                        regexp: /^(string|boolean|number|integer|regexp|object|Map|Set)$/,
                         optional: true
                     },
                     {
