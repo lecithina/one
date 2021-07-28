@@ -24,7 +24,7 @@ import {createRandomString} from '../lib/system/crypto-helpers';
 import {listAllIdHashes, storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import {isNumber, isString} from '../lib/util/type-checks-basic';
+import {isInteger, isString} from '../lib/util/type-checks-basic';
 // import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {CONFIGURATION} from './_chum-sync-common';
 import {createCodeModule, init, objWithNumberValuesToReadableStr} from './_helpers';
@@ -149,7 +149,7 @@ startLogger({includeInstanceName: true, types: ['alert', 'error']});
 let reportInterval: undefined | NodeJS.Timeout;
 
 async function setupStorage(dir: string, nrOfTrees: number, depthOfTrees: number): Promise<void> {
-    if (!isString(dir) || !isNumber(nrOfTrees) || !isNumber(depthOfTrees)) {
+    if (!isString(dir) || !isInteger(nrOfTrees) || !isInteger(depthOfTrees)) {
         throw new Error('Function requires a string and two numeric parameters');
     }
 
