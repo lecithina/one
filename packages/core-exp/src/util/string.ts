@@ -11,7 +11,7 @@
  */
 
 import {createError} from '../errors';
-import {isNumber} from './type-checks-basic';
+import {isInteger} from './type-checks-basic';
 
 /**
  * **JS RUNTIME OPTIMIZATION PREVENTION HACK**
@@ -45,7 +45,7 @@ export function substrForceMemCopy(
 
     // We don't recreate the exact same behavior of the original substr() function, so we must
     // exclude negative values
-    if (!isNumber(start) || !isNumber(length) || start < 0 || length < 0) {
+    if (!isInteger(start) || !isInteger(length) || start < 0 || length < 0) {
         throw createError('US-SSFMC1', {s, start, length});
     }
 
