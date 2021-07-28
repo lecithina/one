@@ -367,11 +367,11 @@ function getRule(recipeName: OneObjectTypeNames, rules: RecipeRule[], path: stri
     }
 
     if (rest.length > 0) {
-        if (!Array.isArray(rule.rule)) {
+        if (!Array.isArray(rule.object)) {
             throw createError('OR-GR02', {recipeName, path});
         }
 
-        return getRule(recipeName, rule.rule, rest);
+        return getRule(recipeName, rule.object, rest);
     }
 
     return rule;

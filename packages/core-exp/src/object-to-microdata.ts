@@ -203,13 +203,13 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
                 if (!isHash(val)) {
                     throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val});
                 }
-            } else if (!isTypeCorrect(val, rule.valueType)) {
+            } else if (!isTypeCorrect(val, rule.type)) {
                 // After this check we don't need to look at the actual type of the value
                 // because we will already have established that they are of the type expected for
                 // the given rule (the given itemprop)
                 throw createError('O2M-CBAS1', {
                     itemprop: rule.itemprop,
-                    type: rule.valueType ? rule.valueType : 'string',
+                    type: rule.type ? rule.type : 'string',
                     val
                 });
             }
@@ -221,7 +221,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
             // but it must also actually BE an object. If it's just a regular type let its
             // implicitly called toString() method do the job.
             if (isObject(newVal)) {
-                switch (rule.valueType) {
+                switch (rule.type) {
                     case 'regexp':
                         // Regular expressions are objects but have an adequate toString() method
                         newVal = newVal.toString();
@@ -239,7 +239,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
                     default:
                         throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
                 }
-            } else if (isString(newVal) && rule.valueType === 'object') {
+            } else if (isString(newVal) && rule.type === 'object') {
                 newVal = stringify(newVal);
             }
 
@@ -290,7 +290,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
-    if (rule.list === undefined && Array.isArray(val) && rule.valueType !== 'object') {
+    if (rule.list === undefined && Array.isArray(val) && rule.type !== 'object') {
         throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
     }
 
@@ -309,13 +309,13 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     //    is a single value (lists are disallowed for this value type). Since that value can be
     //    an array the first condition would be triggered and the wrapping for all non-list
     //    values would not take place.
-    if (!Array.isArray(newValues) || rule.valueType === 'object') {
+    if (!Array.isArray(newValues) || rule.type === 'object') {
         newValues = [newValues];
     }
 
     // An itemprop for which the recipe rule has a "rule" property (guaranteed to be an array of
     // rules) is an itemprop with a nested object.
-    if (Array.isArray(rule.rule)) {
+    if (Array.isArray(rule.object)) {
         if (!Array.isArray(newValues)) {
             throw createError('O2M-CVAL5', {itemprop: rule.itemprop, rule, val});
         }
@@ -323,7 +323,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return convertNestedObjects(
             newValues,
             rule.itemprop,
-            rule.rule,
+            rule.object,
             rule.list !== ORDERED_BY.APP
         );
     }

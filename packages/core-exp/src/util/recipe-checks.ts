@@ -118,15 +118,15 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // recipe.
     const recipeRulesRule = recipeRecipeObj.rule.find(rule => rule.itemprop === 'rule');
 
-    if (recipeRulesRule === undefined || recipeRulesRule.rule === undefined) {
+    if (recipeRulesRule === undefined || recipeRulesRule.object === undefined) {
         throw createError('URC-RRP2');
     }
 
     return new Map(
-        recipeRulesRule.rule.map(rule => [
+        recipeRulesRule.object.map(rule => [
             rule.itemprop,
             {
-                valueType: rule.valueType ? rule.valueType : 'string',
+                valueType: rule.type ? rule.type : 'string',
                 optional: rule.optional === true // Be explicit to convert undefined to true
             }
         ])
@@ -442,9 +442,9 @@ function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
 
         seen.add(rule.itemprop);
 
-        if (Array.isArray(rule.rule)) {
+        if (Array.isArray(rule.object)) {
             // Nested objects form independent namespaces
-            checkItempropsForDuplicates(rule.rule);
+            checkItempropsForDuplicates(rule.object);
         }
     }
 }

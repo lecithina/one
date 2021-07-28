@@ -200,13 +200,13 @@ function generateCrdtMetaDataForRules(
                     rule
                 );
             }
-        } else if (rule.rule) {
+        } else if (rule.object) {
             // Handle child rules by handling members individually
             metaData[rule.itemprop] = generateCrdtMetaDataForRules(
                 objChild,
                 objBaseChild,
                 metadataBaseChild,
-                rule.rule
+                rule.object
             );
         } else if (rule.referenceToObj) {
             // Handle links to objects
@@ -375,14 +375,14 @@ function mergeCRDTDataForRules(
                 objMerged[rule.itemprop] = mergeData.data;
                 metadataMerged[rule.itemprop] = mergeData.metadata;
             }
-        } else if (rule.rule) {
+        } else if (rule.object) {
             // Handle child rules by handling members individually
             const mergeData = mergeCRDTDataForRules(
                 objLatestVersionChild,
                 metadataLatestVersionChild,
                 objToMergeChild,
                 metadataToMergeChild,
-                rule.rule
+                rule.object
             );
             objMerged[rule.itemprop] = mergeData.data;
             metadataMerged[rule.itemprop] = mergeData.metadata;

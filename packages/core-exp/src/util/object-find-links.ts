@@ -132,12 +132,12 @@ function iterateObjectUsingRecipe(
         }
 
         // A nested object - Recursion
-        if (Array.isArray(actualRule.rule)) {
+        if (Array.isArray(actualRule.object)) {
             // A single nested object - or an array of nested objects?
             if (actualRule.list === undefined) {
                 iterateObjectUsingRecipe(
                     obj[actualRule.itemprop],
-                    actualRule.rule,
+                    actualRule.object,
                     collectorFn,
                     concatPropString(parent, actualRule.itemprop)
                 );
@@ -145,7 +145,7 @@ function iterateObjectUsingRecipe(
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.rule,
+                        actualRule.object,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );

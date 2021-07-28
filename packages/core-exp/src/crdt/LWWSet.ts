@@ -184,10 +184,10 @@ export class LWWSet implements CRDTImplementation {
             {
                 itemprop: 'addList',
                 list: ORDERED_BY.ONE,
-                rule: [
+                object: [
                     {
                         itemprop: 'timestamp',
-                        valueType: 'number'
+                        type: 'number'
                     },
                     {
                         itemprop: 'value',
@@ -198,10 +198,10 @@ export class LWWSet implements CRDTImplementation {
             {
                 itemprop: 'removeList',
                 list: ORDERED_BY.ONE,
-                rule: [
+                object: [
                     {
                         itemprop: 'timestamp',
-                        valueType: 'number'
+                        type: 'number'
                     },
                     {
                         itemprop: 'value',

@@ -359,9 +359,9 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    if (Array.isArray(rule.rule)) {
+    if (Array.isArray(rule.object)) {
         // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
-        return parseNestedData(rule.rule, rule.itemprop, CONTEXT);
+        return parseNestedData(rule.object, rule.itemprop, CONTEXT);
     }
 
     let startStr: string;
@@ -404,7 +404,7 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
         throw createError('M2O-PV2', {endStr, position: CONTEXT.position + startStrLen});
     }
 
-    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
+    const value = CONVERSION_FUNCTIONS[rule.type || 'string'](valueStr);
 
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
