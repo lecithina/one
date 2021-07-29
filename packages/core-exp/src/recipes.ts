@@ -1032,16 +1032,16 @@ interface NumberValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value type of a Boolean.
- * @property {Record<string, never>} [boolean]
+ * @property {true} [boolean]
  */
 interface BooleanValue {
-    boolean: Record<string, never>;
+    boolean: true;
 }
 
 /**
  * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
  * an object.
- * @property {Set<OneObjectTypeNames | '*'>} [referenceToObj] - Include another recipe as a
+ * @property {Set<OneObjectTypeNames | '*'>} [referenceToObj] - Includes another recipe as a
  * sub-item. Create microdata span tag for complex data with attributes `itemscope` and
  * `itemtype="//refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
  * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
@@ -1065,21 +1065,21 @@ interface ReferenceToIdValue {
 /**
  * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
  * a {@link CLOB}.
- * @property {Record<string, never>} [referenceToClob] - Same as `referenceToObj` but the hash link
+ * @property {true} [referenceToClob] - Same as `referenceToObj` but the hash link
  *     points to a CLOB (UTF-8) hash. It also is just a boolean value.
  */
 interface ReferenceToClobValue {
-    referenceToClob: Record<string, never>;
+    referenceToClob: true;
 }
 
 /**
  * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
  * a {@link BLOB}.
- * @property {Record<string, never>} [referenceToBlob] - Same as `referenceToObj` but the hash link
+ * @property {true} [referenceToBlob] - Same as `referenceToObj` but the hash link
  *     points to a BLOB hash. It also is just a boolean value.
  */
 interface ReferenceToBlobValue {
-    referenceToBlob: Record<string, never>;
+    referenceToBlob: true;
 }
 
 /**
@@ -1444,13 +1444,13 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Links to CLOBs or BLOBs
                 // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
-                type: {array: {item: {referenceToBlob: {}}}}
+                type: {array: {item: {referenceToBlob: true}}}
             },
             {
                 // Links to CLOBs or BLOBs
                 // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
-                type: {array: {item: {referenceToBlob: {}}}}
+                type: {array: {item: {referenceToBlob: true}}}
             },
             {
                 // For logging purposes: List of hashes of files sent for which we did not
@@ -1591,7 +1591,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Pointer to a Javascript file stored as CLOB and named for its crypto-hash
                 // <span itemprop="code">${hash}</span>
                 itemprop: 'code',
-                type: {referenceToClob: {}}
+                type: {referenceToClob: true}
             }
         ]
     },
@@ -1739,7 +1739,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                 {
                                     // <span itemprop="object" itemscope
                                     itemprop: 'reference',
-                                    type: {referenceToBlob: {}}
+                                    type: {referenceToBlob: true}
                                 },
                                 {
                                     // This property is used in Plan's "object" array. In order to recreate
@@ -1765,7 +1765,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                             oneObject: [
                                 {
                                     itemprop: 'reference',
-                                    type: {referenceToClob: {}}
+                                    type: {referenceToClob: true}
                                 },
                                 {
                                     // This property is used in Plan's "object" array. In order to recreate
@@ -1837,18 +1837,18 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                 },
                                 {
                                     itemprop: 'referenceToBlob',
-                                    type: {boolean: {}},
+                                    type: {boolean: true},
                                     optional: true
                                 },
                                 {
                                     itemprop: 'referenceToClob',
-                                    type: {boolean: {}},
+                                    type: {boolean: true},
                                     optional: true
                                 },
                                 {
                                     // <span itemprop="isId">${true}</span>
                                     itemprop: 'isId',
-                                    type: {boolean: {}},
+                                    type: {boolean: true},
                                     optional: true
                                 },
                                 {
@@ -1882,12 +1882,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                 },
                                 {
                                     itemprop: 'optional',
-                                    type: {boolean: {}},
+                                    type: {boolean: true},
                                     optional: true
                                 },
                                 {
                                     itemprop: 'inheritFrom',
-                                    type: {boolean: {}},
+                                    type: {boolean: true},
                                     optional: true
                                 }
                             ]
