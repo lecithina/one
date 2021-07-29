@@ -1337,8 +1337,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'object',
-                isId: true,
-                type: {referenceToObj: new Set(['*'])}
+                type: {referenceToObj: new Set(['*'])},
+                isId: true
             },
             {
                 // Reference to ID hashes of persons
@@ -1360,8 +1360,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'object',
-                isId: true,
-                type: {referenceToObj: new Set(['*'])}
+                type: {referenceToObj: new Set(['*'])},
+                isId: true
             },
             {
                 itemprop: 'person',
@@ -1380,8 +1380,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'id',
-                isId: true,
-                type: {referenceToId: new Set(['*'])}
+                type: {referenceToId: new Set(['*'])},
+                isId: true
             },
             {
                 itemprop: 'person',
@@ -1409,7 +1409,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="instance">instance name</span>
                 itemprop: 'instance',
                 isId: true,
-                type: {bag: {item: {string: {}}}}
+                type: {bag: {item: {string: {}}}} // always 2
             },
             {
                 // Person hash of the two persons who can exchange data via this Chum.
@@ -1464,16 +1464,14 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // For logging purposes: statistical data
                 // <span itemprop="statistics">{sent:...,received:...}</span>
                 itemprop: 'statistics',
+                type: {plainObject: {}},
                 optional: true
-                // @todo define object
-                // type: 'object',
             },
             {
                 // For logging purposes: List of errors raised by importer or exporter
                 // <span itemprop="errors">["..."]</span>
                 itemprop: 'errors',
-                // @todo define object
-                // type: 'object',
+                type: {plainObject: {}},
                 optional: true
             }
         ]
@@ -1507,8 +1505,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // The owner of the app represented by its person ID.
                 itemprop: 'owner',
-                isId: true,
-                type: {array: {item: {referenceToId: new Set(['Person'])}}}
+                type: {array: {item: {referenceToId: new Set(['Person'])}}},
+                isId: true
             },
             {
                 // Reference to Recipe objects.
@@ -1547,12 +1545,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // SIGN KEY: Base 64 encoded public key (32 bytes)
                 itemprop: 'publicSignKey',
-                optional: true,
                 // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
                 // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
                 // Base 64 encoded length: Math.ceil(4 * n/3) => 43
-                type: {string: {regexp: /^[A-Za-z0-9+/]{43}=$/}}
+                type: {string: {regexp: /^[A-Za-z0-9+/]{43}=$/}},
+                optional: true
             }
         ]
     },
@@ -1577,15 +1575,15 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="provides">types provided by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'provides',
-                optional: true,
-                type: {array: {item: {string: {}}}}
+                type: {array: {item: {string: {}}}},
+                optional: true
             },
             {
                 // <span itemprop="requires">types required by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'requires',
-                optional: true,
-                type: {array: {item: {string: {}}}}
+                type: {array: {item: {string: {}}}},
+                optional: true
             },
             {
                 // Pointer to a Javascript file stored as CLOB and named for its crypto-hash
@@ -1629,23 +1627,23 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'moduleHash',
-                optional: true,
-                type: {referenceToObj: new Set(['Module'])}
+                type: {referenceToObj: new Set(['Module'])},
+                optional: true
             },
             {
                 // Modules for which we have a Module object to point to. These are versioned code
                 // modules stored in ONE storage itself.
                 itemprop: 'moduleDependency',
-                optional: true,
-                type: {array: {item: {referenceToObj: new Set(['Module'])}}}
+                type: {array: {item: {referenceToObj: new Set(['Module'])}}},
+                optional: true
             },
             {
                 // Modules for which we don't have a hash but only a name. These are 3rd party
                 // modules e.g. npm packages but also core ONE library modules.
                 // <span itemprop="namedDependency">${string}</span>
                 itemprop: 'namedDependency',
-                optional: true,
-                type: {array: {item: {string: {}}}}
+                type: {array: {item: {string: {}}}},
+                optional: true
             },
             {
                 // The time the Plan object was created (and the Plan started). This cannot be in
@@ -1653,36 +1651,37 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // from finding out if a Plan with the exact same arguments was previously created.
                 // <span itemprop="date">${Date}</span>
                 itemprop: 'startTime',
-                optional: true,
                 // While it's a "Date", we prefer the representation as integer (the number of
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                type: {integer: {}}
+                type: {integer: {}},
+                optional: true
             },
             {
                 // The time the final Plan object was created (and the Plan ended).
                 // <span itemprop="date">${Date}</span>
                 itemprop: 'endTime',
-                optional: true,
                 // While it's a "Date", we prefer the representation as integer (the number of
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                type: {integer: {}}
+                type: {integer: {}},
+                optional: true
             },
             {
                 // The hashes of Plan objects created by the current Plan. Order will not be
                 // preserved, because we assume it may be timing dependent and we don't want
                 // such time-based randomness in the results.
                 itemprop: 'child',
-                optional: true,
-                type: {array: {item: {referenceToObj: new Set(['Plan'])}}}
+                type: {array: {item: {referenceToObj: new Set(['Plan'])}}},
+                optional: true
             },
             {
                 // The results of the Plan in the form of the creation results of all ONE objects
                 // created by that Plan.
                 itemprop: 'object',
+                optional: true,
                 type: {
                     array: {
                         item: {
@@ -1696,8 +1695,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                 {
                                     // The ONE type name of the created object
                                     // <span itemprop="type">${type}</span>
-                                    itemprop: 'type',
-                                    type: {string: {}}
+                                    itemprop: 'type'
                                 },
                                 {
                                     // This property is used in Plan's "object" array. In order to recreate
@@ -1711,8 +1709,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                     // Only used when the object is versioned
                                     // <span itemprop="idHash">${hash}</span>
                                     itemprop: 'idHash',
-                                    type: {string: {regexp: /^[0-9a-f]{64}$/}}, // Our type
-                                    // "SHA256Hash"
+                                    type: {string: {regexp: /^[0-9a-f]{64}$/}}, // Our type "SHA256Hash"
                                     optional: true
                                 },
                                 {
@@ -1725,13 +1722,13 @@ export const CORE_RECIPES: readonly Recipe[] = [
                             ]
                         }
                     }
-                },
-                optional: true
+                }
             },
             {
                 // The results of the Plan in the form of the creation results of all BLOBs created
                 // by that Plan.
                 itemprop: 'blob',
+                optional: true,
                 type: {
                     array: {
                         item: {
@@ -1752,13 +1749,13 @@ export const CORE_RECIPES: readonly Recipe[] = [
                             ]
                         }
                     }
-                },
-                optional: true
+                }
             },
             {
                 // The results of the Plan in the form of the creation results of all CLOBs created
                 // by that Plan.
                 itemprop: 'clob',
+                optional: true,
                 type: {
                     array: {
                         item: {
@@ -1777,8 +1774,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                             ]
                         }
                     }
-                },
-                optional: true
+                }
             },
             {
                 itemprop: 'errors',
@@ -1826,22 +1822,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                     itemprop: 'itemprop'
                                 },
                                 {
-                                    itemprop: 'referenceToObj',
-                                    type: {set: {item: {string: {}}}},
-                                    optional: true
-                                },
-                                {
-                                    itemprop: 'referenceToId',
-                                    type: {set: {item: {string: {}}}},
-                                    optional: true
-                                },
-                                {
-                                    itemprop: 'referenceToBlob',
-                                    type: {boolean: true},
-                                    optional: true
-                                },
-                                {
-                                    itemprop: 'referenceToClob',
+                                    itemprop: 'optional',
                                     type: {boolean: true},
                                     optional: true
                                 },
@@ -1852,42 +1833,21 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                     optional: true
                                 },
                                 {
-                                    // <span itemprop="list">${'orderedByONE'|'orderedByApp'}</span>
-                                    itemprop: 'list',
-                                    type: {string: {regexp: /^(orderedByONE|orderedByApp)$/}},
-                                    optional: true
-                                },
-                                {
                                     // valueType?: ValueTypeStrings
                                     // <span itemprop="valueType">...</span>
-                                    itemprop: 'valueType',
-                                    type: {
-                                        string: {
-                                            regexp: /^(string|boolean|number|integer|regexp|object|Map|Set)$/
-                                        }
-                                    },
-                                    optional: true
-                                },
-                                {
-                                    // <span itemprop="regexp">${RegExp}</span>
-                                    itemprop: 'regexp',
-                                    type: {string: {regexp: /^regexp$/}},
-                                    optional: true
-                                },
-                                {
-                                    // For nested objects (recursion)
-                                    itemprop: 'rule',
-                                    inheritFrom: 'Recipe.rule',
-                                    optional: true
-                                },
-                                {
-                                    itemprop: 'optional',
-                                    type: {boolean: true},
+                                    itemprop: 'type',
+                                    type: {plainObject: {}},
                                     optional: true
                                 },
                                 {
                                     itemprop: 'inheritFrom',
                                     type: {boolean: true},
+                                    optional: true
+                                },
+                                {
+                                    // For nested objects (recursion)
+                                    itemprop: 'object',
+                                    inheritFrom: 'Recipe.rule',
                                     optional: true
                                 }
                             ]
