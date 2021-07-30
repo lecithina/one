@@ -11,7 +11,6 @@ import type {
     CRDTMetaData,
     OneCrdtObjectTypes
 } from '../lib/recipes';
-import {ORDERED_BY} from '../lib/recipes';
 import {generateCrdtRecipe, emptyCrdtMetaTypes} from '../lib/crdt-recipes';
 import type {
     AnyObjectCreation,
@@ -388,20 +387,20 @@ export const OneTest$CRDTRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            type: {type: 'StringValue', string: {}},
+            type: {type: 'string', string: {}},
             isId: true
         },
         {
             itemprop: 'str',
-            type: {type: 'StringValue', string: {}}
+            type: {type: 'string', string: {}}
         },
         {
             itemprop: 'listStrOne',
             type: {
-                type: 'BagValue',
+                type: 'bag',
                 bag: {
                     item: {
-                        type: 'StringValue',
+                        type: 'string',
                         string: {}
                     }
                 }
@@ -410,10 +409,10 @@ export const OneTest$CRDTRecipe: Recipe = {
         {
             itemprop: 'listStrApp',
             type: {
-                type: 'ArrayValue',
+                type: 'array',
                 array: {
                     item: {
-                        type: 'StringValue',
+                        type: 'string',
                         string: {}
                     }
                 }
@@ -424,15 +423,15 @@ export const OneTest$CRDTRecipe: Recipe = {
             object: [
                 {
                     itemprop: 'rstr',
-                    type: {type: 'StringValue', string: {}}
+                    type: {type: 'string', string: {}}
                 },
                 {
                     itemprop: 'rlistStrOne',
                     type: {
-                        type: 'BagValue',
+                        type: 'bag',
                         bag: {
                             item: {
-                                type: 'StringValue',
+                                type: 'string',
                                 string: {}
                             }
                         }
@@ -462,19 +461,19 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'item',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ObjectValue',
+                            type: 'object',
                             object: [
                                 {
                                     itemprop: 'key'
                                 },
                                 {
-                                    itemprop: 'value',
+                                    itemprop: '',
                                     type: {
-                                        type: 'ArrayValue',
-                                        array: {item: {type: 'StringifiableValue'}}
+                                        type: 'array',
+                                        array: {item: {type: 'stringifiable'}}
                                     }
                                 }
                             ]
@@ -495,10 +494,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'reference',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['*'])
                         }
                     }
@@ -508,10 +507,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'preorderedReferenceItem',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ObjectValue',
+                            type: 'object',
                             object: [
                                 // Tests having the same itemprop name more than once in a nested object,
                                 // which is allowed if it is on different levels of the object
@@ -521,10 +520,10 @@ export const RECIPES: Recipe[] = [
                                 {
                                     itemprop: 'nestedReference1',
                                     type: {
-                                        type: 'BagValue',
+                                        type: 'bag',
                                         bag: {
                                             item: {
-                                                type: 'ReferenceToObjValue',
+                                                type: 'referenceToObj',
                                                 referenceToObj: new Set(['*'])
                                             }
                                         }
@@ -539,10 +538,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'unorderedReferenceItem',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ObjectValue',
+                            type: 'object',
                             object: [
                                 {
                                     itemprop: 'name'
@@ -550,10 +549,10 @@ export const RECIPES: Recipe[] = [
                                 {
                                     itemprop: 'nestedReference2',
                                     type: {
-                                        type: 'BagValue',
+                                        type: 'bag',
                                         bag: {
                                             item: {
-                                                type: 'ReferenceToObjValue',
+                                                type: 'referenceToObj',
                                                 referenceToObj: new Set(['*'])
                                             }
                                         }
@@ -574,10 +573,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'string',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'StringValue',
+                            type: 'string',
                             string: {regexp: /^[\w"'\s]*$/}
                         }
                     }
@@ -587,11 +586,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'boolean',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'BooleanValue',
-                            boolean: true
+                            type: 'boolean'
                         }
                     }
                 },
@@ -600,10 +598,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'number',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'NumberValue',
+                            type: 'number',
                             number: {}
                         }
                     }
@@ -613,10 +611,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'integer',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'IntegerValue',
+                            type: 'integer',
                             integer: {}
                         }
                     }
@@ -625,21 +623,21 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'object',
-                type: {type: 'StringifiableValue'},
+                type: {type: 'stringifiable'},
                 optional: true
                 // Setting "list" is not possible or useful - think about it, you've
                 // got the array in JSON format as a result anyway...
             },
             {
-                itemprop: 'Map',
+                itemprop: 'map',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'MapValue',
+                            type: 'map',
                             map: {
-                                key: {type: 'StringValue', string: {}},
-                                value: {type: 'StringValue', string: {}}
+                                key: {type: 'string', string: {}},
+                                value: {type: 'string', string: {}}
                             }
                         }
                     }
@@ -649,11 +647,11 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'Set',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'SetValue',
-                            set: {item: {type: 'StringifiableValue'}}
+                            type: 'set',
+                            set: {item: {type: 'stringifiable'}}
                         }
                     }
                 },
@@ -673,10 +671,10 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'from',
                 // It is indeed possible for an email to have more than one From address.
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToIdValue',
+                            type: 'referenceToId',
                             referenceToId: new Set(['Person'])
                         }
                     }
@@ -686,10 +684,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'to',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToIdValue',
+                            type: 'referenceToId',
                             referenceToId: new Set(['Person'])
                         }
                     }
@@ -699,10 +697,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'cc',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToIdValue',
+                            type: 'referenceToId',
                             referenceToId: new Set(['Person'])
                         }
                     }
@@ -711,31 +709,31 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'date',
-                type: {type: 'NumberValue', number: {}},
+                type: {type: 'number', number: {}},
                 optional: true
             },
             {
                 itemprop: 'subject',
-                type: {type: 'StringifiableValue'},
+                type: {type: 'stringifiable'},
                 optional: true
             },
             {
                 itemprop: 'html',
-                type: {type: 'ReferenceToClobValue', referenceToClob: true},
+                type: {type: 'referenceToClob', referenceToClob: true},
                 optional: true
             },
             {
                 itemprop: 'text',
-                type: {type: 'ReferenceToBlobValue', referenceToBlob: true},
+                type: {type: 'referenceToBlob', referenceToBlob: true},
                 optional: true
             },
             {
                 itemprop: 'attachment',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToBlobValue',
+                            type: 'referenceToBlob',
                             referenceToBlob: true
                         }
                     }
@@ -744,7 +742,7 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'rawEmail',
-                type: {type: 'ReferenceToBlobValue', referenceToBlob: true},
+                type: {type: 'referenceToBlob', referenceToBlob: true},
                 optional: true
             }
         ]
@@ -769,16 +767,16 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'port',
-                type: {type: 'NumberValue', number: {}}
+                type: {type: 'number', number: {}}
             },
             {
                 itemprop: 'tls',
-                type: {type: 'BooleanValue', boolean: true},
+                type: {type: 'boolean'},
                 optional: true
             },
             {
                 itemprop: 'tlsOptions',
-                type: {type: 'StringifiableValue'},
+                type: {type: 'stringifiable'},
                 optional: true
             },
             {
@@ -795,17 +793,17 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'connTimeout',
-                type: {type: 'NumberValue', number: {}},
+                type: {type: 'number', number: {}},
                 optional: true
             },
             {
                 itemprop: 'authTimeout',
-                type: {type: 'NumberValue', number: {}},
+                type: {type: 'number', number: {}},
                 optional: true
             },
             {
                 itemprop: 'keepalive',
-                type: {type: 'StringifiableValue'},
+                type: {type: 'stringifiable'},
                 optional: true
             },
             {
@@ -814,21 +812,21 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'fetchChunkSize',
-                type: {type: 'NumberValue', number: {}},
+                type: {type: 'number', number: {}},
                 optional: true
             },
             {
                 itemprop: 'fetchChunkDelay',
-                type: {type: 'NumberValue', number: {}},
+                type: {type: 'number', number: {}},
                 optional: true
             },
             {
                 itemprop: 'mailbox',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToIdValue',
+                            type: 'referenceToId',
                             referenceToId: new Set(['OneTest$Mailbox'])
                         }
                     }
@@ -851,12 +849,12 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'uidValidity',
-                type: {type: 'NumberValue', number: {}}
+                type: {type: 'number', number: {}}
             },
             {
                 itemprop: 'uidEmailBlobMap',
                 type: {
-                    type: 'ReferenceToObjValue',
+                    type: 'referenceToObj',
                     referenceToObj: new Set(['OneTest$KeyValueMap'])
                 },
                 optional: true
@@ -864,10 +862,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'email',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['OneTest$Email'])
                         }
                     }
@@ -883,10 +881,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'versionedRef',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['*'])
                         }
                     }
@@ -896,10 +894,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'unversionedRef',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['*'])
                         }
                     }
@@ -909,10 +907,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'idRef',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['*'])
                         }
                     }
@@ -922,10 +920,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'clob',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToClobValue',
+                            type: 'referenceToClob',
                             referenceToClob: true
                         }
                     }
@@ -935,10 +933,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'blob',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToBlobValue',
+                            type: 'referenceToBlob',
                             referenceToBlob: true
                         }
                     }
@@ -958,10 +956,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'versionedRef',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['*'])
                         }
                     }
@@ -971,10 +969,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'unversionedRef',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['*'])
                         }
                     }
@@ -984,10 +982,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'idRef',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ReferenceToIdValue',
+                            type: 'referenceToId',
                             referenceToId: new Set(['*'])
                         }
                     }
@@ -997,10 +995,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'clob',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ReferenceToClobValue',
+                            type: 'referenceToClob',
                             referenceToClob: true
                         }
                     }
@@ -1010,10 +1008,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'blob',
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ReferenceToBlobValue',
+                            type: 'referenceToBlob',
                             referenceToBlob: true
                         }
                     }
@@ -1033,10 +1031,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'child',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['OneTest$Matryoschka'])
                         }
                     }
@@ -1063,10 +1061,10 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'id1',
                 isId: true,
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ReferenceToObjValue',
+                            type: 'referenceToObj',
                             referenceToObj: new Set(['Person'])
                         }
                     }
@@ -1087,7 +1085,7 @@ export const RECIPES: Recipe[] = [
             // },
             {
                 itemprop: 'data',
-                type: {type: 'BagValue', bag: {item: {type: 'StringifiableValue'}}}
+                type: {type: 'bag', bag: {item: {type: 'stringifiable'}}}
             }
         ]
     },
@@ -1099,11 +1097,11 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'id',
                 isId: true,
                 // To be able to test a versioned type where an ID property is an array
-                type: {type: 'BagValue', bag: {item: {type: 'StringifiableValue'}}}
+                type: {type: 'bag', bag: {item: {type: 'stringifiable'}}}
             },
             {
                 itemprop: 'data',
-                type: {type: 'BagValue', bag: {item: {type: 'StringifiableValue'}}}
+                type: {type: 'bag', bag: {item: {type: 'stringifiable'}}}
             }
         ]
     },
@@ -1113,7 +1111,7 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'data',
-                type: {type: 'BagValue', bag: {item: {type: 'StringifiableValue'}}}
+                type: {type: 'bag', bag: {item: {type: 'stringifiable'}}}
             }
         ]
     },
@@ -1123,11 +1121,11 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'dataType',
-                type: {type: 'StringValue', string: {}}
+                type: {type: 'string', string: {}}
             },
             {
                 itemprop: 'data',
-                type: {type: 'ReferenceToClobValue', referenceToClob: true}
+                type: {type: 'referenceToClob', referenceToClob: true}
             }
         ]
     },
@@ -1137,11 +1135,11 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'dataType',
-                type: {type: 'StringValue', string: {}}
+                type: {type: 'string', string: {}}
             },
             {
                 itemprop: 'data',
-                type: {type: 'ReferenceToBlobValue', referenceToBlob: true}
+                type: {type: 'referenceToBlob', referenceToBlob: true}
             }
         ]
     },
@@ -1153,7 +1151,7 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'propertyName',
-                type: {type: 'BagValue', bag: {item: {type: 'StringifiableValue'}}},
+                type: {type: 'bag', bag: {item: {type: 'stringifiable'}}},
                 isId: true
             },
             {
@@ -1163,10 +1161,10 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'nested',
                 type: {
-                    type: 'BagValue',
+                    type: 'bag',
                     bag: {
                         item: {
-                            type: 'ObjectValue',
+                            type: 'object',
                             object: [
                                 {
                                     itemprop: 'nestedItem',
@@ -1182,7 +1180,7 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'thirdIdProp',
-                type: {type: 'BagValue', bag: {item: {type: 'StringifiableValue'}}},
+                type: {type: 'bag', bag: {item: {type: 'stringifiable'}}},
                 isId: true
             }
         ]
@@ -1194,16 +1192,16 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'prop1',
-                type: {type: 'StringValue', string: {}}
+                type: {type: 'string', string: {}}
             },
             {
                 itemprop: 'nestedObject',
                 optional: true,
                 type: {
-                    type: 'ArrayValue',
+                    type: 'array',
                     array: {
                         item: {
-                            type: 'ObjectValue',
+                            type: 'object',
                             object: [
                                 {
                                     itemprop: 'nestedProp1',
@@ -1212,7 +1210,7 @@ export const RECIPES: Recipe[] = [
                                 {
                                     itemprop: 'nestedReference',
                                     type: {
-                                        type: 'ReferenceToObjValue',
+                                        type: 'referenceToObj',
                                         referenceToObj: new Set(['*'])
                                     },
                                     optional: true

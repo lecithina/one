@@ -44,7 +44,7 @@ import {createError} from './errors';
 import {unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
-import type {RecipeRule, ValueTypeStrings} from './recipes';
+import type {RecipeRule, ValueType} from './recipes';
 import {isString} from './util/type-checks-basic';
 
 /**
@@ -55,7 +55,7 @@ import {isString} from './util/type-checks-basic';
  * @param {string} value
  * @returns {string}
  */
-function wrapStringValuesInQuotes(type: ValueTypeStrings = 'string', value: string): string {
+function wrapStringValuesInQuotes(type: ValueType = 'string', value: string): string {
     const escapedValue = unescapeFromHtml(value);
 
     // See object-recipes: string, boolean, number, object, and the latter is a string too since

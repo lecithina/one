@@ -67,7 +67,7 @@ export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
 import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
-import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueTypeStrings} from './recipes';
+import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueType} from './recipes';
 import {ORDERED_BY} from './recipes';
 import {ID_OBJECT_ATTR} from './util/object';
 import {stringify} from './util/sorted-stringify';
@@ -124,10 +124,10 @@ export function maybeSortAndCreateString(
  * or `string` if no `valueType` was specified in the recipe.
  * @private
  * @param {*} newVal
- * @param {ValueTypeStrings} [valueType='string']
+ * @param {ValueType} [valueType='string']
  * @returns {boolean}
  */
-function isTypeCorrect(newVal: unknown, valueType: ValueTypeStrings = 'string'): boolean {
+function isTypeCorrect(newVal: unknown, valueType: ValueType = 'string'): boolean {
     // This should work on anything since the value is stringified (using our sorted-stringified)
     if (valueType === 'object') {
         return true;
