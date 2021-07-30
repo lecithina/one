@@ -1170,7 +1170,8 @@ export interface RecipeRule {
     isId?: boolean;
     type?: ValueType;
     inheritFrom?: string | RuleInheritanceWithOptions;
-    object?: RecipeRule[];
+    object?: RecipeRule[]; // ---HACK--- "object" is treated as a Bag; you don't have to specify
+    // the type when you assign the "object" field
 }
 
 /**
@@ -1910,130 +1911,106 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // The results of the Plan in the form of the creation results of all ONE objects
                 // created by that Plan.
                 itemprop: 'object',
-                optional: true,
-                type: {
-                    type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    // A Reference to an object, so that there is a reverse map for each
-                                    // object pointing back to Plan(End) objects that created it.
-                                    itemprop: 'reference',
-                                    type: {
-                                        type: 'referenceToObj',
-                                        referenceToObj: new Set(['*'])
-                                    }
-                                },
-                                {
-                                    // The ONE type name of the created object
-                                    // <span itemprop="type">${type}</span>
-                                    itemprop: 'type'
-                                },
-                                {
-                                    // This property is used in Plan's "object" array. In order to recreate
-                                    // the original Plan result completely "status" (exists, new) needs to be
-                                    // stored as well for full documentation of the Plan's results.
-                                    // <span itemprop="status">${"new"|"exists"}</span>
-                                    itemprop: 'status',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^(new|exists)$/}
-                                    }
-                                },
-                                {
-                                    // Only used when the object is versioned
-                                    // <span itemprop="idHash">${hash}</span>
-                                    itemprop: 'idHash',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^[0-9a-f]{64}$/}
-                                    }, // Our type "SHA256Hash"
-                                    optional: true
-                                },
-                                {
-                                    // Only used when the object is versioned
-                                    // <span itemprop="timestamp">${number}</span>
-                                    itemprop: 'timestamp',
-                                    type: {
-                                        type: 'integer',
-                                        integer: {}
-                                    },
-                                    optional: true
-                                }
-                            ]
+                object: [
+                    {
+                        // A Reference to an object, so that there is a reverse map for each
+                        // object pointing back to Plan(End) objects that created it.
+                        itemprop: 'reference',
+                        type: {
+                            type: 'referenceToObj',
+                            referenceToObj: new Set(['*'])
                         }
+                    },
+                    {
+                        // The ONE type name of the created object
+                        // <span itemprop="type">${type}</span>
+                        itemprop: 'type'
+                    },
+                    {
+                        // This property is used in Plan's "object" array. In order to recreate
+                        // the original Plan result completely "status" (exists, new) needs to be
+                        // stored as well for full documentation of the Plan's results.
+                        // <span itemprop="status">${"new"|"exists"}</span>
+                        itemprop: 'status',
+                        type: {
+                            type: 'string',
+                            string: {regexp: /^(new|exists)$/}
+                        }
+                    },
+                    {
+                        // Only used when the object is versioned
+                        // <span itemprop="idHash">${hash}</span>
+                        itemprop: 'idHash',
+                        type: {
+                            type: 'string',
+                            string: {regexp: /^[0-9a-f]{64}$/}
+                        }, // Our type "SHA256Hash"
+                        optional: true
+                    },
+                    {
+                        // Only used when the object is versioned
+                        // <span itemprop="timestamp">${number}</span>
+                        itemprop: 'timestamp',
+                        type: {
+                            type: 'integer',
+                            integer: {}
+                        },
+                        optional: true
                     }
-                }
+                ],
+                optional: true
             },
             {
                 // The results of the Plan in the form of the creation results of all BLOBs created
                 // by that Plan.
                 itemprop: 'blob',
                 optional: true,
-                type: {
-                    type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    // <span itemprop="object" itemscope
-                                    itemprop: 'reference',
-                                    type: {
-                                        type: 'referenceToBlob',
-                                        referenceToBlob: true
-                                    }
-                                },
-                                {
-                                    // This property is used in Plan's "object" array. In order to recreate
-                                    // the original Plan result completely "status" (exists, new) needs to be
-                                    // stored as well for full documentation of the Plan's results.
-                                    // <span itemprop="status">${"new"|"exists"}</span>
-                                    itemprop: 'status',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^(new|exists)$/}
-                                    }
-                                }
-                            ]
+                object: [
+                    {
+                        // <span itemprop="object" itemscope
+                        itemprop: 'reference',
+                        type: {
+                            type: 'referenceToBlob',
+                            referenceToBlob: true
+                        }
+                    },
+                    {
+                        // This property is used in Plan's "object" array. In order to recreate
+                        // the original Plan result completely "status" (exists, new) needs to be
+                        // stored as well for full documentation of the Plan's results.
+                        // <span itemprop="status">${"new"|"exists"}</span>
+                        itemprop: 'status',
+                        type: {
+                            type: 'string',
+                            string: {regexp: /^(new|exists)$/}
                         }
                     }
-                }
+                ]
             },
             {
                 // The results of the Plan in the form of the creation results of all CLOBs created
                 // by that Plan.
                 itemprop: 'clob',
                 optional: true,
-                type: {
-                    type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    itemprop: 'reference',
-                                    type: {
-                                        type: 'referenceToClob',
-                                        referenceToClob: true
-                                    }
-                                },
-                                {
-                                    // This property is used in Plan's "object" array. In order to recreate
-                                    // the original Plan result completely "status" (exists, new) needs to be
-                                    // stored as well for full documentation of the Plan's results.
-                                    itemprop: 'status',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^(new|exists)$/}
-                                    }
-                                }
-                            ]
+                object: [
+                    {
+                        itemprop: 'reference',
+                        type: {
+                            type: 'referenceToClob',
+                            referenceToClob: true
+                        }
+                    },
+                    {
+                        // This property is used in Plan's "object" array. In order to recreate
+                        // the original Plan result completely "status" (exists, new) needs to be
+                        // stored as well for full documentation of the Plan's results.
+                        itemprop: 'status',
+                        type: {
+                            type: 'string',
+                            string: {regexp: /^(new|exists)$/}
                         }
                     }
-                }
+                ]
             },
             {
                 itemprop: 'errors',
