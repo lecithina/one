@@ -18,16 +18,16 @@
  * those rules is better than hard-coding everything, in case of changes.
  * @private
  * @typedef {object} CachedRuleProperties
- * @property {ValueTypeStrings} valueType
+ * @property {ValueType} valueType
  * @property {boolean} optional Whether a rule property is optional
  */
 interface CachedRuleProperties {
-    valueType: ValueTypeStrings;
+    valueType: ValueType['type'];
     optional: boolean;
 }
 
 import {createError} from '../errors';
-import type {Recipe, RecipeRule, RuleInheritanceWithOptions, ValueTypeStrings} from '../recipes';
+import type {Recipe, RecipeRule, RuleInheritanceWithOptions, ValueType} from '../recipes';
 import {CORE_RECIPES, ORDERED_BY} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
@@ -46,17 +46,21 @@ const LIST_OPTIONS_VALUES = new Set(Object.values(ORDERED_BY));
  * or reading a ONE object microdata representation.
  * Set object containing the values "string"|"boolean"|"number"|"regexp"|"object"|"Map"|"Set
  * @private
- * @type {Set<ValueTypeStrings>}
+ * @type {Set<ValueType>}
  */
-const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
-    'string',
-    'boolean',
+const JS_TYPE_STRINGS: Set<ValueType['type']> = new Set([
     'number',
-    'integer',
-    'regexp',
-    'object',
-    'Map',
-    'Set'
+    'boolean',
+    'stringifiable',
+    'referenceToObj',
+    'referenceToId',
+    'referenceToClob',
+    'referenceToBlob',
+    'map',
+    'bag',
+    'array',
+    'set',
+    'object'
 ]);
 
 /**
@@ -67,7 +71,12 @@ const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
  * @private
  * @type {Set<string>}
  */
-const ALLOWED_WITH_NESTED_RULES = new Set(['itemprop', 'list', 'rule', 'optional']);
+const ALLOWED_WITH_NESTED_RULES: Set<keyof RecipeRule> = new Set([
+    'itemprop',
+    'type',
+    'object',
+    'optional'
+]);
 
 /**
  * A dual-use map of all property names that can be used in a RecipeRule object.
@@ -83,20 +92,20 @@ const ALLOWED_WITH_NESTED_RULES = new Set(['itemprop', 'list', 'rule', 'optional
  * @example
  *
  * Map {
- *   'itemprop' => { valueType: 'string', optional: false },
- *   'referenceToObj' => { valueType: 'Set', optional: true },
- *   'referenceToId' => { valueType: 'Set', optional: true },
- *   'referenceToClob' => { valueType: 'boolean', optional: true },
- *   'referenceToBlob' => { valueType: 'boolean', optional: true },
- *   'referenceToClob' => { valueType: 'boolean', optional: true },
- *   'isId' => { valueType: 'boolean', optional: true },
- *   'list' => { valueType: 'string', optional: true },
- *   'valueType' => { valueType: 'string', optional: true },
- *   'regexp' => { valueType: 'regexp', optional: true },
- *   'rule' => { valueType: 'string', optional: true },
- *   'optional' => { valueType: 'boolean', optional: true },
- *   'name' => { valueType: 'string', optional: true },
- *   'inheritFrom' => { valueType: 'string', optional: true }
+ *   'itemprop'         => { valueType: 'string', optional: false },
+ *   'referenceToObj'   => { valueType: 'Set', optional: true },
+ *   'referenceToId'    => { valueType: 'Set', optional: true },
+ *   'referenceToClob'  => { valueType: 'boolean', optional: true },
+ *   'referenceToBlob'  => { valueType: 'boolean', optional: true },
+ *   'referenceToClob'  => { valueType: 'boolean', optional: true },
+ *   'isId'             => { valueType: 'boolean', optional: true },
+ *   'list'             => { valueType: 'string', optional: true },
+ *   'valueType'        => { valueType: 'string', optional: true },
+ *   'regexp'           => { valueType: 'regexp', optional: true },
+ *   'rule'             => { valueType: 'string', optional: true },
+ *   'optional'         => { valueType: 'boolean', optional: true },
+ *   'name'             => { valueType: 'string', optional: true },
+ *   'inheritFrom'      => { valueType: 'string', optional: true }
  * }
  * @private
  * @type {Map<string,CachedRuleProperties>}
@@ -126,7 +135,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
         recipeRulesRule.object.map(rule => [
             rule.itemprop,
             {
-                valueType: rule.type ? rule.type : 'string',
+                valueType: rule.type ? rule.type.type : 'string',
                 optional: rule.optional === true // Be explicit to convert undefined to true
             }
         ])
@@ -216,23 +225,28 @@ function ensureRecipeRule(
 
         if (
             // The valueType does not apply to nested rules
-            thing.rule === undefined &&
+            thing.object === undefined &&
             // "regexp", "Map", "Set" cannot be tested using "typeof"
             // "object" can be anything including the primitive types boolean, number, string
-            valueType !== 'regexp' &&
-            valueType !== 'Map' &&
-            valueType !== 'Set' &&
+            valueType !== 'stringifiable' &&
+            valueType !== 'map' &&
+            valueType !== 'set' &&
             valueType !== 'object' &&
-            typeof thing[prop] !== valueType
+            (typeof thing[prop]).toLowerCase() !== valueType
         ) {
-            throw createError('URC-ERECI5', {index, prop, valueType, propType: typeof thing[prop]});
+            throw createError('URC-ERECI5', {
+                index,
+                prop,
+                valueType,
+                propType: typeof thing[prop]
+            });
         }
 
-        if (valueType === 'Map' && getObjTypeName(thing[prop]) !== 'Map') {
+        if (valueType === 'map' && getObjTypeName(thing[prop]) !== 'Map') {
             throw createError('URC-ERECI6', {index, prop, oName: getObjTypeName(thing[prop])});
         }
 
-        if (valueType === 'Set' && getObjTypeName(thing[prop]) !== 'Set') {
+        if (valueType === 'set' && getObjTypeName(thing[prop]) !== 'Set') {
             throw createError('URC-ERECI7', {index, prop, oName: getObjTypeName(thing[prop])});
         }
     }

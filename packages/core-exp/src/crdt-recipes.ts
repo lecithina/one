@@ -132,7 +132,7 @@ export function generateCrdtRecipe(
         rule: [
             {
                 itemprop: 'data',
-                referenceToObj: new Set(['*'])
+                type: {type: 'referenceToObj', referenceToObj: new Set(['*'])}
             },
             {
                 itemprop: 'crdt',
@@ -140,7 +140,7 @@ export function generateCrdtRecipe(
             },
             {
                 itemprop: 'source',
-                type: 'string',
+                type: {type: 'string', string: {}},
                 optional: true
             }
         ]
@@ -178,7 +178,7 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
         };
 
         // Handle lists by choosing the default list crdt
-        if (rule.list) {
+        if (rule.type && ('array' in rule.type || 'bag' in rule.type)) {
             const listCrdt = getCrdtImplementation('list');
 
             if (listCrdt) {
@@ -187,7 +187,8 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
         } else if (rule.object) {
             // Handle child rules by handling members individually
             subrule.object = generateCrdtRecipeRulesFromRules(rule.object, currPath);
-        } else if (rule.referenceToObj) {
+            // @todo take a second look here
+        } else if (rule.type && 'referenceToObj' in rule.type) {
             // Handle links to objects
             // TODO: At the moment we handle sub-objects as register.
             //       Later we need to step into them and handle them
