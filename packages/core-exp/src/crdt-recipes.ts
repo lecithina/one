@@ -248,7 +248,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     }
 
     // Extract the first object reference from the set
-    const referenceToObject = [...rule.referenceToObj][0];
+    const referenceToObject = rule.referenceToObj.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObject) &&
