@@ -93,7 +93,7 @@ export type ValueType =
  * This object is part of {@link ValueType} and describes the value type of a String.
  * @property {{regexp?: RegExp}} [string]
  */
-interface StringValue {
+export interface StringValue {
     type: 'string';
     string: {regexp?: RegExp};
 }
@@ -102,7 +102,7 @@ interface StringValue {
  * This object is part of {@link ValueType} and describes the value type of an Integer.
  * @property {{max?: number, min?: number}} [integer]
  */
-interface IntegerValue {
+export interface IntegerValue {
     type: 'integer';
     integer: {max?: number; min?: number};
 }
@@ -111,7 +111,7 @@ interface IntegerValue {
  * This object is part of {@link ValueType} and describes the value type of a Number.
  * @property {{max?: number, min?: number}} [number]
  */
-interface NumberValue {
+export interface NumberValue {
     type: 'number';
     number: {max?: number; min?: number};
 }
@@ -120,7 +120,7 @@ interface NumberValue {
  * This object is part of {@link ValueType} and describes the value type of a Boolean.
  * @property {true} [boolean]
  */
-interface BooleanValue {
+export interface BooleanValue {
     type: 'boolean';
 }
 
@@ -134,7 +134,7 @@ interface BooleanValue {
  * itemprop` either is a hash link, or in imploded microdata those objects themselves are
  * included. If the list includes the type string '*' the meaning is "any type".
  */
-interface ReferenceToObjValue {
+export interface ReferenceToObjValue {
     type: 'referenceToObj';
     referenceToObj: Set<OneObjectTypeNames | '*'>;
 }
@@ -145,7 +145,7 @@ interface ReferenceToObjValue {
  * @property {Set<OneVersionedObjectTypeNames | '*'>} [referenceToId] - Same as `referenceToObj`
  * but the hash link points to an ID hash.
  */
-interface ReferenceToIdValue {
+export interface ReferenceToIdValue {
     type: 'referenceToId';
     referenceToId: Set<OneVersionedObjectTypeNames | '*'>;
 }
@@ -156,9 +156,8 @@ interface ReferenceToIdValue {
  * @property {true} [referenceToClob] - Same as `referenceToObj` but the hash link
  *     points to a CLOB (UTF-8) hash. It also is just a boolean value.
  */
-interface ReferenceToClobValue {
+export interface ReferenceToClobValue {
     type: 'referenceToClob';
-    referenceToClob: true;
 }
 
 /**
@@ -167,16 +166,15 @@ interface ReferenceToClobValue {
  * @property {true} [referenceToBlob] - Same as `referenceToObj` but the hash link
  *     points to a BLOB hash. It also is just a boolean value.
  */
-interface ReferenceToBlobValue {
+export interface ReferenceToBlobValue {
     type: 'referenceToBlob';
-    referenceToBlob: true;
 }
 
 /**
  * This object is part of {@link ValueType} and describes the value type of a Map Object.
  * @property {{key: PrimiteValueTypes | ReferenceValueTypes, value: ValueType}} [map]
  */
-interface MapValue {
+export interface MapValue {
     type: 'map';
     map: {key: PrimiteValueTypes | ReferenceValueTypes; value: ValueType};
 }
@@ -187,7 +185,7 @@ interface MapValue {
  * that allows multiple (duplicates). This is ordered by ONE.
  * @property {{item: ValueType}} [bag]
  */
-interface BagValue {
+export interface BagValue {
     type: 'bag';
     bag: {item: ValueType};
 }
@@ -196,7 +194,7 @@ interface BagValue {
  * This object is part of {@link ValueType} and describes the value type of an Array Object.
  * @property {{item: ValueType}} [map]
  */
-interface ArrayValue {
+export interface ArrayValue {
     type: 'array';
     array: {item: ValueType};
 }
@@ -205,7 +203,7 @@ interface ArrayValue {
  * This object is part of {@link ValueType} and describes the value type of a Set Object.
  * @property {{item: ValueType}} [set]
  */
-interface SetValue {
+export interface SetValue {
     type: 'set';
     set: {item: ValueType};
 }
@@ -214,12 +212,12 @@ interface SetValue {
  * This object is part of {@link ValueType} and describes the value type of an ONE Object.
  * @property {{item: ValueType}} [set]
  */
-interface ObjectValue {
+export interface ObjectValue {
     type: 'object';
     object: RecipeRule[];
 }
 
-interface StringifiableValue {
+export interface StringifiableValue {
     type: 'stringifiable';
 }
 
@@ -230,7 +228,7 @@ type PrimiteValueTypes =
     | BooleanValue
     | StringifiableValue;
 
-type ReferenceValueTypes =
+export type ReferenceValueTypes =
     | ReferenceToObjValue
     | ReferenceToIdValue
     | ReferenceToClobValue
@@ -1554,8 +1552,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     bag: {
                         item: {
-                            type: 'referenceToBlob',
-                            referenceToBlob: true
+                            type: 'referenceToBlob'
                         }
                     }
                 }
@@ -1568,8 +1565,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     bag: {
                         item: {
-                            type: 'referenceToBlob',
-                            referenceToBlob: true
+                            type: 'referenceToBlob'
                         }
                     }
                 }
@@ -1784,8 +1780,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="code">${hash}</span>
                 itemprop: 'code',
                 type: {
-                    type: 'referenceToClob',
-                    referenceToClob: true
+                    type: 'referenceToClob'
                 }
             }
         ]
@@ -1970,8 +1965,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         // <span itemprop="object" itemscope
                         itemprop: 'reference',
                         type: {
-                            type: 'referenceToBlob',
-                            referenceToBlob: true
+                            type: 'referenceToBlob'
                         }
                     },
                     {
@@ -1996,8 +1990,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     {
                         itemprop: 'reference',
                         type: {
-                            type: 'referenceToClob',
-                            referenceToClob: true
+                            type: 'referenceToClob'
                         }
                     },
                     {

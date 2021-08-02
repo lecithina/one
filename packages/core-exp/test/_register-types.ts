@@ -719,12 +719,12 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'html',
-                type: {type: 'referenceToClob', referenceToClob: true},
+                type: {type: 'referenceToClob'},
                 optional: true
             },
             {
                 itemprop: 'text',
-                type: {type: 'referenceToBlob', referenceToBlob: true},
+                type: {type: 'referenceToBlob'},
                 optional: true
             },
             {
@@ -733,8 +733,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     bag: {
                         item: {
-                            type: 'referenceToBlob',
-                            referenceToBlob: true
+                            type: 'referenceToBlob'
                         }
                     }
                 },
@@ -742,7 +741,7 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'rawEmail',
-                type: {type: 'referenceToBlob', referenceToBlob: true},
+                type: {type: 'referenceToBlob'},
                 optional: true
             }
         ]
@@ -923,8 +922,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     bag: {
                         item: {
-                            type: 'referenceToClob',
-                            referenceToClob: true
+                            type: 'referenceToClob'
                         }
                     }
                 },
@@ -936,8 +934,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     bag: {
                         item: {
-                            type: 'referenceToBlob',
-                            referenceToBlob: true
+                            type: 'referenceToBlob'
                         }
                     }
                 },
@@ -998,8 +995,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     array: {
                         item: {
-                            type: 'referenceToClob',
-                            referenceToClob: true
+                            type: 'referenceToClob'
                         }
                     }
                 },
@@ -1011,8 +1007,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     array: {
                         item: {
-                            type: 'referenceToBlob',
-                            referenceToBlob: true
+                            type: 'referenceToBlob'
                         }
                     }
                 },
@@ -1125,7 +1120,7 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'data',
-                type: {type: 'referenceToClob', referenceToClob: true}
+                type: {type: 'referenceToClob'}
             }
         ]
     },
@@ -1139,7 +1134,7 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'data',
-                type: {type: 'referenceToBlob', referenceToBlob: true}
+                type: {type: 'referenceToBlob'}
             }
         ]
     },
