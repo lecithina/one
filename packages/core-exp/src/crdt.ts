@@ -755,7 +755,7 @@ async function generateMetadataForRuleWithReferenceToObj(
         throw new Error('generateMetadataForRuleWithReferenceToObj metadataBaseChild not object');
     }
 
-    const referenceToObjType = [...rule.referenceToObj][0];
+    const referenceToObjType = rule.referenceToObj.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
@@ -876,7 +876,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         throw new Error('metadataToMergeChild is not an object');
     }
 
-    const referenceToObjType = [...rule.referenceToObj][0];
+    const referenceToObjType = rule.referenceToObj.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
