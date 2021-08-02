@@ -442,14 +442,6 @@ function ensureRecipeRule(
     if (thing.type) {
         checkRecipeTypeField(thing.type, index);
     }
-    // check for an unknown prop in the "TYPE"
-    /* if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType)) {
-        throw createError('URC-ERECI19', {
-            index,
-            jsTypeString: JS_TYPE_STRINGS,
-            valueType: thing.valueType
-        });
-    }*/
 
     if (
         thing.object &&
