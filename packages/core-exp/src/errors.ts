@@ -483,6 +483,13 @@ const ERRORS = {
     'URC-ERECI28':
         'Rule #$index: "inheritFrom" is an object, therefore it must be of type ' +
         'RuleInheritanceWithOptions; value: "$inheritFrom"',
+    'URC-ERECI29': 'Rule #$index: "The value of "$type" must match the field "$field"',
+    'URC-ERECI30':
+        'Rule #$index: "Max" option must be higher than "Min" in numeric value type in $thing',
+    'URC-ERECI31':
+        'Rule #$index: "Key" option and "Value" option are missing in the map definion of "$map"',
+    'URC-ERECI32': 'Rule #$index: "Item" option is missing in the definion of "$list"',
+    'URC-ERECI33': 'Rule #$index: $type has no other option than "Type"',
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
