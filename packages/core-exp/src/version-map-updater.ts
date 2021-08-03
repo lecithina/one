@@ -63,6 +63,7 @@ import {
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {looksLikeHash} from './util/type-checks';
 
 /**
  * (Millisecond) Timestamps converted to strings can be of variable length. We left-pad such
@@ -76,18 +77,6 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
  * @type {number}
  */
 export const TIMESTAMP_LENGTH = 16;
-
-/**
- * Non-regex version of module type-checks' "isHash" function in a misguided attempt to save a
- * tiny bit of CPU because we don't need a full regex check here. "Premature optimization" vs.
- * "it's cheap and easy", and version map updates are frequent.
- * @private
- * @param {*} s
- * @returns {boolean}
- */
-function looksLikeHash(s: unknown): boolean {
-    return typeof s === 'string' && s.length === 64;
-}
 
 /**
  * The append and remove functions have these three parameters in common. Deliberately not a

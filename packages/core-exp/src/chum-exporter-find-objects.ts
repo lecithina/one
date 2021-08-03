@@ -97,7 +97,7 @@ import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import type {TrackingPromiseObj} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isNumber} from './util/type-checks-basic';
+import {isInteger} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-exporter-find-objects');
@@ -172,7 +172,7 @@ function createCollectHashesCb(
         // object, which is the right direction. We would not err towards the other side, making an
         // object older than it is so that we erroneously assume the other instance already got it.
         if (
-            isNumber(objectData.createdAtOrBefore) &&
+            isInteger(objectData.createdAtOrBefore) &&
             objectData.createdAtOrBefore < cutoffTimestamp
         ) {
             return;
