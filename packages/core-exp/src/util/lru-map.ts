@@ -12,7 +12,7 @@
  */
 
 import {createError} from '../errors';
-import {isNumber} from './type-checks-basic';
+import {isInteger} from './type-checks-basic';
 
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`
@@ -45,7 +45,7 @@ export interface LruMapObj<K, V> {
  * @returns {LruMapObj} Returns an LRU-Map object
  */
 export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
-    if (!isNumber(maxSize) || maxSize < 2) {
+    if (!isInteger(maxSize) || maxSize < 2) {
         throw createError('ULRU-CRM1', {maxSize, type: typeof maxSize});
     }
 
