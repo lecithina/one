@@ -214,8 +214,7 @@ function actualStringify(
             );
 
         case 'RegExp':
-            return (obj as RegExp).toString();
-
+            return JSON.stringify(new RegExp(obj as RegExp).source);
         case 'Date':
             return '"' + (obj as Date).toJSON() + '"';
 

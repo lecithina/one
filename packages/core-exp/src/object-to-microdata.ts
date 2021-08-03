@@ -127,25 +127,13 @@ export function maybeSortAndCreateString(
  * @param {ValueType} [valueType='string']
  * @returns {boolean}
  */
-function isTypeCorrect(newVal: unknown, valueType: ValueType = 'string'): boolean {
+function isTypeCorrect(newVal: unknown, valueType: ValueType['type'] = 'string'): boolean {
     // This should work on anything since the value is stringified (using our sorted-stringified)
     if (valueType === 'object') {
         return true;
     }
 
     if (valueType === 'integer' && Number.isInteger(newVal)) {
-        return true;
-    }
-
-    if (valueType === 'regexp' && getObjTypeName(newVal) === 'RegExp') {
-        return true;
-    }
-
-    if (valueType === 'Map' && getObjTypeName(newVal) === 'Map') {
-        return true;
-    }
-
-    if (valueType === 'Set' && getObjTypeName(newVal) === 'Set') {
         return true;
     }
 
@@ -168,13 +156,13 @@ function isTypeCorrect(newVal: unknown, valueType: ValueType = 'string'): boolea
  * @returns {"obj" | "id" | "clob" | "blob" | void}
  */
 export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
-    return rule.referenceToObj instanceof Set
+    return rule.type?.type === 'referenceToObj'
         ? 'obj'
-        : rule.referenceToId instanceof Set
+        : rule.type?.type === 'referenceToId'
         ? 'id'
-        : rule.referenceToBlob === true
+        : rule.type?.type === 'referenceToBlob'
         ? 'blob'
-        : rule.referenceToClob === true
+        : rule.type?.type === 'referenceToClob'
         ? 'clob'
         : undefined;
 }
@@ -191,7 +179,6 @@ export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
  */
 function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): string {
     const hashLinkType = getHashLinkTypeFromRule(rule);
-
     return maybeSortAndCreateString(
         values.map(val => {
             if (hashLinkType !== undefined) {
@@ -203,7 +190,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
                 if (!isHash(val)) {
                     throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val});
                 }
-            } else if (!isTypeCorrect(val, rule.type)) {
+            } else if (!isTypeCorrect(val, rule.type?.type)) {
                 // After this check we don't need to look at the actual type of the value
                 // because we will already have established that they are of the type expected for
                 // the given rule (the given itemprop)
@@ -220,15 +207,8 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
             // The rule must say this is an object (or the isTypeCorrect check above failed) -
             // but it must also actually BE an object. If it's just a regular type let its
             // implicitly called toString() method do the job.
-            if (isObject(newVal)) {
-                switch (rule.type) {
-                    case 'regexp':
-                        // Regular expressions are objects but have an adequate toString() method
-                        newVal = newVal.toString();
-                        break;
-
-                    case 'Map':
-                    case 'Set':
+            if (rule.type && isObject(newVal)) {
+                switch (rule.type.type) {
                     case 'object':
                         // Note: We need a deterministic stringify that produces the exact same
                         // string for similar objects, regardless of object property insertion
@@ -239,20 +219,8 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
                     default:
                         throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
                 }
-            } else if (isString(newVal) && rule.type === 'object') {
+            } else if (isString(newVal) && rule.object) {
                 newVal = stringify(newVal);
-            }
-
-            if (
-                rule.regexp !== undefined &&
-                // Skip RegExp test if the value is optional and undefined
-                ((newVal === undefined && rule.optional) || !rule.regexp.test(newVal))
-            ) {
-                throw createError('O2M-CBAS4', {
-                    itemprop: rule.itemprop,
-                    val: newVal,
-                    regexp: rule.regexp
-                });
             }
 
             newVal = escapeForHtml(newVal);
@@ -262,7 +230,7 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
                 ? `<span itemprop="${rule.itemprop}">${newVal}</span>`
                 : `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="${newVal}">${newVal}</a>`;
         }),
-        rule.list !== ORDERED_BY.APP
+        rule.type && rule.type.type === 'bag'
     );
 }
 
@@ -290,11 +258,16 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
-    if (rule.list === undefined && Array.isArray(val) && rule.type !== 'object') {
+    if (
+        rule.type &&
+        !['array', 'bag'].includes(rule.type.type) &&
+        Array.isArray(val) &&
+        rule.type.type !== 'object'
+    ) {
         throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
     }
 
-    if (rule.list !== undefined && !Array.isArray(val)) {
+    if (rule.type && ['array', 'bag'].includes(rule.type.type) && !Array.isArray(val)) {
         throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
     }
 
@@ -309,7 +282,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     //    is a single value (lists are disallowed for this value type). Since that value can be
     //    an array the first condition would be triggered and the wrapping for all non-list
     //    values would not take place.
-    if (!Array.isArray(newValues) || rule.type === 'object') {
+    if (!Array.isArray(newValues)) {
         newValues = [newValues];
     }
 
@@ -324,7 +297,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
             newValues,
             rule.itemprop,
             rule.object,
-            rule.list !== ORDERED_BY.APP
+            rule.type && rule.type.type === 'bag'
         );
     }
 
