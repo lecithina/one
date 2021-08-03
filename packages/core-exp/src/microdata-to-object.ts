@@ -338,8 +338,8 @@ export const CONVERSION_FUNCTIONS = {
     integer: stringToNumber,
     regexp: stringToRegexp,
     object: stringToObject,
-    Map: stringToMap,
-    Set: stringToSet
+    map: stringToMap,
+    set: stringToSet
 } as const;
 
 /**
@@ -404,21 +404,19 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
         throw createError('M2O-PV2', {endStr, position: CONTEXT.position + startStrLen});
     }
 
-    const value = CONVERSION_FUNCTIONS[rule.type || 'string'](valueStr);
-
+    const value = CONVERSION_FUNCTIONS[rule.type?.type || 'string'](valueStr);
     // This _must_ be a string value or somebody managed to sneak an impossible recipe
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
     // can only be set for string properties, but we still check if it is a string because the
     // static type checker does not understand that larger context. Plus, extra safety.
-    if (
+    /* if (
         rule.regexp !== undefined &&
         isString(value) &&
         // Skip RegExp test if the value is optional and undefined
         ((value === undefined && rule.optional) || !rule.regexp.test(value))
     ) {
         throw createError('M2O-PV3', {value, regexp: rule.regexp});
-    }
-
+    }*/
     CONTEXT.position += startStrLen + valueStr.length + endStr.length;
 
     return value;
@@ -485,14 +483,18 @@ function parseNestedData(
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
+        const isList =
+            (actualRule.type
+                ? actualRule.type.type === 'array' || actualRule.type.type === 'bag'
+                : false) || actualRule.object;
+
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        const value =
-            actualRule.list === undefined
-                ? // Returns one value (string|number|boolean|Object)
-                  parseValue(actualRule, CONTEXT)
-                : // Returns array of (string|number|boolean|Object)
-                  parseArrayOfValues(actualRule, CONTEXT);
+        const value = isList
+            ? // Returns array of (string|number|boolean|Object)
+              parseArrayOfValues(actualRule, CONTEXT)
+            : // Returns one value (string|number|boolean|Object)
+              parseValue(actualRule, CONTEXT);
 
         if (
             value === undefined &&
@@ -548,15 +550,18 @@ export function parseData<K extends OneObjectTypeNames>(
 
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
+        const isList =
+            (actualRule.type
+                ? actualRule.type.type === 'array' || actualRule.type.type === 'bag'
+                : false) || actualRule.object;
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
-        const value =
-            actualRule.list === undefined
-                ? // Returns one value (string|number|boolean|Object)
-                  parseValue(actualRule, CONTEXT)
-                : // Returns array of (string|number|boolean|Object)
-                  parseArrayOfValues(actualRule, CONTEXT);
+        const value = isList
+            ? // Returns array of (string|number|boolean|Object)
+              parseArrayOfValues(actualRule, CONTEXT)
+            : // Returns one value (string|number|boolean|Object)
+              parseValue(actualRule, CONTEXT);
 
         if (
             value === undefined &&

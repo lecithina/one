@@ -221,7 +221,7 @@ export interface StringifiableValue {
     type: 'stringifiable';
 }
 
-type PrimiteValueTypes =
+export type PrimiteValueTypes =
     | StringValue
     | IntegerValue
     | NumberValue
@@ -2077,14 +2077,17 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         // <span itemprop="type">...</span>
                         itemprop: 'type',
                         type: {
-                            type: 'stringifiable'
+                            type: 'object',
+                            // Not actually true, but no other type that would describe this better
+                            object: []
                         },
                         optional: true
                     },
                     {
                         itemprop: 'inheritFrom',
                         type: {
-                            type: 'stringifiable'
+                            type: 'string',
+                            string: {}
                         },
                         optional: true
                     },
