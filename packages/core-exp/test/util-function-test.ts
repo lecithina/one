@@ -100,13 +100,17 @@ describe('Function helpers tests', () => {
     });
 
     it('Should iterate an array from the end (simple)', () => {
+        const array = [1, 2, 3, 4, 5];
         const result = [];
 
-        for (const item of iterateArrayFromEnd([1, 2, 3, 4, 5])) {
+        for (const item of iterateArrayFromEnd(array)) {
             result.push(item);
         }
 
         expect(result).to.deep.equal([5, 4, 3, 2, 1]);
+
+        const lastElement = iterateArrayFromEnd(array).next().value;
+        expect(lastElement).to.equal(5);
     });
 
     it('Should iterate an array from the end (detailed)', () => {
