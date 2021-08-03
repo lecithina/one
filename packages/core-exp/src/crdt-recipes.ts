@@ -10,6 +10,7 @@ import type {
     OneObjectTypes
 } from './recipes';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
+import {getRecipe, isVersionedObjectType} from './object-recipes';
 
 // ######## Recipe Implementation ########
 
@@ -160,6 +161,10 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
     for (const rule of rules) {
         const currPath = path + '.' + rule.itemprop;
 
+        if (rule.list !== undefined && rule.optional) {
+            throw new Error('Optional lists for CRDTs are not supported.');
+        }
+
         // Here we have three classes of data:
         // 1) Containers of datatype in (2)
         //    * rule.list ordered by one
@@ -178,35 +183,25 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
         };
 
         // Handle lists by choosing the default list crdt
-        if (rule.list) {
-            const listCrdt = getCrdtImplementation('list');
-
-            if (listCrdt) {
-                subrule.rule = listCrdt.generateRecipeRules(rule, currPath);
-            }
-        } else if (rule.rule) {
+        if (rule.list !== undefined) {
+            subrule.rule = generateMetaRecipeRuleFromListRule(rule, currPath);
+        } else if (rule.rule !== undefined) {
             // Handle child rules by handling members individually
             subrule.rule = generateCrdtRecipeRulesFromRules(rule.rule, currPath);
-        } else if (rule.referenceToObj) {
-            // Handle links to objects
-            // TODO: At the moment we handle sub-objects as register.
-            //       Later we need to step into them and handle them
-            //       separately - this will get interesting, if the
-            //       link allows different object types.
-            // If not a container, then we have a register crdt
-            const registerCrdt = getCrdtImplementation('register');
 
-            if (registerCrdt) {
-                subrule.rule = registerCrdt.generateRecipeRules(rule, currPath);
-            }
+            // eslint-disable-next-line no-negated-condition
+        } else if (rule.referenceToObj !== undefined) {
+            subrule.rule = generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath);
         } else {
             // Handle normal types, id links CLOB and BLOB types as register
             // If not a container, then we have a register crdt
             const registerCrdt = getCrdtImplementation('register');
 
-            if (registerCrdt) {
-                subrule.rule = registerCrdt.generateRecipeRules(rule, currPath);
+            if (registerCrdt === undefined) {
+                throw new Error('Register CRDT implementation not found');
             }
+
+            subrule.rule = registerCrdt.generateRecipeRules(rule, currPath);
         }
 
         // Ignore empty rules
@@ -217,4 +212,64 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
     }
 
     return crdtRules;
+}
+
+/**
+ * Generate meta recipe rule for a list rule using the CRDT-Set algorithm.
+ * @param {RecipeRule} rule - The rule to be processed for the meta recipe generation.
+ * @param {string} currPath
+ * @returns {RecipeRule[]}
+ */
+function generateMetaRecipeRuleFromListRule(rule: RecipeRule, currPath: string): RecipeRule[] {
+    const listCrdt = getCrdtImplementation('list');
+
+    if (listCrdt === undefined) {
+        throw new Error('List CRDT implementation not found.');
+    }
+
+    return listCrdt.generateRecipeRules(rule, currPath);
+}
+
+/**
+ * Generate the meta recipe rule for a rule with a 'referenceToObj' property. The reference to an
+ * unversioned child object is handled recursively if it has only one concrete type ('*' is not
+ * handled recursively).
+ * @param {RecipeRule} rule - The rule to be processed for the meta recipe generation.
+ * @param {string} currPath
+ * @returns {RecipeRule[]}
+ */
+function generateMetaRecipeRuleFromRuleWithReferenceToObj(
+    rule: RecipeRule,
+    currPath: string
+): RecipeRule[] {
+    if (rule.referenceToObj === undefined) {
+        throw new Error('referenceToObj is undefined');
+    }
+
+    // Extract the first object reference from the set
+    const referenceToObject = rule.referenceToObj.values().next().value;
+
+    if (
+        !isVersionedObjectType(referenceToObject) &&
+        referenceToObject !== '*' &&
+        rule.referenceToObj.size === 1 &&
+        (rule.optional === false || rule.optional === undefined)
+    ) {
+        const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
+
+        return generateCrdtRecipeRulesFromRules(
+            recipeOfUnversionedObj.rule,
+            recipeOfUnversionedObj.name
+        );
+    }
+
+    // Rule not treated recursively
+    // If not a container, then we have a register crdt
+    const registerCrdt = getCrdtImplementation('register');
+
+    if (registerCrdt === undefined) {
+        throw new Error('Register CRDT implementation not found');
+    }
+
+    return registerCrdt.generateRecipeRules(rule, currPath);
 }
