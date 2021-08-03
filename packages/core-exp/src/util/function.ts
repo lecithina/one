@@ -478,6 +478,18 @@ export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | nu
 /**
  * Creates an Iterator object that lets one iterate over an **array** starting from the last element
  * towards the first one.
+ *
+ * Example:
+ * ```
+ * const myArray = [1, 2, 3, 4, 5];
+ *
+ * for (const item of iterateArrayFromEnd(myArray)) {
+ *     // "item" is 5, then 4, 3, 2, 1
+ * }
+ *
+ * // 5
+ * const lastElement = iterateArrayFromEnd(myArray).next().value;
+ * ```
  * @static
  * @template {T}
  * @param {T[]} arr - The array to iterate over
