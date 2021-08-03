@@ -213,12 +213,31 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedMapValue = typeObj as MapValue;
 
-                if (!castedMapValue.map.key || !castedMapValue.map.value) {
+                if (!castedMapValue.map.key) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         map: castedMapValue
                     });
                 }
+
+                if (!castedMapValue.map.value) {
+                    throw createError('URC-ERECI31', {
+                        index: index,
+                        map: castedMapValue
+                    });
+                }
+
+                if (
+                    ['bag', 'array', 'set', 'map', 'stringifiable', 'object'].includes(
+                        castedMapValue.map.key.type
+                    )
+                ) {
+                    throw createError('URC-ERECI31', {
+                        index: index,
+                        type: castedMapValue.map.key.type
+                    });
+                }
+
                 checkRecipeTypeField(castedMapValue.map.key, index);
                 checkRecipeTypeField(castedMapValue.map.value, index);
             }

@@ -490,6 +490,7 @@ const ERRORS = {
         'Rule #$index: "Key" option and "Value" option are missing in the map definion of "$map"',
     'URC-ERECI32': 'Rule #$index: "Item" option is missing in the definion of "$list"',
     'URC-ERECI33': 'Rule #$index: $type has no other option than "Type"',
+    'URC-ERECI34': 'Rule #$index: "Key" of Map Object cannot be "$type"',
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
