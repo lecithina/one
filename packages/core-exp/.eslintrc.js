@@ -119,7 +119,7 @@ module.exports = {
 
         // Disallow async functions which have no await expression
         'require-await': 'off',
-        '@typescript-eslint/require-await': 'error',
+        '@typescript-eslint/require-await': 'off',
 
         // '@typescript-eslint/semi': ['error', 'always'],
         '@typescript-eslint/semi': 'off',
