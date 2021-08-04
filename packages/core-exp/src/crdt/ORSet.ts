@@ -82,8 +82,8 @@ export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         if (rule.list === undefined) {
             throw new Error(
-                'generateRecipeRules: You cannot use the ORSet implementation if the data type' +
-                    ' is not a set.'
+                `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
+                    ' is not a set: ${rule}`
             );
         }
 
@@ -130,21 +130,21 @@ export class ORSet implements CRDTImplementation {
         // TODO: We need to check for set when one.core supports it
         if (rule.list === undefined) {
             throw new Error(
-                'generateMetaData: You cannot use the ORSet implementation if the data type is' +
-                    ' not a set.'
+                `generateMetaData: You cannot use the ORSet implementation if the data type is` +
+                    ` not a set: ${rule}`
             );
         }
 
         if (!isORSetMetadata(metadataOld)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataOld}`);
         }
 
         if (!Array.isArray(dataOld)) {
-            throw new Error('The ORSet needs dataOld to be of type array or undefined');
+            throw new Error(`The ORSet needs dataOld to be of type array or undefined: ${dataOld}`);
         }
 
         if (!Array.isArray(dataNew)) {
-            throw new Error('The ORSet needs dataNew to be of type array');
+            throw new Error(`The ORSet needs dataNew to be of type array: ${dataNew}`);
         }
 
         const {list, ...ruleNoList} = rule;
@@ -220,8 +220,8 @@ export class ORSet implements CRDTImplementation {
         // TODO: We need to check for set when one.core supports it
         if (rule.list === undefined) {
             throw new Error(
-                'mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
-                    ' a set.'
+                `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
+                    ' a set: ${rule}`
             );
         }
 
@@ -241,19 +241,19 @@ export class ORSet implements CRDTImplementation {
         }
 
         if (!isORSetMetadata(metadataLatestVersion)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataLatestVersion}`);
         }
 
         if (!isORSetMetadata(metadataToMerge)) {
-            throw new Error('Merge metadata has invalid format');
+            throw new Error(`Merge metadata has invalid format: ${metadataToMerge}`);
         }
 
         if (!Array.isArray(objLatestVersion)) {
-            throw new Error('The ORSet needs dataOld to be of type array');
+            throw new Error(`The ORSet needs dataOld to be of type array: ${objLatestVersion}`);
         }
 
         if (!Array.isArray(objToMerge)) {
-            throw new Error('The ORSet needs dataMerge to be of type array');
+            throw new Error(`The ORSet needs dataMerge to be of type array: ${objToMerge}`);
         }
 
         const {list, ...ruleNoList} = rule;

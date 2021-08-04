@@ -750,7 +750,9 @@ async function generateMetadataForRuleWithReferenceToObj(
         objBaseChild === undefined ? undefined : ensureHash<OneObjectTypes>(objBaseChild);
 
     if (metadataBaseChild !== undefined && !isObject(metadataBaseChild)) {
-        throw new Error('generateMetadataForRuleWithReferenceToObj metadataBaseChild not object');
+        throw new Error(
+            `generateMetadataForRuleWithReferenceToObj metadataBaseChild not object: ${metadataBaseChild}`
+        );
     }
 
     const referenceToObjType = rule.referenceToObj.values().next().value;
@@ -866,11 +868,13 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
             : ensureHash<OneObjectTypes>(objLatestVersionChild);
 
     if (metadataLatestVersionChild !== undefined && !isObject(metadataLatestVersionChild)) {
-        throw new Error('metadataLatestVersionChild is defined, but it is not an object');
+        throw new Error(
+            `metadataLatestVersionChild is defined, but it is not an object :${metadataLatestVersionChild}`
+        );
     }
 
     if (!isObject(metadataToMergeChild)) {
-        throw new Error('metadataToMergeChild is not an object');
+        throw new Error(`metadataToMergeChild is not an object: ${metadataToMergeChild}`);
     }
 
     const referenceToObjType = rule.referenceToObj.values().next().value;
