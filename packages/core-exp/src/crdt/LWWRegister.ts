@@ -45,12 +45,12 @@ export class LWWRegister implements CRDTImplementation {
         ];
     }
 
-    generateMetaData(
+    async generateMetaData(
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
         rule: Readonly<RecipeRule>
-    ): LWWRegisterMetaData {
+    ): Promise<LWWRegisterMetaData> {
         const serializedOld = dataOld !== undefined && convertValue(rule, dataOld);
         const serializedNew = convertValue(rule, dataNew);
 
@@ -59,11 +59,11 @@ export class LWWRegister implements CRDTImplementation {
         }
 
         if (metadataOld !== undefined && serializedOld === serializedNew) {
-            return metadataOld;
+            return Promise.resolve(metadataOld);
         } else {
-            return {
+            return Promise.resolve({
                 timestamp: Date.now()
-            };
+            });
         }
     }
 

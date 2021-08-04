@@ -226,7 +226,12 @@ async function generateCrdtMetadataForRule(
 
     // Handle lists by choosing the default list crdt
     if (actualRule.list) {
-        return generateMetadataForListRule(actualRule, objBaseChild, objChild, metadataBaseChild);
+        return await generateMetadataForListRule(
+            actualRule,
+            objBaseChild,
+            objChild,
+            metadataBaseChild
+        );
     } else if (actualRule.rule) {
         // Handle child rules by handling members individually
         const metaDataPart = await generateCrdtMetaDataForRules(
@@ -253,7 +258,7 @@ async function generateCrdtMetadataForRule(
         throw new Error('CRDT-register implementation not found');
     }
 
-    const metaDataPart = registerCrdt.generateMetaData(
+    const metaDataPart = await registerCrdt.generateMetaData(
         objBaseChild,
         objChild,
         metadataBaseChild,
@@ -694,19 +699,24 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
  * @param {unknown} metadataBaseChild
  * @returns {{itemprop: string, metaDataPart: unknown}}
  */
-function generateMetadataForListRule(
+async function generateMetadataForListRule(
     rule: RecipeRule,
     objBaseChild: unknown,
     objChild: unknown,
     metadataBaseChild: unknown
-): {itemprop: string; metaDataPart: unknown} {
+): Promise<{itemprop: string; metaDataPart: unknown}> {
     const listCrdt = getCrdtImplementation('list');
 
     if (listCrdt === undefined) {
         throw new Error('List CRDT implementation not found.');
     }
 
-    const metaDataPart = listCrdt.generateMetaData(objBaseChild, objChild, metadataBaseChild, rule);
+    const metaDataPart = await listCrdt.generateMetaData(
+        objBaseChild,
+        objChild,
+        metadataBaseChild,
+        rule
+    );
 
     return {itemprop: rule.itemprop, metaDataPart};
 }
@@ -776,7 +786,7 @@ async function generateMetadataForRuleWithReferenceToObj(
         throw new Error('Register CRDT implementation not found.');
     }
 
-    const metaDataPart = registerCrdt.generateMetaData(
+    const metaDataPart = await registerCrdt.generateMetaData(
         objBaseChildHash,
         objChildHash,
         metadataBaseChild,
