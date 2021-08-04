@@ -4,6 +4,6 @@
     <file url="file://$PROJECT_DIR$/src/system-browser" libraries="{HTML, HTTP Response Handler}" />
     <file url="file://$PROJECT_DIR$/test" libraries="{HTML}" />
     <file url="PROJECT" libraries="{HTML, one.core}" />
-    <excludedPredefinedLibrary name="one.core/node_modules" />
+    <includedPredefinedLibrary name="Node.js Core" />
   </component>
 </project>

@@ -78,6 +78,20 @@ export interface FileCreation<T extends HashTypes> {
     status: FileCreationStatus;
 }
 
+/**
+ * Return result object of creating ID objects with function
+ * `storeIdObject(obj: OneVersionedObjectTypes | OneIdObjectTypes)`.
+ * @global
+ * @typedef {object} IdFileCreation
+ * @property {SHA256IdHash} idHash - The SHA-256 hash of the ID ONE object
+ * @property {FileCreationStatus} status - A string constant showing whether the file
+ * already existed or if it had to be created.
+ */
+export interface IdFileCreation<T extends OneVersionedObjectTypes | OneIdObjectTypes> {
+    idHash: SHA256IdHash<T>;
+    status: FileCreationStatus;
+}
+
 // ===========================================================================================
 // Unversioned objects
 // ===========================================================================================
@@ -505,6 +519,8 @@ export interface SetAccessParam {
  * @property {Function} createFileWriteStream - `(encoding?:'base64'|'utf8') => SimpleWriteStream`
  * @property {Function} storeUnversionedObject -
  *   `(obj:OneObjectTypes) => Promise<UnversionedObjectResult>`
+ * @property {Function} storeIdObject -
+ *   `(obj:OneVersionedObjectTypes|OneIdObjectTypes) => Promise<IdFileCreation>`
  * @property {Function} storeVersionedObject -
  *   `(obj:OneVersionedObjectTypes) => Promise<VersionedObjectResult>`
  * @property {Function} storeObject - `(obj:OneObjectTypes) => Promise<ObjectCreation>` This
@@ -543,6 +559,10 @@ export interface WriteStorageApi {
     storeUnversionedObject<T extends OneUnversionedObjectTypes>(
         obj: T
     ): Promise<UnversionedObjectResult<T>>;
+
+    storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+        obj: T
+    ): Promise<IdFileCreation<T>>;
 
     storeVersionedObject<T extends OneVersionedObjectTypes>(
         obj: T
@@ -603,13 +623,19 @@ import type {
     Person,
     Plan,
     OneCrdtObjectTypes,
-    CRDTMetaData
+    CRDTMetaData,
+    OneIdObjectTypes
 } from './recipes';
 import type {SimpleWriteStream} from './storage-base-common';
 import {CREATION_STATUS, SET_ACCESS_MODE, VERSION_UPDATES} from './storage-base-common';
 import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
-import {getObjectByIdHash, getObjectByIdObj, onVersionedObj} from './storage-versioned-objects';
+import {
+    getIdObjectByIdHash,
+    getObjectByIdHash,
+    getObjectByIdObj,
+    onVersionedObj
+} from './storage-versioned-objects';
 import {
     exists,
     getFileType,
@@ -860,6 +886,20 @@ export {createFileReadStream};
  * is of the wrong type.
  */
 export {getObjectByIdHash};
+
+/**
+ * Returns the ID object for the given ID hash. Those are stored under the idHash as filename
+ * in the 'objects' storage space. There can be "empty" versioned objects for which only an ID
+ * object exists but no concrete versions yet, so that it is possible to ID-hash-link to ID
+ * objects without existing versions and still be able to find out the concrete ID properties
+ * which lead to the given ID hash.
+ * @static
+ * @async
+ * @param {SHA256IdHash} idHash - Hash of a ONE ID object
+ * @returns {Promise<OneIdObjectTypes>} The promise is rejected with an Error whose name
+ * property is set to "FileNotFoundError" if the object does not exist.
+ */
+export {getIdObjectByIdHash};
 
 /**
  * Frontend for `getObjectByIdHash()` that accepts an ID object and calculates its crypto hash

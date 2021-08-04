@@ -35,7 +35,7 @@ import {CREATION_STATUS} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import {isNumber, isString} from '../util/type-checks-basic';
+import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 
 const {
@@ -249,7 +249,7 @@ export async function readASCIITextFileSection(
     length: number,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    if (!isString(filename) || !isNumber(offset) || !isNumber(length)) {
+    if (!isString(filename) || !isInteger(offset) || !isInteger(length)) {
         throw createError('SB-RASEC1', {filename, type, offset, length});
     }
 
