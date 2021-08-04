@@ -50,6 +50,28 @@ function isLWWSetMetadata(data: any, fastCheck: boolean = false): data is LWWSet
 }
 
 /**
+ * Sort the arrays by timestamp and content
+ * @param {MetaListEntryWithHash} a
+ * @param {MetaListEntryWithHash} b
+ * @returns {number}
+ */
+function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
+    const value = a.timestamp - b.timestamp;
+
+    if (value === 0) {
+        if (a.hash > b.hash) {
+            return 1;
+        } else if (a.hash < b.hash) {
+            return -1;
+        } else {
+            return 0;
+        }
+    }
+
+    return value;
+}
+
+/**
  * Implementation of the last writer wins set (LWW-Set)
  *
  * See paper:
@@ -102,23 +124,6 @@ export class LWWSet implements CRDTImplementation {
     ): MetaListEntryWithHash[] {
         // Merge and tansform the arrays
         const mergedList = [...list1, ...list2];
-
-        // Sort the arrays by timestamp and content
-        function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
-            const value = a.timestamp - b.timestamp;
-
-            if (value === 0) {
-                if (a.hash > b.hash) {
-                    return 1;
-                } else if (a.hash < b.hash) {
-                    return -1;
-                } else {
-                    return 0;
-                }
-            }
-
-            return value;
-        }
 
         mergedList.sort(comparator);
 
@@ -212,7 +217,7 @@ export class LWWSet implements CRDTImplementation {
         ];
     }
 
-    generateMetaData(
+    async generateMetaData(
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
@@ -301,7 +306,7 @@ export class LWWSet implements CRDTImplementation {
             });
         }
 
-        return Promise.resolve(metadataNew);
+        return metadataNew;
     }
 
     mergeMetaData(
