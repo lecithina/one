@@ -55,12 +55,6 @@ interface OneTest$CRDTObjectList {
     objectList: Array<{str: string; num: number}>;
 }
 
-// interface OneTest$CRDTObjectListDummy {
-//     $type$: 'OneTest$CRDTObjectListDummy';
-//     str: string;
-//     num: number;
-// }
-
 interface OneTest$CRDTList {
     $type$: 'OneTest$CRDTList';
     id: string;
