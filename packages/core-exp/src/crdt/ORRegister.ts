@@ -119,12 +119,12 @@ export class ORRegister implements CRDTImplementation {
         rule: Readonly<RecipeRule>
     ): Promise<ORRegisterMetaData> {
         if (metadataOld === undefined || dataOld === undefined) {
-            return Promise.resolve({
+            return {
                 addList: [
                     {uniqueId: await createRandomString(), timestamp: Date.now(), value: dataNew}
                 ],
                 removeList: []
-            });
+            };
         }
 
         const serializedOld = convertValue(rule, dataOld);
@@ -135,16 +135,16 @@ export class ORRegister implements CRDTImplementation {
         }
 
         if (serializedOld === serializedNew) {
-            return Promise.resolve(metadataOld);
+            return metadataOld;
         }
 
         if (metadataOld.addList.length === 0) {
-            return Promise.resolve({
+            return {
                 addList: [
                     {uniqueId: await createRandomString(), timestamp: Date.now(), value: dataNew}
                 ],
                 removeList: []
-            });
+            };
         }
 
         const oldAddListEntry = metadataOld.addList[metadataOld.addList.length - 1];
@@ -157,10 +157,10 @@ export class ORRegister implements CRDTImplementation {
             value: dataNew
         });
 
-        return Promise.resolve({
+        return {
             addList: metadataOld.addList,
             removeList: metadataOld.removeList
-        });
+        };
     }
 
     mergeMetaData(

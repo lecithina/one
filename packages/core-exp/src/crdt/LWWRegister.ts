@@ -59,11 +59,11 @@ export class LWWRegister implements CRDTImplementation {
         }
 
         if (metadataOld !== undefined && serializedOld === serializedNew) {
-            return Promise.resolve(metadataOld);
+            return metadataOld;
         } else {
-            return Promise.resolve({
+            return {
                 timestamp: Date.now()
-            });
+            };
         }
     }
 
