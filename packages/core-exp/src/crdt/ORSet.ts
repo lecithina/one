@@ -24,13 +24,13 @@ export interface ORSetMetaData {
 }
 
 /**
- * Function that verifies that the metadata has the correct format.
+ * Function that verifies that the metadata has the correct format and checks the array
+ * types, not each element in the array.
  *
  * @param {any} data - The data to check for compatibility.
- * @param {boolean} fastCheck - If true don't check each array element, just the array types.
  * @returns {boolean}
  */
-function isORSetMetadata(data: unknown, fastCheck: boolean = false): data is ORSetMetaData {
+function isORSetMetadataFastCheck(data: unknown): data is ORSetMetaData {
     if (!isObject(data)) {
         return false;
     }
@@ -39,14 +39,31 @@ function isORSetMetadata(data: unknown, fastCheck: boolean = false): data is ORS
         return false;
     }
 
-    if (!fastCheck) {
-        if (data.addList.some(addEntry => !isString(addEntry.uniqueId))) {
-            return false;
-        }
+    return true;
+}
 
-        if (data.removeList.some(removeEntry => !isString(removeEntry.uniqueId))) {
-            return false;
-        }
+/**
+ * Function that verifies that the metadata has the correct format and checks every element in
+ * the array.
+ *
+ * @param {any} data - The data to check for compatibility.
+ * @returns {boolean}
+ */
+function isORSetMetadata(data: unknown): data is ORSetMetaData {
+    if (!isObject(data)) {
+        return false;
+    }
+
+    if (!data || !Array.isArray(data.addList) || !Array.isArray(data.removeList)) {
+        return false;
+    }
+
+    if (data.addList.some(addEntry => !isString(addEntry.uniqueId))) {
+        return false;
+    }
+
+    if (data.removeList.some(removeEntry => !isString(removeEntry.uniqueId))) {
+        return false;
     }
 
     return true;
