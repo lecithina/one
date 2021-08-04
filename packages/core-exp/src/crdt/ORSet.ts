@@ -177,14 +177,15 @@ export class ORSet implements CRDTImplementation {
         const dataNewSerializedFiltered = dataNewSerialized.filter(
             elem => !dataOldMap.has(elem[0])
         );
-        await Promise.all(
+        const newAddListEntries = await Promise.all(
             dataNewSerializedFiltered.map(async addedElement => {
-                metadataNew.addList.push({
+                return {
                     uniqueId: await createRandomString(),
                     value: addedElement[1]
-                });
+                };
             })
         );
+        metadataNew.addList = metadataNew.addList.concat(newAddListEntries);
 
         const serializedDataToBeDeleted = dataOldSerialized.filter(
             elem => !dataNewMap.has(elem[0])
@@ -197,12 +198,14 @@ export class ORSet implements CRDTImplementation {
                 metaListEntry => convertValue(ruleNoList, metaListEntry.value) === deletedElement[0]
             );
 
-            metaListEntriesToBeDeleted.forEach(removeUniqueId => {
-                metadataNew.removeList.push({
+            const removeListEntries = metaListEntriesToBeDeleted.map(removeUniqueId => {
+                return {
                     uniqueId: removeUniqueId.uniqueId,
                     value: deletedElement[1]
-                });
+                };
             });
+
+            metadataNew.removeList = metadataNew.removeList.concat(removeListEntries);
         });
 
         return metadataNew;
