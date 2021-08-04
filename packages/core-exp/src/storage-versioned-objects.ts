@@ -23,7 +23,7 @@ import type {
     Plan
 } from './recipes';
 import type {
-    FileCreationStatus,
+    IdFileCreation,
     VersionedObjectOmitVersionmapResult,
     VersionedObjectResult,
     VersionUpdatePolicyValues
@@ -70,10 +70,10 @@ export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
  */
 export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
-): Promise<FileCreationStatus> {
+): Promise<IdFileCreation<T>> {
     const idObjMicrodata = convertObjToIdMicrodata(obj);
-    const idHash = await createCryptoHash(idObjMicrodata);
-    return await writeUTF8TextFile(idObjMicrodata, idHash);
+    const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
+    return {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
 }
 
 /**

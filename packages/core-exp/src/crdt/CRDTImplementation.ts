@@ -24,7 +24,7 @@ export interface CRDTImplementation {
         dataNew: unknown,
         metadataOld: unknown,
         rule: Readonly<RecipeRule>
-    ): Promise<unknown>;
+    ): unknown;
 
     /**
      * This function uses the metadata and merges into the current instance.
