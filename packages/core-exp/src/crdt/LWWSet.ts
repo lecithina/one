@@ -20,6 +20,23 @@ export interface LWWSetMetaData {
     removeList: MetaListEntry[];
 }
 
+// Sort the arrays by timestamp and content
+function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
+    const value = a.timestamp - b.timestamp;
+
+    if (value === 0) {
+        if (a.hash > b.hash) {
+            return 1;
+        } else if (a.hash < b.hash) {
+            return -1;
+        } else {
+            return 0;
+        }
+    }
+
+    return value;
+}
+
 /**
  * Function that verifies that the metadata has the correct format.
  *
@@ -102,23 +119,6 @@ export class LWWSet implements CRDTImplementation {
     ): MetaListEntryWithHash[] {
         // Merge and tansform the arrays
         const mergedList = [...list1, ...list2];
-
-        // Sort the arrays by timestamp and content
-        function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
-            const value = a.timestamp - b.timestamp;
-
-            if (value === 0) {
-                if (a.hash > b.hash) {
-                    return 1;
-                } else if (a.hash < b.hash) {
-                    return -1;
-                } else {
-                    return 0;
-                }
-            }
-
-            return value;
-        }
 
         mergedList.sort(comparator);
 
@@ -301,7 +301,7 @@ export class LWWSet implements CRDTImplementation {
             });
         }
 
-        return Promise.resolve(metadataNew);
+        return metadataNew;
     }
 
     mergeMetaData(
