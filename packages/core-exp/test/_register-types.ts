@@ -212,8 +212,8 @@ export interface OneTest$TypeTest {
     number?: number[];
     integer?: number[];
     object?: AnyObject | string | number | boolean;
-    Map?: Array<Map<any, any>>;
-    Set?: Array<Set<any>>;
+    map?: Array<Map<any, any>>;
+    set?: Array<Set<any>>;
 }
 
 export interface OneTest$Email {
@@ -470,10 +470,10 @@ export const RECIPES: Recipe[] = [
                                     itemprop: 'key'
                                 },
                                 {
-                                    itemprop: '',
+                                    itemprop: 'value',
                                     type: {
                                         type: 'array',
-                                        array: {item: {type: 'stringifiable'}}
+                                        array: {item: {type: 'string', string: {}}}
                                     }
                                 }
                             ]
@@ -645,7 +645,7 @@ export const RECIPES: Recipe[] = [
                 optional: true
             },
             {
-                itemprop: 'Set',
+                itemprop: 'set',
                 type: {
                     type: 'array',
                     array: {
@@ -714,7 +714,7 @@ export const RECIPES: Recipe[] = [
             },
             {
                 itemprop: 'subject',
-                type: {type: 'stringifiable'},
+                type: {type: 'string', string: {}},
                 optional: true
             },
             {

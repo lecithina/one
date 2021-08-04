@@ -430,13 +430,13 @@ function ensureRecipeRule(
             throw createError('URC-ERECI4', {index, prop});
         }
 
-        if (
+        /*if (
             // The valueType does not apply to nested rules
             thing.object === undefined &&
             // "regexp", "Map", "Set" cannot be tested using "typeof"
             // "object" can be anything including the primitive types boolean, number, string
             valueType !== 'stringifiable' &&
-            (typeof thing[prop]).toLowerCase() !== valueType
+            thing.type !== valueType
         ) {
             throw createError('URC-ERECI5', {
                 index,
@@ -444,7 +444,7 @@ function ensureRecipeRule(
                 valueType,
                 propType: typeof thing[prop]
             });
-        }
+        }*/
     }
 
     // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace and
