@@ -68,13 +68,12 @@ export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueType} from './recipes';
-import {ORDERED_BY} from './recipes';
 import {ID_OBJECT_ATTR} from './util/object';
 import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
-import {getObjTypeName, isObject, isString} from './util/type-checks-basic';
+import {isObject, isString} from './util/type-checks-basic';
 
-const BASE_TYPES = new Set(['string', 'number', 'boolean']) as ReadonlySet<string>;
+const BASE_TYPES = ['string', 'number', 'boolean', 'integer', 'stringifiable'];
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -124,30 +123,142 @@ export function maybeSortAndCreateString(
  * or `string` if no `valueType` was specified in the recipe.
  * @private
  * @param {*} newVal
- * @param {ValueType} [valueType='string']
+ * @param {ValueType} [valueType={type: 'string', string: {}}]
  * @returns {boolean}
  */
-function isTypeCorrect(newVal: unknown, valueType: ValueType['type'] = 'string'): boolean {
-    // This should work on anything since the value is stringified (using our sorted-stringified)
-    if (valueType === 'object') {
-        return true;
+function isTypeCorrect(
+    newVal: unknown,
+    valueType: ValueType = {type: 'string', string: {}}
+): {isCorrect: boolean; type: unknown; val: unknown} {
+    if (['array', 'bag'].includes(valueType.type)) {
+        if (!Array.isArray(newVal)) {
+            return {isCorrect: false, type: valueType.type, val: newVal};
+        }
+
+        if (valueType.type === 'array') {
+            const areItemsTheRightType = newVal.map(val => {
+                return isTypeCorrect(val, valueType.array.item);
+            });
+            const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
+
+            if (result) {
+                return result;
+            }
+        }
+
+        if (valueType.type === 'bag') {
+            const areItemsTheRightType = newVal.map(val => isTypeCorrect(val, valueType.bag.item));
+            const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
+
+            if (result) {
+                return result;
+            }
+        }
     }
 
-    if (valueType === 'integer' && Number.isInteger(newVal)) {
-        return true;
+    if (['string'].includes(valueType.type)) {
+        if (typeof newVal !== 'string') {
+            return {isCorrect: false, type: valueType.type, val: newVal};
+        }
     }
 
-    // Generously accept that the automatic toString() conversion performed by Javascript works
-    // for those types when we create our microdata string and put this value in there
+    if (valueType.type === 'integer' && !Number.isInteger(newVal)) {
+        return {isCorrect: false, type: valueType.type, val: newVal};
+    }
+
+    if (valueType.type === 'number' && typeof newVal !== 'number') {
+        return {isCorrect: false, type: valueType.type, val: newVal};
+    }
+
+    if (valueType.type === 'boolean' && typeof newVal !== 'boolean') {
+        return {isCorrect: false, type: valueType.type, val: newVal};
+    }
+
+    // Check hash format validity: While this is an additional cost writing a string
+    // that is not a hash would only get caught with an obscure "could not parse" error
+    // when trying to read such an object, because the microdata-to-object parser
+    // expects these links to be of exactly the fixed size of a hash (64 characters for
+    // SHA-256).
     if (
-        valueType === 'string' &&
-        (BASE_TYPES.has(typeof newVal) || newVal === null || newVal === undefined)
+        ['referenceToObj', 'referenceToId', 'referenceToBlob', 'referenceToClob'].includes(
+            valueType.type
+        ) &&
+        !isHash(newVal)
     ) {
-        return true;
+        return {isCorrect: false, type: valueType.type, val: newVal};
     }
 
-    // The basic types can be checked with "typeof"
-    return BASE_TYPES.has(valueType) && typeof newVal === valueType;
+    if (valueType.type === 'map') {
+        if (!(newVal instanceof Map)) {
+            return {isCorrect: false, type: valueType.type, val: newVal};
+        }
+
+        const mapKeys = Array.from(newVal.keys());
+        const areItemsTheRightType = mapKeys.map(key => {
+            const mapValues = newVal.get(key);
+            return (
+                isTypeCorrect(mapValues, valueType.map.value) &&
+                isTypeCorrect(key, valueType.map.key)
+            );
+        });
+        const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
+
+        if (result) {
+            return result;
+        }
+    }
+
+    if (valueType.type === 'set') {
+        if (!(newVal instanceof Set)) {
+            return {isCorrect: false, type: valueType.type, val: newVal};
+        }
+
+        const arr = [...newVal];
+
+        const areItemsTheRightType = arr.map(val => isTypeCorrect(val, valueType.set.item));
+        const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
+
+        if (result) {
+            return result;
+        }
+    }
+
+    if (valueType.type === 'object') {
+        if (typeof newVal !== 'object') {
+            return {isCorrect: false, type: valueType.type, val: newVal};
+        }
+
+        const objectKeys = Object.keys(newVal as Record<string, unknown>);
+        const index = objectKeys.indexOf('$type$');
+
+        if (index > -1) {
+            objectKeys.splice(index, 1);
+        }
+
+        const areItemsTheRightType = valueType.object.map(rule => {
+            const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
+
+            if (!foundTypeForKey) {
+                // @todo be more specific
+                return {isCorrect: false, type: valueType.type, val: rule.itemprop};
+            }
+
+            // @ts-ignore
+            return isTypeCorrect(newVal[foundTypeForKey], foundTypeForKey.type);
+        });
+
+        const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
+
+        if (result) {
+            return result;
+        }
+    }
+
+    if (valueType.type === 'stringifiable') {
+        return {isCorrect: true, type: valueType.type, val: newVal};
+    }
+
+    return {isCorrect: true, type: valueType.type, val: newVal};
 }
 
 /**
@@ -173,34 +284,55 @@ export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
  * object make sure the rule expects one.
  * @private
  * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property `inheritFrom`)
+ * @param givenValues
  * @param {Array<(string|number|object)>} values
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
-function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): string {
+function convertBasicType(rule: Readonly<RecipeRule>, givenValues: readonly any[] | any): string {
     const hashLinkType = getHashLinkTypeFromRule(rule);
-    return maybeSortAndCreateString(
-        values.map(val => {
-            if (hashLinkType !== undefined) {
-                // Check hash format validity: While this is an additional cost writing a string
-                // that is not a hash would only get caught with an obscure "could not parse" error
-                // when trying to read such an object, because the microdata-to-object parser
-                // expects these links to be of exactly the fixed size of a hash (64 characters for
-                // SHA-256).
-                if (!isHash(val)) {
-                    throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val});
-                }
-            } else if (!isTypeCorrect(val, rule.type?.type)) {
-                // After this check we don't need to look at the actual type of the value
-                // because we will already have established that they are of the type expected for
-                // the given rule (the given itemprop)
-                throw createError('O2M-CBAS1', {
-                    itemprop: rule.itemprop,
-                    type: rule.type ? rule.type : 'string',
-                    val
-                });
-            }
 
+    const typeCheckResult = isTypeCorrect(givenValues, rule.type);
+
+    // After this check we don't need to look at the actual type of the value
+    // because we will already have established that they are of the type expected for
+    // the given rule (the given itemprop)
+    if (!typeCheckResult.isCorrect) {
+        if (
+            ['referenceToObj', 'referenceToId', 'referenceToBlob', 'referenceToClob'].includes(
+                typeCheckResult.type as string
+            )
+        ) {
+            throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val: typeCheckResult.val});
+        }
+
+        if (typeCheckResult.type === 'object') {
+            throw createError('O2M-CVAL2', {
+                itemprop: typeCheckResult.val,
+                rule,
+                val: typeCheckResult.val
+            });
+        }
+
+        throw createError('O2M-CBAS1', {
+            itemprop: rule.itemprop,
+            type: typeCheckResult.type,
+            val: typeCheckResult.val
+        });
+    }
+
+    // Wrap all non-list values in an array
+    // 1. If value is a single item, make it an array so that it has a "map" function. This way we
+    //    don't need to differentiate between individual and array values - the output for both is
+    //    the same except for being multiplied.
+    // 2. If the value is an "object" The whole value is JSON.stringified as-is, so there only
+    //    is a single value (lists are disallowed for this value type). Since that value can be
+    //    an array the first condition would be triggered and the wrapping for all non-list
+    //    values would not take place.
+    const values = Array.isArray(givenValues) ? givenValues : [givenValues];
+
+    return maybeSortAndCreateString(
+        values.map((val, index) => {
             // Our policy: Keep the function parameter immutable. Kind of cosmetic in this case.
             let newVal = val;
 
@@ -208,17 +340,18 @@ function convertBasicType(rule: Readonly<RecipeRule>, values: readonly any[]): s
             // but it must also actually BE an object. If it's just a regular type let its
             // implicitly called toString() method do the job.
             if (rule.type && isObject(newVal)) {
-                switch (rule.type.type) {
-                    case 'object':
-                        // Note: We need a deterministic stringify that produces the exact same
-                        // string for similar objects, regardless of object property insertion
-                        // order.
-                        newVal = stringify(newVal);
-                        break;
+                newVal = stringify(newVal);
 
-                    default:
-                        throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
-                }
+                // switch (rule.type.type) {
+                //    case 'object':
+                //        // Note: We need a deterministic stringify that produces the exact same
+                //        // string for similar objects, regardless of object property insertion
+                //        // order.
+                //        break;
+                //
+                //    default:
+                //        throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
+                // }
             } else if (isString(newVal) && rule.object) {
                 newVal = stringify(newVal);
             }
@@ -258,33 +391,21 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
-    if (
+    /*if (
         rule.type &&
         !['array', 'bag'].includes(rule.type.type) &&
         Array.isArray(val) &&
-        rule.type.type !== 'object'
+        rule.type.type !== 'stringifiable'
     ) {
         throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
-    }
+    }*/
 
     if (rule.type && ['array', 'bag'].includes(rule.type.type) && !Array.isArray(val)) {
         throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
-    let newValues = val as unknown[];
-
-    // Wrap all non-list values in an array
-    // 1. If value is a single item, make it an array so that it has a "map" function. This way we
-    //    don't need to differentiate between individual and array values - the output for both is
-    //    the same except for being multiplied.
-    // 2. If the value is an "object" The whole value is JSON.stringified as-is, so there only
-    //    is a single value (lists are disallowed for this value type). Since that value can be
-    //    an array the first condition would be triggered and the wrapping for all non-list
-    //    values would not take place.
-    if (!Array.isArray(newValues)) {
-        newValues = [newValues];
-    }
+    const newValues = val as unknown[];
 
     // An itemprop for which the recipe rule has a "rule" property (guaranteed to be an array of
     // rules) is an itemprop with a nested object.
