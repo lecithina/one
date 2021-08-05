@@ -39,7 +39,7 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
@@ -77,7 +77,7 @@ describe('Object to Microdata conversion tests', () => {
         );
 
         // Make sure that the microdata does not include the property used to identify ID objects
-        expect(microdata).to.not.contain('data-id-object="true"');*/
+        expect(microdata).to.not.contain('data-id-object="true"');
     });
 
     it('should convert "Person" object to microdata', () => {
@@ -87,13 +87,13 @@ describe('Object to Microdata conversion tests', () => {
             name: undefined
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should refuse to convert object with integer prop set to non-integer', () => {
@@ -143,7 +143,7 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried \'win\'fried\' "winfried""</span>',
@@ -176,7 +176,7 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="Set">[1,2,3]</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should convert "object" value type properties with primitive types', () => {
@@ -201,7 +201,7 @@ describe('Object to Microdata conversion tests', () => {
 
                 const microdata = convertObjToMicrodata(obj);
 
-                /*expect(microdata).to.equal(
+                expect(microdata).to.equal(
                     [
                         '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                         `<span itemprop="object">${
@@ -211,7 +211,7 @@ describe('Object to Microdata conversion tests', () => {
                     ].join('')
                 );
 
-                expect(convertMicrodataToObject(microdata)).to.deep.equal(obj);*/
+                expect(convertMicrodataToObject(microdata)).to.deep.equal(obj);
             });
         }
     });
@@ -241,7 +241,7 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="object">',
@@ -254,7 +254,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
@@ -272,7 +272,7 @@ describe('Object to Microdata conversion tests', () => {
             }
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="object">',
@@ -285,7 +285,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should convert "OneTest$Email" ID-object to microdata', () => {
@@ -294,13 +294,13 @@ describe('Object to Microdata conversion tests', () => {
             messageID: 'dummy-123.123@dummy.com'
         });
 
-       /* expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
@@ -385,19 +385,20 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    // it('should FAIL to convert imploded object with incorrect reference type', () => {
-    //     const microdataFn = () => convertObjToMicrodata({
-    //         $type$: 'Grant',
-    //         accessIsGrantedTo: {
-    //             $type$: 'OneTest$Email',
-    //             messageID: '3Mai1',
-    //             subject: 'Subject',
-    //             rawEmail: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
-    //         }
-    //     });
-    //
-    //     expect(microdataFn).to.throw(Error, 'Type "Grant" not found in recipes');
-    // });
+    it('should FAIL to convert imploded object with incorrect reference type', () => {
+        const microdataFn = () =>
+            convertObjToMicrodata({
+                $type$: 'Grant',
+                accessIsGrantedTo: {
+                    $type$: 'OneTest$Email',
+                    messageID: '3Mai1',
+                    subject: 'Subject',
+                    rawEmail: '3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'
+                }
+            });
+
+        expect(microdataFn).to.throw(Error, 'Type "Grant" not found in recipes');
+    });
 
     it('should FAIL to convert to ID object if the object is not versioned', () => {
         function microdataFn(): string {
@@ -465,7 +466,6 @@ describe('Object to Microdata conversion tests', () => {
             recipe: [],
             enabledReverseMapTypes: new Map()
         });
-/*
         expect(microdata).to.equal(
             '<span itemscope itemtype="//refin.io/Instance">' +
                 '<span itemprop="name">test</span>' +
@@ -475,7 +475,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</a>' +
                 '<span itemprop="enabledReverseMapTypes">[]</span>' +
                 '</span>'
-        );*/
+        );
     });
 
     it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
@@ -551,7 +551,7 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
@@ -582,7 +582,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should convert Recipe object to microdata', () => {
@@ -625,7 +625,6 @@ describe('Object to Microdata conversion tests', () => {
                 }
             ]
         });
-/*
         expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/Recipe">',
@@ -654,7 +653,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should convert nested key-value map object to key-value map microdata', () => {
@@ -677,7 +676,7 @@ describe('Object to Microdata conversion tests', () => {
             ]
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
@@ -702,7 +701,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
 
         const microdata2 = convertObjToMicrodata({
             $type$: 'OneTest$KeyValueMap',
@@ -710,13 +709,13 @@ describe('Object to Microdata conversion tests', () => {
             item: []
         });
 
-        /*expect(microdata2).to.equal(
+        expect(microdata2).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should convert object with RegExp-checked string value', () => {
@@ -725,7 +724,7 @@ describe('Object to Microdata conversion tests', () => {
             string: ['winfried', '', 'WINFRied']
         });
 
-       /* expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
                 '<span itemprop="string">winfried</span>',
@@ -733,7 +732,7 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="string">WINFRied</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should NOT convert object with irregular RegExp-checked string value', () => {
@@ -748,7 +747,7 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdataFn).to.throw(
             Error,
-            `Property "string" value "${improperValue}" does not match RegExp /^[\\w"'\\s]*$/`
+            `Property "string" value "${improperValue}" does not match RegExp "^[\\\\w\\"'\\\\s]*$"`
         );
     });
 
@@ -770,7 +769,7 @@ describe('Object to Microdata conversion tests', () => {
             }
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">',
                 '<span itemprop="namedRuleProp1">',
@@ -788,7 +787,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 
     it('should convert OneTest$Inherit2Recipe object to microdata', () => {
@@ -809,7 +808,7 @@ describe('Object to Microdata conversion tests', () => {
             }
         });
 
-        /*expect(microdata).to.equal(
+        expect(microdata).to.equal(
             [
                 '<span itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">',
                 '<span itemprop="namedRuleProp2">',
@@ -827,6 +826,6 @@ describe('Object to Microdata conversion tests', () => {
                 '</span>',
                 '</span>'
             ].join('')
-        );*/
+        );
     });
 });

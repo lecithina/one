@@ -178,14 +178,14 @@ const ERRORS = {
     'O2M-INCLOB':
         'Expected "$refType", got "$type": $objects\n' +
         'If this is an IMPLODED OBJECT explode it first',
-    'O2M-CBAS0':
+    'O2M-RTYC1': 'Value for itemprop "$itemprop" should be of type "$type", Value: $val',
+    'O2M-RTYC2': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
+    'O2M-RTYC3': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
+    'O2M-RTYC4':
         'Value for hash-link itemprop "$itemprop" should be SHA-256 hash (lower case hex 64 ' +
         'characters), Value: $val',
-    'O2M-CBAS1': 'Value for itemprop "$itemprop" should be of type "$type", Value: $val',
     'O2M-CBAS2': 'Unexpected object as value for itemprop "$itemprop": ", Value: $val',
     'O2M-CBAS3': 'Property "$itemprop" is not a valid hash: "$val"',
-    'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
-    'O2M-CVAL2': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
     'O2M-CVAL3': 'Property "$itemprop" should not be array; Rule: $rule',
     'O2M-CVAL4': 'Property "$itemprop" should be an array; Rule: $rule;\nValue: $val',
     'O2M-CVAL5':
