@@ -1,7 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
 import {ORDERED_BY} from '../recipes';
-import {isObject} from '../util/type-checks-basic';
+import {isNumber, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
 export interface MetaListEntry {
@@ -49,16 +49,12 @@ function isLWWSetMetadata(data: unknown): data is LWWSetMetaData {
         return false;
     }
 
-    for (const addEntry of data.addList) {
-        if (typeof addEntry.timestamp !== 'number') {
-            return false;
-        }
+    if (!data.addList.every(addEntry => isNumber(addEntry.timestamp))) {
+        return false;
     }
 
-    for (const removeEntry of data.removeList) {
-        if (typeof removeEntry.timestamp !== 'number') {
-            return false;
-        }
+    if (!data.removeList.every(removeEntry => isNumber(removeEntry.timestamp))) {
+        return false;
     }
 
     return true;
