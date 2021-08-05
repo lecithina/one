@@ -123,55 +123,73 @@ export function maybeSortAndCreateString(
  * or `string` if no `valueType` was specified in the recipe.
  * @private
  * @param {*} newVal
+ * @param {RecipeRule.itemprop} itemProp
  * @param {ValueType} [valueType={type: 'string', string: {}}]
- * @returns {boolean}
+ * @returns {void}
  */
-function isTypeCorrect(
+function runTypeCheckForValue(
     newVal: unknown,
+    itemProp: RecipeRule['itemprop'],
     valueType: ValueType = {type: 'string', string: {}}
-): {isCorrect: boolean; type: unknown; val: unknown} {
+): void {
     if (['array', 'bag'].includes(valueType.type)) {
         if (!Array.isArray(newVal)) {
-            return {isCorrect: false, type: valueType.type, val: newVal};
+            throw createError('O2M-RTYC1', {
+                itemprop: itemProp,
+                type: valueType.type,
+                val: newVal
+            });
         }
 
         if (valueType.type === 'array') {
-            const areItemsTheRightType = newVal.map(val => {
-                return isTypeCorrect(val, valueType.array.item);
-            });
-            const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
-
-            if (result) {
-                return result;
-            }
+            newVal.map(val => runTypeCheckForValue(val, itemProp, valueType.array.item));
         }
 
         if (valueType.type === 'bag') {
-            const areItemsTheRightType = newVal.map(val => isTypeCorrect(val, valueType.bag.item));
-            const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
-
-            if (result) {
-                return result;
-            }
+            newVal.map(val => runTypeCheckForValue(val, itemProp, valueType.bag.item));
         }
     }
 
-    if (['string'].includes(valueType.type)) {
+    if (valueType.type === 'string') {
         if (typeof newVal !== 'string') {
-            return {isCorrect: false, type: valueType.type, val: newVal};
+            throw createError('O2M-RTYC1', {
+                itemprop: itemProp,
+                type: valueType.type,
+                val: newVal
+            });
+        }
+
+        if (valueType.string.regexp && !new RegExp(valueType.string.regexp).test(newVal)) {
+            throw createError('O2M-RTYC3', {
+                itemprop: itemProp,
+                regexp: valueType.string.regexp,
+                val: newVal
+            });
         }
     }
 
     if (valueType.type === 'integer' && !Number.isInteger(newVal)) {
-        return {isCorrect: false, type: valueType.type, val: newVal};
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
     }
 
     if (valueType.type === 'number' && typeof newVal !== 'number') {
-        return {isCorrect: false, type: valueType.type, val: newVal};
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
     }
 
     if (valueType.type === 'boolean' && typeof newVal !== 'boolean') {
-        return {isCorrect: false, type: valueType.type, val: newVal};
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
     }
 
     // Check hash format validity: While this is an additional cost writing a string
@@ -185,47 +203,47 @@ function isTypeCorrect(
         ) &&
         !isHash(newVal)
     ) {
-        return {isCorrect: false, type: valueType.type, val: newVal};
+        throw createError('O2M-RTYC4', {itemprop: itemProp, val: newVal});
     }
 
     if (valueType.type === 'map') {
         if (!(newVal instanceof Map)) {
-            return {isCorrect: false, type: valueType.type, val: newVal};
+            throw createError('O2M-RTYC1', {
+                itemprop: itemProp,
+                type: valueType.type,
+                val: newVal
+            });
         }
 
         const mapKeys = Array.from(newVal.keys());
-        const areItemsTheRightType = mapKeys.map(key => {
+        mapKeys.forEach(key => {
             const mapValues = newVal.get(key);
-            return (
-                isTypeCorrect(mapValues, valueType.map.value) &&
-                isTypeCorrect(key, valueType.map.key)
-            );
+            runTypeCheckForValue(mapValues, itemProp, valueType.map.value);
+            runTypeCheckForValue(key, itemProp, valueType.map.key);
         });
-        const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
-
-        if (result) {
-            return result;
-        }
     }
 
     if (valueType.type === 'set') {
         if (!(newVal instanceof Set)) {
-            return {isCorrect: false, type: valueType.type, val: newVal};
+            throw createError('O2M-RTYC1', {
+                itemprop: itemProp,
+                type: valueType.type,
+                val: newVal
+            });
         }
 
         const arr = [...newVal];
 
-        const areItemsTheRightType = arr.map(val => isTypeCorrect(val, valueType.set.item));
-        const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
-
-        if (result) {
-            return result;
-        }
+        arr.map(val => runTypeCheckForValue(val, itemProp, valueType.set.item));
     }
 
     if (valueType.type === 'object') {
         if (typeof newVal !== 'object') {
-            return {isCorrect: false, type: valueType.type, val: newVal};
+            throw createError('O2M-RTYC1', {
+                itemprop: itemProp,
+                type: valueType.type,
+                val: newVal
+            });
         }
 
         const objectKeys = Object.keys(newVal as Record<string, unknown>);
@@ -235,30 +253,25 @@ function isTypeCorrect(
             objectKeys.splice(index, 1);
         }
 
-        const areItemsTheRightType = valueType.object.map(rule => {
+        valueType.object.forEach(rule => {
             const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
 
             if (!foundTypeForKey) {
-                // @todo be more specific
-                return {isCorrect: false, type: valueType.type, val: rule.itemprop};
+                throw createError('O2M-RTYC2', {
+                    itemprop: rule.itemprop,
+                    rule,
+                    val: rule.itemprop
+                });
             }
 
             // @ts-ignore
-            return isTypeCorrect(newVal[foundTypeForKey], foundTypeForKey.type);
+            runTypeCheckForValue(newVal[foundTypeForKey], itemProp, rule.type);
         });
-
-        const result = areItemsTheRightType.find(iteratedResult => !iteratedResult.isCorrect);
-
-        if (result) {
-            return result;
-        }
     }
 
     if (valueType.type === 'stringifiable') {
-        return {isCorrect: true, type: valueType.type, val: newVal};
+        // it can be stringifiable
     }
-
-    return {isCorrect: true, type: valueType.type, val: newVal};
 }
 
 /**
@@ -284,42 +297,17 @@ export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
  * object make sure the rule expects one.
  * @private
  * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property `inheritFrom`)
- * @param givenValues
- * @param {Array<(string|number|object)>} values
+ * @param {any[] | any} givenValues
  * @returns {string} microdata (HTML)
  * @throws {Error}
  */
 function convertBasicType(rule: Readonly<RecipeRule>, givenValues: readonly any[] | any): string {
     const hashLinkType = getHashLinkTypeFromRule(rule);
 
-    const typeCheckResult = isTypeCorrect(givenValues, rule.type);
-
     // After this check we don't need to look at the actual type of the value
     // because we will already have established that they are of the type expected for
     // the given rule (the given itemprop)
-    if (!typeCheckResult.isCorrect) {
-        if (
-            ['referenceToObj', 'referenceToId', 'referenceToBlob', 'referenceToClob'].includes(
-                typeCheckResult.type as string
-            )
-        ) {
-            throw createError('O2M-CBAS0', {itemprop: rule.itemprop, val: typeCheckResult.val});
-        }
-
-        if (typeCheckResult.type === 'object') {
-            throw createError('O2M-CVAL2', {
-                itemprop: typeCheckResult.val,
-                rule,
-                val: typeCheckResult.val
-            });
-        }
-
-        throw createError('O2M-CBAS1', {
-            itemprop: rule.itemprop,
-            type: typeCheckResult.type,
-            val: typeCheckResult.val
-        });
-    }
+    runTypeCheckForValue(givenValues, rule.itemprop, rule.type);
 
     // Wrap all non-list values in an array
     // 1. If value is a single item, make it an array so that it has a "map" function. This way we
@@ -385,13 +373,13 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     if (val === undefined || val === null) {
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
-            throw createError('O2M-CVAL2', {itemprop: rule.itemprop, rule, val});
+            throw createError('O2M-RTYC2', {itemprop: rule.itemprop, rule, val});
         }
 
         return '';
     }
 
-    /*if (
+    /* if (
         rule.type &&
         !['array', 'bag'].includes(rule.type.type) &&
         Array.isArray(val) &&
@@ -405,13 +393,13 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
-    const newValues = val as unknown[];
+    let newValues = val as unknown[];
 
     // An itemprop for which the recipe rule has a "rule" property (guaranteed to be an array of
     // rules) is an itemprop with a nested object.
     if (Array.isArray(rule.object)) {
         if (!Array.isArray(newValues)) {
-            throw createError('O2M-CVAL5', {itemprop: rule.itemprop, rule, val});
+            newValues = [val];
         }
 
         return convertNestedObjects(
