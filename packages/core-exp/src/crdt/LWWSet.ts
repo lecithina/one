@@ -21,6 +21,23 @@ export interface LWWSetMetaData {
     removeList: MetaListEntry[];
 }
 
+// Sort the arrays by timestamp and content
+function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
+    const value = a.timestamp - b.timestamp;
+
+    if (value === 0) {
+        if (a.hash > b.hash) {
+            return 1;
+        } else if (a.hash < b.hash) {
+            return -1;
+        } else {
+            return 0;
+        }
+    }
+
+    return value;
+}
+
 /**
  * Function that verifies the array types of the metadata.
  * @param {unknown} data - The data to check for compatibility.
@@ -58,28 +75,6 @@ function isLWWSetMetadata(data: unknown): data is LWWSetMetaData {
     }
 
     return true;
-}
-
-/**
- * Sort the arrays by timestamp and content
- * @param {MetaListEntryWithHash} a
- * @param {MetaListEntryWithHash} b
- * @returns {number}
- */
-function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
-    const value = a.timestamp - b.timestamp;
-
-    if (value === 0) {
-        if (a.hash > b.hash) {
-            return 1;
-        } else if (a.hash < b.hash) {
-            return -1;
-        } else {
-            return 0;
-        }
-    }
-
-    return value;
 }
 
 /**

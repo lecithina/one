@@ -727,61 +727,171 @@ describe('CRDT sychronous test suite', () => {
      * storeVersionedObjectCRDTMergeOnly API calls exactly the same merging algorithm, but it
      * skips the metadata object creation.
      */
-    it('Should run storeVersionedObjectCRDTMergeOnly API with manual made metadata object', async () => {
-        const crdt: OneTest$CRDTString = {
-            $type$: 'OneTest$CRDTString',
-            id: 'merge_only',
-            str: 'teste merge only API'
-        };
-
-        // Now write the versioned object without updating the version map
-        const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
-
-        const now = Date.now();
-        const meta: CRDTMetaData<OneTest$CRDTString> = {
-            $type$: 'OneTest$CRDTStringMeta',
-            data: objHash,
-            crdt: {id: {timestamp: now}, str: {timestamp: now}}
-        };
-
-        await storeVersionedObjectCRDTMergeOnly(meta);
-
-        const crdtFetched = (
-            await getObjectByIdObj({
+    xit(
+        'Should run storeVersionedObjectCRDTMergeOnly API with manual made metadata object. This' +
+            ' test works only for the LWW implementation, because the metadata is created' +
+            ' manually in the test!',
+        async () => {
+            const crdt: OneTest$CRDTString = {
                 $type$: 'OneTest$CRDTString',
-                id: 'merge_only'
-            })
-        ).obj;
+                id: 'merge_only',
+                str: 'teste merge only API'
+            };
 
-        expect(crdtFetched.$type$).equal(crdt.$type$);
-        expect(crdtFetched.id).equal(crdt.id);
-        expect(crdtFetched.str).equal(crdt.str);
+            // Now write the versioned object without updating the version map
+            const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
 
-        const crdtV2: OneTest$CRDTString = {
-            $type$: 'OneTest$CRDTString',
-            id: 'merge_only',
-            str: 'updated'
-        };
+            const now = Date.now();
+            const meta: CRDTMetaData<OneTest$CRDTString> = {
+                $type$: 'OneTest$CRDTStringMeta',
+                data: objHash,
+                crdt: {id: {timestamp: now}, str: {timestamp: now}}
+            };
 
-        // Now write the versioned object without updating the version map
-        const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
+            await storeVersionedObjectCRDTMergeOnly(meta);
 
-        const nowV2 = Date.now() + 1;
-        const metaV2: CRDTMetaData<OneTest$CRDTString> = {
-            $type$: 'OneTest$CRDTStringMeta',
-            data: objHashV2,
-            crdt: {id: {timestamp: nowV2}, str: {timestamp: nowV2}}
-        };
+            const crdtFetched = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTString',
+                    id: 'merge_only'
+                })
+            ).obj;
 
-        await storeVersionedObjectCRDTMergeOnly(metaV2);
+            expect(crdtFetched.$type$).equal(crdt.$type$);
+            expect(crdtFetched.id).equal(crdt.id);
+            expect(crdtFetched.str).equal(crdt.str);
 
-        const crdtFetchedv2 = (
-            await getObjectByIdObj({
+            const crdtV2: OneTest$CRDTString = {
                 $type$: 'OneTest$CRDTString',
-                id: 'merge_only'
-            })
-        ).obj;
+                id: 'merge_only',
+                str: 'updated'
+            };
 
-        expect(crdtFetchedv2.str).equal(crdtV2.str);
-    });
+            // Now write the versioned object without updating the version map
+            const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
+
+            const nowV2 = Date.now() + 1;
+            const metaV2: CRDTMetaData<OneTest$CRDTString> = {
+                $type$: 'OneTest$CRDTStringMeta',
+                data: objHashV2,
+                crdt: {id: {timestamp: nowV2}, str: {timestamp: nowV2}}
+            };
+
+            await storeVersionedObjectCRDTMergeOnly(metaV2);
+
+            const crdtFetchedv2 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTString',
+                    id: 'merge_only'
+                })
+            ).obj;
+
+            expect(crdtFetchedv2.str).equal(crdtV2.str);
+        }
+    );
+
+    /**
+     * The test purpose is more to increase the test coverage, as the
+     * storeVersionedObjectCRDTMergeOnly API calls exactly the same merging algorithm, but it
+     * skips the metadata object creation.
+     */
+    it(
+        'Should run storeVersionedObjectCRDTMergeOnly API with manual made metadata object. This' +
+            ' test works only for the ORRegister implementation, because the metadata is created' +
+            ' manually in the test!',
+        async () => {
+            const crdt: OneTest$CRDTString = {
+                $type$: 'OneTest$CRDTString',
+                id: 'merge_only',
+                str: 'test merge only API'
+            };
+
+            // Now write the versioned object without updating the version map
+            const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
+
+            const now = Date.now();
+            const meta: CRDTMetaData<OneTest$CRDTString> = {
+                $type$: 'OneTest$CRDTStringMeta',
+                data: objHash,
+                crdt: {
+                    id: {
+                        addList: [{timestamp: now, uniqueId: 'uniqueId', value: 'merge_only'}],
+                        removeList: []
+                    },
+                    str: {
+                        addList: [
+                            {
+                                timestamp: now,
+                                uniqueId: 'uniqueIdString1',
+                                value: 'test merge only API'
+                            }
+                        ],
+                        removeList: []
+                    }
+                }
+            };
+
+            await storeVersionedObjectCRDTMergeOnly(meta);
+
+            const crdtFetched = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTString',
+                    id: 'merge_only'
+                })
+            ).obj;
+
+            expect(crdtFetched.$type$).equal(crdt.$type$);
+            expect(crdtFetched.id).equal(crdt.id);
+            expect(crdtFetched.str).equal(crdt.str);
+
+            const crdtV2: OneTest$CRDTString = {
+                $type$: 'OneTest$CRDTString',
+                id: 'merge_only',
+                str: 'updated'
+            };
+
+            // Now write the versioned object without updating the version map
+            const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
+
+            const nowV2 = Date.now() + 1;
+            const metaV2: CRDTMetaData<OneTest$CRDTString> = {
+                $type$: 'OneTest$CRDTStringMeta',
+                data: objHashV2,
+                crdt: {
+                    id: {
+                        addList: [{timestamp: now, uniqueId: 'uniqueId', value: 'merge_only'}],
+                        removeList: []
+                    },
+                    str: {
+                        addList: [
+                            {
+                                timestamp: now,
+                                uniqueId: 'uniqueIdString1',
+                                value: 'test merge only API'
+                            },
+                            {timestamp: nowV2, uniqueId: 'uniqueIdString2', value: 'updated'}
+                        ],
+                        removeList: [
+                            {
+                                timestamp: now,
+                                uniqueId: 'uniqueIdString1',
+                                value: 'test merge only API'
+                            }
+                        ]
+                    }
+                }
+            };
+
+            await storeVersionedObjectCRDTMergeOnly(metaV2);
+
+            const crdtFetchedv2 = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTString',
+                    id: 'merge_only'
+                })
+            ).obj;
+
+            expect(crdtFetchedv2.str).equal(crdtV2.str);
+        }
+    );
 });
