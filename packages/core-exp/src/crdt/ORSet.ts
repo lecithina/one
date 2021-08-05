@@ -24,7 +24,7 @@ export interface ORSetMetaData {
 }
 
 /**
- * Function that verifies that the metadata has the correct format and checks the array
+ * Function that verifies that the metadata has the correct format. It checks the array
  * types, not each element in the array.
  *
  * @param {any} data - The data to check for compatibility.
@@ -43,18 +43,13 @@ function isORSetMetadataFastCheck(data: unknown): data is ORSetMetaData {
 }
 
 /**
- * Function that verifies that the metadata has the correct format and checks every element in
- * the array.
- *
- * @param {any} data - The data to check for compatibility.
+ * Function that verifies that the metadata has the correct format. It checks the array types
+ * and every element in the array.
+ * @param {unknown} data - The data to check for compatibility.
  * @returns {boolean}
  */
 function isORSetMetadata(data: unknown): data is ORSetMetaData {
-    if (!isObject(data)) {
-        return false;
-    }
-
-    if (!data || !Array.isArray(data.addList) || !Array.isArray(data.removeList)) {
+    if (!isORSetMetadataFastCheck(data)) {
         return false;
     }
 
@@ -130,8 +125,8 @@ export class ORSet implements CRDTImplementation {
         // TODO: We need to check for set when one.core supports it
         if (rule.list === undefined) {
             throw new Error(
-                `generateMetaData: You cannot use the ORSet implementation if the data type is` +
-                    ` not a set: ${rule}`
+                `generateMetaData: You cannot use the ORSet implementation if the data type is' +
+                    ' not a set: ${rule}`
             );
         }
 

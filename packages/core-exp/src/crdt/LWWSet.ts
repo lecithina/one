@@ -1,6 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
 import {ORDERED_BY} from '../recipes';
+import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
 export interface MetaListEntry {
@@ -21,28 +22,42 @@ export interface LWWSetMetaData {
 }
 
 /**
- * Function that verifies that the metadata has the correct format.
- *
- * @param {any} data - The data to check for compatibility.
- * @param {boolean} fastCheck - If true don't check each array element, just the array types.
+ * Function that verifies the array types of the metadata.
+ * @param {unknown} data - The data to check for compatibility.
  * @returns {boolean}
  */
-function isLWWSetMetadata(data: any, fastCheck: boolean = false): data is LWWSetMetaData {
+function isLWWSetMetadataFastCheck(data: unknown): data is LWWSetMetaData {
+    if (!isObject(data)) {
+        return false;
+    }
+
     if (!data || !Array.isArray(data.addList) || !Array.isArray(data.removeList)) {
         return false;
     }
 
-    if (!fastCheck) {
-        for (const addEntry of data.addList) {
-            if (typeof addEntry.timestamp !== 'number') {
-                return false;
-            }
-        }
+    return true;
+}
 
-        for (const removeEntry of data.removeList) {
-            if (typeof removeEntry.timestamp !== 'number') {
-                return false;
-            }
+/**
+ * Function that verifies that the metadata has the correct format, including each array element.
+ *
+ * @param {any} data - The data to check for compatibility.
+ * @returns {boolean}
+ */
+function isLWWSetMetadata(data: unknown): data is LWWSetMetaData {
+    if (!isLWWSetMetadataFastCheck(data)) {
+        return false;
+    }
+
+    for (const addEntry of data.addList) {
+        if (typeof addEntry.timestamp !== 'number') {
+            return false;
+        }
+    }
+
+    for (const removeEntry of data.removeList) {
+        if (typeof removeEntry.timestamp !== 'number') {
+            return false;
         }
     }
 
