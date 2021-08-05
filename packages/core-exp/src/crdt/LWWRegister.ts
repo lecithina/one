@@ -45,17 +45,17 @@ export class LWWRegister implements CRDTImplementation {
         ];
     }
 
-    generateMetaData(
+    async generateMetaData(
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
         rule: Readonly<RecipeRule>
-    ): LWWRegisterMetaData {
+    ): Promise<LWWRegisterMetaData> {
         const serializedOld = dataOld !== undefined && convertValue(rule, dataOld);
         const serializedNew = convertValue(rule, dataNew);
 
         if (metadataOld !== undefined && !isLWWRegisterMetadata(metadataOld)) {
-            throw new Error('Old metadata has invalid format');
+            throw new Error(`Old metadata has invalid format: ${metadataOld}`);
         }
 
         if (metadataOld !== undefined && serializedOld === serializedNew) {
@@ -75,11 +75,11 @@ export class LWWRegister implements CRDTImplementation {
         rule: Readonly<RecipeRule>
     ): {metadata: LWWRegisterMetaData; data: unknown} {
         if (metadataLatestVersion !== undefined && !isLWWRegisterMetadata(metadataLatestVersion)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataLatestVersion}`);
         }
 
         if (!isLWWRegisterMetadata(metadataToMerge)) {
-            throw new Error('Merge metadata has invalid format');
+            throw new Error(`Merge metadata has invalid format ${metadataToMerge}`);
         }
 
         if (

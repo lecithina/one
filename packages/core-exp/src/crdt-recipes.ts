@@ -36,8 +36,10 @@ export function getCrdtMetaRecipeName(
 ): OneCrdtMetaObjectTypeNames {
     const crdtMetaObjectName = crdtMetaTypesMap.get(crdtObjectName);
 
-    if (!crdtMetaObjectName) {
-        throw new Error('No CRDT Metatype found for the passed CRDT managed object');
+    if (crdtMetaObjectName === undefined) {
+        throw new Error(
+            `No CRDT Metatype found for the passed CRDT managed object: ${crdtObjectName}`
+        );
     }
 
     return crdtMetaObjectName;
@@ -162,7 +164,7 @@ function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): Re
         const currPath = path + '.' + rule.itemprop;
 
         if (rule.list !== undefined && rule.optional) {
-            throw new Error('Optional lists for CRDTs are not supported.');
+            throw new Error(`Optional lists for CRDTs are not supported: ${rule}`);
         }
 
         // Here we have three classes of data:
@@ -243,7 +245,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     currPath: string
 ): RecipeRule[] {
     if (rule.referenceToObj === undefined) {
-        throw new Error('referenceToObj is undefined');
+        throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
     // Extract the first object reference from the set
