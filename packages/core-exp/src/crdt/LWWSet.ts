@@ -78,28 +78,6 @@ function isLWWSetMetadata(data: unknown): data is LWWSetMetaData {
 }
 
 /**
- * Sort the arrays by timestamp and content
- * @param {MetaListEntryWithHash} a
- * @param {MetaListEntryWithHash} b
- * @returns {number}
- */
-function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
-    const value = a.timestamp - b.timestamp;
-
-    if (value === 0) {
-        if (a.hash > b.hash) {
-            return 1;
-        } else if (a.hash < b.hash) {
-            return -1;
-        } else {
-            return 0;
-        }
-    }
-
-    return value;
-}
-
-/**
  * Implementation of the last writer wins set (LWW-Set)
  *
  * See paper:
