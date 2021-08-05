@@ -38,7 +38,7 @@ export function getCrdtMetaRecipeName(
 
     if (crdtMetaObjectName === undefined) {
         throw new Error(
-            `No CRDT Metatype found for the passed CRDT managed object: ${crdtMetaObjectName}`
+            `No CRDT Metatype found for the passed CRDT managed object: ${crdtObjectName}`
         );
     }
 
@@ -245,7 +245,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     currPath: string
 ): RecipeRule[] {
     if (rule.referenceToObj === undefined) {
-        throw new Error('referenceToObj is undefined');
+        throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
     // Extract the first object reference from the set
