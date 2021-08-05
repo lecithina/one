@@ -53,11 +53,11 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
         return false;
     }
 
-    if (data.addList.some(addEntry => !isString(addEntry.uniqueId))) {
+    if (!data.addList.every(addEntry => isString(addEntry.uniqueId))) {
         return false;
     }
 
-    if (data.removeList.some(removeEntry => !isString(removeEntry.uniqueId))) {
+    if (!data.removeList.every(removeEntry => isString(removeEntry.uniqueId))) {
         return false;
     }
 
