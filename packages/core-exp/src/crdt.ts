@@ -741,7 +741,7 @@ async function generateMetadataForRuleWithReferenceToObj(
     metadataBaseChild: unknown
 ): Promise<{itemprop: string; metaDataPart: unknown}> {
     if (rule.referenceToObj === undefined) {
-        throw new Error('referenceToObj is undefined');
+        throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
     const objChildHash = ensureHash<OneObjectTypes>(objChild);
@@ -857,7 +857,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     objToMergeChild: unknown
 ): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
     if (rule.referenceToObj === undefined) {
-        throw new Error('referenceToObj is undefined');
+        throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
     const objToMergeChildHash = ensureHash<OneObjectTypes>(objToMergeChild);

@@ -178,10 +178,10 @@ export class LWWSet implements CRDTImplementation {
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         // TODO: We need to check for set when one.core supports it
-        if (!rule.list) {
+        if (rule.list === undefined) {
             throw new Error(
-                'generateRecipeRules: You cannot use the LWWSet implementation if the data type' +
-                    ' is not a set.'
+                `generateRecipeRules: You cannot use the LWWSet implementation if the data type is 
+                not a set: ${rule}`
             );
         }
 
@@ -226,10 +226,10 @@ export class LWWSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (!rule.list) {
+        if (rule.list === undefined) {
             throw new Error(
-                'generateMetaData: You cannot use the LWWSet implementation if the data type is' +
-                    ' not a set.'
+                `generateMetaData: You cannot use the LWWSet implementation if the data type is 
+                not a set: ${rule}`
             );
         }
 
@@ -249,15 +249,15 @@ export class LWWSet implements CRDTImplementation {
         }
 
         if (!isLWWSetMetadata(metadataOld)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataOld}`);
         }
 
         if (!Array.isArray(dataOld)) {
-            throw new Error('The LWWSet needs dataOld to be of type array');
+            throw new Error(`The LWWSet needs dataOld to be of type array ${dataOld}`);
         }
 
         if (!Array.isArray(dataNew)) {
-            throw new Error('The LWWSet needs dataNew to be of type array');
+            throw new Error(`The LWWSet needs dataNew to be of type array ${dataNew}`);
         }
 
         // Create maps that have a unique identifier based on the content as key
@@ -319,10 +319,10 @@ export class LWWSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (!rule.list) {
+        if (rule.list === undefined) {
             throw new Error(
-                'mergeMetaData: You cannot use the LWWSet implementation if the data type is not' +
-                    ' a set.'
+                `mergeMetaData: You cannot use the LWWSet implementation if the data type is not 
+                a set: ${rule}`
             );
         }
 
@@ -342,19 +342,19 @@ export class LWWSet implements CRDTImplementation {
         }
 
         if (!isLWWSetMetadata(metadataLatestVersion)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataLatestVersion}`);
         }
 
         if (!isLWWSetMetadata(metadataToMerge)) {
-            throw new Error('Merge metadata has invalid format');
+            throw new Error(`Merge metadata has invalid format: ${metadataLatestVersion}`);
         }
 
         if (!Array.isArray(objLatestVersion)) {
-            throw new Error('The LWWSet needs dataOld to be of type array');
+            throw new Error(`The LWWSet needs dataOld to be of type array: ${objLatestVersion}`);
         }
 
         if (!Array.isArray(objToMerge)) {
-            throw new Error('The LWWSet needs dataMerge to be of type array');
+            throw new Error(`The LWWSet needs dataMerge to be of type array: ${objToMerge}`);
         }
 
         const ruleNoList: RecipeRule = Object.assign({}, rule);
