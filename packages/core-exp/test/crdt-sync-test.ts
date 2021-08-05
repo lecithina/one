@@ -396,7 +396,7 @@ describe('CRDT sychronous test suite', () => {
             try {
                 generateCrdtRecipe(OneTest$CRDTThrowRecipe, 'OneTest$CRDTThrowMeta');
             } catch (e) {
-                expect(e.message).equal('Optional lists for CRDTs are not supported.');
+                expect(e.message).contains('Optional lists for CRDTs are not supported');
             }
         }
     );
@@ -426,9 +426,9 @@ describe('CRDT sychronous test suite', () => {
             expect(crdtFetched.id).to.equal(crdt.id);
             expect(crdtFetched.str).to.equal(crdt.str);
             expect(crdtFetched.num).to.equal(crdt.num);
-            expect(crdtFetched.listStrOne).to.deep.equal(crdt.listStrOne);
-            expect(crdtFetched.listStrApp).to.deep.equal(crdt.listStrApp);
-            expect(crdtFetched.listNumApp).to.deep.equal(crdt.listNumApp);
+            expect(crdtFetched.listStrOne).to.have.same.members(crdt.listStrOne);
+            expect(crdtFetched.listStrApp).to.have.same.members(crdt.listStrApp);
+            expect(crdtFetched.listNumApp).to.have.same.members(crdt.listNumApp);
         }
     );
 
@@ -451,7 +451,7 @@ describe('CRDT sychronous test suite', () => {
             ).obj;
             expect(crdtFetchedV1.$type$).to.equal(crdtV1.$type$);
             expect(crdtFetchedV1.id).to.equal(crdtV1.id);
-            expect(crdtFetchedV1.listNumApp).to.deep.equal(crdtV1.listNumApp);
+            expect(crdtFetchedV1.listNumApp).to.have.same.members(crdtV1.listNumApp);
 
             const crdtV2: OneTest$CRDTList = {
                 $type$: 'OneTest$CRDTList',
@@ -468,7 +468,7 @@ describe('CRDT sychronous test suite', () => {
             ).obj;
             expect(crdtFetchedV2.$type$).to.equal(crdtV2.$type$);
             expect(crdtFetchedV2.id).to.equal(crdtV2.id);
-            expect(crdtFetchedV2.listNumApp).to.deep.equal(crdtV2.listNumApp);
+            expect(crdtFetchedV2.listNumApp).to.have.same.members(crdtV2.listNumApp);
 
             const crdtV3: OneTest$CRDTList = {
                 $type$: 'OneTest$CRDTList',
@@ -485,7 +485,7 @@ describe('CRDT sychronous test suite', () => {
             ).obj;
             expect(crdtFetchedV3.$type$).to.equal(crdtV3.$type$);
             expect(crdtFetchedV3.id).to.equal(crdtV3.id);
-            expect(crdtFetchedV3.listNumApp).to.deep.equal(crdtV3.listNumApp);
+            expect(crdtFetchedV3.listNumApp).to.have.same.members(crdtV3.listNumApp);
         }
     );
 
@@ -509,7 +509,7 @@ describe('CRDT sychronous test suite', () => {
             ).obj;
             expect(crdtFetchedV1.$type$).to.equal(crdtV1.$type$);
             expect(crdtFetchedV1.id).to.equal(crdtV1.id);
-            expect(crdtFetchedV1.listNumApp).to.deep.equal(crdtV1.listNumApp);
+            expect(crdtFetchedV1.listNumApp).to.have.same.members(crdtV1.listNumApp);
 
             const crdtV2: OneTest$CRDTList = {
                 $type$: 'OneTest$CRDTList',
@@ -526,7 +526,7 @@ describe('CRDT sychronous test suite', () => {
             ).obj;
             expect(crdtFetchedV2.$type$).to.equal(crdtV2.$type$);
             expect(crdtFetchedV2.id).to.equal(crdtV2.id);
-            expect(crdtFetchedV2.listNumApp).to.deep.equal(crdtV2.listNumApp);
+            expect(crdtFetchedV2.listNumApp).to.have.same.members(crdtV2.listNumApp);
 
             const crdtV3: OneTest$CRDTList = {
                 $type$: 'OneTest$CRDTList',
@@ -543,7 +543,7 @@ describe('CRDT sychronous test suite', () => {
             ).obj;
             expect(crdtFetchedV3.$type$).to.equal(crdtV3.$type$);
             expect(crdtFetchedV3.id).to.equal(crdtV3.id);
-            expect(crdtFetchedV3.listNumApp).to.deep.equal(crdtV3.listNumApp);
+            expect(crdtFetchedV3.listNumApp).to.have.same.members(crdtV3.listNumApp);
         }
     );
 
@@ -572,9 +572,9 @@ describe('CRDT sychronous test suite', () => {
             expect(crdtFetchedV1.id).to.equal(crdtV1.id);
             expect(crdtFetchedV1.str).to.equal(crdtV1.str);
             expect(crdtFetchedV1.num).to.equal(crdtV1.num);
-            expect(crdtFetchedV1.listStrOne).to.deep.equal(crdtV1.listStrOne);
-            expect(crdtFetchedV1.listStrApp).to.deep.equal(crdtV1.listStrApp);
-            expect(crdtFetchedV1.listNumApp).to.deep.equal(crdtV1.listNumApp);
+            expect(crdtFetchedV1.listStrOne).to.have.same.members(crdtV1.listStrOne);
+            expect(crdtFetchedV1.listStrApp).to.have.same.members(crdtV1.listStrApp);
+            expect(crdtFetchedV1.listNumApp).to.have.same.members(crdtV1.listNumApp);
 
             const crdtV2: OneTest$CRDTSimple = {
                 $type$: 'OneTest$CRDTSimple',
@@ -597,9 +597,9 @@ describe('CRDT sychronous test suite', () => {
             expect(crdtFetchedV2.id).to.equal(crdtV2.id);
             expect(crdtFetchedV2.str).to.equal(crdtV2.str);
             expect(crdtFetchedV2.num).to.equal(crdtV2.num);
-            expect(crdtFetchedV2.listStrOne).to.deep.equal(crdtV2.listStrOne);
-            expect(crdtFetchedV2.listStrApp).to.deep.equal(crdtV2.listStrApp);
-            expect(crdtFetchedV2.listNumApp).to.deep.equal(crdtV2.listNumApp);
+            expect(crdtFetchedV2.listStrOne).to.have.same.members(crdtV2.listStrOne);
+            expect(crdtFetchedV2.listStrApp).to.have.same.members(crdtV2.listStrApp);
+            expect(crdtFetchedV2.listNumApp).to.have.same.members(crdtV2.listNumApp);
 
             const crdtV3: OneTest$CRDTSimple = {
                 $type$: 'OneTest$CRDTSimple',
@@ -622,9 +622,9 @@ describe('CRDT sychronous test suite', () => {
             expect(crdtFetchedV3.id).to.equal(crdtV3.id);
             expect(crdtFetchedV3.str).to.equal(crdtV3.str);
             expect(crdtFetchedV3.num).to.equal(crdtV3.num);
-            expect(crdtFetchedV3.listStrOne).to.deep.equal(crdtV3.listStrOne);
-            expect(crdtFetchedV3.listStrApp).to.deep.equal(crdtV3.listStrApp);
-            expect(crdtFetchedV3.listNumApp).to.deep.equal(crdtV3.listNumApp);
+            expect(crdtFetchedV3.listStrOne).to.have.same.members(crdtV3.listStrOne);
+            expect(crdtFetchedV3.listStrApp).to.have.same.members(crdtV3.listStrApp);
+            expect(crdtFetchedV3.listNumApp).to.have.same.members(crdtV3.listNumApp);
         }
     );
 
@@ -705,7 +705,7 @@ describe('CRDT sychronous test suite', () => {
                 crdtOptionalMergeResult.unversionedOptionalLvl1
             );
 
-            expect(lvl1MergeResult.listNumApp).to.deep.equal(
+            expect(lvl1MergeResult.listNumApp).to.have.same.members(
                 [22, 44, 55, 66, 77],
                 'V2 overwrites V1'
             );
@@ -715,7 +715,10 @@ describe('CRDT sychronous test suite', () => {
                 lvl1MergeResult.unversionedOptionalLvl2
             );
 
-            expect(lvl2MergeResult.listNumApp).to.deep.equal([2, 4, 5, 6, 7], 'V2 overwrites V1');
+            expect(lvl2MergeResult.listNumApp).to.have.same.members(
+                [2, 4, 5, 6, 7],
+                'V2 overwrites V1'
+            );
         }
     );
 
