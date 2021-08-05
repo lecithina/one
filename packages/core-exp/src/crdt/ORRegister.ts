@@ -2,7 +2,7 @@ import type {RecipeRule} from '../recipes';
 import {convertValue} from '../object-to-microdata';
 import {ORDERED_BY} from '../recipes';
 import {createRandomString} from '../system/crypto-helpers';
-import {isNumber, isObject, isString} from '../util/type-checks-basic';
+import {isInteger, isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
 /**
@@ -26,16 +26,12 @@ export interface ORRegisterMetaData {
 }
 
 /**
- * Function that verifies that the metadata has the correct format.
+ * Function that verifies that the metadata has the correct format by checking just the array types.
  *
- * @param {any} data - The data to check for compatibility.
- * @param {boolean} fastCheck - If true don't check each array element, just the array types.
+ * @param {unknown} data - The data to check for compatibility.
  * @returns {boolean}
  */
-function isORRegisterMetadata(
-    data: unknown,
-    fastCheck: boolean = false
-): data is ORRegisterMetaData {
+function isORRegisterMetadataFastCheck(data: unknown): data is ORRegisterMetaData {
     if (!isObject(data)) {
         return false;
     }
@@ -44,22 +40,35 @@ function isORRegisterMetadata(
         return false;
     }
 
-    if (!fastCheck) {
-        if (
-            data.addList.some(
-                addEntry => !isString(addEntry.uniqueId) || !isNumber(addEntry.timestamp)
-            )
-        ) {
-            return false;
-        }
+    return true;
+}
 
-        if (
-            data.removeList.some(
-                removeEntry => !isString(removeEntry.uniqueId) || !isNumber(removeEntry.timestamp)
-            )
-        ) {
-            return false;
-        }
+/**
+ * Function that verifies that the metadata has the correct format by checking the array types
+ * and each array element type.
+ *
+ * @param {unknown} data - The data to check for compatibility.
+ * @returns {boolean}
+ */
+function isORRegisterMetadata(data: unknown): data is ORRegisterMetaData {
+    if (!isORRegisterMetadataFastCheck(data)) {
+        return false;
+    }
+
+    if (
+        !data.addList.every(
+            addEntry => isString(addEntry.uniqueId) && isInteger(addEntry.timestamp)
+        )
+    ) {
+        return false;
+    }
+
+    if (
+        !data.removeList.every(
+            removeEntry => isString(removeEntry.uniqueId) && isInteger(removeEntry.timestamp)
+        )
+    ) {
+        return false;
     }
 
     return true;
@@ -131,7 +140,7 @@ export class ORRegister implements CRDTImplementation {
         const serializedNew = convertValue(rule, dataNew);
 
         if (!isORRegisterMetadata(metadataOld)) {
-            throw new Error('Old metadata has invalid format');
+            throw new Error(`Old metadata has invalid format: ${metadataOld}`);
         }
 
         if (serializedOld === serializedNew) {
@@ -177,11 +186,11 @@ export class ORRegister implements CRDTImplementation {
         }
 
         if (!isORRegisterMetadata(metadataLatestVersion)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataLatestVersion}`);
         }
 
         if (!isORRegisterMetadata(metadataToMerge)) {
-            throw new Error('Merge metadata has invalid format');
+            throw new Error(`Merge metadata has invalid format: ${metadataToMerge}`);
         }
 
         if (objLatestVersion === undefined) {
@@ -236,7 +245,10 @@ export class ORRegister implements CRDTImplementation {
         );
 
         if (objToMergeMetaListEntry === undefined) {
-            throw new Error('Object to merge not found in its metadata.');
+            throw new Error(
+                `Object to merge not found in its metadata. Metadata: ${metadataToMerge.addList}. 
+                Object: ${objToMerge}. Rule: ${rule}`
+            );
         }
 
         if (
@@ -254,7 +266,10 @@ export class ORRegister implements CRDTImplementation {
         );
 
         if (objLatestVersionMetaListEntry === undefined) {
-            throw new Error('Object latest version not found in metadata.');
+            throw new Error(
+                `Object latest version not found in metadata. Metadata: 
+                ${metadataLatestVersion.addList}. Object: ${objLatestVersion}. Rule: ${rule}`
+            );
         }
 
         if (
@@ -269,15 +284,18 @@ export class ORRegister implements CRDTImplementation {
 
         if (objLatestVersionMetaListEntry.timestamp > objToMergeMetaListEntry.timestamp) {
             return objLatestVersion;
-        } else if (objLatestVersionMetaListEntry.timestamp < objToMergeMetaListEntry.timestamp) {
-            return objToMerge;
-        } else {
-            if (serializedOld < serializedNew) {
-                return objToMerge;
-            }
-
-            return objLatestVersion;
         }
+
+        if (objLatestVersionMetaListEntry.timestamp < objToMergeMetaListEntry.timestamp) {
+            return objToMerge;
+        }
+
+        // if timestamps are equal
+        if (serializedOld < serializedNew) {
+            return objToMerge;
+        }
+
+        return objLatestVersion;
     }
 
     /**
