@@ -81,7 +81,7 @@ import {CREATION_STATUS} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import {isNumber, isString} from '../util/type-checks-basic';
+import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {
     decrypt,
@@ -290,20 +290,14 @@ export function initStorage({
             }
         };
 
+        // Start a race between resolve and reject (first one wins the Promise)
         setTimeout(() => {
-            if (DB !== null) {
-                DB.close();
-                DB = null;
-            }
-
             // This property can be null for certain requests, for example those returned from
             // IDBFactory.open unless an upgrade is needed.
             // https://developer.mozilla.org/en-US/docs/Web/API/IDBRequest
             if (request.transaction !== null) {
                 request.transaction.abort();
             }
-
-            DB_NAME = null;
 
             reject(new Error(`Timeout after ${storageInitTimeout} ms`));
         }, storageInitTimeout);
@@ -401,7 +395,7 @@ export async function readASCIITextFileSection(
     length: number,
     type: StorageDirTypes = 'objects'
 ): Promise<string> {
-    if (!isString(filename) || !isNumber(offset) || !isNumber(length)) {
+    if (!isString(filename) || !isInteger(offset) || !isInteger(length)) {
         throw createError('SB-RASEC1', {filename, type, offset, length});
     }
 

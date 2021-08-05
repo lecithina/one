@@ -11,6 +11,7 @@ import type {
     OneUnversionedObjectTypes,
     OneObjectTypes
 } from './recipes';
+import {iterateArrayFromEnd} from './util/function';
 import {ensureHash} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
@@ -536,7 +537,7 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
         object: hash
     });
 
-    for (const metaObject of metaObjectList.obj.metaobject.reverse()) {
+    for (const metaObject of iterateArrayFromEnd(metaObjectList.obj.metaobject)) {
         // We don't have to load all objects. In 99% of the time the last object is the correct one.
         // For the 1% we need to loop.
         // eslint-disable-next-line no-await-in-loop
@@ -568,7 +569,7 @@ export async function getCrdtMetaObject(
         object: hash
     });
 
-    for (const metaObject of metaObjectList.obj.metaobject.reverse()) {
+    for (const metaObject of iterateArrayFromEnd(metaObjectList.obj.metaobject)) {
         // We don't have to load all objects. In 99% of the time the last object is the correct one.
         // For the 1% we need to loop.
         // eslint-disable-next-line no-await-in-loop
@@ -599,7 +600,7 @@ export async function getCrdtMetaObjectAsMicrodata(
         object: hash
     });
 
-    for (const metaobject of metaObjectList.obj.metaobject.reverse()) {
+    for (const metaobject of iterateArrayFromEnd(metaObjectList.obj.metaobject)) {
         // Read the file to get the type
         // It is okay to do this in a loop, because in 99% of time the first entry
         // will be the desired file.
@@ -740,22 +741,21 @@ async function generateMetadataForRuleWithReferenceToObj(
     metadataBaseChild: unknown
 ): Promise<{itemprop: string; metaDataPart: unknown}> {
     if (rule.referenceToObj === undefined) {
-        throw new Error('referenceToObj is undefined');
+        throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
     const objChildHash = ensureHash<OneObjectTypes>(objChild);
 
-    let objBaseChildHash = undefined;
-
-    if (objBaseChild !== undefined) {
-        objBaseChildHash = ensureHash<OneObjectTypes>(objBaseChild);
-    }
+    const objBaseChildHash =
+        objBaseChild === undefined ? undefined : ensureHash<OneObjectTypes>(objBaseChild);
 
     if (metadataBaseChild !== undefined && !isObject(metadataBaseChild)) {
-        throw new Error('generateMetadataForRuleWithReferenceToObj metadataBaseChild not object');
+        throw new Error(
+            `generateMetadataForRuleWithReferenceToObj metadataBaseChild not object: ${metadataBaseChild}`
+        );
     }
 
-    const referenceToObjType = [...rule.referenceToObj][0];
+    const referenceToObjType = rule.referenceToObj.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
@@ -857,26 +857,27 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     objToMergeChild: unknown
 ): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
     if (rule.referenceToObj === undefined) {
-        throw new Error('referenceToObj is undefined');
+        throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
     const objToMergeChildHash = ensureHash<OneObjectTypes>(objToMergeChild);
 
-    let objLatestVersionChildHash = undefined;
-
-    if (objLatestVersionChild !== undefined) {
-        objLatestVersionChildHash = ensureHash<OneObjectTypes>(objLatestVersionChild);
-    }
+    const objLatestVersionChildHash =
+        objLatestVersionChild === undefined
+            ? undefined
+            : ensureHash<OneObjectTypes>(objLatestVersionChild);
 
     if (metadataLatestVersionChild !== undefined && !isObject(metadataLatestVersionChild)) {
-        throw new Error('metadataLatestVersionChild is defined, but it is not an object');
+        throw new Error(
+            `metadataLatestVersionChild is defined, but it is not an object :${metadataLatestVersionChild}`
+        );
     }
 
     if (!isObject(metadataToMergeChild)) {
-        throw new Error('metadataToMergeChild is not an object');
+        throw new Error(`metadataToMergeChild is not an object: ${metadataToMergeChild}`);
     }
 
-    const referenceToObjType = [...rule.referenceToObj][0];
+    const referenceToObjType = rule.referenceToObj.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
