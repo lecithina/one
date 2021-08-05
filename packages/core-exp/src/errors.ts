@@ -370,6 +370,7 @@ const ERRORS = {
         'Required parameters should be hashes, mapHash: $idHash, planHash: $planHash, ' +
         'objectHash: $objectHash',
 
+    'WSP-EWSNN': 'Websocket (ws) is undefined or null',
     'WSP-ESV': 'Key "$key" value $value ("$typeofValue") is not allowed',
     'WSP-CRWS1':
         'Mandatory parameter "WriteStorage" is missing or does not have a function ' +

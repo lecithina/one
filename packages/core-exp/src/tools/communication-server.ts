@@ -34,7 +34,7 @@ import {Server as WebSocketServer} from 'ws';
 
 import type {MsgResponseObject} from '../websocket-promisifier';
 import {CLOSE_CODES} from '../websocket-promisifier';
-import {isNumber, isObject, isString} from '../util/type-checks-basic';
+import {isInteger, isObject, isString} from '../util/type-checks-basic';
 
 /**
  * @private
@@ -116,7 +116,7 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
         throw createRegistrationError('Expected channel to be 0');
     }
 
-    if (!isNumber(thing.requestId)) {
+    if (!isInteger(thing.requestId)) {
         throw createRegistrationError('Expected requestId to be a number');
     }
 
@@ -257,7 +257,7 @@ function isCommandMessage(message: WebSocket.Data): boolean {
         const objMessage = JSON.parse(message);
         // TODO no "!!"
         //   Be specific.
-        //   Say what you check: hasOwnProperty()? Or isString() or isNumber()?
+        //   Say what you check: hasOwnProperty()? Or isString() or isInteger()?
         return !!objMessage.command;
     }
 
@@ -275,7 +275,7 @@ function isResponseMessage(message: WebSocket.Data): boolean {
         const objMessage = JSON.parse(message);
         // TODO no "!!"
         //   Be specific.
-        //   Say what you check: hasOwnProperty()? Or isString() or isNumber()?
+        //   Say what you check: hasOwnProperty()? Or isString() or isInteger()?
         return !!objMessage.payload;
     }
 

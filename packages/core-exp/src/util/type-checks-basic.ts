@@ -50,6 +50,20 @@ export function isNumber(thing: unknown): thing is number {
 }
 
 /**
+ * Type-safety adding front end for `Number.isInteger`.
+ *
+ * The reason for not simply using `Number.isInteger` as-is is that this function adds the type
+ * safety. When we only use `Number.isInteger` directly we still got "can be undefined" errors
+ * from the tested value in an `&&` chain conditional expression.
+ * @static
+ * @param {*} thing
+ * @returns {boolean}
+ */
+export function isInteger(thing: unknown): thing is number {
+    return Number.isInteger(thing);
+}
+
+/**
  * @static
  * @param {*} thing
  * @returns {boolean}

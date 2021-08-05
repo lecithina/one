@@ -31,7 +31,7 @@ import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
 import type {SHA256Hash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
-import {isNumber, isObject, isString} from './util/type-checks-basic';
+import {isInteger, isNumber, isObject, isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-importer');
@@ -46,7 +46,7 @@ const MessageBus = createMessageBus('chum-importer');
 function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEventData {
     if (
         isObject(data) &&
-        (data.timestamp === undefined || isNumber(data.timestamp)) &&
+        (data.timestamp === undefined || isInteger(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every(
             item =>
@@ -129,7 +129,7 @@ function createProcessHashesFn(
         // "we already have that file" and real transfers.
         await RequestFunctions.sendAcknowledgement(list.map(([hash]) => hash));
 
-        if (isNumber(timestamp)) {
+        if (isInteger(timestamp)) {
             // There may still be new events when keepRunning===true, but the first one is received
             // when the initial full synchronization is done.
             onTimestampReceived(timestamp);
