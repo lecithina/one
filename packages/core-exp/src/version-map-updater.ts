@@ -168,10 +168,8 @@ export function createVersionMapOrAppendEntry(
         // the version map already exists too.)
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
-            const lastHash = await serializeWithType('VersionMap ' + idHash, () =>
-                // Hash length is 64 and skip the "\n" at the end of the file
-                readASCIITextFileSection(idHash, -65, 64, 'version-maps')
-            );
+            // Hash length is 64 and skip the "\n" at the end of the file
+            const lastHash = await readASCIITextFileSection(idHash, -65, 64, 'version-maps');
 
             // Which Plan created it does not matter, we only make sure this object(-hash)
             // is the last entry ("current version" for versions in time, not space).
