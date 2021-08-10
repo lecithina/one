@@ -67,13 +67,13 @@ export class LWWRegister implements CRDTImplementation {
         }
     }
 
-    mergeMetaData(
+    async mergeMetaData(
         objLatestVersion: unknown,
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
         rule: Readonly<RecipeRule>
-    ): {metadata: LWWRegisterMetaData; data: unknown} {
+    ): Promise<{metadata: LWWRegisterMetaData; data: unknown}> {
         if (metadataLatestVersion !== undefined && !isLWWRegisterMetadata(metadataLatestVersion)) {
             throw new Error(`Old medatata has invalid format: ${metadataLatestVersion}`);
         }

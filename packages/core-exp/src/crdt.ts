@@ -37,6 +37,8 @@ import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {serializeWithType} from './util/promise';
 import {isObject} from './util/type-checks-basic';
 
+const DUMMY_RULE_ITEMPROP = 'DUMMY';
+
 /**
  * This stores a new version for a crdt based data type.
  *
@@ -125,7 +127,7 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
     obj: T,
     objBaseHash?: SHA256Hash<T>
 ): Promise<Record<string, any>> {
-    // Step 1: Get the metadata object and the recipe
+    // Step 1: Get the crdt, metadata object and the recipe
     const objBaseData = objBaseHash
         ? await getCrdtAndMetaObject(objBaseHash)
         : {
@@ -136,52 +138,28 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
           };
     const recipe = getRecipe(obj.$type$);
 
-    // Step 2: Get the metadata object
+    // Step 2: Iterate the object / recipe and then call the crdt implementations
+    const objectCRDT = getCrdtImplementation('object');
 
-    // Step 3: Iterate the object / recipe and then call the crdt implementations
-    return await generateCrdtMetaDataForRules(
-        obj,
-        objBaseData.data,
-        objBaseData.metadata.crdt,
-        recipe.rule
-    );
-}
-
-/**
- * This is the recursive part of generateCrdtMetaData.
- *
- * It iterates the rules / objects and calls the correct CRDT implementation functions. It
- * accumulates the results of the CRDT implementation calls and returns them.
- *
- * @param {Record<string, any>} obj
- * @param {Record<string, any> | undefined} objBase
- * @param {Record<string, any> | undefined} metadataBase
- * @param {RecipeRule[]} rules
- * @returns {Record<string, any>}
- */
-async function generateCrdtMetaDataForRules(
-    obj: Record<string, any>,
-    objBase: Record<string, any> | undefined,
-    metadataBase: Record<string, any> | undefined,
-    rules: RecipeRule[]
-): Promise<Record<string, any>> {
-    const metaData: Record<string, any> = {};
-
-    const metaDataParts = await Promise.all(
-        rules.map(async rule => {
-            return await generateCrdtMetadataForRule(rule, obj, objBase, metadataBase);
-        })
-    );
-
-    // Build to object after all the promises are settled to ensure the same order of the props
-    for (const metaDataPart of metaDataParts) {
-        if (metaDataPart === undefined) {
-            continue;
-        }
-        metaData[metaDataPart.itemprop] = metaDataPart.metaDataPart;
+    if (objectCRDT === undefined) {
+        throw new Error('Object CRDT implementation not found.');
     }
 
-    return metaData;
+    const metadata = await objectCRDT.generateMetaData(
+        objBaseData.data,
+        obj,
+        objBaseData.metadata.crdt,
+        {
+            itemprop: DUMMY_RULE_ITEMPROP,
+            rule: recipe.rule
+        }
+    );
+
+    if (!isObject(metadata)) {
+        throw new Error(`Object CRDT generated metadata is not an object: ${metadata}`);
+    }
+
+    return metadata;
 }
 
 /**
@@ -193,7 +171,7 @@ async function generateCrdtMetaDataForRules(
  * @param {Record<string, any> | undefined} metadataBase
  * @returns {Promise<ReturnType<typeof generateMetadataForListRule> | undefined>}
  */
-async function generateCrdtMetadataForRule(
+export async function generateCrdtMetadataForRule(
     rule: RecipeRule,
     obj: Record<string, any>,
     objBase: Record<string, any> | undefined,
@@ -225,23 +203,30 @@ async function generateCrdtMetadataForRule(
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (actualRule.list) {
+    if (actualRule.list !== undefined) {
         return await generateMetadataForListRule(
             actualRule,
             objBaseChild,
             objChild,
             metadataBaseChild
         );
-    } else if (actualRule.rule) {
-        // Handle child rules by handling members individually
-        const metaDataPart = await generateCrdtMetaDataForRules(
-            objChild,
+    } else if (actualRule.rule !== undefined) {
+        // Handle objects
+        const objectCRDT = getCrdtImplementation('object');
+
+        if (objectCRDT === undefined) {
+            throw new Error('Object CRDT implementation not found.');
+        }
+
+        const metaDataPart = await objectCRDT.generateMetaData(
             objBaseChild,
+            objChild,
             metadataBaseChild,
-            actualRule.rule
+            actualRule
         );
+
         return {itemprop: actualRule.itemprop, metaDataPart};
-    } else if (actualRule.referenceToObj) {
+    } else if (actualRule.referenceToObj !== undefined) {
         // Handle links to objects
         return await generateMetadataForRuleWithReferenceToObj(
             actualRule,
@@ -308,14 +293,28 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 
         const recipe = getRecipe(obj.$type$);
 
+        const objectCRDT = getCrdtImplementation('object');
+
+        if (objectCRDT === undefined) {
+            throw new Error('Object CRDT implementation not found.');
+        }
+
         // Step 2: Iterate the object / recipe and then call the crdt implementations
-        const mergedData = await mergeCRDTDataForRules(
+        const mergedData = await objectCRDT.mergeMetaData(
             latestVersion.data,
             latestVersion.metadata.crdt,
             obj,
             metadata.crdt,
-            recipe.rule
+            {
+                itemprop: DUMMY_RULE_ITEMPROP,
+                rule: recipe.rule
+            }
         );
+
+        if (!isObject(mergedData) || !isObject(mergedData.data) || !isObject(mergedData.metadata)) {
+            throw new Error(`Object CRDT merged metadata result is invalid: ${mergedData}`);
+        }
+
         (mergedData.data as T).$type$ = obj.$type$;
 
         // Create the object for the hash on disk
@@ -335,56 +334,6 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 }
 
 /**
- * This is the recursive part of generateCrdtMetaData.
- *
- * It iterates the rules / objects and calls the correct CRDT implementation functions. It
- * accumulates the results of the CRDT implementation calls and returns them.
- *
- * @param {Record<string, any> | undefined} objLatestVersion
- * @param {Record<string, any> | undefined} metadataLatestVersion
- * @param {Record<string, any>} objToMerge
- * @param {Record<string, any>} metadataToMerge
- * @param {RecipeRule[]} rules
- * @returns {{metadata: Record<string, any>, data: Record<string, any>}}
- */
-async function mergeCRDTDataForRules(
-    objLatestVersion: Record<string, any> | undefined,
-    metadataLatestVersion: Record<string, any> | undefined,
-    objToMerge: Record<string, any> | undefined,
-    metadataToMerge: Record<string, any> | undefined,
-    rules: RecipeRule[]
-): Promise<{metadata: Record<string, any>; data: Record<string, any>}> {
-    const objMerged: Record<string, any> = {};
-    const metadataMerged: Record<string, any> = {};
-
-    const mergeObjects = await Promise.all(
-        rules.map(async rule => {
-            return await mergeCRDTDataForRule(
-                objLatestVersion,
-                metadataLatestVersion,
-                objToMerge,
-                metadataToMerge,
-                rule
-            );
-        })
-    );
-
-    // Build to object after all the promises are settled to ensure the same order of the props
-    for (const mergeObject of mergeObjects) {
-        if (mergeObject === undefined) {
-            continue;
-        }
-        objMerged[mergeObject.itemprop] = mergeObject.data;
-        metadataMerged[mergeObject.itemprop] = mergeObject.metadata;
-    }
-
-    return {
-        data: objMerged,
-        metadata: metadataMerged
-    };
-}
-
-/**
  * Merge CRDT data for given rule. If case, it is recursive for unversioned referenced objects.
  * @param {Record<string, any> | undefined} objLatestVersion
  * @param {Record<string, any> | undefined} metadataLatestVersion
@@ -393,7 +342,7 @@ async function mergeCRDTDataForRules(
  * @param {RecipeRule} rule
  * @returns {Promise<ReturnType<typeof mergeCRDTDataForListRule> | undefined>}
  */
-async function mergeCRDTDataForRule(
+export async function mergeCRDTDataForRule(
     objLatestVersion: Record<string, any> | undefined,
     metadataLatestVersion: Record<string, any> | undefined,
     objToMerge: Record<string, any> | undefined,
@@ -429,7 +378,7 @@ async function mergeCRDTDataForRule(
 
     // Handle lists by choosing the default list crdt
     if (actualRule.list !== undefined) {
-        return mergeCRDTDataForListRule(
+        return await mergeCRDTDataForListRule(
             actualRule,
             objLatestVersionChild,
             metadataLatestVersionChild,
@@ -438,12 +387,18 @@ async function mergeCRDTDataForRule(
         );
     } else if (actualRule.rule !== undefined) {
         // Handle child rules by handling members individually
-        const mergeData = await mergeCRDTDataForRules(
+        const objectCRDT = getCrdtImplementation('object');
+
+        if (objectCRDT === undefined) {
+            throw new Error('Object CRDT implementation not found.');
+        }
+
+        const mergeData = await objectCRDT.mergeMetaData(
             objLatestVersionChild,
             metadataLatestVersionChild,
             objToMergeChild,
             metadataToMergeChild,
-            actualRule.rule
+            actualRule
         );
 
         return {
@@ -471,7 +426,7 @@ async function mergeCRDTDataForRule(
         throw new Error('CRDT-register implementation not found');
     }
 
-    const mergeData = registerCrdt.mergeMetaData(
+    const mergeData = await registerCrdt.mergeMetaData(
         objLatestVersionChild,
         metadataLatestVersionChild,
         objToMergeChild,
@@ -773,12 +728,22 @@ async function generateMetadataForRuleWithReferenceToObj(
             objectBaseChild = await getObjectWithType(objBaseChildHash);
         }
 
-        const metaDataPart = await generateCrdtMetaDataForRules(
-            objectChild,
+        const objectCRDT = getCrdtImplementation('object');
+
+        if (objectCRDT === undefined) {
+            throw new Error('Object CRDT implementation not found.');
+        }
+
+        const metaDataPart = await objectCRDT.generateMetaData(
             objectBaseChild,
+            objectChild,
             metadataBaseChild,
-            recipeOfUnversionedObj.rule
+            {
+                itemprop: DUMMY_RULE_ITEMPROP,
+                rule: recipeOfUnversionedObj.rule
+            }
         );
+
         return {itemprop: rule.itemprop, metaDataPart};
     }
 
@@ -807,20 +772,20 @@ async function generateMetadataForRuleWithReferenceToObj(
  * @param {unknown} metadataToMergeChild
  * @returns {{itemprop: string, data: unknown, metadata: unknown}}
  */
-function mergeCRDTDataForListRule(
+async function mergeCRDTDataForListRule(
     rule: RecipeRule,
     objLatestVersionChildHash: unknown,
     metadataLatestVersionChild: unknown,
     objToMergeChild: unknown,
     metadataToMergeChild: unknown
-): {itemprop: string; data: unknown; metadata: unknown} {
+): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
     const listCrdt = getCrdtImplementation('list');
 
     if (listCrdt === undefined) {
         throw new Error('List CRDT implementation not found.');
     }
 
-    const mergeData = listCrdt.mergeMetaData(
+    const mergeData = await listCrdt.mergeMetaData(
         objLatestVersionChildHash,
         metadataLatestVersionChild,
         objToMergeChild,
@@ -896,13 +861,26 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
             objectLatestVersionChild = await getObjectWithType(objLatestVersionChildHash);
         }
 
-        const mergeData = await mergeCRDTDataForRules(
+        const objectCRDT = getCrdtImplementation('object');
+
+        if (objectCRDT === undefined) {
+            throw new Error('Object CRDT implementation not found.');
+        }
+
+        const mergeData = await objectCRDT.mergeMetaData(
             objectLatestVersionChild,
             metadataLatestVersionChild,
             objectToMergeChild,
             metadataToMergeChild,
-            recipeOfUnversionedObj.rule
+            {
+                itemprop: DUMMY_RULE_ITEMPROP,
+                rule: recipeOfUnversionedObj.rule
+            }
         );
+
+        if (!isObject(mergeData) || !isObject(mergeData.data) || !isObject(mergeData.metadata)) {
+            throw new Error(`Object CRDT merged metadata result is invalid: ${mergeData}`);
+        }
 
         mergeData.data.$type$ = objectToMergeChild.$type$;
 
@@ -924,7 +902,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         throw new Error('Register CRDT implementation not found');
     }
 
-    const mergeData = registerCrdt.mergeMetaData(
+    const mergeData = await registerCrdt.mergeMetaData(
         objLatestVersionChildHash,
         metadataLatestVersionChild,
         objToMergeChildHash,
