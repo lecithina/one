@@ -38,8 +38,10 @@ export function getCrdtMetaRecipeName(
 ): OneCrdtMetaObjectTypeNames {
     const crdtMetaObjectName = crdtMetaTypesMap.get(crdtObjectName);
 
-    if (!crdtMetaObjectName) {
-        throw new Error('No CRDT Metatype found for the passed CRDT managed object');
+    if (crdtMetaObjectName === undefined) {
+        throw new Error(
+            `No CRDT Metatype found for the passed CRDT managed object ${crdtObjectName}`
+        );
     }
 
     return crdtMetaObjectName;
