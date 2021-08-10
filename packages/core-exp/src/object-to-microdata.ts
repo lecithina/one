@@ -67,11 +67,25 @@ export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
 import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
-import type {OneIdObjectTypes, OneObjectTypes, RecipeRule, ValueType} from './recipes';
+import type {
+    ArrayValue,
+    BagValue,
+    BooleanValue,
+    IntegerValue,
+    MapValue,
+    NumberValue,
+    ObjectValue,
+    OneIdObjectTypes,
+    OneObjectTypes,
+    RecipeRule,
+    SetValue,
+    StringValue,
+    ValueType
+} from './recipes';
 import {ID_OBJECT_ATTR} from './util/object';
 import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
-import {isObject, isString} from './util/type-checks-basic';
+import {isObject} from './util/type-checks-basic';
 
 const BASE_TYPES = ['string', 'number', 'boolean', 'integer', 'stringifiable'];
 
@@ -119,240 +133,350 @@ export function maybeSortAndCreateString(
 }
 
 /**
+ * // ORDERED_BY.APP array
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {ArrayValue} valueType
+ * @returns {string}
+ */
+function convertArrayType(newVal: unknown, itemProp: string, valueType: ArrayValue): string {
+    if (!Array.isArray(newVal)) {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    const htmlsListItems = newVal.map(
+        val => `<li>${convertType(val, itemProp, valueType.array.item, true)}</li>`
+    );
+
+    if (htmlsListItems.length === 0) {
+        return '';
+    }
+
+    return maybeSortAndCreateString(htmlsListItems);
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {BagValue} valueType
+ * @returns {string}
+ */
+function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue): string {
+    if (!Array.isArray(newVal)) {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    const htmlsListItems = newVal.map(
+        val => `<li>${convertType(val, itemProp, valueType.bag.item, true)}</li>`
+    );
+
+    if (htmlsListItems.length === 0) {
+        return '';
+    }
+
+    return maybeSortAndCreateString(htmlsListItems, true);
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {MapValue} valueType
+ * @returns {string}
+ */
+function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue): string {
+    if (!(newVal instanceof Map)) {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    const mapKeys = Array.from(newVal.keys());
+    const mapHtmlListItems = mapKeys.map(key => {
+        const mapValues = newVal.get(key);
+        const htmlForKey = convertType(key, itemProp, valueType.map.key, true);
+        const htmlForValue = convertType(mapValues, itemProp, valueType.map.value, true);
+        return `<li>${htmlForKey}</li><li>${htmlForValue}</li>`;
+    });
+
+    return maybeSortAndCreateString(mapHtmlListItems);
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {SetValue} valueType
+ * @returns {string}
+ */
+function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue): string {
+    if (!(newVal instanceof Set)) {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    const arr = [...newVal];
+
+    const htmlsListItems = arr.map(
+        val => `<li>${convertType(val, itemProp, valueType.set.item, true)}</li>`
+    );
+    return maybeSortAndCreateString(htmlsListItems, true);
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {ObjectValue} valueType
+ * @returns {string}
+ */
+function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectValue): string {
+    if (typeof newVal !== 'object') {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    const objectKeys = Object.keys(newVal as Record<string, unknown>);
+    const index = objectKeys.indexOf('$type$');
+
+    if (index > -1) {
+        objectKeys.splice(index, 1);
+    }
+
+    const objectHtml = valueType.object.map(rule => {
+        const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
+
+        if (!foundTypeForKey) {
+            throw createError('O2M-RTYC2', {
+                itemprop: rule.itemprop,
+                rule,
+                val: rule.itemprop
+            });
+        }
+
+        // @ts-ignore
+        return convertType(newVal[foundTypeForKey], itemProp, rule.type, true);
+    });
+    return maybeSortAndCreateString(objectHtml);
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {StringValue} valueType
+ * @returns {string}
+ */
+function convertStringType(newVal: unknown, itemProp: string, valueType: StringValue): string {
+    if (typeof newVal !== 'string') {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    if (valueType.string.regexp && !new RegExp(valueType.string.regexp).test(newVal)) {
+        throw createError('O2M-RTYC3', {
+            itemprop: itemProp,
+            regexp: valueType.string.regexp,
+            val: newVal
+        });
+    }
+
+    return escapeForHtml(newVal);
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {IntegerValue} valueType
+ * @returns {string}
+ */
+function convertIntegerType(newVal: unknown, itemProp: string, valueType: IntegerValue): string {
+    if (!Number.isInteger(newVal)) {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    return escapeForHtml(stringify(newVal));
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {NumberValue} valueType
+ * @returns {string}
+ */
+function convertNumberType(newVal: unknown, itemProp: string, valueType: NumberValue): string {
+    if (typeof newVal !== 'number') {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    return escapeForHtml(stringify(newVal));
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @param {BooleanValue} valueType
+ * @returns {string}
+ */
+function convertBooleanType(newVal: unknown, itemProp: string, valueType: BooleanValue): string {
+    if (typeof newVal !== 'boolean') {
+        throw createError('O2M-RTYC1', {
+            itemprop: itemProp,
+            type: valueType.type,
+            val: newVal
+        });
+    }
+
+    return escapeForHtml(stringify(newVal));
+}
+
+/**
+ *
+ * @param {unknown} newVal
+ * @param {string} itemProp
+ * @returns {string}
+ */
+function convertReferenceType(newVal: unknown, itemProp: string): string {
+    // Check hash format validity: While this is an additional cost writing a string
+    // that is not a hash would only get caught with an obscure "could not parse" error
+    // when trying to read such an object, because the microdata-to-object parser
+    // expects these links to be of exactly the fixed size of a hash (64 characters for
+    // SHA-256).
+    if (!isHash(newVal)) {
+        throw createError('O2M-RTYC4', {itemprop: itemProp, val: newVal});
+    }
+
+    return newVal;
+}
+
+/**
+ * @static
+ * @param {RecipeRule} type
+ * @returns {"obj" | "id" | "clob" | "blob" | void}
+ */
+export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkType | void {
+    return type === 'referenceToObj'
+        ? 'obj'
+        : type === 'referenceToId'
+        ? 'id'
+        : type === 'referenceToBlob'
+        ? 'blob'
+        : type === 'referenceToClob'
+        ? 'clob'
+        : undefined;
+}
+
+/**
  * Checks that the value of an object property fits the ONE object's recipe's `valueType` property,
  * or `string` if no `valueType` was specified in the recipe.
  * @private
  * @param {*} newVal
  * @param {RecipeRule.itemprop} itemProp
  * @param {ValueType} [valueType={type: 'string', string: {}}]
+ * @param {boolean} isNestedCall
  * @returns {void}
  */
-function runTypeCheckForValue(
+function convertType(
     newVal: unknown,
     itemProp: RecipeRule['itemprop'],
-    valueType: ValueType = {type: 'string', string: {}}
-): void {
-    if (['array', 'bag'].includes(valueType.type)) {
-        if (!Array.isArray(newVal)) {
-            throw createError('O2M-RTYC1', {
-                itemprop: itemProp,
-                type: valueType.type,
-                val: newVal
-            });
+    valueType: ValueType = {type: 'string', string: {}},
+    isNestedCall: boolean = false
+): string {
+    const itemPropAttribute = isNestedCall ? '' : `itemprop="${itemProp}"`;
+
+    function outerTagIfNotNested(
+        val: string,
+        itemprop: RecipeRule['itemprop'],
+        nested: boolean = false
+    ): string {
+        if (nested) {
+            return val;
         }
 
-        if (valueType.type === 'array') {
-            newVal.map(val => runTypeCheckForValue(val, itemProp, valueType.array.item));
+        if (itemprop === '') {
+            return `<span>${val}</span>`;
         }
 
-        if (valueType.type === 'bag') {
-            newVal.map(val => runTypeCheckForValue(val, itemProp, valueType.bag.item));
+        return `<span ${itemprop}>${val}</span>`;
+    }
+
+    let val;
+
+    switch (valueType.type) {
+        case 'string': {
+            val = convertStringType(newVal, itemProp, valueType);
+            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
         }
-    }
-
-    if (valueType.type === 'string') {
-        if (typeof newVal !== 'string') {
-            throw createError('O2M-RTYC1', {
-                itemprop: itemProp,
-                type: valueType.type,
-                val: newVal
-            });
+        case 'integer': {
+            val = convertIntegerType(newVal, itemProp, valueType);
+            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
         }
-
-        if (valueType.string.regexp && !new RegExp(valueType.string.regexp).test(newVal)) {
-            throw createError('O2M-RTYC3', {
-                itemprop: itemProp,
-                regexp: valueType.string.regexp,
-                val: newVal
-            });
-        }
+        case 'number':
+            val = convertNumberType(newVal, itemProp, valueType);
+            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+        case 'boolean':
+            val = convertBooleanType(newVal, itemProp, valueType);
+            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+        case 'stringifiable':
+            val = escapeForHtml(stringify(newVal));
+            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+        case 'referenceToObj':
+        case 'referenceToId':
+        case 'referenceToClob':
+        case 'referenceToBlob':
+            val = convertReferenceType(newVal, itemProp);
+            return `<a ${itemPropAttribute} data-type="${getHashLinkTypeFromRule(
+                valueType.type
+            )}" href="${newVal}">${newVal}</a>`;
+        case 'map':
+            val = convertMapType(newVal, itemProp, valueType);
+            return `<ul ${itemPropAttribute}>${val}</ul>`;
+        case 'bag':
+            val = convertBagType(newVal, itemProp, valueType);
+            return `<ol ${itemPropAttribute}>${val}</ol>`;
+        case 'array':
+            val = convertArrayType(newVal, itemProp, valueType);
+            return `<ul ${itemPropAttribute}>${val}</ul>`;
+        case 'set':
+            val = convertSetType(newVal, itemProp, valueType);
+            return `<ul ${itemPropAttribute}>${val}</ul>`;
+        case 'object':
+            val = convertObjectType(newVal, itemProp, valueType);
+            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+        default:
+            return '';
     }
-
-    if (valueType.type === 'integer' && !Number.isInteger(newVal)) {
-        throw createError('O2M-RTYC1', {
-            itemprop: itemProp,
-            type: valueType.type,
-            val: newVal
-        });
-    }
-
-    if (valueType.type === 'number' && typeof newVal !== 'number') {
-        throw createError('O2M-RTYC1', {
-            itemprop: itemProp,
-            type: valueType.type,
-            val: newVal
-        });
-    }
-
-    if (valueType.type === 'boolean' && typeof newVal !== 'boolean') {
-        throw createError('O2M-RTYC1', {
-            itemprop: itemProp,
-            type: valueType.type,
-            val: newVal
-        });
-    }
-
-    // Check hash format validity: While this is an additional cost writing a string
-    // that is not a hash would only get caught with an obscure "could not parse" error
-    // when trying to read such an object, because the microdata-to-object parser
-    // expects these links to be of exactly the fixed size of a hash (64 characters for
-    // SHA-256).
-    if (
-        ['referenceToObj', 'referenceToId', 'referenceToBlob', 'referenceToClob'].includes(
-            valueType.type
-        ) &&
-        !isHash(newVal)
-    ) {
-        throw createError('O2M-RTYC4', {itemprop: itemProp, val: newVal});
-    }
-
-    if (valueType.type === 'map') {
-        if (!(newVal instanceof Map)) {
-            throw createError('O2M-RTYC1', {
-                itemprop: itemProp,
-                type: valueType.type,
-                val: newVal
-            });
-        }
-
-        const mapKeys = Array.from(newVal.keys());
-        mapKeys.forEach(key => {
-            const mapValues = newVal.get(key);
-            runTypeCheckForValue(mapValues, itemProp, valueType.map.value);
-            runTypeCheckForValue(key, itemProp, valueType.map.key);
-        });
-    }
-
-    if (valueType.type === 'set') {
-        if (!(newVal instanceof Set)) {
-            throw createError('O2M-RTYC1', {
-                itemprop: itemProp,
-                type: valueType.type,
-                val: newVal
-            });
-        }
-
-        const arr = [...newVal];
-
-        arr.map(val => runTypeCheckForValue(val, itemProp, valueType.set.item));
-    }
-
-    if (valueType.type === 'object') {
-        if (typeof newVal !== 'object') {
-            throw createError('O2M-RTYC1', {
-                itemprop: itemProp,
-                type: valueType.type,
-                val: newVal
-            });
-        }
-
-        const objectKeys = Object.keys(newVal as Record<string, unknown>);
-        const index = objectKeys.indexOf('$type$');
-
-        if (index > -1) {
-            objectKeys.splice(index, 1);
-        }
-
-        valueType.object.forEach(rule => {
-            const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
-
-            if (!foundTypeForKey) {
-                throw createError('O2M-RTYC2', {
-                    itemprop: rule.itemprop,
-                    rule,
-                    val: rule.itemprop
-                });
-            }
-
-            // @ts-ignore
-            runTypeCheckForValue(newVal[foundTypeForKey], itemProp, rule.type);
-        });
-    }
-
-    if (valueType.type === 'stringifiable') {
-        // it can be stringifiable
-    }
-}
-
-/**
- * @static
- * @param {RecipeRule} rule
- * @returns {"obj" | "id" | "clob" | "blob" | void}
- */
-export function getHashLinkTypeFromRule(rule: RecipeRule): HashLinkType | void {
-    return rule.type?.type === 'referenceToObj'
-        ? 'obj'
-        : rule.type?.type === 'referenceToId'
-        ? 'id'
-        : rule.type?.type === 'referenceToBlob'
-        ? 'blob'
-        : rule.type?.type === 'referenceToClob'
-        ? 'clob'
-        : undefined;
-}
-
-/**
- * Called at the end of convertValue if the value is a basic type. It converts basic types - i.e.
- * everything other than included ONE objects or nested objects - to microdata. If a value is an
- * object make sure the rule expects one.
- * @private
- * @param {RecipeRule} rule - A rule **with inheritance already resolved** (property `inheritFrom`)
- * @param {any[] | any} givenValues
- * @returns {string} microdata (HTML)
- * @throws {Error}
- */
-function convertBasicType(rule: Readonly<RecipeRule>, givenValues: readonly any[] | any): string {
-    const hashLinkType = getHashLinkTypeFromRule(rule);
-
-    // After this check we don't need to look at the actual type of the value
-    // because we will already have established that they are of the type expected for
-    // the given rule (the given itemprop)
-    runTypeCheckForValue(givenValues, rule.itemprop, rule.type);
-
-    // Wrap all non-list values in an array
-    // 1. If value is a single item, make it an array so that it has a "map" function. This way we
-    //    don't need to differentiate between individual and array values - the output for both is
-    //    the same except for being multiplied.
-    // 2. If the value is an "object" The whole value is JSON.stringified as-is, so there only
-    //    is a single value (lists are disallowed for this value type). Since that value can be
-    //    an array the first condition would be triggered and the wrapping for all non-list
-    //    values would not take place.
-    const values = Array.isArray(givenValues) ? givenValues : [givenValues];
-
-    return maybeSortAndCreateString(
-        values.map((val, index) => {
-            // Our policy: Keep the function parameter immutable. Kind of cosmetic in this case.
-            let newVal = val;
-
-            // The rule must say this is an object (or the isTypeCorrect check above failed) -
-            // but it must also actually BE an object. If it's just a regular type let its
-            // implicitly called toString() method do the job.
-            if (rule.type && isObject(newVal)) {
-                newVal = stringify(newVal);
-
-                // switch (rule.type.type) {
-                //    case 'object':
-                //        // Note: We need a deterministic stringify that produces the exact same
-                //        // string for similar objects, regardless of object property insertion
-                //        // order.
-                //        break;
-                //
-                //    default:
-                //        throw createError('O2M-CBAS2', {itemprop: rule.itemprop, val: newVal});
-                // }
-            } else if (isString(newVal) && rule.object) {
-                newVal = stringify(newVal);
-            }
-
-            newVal = escapeForHtml(newVal);
-
-            // Example: property "hash" in a Reference object should become a link
-            return hashLinkType === undefined
-                ? `<span itemprop="${rule.itemprop}">${newVal}</span>`
-                : `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="${newVal}">${newVal}</a>`;
-        }),
-        rule.type && rule.type.type === 'bag'
-    );
 }
 
 /**
@@ -379,15 +503,6 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
-    /* if (
-        rule.type &&
-        !['array', 'bag'].includes(rule.type.type) &&
-        Array.isArray(val) &&
-        rule.type.type !== 'stringifiable'
-    ) {
-        throw createError('O2M-CVAL3', {itemprop: rule.itemprop, rule});
-    }*/
-
     if (rule.type && ['array', 'bag'].includes(rule.type.type) && !Array.isArray(val)) {
         throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
     }
@@ -412,7 +527,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
 
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
-    return convertBasicType(rule, newValues);
+    return convertType(newValues, rule.itemprop, rule.type);
 }
 
 /**
@@ -442,7 +557,7 @@ function convertNestedObjects(
                 throw createError('O2M-CNO1', {itemprop, idx, type: typeof obj, obj});
             }
 
-            return `<span itemprop="${itemprop}">${
+            return `<div itemprop="${itemprop}">${
                 // The string between the enclosing <span ....>...</span> tags with the actual
                 // data.
                 // NOTE #1: Instead of iterating over the data we iterate (map) over the rules!
@@ -454,7 +569,7 @@ function convertNestedObjects(
                 rules
                     .map(rule => convertValue(resolveRuleInheritance(rule), obj[rule.itemprop]))
                     .join('')
-            }</span>`;
+            }</div>`;
         }),
         sort
     );
@@ -528,7 +643,7 @@ function convertObject(
     objProperties.delete('$type$');
 
     const microdata = [
-        '<span' +
+        '<div' +
             // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
             // but an included object does have this attribute in its outer frame.
             (itemprop === '' ? '' : ` itemprop="${itemprop}"`) +
@@ -555,13 +670,13 @@ function convertObject(
             );
         }),
 
-        '</span>'
+        '</div>'
     ].join('');
 
     if (objProperties.size > 0) {
         throw createError('O2M-COBJ2', {objProperties, obj});
     }
-
+    console.log(microdata);
     return microdata;
 }
 

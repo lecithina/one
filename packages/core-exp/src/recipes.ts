@@ -89,6 +89,8 @@ export type ValueType =
     | SetValue
     | ObjectValue;
 
+// @todo remove the field of name type for every type
+
 /**
  * This object is part of {@link ValueType} and describes the value type of a String.
  * @property {{regexp?: RegExp}} [string]
