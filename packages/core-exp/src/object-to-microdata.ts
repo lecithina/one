@@ -269,8 +269,12 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
             });
         }
 
-        // @ts-ignore
-        return convertType(newVal[foundTypeForKey], itemProp, rule.type, true);
+        return convertType(
+            (newVal as {[key: string]: any})[foundTypeForKey],
+            itemProp,
+            rule.type,
+            true
+        );
     });
     return maybeSortAndCreateString(objectHtml);
 }
@@ -411,9 +415,9 @@ function convertType(
     valueType: ValueType = {type: 'string', string: {}},
     isNestedCall: boolean = false
 ): string {
-    const itemPropAttribute = isNestedCall ? '' : `itemprop="${itemProp}"`;
+    const itemPropAttribute = isNestedCall ? '' : ` itemprop="${itemProp}"`;
 
-    function outerTagIfNotNested(
+    function outerSpanTagIfNotNested(
         val: string,
         itemprop: RecipeRule['itemprop'],
         nested: boolean = false
@@ -422,11 +426,7 @@ function convertType(
             return val;
         }
 
-        if (itemprop === '') {
-            return `<span>${val}</span>`;
-        }
-
-        return `<span ${itemprop}>${val}</span>`;
+        return `<span${itemprop}>${val}</span>`;
     }
 
     let val;
@@ -434,21 +434,21 @@ function convertType(
     switch (valueType.type) {
         case 'string': {
             val = convertStringType(newVal, itemProp, valueType);
-            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
         }
         case 'integer': {
             val = convertIntegerType(newVal, itemProp, valueType);
-            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
         }
         case 'number':
             val = convertNumberType(newVal, itemProp, valueType);
-            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
         case 'boolean':
             val = convertBooleanType(newVal, itemProp, valueType);
-            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
         case 'stringifiable':
             val = escapeForHtml(stringify(newVal));
-            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
         case 'referenceToObj':
         case 'referenceToId':
         case 'referenceToClob':
@@ -462,24 +462,24 @@ function convertType(
                 )}" href="${newVal}">${newVal}</a>`;
             }
 
-            return `<a ${itemPropAttribute} data-type="${getHashLinkTypeFromRule(
+            return `<a${itemPropAttribute} data-type="${getHashLinkTypeFromRule(
                 valueType.type
             )}" href="${newVal}">${newVal}</a>`;
         case 'map':
             val = convertMapType(newVal, itemProp, valueType);
-            return `<ul ${itemPropAttribute}>${val}</ul>`;
+            return `<ul${itemPropAttribute}>${val}</ul>`;
         case 'bag':
             val = convertBagType(newVal, itemProp, valueType);
-            return `<ol ${itemPropAttribute}>${val}</ol>`;
+            return `<ol${itemPropAttribute}>${val}</ol>`;
         case 'array':
             val = convertArrayType(newVal, itemProp, valueType);
-            return `<ul ${itemPropAttribute}>${val}</ul>`;
+            return `<ul${itemPropAttribute}>${val}</ul>`;
         case 'set':
             val = convertSetType(newVal, itemProp, valueType);
-            return `<ul ${itemPropAttribute}>${val}</ul>`;
+            return `<ul${itemPropAttribute}>${val}</ul>`;
         case 'object':
             val = convertObjectType(newVal, itemProp, valueType);
-            return outerTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
         default:
             return '';
     }
@@ -683,7 +683,6 @@ function convertObject(
         throw createError('O2M-COBJ2', {objProperties, obj});
     }
 
-    console.log(microdata);
     return microdata;
 }
 
