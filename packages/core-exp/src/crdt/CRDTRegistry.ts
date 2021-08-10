@@ -1,4 +1,5 @@
 import type {CRDTImplementation} from './CRDTImplementation';
+import {ObjectCRDT} from './ObjectCRDT';
 import {ORRegister} from './ORRegister';
 import {ORSet} from './ORSet';
 
@@ -16,3 +17,4 @@ export function getCrdtImplementation(type: string): CRDTImplementation | undefi
 registerCrdtImplementation('list', new ORSet());
 registerCrdtImplementation('set', new ORSet());
 registerCrdtImplementation('register', new ORRegister());
+registerCrdtImplementation('object', new ObjectCRDT());

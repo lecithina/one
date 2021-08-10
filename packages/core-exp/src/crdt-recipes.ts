@@ -12,6 +12,8 @@ import type {
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {getRecipe, isVersionedObjectType} from './object-recipes';
 
+const DUMMY_RULE_ITEMPROP = 'DUMMY';
+
 // ######## Recipe Implementation ########
 
 const crdtMetaTypesMap = new Map<OneObjectTypeNames, OneCrdtMetaObjectTypeNames>();
@@ -36,10 +38,8 @@ export function getCrdtMetaRecipeName(
 ): OneCrdtMetaObjectTypeNames {
     const crdtMetaObjectName = crdtMetaTypesMap.get(crdtObjectName);
 
-    if (crdtMetaObjectName === undefined) {
-        throw new Error(
-            `No CRDT Metatype found for the passed CRDT managed object: ${crdtObjectName}`
-        );
+    if (!crdtMetaObjectName) {
+        throw new Error('No CRDT Metatype found for the passed CRDT managed object');
     }
 
     return crdtMetaObjectName;
@@ -128,6 +128,12 @@ export function generateCrdtRecipe(
     crdtMetaTypesMap.set(recipe.name, crdtRecipeName);
     crdtMetaTypesSet.add(crdtRecipeName);
 
+    const objectCRDT = getCrdtImplementation('object');
+
+    if (objectCRDT === undefined) {
+        throw new Error('Object CRDT implementation not found.');
+    }
+
     // Build the recipe and return it.
     return {
         $type$: 'Recipe',
@@ -139,7 +145,15 @@ export function generateCrdtRecipe(
             },
             {
                 itemprop: 'crdt',
-                rule: generateCrdtRecipeRulesFromRules(recipe.rule, recipe.name)
+                // create a dummy rule, so that ObjectCRDT complies to the CRDTImplementation
+                // interface
+                rule: objectCRDT.generateRecipeRules(
+                    {
+                        itemprop: DUMMY_RULE_ITEMPROP,
+                        rule: recipe.rule
+                    },
+                    recipe.name
+                )
             },
             {
                 itemprop: 'source',
@@ -151,69 +165,58 @@ export function generateCrdtRecipe(
 }
 
 /**
- * Recursive part of generateCrdtRecipe.
- *
- * @param {RecipeRule[]} rules
+ * Generate the CRDT meta recipe rules for the given rule.
+ * @param {RecipeRule} rule
  * @param {string} path
  * @returns {RecipeRule[]}
  */
-function generateCrdtRecipeRulesFromRules(rules: RecipeRule[], path: string): RecipeRule[] {
-    const crdtRules: RecipeRule[] = [];
+export function generateMetaRecipeForRule(rule: RecipeRule, path: string): RecipeRule[] {
+    const currPath = path + '.' + rule.itemprop;
 
-    for (const rule of rules) {
-        const currPath = path + '.' + rule.itemprop;
-
-        if (rule.list !== undefined && rule.optional) {
-            throw new Error(`Optional lists for CRDTs are not supported: ${rule}`);
-        }
-
-        // Here we have three classes of data:
-        // 1) Containers of datatype in (2)
-        //    * rule.list ordered by one
-        //    * rule.list ordered by app
-        // 2) Data types
-        //    * rule.referenceToObj (1 reference constrained by unversioned type)
-        //    * rule.referenceToId (1 reference constrained by versioned type)
-        //    * rule.referenceToClob (1 reference to CLOB)
-        //    * rule.referenceToBlob (1 reference to BLOB)
-        //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-        //    -> valueType can be constrained by a regular expression (rule.regex)
-        // 3) Reference to another type
-
-        const subrule: RecipeRule = {
-            itemprop: rule.itemprop
-        };
-
-        // Handle lists by choosing the default list crdt
-        if (rule.list !== undefined) {
-            subrule.rule = generateMetaRecipeRuleFromListRule(rule, currPath);
-        } else if (rule.rule !== undefined) {
-            // Handle child rules by handling members individually
-            subrule.rule = generateCrdtRecipeRulesFromRules(rule.rule, currPath);
-
-            // eslint-disable-next-line no-negated-condition
-        } else if (rule.referenceToObj !== undefined) {
-            subrule.rule = generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath);
-        } else {
-            // Handle normal types, id links CLOB and BLOB types as register
-            // If not a container, then we have a register crdt
-            const registerCrdt = getCrdtImplementation('register');
-
-            if (registerCrdt === undefined) {
-                throw new Error('Register CRDT implementation not found');
-            }
-
-            subrule.rule = registerCrdt.generateRecipeRules(rule, currPath);
-        }
-
-        // Ignore empty rules
-        // This happens if no crdt relevant child exists
-        if (subrule.rule && subrule.rule.length > 0) {
-            crdtRules.push(subrule);
-        }
+    if (rule.list !== undefined && rule.optional) {
+        throw new Error(`Optional lists for CRDTs are not supported: ${rule}`);
     }
 
-    return crdtRules;
+    // Here we have three classes of data:
+    // 1) Containers of datatype in (2)
+    //    * rule.list ordered by one
+    //    * rule.list ordered by app
+    // 2) Data types
+    //    * rule.referenceToObj (1 reference constrained by unversioned type)
+    //    * rule.referenceToId (1 reference constrained by versioned type)
+    //    * rule.referenceToClob (1 reference to CLOB)
+    //    * rule.referenceToBlob (1 reference to BLOB)
+    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
+    //    -> valueType can be constrained by a regular expression (rule.regex)
+    // 3) Reference to another type
+
+    // Handle lists by choosing the default list crdt
+    if (rule.list !== undefined) {
+        return generateMetaRecipeRuleFromListRule(rule, currPath);
+    } else if (rule.rule !== undefined) {
+        const objectCRDT = getCrdtImplementation('object');
+
+        if (objectCRDT === undefined) {
+            throw new Error('Object CRDT implementation not found.');
+        }
+
+        // Handle child rules by handling members individually
+        return objectCRDT.generateRecipeRules(rule, currPath);
+
+        // eslint-disable-next-line no-negated-condition
+    } else if (rule.referenceToObj !== undefined) {
+        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath);
+    } else {
+        // Handle normal types, id links CLOB and BLOB types as register
+        // If not a container, then we have a register crdt
+        const registerCrdt = getCrdtImplementation('register');
+
+        if (registerCrdt === undefined) {
+            throw new Error('Register CRDT implementation not found');
+        }
+
+        return registerCrdt.generateRecipeRules(rule, currPath);
+    }
 }
 
 /**
@@ -259,8 +262,17 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
 
-        return generateCrdtRecipeRulesFromRules(
-            recipeOfUnversionedObj.rule,
+        const objectCRDT = getCrdtImplementation('object');
+
+        if (objectCRDT === undefined) {
+            throw new Error('Object CRDT implementation not found.');
+        }
+
+        return objectCRDT.generateRecipeRules(
+            {
+                itemprop: DUMMY_RULE_ITEMPROP,
+                rule: recipeOfUnversionedObj.rule
+            },
             recipeOfUnversionedObj.name
         );
     }

@@ -315,13 +315,13 @@ export class LWWSet implements CRDTImplementation {
         return metadataNew;
     }
 
-    mergeMetaData(
+    async mergeMetaData(
         objLatestVersion: unknown,
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
         rule: Readonly<RecipeRule>
-    ): {metadata: LWWSetMetaData; data: unknown} {
+    ): Promise<{metadata: LWWSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
