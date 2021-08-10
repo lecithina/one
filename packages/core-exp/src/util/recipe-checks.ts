@@ -368,13 +368,14 @@ function checkRecipeTypeField(typeObj: ValueType, index: number): void {
     }
 
     if (!isNoOptionType) {
-        if (typeObj.type !== typeObjectKeys[typeObjectKeys.length - 1]) {
+        // @todo this might be not needed in the future
+        /*if (typeObj.type !== typeObjectKeys[typeObjectKeys.length - 1]) {
             throw createError('URC-ERECI29', {
                 index,
                 filed: typeObjectKeys[typeObjectKeys.length - 1],
                 type: typeObj.type
             });
-        }
+        }*/
 
         ensurer(typeObj, index);
     }
