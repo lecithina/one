@@ -87,8 +87,6 @@ import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
 
-const BASE_TYPES = ['string', 'number', 'boolean', 'integer', 'stringifiable'];
-
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
  * characters that would cause problems with HTML parsing. The reverse is done in the module
@@ -456,6 +454,14 @@ function convertType(
         case 'referenceToClob':
         case 'referenceToBlob':
             val = convertReferenceType(newVal, itemProp);
+
+            // prevents <a [whitespace] data-type...> if there is no itemProp
+            if (itemPropAttribute === '') {
+                return `<a data-type="${getHashLinkTypeFromRule(
+                    valueType.type
+                )}" href="${newVal}">${newVal}</a>`;
+            }
+
             return `<a ${itemPropAttribute} data-type="${getHashLinkTypeFromRule(
                 valueType.type
             )}" href="${newVal}">${newVal}</a>`;
@@ -676,6 +682,7 @@ function convertObject(
     if (objProperties.size > 0) {
         throw createError('O2M-COBJ2', {objProperties, obj});
     }
+
     console.log(microdata);
     return microdata;
 }
