@@ -505,7 +505,8 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
         }
     }
 
-    throw new Error('No metadata exists for the specified version. The data structure is corrupt!');
+    throw new Error(`No metadata exists for the specified version. The data structure is 
+         corrupt!. Hash: ${hash} Type: ${type}`);
 }
 
 /**
@@ -537,7 +538,10 @@ export async function getCrdtMetaObject(
         }
     }
 
-    throw new Error('No metadata exists for the specified version. The data structure is corrupt!');
+    throw new Error(
+        `No metadata exists for the specified version. The data structure is corrupt! 
+        Hash: ${hash} Type: ${type}`
+    );
 }
 
 /**
@@ -587,7 +591,10 @@ export async function getCrdtMetaObjectAsMicrodata(
         }
     }
 
-    throw new Error('No metadata exists for the specified version. The data structure is corrupt!');
+    throw new Error(
+        `No metadata exists for the specified version. The data structure is corrupt! 
+        Hash: ${hash} Type: ${type}`
+    );
 }
 
 /**
