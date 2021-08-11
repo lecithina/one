@@ -8,10 +8,11 @@ import type {
     Person,
     Recipe,
     RecipeRule,
-    CRDTMetaData
+    CRDTMetaData,
+    OneCrdtMetaObjectTypeNames
 } from '../lib/recipes';
 import {ORDERED_BY} from '../lib/recipes';
-import {generateCrdtRecipe, emptyCrdtMetaTypes} from '../lib/crdt-recipes';
+import {generateCrdtRecipe, isCrdtMetaTypeName} from '../lib/crdt-recipes';
 import type {
     AnyObjectCreation,
     UnversionedObjectResult,
@@ -1150,10 +1151,6 @@ export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe
  * @returns {undefined}
  */
 export function addTestTypes(): void {
-    // disable comment: false positive
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    emptyCrdtMetaTypes();
-
     RECIPES.forEach(recipe => {
         if (!hasRecipe(recipe.name)) {
             addRecipeToRuntime(recipe);
@@ -1162,19 +1159,17 @@ export function addTestTypes(): void {
 
     // The meta-recipes must be generated after the other recipes have been added to the runtime
     // because the recursive mechanism from the meta-recipe generation will try to load them.
-    const OneTest$CRDTMetaRecipe: Recipe = generateCrdtRecipe(
-        OneTest$CRDTRecipe,
-        'OneTest$CRDTMeta'
-    );
+    const crdtRecipes: [{recipe: Recipe; metaRecipeName: OneCrdtMetaObjectTypeNames}] = [
+        {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTMeta'}
+    ];
 
-    const OneTest$NESTED_CRDTMetaRecipe: Recipe = generateCrdtRecipe(
-        OneTest$NESTED_CRDTRecipe,
-        'OneTest$NESTED_CRDTMeta'
-    );
+    for (const crdtRecipe of crdtRecipes) {
+        if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
+            const recipe = generateCrdtRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
 
-    [OneTest$CRDTMetaRecipe, OneTest$NESTED_CRDTMetaRecipe].forEach(recipe => {
-        if (!hasRecipe(recipe.name)) {
-            addRecipeToRuntime(recipe);
+            if (!hasRecipe(recipe.name)) {
+                addRecipeToRuntime(recipe);
+            }
         }
-    });
+    }
 }
