@@ -172,13 +172,13 @@ export class ORRegister implements CRDTImplementation {
         };
     }
 
-    mergeMetaData(
+    async mergeMetaData(
         objLatestVersion: unknown,
         metadataLatestVersionParam: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
         rule: Readonly<RecipeRule>
-    ): {metadata: ORRegisterMetaData; data: unknown} {
+    ): Promise<{metadata: ORRegisterMetaData; data: unknown}> {
         let metadataLatestVersion = metadataLatestVersionParam;
 
         if (metadataLatestVersion === undefined) {

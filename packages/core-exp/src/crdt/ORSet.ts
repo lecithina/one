@@ -206,13 +206,13 @@ export class ORSet implements CRDTImplementation {
         return metadataNew;
     }
 
-    mergeMetaData(
+    async mergeMetaData(
         objLatestVersion: unknown,
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
         rule: Readonly<RecipeRule>
-    ): {metadata: ORSetMetaData; data: unknown} {
+    ): Promise<{metadata: ORSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
