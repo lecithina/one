@@ -276,7 +276,9 @@ export function createPlanStorageAPI(
 
         storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
             // Type cast because of TS issue https://github.com/Microsoft/TypeScript/issues/13995
-            if (isVersionedObject(obj)) {
+            if (isCrdtObject(obj)) {
+                return storeVersionedObjectCRDT(obj) as Promise<AnyObjectCreation<T>>;
+            } else if (isVersionedObject(obj)) {
                 return storeVersionedObject(obj) as Promise<AnyObjectCreation<T>>;
             } else {
                 return storeUnversionedObject(obj as any) as Promise<AnyObjectCreation<T>>;
