@@ -197,20 +197,99 @@ export interface ParseContext {
 import type {OneIdObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypeFromRule} from './object-to-microdata';
+import {escapeForHtml, getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
+    BagValue,
+    SetValue,
     OneIdObjectTypes,
     OneObjectInterfaces,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
-    RecipeRule
+    RecipeRule,
+    ReferenceValueTypes,
+    ValueType
 } from './recipes';
 import type {AnyObject} from './util/object';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
+import {stringify} from './util/sorted-stringify';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
+
+/**
+ * Search the closing tag for a given starting tag at a precise position. This also takes care of
+ * any tag that it's wrapped inside those two
+ * @param {string} html
+ * @param {string} closingTag
+ * @param {string} startingTag
+ * @param {number} closingTagPos
+ * @param {number} startingTagPos
+ * @returns {number}
+ */
+function searchForClosingTagPosition(
+    html: string,
+    closingTag: string,
+    startingTag: string,
+    closingTagPos: number = -1,
+    startingTagPos: number = -1
+): number {
+    const foundClosingTagPos = html.indexOf(closingTag, closingTagPos);
+
+    const anyStartingTagInBetween = html.indexOf(startingTag, startingTagPos + startingTag.length);
+
+    if (anyStartingTagInBetween !== -1 && anyStartingTagInBetween < foundClosingTagPos) {
+        return searchForClosingTagPosition(
+            html,
+            closingTag,
+            startingTag,
+            foundClosingTagPos + closingTag.length,
+            anyStartingTagInBetween + startingTag.length
+        );
+    }
+
+    return foundClosingTagPos;
+}
+
+/**
+ * Breaks the given array representation of microdata into an array
+ * @param {ParseContext} CONTEXT
+ * @param {number} startTagPosition
+ * @param {number} endTagPosition
+ * @returns {string[]}
+ */
+function breakMicrodataIntoLiPieces(
+    CONTEXT: ParseContext,
+    startTagPosition: number,
+    endTagPosition: number
+): string[] {
+    const startStr: string = '<li>';
+    const endStr: string = '</li>';
+    const arrayMicrodata = CONTEXT.html.slice(CONTEXT.position + startTagPosition, endTagPosition);
+
+    const liHtmls = [];
+    let startPosition = startStr.length;
+    let endPosition = startStr.length;
+
+    do {
+        const liEndPos = searchForClosingTagPosition(
+            arrayMicrodata,
+            endStr,
+            startStr,
+            endPosition,
+            startPosition
+        );
+
+        if (liEndPos === -1) {
+            break;
+        }
+        liHtmls.push(arrayMicrodata.slice(startPosition, liEndPos));
+        startPosition = liEndPos + endStr.length + startStr.length;
+        endPosition = startPosition;
+    } while (startPosition !== 4);
+
+    return liHtmls;
+}
 
 /**
  * Strings saved inside microdata had to have some special characters replaced (see
@@ -304,6 +383,158 @@ function stringToSet(val: string): Set<any> {
 }
 
 /**
+ * Extracts primitive type from microdata
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule.itemprop} itemprop
+ * @param {boolean} isNested
+ * @returns {unknown}
+ */
+function extractPrimitiveTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    itemprop: RecipeRule['itemprop'],
+    isNested: boolean = false
+): unknown {
+    // if the given type is a nested one, the value exists by itself, without
+    // span tags
+    if (isNested) {
+        const valueStart = CONTEXT.position;
+        const valueEnd = CONTEXT.html.indexOf('<', valueStart);
+        return substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
+    }
+
+    const startStr = `<span itemprop="${itemprop}">`;
+    const endStr = '</span>';
+    const startStrLen = startStr.length;
+
+    const valueStart = CONTEXT.position + startStrLen;
+    const valueEnd = CONTEXT.html.indexOf('<', valueStart);
+
+    const valueStr = substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
+    CONTEXT.position += startStrLen + valueStr.length + endStr.length;
+    return valueStr;
+}
+
+/**
+ * Extracts a hash from microdata
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule.itemprop} itemprop
+ * @param {ReferenceValueTypes.type} referenceType
+ * @param {boolean} isNested
+ * @returns {unknown}
+ */
+function extractReferenceTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    itemprop: RecipeRule['itemprop'],
+    referenceType: ReferenceValueTypes['type'],
+    isNested: boolean = false
+): unknown {
+    const startStr = isNested
+        ? `<a data-type="${getHashLinkTypeFromRule(referenceType)}" href="`
+        : `<a itemprop="${itemprop}" data-type="${getHashLinkTypeFromRule(referenceType)}" href="`;
+    const endStr = '</a>';
+    const startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
+
+    const valueStart = CONTEXT.position + startStrLen;
+    const valueEnd = CONTEXT.html.indexOf('<', valueStart);
+
+    const valueStr = substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
+    CONTEXT.position += startStrLen + valueStr.length + endStr.length;
+    return valueStr;
+}
+
+function extractOrderedListTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    itemprop: RecipeRule['itemprop'],
+    itemType: BagValue['bag']['item'] | SetValue['set']['item'],
+    isNested: boolean = false
+): unknown[] {
+    let startStr;
+
+    if (isNested) {
+        startStr = '<ol>';
+    } else {
+        startStr = `<ol itemprop="${itemprop}">`;
+    }
+
+    const endStr = '</ol>';
+    const startStrLen = startStr.length;
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return [];
+    }
+
+    const endTagPosition = searchForClosingTagPosition(
+        CONTEXT.html,
+        '</ol>',
+        '<ol>',
+        CONTEXT.position + startStrLen,
+        CONTEXT.position + startStrLen
+    );
+    const arrayOfLiMicrodata = breakMicrodataIntoLiPieces(CONTEXT, startStrLen, endTagPosition);
+    CONTEXT.position = endTagPosition + endStr.length;
+
+    return arrayOfLiMicrodata.map(li => {
+        return parseMicrodataByTheExpectedType(
+            itemType,
+            itemprop,
+            // isolated CONTEXT
+            {
+                ...CONTEXT,
+                position: 0,
+                html: li
+            },
+            true
+        );
+    });
+}
+
+function extractUnorderedListTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    itemprop: RecipeRule['itemprop'],
+    itemType: BagValue['bag']['item'] | SetValue['set']['item'],
+    isNested: boolean = false
+): unknown[] {
+    let startStr;
+
+    if (isNested) {
+        startStr = '<ul>';
+    } else {
+        startStr = `<ul itemprop="${itemprop}">`;
+    }
+
+    const endStr = '</ul>';
+    const startStrLen = startStr.length;
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return [];
+    }
+
+    const endTagPosition = searchForClosingTagPosition(
+        CONTEXT.html,
+        '</ul>',
+        '<ul>',
+        CONTEXT.position + startStrLen,
+        CONTEXT.position + startStrLen
+    );
+    const arrayOfLiMicrodata = breakMicrodataIntoLiPieces(CONTEXT, startStrLen, endTagPosition);
+    CONTEXT.position = endTagPosition + endStr.length;
+
+    return arrayOfLiMicrodata.map(li => {
+        return parseMicrodataByTheExpectedType(
+            itemType,
+            itemprop,
+            // isolated CONTEXT
+            {
+                ...CONTEXT,
+                position: 0,
+                html: li
+            },
+            true
+        );
+    });
+}
+
+/**
  * The conversion functions allow us to have non-string types when working with data that
  * is always saved as (microdata) string. Using type meta information stored in the rule-sets in
  * object-recipes.js conversions from microdata (string) to the actual (Javascript) type are
@@ -343,6 +574,62 @@ export const CONVERSION_FUNCTIONS = {
 } as const;
 
 /**
+ *
+ * @type {{reference: (CONTEXT: ParseContext, itemprop: RecipeRule["itemprop"], referenceType: ReferenceValueTypes["type"], isNested?: boolean) => unknown, primitive: (CONTEXT: ParseContext, itemprop: RecipeRule["itemprop"], isNested?: boolean) => unknown, unorderedArray: (CONTEXT: ParseContext, itemprop: RecipeRule["itemprop"], itemType: (BagValue["bag"]["item"] | SetValue["set"]["item"]), isNested?: boolean) => unknown[], orderedArray: (CONTEXT: ParseContext, itemprop: RecipeRule["itemprop"], itemType: (BagValue["bag"]["item"] | SetValue["set"]["item"]), isNested?: boolean) => unknown[]}}
+ */
+export const EXTRACT_FUNCTIONS = {
+    primitive: extractPrimitiveTypeFromMicrodata,
+    reference: extractReferenceTypeFromMicrodata,
+    unorderedArray: extractUnorderedListTypeFromMicrodata,
+    orderedArray: extractOrderedListTypeFromMicrodata
+};
+
+export function parseMicrodataByTheExpectedType(
+    valueType: ValueType = {type: 'string', string: {}},
+    itemprop: RecipeRule['itemprop'],
+    CONTEXT: ParseContext,
+    isNested: boolean = false
+): unknown {
+    switch (valueType.type) {
+        case 'string':
+        case 'integer':
+        case 'number':
+        case 'boolean':
+        case 'stringifiable': {
+            return EXTRACT_FUNCTIONS.primitive(CONTEXT, itemprop, isNested);
+        }
+        case 'referenceToObj':
+        case 'referenceToId':
+        case 'referenceToClob':
+        case 'referenceToBlob': {
+            return EXTRACT_FUNCTIONS.reference(CONTEXT, itemprop, valueType.type, isNested);
+        }
+        case 'array': {
+            return EXTRACT_FUNCTIONS.unorderedArray(
+                CONTEXT,
+                itemprop,
+                valueType.array.item,
+                isNested
+            );
+        }
+        case 'map':
+            break;
+        case 'bag': {
+            return EXTRACT_FUNCTIONS.orderedArray(CONTEXT, itemprop, valueType.bag.item, isNested);
+        }
+        case 'set': {
+            return new Set(
+                EXTRACT_FUNCTIONS.orderedArray(CONTEXT, itemprop, valueType.set.item, isNested)
+            );
+        }
+        case 'object':
+            break;
+    }
+
+    return undefined;
+}
+
+/**
  * This function starts parsing the given HTML string at the given position for a span tag with
  * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
  * value is returned, together with the position counter advanced to the character immediately
@@ -359,26 +646,17 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     // When/if needed - not yet, apparently (replaces "rule" in the code)
     // const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
-    if (Array.isArray(rule.object)) {
-        // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
-        return parseNestedData(rule.object, rule.itemprop, CONTEXT);
-    }
+    //  if (Array.isArray(rule.object)) {
+    //      // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
+    //      return parseNestedData(rule.object, rule.itemprop, CONTEXT);
+    //  }
 
-    let startStr: string;
-    let endStr: string;
-    let startStrLen: number;
+    const type = rule.type ? rule.type.type : 'string';
 
-    const hashLinkType = getHashLinkTypeFromRule(rule);
-
-    if (hashLinkType) {
-        startStr = `<a itemprop="${rule.itemprop}" data-type="${hashLinkType}" href="`;
-        endStr = '</a>';
-        startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
-    } else {
-        startStr = `<span itemprop="${rule.itemprop}">`;
-        endStr = '</span>';
-        startStrLen = startStr.length;
-    }
+    const res = parseMicrodataByTheExpectedType(rule.type, rule.itemprop, CONTEXT);
+    console.log('RES', res);
+    return res;
+    /*
 
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         return undefined;
@@ -409,17 +687,17 @@ export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
     // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
     // can only be set for string properties, but we still check if it is a string because the
     // static type checker does not understand that larger context. Plus, extra safety.
-    /* if (
+    /!* if (
         rule.regexp !== undefined &&
         isString(value) &&
         // Skip RegExp test if the value is optional and undefined
         ((value === undefined && rule.optional) || !rule.regexp.test(value))
     ) {
         throw createError('M2O-PV3', {value, regexp: rule.regexp});
-    }*/
+    }*!/
     CONTEXT.position += startStrLen + valueStr.length + endStr.length;
 
-    return value;
+    return value;*/
 }
 
 /**
@@ -465,7 +743,7 @@ function parseNestedData(
 ): void | AnyObject {
     // The type is the last word in the URL value of attribute "itemtype":
     // <span itemscope itemtype="//refin.io/[TYPE]">...</span>
-    const startStr = `<span itemprop="${itemprop}">`;
+    const startStr = `<ol itemprop="${itemprop}">`;
 
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         // We expect an included nested object. Not finding an object is okay, since all
@@ -483,10 +761,9 @@ function parseNestedData(
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
-        const isList =
-            (actualRule.type
-                ? actualRule.type.type === 'array' || actualRule.type.type === 'bag'
-                : false) || actualRule.object;
+        const isList = actualRule.type
+            ? actualRule.type.type === 'array' || actualRule.type.type === 'bag'
+            : false;
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -510,7 +787,7 @@ function parseNestedData(
     }
 
     // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr = '</span>';
+    const endStr = '</ol>';
 
     if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
         throw createError('M2O-PND2', {endStr, position: CONTEXT.position, html: CONTEXT.html});
@@ -550,10 +827,10 @@ export function parseData<K extends OneObjectTypeNames>(
 
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
-        const isList =
-            (actualRule.type
-                ? actualRule.type.type === 'array' || actualRule.type.type === 'bag'
-                : false) || actualRule.object;
+
+        /* const isList = actualRule.type
+            ? actualRule.type.type === 'array' || actualRule.type.type === 'bag'
+            : false;
 
         // If there is no data for a rule "undefined" is returned and the position pointer
         // remains unchanged. We ignore missing values.
@@ -561,7 +838,9 @@ export function parseData<K extends OneObjectTypeNames>(
             ? // Returns array of (string|number|boolean|Object)
               parseArrayOfValues(actualRule, CONTEXT)
             : // Returns one value (string|number|boolean|Object)
-              parseValue(actualRule, CONTEXT);
+              parseValue(actualRule, CONTEXT);*/
+
+        const value = parseValue(actualRule, CONTEXT);
 
         if (
             value === undefined &&
@@ -575,7 +854,7 @@ export function parseData<K extends OneObjectTypeNames>(
             obj[actualRule.itemprop] = value;
         }
     }
-
+    console.log(obj);
     return obj as OneObjectInterfaces[K];
 }
 
@@ -673,7 +952,6 @@ export function parseObject(
     CONTEXT: ParseContext
 ): OneObjectTypes {
     const type = parseHeader(expectedType, CONTEXT);
-
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
     const obj = parseData(
@@ -687,7 +965,7 @@ export function parseObject(
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr = '</span>';
+    const endStr = '</div>';
 
     if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
         throw createError('M2O-POM1', {endStr, position: CONTEXT.position, html: CONTEXT.html});

@@ -2078,11 +2078,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         // valueType?: ValueTypeStrings
                         // <span itemprop="type">...</span>
                         itemprop: 'type',
-                        type: {
-                            type: 'object',
-                            // Not actually true, but no other type that would describe this better
-                            object: []
-                        },
+                        type: {type: 'stringifiable'},
                         optional: true
                     },
                     {
