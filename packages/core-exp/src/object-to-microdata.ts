@@ -557,13 +557,14 @@ function convertNestedObjects(
     rules: Readonly<RecipeRule[]>,
     sort?: boolean
 ): string {
-    return maybeSortAndCreateString(
+    const html = maybeSortAndCreateString(
         objects.map((obj, idx) => {
             if (!isObject(obj)) {
                 throw createError('O2M-CNO1', {itemprop, idx, type: typeof obj, obj});
             }
 
-            return `<div itemprop="${itemprop}">${
+            // ol li
+            return `<li>${
                 // The string between the enclosing <span ....>...</span> tags with the actual
                 // data.
                 // NOTE #1: Instead of iterating over the data we iterate (map) over the rules!
@@ -575,10 +576,11 @@ function convertNestedObjects(
                 rules
                     .map(rule => convertValue(resolveRuleInheritance(rule), obj[rule.itemprop]))
                     .join('')
-            }</div>`;
+            }</li>`;
         }),
         sort
     );
+    return `<ol itemprop="${itemprop}">${html}</ol>`;
 }
 
 /**
@@ -682,7 +684,7 @@ function convertObject(
     if (objProperties.size > 0) {
         throw createError('O2M-COBJ2', {objProperties, obj});
     }
-
+    console.log(microdata)
     return microdata;
 }
 
