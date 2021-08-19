@@ -37,7 +37,7 @@ describe('Object to Microdata conversion tests', () => {
                 'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' as SHA256Hash<BLOB>
             ]
         });
-        console.log(convertMicrodataToObject(microdata));
+
         expect(microdata).to.equal(
             [
                 '<div itemscope itemtype="//refin.io/OneTest$Email">',
@@ -75,7 +75,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdata).to.not.contain('data-id-object="true"');
     });
 
-    it.skip('should convert "Person" object to microdata', () => {
+    it('should convert "Person" object to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'Person',
             email: 'winfried@mail.com',
@@ -87,7 +87,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should refuse to convert object with integer prop set to non-integer', () => {
+    it('should refuse to convert object with integer prop set to non-integer', () => {
         function createMicrodataFn(): () => string {
             return () =>
                 convertObjToMicrodata({
@@ -102,7 +102,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
+    it('should convert "OneTest$TypeTest" object (with array to json) to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$TypeTest',
             string: ['winfried \'win\'fried\' "winfried""', ''],
@@ -133,7 +133,7 @@ describe('Object to Microdata conversion tests', () => {
                 42
             ]
         });
-
+        console.log(microdata)
         expect(microdata).to.equal(
             [
                 '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
@@ -173,14 +173,14 @@ describe('Object to Microdata conversion tests', () => {
                 '</ul>',
                 '<ul itemprop="set">',
                 '<li>',
-                '<ul></ul>',
+                '<ol></ol>',
                 '</li>',
                 '<li>',
-                '<ul>',
+                '<ol>',
                 '<li>1</li>',
                 '<li>2</li>',
                 '<li>3</li>',
-                '</ul>',
+                '</ol>',
                 '</li>',
                 '</ul>',
                 '</div>'
@@ -188,7 +188,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert "object" value type properties with primitive types', () => {
+    it('should convert "object" value type properties with primitive types', () => {
         const values = {
             bool: [true, false],
             str: ['String with spaces', '1STRING', 'Greek word "kosme": "κόσμε"'],
@@ -230,7 +230,7 @@ describe('Object to Microdata conversion tests', () => {
     <span itemprop="object">{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]}</span>
      */
 
-    it.skip('should convert "OneTest$TypeTest" (with nested array to json) to microdata', () => {
+    it('should convert "OneTest$TypeTest" (with nested array to json) to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$TypeTest',
             // OBJECT IS A NESTED ARRAY test
@@ -258,7 +258,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
+    it('should convert "OneTest$TypeTest" (with object to json) to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$TypeTest',
             // OBJECT IS AN OBJECT test
@@ -281,7 +281,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert "OneTest$Email" ID-object to microdata', () => {
+    it('should convert "OneTest$Email" ID-object to microdata', () => {
         const microdata = convertObjToIdMicrodata({
             $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com'
@@ -294,7 +294,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
+    it('should FAIL to convert "OneTest$Email" object with invalid hash string', () => {
         const badHash = 'XXXX9a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184';
 
         function createMicrodataFn(referenceHash: SHA256IdHash<Person>): () => string {
@@ -314,7 +314,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should FAIL to convert invalid object with wrong included type to microdata', () => {
+    it('should FAIL to convert invalid object with wrong included type to microdata', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
                 $type$: 'OneTest$KeyValueMap',
@@ -334,7 +334,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(Error, 'Mandatory property "key" missing; Rule:');
     });
 
-    it.skip('should FAIL to convert invalid object with unexpected included type to microdata', () => {
+    it('should FAIL to convert invalid object with unexpected included type to microdata', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
                 $type$: 'OneTest$KeyValueMap',
@@ -351,7 +351,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should not convert imploded object', () => {
+    it('should not convert imploded object', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
                 $type$: 'Access',
@@ -376,7 +376,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should FAIL to convert imploded object with incorrect reference type', () => {
+    it('should FAIL to convert imploded object with incorrect reference type', () => {
         // eslint-disable-next-line func-style
         const microdataFn = (): string =>
             convertObjToMicrodata({
@@ -394,7 +394,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(Error, 'Type "Grant" not found in recipes');
     });
 
-    it.skip('should FAIL to convert to ID object if the object is not versioned', () => {
+    it('should FAIL to convert to ID object if the object is not versioned', () => {
         function microdataFn(): string {
             return convertObjToIdMicrodata({
                 $type$: 'OneTest$KeyValueMap',
@@ -415,7 +415,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(Error, 'Cannot make ID object from unversioned obj.');
     });
 
-    it.skip('should FAIL to convert object with a missing ID property to microdata', () => {
+    it('should FAIL to convert object with a missing ID property to microdata', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
                 $type$: 'Person',
@@ -427,7 +427,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdataFn).to.throw(Error, 'Mandatory property "email" missing');
     });
 
-    it.skip('should FAIL to convert object with properties not mentioned in the recipe', () => {
+    it('should FAIL to convert object with properties not mentioned in the recipe', () => {
         function microdataFn(): string {
             return convertObjToMicrodata({
                 $type$: 'Person',
@@ -451,7 +451,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert Instance object', () => {
+    it('should convert Instance object', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'Instance',
             name: 'test',
@@ -472,7 +472,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should FAIL to convert object with an array on a single-value-property to microdata', () => {
+    it('should FAIL to convert object with an array on a single-value-property to microdata', () => {
         // 1.) ID property
         function createEmailMicrodataFn(): () => string {
             return () =>
@@ -506,7 +506,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert (a recursive) key-value map object to key-value map microdata', () => {
+    it('should convert (a recursive) key-value map object to key-value map microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$KeyValueMap',
             name: 'Person => OneTest$Email',
@@ -552,7 +552,14 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
                 '<ul itemprop="item">',
-                '<li>0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a<ul>',
+                '<li>',
+                '<ul>',
+                '<li>',
+                '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</li>',
+                '<li>',
+                '<span itemprop="value">',
+                '<ul>',
                 '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
@@ -561,18 +568,41 @@ describe('Object to Microdata conversion tests', () => {
                 '<li>3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '</ul>',
+                '</span>',
                 '</li>',
-                '<li>4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a<ul>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
+                '<li>',
+                '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</li>',
+                '<li>',
+                '<span itemprop="value">',
+                '<ul>',
                 '<li>55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '</ul>',
+                '</span>',
                 '</li>',
-                '<li>5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a<ul>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
+                '<li>',
+                '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</li>',
+                '<li>',
+                '<span itemprop="value">',
+                '<ul>',
                 '<li>25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
                 '<li>2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '</ul>',
+                '</span>',
+                '</li>',
                 '</ul>',
                 '</li>',
                 '</ul>',
@@ -581,7 +611,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert Recipe object to microdata', () => {
+    it('should convert Recipe object to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'Recipe',
             name: 'OneTest$TestUnversioned',
@@ -628,26 +658,58 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="name">OneTest$TestUnversioned</span>',
                 '<ol itemprop="rule">',
                 '<li>',
+                '<ul>',
+                '<li>',
                 '<span itemprop="itemprop">prop1</span>',
                 '</li>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
                 '<li>',
                 '<span itemprop="itemprop">prop2</span>',
+                '</li>',
+                '<li>',
                 '<span itemprop="isId">true</span>',
                 '</li>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
                 '<li>',
                 '<span itemprop="itemprop">prop3</span>',
+                '</li>',
+                '<li>',
                 '<span itemprop="type">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>',
                 '</li>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
                 '<li>',
                 '<span itemprop="itemprop">prop4</span>',
+                '</li>',
+                '<li>',
                 '<span itemprop="type">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>',
                 '</li>',
-                '<li>',
-                '<span itemprop="itemprop">prop5</span>',
-                '<span itemprop="type">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>',
+                '</ul>',
                 '</li>',
                 '<li>',
+                '<ul>',
+                '<li>',
+                '<span itemprop="itemprop">prop5</span>',
+                '</li>',
+                '<li>',
+                '<span itemprop="type">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>',
+                '</li>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
+                '<li>',
                 '<span itemprop="itemprop">prop6</span>',
+                '</li>',
+                '</ul>',
                 '</li>',
                 '</ol>',
                 '</div>'
@@ -655,7 +717,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert nested key-value map object to key-value map microdata', () => {
+    it('should convert nested key-value map object to key-value map microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$KeyValueMap',
             name: 'Test Map',
@@ -679,10 +741,33 @@ describe('Object to Microdata conversion tests', () => {
             '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
                 '<span itemprop="name">Test Map</span>' +
                 '<ul itemprop="item">' +
-                '<li>key1<ul><li>v1-1</li><li>v1-2</li><li>v1-3</li><li>v1-4</li><li>v1-5</li></ul></li>' +
-                '<li>key2<ul><li>v2-1</li><li>v2-2</li><li>v2-3</li></ul></li>' +
-                '<li>key3<ul><li>v3-1</li><li>v3-2</li></ul></li>' +
+                '<li>' +
+                '<ul>' +
+                '<li>' +
+                '<span itemprop="key">key1</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="value"><ul><li>v1-1</li><li>v1-2</li><li>v1-3</li><li>v1-4</li><li>v1-5</li></ul></span>' +
+                '</li>' +
                 '</ul>' +
+                '</li>' +
+                '<li>' +
+                '<ul>' +
+                '<li>' +
+                '<span itemprop="key">key2</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="value"><ul><li>v2-1</li><li>v2-2</li><li>v2-3</li></ul></span>' +
+                '</li>' +
+                '</ul>' +
+                '</li>' +
+                '<li>' +
+                '<ul>' +
+                '<li>' +
+                '<span itemprop="key">key3</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="value"><ul><li>v3-1</li><li>v3-2</li></ul></span></li></ul></li></ul>' +
                 '</div>'
         );
 
@@ -703,7 +788,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert object with RegExp-checked string value', () => {
+    it('should convert object with RegExp-checked string value', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$TypeTest',
             string: ['winfried', '', 'WINFRied']
@@ -720,7 +805,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should NOT convert object with irregular RegExp-checked string value', () => {
+    it('should NOT convert object with irregular RegExp-checked string value', () => {
         const improperValue = '1$äöü&%§$&%%-&';
 
         function microdataFn(): string {
@@ -736,7 +821,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert OneTest$Inherit1Recipe object to microdata', () => {
+    it('should convert OneTest$Inherit1Recipe object to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$Inherit1Recipe',
             namedRuleProp1: {
@@ -753,30 +838,51 @@ describe('Object to Microdata conversion tests', () => {
                 }
             }
         });
+
         expect(microdata).to.equal(
             [
                 '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">',
                 '<ol itemprop="namedRuleProp1">',
                 '<li>',
+                '<ul>',
+                '<li>',
                 '<span itemprop="namedRuleItem1">ruleItemValue1</span>',
+                '</li>',
+                '</ul>',
                 '</li>',
                 '</ol>',
                 '<ol itemprop="inheritRuleProp1">',
                 '<li>',
+                '<ul>',
+                '<li>',
                 '<ol itemprop="override1">',
+                '<li>',
+                '<ul>',
                 '<li>',
                 '<span itemprop="namedRuleItem1">value1</span>',
                 '</li>',
+                '</ul>',
+                '</li>',
                 '</ol>',
+                '</li>',
+                '</ul>',
                 '</li>',
                 '</ol>',
                 '<ol itemprop="inheritRuleProp2">',
                 '<li>',
+                '<ul>',
+                '<li>',
                 '<ol itemprop="override2">',
+                '<li>',
+                '<ul>',
                 '<li>',
                 '<span itemprop="namedRuleItem2">value2</span>',
                 '</li>',
+                '</ul>',
+                '</li>',
                 '</ol>',
+                '</li>',
+                '</ul>',
                 '</li>',
                 '</ol>',
                 '</div>'
@@ -784,7 +890,7 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
-    it.skip('should convert OneTest$Inherit2Recipe object to microdata', () => {
+    it('should convert OneTest$Inherit2Recipe object to microdata', () => {
         const microdata = convertObjToMicrodata({
             $type$: 'OneTest$Inherit2Recipe',
             namedRuleProp2: {
@@ -807,25 +913,45 @@ describe('Object to Microdata conversion tests', () => {
                 '<div itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">',
                 '<ol itemprop="namedRuleProp2">',
                 '<li>',
+                '<ul>',
+                '<li>',
                 '<span itemprop="namedRuleItem2">ruleItemValue2</span>',
+                '</li>',
+                '</ul>',
                 '</li>',
                 '</ol>',
                 '<ol itemprop="inheritRuleProp1">',
                 '<li>',
+                '<ul>',
+                '<li>',
                 '<ol itemprop="override1">',
+                '<li>',
+                '<ul>',
                 '<li>',
                 '<span itemprop="namedRuleItem1">value1</span>',
                 '</li>',
+                '</ul>',
+                '</li>',
                 '</ol>',
+                '</li>',
+                '</ul>',
                 '</li>',
                 '</ol>',
                 '<ol itemprop="inheritRuleProp2">',
                 '<li>',
+                '<ul>',
+                '<li>',
                 '<ol itemprop="override2">',
+                '<li>',
+                '<ul>',
                 '<li>',
                 '<span itemprop="namedRuleItem2">value2</span>',
                 '</li>',
+                '</ul>',
+                '</li>',
                 '</ol>',
+                '</li>',
+                '</ul>',
                 '</li>',
                 '</ol>',
                 '</div>'
