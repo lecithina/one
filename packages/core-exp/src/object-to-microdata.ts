@@ -261,7 +261,7 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
     const objectHtml = valueType.object.map(rule => {
         const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
 
-        if (!foundTypeForKey) {
+        if (!foundTypeForKey && !rule.optional) {
             throw createError('O2M-RTYC2', {
                 itemprop: rule.itemprop,
                 rule,
@@ -269,14 +269,14 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
             });
         }
 
-        return convertType(
+        return `<li><span itemprop="${rule.itemprop}">${convertType(
             (newVal as {[key: string]: any})[foundTypeForKey],
             itemProp,
             rule.type,
             true
-        );
+        )}</span></li>`;
     });
-    return maybeSortAndCreateString(objectHtml);
+    return `<ul>${objectHtml.join('')}</ul>`;
 }
 
 /**
@@ -476,7 +476,7 @@ function convertType(
             return `<ul${itemPropAttribute}>${val}</ul>`;
         case 'set':
             val = convertSetType(newVal, itemProp, valueType);
-            return `<ul${itemPropAttribute}>${val}</ul>`;
+            return `<ol${itemPropAttribute}>${val}</ol>`;
         case 'object':
             val = convertObjectType(newVal, itemProp, valueType);
             return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
@@ -564,7 +564,7 @@ function convertNestedObjects(
             }
 
             // ol li
-            return `<li>${
+            return `<li><ul>${
                 // The string between the enclosing <span ....>...</span> tags with the actual
                 // data.
                 // NOTE #1: Instead of iterating over the data we iterate (map) over the rules!
@@ -574,9 +574,16 @@ function convertNestedObjects(
                 // of rules, leading to the exact same sequence of microdata strings, leading to
                 // the same SHA256 hash for the same data.
                 rules
-                    .map(rule => convertValue(resolveRuleInheritance(rule), obj[rule.itemprop]))
+                    .map(
+                        rule =>
+                            `<li>${convertValue(
+                                resolveRuleInheritance(rule),
+                                obj[rule.itemprop]
+                            )}</li>`
+                    )
+                    .filter(r => r !== '<li></li>')
                     .join('')
-            }</li>`;
+            }</ul></li>`;
         }),
         sort
     );
@@ -684,7 +691,7 @@ function convertObject(
     if (objProperties.size > 0) {
         throw createError('O2M-COBJ2', {objProperties, obj});
     }
-    console.log(microdata)
+
     return microdata;
 }
 
