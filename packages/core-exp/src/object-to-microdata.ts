@@ -131,13 +131,20 @@ export function maybeSortAndCreateString(
 }
 
 /**
- * // ORDERED_BY.APP array
+ * Converts the given array into microdata. Array is ordered by the app.
+ * E.g the following array ['string1', 'string2'] will be transformed into this:
+ * ```html
+ * <ul itemprop="some-item-prop">
+ *     <li> string1 </li>
+ *     <li> string2 </li>
+ * </ul>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {ArrayValue} valueType
  * @returns {string}
  */
-function convertArrayType(newVal: unknown, itemProp: string, valueType: ArrayValue): string {
+function convertArrayValueType(newVal: unknown, itemProp: string, valueType: ArrayValue): string {
     if (!Array.isArray(newVal)) {
         throw createError('O2M-RTYC1', {
             itemprop: itemProp,
@@ -147,7 +154,7 @@ function convertArrayType(newVal: unknown, itemProp: string, valueType: ArrayVal
     }
 
     const htmlsListItems = newVal.map(
-        val => `<li>${convertType(val, itemProp, valueType.array.item, true)}</li>`
+        val => `<li>${convertValueByType(val, itemProp, valueType.array.item, true)}</li>`
     );
 
     if (htmlsListItems.length === 0) {
@@ -158,7 +165,14 @@ function convertArrayType(newVal: unknown, itemProp: string, valueType: ArrayVal
 }
 
 /**
- *
+ * Converts the given bag into microdata. Array is ordered by ONE.
+ * E.g the following array ['string1', 'string2'] will be transformed into this:
+ * ```html
+ * <ol itemprop="some-item-prop">
+ *     <li> string1 </li>
+ *     <li> string2 </li>
+ * </ol>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {BagValue} valueType
@@ -174,7 +188,7 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
     }
 
     const htmlsListItems = newVal.map(
-        val => `<li>${convertType(val, itemProp, valueType.bag.item, true)}</li>`
+        val => `<li>${convertValueByType(val, itemProp, valueType.bag.item, true)}</li>`
     );
 
     if (htmlsListItems.length === 0) {
@@ -185,7 +199,17 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
 }
 
 /**
- *
+ * Converts the given map into microdata.
+ * E.g the following map new Map([['key1','string1'],['key2','string2']]) will be transformed into
+ * this:
+ * ```html
+ * <ul itemprop="some-item-prop">
+ *     <li> key1 </li>
+ *     <li> string1 </li>
+ *     <li> key2 </li>
+ *     <li> string2 </li>
+ * </ul>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {MapValue} valueType
@@ -203,16 +227,23 @@ function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue):
     const mapKeys = Array.from(newVal.keys());
     const mapHtmlListItems = mapKeys.map(key => {
         const mapValues = newVal.get(key);
-        const htmlForKey = convertType(key, itemProp, valueType.map.key, true);
-        const htmlForValue = convertType(mapValues, itemProp, valueType.map.value, true);
+        const htmlForKey = convertValueByType(key, itemProp, valueType.map.key, true);
+        const htmlForValue = convertValueByType(mapValues, itemProp, valueType.map.value, true);
         return `<li>${htmlForKey}</li><li>${htmlForValue}</li>`;
     });
 
-    return maybeSortAndCreateString(mapHtmlListItems);
+    return mapHtmlListItems.join('');
 }
 
 /**
- *
+ * Converts the given bag into microdata. Array is ordered by ONE.
+ * E.g the following set ['string1', 'string2'] will be transformed into this:
+ * ```html
+ * <ol itemprop="some-item-prop">
+ *     <li> string1 </li>
+ *     <li> string2 </li>
+ * </ol>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {SetValue} valueType
@@ -230,13 +261,23 @@ function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue):
     const arr = [...newVal];
 
     const htmlsListItems = arr.map(
-        val => `<li>${convertType(val, itemProp, valueType.set.item, true)}</li>`
+        val => `<li>${convertValueByType(val, itemProp, valueType.set.item, true)}</li>`
     );
     return maybeSortAndCreateString(htmlsListItems, true);
 }
 
 /**
- *
+ * Converts the given object into microdata.
+ * E.g the following object {a: 2} will be transformed into this:
+ * ```html
+ * <ul itemprop="some-item-prop">
+ *     <li>
+ *         <span itemprop="object-name-field">
+ *              2
+ *         </span>
+ *     </li>
+ * </ul>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {ObjectValue} valueType
@@ -269,8 +310,8 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
             });
         }
 
-        return `<li><span itemprop="${rule.itemprop}">${convertType(
-            (newVal as {[key: string]: any})[foundTypeForKey],
+        return `<li><span itemprop="${rule.itemprop}">${convertValueByType(
+            (newVal as {[key: string]: any})[foundTypeForKey as string],
             itemProp,
             rule.type,
             true
@@ -280,7 +321,13 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
 }
 
 /**
- *
+ * Converts the given string into microdata.
+ * E.g the following string 'string1' will be transformed into this:
+ * ```html
+ * <span itemprop="some-item-prop">
+ *     string1
+ * </span>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {StringValue} valueType
@@ -307,7 +354,13 @@ function convertStringType(newVal: unknown, itemProp: string, valueType: StringV
 }
 
 /**
- *
+ * Converts the given integer into microdata.
+ * E.g the following integer 1 will be transformed into this:
+ * ```html
+ * <span itemprop="some-item-prop">
+ *     1
+ * </span>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {IntegerValue} valueType
@@ -326,7 +379,13 @@ function convertIntegerType(newVal: unknown, itemProp: string, valueType: Intege
 }
 
 /**
- *
+ * Converts the given number into microdata.
+ * E.g the following number 2 will be transformed into this:
+ * ```html
+ * <span itemprop="some-item-prop">
+ *     2
+ * </span>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {NumberValue} valueType
@@ -345,7 +404,13 @@ function convertNumberType(newVal: unknown, itemProp: string, valueType: NumberV
 }
 
 /**
- *
+ * Converts the given boolean into microdata.
+ * E.g the following boolean 'true' will be transformed into this:
+ * ```html
+ * <span itemprop="some-item-prop">
+ *     true
+ * </span>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {BooleanValue} valueType
@@ -364,7 +429,14 @@ function convertBooleanType(newVal: unknown, itemProp: string, valueType: Boolea
 }
 
 /**
- *
+ * Converts the given reference into microdata.
+ * E.g the following reference 'dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3'
+ * will be transformed into this:
+ * ```html
+ * <a itemprop="some-item-prop" href ="dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3">
+ *     dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3
+ * </a>
+ * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @returns {string}
@@ -409,7 +481,7 @@ export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkType |
  * @param {boolean} isNestedCall
  * @returns {void}
  */
-function convertType(
+function convertValueByType(
     newVal: unknown,
     itemProp: RecipeRule['itemprop'],
     valueType: ValueType = {type: 'string', string: {}},
@@ -417,6 +489,13 @@ function convertType(
 ): string {
     const itemPropAttribute = isNestedCall ? '' : ` itemprop="${itemProp}"`;
 
+    /**
+     * Appends the itemprop string to the microdata if it's needed (nested or not)
+     * @param {string} val
+     * @param {RecipeRule.itemprop} itemprop
+     * @param {boolean} nested
+     * @returns {string}
+     */
     function outerSpanTagIfNotNested(
         val: string,
         itemprop: RecipeRule['itemprop'],
@@ -472,7 +551,7 @@ function convertType(
             val = convertBagType(newVal, itemProp, valueType);
             return `<ol${itemPropAttribute}>${val}</ol>`;
         case 'array':
-            val = convertArrayType(newVal, itemProp, valueType);
+            val = convertArrayValueType(newVal, itemProp, valueType);
             return `<ul${itemPropAttribute}>${val}</ul>`;
         case 'set':
             val = convertSetType(newVal, itemProp, valueType);
@@ -523,7 +602,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
             newValues = [val];
         }
 
-        return convertNestedObjects(
+        return convertNestedValuesByType(
             newValues,
             rule.itemprop,
             rule.object,
@@ -533,7 +612,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
 
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
-    return convertType(newValues, rule.itemprop, rule.type);
+    return convertValueByType(newValues, rule.itemprop, rule.type);
 }
 
 /**
@@ -551,7 +630,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
  * @returns {string}
  * @throws {(Error|Error)}
  */
-function convertNestedObjects(
+function convertNestedValuesByType(
     objects: ReadonlyArray<Record<string, any>>,
     itemprop: string,
     rules: Readonly<RecipeRule[]>,
