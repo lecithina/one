@@ -721,7 +721,6 @@ function extracObjectTypeFromMicrodata(
 
 function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
     const actualRule: RecipeRule = resolveRuleInheritance(rule);
-    console.log('actual ruleee', actualRule);
 
     const startStr = `<ol itemprop="${actualRule.itemprop}">`;
     const endStr = '</ol>';
@@ -772,10 +771,7 @@ function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
 
         for (const prop of objArr) {
             if (actualRule.object) {
-
-                // @todo change hardcoded string here
                 if (prop.includes('<ol itemprop="object">')) {
-
                     nestedObj.object = parseObjectRule(
                         {...CONTEXT, position: 0, html: prop},
                         {...actualRule, itemprop: 'object'}
@@ -786,7 +782,14 @@ function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
 
                 for (const innerRule of actualRule.object) {
                     const actualInnerRule = resolveRuleInheritance(innerRule);
-                    console.log('inner rule', actualInnerRule, prop);
+
+                    if (prop.includes(`<ol itemprop="${innerRule.itemprop}">`)) {
+                        nestedObj[innerRule.itemprop] = parseObjectRule(
+                            {...CONTEXT, position: 0, html: prop},
+                            innerRule
+                        );
+                        break;
+                    }
 
                     if (prop.includes(`<span itemprop="${actualInnerRule.itemprop}">`)) {
                         const val = prop.slice(
@@ -794,7 +797,6 @@ function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
                             prop.indexOf('</span>')
                         );
 
-                        // @ts-ignore
                         nestedObj[actualInnerRule.itemprop] =
                             CONVERSION_FUNCTIONS[
                                 actualInnerRule.type ? actualInnerRule.type.type : 'string'
@@ -808,6 +810,10 @@ function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
         return nestedObj;
     });
     CONTEXT.position = endTagPosition + endStr.length;
+    if(actualRule.itemprop !== 'rule' && actualRule.itemprop !== 'object'){
+        return objRes[0];
+    }
+
     return objRes;
 }
 
@@ -839,7 +845,7 @@ function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
  * @property {function(string):Map} Map - (string) => Map
  * @property {function(string):Set} Set - (string) => Set
  */
-export const CONVERSION_FUNCTIONS = {
+export const CONVERSION_FUNCTIONS: {[key: string]: (value: string) => any} = {
     string: stringToString,
     boolean: stringToBoolean,
     number: stringToNumber,
@@ -1136,7 +1142,7 @@ export function parseData<K extends OneObjectTypeNames>(
               parseValue(actualRule, CONTEXT);*/
 
         const value = actualRule.object
-            ? parseObjectRule(CONTEXT, rule)
+            ? parseObjectRule(CONTEXT, actualRule)
             : parseValue(actualRule, CONTEXT);
 
         if (
