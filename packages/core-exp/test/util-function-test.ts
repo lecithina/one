@@ -8,6 +8,7 @@ import {
     createNeverFailAsyncErrorWrapper,
     createRethrowingAsyncErrorWrapper,
     flat,
+    iterateArrayFromEnd,
     memoize,
     throttleWithFixedDelay
 } from '../lib/util/function.js';
@@ -96,6 +97,39 @@ describe('Function helpers tests', () => {
             undefined
         ]);
         expect(concatArrays([1, 2, 88], 42, 42, [3])).to.deep.equal([1, 2, 88, 42, 42, 3]);
+    });
+
+    it('Should iterate an array from the end (simple)', () => {
+        const array = [1, 2, 3, 4, 5];
+        const result = [];
+
+        for (const item of iterateArrayFromEnd(array)) {
+            result.push(item);
+        }
+
+        expect(result).to.deep.equal([5, 4, 3, 2, 1]);
+
+        const lastElement = iterateArrayFromEnd(array).next().value;
+        expect(lastElement).to.equal(5);
+    });
+
+    it('Should iterate an array from the end (detailed)', () => {
+        const iterable = iterateArrayFromEnd([5, 6, 7, 8, 9, 10, 111, 1234]);
+
+        expect(iterable.next).to.be.a('function');
+        expect(iterable.return).to.be.a('function');
+        expect(iterable.throw).to.be.a('function');
+
+        expect(iterable.next()).to.deep.equal({value: 1234, done: false});
+        expect(iterable.next()).to.deep.equal({value: 111, done: false});
+        expect(iterable.next()).to.deep.equal({value: 10, done: false});
+        expect(iterable.next()).to.deep.equal({value: 9, done: false});
+        expect(iterable.next()).to.deep.equal({value: 8, done: false});
+        expect(iterable.next()).to.deep.equal({value: 7, done: false});
+        expect(iterable.next()).to.deep.equal({value: 6, done: false});
+        expect(iterable.next()).to.deep.equal({value: 5, done: false});
+        expect(iterable.next()).to.deep.equal({value: undefined, done: true});
+        expect(iterable.next()).to.deep.equal({value: undefined, done: true});
     });
 
     /**

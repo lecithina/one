@@ -166,7 +166,7 @@ function actualStringify(
                 stringifiedItems.sort();
             }
 
-            return '[' + stringifiedItems + ']';
+            return '[' + stringifiedItems.join(',') + ']';
         }
 
         case 'Object':
@@ -245,14 +245,15 @@ function actualStringify(
             return 'null';
 
         case 'Function':
-            return '[FUNCTION]' + (obj as AnyFunction).toString();
+            return '[FUNCTION] ' + (obj as AnyFunction).toString();
 
         // case 'Function':
         case 'Promise':
             return '';
+
         case 'Symbol': {
             if (convertUnconvertibles) {
-                return `"$$${objName.toUpperCase()}$$"`;
+                return `"$$$SYMBOL:${String(obj)}$$$"`;
             } else {
                 // Error message parameter: We cannot pass the entire object - createError() will
                 // call sortedStringify and cause a loop

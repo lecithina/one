@@ -1,6 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
 import {ORDERED_BY} from '../recipes';
+import {isInteger, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
 export interface MetaListEntry {
@@ -20,30 +21,57 @@ export interface LWWSetMetaData {
     removeList: MetaListEntry[];
 }
 
+// Sort the arrays by timestamp and content
+function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
+    const value = a.timestamp - b.timestamp;
+
+    if (value === 0) {
+        if (a.hash > b.hash) {
+            return 1;
+        } else if (a.hash < b.hash) {
+            return -1;
+        } else {
+            return 0;
+        }
+    }
+
+    return value;
+}
+
 /**
- * Function that verifies that the metadata has the correct format.
- *
- * @param {any} data - The data to check for compatibility.
- * @param {boolean} fastCheck - If true don't check each array element, just the array types.
+ * Function that verifies the array types of the metadata.
+ * @param {unknown} data - The data to check for compatibility.
  * @returns {boolean}
  */
-function isLWWSetMetadata(data: any, fastCheck: boolean = false): data is LWWSetMetaData {
+function isLWWSetMetadataFastCheck(data: unknown): data is LWWSetMetaData {
+    if (!isObject(data)) {
+        return false;
+    }
+
     if (!data || !Array.isArray(data.addList) || !Array.isArray(data.removeList)) {
         return false;
     }
 
-    if (!fastCheck) {
-        for (const addEntry of data.addList) {
-            if (typeof addEntry.timestamp !== 'number') {
-                return false;
-            }
-        }
+    return true;
+}
 
-        for (const removeEntry of data.removeList) {
-            if (typeof removeEntry.timestamp !== 'number') {
-                return false;
-            }
-        }
+/**
+ * Function that verifies that the metadata has the correct format, including each array element.
+ *
+ * @param {any} data - The data to check for compatibility.
+ * @returns {boolean}
+ */
+function isLWWSetMetadata(data: unknown): data is LWWSetMetaData {
+    if (!isLWWSetMetadataFastCheck(data)) {
+        return false;
+    }
+
+    if (!data.addList.every(addEntry => isInteger(addEntry.timestamp))) {
+        return false;
+    }
+
+    if (!data.removeList.every(removeEntry => isInteger(removeEntry.timestamp))) {
+        return false;
     }
 
     return true;
@@ -103,23 +131,6 @@ export class LWWSet implements CRDTImplementation {
         // Merge and tansform the arrays
         const mergedList = [...list1, ...list2];
 
-        // Sort the arrays by timestamp and content
-        function comparator(a: MetaListEntryWithHash, b: MetaListEntryWithHash): number {
-            const value = a.timestamp - b.timestamp;
-
-            if (value === 0) {
-                if (a.hash > b.hash) {
-                    return 1;
-                } else if (a.hash < b.hash) {
-                    return -1;
-                } else {
-                    return 0;
-                }
-            }
-
-            return value;
-        }
-
         mergedList.sort(comparator);
 
         // Remove duplicates
@@ -173,20 +184,21 @@ export class LWWSet implements CRDTImplementation {
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         // TODO: We need to check for set when one.core supports it
-        if (!(rule.type && ('array' in rule.type || 'bag' in rule.type))) {
+        if (rule.list === undefined) {
             throw new Error(
-                'generateRecipeRules: You cannot use the LWWSet implementation if the data type' +
-                    ' is not a set.'
+                `generateRecipeRules: You cannot use the LWWSet implementation if the data type is 
+                not a set: ${rule}`
             );
         }
 
         return [
             {
                 itemprop: 'addList',
-                object: [
+                list: ORDERED_BY.ONE,
+                rule: [
                     {
                         itemprop: 'timestamp',
-                        type: {type: 'number', number: {}}
+                        valueType: 'number'
                     },
                     {
                         itemprop: 'value',
@@ -196,10 +208,11 @@ export class LWWSet implements CRDTImplementation {
             },
             {
                 itemprop: 'removeList',
-                object: [
+                list: ORDERED_BY.ONE,
+                rule: [
                     {
                         itemprop: 'timestamp',
-                        type: {type: 'number', number: {}}
+                        valueType: 'number'
                     },
                     {
                         itemprop: 'value',
@@ -210,19 +223,19 @@ export class LWWSet implements CRDTImplementation {
         ];
     }
 
-    generateMetaData(
+    async generateMetaData(
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
         rule: Readonly<RecipeRule>
-    ): LWWSetMetaData {
+    ): Promise<LWWSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (!(rule.type && ('array' in rule.type || 'bag' in rule.type))) {
+        if (rule.list === undefined) {
             throw new Error(
-                'generateMetaData: You cannot use the LWWSet implementation if the data type is' +
-                    ' not a set.'
+                `generateMetaData: You cannot use the LWWSet implementation if the data type is 
+                not a set: ${rule}`
             );
         }
 
@@ -242,21 +255,21 @@ export class LWWSet implements CRDTImplementation {
         }
 
         if (!isLWWSetMetadata(metadataOld)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataOld}`);
         }
 
         if (!Array.isArray(dataOld)) {
-            throw new Error('The LWWSet needs dataOld to be of type array');
+            throw new Error(`The LWWSet needs dataOld to be of type array ${dataOld}`);
         }
 
         if (!Array.isArray(dataNew)) {
-            throw new Error('The LWWSet needs dataNew to be of type array');
+            throw new Error(`The LWWSet needs dataNew to be of type array ${dataNew}`);
         }
 
         // Create maps that have a unique identifier based on the content as key
         // and the value itself as value. They are used to determine added / removed elements
         const ruleNoList: RecipeRule = Object.assign({}, rule);
-        // delete ruleNoList.list;
+        delete ruleNoList.list;
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
 
@@ -302,20 +315,20 @@ export class LWWSet implements CRDTImplementation {
         return metadataNew;
     }
 
-    mergeMetaData(
+    async mergeMetaData(
         objLatestVersion: unknown,
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
         rule: Readonly<RecipeRule>
-    ): {metadata: LWWSetMetaData; data: unknown} {
+    ): Promise<{metadata: LWWSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (!(rule.type && ('array' in rule.type || 'bag' in rule.type))) {
+        if (rule.list === undefined) {
             throw new Error(
-                'mergeMetaData: You cannot use the LWWSet implementation if the data type is not' +
-                    ' a set.'
+                `mergeMetaData: You cannot use the LWWSet implementation if the data type is not 
+                a set: ${rule}`
             );
         }
 
@@ -335,23 +348,23 @@ export class LWWSet implements CRDTImplementation {
         }
 
         if (!isLWWSetMetadata(metadataLatestVersion)) {
-            throw new Error('Old medatata has invalid format');
+            throw new Error(`Old medatata has invalid format: ${metadataLatestVersion}`);
         }
 
         if (!isLWWSetMetadata(metadataToMerge)) {
-            throw new Error('Merge metadata has invalid format');
+            throw new Error(`Merge metadata has invalid format: ${metadataLatestVersion}`);
         }
 
         if (!Array.isArray(objLatestVersion)) {
-            throw new Error('The LWWSet needs dataOld to be of type array');
+            throw new Error(`The LWWSet needs dataOld to be of type array: ${objLatestVersion}`);
         }
 
         if (!Array.isArray(objToMerge)) {
-            throw new Error('The LWWSet needs dataMerge to be of type array');
+            throw new Error(`The LWWSet needs dataMerge to be of type array: ${objToMerge}`);
         }
 
         const ruleNoList: RecipeRule = Object.assign({}, rule);
-        // delete ruleNoList.list;
+        delete ruleNoList.list;
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = LWWSet.mergeSortDeduplicateList(
