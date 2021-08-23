@@ -290,6 +290,7 @@ export function initStorage({
             }
         };
 
+        // Start a race between resolve and reject (first one wins the Promise)
         setTimeout(() => {
             // This property can be null for certain requests, for example those returned from
             // IDBFactory.open unless an upgrade is needed.

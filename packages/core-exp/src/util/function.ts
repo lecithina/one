@@ -57,8 +57,7 @@ export type NeverFailAsyncErrorWrapper = <F extends AnyAsyncFunction>(
 
 /**
  * The function returned by calling the {@link RethrowingAsyncErrorWrapper} function returned by
- * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}.
- * For an in-depth explanation see
+ * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}. For an in-depth explanation see
  * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}
  * @global
  * @typedef {Function} RethrowingAsyncErrorWrappedFn
@@ -71,13 +70,13 @@ export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (
 
 /**
  * The function returned by
- * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}
- * For an in-depth explanation see
+ * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`} For an in-depth explanation see
  * {@link function.module:ts.createRethrowingAsyncErrorWrapper|`util/function.createRethrowingAsyncErrorWrapper`}
  * @global
  * @typedef {Function} RethrowingAsyncErrorWrapper
  * @param {Function} fn
- * @returns {RethrowingAsyncErrorWrappedFn} Returns a {@link RethrowingAsyncErrorWrappedFn} function
+ * @returns {RethrowingAsyncErrorWrappedFn} Returns a {@link RethrowingAsyncErrorWrappedFn}
+ *     function
  * that takes a function and wraps it
  */
 export type RethrowingAsyncErrorWrapper = <F extends AnyFunction>(
@@ -474,6 +473,32 @@ export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | nu
         [],
         arrays.filter(arr => arr !== undefined && arr !== null)
     );
+}
+
+/**
+ * Creates an Iterator object that lets one iterate over an **array** starting from the last element
+ * towards the first one.
+ *
+ * Example:
+ * ```
+ * const myArray = [1, 2, 3, 4, 5];
+ *
+ * for (const item of iterateArrayFromEnd(myArray)) {
+ *     // "item" is 5, then 4, 3, 2, 1
+ * }
+ *
+ * // 5
+ * const lastElement = iterateArrayFromEnd(myArray).next().value;
+ * ```
+ * @static
+ * @template {T}
+ * @param {T[]} arr - The array to iterate over
+ * @returns {IterableIterator} Returns an `Iterator` object
+ */
+export function* iterateArrayFromEnd<T>(arr: T[]): IterableIterator<T> {
+    for (let i = arr.length - 1; i >= 0; i--) {
+        yield arr[i];
+    }
 }
 
 /**
