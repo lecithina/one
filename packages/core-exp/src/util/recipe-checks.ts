@@ -288,7 +288,9 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             'object',
             (typeObj: ValueType, index: number) => {
                 const castedObjectValue = typeObj as ObjectValue;
-                castedObjectValue.object.forEach(rule => ensureRecipeRule(rule, index));
+                castedObjectValue.object.forEach(rule =>
+                    ensureRecipeRule(typeObj.type, rule, index)
+                );
             }
         ],
         ['stringifiable', ensureTypeWithoutOptions]
@@ -419,22 +421,6 @@ function ensureRecipeRule(
             // This only catches "itemprop", the only mandatory RecipeRule property (right now)
             throw createError('URC-ERECI4', {index, prop});
         }
-
-        /* if (
-            // The valueType does not apply to nested rules
-            thing.object === undefined &&
-            // "regexp", "Map", "Set" cannot be tested using "typeof"
-            // "object" can be anything including the primitive types boolean, number, string
-            valueType !== 'stringifiable' &&
-            thing.type !== valueType
-        ) {
-            throw createError('URC-ERECI5', {
-                index,
-                prop,
-                valueType,
-                propType: typeof thing[prop]
-            });
-        }*/
     }
 
     // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace and
