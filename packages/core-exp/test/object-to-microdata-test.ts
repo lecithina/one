@@ -133,7 +133,6 @@ describe('Object to Microdata conversion tests', () => {
                 42
             ]
         });
-        console.log(microdata)
         expect(microdata).to.equal(
             [
                 '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
@@ -544,7 +543,6 @@ describe('Object to Microdata conversion tests', () => {
                 }
             ]
         });
-
         expect(microdata).to.equal(
             [
                 '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
@@ -907,7 +905,6 @@ describe('Object to Microdata conversion tests', () => {
                 }
             }
         });
-
         expect(microdata).to.equal(
             [
                 '<div itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">',

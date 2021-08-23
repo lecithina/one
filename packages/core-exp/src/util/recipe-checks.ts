@@ -165,7 +165,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
                 }
             }
         ],
-        ['boolean', ensureNoOptionsTypes],
+        ['boolean', ensureTypeWithoutOptions],
         [
             'referenceToObj',
             (typeObj: ValueType, index: number) => {
@@ -206,8 +206,8 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
                 }
             }
         ],
-        ['referenceToClob', ensureNoOptionsTypes],
-        ['referenceToBlob', ensureNoOptionsTypes],
+        ['referenceToClob', ensureTypeWithoutOptions],
+        ['referenceToBlob', ensureTypeWithoutOptions],
         [
             'map',
             (typeObj: ValueType, index: number) => {
@@ -288,10 +288,10 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             'object',
             (typeObj: ValueType, index: number) => {
                 const castedObjectValue = typeObj as ObjectValue;
-                // castedObjectValue.object.forEach(rule => ensureRecipeRule(rule, index));
+                castedObjectValue.object.forEach(rule => ensureRecipeRule(rule, index));
             }
         ],
-        ['stringifiable', ensureNoOptionsTypes]
+        ['stringifiable', ensureTypeWithoutOptions]
     ]);
 
 /**
@@ -330,7 +330,7 @@ function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceW
  * @param {ValueType} typeObj
  * @param {number} index
  */
-function ensureNoOptionsTypes(typeObj: ValueType, index: number): void {
+function ensureTypeWithoutOptions(typeObj: ValueType, index: number): void {
     if (
         Object.keys(typeObj).length !== 1 ||
         !Object.prototype.hasOwnProperty.call(typeObj, 'type')
@@ -357,8 +357,6 @@ function checkRecipeTypeField(typeObj: ValueType, index: number): void {
 
     const ensurer = VALUE_TYPE_ENSURER.get(typeObj.type);
 
-    const typeObjectKeys = Array.from(Object.keys(typeObj));
-
     if (!ensurer) {
         throw createError('URC-ERECI19', {
             index,
@@ -368,15 +366,6 @@ function checkRecipeTypeField(typeObj: ValueType, index: number): void {
     }
 
     if (!isNoOptionType) {
-        // @todo this might be not needed in the future
-        /*if (typeObj.type !== typeObjectKeys[typeObjectKeys.length - 1]) {
-            throw createError('URC-ERECI29', {
-                index,
-                filed: typeObjectKeys[typeObjectKeys.length - 1],
-                type: typeObj.type
-            });
-        }*/
-
         ensurer(typeObj, index);
     }
 }
@@ -421,7 +410,7 @@ function ensureRecipeRule(
     }
 
     // Checks based on dynamically created meta information from the rules for RecipeRules
-    for (const [prop, {valueType, optional}] of RECIPE_RULE_PROPERTIES) {
+    for (const [prop, {optional}] of RECIPE_RULE_PROPERTIES) {
         if (thing[prop] === undefined) {
             if (optional) {
                 continue;
@@ -431,7 +420,7 @@ function ensureRecipeRule(
             throw createError('URC-ERECI4', {index, prop});
         }
 
-        /*if (
+        /* if (
             // The valueType does not apply to nested rules
             thing.object === undefined &&
             // "regexp", "Map", "Set" cannot be tested using "typeof"

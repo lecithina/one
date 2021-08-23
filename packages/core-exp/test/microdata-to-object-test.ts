@@ -1010,7 +1010,6 @@ describe('Microdata to Object conversion tests', () => {
                 '</div>'
             ].join('')
         );
-
         expect(obj).to.deep.equal({
             $type$: 'OneTest$Inherit2Recipe',
             namedRuleProp2: {
