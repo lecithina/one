@@ -1095,8 +1095,8 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     bag: {
                         item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['*'])
+                            type: 'referenceToId',
+                            referenceToId: new Set(['*'])
                         }
                     }
                 },
