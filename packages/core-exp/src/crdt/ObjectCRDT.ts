@@ -1,5 +1,6 @@
 import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt';
 import {generateMetaRecipeForRule} from '../crdt-recipes';
+import {ensureObjectTypeInCRDTRecipe} from '../util/type-checks';
 import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
@@ -16,21 +17,13 @@ import type {RecipeRule} from '../recipes';
 export class ObjectCRDT implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         const crdtRules: RecipeRule[] = [];
-
-        if (rule.rule === undefined) {
-            throw new Error(
-                `Rule parameter in object CRDT implementation is not an object ${rule}`
-            );
-        }
-
-        const actualRules = rule.rule;
+        const actualRules = ensureObjectTypeInCRDTRecipe(rule);
 
         for (const actualRule of actualRules) {
             const subrule: RecipeRule = {
-                itemprop: actualRule.itemprop
+                itemprop: actualRule.itemprop,
+                type: {type: 'object', object: generateMetaRecipeForRule(actualRule, path)}
             };
-            subrule.rule = generateMetaRecipeForRule(actualRule, path);
-
             crdtRules.push(subrule);
         }
 
@@ -57,12 +50,10 @@ export class ObjectCRDT implements CRDTImplementation {
             throw new Error(`Old metadata is neither undefined or an object: ${metadataOld}`);
         }
 
-        if (rule.rule === undefined) {
-            throw new Error(`Rule does not describe an object ${rule}`);
-        }
+        const objectRules = ensureObjectTypeInCRDTRecipe(rule);
 
         const metaDataParts = await Promise.all(
-            rule.rule.map(async actualRule => {
+            objectRules.map(async actualRule => {
                 return await generateCrdtMetadataForRule(actualRule, dataNew, dataOld, metadataOld);
             })
         );
@@ -106,12 +97,10 @@ export class ObjectCRDT implements CRDTImplementation {
             throw new Error(`The metadata to merge is not an object: ${metadataToMerge}`);
         }
 
-        if (rule.rule === undefined) {
-            throw new Error(`Rule does not describe an object ${rule}`);
-        }
+        const objectRules = ensureObjectTypeInCRDTRecipe(rule);
 
         const mergeObjects = await Promise.all(
-            rule.rule.map(async actualRule => {
+            objectRules.map(async actualRule => {
                 return await mergeCRDTDataForRule(
                     objLatestVersion,
                     metadataLatestVersion,

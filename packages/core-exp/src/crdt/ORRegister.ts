@@ -84,39 +84,53 @@ export class ORRegister implements CRDTImplementation {
         return [
             {
                 itemprop: 'addList',
-                list: ORDERED_BY.APP,
-                rule: [
-                    {
-                        itemprop: 'uniqueId',
-                        valueType: 'string'
-                    },
-                    {
-                        itemprop: 'timestamp',
-                        valueType: 'number'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                type: {
+                    type: 'array',
+                    array: {
+                        item: {
+                            type: 'object',
+                            object: [
+                                {
+                                    itemprop: 'uniqueId',
+                                    type: {type: 'string', string: {}}
+                                },
+                                {
+                                    itemprop: 'timestamp',
+                                    type: {type: 'number', number: {}}
+                                },
+                                {
+                                    itemprop: 'value',
+                                    inheritFrom: {rule: path, exclude: ['list']}
+                                }
+                            ]
+                        }
                     }
-                ]
+                }
             },
             {
                 itemprop: 'removeList',
-                list: ORDERED_BY.APP,
-                rule: [
-                    {
-                        itemprop: 'uniqueId',
-                        valueType: 'string'
-                    },
-                    {
-                        itemprop: 'timestamp',
-                        valueType: 'number'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                type: {
+                    type: 'array',
+                    array: {
+                        item: {
+                            type: 'object',
+                            object: [
+                                {
+                                    itemprop: 'uniqueId',
+                                    type: {type: 'string', string: {}}
+                                },
+                                {
+                                    itemprop: 'timestamp',
+                                    type: {type: 'number', number: {}}
+                                },
+                                {
+                                    itemprop: 'value',
+                                    inheritFrom: {rule: path, exclude: ['list']}
+                                }
+                            ]
+                        }
                     }
-                ]
+                }
             }
         ];
     }

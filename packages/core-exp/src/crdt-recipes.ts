@@ -1,16 +1,16 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import type {
-    Recipe,
-    RecipeRule,
-    OneCrdtObjectTypeNames,
-    OneObjectTypeNames,
-    OneCrdtMetaObjectTypeNames,
-    OneCrdtObjectTypes,
-    OneCrdtMetaObjectTypes,
-    OneObjectTypes
-} from './recipes';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {getRecipe, isVersionedObjectType} from './object-recipes';
+import type {
+    OneCrdtMetaObjectTypeNames,
+    OneCrdtMetaObjectTypes,
+    OneCrdtObjectTypeNames,
+    OneCrdtObjectTypes,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    Recipe,
+    RecipeRule
+} from './recipes';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
@@ -135,23 +135,26 @@ export function generateCrdtRecipe(
         rule: [
             {
                 itemprop: 'data',
-                referenceToObj: new Set(['*'])
+                type: {type: 'referenceToObj', referenceToObj: new Set(['*'])}
             },
             {
                 itemprop: 'crdt',
                 // create a dummy rule, so that ObjectCRDT complies to the CRDTImplementation
                 // interface
-                rule: objectCRDT.generateRecipeRules(
-                    {
-                        itemprop: DUMMY_RULE_ITEMPROP,
-                        rule: recipe.rule
-                    },
-                    recipe.name
-                )
+                type: {
+                    type: 'object',
+                    object: objectCRDT.generateRecipeRules(
+                        {
+                            itemprop: DUMMY_RULE_ITEMPROP,
+                            type: {type: 'object', object: recipe.rule}
+                        },
+                        recipe.name
+                    )
+                }
             },
             {
                 itemprop: 'source',
-                valueType: 'string',
+                type: {type: 'string', string: {}},
                 optional: true
             }
         ]
@@ -167,7 +170,7 @@ export function generateCrdtRecipe(
 export function generateMetaRecipeForRule(rule: RecipeRule, path: string): RecipeRule[] {
     const currPath = path + '.' + rule.itemprop;
 
-    if (rule.list !== undefined && rule.optional) {
+    if (rule.type && ['array', 'bag'].includes(rule.type.type) && rule.optional) {
         throw new Error(`Optional lists for CRDTs are not supported: ${rule}`);
     }
 
@@ -185,9 +188,9 @@ export function generateMetaRecipeForRule(rule: RecipeRule, path: string): Recip
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (rule.list !== undefined) {
+    if (rule.type && ['array', 'bag'].includes(rule.type.type)) {
         return generateMetaRecipeRuleFromListRule(rule, currPath);
-    } else if (rule.rule !== undefined) {
+    } else if (rule.type && rule.type.type === 'object') {
         const objectCRDT = getCrdtImplementation('object');
 
         if (objectCRDT === undefined) {
@@ -198,7 +201,7 @@ export function generateMetaRecipeForRule(rule: RecipeRule, path: string): Recip
         return objectCRDT.generateRecipeRules(rule, currPath);
 
         // eslint-disable-next-line no-negated-condition
-    } else if (rule.referenceToObj !== undefined) {
+    } else if (rule.type && rule.type.type === 'referenceToObj') {
         return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath);
     } else {
         // Handle normal types, id links CLOB and BLOB types as register
@@ -241,21 +244,26 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     rule: RecipeRule,
     currPath: string
 ): RecipeRule[] {
-    if (rule.referenceToObj === undefined) {
+    if (rule.type && rule.type.type !== 'referenceToObj') {
+        throw new Error(`referenceToObj is undefined for rule ${rule}`);
+    }
+
+    const references = rule.type?.referenceToObj;
+
+    if (references === undefined) {
         throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
     // Extract the first object reference from the set
-    const referenceToObject = rule.referenceToObj.values().next().value;
+    const referenceToObject = rule.type?.referenceToObj.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObject) &&
         referenceToObject !== '*' &&
-        rule.referenceToObj.size === 1 &&
+        references.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
-
         const objectCRDT = getCrdtImplementation('object');
 
         if (objectCRDT === undefined) {
@@ -265,7 +273,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         return objectCRDT.generateRecipeRules(
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
-                rule: recipeOfUnversionedObj.rule
+                type: {type: 'object', object: recipeOfUnversionedObj.rule}
             },
             recipeOfUnversionedObj.name
         );
