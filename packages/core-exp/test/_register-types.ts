@@ -430,30 +430,51 @@ export const OneTest$NESTED_CRDTRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string', string: {}},
             isId: true
         },
         {
             itemprop: 'hashListStrOne',
-            referenceToObj: new Set(['OneTest$UnversionedReferenceListTest']),
-            list: ORDERED_BY.ONE
+            type: {
+                type: 'bag',
+                bag: {
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['OneTest$UnversionedReferenceListTest'])
+                    }
+                }
+            }
         },
         {
             itemprop: 'idHashListStrOne',
-            referenceToId: new Set(['OneTest$VersionedReferenceListTest']),
-            list: ORDERED_BY.ONE
+            type: {
+                type: 'bag',
+                bag: {
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['OneTest$VersionedReferenceListTest'])
+                    }
+                }
+            }
         },
         {
             itemprop: 'rule',
-            rule: [
+            object: [
                 {
                     itemprop: 'rstr',
-                    valueType: 'string'
+                    type: {type: 'string', string: {}}
                 },
                 {
                     itemprop: 'hashrlistStrOne',
-                    referenceToObj: new Set(['OneTest$UnversionedReferenceListTest']),
-                    list: ORDERED_BY.ONE
+                    type: {
+                        type: 'bag',
+                        bag: {
+                            item: {
+                                type: 'referenceToObj',
+                                referenceToObj: new Set(['OneTest$UnversionedReferenceListTest'])
+                            }
+                        }
+                    }
                 }
             ]
         }
@@ -471,7 +492,10 @@ export const OneTest$CRDTRecipe: Recipe = {
         },
         {
             itemprop: 'ref',
-            referenceToObj: new Set(['OneTest$UnversionedReferenceTest'])
+            type: {
+                type: 'referenceToObj',
+                referenceToObj: new Set(['OneTest$UnversionedReferenceTest'])
+            }
         },
         {
             itemprop: 'str',
@@ -479,7 +503,7 @@ export const OneTest$CRDTRecipe: Recipe = {
         },
         {
             itemprop: 'num',
-            valueType: 'number'
+            type: {type: 'number', number: {}}
         },
         {
             itemprop: 'listStrOne',
@@ -507,8 +531,7 @@ export const OneTest$CRDTRecipe: Recipe = {
         },
         {
             itemprop: 'listNumOne',
-            valueType: 'number',
-            list: ORDERED_BY.ONE
+            type: {type: 'bag', bag: {item: {type: 'number', number: {}}}}
             // @todo Optional fields does not work for CRDTs - see src/crdt/LWWSet.ts
             // optional: true
         },
@@ -666,17 +689,21 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'ref',
-                referenceToObj: new Set(['OneTest$UnversionedReferenceTest']),
-                optional: true
+                type: {
+                    type: 'referenceToObj',
+                    referenceToObj: new Set(['OneTest$UnversionedReferenceTest'])
+                }
             },
             {
                 itemprop: 'arr',
-                valueType: 'string',
-                list: ORDERED_BY.ONE
+                type: {
+                    type: 'bag',
+                    bag: {item: {type: 'string', string: {}}}
+                }
             },
             {
                 itemprop: 'str',
-                valueType: 'string'
+                type: {type: 'string', string: {}}
             }
         ]
     },
@@ -686,8 +713,15 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'reference',
-                referenceToObj: new Set(['OneTest$UnversionedReferenceListTest']),
-                list: ORDERED_BY.ONE
+                type: {
+                    type: 'bag',
+                    bag: {
+                        item: {
+                            type: 'referenceToObj',
+                            referenceToObj: new Set(['OneTest$UnversionedReferenceListTest'])
+                        }
+                    }
+                }
             }
         ]
     },
@@ -697,17 +731,24 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'identifier',
-                valueType: 'string',
+                type: {type: 'string', string: {}},
                 isId: true
             },
             {
                 itemprop: 'name',
-                valueType: 'string'
+                type: {type: 'string', string: {}}
             },
             {
                 itemprop: 'reference',
-                referenceToId: new Set(['OneTest$VersionedReferenceListTest']),
-                list: ORDERED_BY.ONE
+                type: {
+                    type: 'bag',
+                    bag: {
+                        item: {
+                            type: 'referenceToObj',
+                            referenceToObj: new Set(['OneTest$VersionedReferenceListTest'])
+                        }
+                    }
+                }
             }
         ]
     },
@@ -1408,19 +1449,19 @@ export function addTestTypes(): void {
         }
     });
 
-    // The meta-recipes must be generated after the other recipes have been added to the runtime
-    // because the recursive mechanism from the meta-recipe generation will try to load them.
-    const crdtRecipes: [{recipe: Recipe; metaRecipeName: OneCrdtMetaObjectTypeNames}] = [
-        {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTMeta'}
-    ];
-
-    for (const crdtRecipe of crdtRecipes) {
-        if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
-            const recipe = generateCrdtRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
-
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        }
-    }
+    // // The meta-recipes must be generated after the other recipes have been added to the runtime
+    // // because the recursive mechanism from the meta-recipe generation will try to load them.
+    // const crdtRecipes: [{recipe: Recipe; metaRecipeName: OneCrdtMetaObjectTypeNames}] = [
+    //     {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTMeta'}
+    // ];
+    //
+    // for (const crdtRecipe of crdtRecipes) {
+    //     if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
+    //         const recipe = generateCrdtRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
+    //         console.log(recipe)
+    //         if (!hasRecipe(recipe.name)) {
+    //             addRecipeToRuntime(recipe);
+    //         }
+    //     }
+    // }
 }

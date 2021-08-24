@@ -184,7 +184,7 @@ export class LWWSet implements CRDTImplementation {
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         // TODO: We need to check for set when one.core supports it
-        if (rule.list === undefined) {
+        if (rule.type && rule.type.type !== 'set') {
             throw new Error(
                 `generateRecipeRules: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -194,31 +194,45 @@ export class LWWSet implements CRDTImplementation {
         return [
             {
                 itemprop: 'addList',
-                list: ORDERED_BY.ONE,
-                rule: [
-                    {
-                        itemprop: 'timestamp',
-                        valueType: 'number'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                type: {
+                    type: 'bag',
+                    bag: {
+                        item: {
+                            type: 'object',
+                            object: [
+                                {
+                                    itemprop: 'timestamp',
+                                    type: {type: 'number', number: {}}
+                                },
+                                {
+                                    itemprop: 'value',
+                                    inheritFrom: {rule: path, exclude: ['list']}
+                                }
+                            ]
+                        }
                     }
-                ]
+                }
             },
             {
                 itemprop: 'removeList',
-                list: ORDERED_BY.ONE,
-                rule: [
-                    {
-                        itemprop: 'timestamp',
-                        valueType: 'number'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                type: {
+                    type: 'bag',
+                    bag: {
+                        item: {
+                            type: 'object',
+                            object: [
+                                {
+                                    itemprop: 'timestamp',
+                                    type: {type: 'number', number: {}}
+                                },
+                                {
+                                    itemprop: 'value',
+                                    inheritFrom: {rule: path, exclude: ['list']}
+                                }
+                            ]
+                        }
                     }
-                ]
+                }
             }
         ];
     }
@@ -232,7 +246,7 @@ export class LWWSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (rule.list === undefined) {
+        if (rule.type && rule.type.type !== 'set') {
             throw new Error(
                 `generateMetaData: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -269,7 +283,7 @@ export class LWWSet implements CRDTImplementation {
         // Create maps that have a unique identifier based on the content as key
         // and the value itself as value. They are used to determine added / removed elements
         const ruleNoList: RecipeRule = Object.assign({}, rule);
-        delete ruleNoList.list;
+        // delete ruleNoList.list;
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
 
@@ -325,7 +339,7 @@ export class LWWSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (rule.list === undefined) {
+        if (rule.type && rule.type.type !== 'set') {
             throw new Error(
                 `mergeMetaData: You cannot use the LWWSet implementation if the data type is not 
                 a set: ${rule}`
@@ -364,7 +378,7 @@ export class LWWSet implements CRDTImplementation {
         }
 
         const ruleNoList: RecipeRule = Object.assign({}, rule);
-        delete ruleNoList.list;
+        // delete ruleNoList.list;
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = LWWSet.mergeSortDeduplicateList(

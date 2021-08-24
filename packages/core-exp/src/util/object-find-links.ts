@@ -134,28 +134,19 @@ function iterateObjectUsingRecipe(
         // A nested object - Recursion
         if (Array.isArray(actualRule.object)) {
             // A single nested object - or an array of nested objects?
-            if (actualRule.list === undefined) {
+            for (const o of obj[actualRule.itemprop]) {
                 iterateObjectUsingRecipe(
-                    obj[actualRule.itemprop],
+                    o,
                     actualRule.object,
                     collectorFn,
                     concatPropString(parent, actualRule.itemprop)
                 );
-            } else {
-                for (const o of obj[actualRule.itemprop]) {
-                    iterateObjectUsingRecipe(
-                        o,
-                        actualRule.object,
-                        collectorFn,
-                        concatPropString(parent, actualRule.itemprop)
-                    );
-                }
             }
 
             continue;
         }
 
-        if (actualRule.list === undefined) {
+        if (actualRule.type && !['array', 'bag'].includes(actualRule.type.type)) {
             // Only and exactly reference properties have hash links
             collectorFn(
                 concatPropString(parent, actualRule.itemprop),
@@ -180,13 +171,17 @@ function iterateObjectUsingRecipe(
  * described by the given rule, the name of the list to push the hash onto otherwise
  */
 function getListNameFromRule(rule: RecipeRule): keyof LinkedObjectsHashList | null {
-    return rule.referenceToObj instanceof Set
+    if (!rule.type) {
+        return null;
+    }
+
+    return rule.type.type === 'referenceToObj'
         ? 'references'
-        : rule.referenceToId instanceof Set
+        : rule.type.type === 'referenceToId'
         ? 'idReferences'
-        : rule.referenceToBlob
+        : rule.type.type === 'referenceToBlob'
         ? 'blobs'
-        : rule.referenceToClob
+        : rule.type.type === 'referenceToClob'
         ? 'clobs'
         : null;
 }

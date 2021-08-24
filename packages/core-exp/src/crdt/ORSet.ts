@@ -75,7 +75,7 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
  */
 export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (rule.list === undefined) {
+        if (rule.type && rule.type.type !== 'set') {
             throw new Error(
                 `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
                     ' is not a set: ${rule}`
@@ -85,31 +85,45 @@ export class ORSet implements CRDTImplementation {
         return [
             {
                 itemprop: 'addList',
-                list: ORDERED_BY.APP,
-                rule: [
-                    {
-                        itemprop: 'uniqueId',
-                        valueType: 'string'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                type: {
+                    type: 'array',
+                    array: {
+                        item: {
+                            type: 'object',
+                            object: [
+                                {
+                                    itemprop: 'uniqueId',
+                                    type: {type: 'string', string: {}}
+                                },
+                                {
+                                    itemprop: 'value',
+                                    inheritFrom: {rule: path, exclude: ['list']}
+                                }
+                            ]
+                        }
                     }
-                ]
+                }
             },
             {
                 itemprop: 'removeList',
-                list: ORDERED_BY.APP,
-                rule: [
-                    {
-                        itemprop: 'uniqueId',
-                        valueType: 'string'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                type: {
+                    type: 'array',
+                    array: {
+                        item: {
+                            type: 'object',
+                            object: [
+                                {
+                                    itemprop: 'uniqueId',
+                                    type: {type: 'string', string: {}}
+                                },
+                                {
+                                    itemprop: 'value',
+                                    inheritFrom: {rule: path, exclude: ['list']}
+                                }
+                            ]
+                        }
                     }
-                ]
+                }
             }
         ];
     }
@@ -123,7 +137,7 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (rule.list === undefined) {
+        if (rule.type && rule.type.type !== 'set') {
             throw new Error(
                 `generateMetaData: You cannot use the ORSet implementation if the data type is' +
                     ' not a set: ${rule}`
@@ -142,7 +156,7 @@ export class ORSet implements CRDTImplementation {
             throw new Error(`The ORSet needs dataNew to be of type array: ${dataNew}`);
         }
 
-        const {list, ...ruleNoList} = rule;
+        const {...ruleNoList} = rule;
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
 
@@ -216,7 +230,7 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (rule.list === undefined) {
+        if (rule.type && rule.type.type !== 'set') {
             throw new Error(
                 `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
                     ' a set: ${rule}`
@@ -254,7 +268,7 @@ export class ORSet implements CRDTImplementation {
             throw new Error(`The ORSet needs dataMerge to be of type array: ${objToMerge}`);
         }
 
-        const {list, ...ruleNoList} = rule;
+        const {...ruleNoList} = rule;
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = ORSet.mergeFilterList(
