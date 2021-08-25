@@ -4,10 +4,8 @@ import {expect} from 'chai';
 
 import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object';
 import type {OneObjectTypes} from '../lib/recipes';
-import {ORDERED_BY} from '../lib/recipes';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
-import {convertObjToMicrodata} from '../lib/object-to-microdata';
-import {addTestTypes, RECIPES} from './_register-types';
+import {addTestTypes} from './_register-types';
 
 describe('Microdata to Object conversion tests', () => {
     before(() => {
@@ -652,7 +650,8 @@ describe('Microdata to Object conversion tests', () => {
                 '</ol>',
                 '<ol itemprop="idRef">',
                 '<li>',
-                '<a data-type="obj" href="7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</a>',
+                '<a data-type="id"' +
+                    ' href="7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3">7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</a>',
                 '</li>',
                 '</ol>',
                 '</div>'
@@ -874,7 +873,7 @@ describe('Microdata to Object conversion tests', () => {
         const improperValue = '1$äöü&%§$&%%&';
 
         function convertFn(): OneObjectTypes {
-            return convertMicrodataToObject(
+             const a = convertMicrodataToObject(
                 '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
                     '<ul itemprop="string">' +
                     '<li>winfried</li>' +
@@ -883,6 +882,8 @@ describe('Microdata to Object conversion tests', () => {
                     '</ul>' +
                     '</div>'
             );
+             console.log(a)
+             return a;
         }
 
         expect(convertFn).to.throw(

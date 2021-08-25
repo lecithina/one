@@ -91,8 +91,7 @@ const refTestObj: OneTest$ReferenceTest = {
     ]
 };
 
-
-//@todo implement more complex tests for this
+// @todo implement more complex tests for this
 
 describe('Object find references tests', () => {
     // Make sure the test file about to be created does not exist yet. We can just

@@ -925,11 +925,11 @@ function parseMicrodataByTheExpectedType(
             // can only be set for string properties, but we still check if it is a string because the
             // static type checker does not understand that larger context. Plus, extra safety.
             if (
+                valueStr !== undefined &&
                 valueType.string.regexp &&
                 !new RegExp(
                     CONVERSION_FUNCTIONS.regexp(valueType.string.regexp as unknown as string)
-                ).test(valueStr as string) &&
-                !rule.optional
+                ).test(valueStr as string)
             ) {
                 throw createError('M2O-PV3', {
                     value: valueStr,
