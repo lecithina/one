@@ -40,10 +40,11 @@ interface ValueAndPosition<T> {
 
 import {createError} from './errors';
 import type {ParseContext} from './microdata-to-object';
-import {parseData, unescapeFromHtml} from './microdata-to-object';
+import {parseData, parseHeader, unescapeFromHtml} from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {RecipeRule, ValueType} from './recipes';
+import {stringify} from './util/sorted-stringify';
 import {isString} from './util/type-checks-basic';
 
 /**
@@ -107,11 +108,15 @@ function parseObject(
     }
 
     // Find the type string: between the end of startStr and "> completing the tag
-    const type = ensureValidTypeName(
+    const expectedType = ensureValidTypeName(
         html.slice(
             position + startStr.length, // from
             html.indexOf('">', position + startStr.length) // to
         )
+    );
+    const type = parseHeader(
+        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
+        CONTEXT
     );
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
@@ -127,7 +132,7 @@ function parseObject(
     );
 
     return {
-        value: '{"$type$":"' + type + '",' + obj + '}',
+        value: stringify(obj),
         // New position: Immediately after the closing </span> of the (sub?-)object we just
         // finished parsing.
         position: html.lastIndexOf('</div>') + '</div>'.length

@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import {expect} from 'chai';
+import {stringify} from '../lib/util/sorted-stringify';
 
 import * as MicrodataToJSON from '../lib/microdata-to-json';
 import * as ObjectUtils from '../lib/util/object';
@@ -45,9 +46,8 @@ describe('Microdata to JSON conversion tests', () => {
                 '</div>'
             ].join('')
         );
-
         expect(json).to.equal(
-            JSON.stringify({
+            stringify({
                 $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
                 from: ['cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184'],
@@ -55,25 +55,25 @@ describe('Microdata to JSON conversion tests', () => {
                     '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
                     'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208'
                 ],
-                subject: 'Zwei Anhänge',
                 date: 1438418318000,
-                rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95',
+                subject: 'Zwei Anhänge',
                 html: '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4',
                 text: '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                 attachment: [
                     '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
                     'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
-                ]
+                ],
+                rawEmail: '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95'
             })
         );
     });
 
-    it.skip('should convert microdata of type "Person" to a JS object', () => {
+    it('should convert microdata of type "Person" to a JS object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="//refin.io/Person">',
+                '<div itemscope itemtype="//refin.io/Person">',
                 '<span itemprop="email">winfried@mail.com</span>',
-                '</span>'
+                '</div>'
             ].join('')
         );
 
@@ -84,11 +84,11 @@ describe('Microdata to JSON conversion tests', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="//refin.io/Access">',
+                    '<div itemscope itemtype="//refin.io/Access">',
                     '<span itemprop="object" itemscope itemtype="//refin.io/Person">',
                     '<span itemprop="email">michael@onehq.net</span>',
                     '</span>',
-                    '</span>'
+                    '</div>'
                 ].join('')
             );
         }
@@ -99,13 +99,13 @@ describe('Microdata to JSON conversion tests', () => {
         );
     });
 
-    it.skip('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
+    it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="//refin.io/UNKNOWN">',
+                    '<div itemscope itemtype="//refin.io/UNKNOWN">',
                     '<span itemprop="email">winfried@mail.com</span>',
-                    '</span>'
+                    '</div>'
                 ].join('')
             );
         }
@@ -130,24 +130,39 @@ describe('Microdata to JSON conversion tests', () => {
     //     expect(jsonFn).to.throw(SyntaxError, 'foo);
     // });
 
-    it.skip('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
+    it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="//refin.io/OneTest$Email"', // ERROR
+                    '<div itemscope itemtype="//refin.io/OneTest$Email"',
                     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                    '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                        '</a>',
-                    '<span itemprop="date">1438418318000</span>',
+                    '<ol itemprop="from">',
+                    '<li>',
+                    '<a data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '</ol>',
+                    '<ol itemprop="to">',
+                    '<li>',
+                    '<a data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+                    '</li>',
+                    '</ol>',
+                    '<span itemprop="date">1438418318001</span>',
                     '<span itemprop="subject">Zwei Anhänge</span>',
-                    '</span>'
+                    '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</a>',
+                    '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+                    '<ol itemprop="attachment">',
+                    '<li>',
+                    '<a data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</a>',
+                    '</li>',
+                    '</ol>',
+                    '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</a>',
+                    '</div>'
                 ].join('')
             );
         }
@@ -158,33 +173,51 @@ describe('Microdata to JSON conversion tests', () => {
         );
     });
 
-    it.skip('should FAIL to convert a microdata "OneTest$Email" object with an unknown tag to a JS object', () => {
+    it('should FAIL to convert a microdata "OneTest$Email" object with an unknown tag to a JS object', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
-                    '<span itemscope itemtype="//refin.io/OneTest$Email">',
+                    '<div itemscope itemtype="//refin.io/OneTest$Email">',
                     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                     '<span itemprop="fake">UNKNOWN TAG</span>',
-                    '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                        '</a>',
-                    '<span itemprop="date">1438418318000</span>',
+                    '<ol itemprop="from">',
+                    '<li>',
+                    '<a data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '</ol>',
+                    '<ol itemprop="to">',
+                    '<li>',
+                    '<a data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+                    '</li>',
+                    '</ol>',
+                    '<span itemprop="date">1438418318001</span>',
                     '<span itemprop="subject">Zwei Anhänge</span>',
-                    '</span>'
+                    '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</a>',
+                    '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+                    '<ol itemprop="attachment">',
+                    '<li>',
+                    '<a data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</a>',
+                    '</li>',
+                    '</ol>',
+                    '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</a>',
+                    '</div>'
                 ].join('')
             );
         }
 
-        expect(jsonFn).to.throw(Error, 'Expected end-tag </span> not found (position: 109)');
+        expect(jsonFn).to.throw(
+            Error,
+            'M2O-PV1: Property "html" is not a valid hash: "0ea34e3ffb106037bdc8f72c48393572b799361af184">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184"'
+        );
     });
 
-    it.skip('should convert microdata with similar property names into JS object', async () => {
+    it('should convert microdata with similar property names into JS object', async () => {
         const host = 'imap.gmail.com';
         const user = 'foo.bar@gmail.com';
 
@@ -208,8 +241,8 @@ describe('Microdata to JSON conversion tests', () => {
 
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
-                '<span itemprop="email">tester@foo.com</span>',
+                '<div itemscope itemtype="//refin.io/OneTest$ImapAccount">',
+                '<span itemprop="email">tester@demo.org</span>',
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
                 '<span itemprop="password">topsekret</span>',
@@ -217,16 +250,18 @@ describe('Microdata to JSON conversion tests', () => {
                 '<span itemprop="tls">true</span>',
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
-                `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`,
-                `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`,
-                '</span>'
+                '<ol itemprop="mailbox">',
+                `<li><a data-type="id" href="${inboxIdHash}">${inboxIdHash}</a></li>`,
+                `<li><a data-type="id" href="${sentIdHash}">${sentIdHash}</a></li>`,
+                '</ol>',
+                '</div>'
             ].join('')
         );
 
         expect(json).to.equal(
-            JSON.stringify({
+            stringify({
                 $type$: 'OneTest$ImapAccount',
-                email: 'tester@foo.com',
+                email: 'tester@demo.org',
                 host: 'imap.gmail.com',
                 user: 'foo.bar@gmail.com',
                 password: 'topsekret',
@@ -238,82 +273,60 @@ describe('Microdata to JSON conversion tests', () => {
             })
         );
     });
-
-    it.skip('should convert "OneTest$TypeTest" microdata to object', () => {
+    it('should convert "OneTest$TypeTest" microdata to object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
-                '<span itemprop="string">winfried</span>',
-                '<span itemprop="string"></span>',
-                '<span itemprop="boolean">true</span>',
-                '<span itemprop="boolean">false</span>',
-                '<span itemprop="number">123.123</span>',
-                '<span itemprop="number">42</span>',
-                '<span itemprop="number">1.2e+23</span>',
-                '<span itemprop="number">0.01</span>',
+                '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
+                '<ul itemprop="string">',
+                '<li>winfried</li>',
+                '<li></li>',
+                '</ul>',
+                '<ul itemprop="boolean">',
+                '<li>true</li>',
+                '<li>false</li>',
+                '</ul>',
+                '<ul itemprop="number">',
+                '<li>123.123</li>',
+                '<li>42</li>',
+                '<li>1.2e+23</li>',
+                '<li>0.01</li>',
+                '</ul>',
                 '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
-                '<span itemprop="Map">[]</span>',
-                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
-                '<span itemprop="Set">[]</span>',
-                '<span itemprop="Set">[1,2,3]</span>',
-                '</span>'
+                '<ul itemprop="map">',
+                '<li>',
+                '<ul></ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
+                '<li>key1</li>',
+                '<li>value1</li>',
+                '<li>key2</li>',
+                '<li>value2</li>',
+                '</ul>',
+                '</li>',
+                '</ul>',
+                '<ul itemprop="set">',
+                '<li>',
+                '<ol></ol>',
+                '</li>',
+                '<li>',
+                '<ol>',
+                '<li>1</li>',
+                '<li>2</li>',
+                '<li>3</li>',
+                '</ol>',
+                '</li>',
+                '</ul>',
+                '</div>'
             ].join('')
         );
 
-        const expectedJSON =
-            '{' +
-            '"$type$":"OneTest$TypeTest",' +
-            '"string":["winfried",""],' +
-            '"boolean":[true,false],' +
-            '"number":[123.123,42,1.2e+23,0.01],' +
-            '"object":[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]],' +
-            '"Map":[[],[["key1","value1"],["key2","value2"]]],' +
-            '"Set":[[],[1,2,3]]' +
-            '}';
-
-        expect(json).to.equal(expectedJSON);
-
-        let obj;
-
-        try {
-            obj = JSON.parse(json);
-        } catch (err) {
-            console.log('Expected:', expectedJSON);
-            console.log('Actual:  ', json);
-            console.log(err);
-        }
-
-        if (!obj.Map || !obj.Set) {
-            throw new Error('no Map, no Set');
-        }
-
-        expect(obj).to.deep.equal({
-            $type$: 'OneTest$TypeTest',
-            string: ['winfried', ''],
-            boolean: [true, false],
-            number: [123.123, 42, 1.2e23, 0.01],
-            // Map and Set objects are represented as arrays in JSON and would need to be revived
-            Map: [
-                [],
-                [
-                    ['key1', 'value1'],
-                    ['key2', 'value2']
-                ]
-            ],
-            Set: [[], [1, 2, 3]],
-            // Always stored as single value even if list was set (which checks forbid)
-            object: [
-                {
-                    array: [1, 2, 3],
-                    bar: 'foo',
-                    obj: {}
-                },
-                [1, 2, 3]
-            ]
-        });
+        expect(json).to.deep.equal(
+            '{"$type$":"OneTest$TypeTest","boolean":[true,false],"map":[[],[["key1","value1"],["key2","value2"]]],"number":[123.123,42,1.2e+23,0.01],"object":[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]],"set":[[],[1,2,3]],"string":["winfried",""]}'
+        );
     });
 
-    it.skip('should convert "object" value type properties with primitive types', () => {
+    it('should convert "object" value type properties with primitive types', () => {
         const values = {
             bool: ['true', 'false'],
             str: ['"String with spaces"', '"1STRING"', '"Greek word \\"kosme\\": \\"κόσμε\\""'],
@@ -323,9 +336,9 @@ describe('Microdata to JSON conversion tests', () => {
         for (const type of Object.keys(values)) {
             values[type as keyof typeof values].forEach((v: any, idx: number) => {
                 const microdata = [
-                    '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
+                    '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
                     `<span itemprop="object">${v}</span>`,
-                    '</span>'
+                    '</div>'
                 ].join('');
 
                 const expected = {
@@ -346,42 +359,74 @@ describe('Microdata to JSON conversion tests', () => {
         }
     });
 
-    it.skip('should convert recursive microdata to a JS object', () => {
+    it('should convert recursive microdata to a JS object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
+                '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                 '<span itemprop="keyJsType">string</span>',
                 '<span itemprop="valueJsType">string</span>',
-                '<span itemprop="item">',
+                '<ul itemprop="item">',
+                '<li>',
+                '<ul>',
+                '<li>',
                 '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</li>',
+                '<li>',
+                '<span itemprop="value">',
+                '<ul>',
+                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '</ul>',
                 '</span>',
-                '<span itemprop="item">',
+                '</li>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
+                '<li>',
                 '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
-                '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</li>',
+                '<li>',
+                '<span itemprop="value">',
+                '<ul>',
+                '<li>1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</li>',
+                '<li>6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '</ul>',
                 '</span>',
-                '<span itemprop="item">',
+                '</li>',
+                '</ul>',
+                '</li>',
+                '<li>',
+                '<ul>',
+                '<li>',
                 '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
-                '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
+                '</li>',
+                '<li>',
+                '<span itemprop="value">',
+                '<ul>',
+                '<li>25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</li>',
+                '<li>2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
+                '</ul>',
                 '</span>',
-                '</span>'
+                '</li>',
+                '</ul>',
+                '</li>',
+                '</ul>',
+                '</div>'
             ].join('')
         );
 
         expect(json).to.equal(
-            JSON.stringify({
+            stringify({
                 $type$: 'OneTest$KeyValueMap',
                 name: 'Person => OneTest$Email',
                 keyJsType: 'string',
@@ -421,41 +466,49 @@ describe('Microdata to JSON conversion tests', () => {
         );
     });
 
-    it.skip('should convert nested key-value map microdata to key-value map object', () => {
+    it('should convert nested key-value map microdata to key-value map object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
-            [
-                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
-                '<span itemprop="name">Test Map</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">key1</span>',
-                '<span itemprop="value">v1-1</span>',
-                '<span itemprop="value">v1-2</span>',
-                '<span itemprop="value">v1-3</span>',
-                '<span itemprop="value">v1-4</span>',
-                '<span itemprop="value">v1-5</span>',
-                '</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">key2</span>',
-                '<span itemprop="value">v2-1</span>',
-                '<span itemprop="value">v2-2</span>',
-                '<span itemprop="value">v2-3</span>',
-                '</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">key3</span>',
-                '<span itemprop="value">v3-1</span>',
-                '<span itemprop="value">v3-2</span>',
-                '</span>',
-                '</span>'
-            ].join('')
+            '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
+                '<span itemprop="name">Test Map</span>' +
+                '<ul itemprop="item">' +
+                '<li>' +
+                '<ul>' +
+                '<li>' +
+                '<span itemprop="key">key1</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="value"><ul><li>v1-1</li><li>v1-2</li><li>v1-3</li><li>v1-4</li><li>v1-5</li></ul></span>' +
+                '</li>' +
+                '</ul>' +
+                '</li>' +
+                '<li>' +
+                '<ul>' +
+                '<li>' +
+                '<span itemprop="key">key2</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="value"><ul><li>v2-1</li><li>v2-2</li><li>v2-3</li></ul></span>' +
+                '</li>' +
+                '</ul>' +
+                '</li>' +
+                '<li>' +
+                '<ul>' +
+                '<li>' +
+                '<span itemprop="key">key3</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="value"><ul><li>v3-1</li><li>v3-2</li></ul></span></li></ul></li></ul>' +
+                '</div>'
         );
 
         expect(json).to.deep.equal(
-            JSON.stringify({
+            stringify({
                 $type$: 'OneTest$KeyValueMap',
                 name: 'Test Map',
                 item: [
                     {
                         key: 'key1',
+                        // eslint-disable-next-line quotes
                         value: ['v1-1', 'v1-2', 'v1-3', 'v1-4', 'v1-5']
                     },
                     {
@@ -472,14 +525,14 @@ describe('Microdata to JSON conversion tests', () => {
 
         const json2 = MicrodataToJSON.convertMicrodataToJSON(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
+                '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
-                '</span>'
+                '</div>'
             ].join('')
         );
 
         expect(json2).to.deep.equal(
-            JSON.stringify({
+            stringify({
                 $type$: 'OneTest$KeyValueMap',
                 name: 'Test Map',
                 item: []
