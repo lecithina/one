@@ -218,6 +218,7 @@ import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
 /**
+ * @TODO CHANGE IT TO findEndTag from microdata-to-id-hash
  * Search the closing tag for a given tag at a precise position. This also takes care of
  * any tag that it's wrapped inside those two.
  * @param {string} html
@@ -927,7 +928,8 @@ function parseMicrodataByTheExpectedType(
                 valueType.string.regexp &&
                 !new RegExp(
                     CONVERSION_FUNCTIONS.regexp(valueType.string.regexp as unknown as string)
-                ).test(valueStr as string)
+                ).test(valueStr as string) &&
+                !rule.optional
             ) {
                 throw createError('M2O-PV3', {
                     value: valueStr,

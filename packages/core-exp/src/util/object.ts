@@ -95,7 +95,6 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
 ): Promise<SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToIdMicrodata(obj);
-
     // NOTE: The type is so complex because this function needs to accept ID objects, but we
     // don't want SHA256IdHash to use ID objects, since those objects never really exist apart
     // from right here and their interface declarations would mess with the real ones and cause
