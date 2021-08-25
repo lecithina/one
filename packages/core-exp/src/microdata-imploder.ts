@@ -110,31 +110,54 @@ export function findAllReferenceHashes(
     // When indexOf() does not find the search string it is our indication that there are no
     // more included ONE microdata objects ahead.
     // noinspection AssignmentResultUsedJS
-    while ((position = microdata.indexOf('<a itemprop="', position)) > -1) {
+    while ((position = microdata.indexOf('<a ', position)) > -1) {
         const start = position;
+        let dataTypeBegin = position;
+        let itemprop = '';
+        let sanityCheckFrom = 0;
+        let sanityCheckSubStrLen = 0;
+        let hashLinkBegin = 0;
 
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //              ^ <= this position
-        const itempropBegin = position + 13;
+        if (microdata.startsWith('itemprop="', position + '<a '.length)) {
+            // 3 from '<a ', 10 from 'itemprop="'
+            dataTypeBegin += 13;
+            itemprop = microdata.substring(dataTypeBegin, microdata.indexOf('"', dataTypeBegin));
+            sanityCheckFrom = dataTypeBegin + itemprop.length + '" '.length;
+            sanityCheckSubStrLen = 'data-type="'.length;
+
+            hashLinkBegin = dataTypeBegin + itemprop.length + '" '.length + sanityCheckSubStrLen;
+        } else {
+            dataTypeBegin += 3;
+
+            // we will find the upper tag with the itemprop
+            const isolatedMicrodata = microdata.substring(0, dataTypeBegin);
+            itemprop = isolatedMicrodata.substring(
+                isolatedMicrodata.lastIndexOf('itemprop="') + 10,
+                microdata.indexOf('"', isolatedMicrodata.lastIndexOf('itemprop="') + 10)
+            );
+            sanityCheckFrom = dataTypeBegin;
+            sanityCheckSubStrLen = 'data-type="'.length;
+            hashLinkBegin = dataTypeBegin + sanityCheckSubStrLen;
+        }
 
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //              ^^^^^^^^^^^^^^^ <= substring
-        const itemprop = microdata.substring(itempropBegin, microdata.indexOf('"', itempropBegin));
 
         // Sanity check: match the next fixed part of the string. OPTIONAL - this could be moved
         // behind a flag for "development" builds, any data created with one.core should never
         // trigger an error.
-        if (microdata.substr(itempropBegin + itemprop.length, 13) !== '" data-type="') {
+        if (microdata.substr(sanityCheckFrom, sanityCheckSubStrLen) !== 'data-type="') {
             throw createError('MIMP-FRH1', {
                 itemprop,
-                position: itempropBegin + itemprop.length,
+                position: dataTypeBegin + itemprop.length,
                 microdata
             });
         }
 
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //                                          ^ <= this position
-        const hashLinkBegin = itempropBegin + itemprop.length + 13;
 
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //                                          ^^^^^^^^^^^ <= substring
@@ -216,7 +239,6 @@ function createGetFile(
         if (hashLinkType === 'obj' || hashLinkType === 'id') {
             // Recursion: implode the included object itself before including it
             const data = await implodeMicrodata(await readUTF8TextFile(hash), idReferenceCallback);
-
             const idHash = hashLinkType === 'id' ? await getIdHash(hash) : undefined;
 
             // INJECT the "itemprop" and also attribute(s) with the Reference hash
@@ -228,8 +250,9 @@ function createGetFile(
             // itemType="//refin.io/TYPE">...
             return (
                 `<span itemprop="${itemprop}" data-hash="${hash}"` +
-                (idHash ? ` data-id-hash="${idHash}"` : '') +
-                data.substring(5)
+                (idHash ? ` data-id-hash="${idHash}">` : '>') +
+                data +
+                '</span>'
             );
         } else if (hashLinkType === 'clob') {
             return (
@@ -247,6 +270,34 @@ function createGetFile(
             throw createError('MIMP-GF10', {itemprop, reference});
         }
     };
+}
+
+function findRuleInType(rule: RecipeRule[], itemprop: string): RecipeRule | undefined {
+    let result: RecipeRule | undefined = undefined;
+
+    function getEachItem(object: RecipeRule[]): RecipeRule | undefined {
+        object.forEach(item => {
+            searchItem(item);
+        });
+
+        return result;
+    }
+
+    function searchItem(item: {[key: string]: any}): void {
+        Object.keys(item).forEach(key => {
+            if (typeof item[key] === 'object') {
+                searchItem(item[key]);
+            }
+
+            if (key === 'object') {
+                result = (item[key] as RecipeRule[]).find(
+                    innerRule => innerRule.itemprop === itemprop
+                );
+            }
+        });
+    }
+
+    return getEachItem(rule);
 }
 
 /**
@@ -278,7 +329,9 @@ function findRuleByItemprop(rules: RecipeRule[], itemprop: string): RecipeRule |
 function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
     return async function map(itemprop, values) {
         const recipe = getRecipe(objType);
-        const rule = findRuleByItemprop(recipe.rule, itemprop);
+
+        const rule =
+            findRuleByItemprop(recipe.rule, itemprop) || findRuleInType(recipe.rule, itemprop);
 
         if (rule === undefined) {
             throw createError('MIMP-MAPF1', {itemprop, recipe});
@@ -289,7 +342,7 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
             end: values[values.length - 1].end,
             microdata: maybeSortAndCreateString(
                 await Promise.all(values.map(v => getFile(itemprop, v.hash, v.hashLinkType))),
-                rule.list !== ORDERED_BY.APP
+                rule.type && ['bag', 'set'].includes(rule.type.type)
             )
         };
     };
