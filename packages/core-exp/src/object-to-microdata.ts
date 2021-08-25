@@ -224,6 +224,10 @@ function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue):
         });
     }
 
+    if (newVal.size === 0) {
+        return '';
+    }
+
     const mapKeys = Array.from(newVal.keys());
     const mapHtmlListItems = mapKeys.map(key => {
         const mapValues = newVal.get(key);

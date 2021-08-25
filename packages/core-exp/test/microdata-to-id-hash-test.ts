@@ -171,11 +171,11 @@ describe('Microdata to ID-hash tests', () => {
 
     it('should throw an error when used on imploded objects', () => {
         const imploded = [
-            '<span itemscope itemtype="//refin.io/OneTest$IdPropIsReference">',
+            '<div itemscope itemtype="//refin.io/OneTest$IdPropIsReference">',
             // 1st ID property: must be ReferenceToId
             '<span itemprop="id1" itemscope itemtype="//refin.io/Person">',
             '<span itemprop="email">Asomeone@somewhere.org</span>',
-            '</span>',
+            '</div>',
             // // 2nd ID property: okay TODO See recipe, property is disabled
             // '<span itemprop="id2">',
             // '<a itemprop="inner" data-type="id"
@@ -184,7 +184,7 @@ describe('Microdata to ID-hash tests', () => {
             // '</span>',
             '<span itemprop="data">Random data</span>',
             '<span itemprop="data">More random data</span>',
-            '</span>'
+            '</div>'
         ].join('');
 
         // The last test object is an unversioned one
