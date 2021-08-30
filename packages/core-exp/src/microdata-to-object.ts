@@ -213,6 +213,7 @@ import type {
     ValueType
 } from './recipes';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
+import {stringify} from './util/sorted-stringify';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
@@ -714,6 +715,13 @@ function extracObjectTypeFromMicrodata(
         endTagPosition
     );
 
+    const objectPropsMap = new Map<unknown, unknown>();
+    valueType.object.forEach(objectRule => {
+        if (rule.optional === undefined || !rule.optional) {
+            objectPropsMap.set(objectRule.itemprop, false);
+        }
+    });
+
     const obj: {[key: string]: unknown} = {};
     extractedValues.forEach(microdata => {
         for (const objectRule of valueType.object) {
@@ -735,8 +743,15 @@ function extracObjectTypeFromMicrodata(
                     },
                     true
                 );
+                objectPropsMap.set(objectRule.itemprop, true);
                 break;
             }
+        }
+    });
+
+    objectPropsMap.forEach((value, key) => {
+        if (!value) {
+            throw createError('M2O-PD1', {itemprop: key, html: CONTEXT.html});
         }
     });
     CONTEXT.position = endTagPosition + endStr.length;
