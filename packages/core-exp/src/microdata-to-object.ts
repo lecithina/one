@@ -212,7 +212,6 @@ import type {
     SetValue,
     ValueType
 } from './recipes';
-import type {AnyObject} from './util/object';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
@@ -228,7 +227,7 @@ import {isHash} from './util/type-checks';
  * @param {number} searchStartingTagFromPos
  * @returns {number}
  */
-function searchForClosingTagPosition(
+export function searchForClosingTagPosition(
     html: string,
     closingTag: string,
     startingTag: string,
@@ -277,7 +276,7 @@ function searchForClosingTagPosition(
  * @param {number} endingTagPosition
  * @returns {string[]}
  */
-function breakMicrodataIntoArray(
+export function breakMicrodataIntoArray(
     html: string,
     startingTag: string,
     endingTag: string,
@@ -751,7 +750,7 @@ function extracObjectTypeFromMicrodata(
  * @param {RecipeRule} rule
  * @returns {unknown}
  */
-function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
+export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
     const actualRule: RecipeRule = resolveRuleInheritance(rule);
 
     // every "Object" definition in the microdata starts as a ordered list
