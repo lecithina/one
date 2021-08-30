@@ -46,7 +46,7 @@ interface ImploderSectionWithMicrodata {
  * @typedef {function(string,object[],HashLinkType):Promise<string>} GetFileFn
  */
 type GetFileFn = (
-    itemprop: string,
+    rule: RecipeRule,
     reference: SHA256Hash | SHA256IdHash,
     hashLinkType: HashLinkType
 ) => Promise<string>;
@@ -58,7 +58,7 @@ type GetFileFn = (
 type MapFn = (
     itemprop: string,
     values: ImploderSectionWithReference[]
-) => Promise<ImploderSectionWithMicrodata>;
+) => Promise<ImploderSectionWithMicrodata[]>;
 
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
@@ -226,10 +226,11 @@ function createGetFile(
     idReferenceCallback: (idHash: SHA256IdHash) => SHA256Hash | Promise<SHA256Hash>
 ): GetFileFn {
     return async function getFile(
-        itemprop: string,
+        rule: RecipeRule,
         reference: SHA256Hash | SHA256IdHash,
         hashLinkType: HashLinkType
     ): Promise<string> {
+        let microdata = '';
         // If it is an ID reference one concrete version has to be chosen
         const hash =
             hashLinkType === 'id'
@@ -248,27 +249,26 @@ function createGetFile(
             // to
             //   <span itemprop="ITEMPROP" data-hash="..." itemScope
             // itemType="//refin.io/TYPE">...
-            return (
-                `<span itemprop="${itemprop}" data-hash="${hash}"` +
+            microdata =
+                `<span itemprop="${rule.itemprop}" data-hash="${hash}"` +
                 (idHash ? ` data-id-hash="${idHash}">` : '>') +
                 data +
-                '</span>'
-            );
+                '</span>';
         } else if (hashLinkType === 'clob') {
-            return (
-                `<span itemprop="${itemprop}" data-hash="${hash}">` +
+            microdata =
+                `<span itemprop="${rule.itemprop}" data-hash="${hash}">` +
                 escapeForHtml(await readUTF8TextFile(hash)) +
-                '</span>'
-            );
+                '</span>';
         } else if (hashLinkType === 'blob') {
-            return (
-                `<span itemprop="${itemprop}" data-hash="${hash}">` +
+            microdata =
+                `<span itemprop="${rule.itemprop}" data-hash="${hash}">` +
                 (await readBlobAsBase64(hash as SHA256Hash<BLOB>)) +
-                '</span>'
-            );
+                '</span>';
         } else {
-            throw createError('MIMP-GF10', {itemprop, reference});
+            throw createError('MIMP-GF10', {itemprop: rule.itemprop, reference});
         }
+
+        return microdata;
     };
 }
 
@@ -337,14 +337,15 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
             throw createError('MIMP-MAPF1', {itemprop, recipe});
         }
 
-        return {
-            start: values[0].start,
-            end: values[values.length - 1].end,
-            microdata: maybeSortAndCreateString(
-                await Promise.all(values.map(v => getFile(itemprop, v.hash, v.hashLinkType))),
-                rule.type && ['bag', 'set'].includes(rule.type.type)
-            )
-        };
+        return Promise.all(
+            values.map(async value => {
+                return {
+                    start: value.start,
+                    end: value.end,
+                    microdata: await getFile(rule, value.hash, value.hashLinkType)
+                };
+            })
+        );
     };
 }
 
@@ -382,18 +383,22 @@ async function implodeMicrodata(
     const mapFn = createMapFn(type, getFile);
 
     const loadedRefs = await refs.mapAsync(mapFn);
+    // console.log(loadedRefs);
 
     let imploadedMicrodata = '';
     let lastPosition = 0;
-
+    // console.log(loadedRefs);
     loadedRefs.forEach(o => {
-        imploadedMicrodata += microdata.substring(lastPosition, o.start);
-        imploadedMicrodata += o.microdata;
-        lastPosition = o.end;
+        o.forEach(oo => {
+            imploadedMicrodata += microdata.substring(lastPosition, oo.start);
+            imploadedMicrodata += oo.microdata;
+            lastPosition = oo.end;
+        });
+        // console.log(o, microdata.substring(lastPosition, o.start));
     });
 
     imploadedMicrodata += microdata.substring(lastPosition);
-
+    // console.log(imploadedMicrodata)
     return imploadedMicrodata;
 }
 
@@ -421,5 +426,6 @@ export async function implode(
     ) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
     const microdata = await readUTF8TextFile(hash);
+    // console.log(microdata);
     return await implodeMicrodata(microdata, idReferenceCallback);
 }

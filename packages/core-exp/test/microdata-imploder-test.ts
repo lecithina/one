@@ -458,7 +458,6 @@ describe('Microdata Imploder tests', () => {
         const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
 
         const result = await MicrodataImploder.implode(email.hash);
-
         expect(result).to.equal(
             '<div itemscope itemtype="//refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
@@ -473,14 +472,16 @@ describe('Microdata Imploder tests', () => {
                 '</ol>' +
                 '<ol itemprop="to">' +
                 '<li>' +
-                '<span itemprop="to" data-hash="6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a" data-id-hash="41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2">' +
-                '<div itemscope itemtype="//refin.io/Person">' +
-                '<span itemprop="email">Bsomeother@someother.com</span>' +
-                '</div>' +
-                '</span>' +
                 '<span itemprop="to" data-hash="bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4" data-id-hash="334eac40a8f45896420216136a53ccdbc31ec89fbde58d6a36376c2c4e7b2acd">' +
                 '<div itemscope itemtype="//refin.io/Person">' +
                 '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+                '</div>' +
+                '</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="to" data-hash="6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a" data-id-hash="41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2">' +
+                '<div itemscope itemtype="//refin.io/Person">' +
+                '<span itemprop="email">Bsomeother@someother.com</span>' +
                 '</div>' +
                 '</span>' +
                 '</li>' +
@@ -496,6 +497,8 @@ describe('Microdata Imploder tests', () => {
                 `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
                 (await readBlobAsBase64(email.obj.attachment[idx1])) +
                 '</span>' +
+                '</li>' +
+                '<li>' +
                 `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` +
                 (await readBlobAsBase64(email.obj.attachment[idx2])) +
                 '</span>' +
@@ -526,6 +529,8 @@ describe('Microdata Imploder tests', () => {
                 '<span itemprop="name">Wascha</span>' +
                 '</div>' +
                 '</span>' +
+                '</li>' +
+                '<li>' +
                 '<span itemprop="child" data-hash="840a6f7b04ffdeee92a9eec2b66de4684b4a905bc80485754bd0ba78a9396779">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Mascha</span>' +

@@ -305,6 +305,7 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
 
     const objectHtml = valueType.object.map(rule => {
         const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
+        const val = (newVal as {[key: string]: any})[foundTypeForKey as string];
 
         if (!foundTypeForKey && !rule.optional) {
             throw createError('O2M-RTYC2', {
@@ -314,9 +315,13 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
             });
         }
 
+        if (val === undefined && rule.optional) {
+            return '';
+        }
+
         return `<li><span itemprop="${rule.itemprop}">${convertValueByType(
-            (newVal as {[key: string]: any})[foundTypeForKey as string],
-            itemProp,
+            val,
+            rule.itemprop,
             rule.type,
             true
         )}</span></li>`;
