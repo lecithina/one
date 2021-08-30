@@ -40,10 +40,8 @@ interface ValueAndPosition<T> {
 
 import {createError} from './errors';
 import type {ParseContext} from './microdata-to-object';
-import {parseData, parseHeader, unescapeFromHtml} from './microdata-to-object';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypeFromRule} from './object-to-microdata';
-import type {RecipeRule, ValueType} from './recipes';
+import {parseData, parseHeader} from './microdata-to-object';
+import {ensureValidTypeName, getRecipe} from './object-recipes';
 import {stringify} from './util/sorted-stringify';
 import {isString} from './util/type-checks-basic';
 

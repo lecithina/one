@@ -130,8 +130,8 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
                 const castedStringValue = typeObj as StringValue;
 
                 if (
-                    castedStringValue.string.regexp !== undefined &&
-                    getObjTypeName(castedStringValue.string.regexp) !== 'RegExp'
+                    castedStringValue.regexp !== undefined &&
+                    getObjTypeName(castedStringValue.regexp) !== 'RegExp'
                 ) {
                     throw createError('URC-ERECI22', {index, castedStringValue});
                 }
@@ -143,9 +143,9 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
                 const castedIntengerValue = typeObj as IntegerValue;
 
                 if (
-                    castedIntengerValue.integer.max &&
-                    castedIntengerValue.integer.min &&
-                    !(castedIntengerValue.integer.max > castedIntengerValue.integer.min)
+                    castedIntengerValue.max &&
+                    castedIntengerValue.min &&
+                    !(castedIntengerValue.max > castedIntengerValue.min)
                 ) {
                     throw createError('URC-ERECI30', {index, thing: castedIntengerValue});
                 }
@@ -157,9 +157,9 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
                 const castedNumberValue = typeObj as NumberValue;
 
                 if (
-                    castedNumberValue.number.max &&
-                    castedNumberValue.number.min &&
-                    !(castedNumberValue.number.max > castedNumberValue.number.min)
+                    castedNumberValue.max &&
+                    castedNumberValue.min &&
+                    !(castedNumberValue.max > castedNumberValue.min)
                 ) {
                     throw createError('URC-ERECI30', {index, thing: castedNumberValue});
                 }
@@ -213,14 +213,14 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedMapValue = typeObj as MapValue;
 
-                if (!castedMapValue.map.key) {
+                if (!castedMapValue.key) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         map: castedMapValue
                     });
                 }
 
-                if (!castedMapValue.map.value) {
+                if (!castedMapValue.value) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         map: castedMapValue
@@ -229,17 +229,17 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
 
                 if (
                     ['bag', 'array', 'set', 'map', 'stringifiable', 'object'].includes(
-                        castedMapValue.map.key.type
+                        castedMapValue.key.type
                     )
                 ) {
                     throw createError('URC-ERECI31', {
                         index: index,
-                        type: castedMapValue.map.key.type
+                        type: castedMapValue.key.type
                     });
                 }
 
-                checkRecipeTypeField(castedMapValue.map.key, index);
-                checkRecipeTypeField(castedMapValue.map.value, index);
+                checkRecipeTypeField(castedMapValue.key, index);
+                checkRecipeTypeField(castedMapValue.value, index);
             }
         ],
         [
@@ -247,13 +247,13 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedBagValue = typeObj as BagValue;
 
-                if (!castedBagValue.bag.item) {
+                if (!castedBagValue.item) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         list: castedBagValue
                     });
                 }
-                checkRecipeTypeField(castedBagValue.bag.item, index);
+                checkRecipeTypeField(castedBagValue.item, index);
             }
         ],
         [
@@ -261,13 +261,13 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedArrayValue = typeObj as ArrayValue;
 
-                if (!castedArrayValue.array.item) {
+                if (!castedArrayValue.item) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         list: castedArrayValue
                     });
                 }
-                checkRecipeTypeField(castedArrayValue.array.item, index);
+                checkRecipeTypeField(castedArrayValue.item, index);
             }
         ],
         [
@@ -275,13 +275,13 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedSetValue = typeObj as SetValue;
 
-                if (!castedSetValue.set.item) {
+                if (!castedSetValue.item) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         list: castedSetValue
                     });
                 }
-                checkRecipeTypeField(castedSetValue.set.item, index);
+                checkRecipeTypeField(castedSetValue.item, index);
             }
         ],
         [

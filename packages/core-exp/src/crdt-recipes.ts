@@ -154,7 +154,7 @@ export function generateCrdtRecipe(
             },
             {
                 itemprop: 'source',
-                type: {type: 'string', string: {}},
+                type: {type: 'string'},
                 optional: true
             }
         ]

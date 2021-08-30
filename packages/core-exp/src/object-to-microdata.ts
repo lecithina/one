@@ -154,7 +154,7 @@ function convertArrayValueType(newVal: unknown, itemProp: string, valueType: Arr
     }
 
     const htmlsListItems = newVal.map(
-        val => `<li>${convertValueByType(val, itemProp, valueType.array.item, true)}</li>`
+        val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
 
     if (htmlsListItems.length === 0) {
@@ -188,7 +188,7 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
     }
 
     const htmlsListItems = newVal.map(
-        val => `<li>${convertValueByType(val, itemProp, valueType.bag.item, true)}</li>`
+        val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
 
     if (htmlsListItems.length === 0) {
@@ -231,8 +231,8 @@ function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue):
     const mapKeys = Array.from(newVal.keys());
     const mapHtmlListItems = mapKeys.map(key => {
         const mapValues = newVal.get(key);
-        const htmlForKey = convertValueByType(key, itemProp, valueType.map.key, true);
-        const htmlForValue = convertValueByType(mapValues, itemProp, valueType.map.value, true);
+        const htmlForKey = convertValueByType(key, itemProp, valueType.key, true);
+        const htmlForValue = convertValueByType(mapValues, itemProp, valueType.value, true);
         return `<li>${htmlForKey}</li><li>${htmlForValue}</li>`;
     });
 
@@ -265,7 +265,7 @@ function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue):
     const arr = [...newVal];
 
     const htmlsListItems = arr.map(
-        val => `<li>${convertValueByType(val, itemProp, valueType.set.item, true)}</li>`
+        val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
     return maybeSortAndCreateString(htmlsListItems, true);
 }
@@ -351,10 +351,10 @@ function convertStringType(newVal: unknown, itemProp: string, valueType: StringV
         });
     }
 
-    if (valueType.string.regexp && !new RegExp(valueType.string.regexp).test(newVal)) {
+    if (valueType.regexp && !new RegExp(valueType.regexp).test(newVal)) {
         throw createError('O2M-RTYC3', {
             itemprop: itemProp,
-            regexp: valueType.string.regexp,
+            regexp: valueType.regexp,
             val: newVal
         });
     }
@@ -493,7 +493,7 @@ export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkType |
 function convertValueByType(
     newVal: unknown,
     itemProp: RecipeRule['itemprop'],
-    valueType: ValueType = {type: 'string', string: {}},
+    valueType: ValueType = {type: 'string'},
     isNestedCall: boolean = false
 ): string {
     const itemPropAttribute = isNestedCall ? '' : ` itemprop="${itemProp}"`;

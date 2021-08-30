@@ -196,20 +196,18 @@ export class LWWSet implements CRDTImplementation {
                 itemprop: 'addList',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    itemprop: 'timestamp',
-                                    type: {type: 'number', number: {}}
-                                },
-                                {
-                                    itemprop: 'value',
-                                    inheritFrom: {rule: path, exclude: ['list']}
-                                }
-                            ]
-                        }
+                    item: {
+                        type: 'object',
+                        object: [
+                            {
+                                itemprop: 'timestamp',
+                                type: {type: 'number'}
+                            },
+                            {
+                                itemprop: 'value',
+                                inheritFrom: {rule: path, exclude: ['list']}
+                            }
+                        ]
                     }
                 }
             },
@@ -217,20 +215,18 @@ export class LWWSet implements CRDTImplementation {
                 itemprop: 'removeList',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    itemprop: 'timestamp',
-                                    type: {type: 'number', number: {}}
-                                },
-                                {
-                                    itemprop: 'value',
-                                    inheritFrom: {rule: path, exclude: ['list']}
-                                }
-                            ]
-                        }
+                    item: {
+                        type: 'object',
+                        object: [
+                            {
+                                itemprop: 'timestamp',
+                                type: {type: 'number'}
+                            },
+                            {
+                                itemprop: 'value',
+                                inheritFrom: {rule: path, exclude: ['list']}
+                            }
+                        ]
                     }
                 }
             }
