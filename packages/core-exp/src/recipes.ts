@@ -89,15 +89,13 @@ export type ValueType =
     | SetValue
     | ObjectValue;
 
-// @todo remove the field of name type for every type
-
 /**
  * This object is part of {@link ValueType} and describes the value type of a String.
  * @property {{regexp?: RegExp}} [string]
  */
 export interface StringValue {
     type: 'string';
-    string: {regexp?: RegExp};
+    regexp?: RegExp;
 }
 
 /**
@@ -106,7 +104,8 @@ export interface StringValue {
  */
 export interface IntegerValue {
     type: 'integer';
-    integer: {max?: number; min?: number};
+    max?: number;
+    min?: number;
 }
 
 /**
@@ -115,7 +114,8 @@ export interface IntegerValue {
  */
 export interface NumberValue {
     type: 'number';
-    number: {max?: number; min?: number};
+    max?: number;
+    min?: number;
 }
 
 /**
@@ -178,7 +178,8 @@ export interface ReferenceToBlobValue {
  */
 export interface MapValue {
     type: 'map';
-    map: {key: PrimiteValueTypes | ReferenceValueTypes; value: ValueType};
+    key: PrimiteValueTypes | ReferenceValueTypes;
+    value: ValueType;
 }
 
 /**
@@ -189,7 +190,7 @@ export interface MapValue {
  */
 export interface BagValue {
     type: 'bag';
-    bag: {item: ValueType};
+    item: ValueType;
 }
 
 /**
@@ -198,7 +199,7 @@ export interface BagValue {
  */
 export interface ArrayValue {
     type: 'array';
-    array: {item: ValueType};
+    item: ValueType;
 }
 
 /**
@@ -207,7 +208,7 @@ export interface ArrayValue {
  */
 export interface SetValue {
     type: 'set';
-    set: {item: ValueType};
+    item: ValueType;
 }
 
 /**
@@ -1362,11 +1363,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'person',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToId',
-                            referenceToId: new Set(['Person'])
-                        }
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['Person'])
                     }
                 }
             },
@@ -1375,11 +1374,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'group',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToId',
-                            referenceToId: new Set(['Group'])
-                        }
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['Group'])
                     }
                 }
             }
@@ -1403,11 +1400,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'person',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToId',
-                            referenceToId: new Set(['Person'])
-                        }
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['Person'])
                     }
                 }
             },
@@ -1415,11 +1410,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'group',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToId',
-                            referenceToId: new Set(['Group'])
-                        }
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['Group'])
                     }
                 }
             }
@@ -1442,11 +1435,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'person',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToId',
-                            referenceToId: new Set(['Person'])
-                        }
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['Person'])
                     }
                 }
             },
@@ -1454,11 +1445,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'group',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToId',
-                            referenceToId: new Set(['Group'])
-                        }
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['Group'])
                     }
                 }
             }
@@ -1482,11 +1471,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 isId: true,
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'string',
-                            string: {}
-                        }
+                    item: {
+                        type: 'string'
                     }
                 } // always 2
             },
@@ -1498,11 +1484,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 isId: true,
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'string',
-                            string: {regexp: /^(undefined|[0-9a-f]{64})$/}
-                        }
+                    item: {
+                        type: 'string',
+                        regexp: /^(undefined|[0-9a-f]{64})$/
                     }
                 } // Our type "SHA256Hash"
             },
@@ -1511,8 +1495,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="highestRemoteTimestamp">timestamp</span>
                 itemprop: 'highestRemoteTimestamp',
                 type: {
-                    type: 'integer',
-                    integer: {}
+                    type: 'integer'
                 }
             },
             // The transfer lists cannot be saved as "array of two" (pairs) because they already
@@ -1524,11 +1507,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'AtoBObjects',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['*'])
-                        }
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['*'])
                     }
                 }
             },
@@ -1537,11 +1518,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'BtoAObjects',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['*'])
-                        }
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['*'])
                     }
                 }
             },
@@ -1552,10 +1531,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'AtoBOther',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToBlob'
-                        }
+                    item: {
+                        type: 'referenceToBlob'
                     }
                 }
             },
@@ -1565,10 +1542,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'BtoAOther',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToBlob'
-                        }
+                    item: {
+                        type: 'referenceToBlob'
                     }
                 }
             },
@@ -1580,11 +1555,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 optional: true,
                 type: {
                     type: 'set',
-                    set: {
-                        item: {
-                            type: 'string',
-                            string: {}
-                        }
+                    item: {
+                        type: 'string'
                     }
                 }
             },
@@ -1618,11 +1590,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'person',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToId',
-                            referenceToId: new Set(['Person'])
-                        }
+                    item: {
+                        type: 'referenceToId',
+                        referenceToId: new Set(['Person'])
                     }
                 }
             }
@@ -1652,11 +1622,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'recipe',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['Recipe'])
-                        }
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['Recipe'])
                     }
                 }
             },
@@ -1665,11 +1633,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'module',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['Module'])
-                        }
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['Module'])
                     }
                 }
             },
@@ -1677,14 +1643,11 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'enabledReverseMapTypes',
                 type: {
                     type: 'map',
-                    map: {
-                        key: {
-                            type: 'string',
-                            string: {}
-                        },
-                        value: {
-                            type: 'stringifiable'
-                        }
+                    key: {
+                        type: 'string'
+                    },
+                    value: {
+                        type: 'stringifiable'
                     }
                 }
             }
@@ -1711,7 +1674,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Base 64 encoded length: Math.ceil(4 * n/3) => 43
                 type: {
                     type: 'string',
-                    string: {regexp: /^[A-Za-z0-9+/]{43}=$/}
+                    regexp: /^[A-Za-z0-9+/]{43}=$/
                 }
             },
             {
@@ -1723,7 +1686,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Base 64 encoded length: Math.ceil(4 * n/3) => 43
                 type: {
                     type: 'string',
-                    string: {regexp: /^[A-Za-z0-9+/]{43}=$/}
+                    regexp: /^[A-Za-z0-9+/]{43}=$/
                 },
                 optional: true
             }
@@ -1752,11 +1715,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'provides',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'string',
-                            string: {}
-                        }
+                    item: {
+                        type: 'string'
                     }
                 },
                 optional: true
@@ -1767,11 +1727,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'requires',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'string',
-                            string: {}
-                        }
+                    item: {
+                        type: 'string'
                     }
                 },
                 optional: true
@@ -1832,11 +1789,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'moduleDependency',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['Module'])
-                        }
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['Module'])
                     }
                 },
                 optional: true
@@ -1848,11 +1803,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'namedDependency',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'string',
-                            string: {}
-                        }
+                    item: {
+                        type: 'string'
                     }
                 },
                 optional: true
@@ -1868,8 +1820,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
                 type: {
-                    type: 'integer',
-                    integer: {}
+                    type: 'integer'
                 },
                 optional: true
             },
@@ -1882,8 +1833,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
                 type: {
-                    type: 'integer',
-                    integer: {}
+                    type: 'integer'
                 },
                 optional: true
             },
@@ -1894,11 +1844,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'child',
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['Plan'])
-                        }
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['Plan'])
                     }
                 },
                 optional: true
@@ -1909,57 +1857,54 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'object',
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    // A Reference to an object, so that there is a reverse map for each
-                                    // object pointing back to Plan(End) objects that created it.
-                                    itemprop: 'reference',
-                                    type: {
-                                        type: 'referenceToObj',
-                                        referenceToObj: new Set(['*'])
-                                    }
-                                },
-                                {
-                                    // The ONE type name of the created object
-                                    // <span itemprop="type">${type}</span>
-                                    itemprop: 'type'
-                                },
-                                {
-                                    // This property is used in Plan's "object" array. In order to recreate
-                                    // the original Plan result completely "status" (exists, new) needs to be
-                                    // stored as well for full documentation of the Plan's results.
-                                    // <span itemprop="status">${"new"|"exists"}</span>
-                                    itemprop: 'status',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^(new|exists)$/}
-                                    }
-                                },
-                                {
-                                    // Only used when the object is versioned
-                                    // <span itemprop="idHash">${hash}</span>
-                                    itemprop: 'idHash',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^[0-9a-f]{64}$/}
-                                    }, // Our type "SHA256Hash"
-                                    optional: true
-                                },
-                                {
-                                    // Only used when the object is versioned
-                                    // <span itemprop="timestamp">${number}</span>
-                                    itemprop: 'timestamp',
-                                    type: {
-                                        type: 'integer',
-                                        integer: {}
-                                    },
-                                    optional: true
+                    item: {
+                        type: 'object',
+                        object: [
+                            {
+                                // A Reference to an object, so that there is a reverse map for each
+                                // object pointing back to Plan(End) objects that created it.
+                                itemprop: 'reference',
+                                type: {
+                                    type: 'referenceToObj',
+                                    referenceToObj: new Set(['*'])
                                 }
-                            ]
-                        }
+                            },
+                            {
+                                // The ONE type name of the created object
+                                // <span itemprop="type">${type}</span>
+                                itemprop: 'type'
+                            },
+                            {
+                                // This property is used in Plan's "object" array. In order to recreate
+                                // the original Plan result completely "status" (exists, new) needs to be
+                                // stored as well for full documentation of the Plan's results.
+                                // <span itemprop="status">${"new"|"exists"}</span>
+                                itemprop: 'status',
+                                type: {
+                                    type: 'string',
+                                    regexp: /^(new|exists)$/
+                                }
+                            },
+                            {
+                                // Only used when the object is versioned
+                                // <span itemprop="idHash">${hash}</span>
+                                itemprop: 'idHash',
+                                type: {
+                                    type: 'string',
+                                    regexp: /^[0-9a-f]{64}$/
+                                }, // Our type "SHA256Hash"
+                                optional: true
+                            },
+                            {
+                                // Only used when the object is versioned
+                                // <span itemprop="timestamp">${number}</span>
+                                itemprop: 'timestamp',
+                                type: {
+                                    type: 'integer'
+                                },
+                                optional: true
+                            }
+                        ]
                     }
                 },
                 optional: true
@@ -1971,30 +1916,28 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 optional: true,
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    // <span itemprop="object" itemscope
-                                    itemprop: 'reference',
-                                    type: {
-                                        type: 'referenceToBlob'
-                                    }
-                                },
-                                {
-                                    // This property is used in Plan's "object" array. In order to recreate
-                                    // the original Plan result completely "status" (exists, new) needs to be
-                                    // stored as well for full documentation of the Plan's results.
-                                    // <span itemprop="status">${"new"|"exists"}</span>
-                                    itemprop: 'status',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^(new|exists)$/}
-                                    }
+                    item: {
+                        type: 'object',
+                        object: [
+                            {
+                                // <span itemprop="object" itemscope
+                                itemprop: 'reference',
+                                type: {
+                                    type: 'referenceToBlob'
                                 }
-                            ]
-                        }
+                            },
+                            {
+                                // This property is used in Plan's "object" array. In order to recreate
+                                // the original Plan result completely "status" (exists, new) needs to be
+                                // stored as well for full documentation of the Plan's results.
+                                // <span itemprop="status">${"new"|"exists"}</span>
+                                itemprop: 'status',
+                                type: {
+                                    type: 'string',
+                                    regexp: /^(new|exists)$/
+                                }
+                            }
+                        ]
                     }
                 }
             },
@@ -2005,28 +1948,26 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 optional: true,
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    itemprop: 'reference',
-                                    type: {
-                                        type: 'referenceToClob'
-                                    }
-                                },
-                                {
-                                    // This property is used in Plan's "object" array. In order to recreate
-                                    // the original Plan result completely "status" (exists, new) needs to be
-                                    // stored as well for full documentation of the Plan's results.
-                                    itemprop: 'status',
-                                    type: {
-                                        type: 'string',
-                                        string: {regexp: /^(new|exists)$/}
-                                    }
+                    item: {
+                        type: 'object',
+                        object: [
+                            {
+                                itemprop: 'reference',
+                                type: {
+                                    type: 'referenceToClob'
                                 }
-                            ]
-                        }
+                            },
+                            {
+                                // This property is used in Plan's "object" array. In order to recreate
+                                // the original Plan result completely "status" (exists, new) needs to be
+                                // stored as well for full documentation of the Plan's results.
+                                itemprop: 'status',
+                                type: {
+                                    type: 'string',
+                                    regexp: /^(new|exists)$/
+                                }
+                            }
+                        ]
                     }
                 }
             },
@@ -2055,11 +1996,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 optional: true,
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'string',
-                            string: {regexp: /^[0-9a-f]{64}$/}
-                        }
+                    item: {
+                        type: 'string',
+                        regexp: /^[0-9a-f]{64}$/
                     }
                 }
             }
@@ -2107,8 +2046,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     {
                         itemprop: 'inheritFrom',
                         type: {
-                            type: 'string',
-                            string: {}
+                            type: 'string'
                         },
                         optional: true
                     },
@@ -2139,11 +2077,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // TODO: This should be a map from type to object
                 type: {
                     type: 'bag',
-                    bag: {
-                        item: {
-                            type: 'referenceToObj',
-                            referenceToObj: new Set(['*'])
-                        }
+                    item: {
+                        type: 'referenceToObj',
+                        referenceToObj: new Set(['*'])
                     }
                 }
             }

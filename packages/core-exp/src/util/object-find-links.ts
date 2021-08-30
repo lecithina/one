@@ -165,11 +165,11 @@ function iterateObjectUsingRecipe(
                 }
 
                 // if the value is an object, go recursive and find links inside the object
-                if (Array.isArray(value) && actualRule.type.map.value.type === 'object') {
+                if (Array.isArray(value) && actualRule.type.value.type === 'object') {
                     for (const o of value) {
                         iterateObjectUsingRecipe(
                             o,
-                            actualRule.type.map.value.object,
+                            actualRule.type.value.object,
                             collectorFn,
                             concatPropString(parent, actualRule.itemprop)
                         );
@@ -188,8 +188,6 @@ function iterateObjectUsingRecipe(
                             obj
                         );
                     }
-
-
                 } else {
                     collectorFn(
                         concatPropString(parent, actualRule.itemprop),
@@ -203,11 +201,11 @@ function iterateObjectUsingRecipe(
         }
 
         if (actualRule.type && actualRule.type.type === 'set') {
-            if (actualRule.type.set.item.type === 'object') {
+            if (actualRule.type.item.type === 'object') {
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.set.item.object,
+                        actualRule.type.item.object,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -228,11 +226,11 @@ function iterateObjectUsingRecipe(
         }
 
         if (actualRule.type && actualRule.type.type === 'array') {
-            if (actualRule.type.array.item.type === 'object') {
+            if (actualRule.type.item.type === 'object') {
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.array.item.object,
+                        actualRule.type.item.object,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -249,11 +247,11 @@ function iterateObjectUsingRecipe(
         }
 
         if (actualRule.type && actualRule.type.type === 'bag') {
-            if (actualRule.type.bag.item.type === 'object') {
+            if (actualRule.type.item.type === 'object') {
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.bag.item.object,
+                        actualRule.type.item.object,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -290,15 +288,15 @@ function getListNameFromRule(valueType: RecipeRule['type']): keyof LinkedObjects
     }
 
     if (valueType.type === 'array') {
-        return getListNameFromRule(valueType.array.item);
+        return getListNameFromRule(valueType.item);
     }
 
     if (valueType.type === 'bag') {
-        return getListNameFromRule(valueType.bag.item);
+        return getListNameFromRule(valueType.item);
     }
 
     if (valueType.type === 'set') {
-        return getListNameFromRule(valueType.set.item);
+        return getListNameFromRule(valueType.item);
     }
 
     return valueType.type === 'referenceToObj'
@@ -358,7 +356,6 @@ function findInObject(
     }
 
     iterateObjectUsingRecipe(obj, recipe.rule, collector);
-
 
     return linkLists;
 }

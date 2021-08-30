@@ -186,7 +186,7 @@ function extractReferenceTypeFromMicrodata(
 async function extractOrderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['bag']['item'] | SetValue['set']['item'],
+    itemType: BagValue['item'] | SetValue['item'],
     isNested: boolean = false,
     WriteStorage: WriteStorageApi
 ): Promise<unknown[] | undefined> {
@@ -295,7 +295,7 @@ async function extractMapTypeFromMicrodata(
     // policy: map's microdata always has one value as the key and one value as the map's value
     for (let i = 0; i < extractedValues.length; i += 2) {
         const key = await parseMicrodataByTheExpectedType(
-            valueType.map.key,
+            valueType.key,
             rule,
             // isolated CONTEXT
             {
@@ -307,7 +307,7 @@ async function extractMapTypeFromMicrodata(
         );
 
         const value = await parseMicrodataByTheExpectedType(
-            valueType.map.value,
+            valueType.value,
             rule,
             // isolated CONTEXT
             {
@@ -338,7 +338,7 @@ async function extractMapTypeFromMicrodata(
 async function extractUnorderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['bag']['item'] | SetValue['set']['item'],
+    itemType: BagValue['item'] | SetValue['item'],
     isNested: boolean = false,
     WriteStorage: WriteStorageApi
 ): Promise<unknown[] | undefined> {
@@ -584,7 +584,7 @@ export async function parseValue(
  * @returns {unknown}
  */
 async function parseMicrodataByTheExpectedType(
-    valueType: ValueType = {type: 'string', string: {}},
+    valueType: ValueType = {type: 'string'},
     rule: RecipeRule,
     CONTEXT: ParseContext,
     WriteStorage: WriteStorageApi,
@@ -600,16 +600,14 @@ async function parseMicrodataByTheExpectedType(
             // static type checker does not understand that larger context. Plus, extra safety.
             if (
                 valueStr !== undefined &&
-                valueType.string.regexp &&
+                valueType.regexp &&
                 !new RegExp(
-                    CONVERSION_FUNCTIONS.regexp(valueType.string.regexp as unknown as string)
+                    CONVERSION_FUNCTIONS.regexp(valueType.regexp as unknown as string)
                 ).test(valueStr as string)
             ) {
                 throw createError('M2O-PV3', {
                     value: valueStr,
-                    regexp: CONVERSION_FUNCTIONS.regexp(
-                        valueType.string.regexp as unknown as string
-                    )
+                    regexp: CONVERSION_FUNCTIONS.regexp(valueType.regexp as unknown as string)
                 });
             }
 
@@ -655,7 +653,7 @@ async function parseMicrodataByTheExpectedType(
             return await EXTRACT_FUNCTIONS.unorderedArray(
                 CONTEXT,
                 rule,
-                valueType.array.item,
+                valueType.item,
                 isNested,
                 WriteStorage
             );
@@ -666,7 +664,7 @@ async function parseMicrodataByTheExpectedType(
             return await EXTRACT_FUNCTIONS.orderedArray(
                 CONTEXT,
                 rule,
-                valueType.bag.item,
+                valueType.item,
                 isNested,
                 WriteStorage
             );
@@ -676,7 +674,7 @@ async function parseMicrodataByTheExpectedType(
                 await EXTRACT_FUNCTIONS.orderedArray(
                     CONTEXT,
                     rule,
-                    valueType.set.item,
+                    valueType.item,
                     isNested,
                     WriteStorage
                 )

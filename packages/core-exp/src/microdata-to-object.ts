@@ -213,12 +213,11 @@ import type {
     ValueType
 } from './recipes';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
-import {stringify} from './util/sorted-stringify';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
 /**
- * @TODO CHANGE IT TO findEndTag from microdata-to-id-hash
+ * @todo CHANGE IT TO findEndTag from microdata-to-id-hash
  * Search the closing tag for a given tag at a precise position. This also takes care of
  * any tag that it's wrapped inside those two.
  * @param {string} html
@@ -466,7 +465,7 @@ function extractReferenceTypeFromMicrodata(
 function extractOrderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['bag']['item'] | SetValue['set']['item'],
+    itemType: BagValue['item'] | SetValue['item'],
     isNested: boolean = false
 ): unknown[] | undefined {
     let startStr;
@@ -569,7 +568,7 @@ function extractMapTypeFromMicrodata(
     // policy: map's microdata always has one value as the key and one value as the map's value
     for (let i = 0; i < extractedValues.length; i += 2) {
         const key = parseMicrodataByTheExpectedType(
-            valueType.map.key,
+            valueType.key,
             rule,
             // isolated CONTEXT
             {
@@ -581,7 +580,7 @@ function extractMapTypeFromMicrodata(
         );
 
         const value = parseMicrodataByTheExpectedType(
-            valueType.map.value,
+            valueType.value,
             rule,
             // isolated CONTEXT
             {
@@ -611,7 +610,7 @@ function extractMapTypeFromMicrodata(
 function extractUnorderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['bag']['item'] | SetValue['set']['item'],
+    itemType: BagValue['item'] | SetValue['item'],
     isNested: boolean = false
 ): unknown[] | undefined {
     let startStr;
@@ -925,7 +924,7 @@ const EXTRACT_FUNCTIONS = {
  * @returns {unknown}
  */
 function parseMicrodataByTheExpectedType(
-    valueType: ValueType = {type: 'string', string: {}},
+    valueType: ValueType = {type: 'string'},
     rule: RecipeRule,
     CONTEXT: ParseContext,
     isNested: boolean = false
@@ -940,16 +939,14 @@ function parseMicrodataByTheExpectedType(
             // static type checker does not understand that larger context. Plus, extra safety.
             if (
                 valueStr !== undefined &&
-                valueType.string.regexp &&
+                valueType.regexp &&
                 !new RegExp(
-                    CONVERSION_FUNCTIONS.regexp(valueType.string.regexp as unknown as string)
+                    CONVERSION_FUNCTIONS.regexp(valueType.regexp as unknown as string)
                 ).test(valueStr as string)
             ) {
                 throw createError('M2O-PV3', {
                     value: valueStr,
-                    regexp: CONVERSION_FUNCTIONS.regexp(
-                        valueType.string.regexp as unknown as string
-                    )
+                    regexp: CONVERSION_FUNCTIONS.regexp(valueType.regexp as unknown as string)
                 });
             }
 
@@ -974,17 +971,15 @@ function parseMicrodataByTheExpectedType(
             return EXTRACT_FUNCTIONS.reference(CONTEXT, rule, valueType.type, isNested);
         }
         case 'array': {
-            return EXTRACT_FUNCTIONS.unorderedArray(CONTEXT, rule, valueType.array.item, isNested);
+            return EXTRACT_FUNCTIONS.unorderedArray(CONTEXT, rule, valueType.item, isNested);
         }
         case 'map':
             return EXTRACT_FUNCTIONS.map(CONTEXT, rule, valueType, isNested);
         case 'bag': {
-            return EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.bag.item, isNested);
+            return EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.item, isNested);
         }
         case 'set': {
-            return new Set(
-                EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.set.item, isNested)
-            );
+            return new Set(EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.item, isNested));
         }
         case 'object':
             return EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType);

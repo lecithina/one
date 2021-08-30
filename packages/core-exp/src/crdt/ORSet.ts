@@ -87,20 +87,18 @@ export class ORSet implements CRDTImplementation {
                 itemprop: 'addList',
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    itemprop: 'uniqueId',
-                                    type: {type: 'string', string: {}}
-                                },
-                                {
-                                    itemprop: 'value',
-                                    inheritFrom: {rule: path, exclude: ['list']}
-                                }
-                            ]
-                        }
+                    item: {
+                        type: 'object',
+                        object: [
+                            {
+                                itemprop: 'uniqueId',
+                                type: {type: 'string'}
+                            },
+                            {
+                                itemprop: 'value',
+                                inheritFrom: {rule: path, exclude: ['list']}
+                            }
+                        ]
                     }
                 }
             },
@@ -108,20 +106,18 @@ export class ORSet implements CRDTImplementation {
                 itemprop: 'removeList',
                 type: {
                     type: 'array',
-                    array: {
-                        item: {
-                            type: 'object',
-                            object: [
-                                {
-                                    itemprop: 'uniqueId',
-                                    type: {type: 'string', string: {}}
-                                },
-                                {
-                                    itemprop: 'value',
-                                    inheritFrom: {rule: path, exclude: ['list']}
-                                }
-                            ]
-                        }
+                    item: {
+                        type: 'object',
+                        object: [
+                            {
+                                itemprop: 'uniqueId',
+                                type: {type: 'string'}
+                            },
+                            {
+                                itemprop: 'value',
+                                inheritFrom: {rule: path, exclude: ['list']}
+                            }
+                        ]
                     }
                 }
             }
