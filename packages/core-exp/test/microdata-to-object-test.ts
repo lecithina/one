@@ -79,8 +79,7 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    // @todo can't understand this
-    it.skip('should NOT convert imploded microdata', () => {
+    it('should NOT convert imploded microdata', () => {
         const microdata = [
             '<div itemscope itemtype="//refin.io/Access">',
             '<div itemprop="object" itemscope itemtype="//refin.io/OneTest$Email">',
@@ -96,8 +95,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(fn).to.throw(
             Error,
-            'M2O-PD1: Value for property "person" is missing but there is no "optional" flag;\nMicrodata: ' +
-                microdata
+            'M2O-PV1: Property "object" is not a valid hash: "span itemprop="subject">Betreff"'
         );
     });
 
@@ -146,15 +144,15 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    it.skip('should FAIL to convert imploded microdata with incorrect reference type', () => {
+    it('should FAIL to convert imploded microdata with incorrect reference type', () => {
         const microdata = [
-            '<span itemscope itemtype="//refin.io/Access">',
+            '<div itemscope itemtype="//refin.io/Access">',
             '<span itemprop="object" itemscope itemtype="//refin.io/OneTest$Email">',
             '<a itemprop="id" data-type="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
                 '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
                 '</a>',
             '</span>',
-            '</span>'
+            '</div>'
         ].join('');
 
         function objFn(): OneObjectTypes {
@@ -163,7 +161,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(objFn).to.throw(
             Error,
-            'M2O-PD1: Value for property "object" is missing but there is no "optional" flag;'
+            'M2O-PV1: Property "object" is not a valid hash: "116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a"'
         );
     });
 
@@ -562,7 +560,7 @@ describe('Microdata to Object conversion tests', () => {
     });
 
     // @todo make the parser check required values
-    it.skip('should FAIL to convert recursive microdata if the subobject has the properties', () => {
+    it('should FAIL to convert recursive microdata if the subobject has the properties', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
@@ -590,7 +588,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(objFn).to.throw(
             Error,
-            'M2O-PND1: Value for property "key" is missing, but there is no "optional" flag'
+            'M2O-PD1: Value for property "key" is missing but there is no "optional" flag'
         );
     });
 
@@ -873,7 +871,7 @@ describe('Microdata to Object conversion tests', () => {
         const improperValue = '1$äöü&%§$&%%&';
 
         function convertFn(): OneObjectTypes {
-             const a = convertMicrodataToObject(
+            return convertMicrodataToObject(
                 '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
                     '<ul itemprop="string">' +
                     '<li>winfried</li>' +
@@ -882,8 +880,6 @@ describe('Microdata to Object conversion tests', () => {
                     '</ul>' +
                     '</div>'
             );
-             console.log(a)
-             return a;
         }
 
         expect(convertFn).to.throw(

@@ -80,7 +80,7 @@ describe('Microdata to JSON conversion tests', () => {
         expect(json).to.equal('{"$type$":"Person","email":"winfried@mail.com"}');
     });
 
-    it.skip('should FAIL to convert imploded microdata', () => {
+    it('should FAIL to convert imploded microdata', () => {
         function jsonFn(): string {
             return MicrodataToJSON.convertMicrodataToJSON(
                 [
@@ -93,10 +93,7 @@ describe('Microdata to JSON conversion tests', () => {
             );
         }
 
-        expect(jsonFn).to.throw(
-            Error,
-            'M2J-PD1: Value for property "object" is missing but "optional" flag is not set'
-        );
+        expect(jsonFn).to.throw(Error, 'M2O-PV1: Property "object" is not a valid hash: ">"');
     });
 
     it('should FAIL to convert microdata of type "UNKNOWN" to a JS object', () => {
