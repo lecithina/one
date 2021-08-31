@@ -30,6 +30,7 @@ import type {
     RecipeRule
 } from './recipes';
 import {CORE_RECIPES} from './recipes';
+import {clone} from './util/clone-object';
 import type {AnyObject} from './util/object';
 import {ensureRecipeObj} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
@@ -430,6 +431,19 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         source
     );
 
+    // I decided to keep exclude 'list' even if we don't have
+    // the list field anymore in {@link RecipeRule}. It will remove 'array','bag' or 'set'
+    // field in the {@link RecipeRule.type} and keep only the item type.
+    if (
+        isObject(source.inheritFrom) &&
+        source.inheritFrom.exclude.includes('list') &&
+        newRule.type &&
+        'item' in newRule.type &&
+        newRule.type.item !== undefined
+    ) {
+        newRule.type = newRule.type.item;
+    }
+
     // This rule property cannot be inherited and is ignored should we encounter one
     if (source.isId === undefined && newRule.isId) {
         newRule.isId = false;
@@ -441,6 +455,52 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     }
 
     ruleInheritanceCache.set(source, newRule);
+
+    return newRule;
+}
+
+/**
+ * {@link RecipeRule} objects in {@link Recipe|Recipes} can link to other RecipeRule objects
+ * in the same recipe type by name. They inherit all properties of the linked rule.
+ * @static
+ * @param {RecipeRule} source - A rule that may or may not have an "`inheritFrom`"
+ * property to inherit properties of the linked named rule in his type
+ * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
+ * rule to inherit from, otherwise returns the source rule itself
+ */
+export function resolveRuleInheritanceInNestedType(source: RecipeRule): RecipeRule {
+    // don't mutate the given recipe, clone it instead and return the cloned one
+    const newRule = clone(source);
+
+    if (source.type === undefined) {
+        return source;
+    }
+
+    function findAndReplaceInheritedRule(
+        object: any,
+        key: string,
+        inheritanceCache: Map<RecipeRule, RecipeRule> = new Map()
+    ): RecipeRule | undefined {
+        if (Object.prototype.hasOwnProperty.call(object, key)) {
+            return resolveRuleInheritance(object);
+        }
+
+        for (const objectKey of Object.keys(object)) {
+            const value = object[objectKey];
+
+            if (typeof value === 'object' && value !== null) {
+                const res = findAndReplaceInheritedRule(object[objectKey], key, inheritanceCache);
+
+                if (res) {
+                    object[objectKey] = res;
+                }
+            }
+        }
+
+        return undefined;
+    }
+
+    findAndReplaceInheritedRule(newRule, 'inheritFrom');
 
     return newRule;
 }

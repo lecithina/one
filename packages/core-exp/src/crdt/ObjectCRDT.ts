@@ -1,5 +1,6 @@
 import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt';
 import {generateMetaRecipeForRule} from '../crdt-recipes';
+import {resolveRuleInheritanceInNestedType} from '../object-recipes';
 import {ensureObjectTypeInCRDTRecipe} from '../util/type-checks';
 import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
@@ -19,10 +20,20 @@ export class ObjectCRDT implements CRDTImplementation {
         const crdtRules: RecipeRule[] = [];
         const actualRules = ensureObjectTypeInCRDTRecipe(rule);
 
+        if (!actualRules) {
+            throw new Error(
+                `Object parameter in type.object CRDT implementation is not an object ${JSON.stringify(
+                    rule
+                )}`
+            );
+        }
+
         for (const actualRule of actualRules) {
+            const resolvedRule = resolveRuleInheritanceInNestedType(actualRule);
+
             const subrule: RecipeRule = {
                 itemprop: actualRule.itemprop,
-                type: {type: 'object', object: generateMetaRecipeForRule(actualRule, path)}
+                type: {type: 'object', object: generateMetaRecipeForRule(resolvedRule, path)}
             };
             crdtRules.push(subrule);
         }
@@ -51,6 +62,14 @@ export class ObjectCRDT implements CRDTImplementation {
         }
 
         const objectRules = ensureObjectTypeInCRDTRecipe(rule);
+
+        if (!objectRules) {
+            throw new Error(
+                `Object parameter in type.object CRDT implementation is not an object ${JSON.stringify(
+                    rule
+                )}`
+            );
+        }
 
         const metaDataParts = await Promise.all(
             objectRules.map(async actualRule => {
@@ -98,6 +117,14 @@ export class ObjectCRDT implements CRDTImplementation {
         }
 
         const objectRules = ensureObjectTypeInCRDTRecipe(rule);
+
+        if (!objectRules) {
+            throw new Error(
+                `Object parameter in type.object CRDT implementation is not an object ${JSON.stringify(
+                    rule
+                )}`
+            );
+        }
 
         const mergeObjects = await Promise.all(
             objectRules.map(async actualRule => {

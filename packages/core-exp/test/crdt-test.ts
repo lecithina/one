@@ -105,7 +105,7 @@ describe('CRDT object creation & merging test', () => {
         expect(planResults.length).to.equal(7);
     });
 
-    //TODO This test will fail for the 'ref' property, as it expects the unversioned object circular
+    // TODO This test will fail for the 'ref' property, as it expects the unversioned object circular
     // dependency to be handled recursively. This is not happening in the first iteration of CRDTs.
     it('Should test the latest version of the non-nested created object', async () => {
         const {obj} = await getObjectByIdObj({

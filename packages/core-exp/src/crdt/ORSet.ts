@@ -1,6 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import {ORDERED_BY} from '../recipes';
 import {createRandomString} from '../system/crypto-helpers';
+import {stringify} from '../util/sorted-stringify';
 import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
@@ -75,7 +76,7 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
  */
 export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (rule.type && rule.type.type !== 'set') {
+        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
                     ' is not a set: ${rule}`
@@ -131,9 +132,8 @@ export class ORSet implements CRDTImplementation {
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
-
         // TODO: We need to check for set when one.core supports it
-        if (rule.type && rule.type.type !== 'set') {
+        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
             throw new Error(
                 `generateMetaData: You cannot use the ORSet implementation if the data type is' +
                     ' not a set: ${rule}`
@@ -153,14 +153,13 @@ export class ORSet implements CRDTImplementation {
         }
 
         const {...ruleNoList} = rule;
+        ruleNoList.type = rule.type.item;
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
-
         // Leads to: [[string, content], ...]
-        const dataOldSerialized: Array<[string, unknown]> = dataOld.map(elem => [
-            convertValue(ruleNoList, elem),
-            elem
-        ]);
+        const dataOldSerialized: Array<[string, unknown]> = dataOld.map(elem => {
+            return [convertValue(ruleNoList, elem), elem];
+        });
         const dataNewSerialized: Array<[string, unknown]> = dataNew.map(elem => [
             convertValue(ruleNoList, elem),
             elem
@@ -169,9 +168,7 @@ export class ORSet implements CRDTImplementation {
         // Leads to a map: string -> content
         const dataOldMap = new Map(dataOldSerialized);
         const dataNewMap = new Map(dataNewSerialized);
-
         // #### STEP 3: Find elements that were added / removed and add this information ####
-
         // Fill the output maps based on the calculated differences
         const metadataNew: ORSetMetaData = {
             addList: [...metadataOld.addList],
@@ -190,6 +187,7 @@ export class ORSet implements CRDTImplementation {
                 };
             })
         );
+
         metadataNew.addList = metadataNew.addList.concat(newAddListEntries);
 
         const serializedDataToBeDeleted = dataOldSerialized.filter(
@@ -199,9 +197,10 @@ export class ORSet implements CRDTImplementation {
         serializedDataToBeDeleted.forEach(deletedElement => {
             // Create removeList entry for each known uniqueId entry in the addList for the
             // deleted value
-            const metaListEntriesToBeDeleted = metadataNew.addList.filter(
-                metaListEntry => convertValue(ruleNoList, metaListEntry.value) === deletedElement[0]
-            );
+
+            const metaListEntriesToBeDeleted = metadataNew.addList.filter(metaListEntry => {
+                return convertValue(ruleNoList, metaListEntry.value) === deletedElement[0];
+            });
 
             const removeListEntries = metaListEntriesToBeDeleted.map(removeUniqueId => {
                 return {
@@ -226,7 +225,7 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (rule.type && rule.type.type !== 'set') {
+        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
             throw new Error(
                 `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
                     ' a set: ${rule}`
@@ -265,6 +264,7 @@ export class ORSet implements CRDTImplementation {
         }
 
         const {...ruleNoList} = rule;
+        ruleNoList.type = rule.type.item;
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = ORSet.mergeFilterList(

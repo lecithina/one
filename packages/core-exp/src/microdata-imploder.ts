@@ -382,22 +382,19 @@ async function implodeMicrodata(
     const mapFn = createMapFn(type, getFile);
 
     const loadedRefs = await refs.mapAsync(mapFn);
-    // console.log(loadedRefs);
 
     let imploadedMicrodata = '';
     let lastPosition = 0;
-    // console.log(loadedRefs);
+
     loadedRefs.forEach(o => {
         o.forEach(oo => {
             imploadedMicrodata += microdata.substring(lastPosition, oo.start);
             imploadedMicrodata += oo.microdata;
             lastPosition = oo.end;
         });
-        // console.log(o, microdata.substring(lastPosition, o.start));
     });
 
     imploadedMicrodata += microdata.substring(lastPosition);
-    // console.log(imploadedMicrodata)
     return imploadedMicrodata;
 }
 
@@ -425,6 +422,5 @@ export async function implode(
     ) => SHA256Hash | Promise<SHA256Hash> = defaultReferenceToIdCallback
 ): Promise<string> {
     const microdata = await readUTF8TextFile(hash);
-    // console.log(microdata);
     return await implodeMicrodata(microdata, idReferenceCallback);
 }

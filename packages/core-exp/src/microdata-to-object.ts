@@ -196,7 +196,12 @@ export interface ParseContext {
 
 import type {OneIdObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {
+    ensureValidTypeName,
+    getRecipe,
+    resolveRuleInheritance,
+    resolveRuleInheritanceInNestedType
+} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
     BagValue,
@@ -1028,7 +1033,7 @@ export function parseData<K extends OneObjectTypeNames>(
     const obj: Record<string, any> = {$type$: type};
 
     for (const rule of rules) {
-        const actualRule = resolveRuleInheritance(rule);
+        const actualRule = resolveRuleInheritanceInNestedType(rule);
 
         const value = actualRule.object
             ? parseObjectRule(CONTEXT, actualRule)

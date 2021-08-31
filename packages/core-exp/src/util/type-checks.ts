@@ -247,14 +247,10 @@ export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTy
     throw createError('UTC-AHASH', {thing});
 }
 
-export function ensureObjectTypeInCRDTRecipe(recipeRule: RecipeRule): RecipeRule[] {
+export function ensureObjectTypeInCRDTRecipe(recipeRule: RecipeRule): RecipeRule[] | undefined {
     if (recipeRule.type !== undefined && recipeRule.type.type === 'object') {
         return recipeRule.type.object;
     }
 
-    throw new Error(
-        `Object parameter in type.object CRDT implementation is not an object ${JSON.stringify(
-            recipeRule
-        )}`
-    );
+    return undefined;
 }
