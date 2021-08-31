@@ -184,7 +184,7 @@ export class LWWSet implements CRDTImplementation {
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         // TODO: We need to check for set when one.core supports it
-        if (rule.type && rule.type.type !== 'set') {
+        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -242,7 +242,7 @@ export class LWWSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (rule.type && rule.type.type !== 'set') {
+        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
             throw new Error(
                 `generateMetaData: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -335,7 +335,7 @@ export class LWWSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
 
         // TODO: We need to check for set when one.core supports it
-        if (rule.type && rule.type.type !== 'set') {
+        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
             throw new Error(
                 `mergeMetaData: You cannot use the LWWSet implementation if the data type is not 
                 a set: ${rule}`

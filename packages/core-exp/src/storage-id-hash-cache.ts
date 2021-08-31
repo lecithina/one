@@ -91,6 +91,7 @@ export async function getIdHash<T extends HashTypes>(
     hash: SHA256Hash<T>
 ): Promise<T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined> {
     const cachedIdHash = idHashCache.get(hash);
+
     if (cachedIdHash !== undefined) {
         // null is the cached value for unversioned object hashes
         return (

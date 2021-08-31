@@ -66,7 +66,7 @@
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
 import {createError} from './errors';
-import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import {getRecipe, resolveRuleInheritanceInNestedType} from './object-recipes';
 import type {
     ArrayValue,
     BagValue,
@@ -578,13 +578,16 @@ function convertValueByType(
  * rule. There may be such a property in the given object or not, here we deal with whatever we
  * find, using the information in the recipe-rule which tells us what we are supposed to find.
  * @private
- * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
+ * @param {RecipeRule} givenRule - Link to the recipe to use (defined in this module above). The rule
  * is expected to **have inheritance already resolved** (property `inheritFrom`)
+ * @param givenRule
  * @param {Array<(string|number|object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}
  */
-export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
+export function convertValue(givenRule: Readonly<RecipeRule>, val: unknown): string {
+    const rule = resolveRuleInheritanceInNestedType(givenRule);
+
     // If there is no value for a rule in the recipe then we simply leave out the output for that
     // rule - missing value on the input is reflected in the output. If this is an ID property a
     // missing value is an error.
@@ -604,6 +607,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
     let newValues = val as unknown[];
 
+    // console.log('new Values', val, console.trace())
     // An itemprop for which the recipe rule has a "rule" property (guaranteed to be an array of
     // rules) is an itemprop with a nested object.
     if (Array.isArray(rule.object)) {
@@ -618,6 +622,10 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
             rule.type && rule.type.type === 'bag'
         );
     }
+    // console.log('===========================')
+    // console.log(JSON.stringify(newValues))
+    // console.log(JSON.stringify(rule))
+    // console.log('===========================')
 
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
@@ -665,7 +673,7 @@ function convertNestedValuesByType(
                     .map(
                         rule =>
                             `<li>${convertValue(
-                                resolveRuleInheritance(rule),
+                                resolveRuleInheritanceInNestedType(rule),
                                 obj[rule.itemprop]
                             )}</li>`
                     )
@@ -768,7 +776,7 @@ function convertObject(
         ...rules.map(rule => {
             objProperties.delete(rule.itemprop);
             return convertValue(
-                resolveRuleInheritance(rule),
+                resolveRuleInheritanceInNestedType(rule),
                 obj[rule.itemprop as keyof typeof obj]
             );
         }),

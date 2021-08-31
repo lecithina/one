@@ -1,6 +1,10 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
-import {getRecipe, isVersionedObjectType} from './object-recipes';
+import {
+    getRecipe,
+    isVersionedObjectType,
+    resolveRuleInheritanceInNestedType
+} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneCrdtMetaObjectTypes,
@@ -260,7 +264,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     if (
         !isVersionedObjectType(referenceToObject) &&
         referenceToObject !== '*' &&
-        references.size === 1 &&
+        rule.type?.referenceToObj.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);

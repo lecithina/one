@@ -8,7 +8,8 @@ import type {
     Person,
     Recipe,
     RecipeRule,
-    CRDTMetaData
+    CRDTMetaData,
+    OneCrdtMetaObjectTypeNames
 } from '../lib/recipes';
 import type {
     AnyObjectCreation,
@@ -17,6 +18,7 @@ import type {
 } from '../lib/storage';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {generateCrdtRecipe, isCrdtMetaTypeName} from '../lib/crdt-recipes';
 
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
@@ -662,7 +664,8 @@ export const RECIPES: Recipe[] = [
                 type: {
                     type: 'referenceToObj',
                     referenceToObj: new Set(['OneTest$UnversionedReferenceTest'])
-                }
+                },
+                optional: true
             },
             {
                 itemprop: 'arr',
@@ -1359,19 +1362,19 @@ export function addTestTypes(): void {
         }
     });
 
-    // // The meta-recipes must be generated after the other recipes have been added to the runtime
-    // // because the recursive mechanism from the meta-recipe generation will try to load them.
-    // const crdtRecipes: [{recipe: Recipe; metaRecipeName: OneCrdtMetaObjectTypeNames}] = [
-    //     {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTMeta'}
-    // ];
-    //
-    // for (const crdtRecipe of crdtRecipes) {
-    //     if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
-    //         const recipe = generateCrdtRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
-    //         console.log(recipe)
-    //         if (!hasRecipe(recipe.name)) {
-    //             addRecipeToRuntime(recipe);
-    //         }
-    //     }
-    // }
+    // The meta-recipes must be generated after the other recipes have been added to the runtime
+    // because the recursive mechanism from the meta-recipe generation will try to load them.
+    const crdtRecipes: [{recipe: Recipe; metaRecipeName: OneCrdtMetaObjectTypeNames}] = [
+        {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTMeta'}
+    ];
+
+    for (const crdtRecipe of crdtRecipes) {
+        if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
+            const recipe = generateCrdtRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
+
+            if (!hasRecipe(recipe.name)) {
+                addRecipeToRuntime(recipe);
+            }
+        }
+    }
 }

@@ -4,9 +4,9 @@ import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} from '../lib/storage';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
-import {ORDERED_BY} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtRecipe} from '../lib/crdt-recipes';
+import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import * as StorageTestInit from './_helpers';
 
 /**
@@ -89,17 +89,22 @@ const OneTest$CRDTObjectListRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
 
         {
             itemprop: 'objectList',
-            list: ORDERED_BY.APP,
-            rule: [
-                {itemprop: 'str', valueType: 'string'},
-                {itemprop: 'num', valueType: 'number'}
-            ]
+            type: {
+                type: 'bag',
+                item: {
+                    type: 'object',
+                    object: [
+                        {itemprop: 'str', type: {type: 'string'}},
+                        {itemprop: 'num', type: {type: 'number'}}
+                    ]
+                }
+            }
         }
     ]
 };
@@ -110,13 +115,17 @@ const OneTest$CRDTListRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'listNumApp',
-            valueType: 'number',
-            list: ORDERED_BY.APP
+            type: {
+                type: 'bag',
+                item: {
+                    type: 'number'
+                }
+            }
         }
     ]
 };
@@ -127,31 +136,28 @@ const OneTest$CRDTSimpleRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'str',
-            valueType: 'string'
+            type: {type: 'string'}
         },
         {
             itemprop: 'num',
-            valueType: 'number'
+            type: {type: 'number'}
         },
         {
             itemprop: 'listStrOne',
-            valueType: 'string',
-            list: ORDERED_BY.ONE
+            type: {type: 'array', item: {type: 'string'}}
         },
         {
             itemprop: 'listStrApp',
-            valueType: 'string',
-            list: ORDERED_BY.APP
+            type: {type: 'bag', item: {type: 'string'}}
         },
         {
             itemprop: 'listNumApp',
-            valueType: 'number',
-            list: ORDERED_BY.APP
+            type: {type: 'bag', item: {type: 'number'}}
         }
     ]
 };
@@ -281,6 +287,7 @@ describe('CRDT async test suite', () => {
                 listStrApp: ['app1', 'app2', 'app3'],
                 listNumApp: [1, 2, 3]
             };
+
             const crdtV1Result = await storeVersionedObjectCRDT(crdtV1);
 
             const crdtFetchedV1 = (

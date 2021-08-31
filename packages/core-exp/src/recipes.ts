@@ -1097,12 +1097,17 @@ export interface Recipe {
 }
 
 /**
+ * Important note (from @sebastian). I decided to keep exclude 'list' even if we don't have
+ * the list field anymore in {@link RecipeRule}. It will remove 'array','bag' or 'set' field in
+ * the {@link RecipeRule.type} and keep only the item type.
+ *
+ *
  * The recipe-rule property "inheritFrom" can be either a string (common inheritance) or an
  * object (inheritance with additional options). This is the type of the object in the latter case.
  * @global
  * @typedef {object} RuleInheritanceWithOptions
  * @property {string} rule - The rule to inherit from as "." separated path Recipe.itemprop
- * @property {string[]} exclude - List of *itemprop* to exclude when inheriting from the rule
+ * @property {string[]} exclude - List of *itemprop* to exclude when inheriting from the rule.
  */
 export interface RuleInheritanceWithOptions {
     rule: string;
