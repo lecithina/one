@@ -32,46 +32,44 @@ const imapAcctObj: OneTest$ImapAccount = {
 } as const;
 
 const testMicrodata = [
-    '<span itemscope itemtype="//refin.io/OneTest$Email">',
+    '<div itemscope itemtype="//refin.io/OneTest$Email">',
     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-    '<a itemprop="from" data-type="obj"' +
-        ' href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-        '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-        '</a>',
-    '<a itemprop="to" data-type="obj"' +
-        ' href="4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-        '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-        '</a>',
-    '<a itemprop="to" data-type="obj"' +
-        ' href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-        '</a>',
-    '<span itemprop="date">Sat Apr 01 1910 10:38:38 GMT+0200 (Mitteleuropäische Sommerzeit)</span>',
-    '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE f6932c2374dcae897b03e3702d71dde1ba2465bce592dba4083219b9aabbd320</span>',
-    '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
-        '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
-        '</a>',
-    '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-        '</a>',
-    '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
-        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
-        '</a>',
-    '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
-        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
-        '</a>',
-    '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
-        '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
-        '</a>',
-    '</span>'
+    '<span itemprop="fake">UNKNOWN TAG</span>',
+    '<ol itemprop="from">',
+    '<li>',
+    '<a data-type="id">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+    '</li>',
+    '</ol>',
+    '<ol itemprop="to">',
+    '<li>',
+    '<a data-type="id">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+    '</li>',
+    '<li>',
+    '<a data-type="id">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+    '</li>',
+    '</ol>',
+    '<span itemprop="date">1438418318001</span>',
+    '<span itemprop="subject">Zwei Anhänge</span>',
+    '<a itemprop="html" data-type="clob">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</a>',
+    '<a itemprop="text" data-type="blob">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+    '<ol itemprop="attachment">',
+    '<li>',
+    '<a data-type="blob">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</a>',
+    '</li>',
+    '<li>',
+    '<a data-type="blob">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</a>',
+    '</li>',
+    '</ol>',
+    '<a itemprop="rawEmail" data-type="blob">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</a>',
+    '</div>'
 ].join('');
 
 let testMicrodataHash: SHA256Hash;
 
 const personMicrodata = [
-    '<span itemscope itemtype="//refin.io/Person">',
+    '<div itemscope itemtype="//refin.io/Person">',
     '<span itemprop="email">winfried@mail.com</span>',
-    '</span>'
+    '</div>'
 ].join('');
 
 let personHash: SHA256Hash;
@@ -96,10 +94,10 @@ describe('Object helpers tests', () => {
 
         // Calculated manually using https://www.xorbin.com/tools/sha256-hash-calculator
         expect(testMicrodataHash).to.equal(
-            'a78c61c511e6362ec21cbf56c414a066722b520b6bfe33597b538f50ffc0193b'
+            'de14cb9504c3b6a1fe8c12a067b9ba66bf5ee348b3a931d50e9f0ddf46cfdcc2'
         );
         expect(personHash).to.equal(
-            'c829eef3ecc94adcac540a215382b412f93bb5d9df157ffd49f961e694aea74b'
+            'f89297e59016eeca650450ffa2bb4782cc54b2ca9398ae032e1829bd51b0808b'
         );
     });
 
@@ -126,7 +124,7 @@ describe('Object helpers tests', () => {
     it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
         try {
             // This object has an ID property that is a reference
-            await calculateIdHashOfObj({
+            const a = await calculateIdHashOfObj({
                 $type$: 'Instance',
                 name: 'Instance Name',
                 owner: {
@@ -140,7 +138,7 @@ describe('Object helpers tests', () => {
         } catch (error) {
             expect(error, error).to.be.instanceof(Error);
             expect(error.message).to.include(
-                'O2M-CBAS0: Value for hash-link itemprop "owner" should be SHA-256 hash'
+                'O2M-RTYC4: Value for hash-link itemprop "owner" should be SHA-256 hash (lower case hex 64 characters), Value: {"$type$":"Person","email":"someone@somewhere.org"}'
             );
         }
     });
@@ -159,7 +157,7 @@ describe('Object helpers tests', () => {
         } catch (error) {
             expect(error, error).to.be.instanceof(Error);
             expect(error.message).to.include(
-                'O2M-CBAS0: Value for hash-link itemprop "from" should be SHA-256 hash'
+                'O2M-RTYC4: Value for hash-link itemprop "from" should be SHA-256 hash (lower case hex 64 characters), Value: {"$type$":"Person","email":"Asomeone@somewhere.org"}'
             );
         }
     });

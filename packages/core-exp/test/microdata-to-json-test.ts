@@ -524,6 +524,7 @@ describe('Microdata to JSON conversion tests', () => {
             [
                 '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
+                '<ul itemprop="item"></ul>',
                 '</div>'
             ].join('')
         );

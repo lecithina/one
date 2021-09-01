@@ -112,6 +112,8 @@ describe('Microdata to Object conversion tests', () => {
                     '>111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e</a>',
                 '</li>',
                 '</ol>',
+                '<ol itemprop="group">',
+                '</ol>',
                 '</div>'
             ].join('')
         );
@@ -131,6 +133,10 @@ describe('Microdata to Object conversion tests', () => {
                 '<a itemprop="object" data-type="obj">' +
                     'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
+                '<ol itemprop="person">',
+                '</ol>',
+                '<ol itemprop="group">',
+                '</ol>',
                 // EMPTY array properties: person, group
                 '</div>'
             ].join('')

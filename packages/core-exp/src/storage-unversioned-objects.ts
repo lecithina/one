@@ -171,6 +171,5 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // does not affect the JS behavior, this function was made extra in addition to getObject
     // instead of just having an optional "type" parameter there solely to benefit from type
     // checks, and this still works, when a type is given.
-
     return convertMicrodataToObject(microdata, type);
 }

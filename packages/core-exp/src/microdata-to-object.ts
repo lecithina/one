@@ -196,11 +196,7 @@ export interface ParseContext {
 
 import type {OneIdObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
-import {
-    ensureValidTypeName,
-    getRecipe,
-    resolveRuleInheritanceInNestedType
-} from './object-recipes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritanceInNestedType} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
     BagValue,
@@ -500,12 +496,13 @@ function extractOrderedListTypeFromMicrodata(
     const endStr = '</ol>';
     const startStrLen = startStr.length;
 
+    if (CONTEXT.html.startsWith(startStr + endStr)) {
+        CONTEXT.position += (startStr + endStr).length;
+        return [];
+    }
+
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
-        if (rule.optional) {
-            return undefined;
-        } else {
-            return [];
-        }
+        return undefined;
     }
 
     const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
@@ -560,6 +557,7 @@ function extractMapTypeFromMicrodata(
     const startStrLen = startStr.length;
 
     if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
+        CONTEXT.position += (startStr + endStr).length;
         return new Map();
     }
 
@@ -635,12 +633,13 @@ function extractUnorderedListTypeFromMicrodata(
     const endStr = '</ul>';
     const startStrLen = startStr.length;
 
+    if (CONTEXT.html.startsWith(startStr + endStr)) {
+        CONTEXT.position += (startStr + endStr).length;
+        return [];
+    }
+
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
-        if (rule.optional) {
-            return undefined;
-        } else {
-            return [];
-        }
+        return undefined;
     }
 
     const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
