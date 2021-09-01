@@ -545,14 +545,12 @@ function convertValueByType(
 
             // prevents <a [whitespace] data-type...> if there is no itemProp
             if (itemPropAttribute === '') {
-                return `<a data-type="${getHashLinkTypeFromRule(
-                    valueType.type
-                )}" href="${newVal}">${newVal}</a>`;
+                return `<a data-type="${getHashLinkTypeFromRule(valueType.type)}">${newVal}</a>`;
             }
 
             return `<a${itemPropAttribute} data-type="${getHashLinkTypeFromRule(
                 valueType.type
-            )}" href="${newVal}">${newVal}</a>`;
+            )}">${newVal}</a>`;
         case 'map':
             val = convertMapType(newVal, itemProp, valueType);
             return `<ul${itemPropAttribute}>${val}</ul>`;
@@ -580,7 +578,6 @@ function convertValueByType(
  * @private
  * @param {RecipeRule} rule - Link to the recipe to use (defined in this module above). The rule
  * is expected to **have inheritance already resolved** (property `inheritFrom`)
- * @param rule
  * @param {Array<(string|number|object|OneObjectTypes)>} val
  * @returns {string}
  * @throws {Error}

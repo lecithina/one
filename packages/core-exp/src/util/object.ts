@@ -13,14 +13,9 @@
 
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from '../errors';
-import {BINARY, resolveRuleInheritance} from '../object-recipes';
+import {BINARY} from '../object-recipes';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../object-to-microdata';
-import type {
-    OneIdObjectTypes,
-    OneObjectTypes,
-    OneVersionedObjectTypes,
-    RecipeRule
-} from '../recipes';
+import type {OneIdObjectTypes, OneObjectTypes, OneVersionedObjectTypes} from '../recipes';
 import {createCryptoHash} from '../system/crypto-helpers';
 import {substrForceMemCopy} from './string';
 import type {SHA256Hash, SHA256IdHash} from './type-checks';

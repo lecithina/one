@@ -1,7 +1,5 @@
 import {convertValue} from '../object-to-microdata';
-import {ORDERED_BY} from '../recipes';
 import {createRandomString} from '../system/crypto-helpers';
-import {stringify} from '../util/sorted-stringify';
 import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';

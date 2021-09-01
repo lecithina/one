@@ -1,8 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-import * as fs from 'fs';
-
 import {start} from '../lib/logger';
 import type {Person} from '../lib/recipes';
 import * as MicrodataImploder from '../lib/microdata-imploder';
@@ -256,16 +254,16 @@ describe('Microdata Imploder tests', () => {
         if (email.obj.html === undefined) {
             throw new Error('no html');
         }
-
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
+
         expect([...ref1.mapObj]).to.deep.equal([
             [
                 'from',
                 [
                     {
                         start: 132,
-                        end: 290,
+                        end: 218,
                         hash: 'd8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c',
                         hashLinkType: 'id'
                     }
@@ -275,14 +273,14 @@ describe('Microdata Imploder tests', () => {
                 'to',
                 [
                     {
-                        start: 322,
-                        end: 480,
+                        start: 250,
+                        end: 336,
                         hash: '334eac40a8f45896420216136a53ccdbc31ec89fbde58d6a36376c2c4e7b2acd',
                         hashLinkType: 'id'
                     },
                     {
-                        start: 489,
-                        end: 647,
+                        start: 345,
+                        end: 431,
                         hash: '41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2',
                         hashLinkType: 'id'
                     }
@@ -292,8 +290,8 @@ describe('Microdata Imploder tests', () => {
                 'html',
                 [
                     {
-                        start: 807,
-                        end: 983,
+                        start: 591,
+                        end: 695,
                         hash: '2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c',
                         hashLinkType: 'clob'
                     }
@@ -303,14 +301,14 @@ describe('Microdata Imploder tests', () => {
                 'attachment',
                 [
                     {
-                        start: 1013,
-                        end: 1173,
+                        start: 725,
+                        end: 813,
                         hash: '4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b',
                         hashLinkType: 'blob'
                     },
                     {
-                        start: 1182,
-                        end: 1342,
+                        start: 822,
+                        end: 910,
                         hash: 'e53761c6869a9f64d6a5aa8d064d111b89589fa5cc690019eca93707e084102f',
                         hashLinkType: 'blob'
                     }
@@ -327,19 +325,19 @@ describe('Microdata Imploder tests', () => {
                 [
                     {
                         start: 132,
-                        end: 291,
+                        end: 219,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 300,
-                        end: 459,
+                        start: 228,
+                        end: 315,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 468,
-                        end: 627,
+                        start: 324,
+                        end: 411,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     }
@@ -349,38 +347,38 @@ describe('Microdata Imploder tests', () => {
                 'nestedReference1',
                 [
                     {
-                        start: 797,
-                        end: 956,
+                        start: 581,
+                        end: 668,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 965,
-                        end: 1124,
+                        start: 677,
+                        end: 764,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1133,
-                        end: 1292,
+                        start: 773,
+                        end: 860,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1445,
-                        end: 1604,
+                        start: 1013,
+                        end: 1100,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1613,
-                        end: 1772,
+                        start: 1109,
+                        end: 1196,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1781,
-                        end: 1940,
+                        start: 1205,
+                        end: 1292,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     }
@@ -390,38 +388,38 @@ describe('Microdata Imploder tests', () => {
                 'nestedReference2',
                 [
                     {
-                        start: 2135,
-                        end: 2294,
+                        start: 1487,
+                        end: 1574,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 2303,
-                        end: 2462,
+                        start: 1583,
+                        end: 1670,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 2471,
-                        end: 2630,
+                        start: 1679,
+                        end: 1766,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 2782,
-                        end: 2941,
+                        start: 1918,
+                        end: 2005,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 2950,
-                        end: 3109,
+                        start: 2014,
+                        end: 2101,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 3118,
-                        end: 3277,
+                        start: 2110,
+                        end: 2197,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     }
@@ -514,12 +512,12 @@ describe('Microdata Imploder tests', () => {
                 '<span itemprop="name">Nascha</span>' +
                 '<ol itemprop="child">' +
                 '<li>' +
-                '<span itemprop="child" data-hash="8394ae195e9f0e3ca0ef1de874cd0a2719630e649d9d9779e3b77952c110f99f">' +
+                '<span itemprop="child" data-hash="c5c70369ebd2ff664951aa40be2a24c40179a9767da11b7e5d9c991b45d58c7b">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Tascha</span>' +
                 '<ol itemprop="child">' +
                 '<li>' +
-                '<span itemprop="child" data-hash="05b2fa667e4194a25b2199c2a9e898c330aea3d2c758ddf983c20e153ebc5d5d">' +
+                '<span itemprop="child" data-hash="ad0c8d78f27aa2aaf2c3445fa672ab28fe3cfe9c009cbbb42eaf81fc61ba9037">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
                 '<ol itemprop="child">' +

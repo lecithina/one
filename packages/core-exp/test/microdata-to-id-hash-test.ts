@@ -179,7 +179,6 @@ describe('Microdata to ID-hash tests', () => {
             // // 2nd ID property: okay TODO See recipe, property is disabled
             // '<span itemprop="id2">',
             // '<a itemprop="inner" data-type="id"
-            // href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">',
             // 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184', '</a>',
             // '</span>',
             '<span itemprop="data">Random data</span>',
