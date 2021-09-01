@@ -199,7 +199,6 @@ import {createError} from './errors';
 import {
     ensureValidTypeName,
     getRecipe,
-    resolveRuleInheritance,
     resolveRuleInheritanceInNestedType
 } from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
@@ -222,46 +221,62 @@ import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
 /**
- * @todo CHANGE IT TO findEndTag from microdata-to-id-hash
- * Search the closing tag for a given tag at a precise position. This also takes care of
- * any tag that it's wrapped inside those two.
- * @param {string} html
- * @param {string} closingTag
- * @param {string} startingTag
- * @param {number} searchClosingTagFromPos
- * @param {number} searchStartingTagFromPos
- * @returns {number}
+ * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
+ * position just after the last character ">" of the closing tag.
+ *
+ * ## Assumptions
+ *
+ * - This function does not check the names of the tags, it only blindly counts "<" (in
+ *   combination with a "/" for a closing tag) and ">" characters. This means that any opening
+ *   tag should have a corresponding closing tag, which is the case for our microdata (plus, we
+ *   only have span tags but that does not matter to this function).
+ * - The only tag name assumption is that we are looking for a span tag, and it only matters
+ *   because we assume a constant length of the closing tag that we found when returning the final
+ *   position.
+ * - This function relies on the starting position already being advanced past the initial "<"
+ *   character of the opening tag
+ * @private
+ * @param {string} html - The HTML string to search
+ * @param {number} position - Start searching at this position
+ * @returns {number} The position of the character just after the final ">" of the closing tag
+ * @throws {Error} Throws an error if no closing tag could be found
  */
-export function searchForClosingTagPosition(
-    html: string,
-    closingTag: string,
-    startingTag: string,
-    searchClosingTagFromPos: number = -1,
-    searchStartingTagFromPos: number = -1
-): number {
-    // find the next closing tag position
-    const foundClosingTagPos = html.indexOf(closingTag, searchClosingTagFromPos);
+export function findClosingTag(html: string, position: number): number {
+    // Our policy: Keep the function parameters immutable, even if it does not matter for simple
+    // value parameters. One should be able to rely on the function parameters having the same
+    // value anywhere in the function.
+    let newPos = position;
 
-    // search for the next starting tag
-    const anyStartingTagInBetween = html.indexOf(
-        startingTag,
-        searchStartingTagFromPos + startingTag.length
-    );
+    // We start after the <span> at position 0 which we already know to be there
+    let openTagsCount = 1;
 
-    // if there is a starting tag and his position is behind the found closing tag
-    // look for the next closing tag recursively
-    if (anyStartingTagInBetween !== -1 && anyStartingTagInBetween < foundClosingTagPos) {
-        return searchForClosingTagPosition(
-            html,
-            closingTag,
-            startingTag,
-            foundClosingTagPos + closingTag.length,
-            anyStartingTagInBetween + startingTag.length
-        );
+    // Stop when the matching closing span tag has been found that together with the opening one
+    // encloses other tags inside of it; alternatively, stop if we get to the end of the string
+    // without having found such a tag, meaning this is an invalid microdata object.
+    while (openTagsCount > 0) {
+        // Look for the next HTML tag - opening or closing, starting from the last position.
+        // indexOf() returns -1 if it cannot find "<" after the last position.
+        // Add 1 to advance to the character after the "<"
+        newPos = html.indexOf('<', newPos) + 1;
+
+        if (newPos === 0) {
+            throw createError('M2IH-FET1', {position, html});
+        }
+
+        // Opening or closing?
+        if (html.charAt(newPos) === '/') {
+            // This is a closing tag </span>
+            openTagsCount -= 1;
+        } else {
+            // This is an opening tag <span...>. The more open tags we encounter the more
+            // closing ones we need to find - plus one to close the opening tag.
+            openTagsCount += 1;
+        }
     }
 
-    // else return the found closing tag
-    return foundClosingTagPos;
+    // The NEXT position after the matched end tag string's final ">" character.
+    // -1 because we want /a>, /span>, /ol> or /ul>
+    return newPos - 1;
 }
 
 /**
@@ -289,29 +304,32 @@ export function breakMicrodataIntoArray(
     endingTagPosition: number
 ): string[] {
     // slice the microdata by the given interval (removing upper tags)
-    const slicedMicrodata = html.slice(startingTagPosition, endingTagPosition);
+    const slicedMicrodata = substrForceMemCopy(
+        html,
+        startingTagPosition,
+        endingTagPosition - startingTagPosition
+    );
+
     const values = [];
 
-    // both indexes starts from the same position
     let startPosition = startingTag.length;
-    let endPosition = startingTag.length;
 
-    do {
-        const newEndingTagPosition = searchForClosingTagPosition(
-            slicedMicrodata,
-            endingTag,
-            startingTag,
-            endPosition,
-            startPosition
-        );
-
-        if (newEndingTagPosition === -1) {
+    for (;;) {
+        try {
+            const newEndingTagPosition = findClosingTag(slicedMicrodata, startPosition);
+            const pieceOfMicrodata = substrForceMemCopy(
+                slicedMicrodata,
+                startPosition,
+                newEndingTagPosition - startPosition
+            );
+            values.push(pieceOfMicrodata);
+            startPosition = newEndingTagPosition + endingTag.length + startingTag.length;
+        } catch (_) {
+            // Not the greatest stop condition ... but because findClosingTag throws error when the
+            // position reaches 0 we can catch that and break the loop
             break;
         }
-        values.push(slicedMicrodata.slice(startPosition, newEndingTagPosition));
-        startPosition = newEndingTagPosition + endingTag.length + startingTag.length;
-        endPosition = startPosition;
-    } while (startPosition !== -1 + endingTag.length);
+    }
 
     return values;
 }
@@ -490,13 +508,8 @@ function extractOrderedListTypeFromMicrodata(
         }
     }
 
-    const closingTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ol>',
-        '<ol>',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -550,13 +563,8 @@ function extractMapTypeFromMicrodata(
         return new Map();
     }
 
-    const closingTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ul>',
-        '<ul>',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -635,13 +643,8 @@ function extractUnorderedListTypeFromMicrodata(
         }
     }
 
-    const endTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ul>',
-        '<ul>',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -702,13 +705,8 @@ function extracObjectTypeFromMicrodata(
         return {};
     }
 
-    const endTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ul>',
-        '<ul>',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -729,11 +727,12 @@ function extracObjectTypeFromMicrodata(
         for (const objectRule of valueType.object) {
             if (microdata.includes(`<span itemprop="${objectRule.itemprop}">`)) {
                 const foundSpanToStrip = `<span itemprop="${objectRule.itemprop}">`;
-
-                const html = microdata.slice(
+                const html = substrForceMemCopy(
+                    microdata,
                     foundSpanToStrip.length,
-                    microdata.length - '</span>'.length
+                    microdata.length - '</span>'.length - foundSpanToStrip.length
                 );
+
                 obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
                     objectRule.type,
                     objectRule,
@@ -768,22 +767,15 @@ function extracObjectTypeFromMicrodata(
  * @returns {unknown}
  */
 export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
-    const actualRule: RecipeRule = resolveRuleInheritance(rule);
+    const actualRule: RecipeRule = resolveRuleInheritanceInNestedType(rule);
 
     // every "Object" definition in the microdata starts as a ordered list
     // ("object" field is treated as a bag object)
     const startStr = `<ol itemprop="${actualRule.itemprop}">`;
     const endStr = '</ol>';
     const startStrLen = startStr.length;
+    const endingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
 
-    const endingTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        endStr,
-        // intentionally left because it may have itemprop inside the <ol> tag
-        '<ol',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
     const extractedValues: string[] = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -793,13 +785,8 @@ export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknow
     );
 
     const extractedInnerValues: string[][] = extractedValues.map(microdata => {
-        const endingInnerTagPosition = searchForClosingTagPosition(
-            microdata,
-            '</ul>',
-            '<ul>',
-            '<ul>'.length,
-            '<ul>'.length
-        );
+        const endingInnerTagPosition = findClosingTag(microdata, '<ul>'.length);
+
         return breakMicrodataIntoArray(
             microdata,
             '<li>',
@@ -815,7 +802,7 @@ export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknow
         for (const innerMicrodata of innerValue) {
             if (actualRule.object) {
                 for (const innerRule of actualRule.object) {
-                    const actualInnerRule = resolveRuleInheritance(innerRule);
+                    const actualInnerRule = resolveRuleInheritanceInNestedType(innerRule);
 
                     // if it's an object defined by another Recipe Rule
                     if (innerMicrodata.startsWith(`<ol itemprop="${innerRule.itemprop}">`)) {
@@ -829,9 +816,12 @@ export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknow
                     if (
                         innerMicrodata.startsWith(`<span itemprop="${actualInnerRule.itemprop}">`)
                     ) {
-                        const val = innerMicrodata.slice(
-                            `<span itemprop="${actualInnerRule.itemprop}">`.length,
-                            innerMicrodata.indexOf('</span>')
+                        const startPosLen = `<span itemprop="${actualInnerRule.itemprop}">`.length;
+                        const endPosLen = innerMicrodata.indexOf('</span>');
+                        const val = substrForceMemCopy(
+                            innerMicrodata,
+                            startPosLen,
+                            endPosLen - startPosLen
                         );
 
                         innerObject[actualInnerRule.itemprop] =
@@ -849,7 +839,12 @@ export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknow
 
     CONTEXT.position = endingTagPosition + endStr.length;
 
-    // "rule" and "object" are reserved item props
+    // Wrote by @sebastian
+    // @todo decide if we keep the object field in the RecipeRule or not
+    // For Recipe Objects, the object field is an array but for any object that is not
+    // a recipe, object is a single object ... (this was happening also in the past)
+
+    // Current policy -> "rule" and "object" are reserved item props
     if (actualRule.itemprop !== 'rule' && actualRule.itemprop !== 'object') {
         return object[0];
     }
