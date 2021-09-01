@@ -72,8 +72,8 @@ import type {ParseContext} from './microdata-to-object';
 import {
     breakMicrodataIntoArray,
     CONVERSION_FUNCTIONS,
+    findClosingTag,
     parseObjectRule,
-    searchForClosingTagPosition,
     unescapeFromHtml
 } from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
@@ -207,13 +207,8 @@ async function extractOrderedListTypeFromMicrodata(
         }
     }
 
-    const closingTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ol>',
-        '<ol ',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -272,13 +267,8 @@ async function extractMapTypeFromMicrodata(
         return new Map();
     }
 
-    const closingTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ul>',
-        '<ul>',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -359,13 +349,8 @@ async function extractUnorderedListTypeFromMicrodata(
         }
     }
 
-    const endTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ul>',
-        '<ul>',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -430,13 +415,8 @@ async function extracObjectTypeFromMicrodata(
         return {};
     }
 
-    const endTagPosition = searchForClosingTagPosition(
-        CONTEXT.html,
-        '</ul>',
-        '<ul>',
-        CONTEXT.position + startStrLen,
-        CONTEXT.position + startStrLen
-    );
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
     const extractedValues = breakMicrodataIntoArray(
         CONTEXT.html,
         '<li>',
@@ -451,11 +431,12 @@ async function extracObjectTypeFromMicrodata(
             for (const objectRule of valueType.object) {
                 if (microdata.includes(`<span itemprop="${objectRule.itemprop}">`)) {
                     const foundSpanToStrip = `<span itemprop="${objectRule.itemprop}">`;
-
-                    const html = microdata.slice(
+                    const html = substrForceMemCopy(
+                        microdata,
                         foundSpanToStrip.length,
-                        microdata.length - '</span>'.length
+                        microdata.length - '</span>'.length - foundSpanToStrip.length
                     );
+
                     obj[objectRule.itemprop] = await parseMicrodataByTheExpectedType(
                         objectRule.type,
                         objectRule,

@@ -85,7 +85,7 @@ type CollectorFn = (
 ) => void;
 
 import type {BLOB, CLOB, OneObjectTypes, RecipeRule} from '../recipes';
-import {getRecipe, resolveRuleInheritance} from '../object-recipes';
+import {getRecipe, resolveRuleInheritanceInNestedType} from '../object-recipes';
 import type {SHA256Hash, SHA256IdHash} from './type-checks';
 import type {AnyObject} from './object';
 
@@ -123,7 +123,7 @@ function iterateObjectUsingRecipe(
     parent: string = ''
 ): void {
     for (const rule of rules) {
-        const actualRule = resolveRuleInheritance(rule);
+        const actualRule = resolveRuleInheritanceInNestedType(rule);
 
         // Optional property can be missing. No check if the rule says this is optional - we
         // presume a valid ONE object.
