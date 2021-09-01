@@ -213,6 +213,7 @@ describe('Storage base test', () => {
     it('should detect file types of the startup files', async () => {
         const files = await listAllObjectHashes();
         const types = await Promise.all(files.map(getFileType));
+        console.log(types.sort())
         expect(types.sort()).to.deep.equal(
             ['Instance', 'Instance [ID]', 'Keys', 'Keys', 'Person', 'Person [ID]', 'Plan'].sort()
         );

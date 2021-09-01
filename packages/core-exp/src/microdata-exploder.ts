@@ -199,12 +199,13 @@ async function extractOrderedListTypeFromMicrodata(
     const endStr = '</ol>';
     const startStrLen = startStr.length;
 
+    if (CONTEXT.html.startsWith(startStr + endStr)) {
+        CONTEXT.position += (startStr + endStr).length;
+        return [];
+    }
+
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
-        if (rule.optional) {
-            return undefined;
-        } else {
-            return [];
-        }
+        return undefined;
     }
 
     const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
@@ -264,6 +265,7 @@ async function extractMapTypeFromMicrodata(
     const startStrLen = startStr.length;
 
     if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
+        CONTEXT.position += (startStr + endStr).length;
         return new Map();
     }
 
@@ -341,12 +343,13 @@ async function extractUnorderedListTypeFromMicrodata(
     const endStr = '</ul>';
     const startStrLen = startStr.length;
 
+    if (CONTEXT.html.startsWith(startStr + endStr)) {
+        CONTEXT.position += (startStr + endStr).length;
+        return [];
+    }
+
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
-        if (rule.optional) {
-            return undefined;
-        } else {
-            return [];
-        }
+        return undefined;
     }
 
     const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
