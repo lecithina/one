@@ -1,6 +1,5 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
-import {ORDERED_BY} from '../recipes';
 import {isInteger, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 

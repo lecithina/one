@@ -171,22 +171,23 @@ export function findAllReferenceHashes(
         // values.
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //                                                             ^ <= this position
-        const hrefHashStart = hashLinkBegin + hashLinkType.length + 8; // +8 for '" href="'
+        const hashStart = hashLinkBegin + hashLinkType.length + '">'.length; // + 8; // +8 for '"
+        // href="'
 
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //                                                             ^^^^^^^ <= substring
-        const hash = microdata.substr(hrefHashStart, 64) as SHA256Hash | SHA256IdHash;
+        const hash = microdata.substr(hashStart, 64) as SHA256Hash | SHA256IdHash;
 
         if (!isHash(hash)) {
-            throw createError('MIMP-FRH5', {itemprop, position: hrefHashStart, microdata});
+            throw createError('MIMP-FRH5', {itemprop, position: hashStart, microdata});
         }
 
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //                                                                                 ^
         //                                                                  this position  °
         // Offset from href-attribute hash string start:
-        // 64 (hash) + 2 ('">') + 64 (hash) + 4 (</a>) = 134
-        position = hrefHashStart + 134;
+        // 2 ('">') + 64 (hash) + 4 (</a>) = 134
+        position = hashStart + 68;
 
         returns.add(itemprop, {
             start,

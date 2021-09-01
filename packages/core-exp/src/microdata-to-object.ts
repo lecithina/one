@@ -438,12 +438,10 @@ function extractReferenceTypeFromMicrodata(
     isNested: boolean = false
 ): unknown {
     const startStr = isNested
-        ? `<a data-type="${getHashLinkTypeFromRule(referenceType)}" href="`
-        : `<a itemprop="${rule.itemprop}" data-type="${getHashLinkTypeFromRule(
-              referenceType
-          )}" href="`;
+        ? `<a data-type="${getHashLinkTypeFromRule(referenceType)}">`
+        : `<a itemprop="${rule.itemprop}" data-type="${getHashLinkTypeFromRule(referenceType)}">`;
     const endStr = '</a>';
-    const startStrLen = startStr.length + 66; // + {hash}"> = 64 + 2
+    const startStrLen = startStr.length; // + {hash}"> = 64 + 2
 
     const valueStart = CONTEXT.position + startStrLen;
     const valueEnd = CONTEXT.html.indexOf('<', valueStart);

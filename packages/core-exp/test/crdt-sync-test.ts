@@ -5,7 +5,6 @@ import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} fr
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
-import {ORDERED_BY} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtRecipe} from '../lib/crdt-recipes';
 import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
