@@ -472,7 +472,11 @@ export function resolveRuleInheritanceInNestedType(source: RecipeRule): RecipeRu
     // don't mutate the given recipe, clone it instead and return the cloned one
     const newRule = clone(source);
 
-    if (source.type === undefined) {
+    if (source.type === undefined && source.inheritFrom !== undefined) {
+        return resolveRuleInheritance(newRule);
+    }
+
+    if (source.type === undefined && source.inheritFrom === undefined) {
         return source;
     }
 

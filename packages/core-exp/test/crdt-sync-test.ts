@@ -130,13 +130,12 @@ const OneTest$CRDTThrowRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'listStrApp',
-            valueType: 'string',
-            list: ORDERED_BY.APP,
+            type: {type: 'bag', item: {type: 'string'}},
             optional: true
         }
     ]
@@ -148,13 +147,12 @@ const OneTest$CRDTListRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'listNumApp',
-            valueType: 'number',
-            list: ORDERED_BY.APP
+            type: {type: 'bag', item: {type: 'number'}}
         }
     ]
 };
@@ -165,31 +163,28 @@ const OneTest$CRDTSimpleRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'str',
-            valueType: 'string'
+            type: {type: 'string'}
         },
         {
             itemprop: 'num',
-            valueType: 'number'
+            type: {type: 'number'}
         },
         {
             itemprop: 'listStrOne',
-            valueType: 'string',
-            list: ORDERED_BY.ONE
+            type: {type: 'array', item: {type: 'string'}}
         },
         {
             itemprop: 'listStrApp',
-            valueType: 'string',
-            list: ORDERED_BY.APP
+            type: {type: 'bag', item: {type: 'string'}}
         },
         {
             itemprop: 'listNumApp',
-            valueType: 'number',
-            list: ORDERED_BY.APP
+            type: {type: 'bag', item: {type: 'number'}}
         }
     ]
 };
@@ -199,12 +194,15 @@ const OneTest$CRDTOptionalRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'unversionedOptionalLvl1',
-            referenceToObj: new Set(['OneTest$OptionalUnversionedLvl1']),
+            type: {
+                type: 'referenceToObj',
+                referenceToObj: new Set(['OneTest$OptionalUnversionedLvl1'])
+            },
             optional: true
         }
     ]
@@ -216,12 +214,12 @@ const OneTest$CRDTStringRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            type: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'str',
-            valueType: 'string'
+            type: {type: 'string'}
         }
     ]
 };
@@ -233,12 +231,14 @@ const CRDT_TEST_RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'unversionedOptionalLvl2',
-                referenceToObj: new Set(['OneTest$OptionalUnversionedLvl2'])
+                type: {
+                    type: 'referenceToObj',
+                    referenceToObj: new Set(['OneTest$OptionalUnversionedLvl2'])
+                }
             },
             {
                 itemprop: 'listNumApp',
-                valueType: 'number',
-                list: ORDERED_BY.APP
+                type: {type: 'bag', item: {type: 'number'}}
             }
         ]
     },
@@ -248,8 +248,7 @@ const CRDT_TEST_RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'listNumApp',
-                valueType: 'number',
-                list: ORDERED_BY.APP
+                type: {type: 'bag', item: {type: 'number'}}
             }
         ]
     },
