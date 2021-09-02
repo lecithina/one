@@ -164,7 +164,6 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
-
     // UNDOCUMENTED in the interface: "type" can also be '*' for any "type". This is a trick so
     // that this function can be called by getObjectByIdHash, where the "type" parameter is
     // optional, but where we want to benefit from the type checks if one is given. This

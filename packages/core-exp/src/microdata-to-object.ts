@@ -462,6 +462,10 @@ function extractReferenceTypeFromMicrodata(
 
     const valueStr = substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
 
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
+    }
+
     if (!isHash(valueStr)) {
         throw createError('M2O-PV1', {itemprop: rule.itemprop, valueStr});
     }
@@ -544,7 +548,7 @@ function extractMapTypeFromMicrodata(
     rule: RecipeRule,
     valueType: MapValue,
     isNested: boolean = false
-): Map<unknown, unknown> {
+): Map<unknown, unknown> | undefined {
     let startStr;
 
     if (isNested) {
@@ -559,6 +563,10 @@ function extractMapTypeFromMicrodata(
     if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
         CONTEXT.position += (startStr + endStr).length;
         return new Map();
+    }
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
     }
 
     const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
@@ -702,6 +710,10 @@ function extracObjectTypeFromMicrodata(
         )
     ) {
         return {};
+    }
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
     }
 
     const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);

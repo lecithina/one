@@ -213,9 +213,8 @@ describe('Storage base test', () => {
     it('should detect file types of the startup files', async () => {
         const files = await listAllObjectHashes();
         const types = await Promise.all(files.map(getFileType));
-        console.log(types.sort())
         expect(types.sort()).to.deep.equal(
-            ['Instance', 'Instance [ID]', 'Keys', 'Keys', 'Person', 'Person [ID]', 'Plan'].sort()
+            ['BLOB', 'BLOB', 'Instance', 'Keys', 'Keys', 'Person', 'Plan'].sort()
         );
     });
 
@@ -506,12 +505,10 @@ describe('Storage base test', () => {
 
     it('should load versioned object by ID object', async () => {
         const [, emailCreationResult] = await createTestObjects();
-
         const email = await getObjectByIdObj({
             $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com'
         });
-
         expect(email.obj).to.deep.equal(emailCreationResult.obj);
     });
 
@@ -1303,7 +1300,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const instanceObj2 = await getObjectByIdObj(instanceObjInitial);
         expect(instanceObj2.obj.recipe.length).to.equal(TEST_RECIPES.length);
         expect(instanceObj2.obj.module.length).to.equal(0);
-
         closeInstance();
 
         const instanceObjReloaded = await StorageTestInit.init({

@@ -359,7 +359,7 @@ function convertStringType(newVal: unknown, itemProp: string, valueType: StringV
         });
     }
 
-    return escapeForHtml(newVal);
+    return escapeForHtml(newVal.toString());
 }
 
 /**
@@ -460,7 +460,7 @@ function convertReferenceType(newVal: unknown, itemProp: string): string {
         throw createError('O2M-RTYC4', {itemprop: itemProp, val: newVal});
     }
 
-    return newVal;
+    return escapeForHtml(stringify(newVal));
 }
 
 /**
