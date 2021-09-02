@@ -129,6 +129,11 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedStringValue = typeObj as StringValue;
 
+                // because the actual regexp got stringified
+                if (getObjTypeName(castedStringValue.regexp) !== 'RegExp') {
+                    castedStringValue.regexp = new RegExp(castedStringValue.regexp as RegExp);
+                }
+
                 if (
                     castedStringValue.regexp !== undefined &&
                     getObjTypeName(castedStringValue.regexp) !== 'RegExp'
@@ -171,6 +176,12 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const obj = typeObj as ReferenceToObjValue;
 
+                // because type is now an object, set is transformed into an array when the
+                // recipe its converted to microdata
+                if (Array.isArray(obj.referenceToObj)) {
+                    obj.referenceToObj = new Set(...obj.referenceToObj);
+                }
+
                 if (
                     !(obj.referenceToObj instanceof Set) ||
                     // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
@@ -190,6 +201,12 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             'referenceToId',
             (typeObj: ValueType, index: number) => {
                 const obj = typeObj as ReferenceToIdValue;
+
+                // because type is now an object, set is transformed into an array when the
+                // recipe its converted to microdata
+                if (Array.isArray(obj.referenceToId)) {
+                    obj.referenceToId = new Set(...obj.referenceToId);
+                }
 
                 if (
                     !(obj.referenceToId instanceof Set) ||

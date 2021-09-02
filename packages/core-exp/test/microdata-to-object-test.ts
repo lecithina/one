@@ -95,7 +95,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(fn).to.throw(
             Error,
-            'M2O-PV1: Property "object" is not a valid hash: "type="//refin.io/OneTest$Email">"'
+            'M2O-PD1: Value for property "object" is missing but there is no "optional" flag'
         );
     });
 
@@ -167,7 +167,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(objFn).to.throw(
             Error,
-            'M2O-PV1: Property "object" is not a valid hash: "mtype="//refin.io/OneTest$Email">"'
+            'M2O-PD1: Value for property "object" is missing but there is no "optional" flag;'
         );
     });
 
@@ -289,7 +289,7 @@ describe('Microdata to Object conversion tests', () => {
         // because of the unknown tag
         expect(objFn).to.throw(
             Error,
-            'M2O-PV1: Property "html" is not a valid hash: "pan>"'
+            'M2O-POM1: Expected end-tag </div> not found (position: 108), Microdata:'
         );
     });
 
