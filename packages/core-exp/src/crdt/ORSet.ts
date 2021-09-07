@@ -75,7 +75,7 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
  */
 export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
                     ' is not a set: ${rule}`
@@ -85,14 +85,14 @@ export class ORSet implements CRDTImplementation {
         return [
             {
                 itemprop: 'addList',
-                type: {
+                itemtype: {
                     type: 'array',
                     item: {
                         type: 'object',
                         rules: [
                             {
                                 itemprop: 'uniqueId',
-                                type: {type: 'string'}
+                                itemtype: {type: 'string'}
                             },
                             {
                                 itemprop: 'value',
@@ -104,14 +104,14 @@ export class ORSet implements CRDTImplementation {
             },
             {
                 itemprop: 'removeList',
-                type: {
+                itemtype: {
                     type: 'array',
                     item: {
                         type: 'object',
                         rules: [
                             {
                                 itemprop: 'uniqueId',
-                                type: {type: 'string'}
+                                itemtype: {type: 'string'}
                             },
                             {
                                 itemprop: 'value',
@@ -131,7 +131,7 @@ export class ORSet implements CRDTImplementation {
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
             throw new Error(
                 `generateMetaData: You cannot use the ORSet implementation if the data type is' +
                     ' not a set: ${rule}`
@@ -151,7 +151,7 @@ export class ORSet implements CRDTImplementation {
         }
 
         const {...ruleNoList} = rule;
-        ruleNoList.type = rule.type.item;
+        ruleNoList.itemtype = rule.itemtype.item;
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
         // Leads to: [[string, content], ...]
@@ -222,7 +222,7 @@ export class ORSet implements CRDTImplementation {
     ): Promise<{metadata: ORSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
             throw new Error(
                 `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
                     ' a set: ${rule}`
@@ -261,7 +261,7 @@ export class ORSet implements CRDTImplementation {
         }
 
         const {...ruleNoList} = rule;
-        ruleNoList.type = rule.type.item;
+        ruleNoList.itemtype = rule.itemtype.item;
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = ORSet.mergeFilterList(

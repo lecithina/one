@@ -328,7 +328,7 @@ function convertNestedObjectType(
         return `<li><span itemprop="${rule.itemprop}">${convertValueByType(
             val,
             rule.itemprop,
-            rule.type,
+            rule.itemtype,
             true
         )}</span></li>`;
     });
@@ -601,7 +601,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
-    if (rule.type && ['array', 'bag'].includes(rule.type.type) && !Array.isArray(val)) {
+    if (rule.itemtype && ['array', 'bag'].includes(rule.itemtype.type) && !Array.isArray(val)) {
         throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
     }
 
@@ -619,13 +619,13 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
             newValues,
             rule.itemprop,
             rule.object,
-            rule.type && rule.type.type === 'bag'
+            rule.itemtype && rule.itemtype.type === 'bag'
         );
     }
 
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
-    return convertValueByType(newValues, rule.itemprop, rule.type);
+    return convertValueByType(newValues, rule.itemprop, rule.itemtype);
 }
 
 /**

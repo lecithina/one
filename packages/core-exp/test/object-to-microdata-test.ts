@@ -622,11 +622,11 @@ describe('Object to Microdata conversion tests', () => {
                 },
                 {
                     itemprop: 'prop3',
-                    type: {type: 'array', array: {item: {type: 'string', string: {}}}}
+                    itemtype: {type: 'array', array: {item: {type: 'string', string: {}}}}
                 },
                 {
                     itemprop: 'prop4',
-                    type: {
+                    itemtype: {
                         type: 'map',
                         map: {
                             key: {type: 'string', string: {}},
@@ -636,7 +636,7 @@ describe('Object to Microdata conversion tests', () => {
                 },
                 {
                     itemprop: 'prop5',
-                    type: {
+                    itemtype: {
                         type: 'referenceToObj',
                         referenceToObj: new Set(['OneTest$Email', 'OneTest$Mailbox'])
                     }
@@ -677,7 +677,7 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="itemprop">prop3</span>',
                 '</li>',
                 '<li>',
-                '<span itemprop="type">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>',
+                '<span itemprop="itemtype">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -687,7 +687,7 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="itemprop">prop4</span>',
                 '</li>',
                 '<li>',
-                '<span itemprop="type">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>',
+                '<span itemprop="itemtype">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -697,7 +697,7 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="itemprop">prop5</span>',
                 '</li>',
                 '<li>',
-                '<span itemprop="type">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>',
+                '<span itemprop="itemtype">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',

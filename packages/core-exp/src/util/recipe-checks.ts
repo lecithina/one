@@ -57,7 +57,7 @@ import {getObjTypeName, isObject, isString} from './type-checks-basic';
  */
 const ALLOWED_WITH_NESTED_RULES: Set<keyof RecipeRule> = new Set([
     'itemprop',
-    'type',
+    'itemtype',
     'object',
     'optional'
 ]);
@@ -111,7 +111,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
         recipeRulesRule.object.map(rule => [
             rule.itemprop,
             {
-                valueType: rule.type ? rule.type.type : 'string',
+                valueType: rule.itemtype ? rule.itemtype.type : 'string',
                 optional: rule.optional === true // Be explicit to convert undefined to true
             }
         ])
@@ -119,7 +119,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
 })(); // IIFE
 
 /**
- * This map contains ensurer functions for every type in the {@link RecipeRule.type}
+ * This map contains ensurer functions for every type in the {@link RecipeRule.itemtype}
  * @type {Map<string, (typeObj: ValueType) => void>}
  */
 const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: number) => void> =
@@ -362,7 +362,7 @@ function ensureTypeWithoutOptions(typeObj: ValueType, index: number): void {
 }
 
 /**
- * Runs checks on the {@link RecipeRule.type} field
+ * Runs checks on the {@link RecipeRule.itemtype} field
  * @param {ValueType} typeObj
  * @param {number} index
  */

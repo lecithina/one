@@ -88,19 +88,19 @@ const OneTest$CRDTObjectListRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            type: {type: 'string'},
+            itemtype: {type: 'string'},
             isId: true
         },
 
         {
             itemprop: 'objectList',
-            type: {
+            itemtype: {
                 type: 'bag',
                 item: {
                     type: 'object',
                     rules: [
-                        {itemprop: 'str', type: {type: 'string'}},
-                        {itemprop: 'num', type: {type: 'number'}}
+                        {itemprop: 'str', itemtype: {type: 'string'}},
+                        {itemprop: 'num', itemtype: {type: 'number'}}
                     ]
                 }
             }
@@ -114,12 +114,12 @@ const OneTest$CRDTListRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            type: {type: 'string'},
+            itemtype: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'listNumApp',
-            type: {
+            itemtype: {
                 type: 'bag',
                 item: {
                     type: 'number'
@@ -135,28 +135,28 @@ const OneTest$CRDTSimpleRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            type: {type: 'string'},
+            itemtype: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'str',
-            type: {type: 'string'}
+            itemtype: {type: 'string'}
         },
         {
             itemprop: 'num',
-            type: {type: 'number'}
+            itemtype: {type: 'number'}
         },
         {
             itemprop: 'listStrOne',
-            type: {type: 'array', item: {type: 'string'}}
+            itemtype: {type: 'array', item: {type: 'string'}}
         },
         {
             itemprop: 'listStrApp',
-            type: {type: 'bag', item: {type: 'string'}}
+            itemtype: {type: 'bag', item: {type: 'string'}}
         },
         {
             itemprop: 'listNumApp',
-            type: {type: 'bag', item: {type: 'number'}}
+            itemtype: {type: 'bag', item: {type: 'number'}}
         }
     ]
 };
