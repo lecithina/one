@@ -745,7 +745,7 @@ function extracObjectTypeFromMicrodata(
                 );
 
                 obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
-                    objectRule.type,
+                    objectRule.itemtype,
                     objectRule,
                     // isolated CONTEXT
                     {
@@ -837,7 +837,7 @@ export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknow
 
                         innerObject[actualInnerRule.itemprop] =
                             CONVERSION_FUNCTIONS[
-                                actualInnerRule.type ? actualInnerRule.type.type : 'string'
+                                actualInnerRule.itemtype ? actualInnerRule.itemtype.type : 'string'
                             ](val);
                         break;
                     }
@@ -1006,7 +1006,7 @@ function parseMicrodataByTheExpectedType(
  * @throws {Error}
  */
 export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
-    return parseMicrodataByTheExpectedType(rule.type, rule, CONTEXT);
+    return parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT);
 }
 
 /**

@@ -259,6 +259,6 @@ export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTy
  * @param {RecipeRule} obj
  * @returns {RecipeRule}
  */
-export function hasTypeInRule(obj: RecipeRule): obj is RecipeRule & Record<'type', ValueType> {
-    return Object.prototype.hasOwnProperty.call(obj, 'type');
+export function hasTypeInRule(obj: RecipeRule): obj is RecipeRule & Record<'itemtype', ValueType> {
+    return Object.prototype.hasOwnProperty.call(obj, 'itemtype');
 }

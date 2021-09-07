@@ -183,7 +183,7 @@ export class LWWSet implements CRDTImplementation {
     }
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -193,14 +193,14 @@ export class LWWSet implements CRDTImplementation {
         return [
             {
                 itemprop: 'addList',
-                type: {
+                itemtype: {
                     type: 'bag',
                     item: {
                         type: 'object',
                         rules: [
                             {
                                 itemprop: 'timestamp',
-                                type: {type: 'number'}
+                                itemtype: {type: 'number'}
                             },
                             {
                                 itemprop: 'value',
@@ -212,14 +212,14 @@ export class LWWSet implements CRDTImplementation {
             },
             {
                 itemprop: 'removeList',
-                type: {
+                itemtype: {
                     type: 'bag',
                     item: {
                         type: 'object',
                         rules: [
                             {
                                 itemprop: 'timestamp',
-                                type: {type: 'number'}
+                                itemtype: {type: 'number'}
                             },
                             {
                                 itemprop: 'value',
@@ -240,7 +240,7 @@ export class LWWSet implements CRDTImplementation {
     ): Promise<LWWSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
             throw new Error(
                 `generateMetaData: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -332,7 +332,7 @@ export class LWWSet implements CRDTImplementation {
     ): Promise<{metadata: LWWSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
             throw new Error(
                 `mergeMetaData: You cannot use the LWWSet implementation if the data type is not 
                 a set: ${rule}`

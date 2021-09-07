@@ -145,8 +145,8 @@ export function extractIdObject<T extends OneObjectTypeNames>(
 
     for (const rule of recipe.rule) {
         const actualRule = resolveRuleInheritance(rule);
-        const usesLinkTag = actualRule.type
-            ? getHashLinkTypeFromRule(actualRule.type.type) !== undefined
+        const usesLinkTag = actualRule.itemtype
+            ? getHashLinkTypeFromRule(actualRule.itemtype.type) !== undefined
             : false;
 
         // ID rules _must_ be present and their order is determined by the order in the rules
@@ -162,7 +162,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             // The search string therefore is: '<span itemprop="..."'
             let itempropStart = '';
             let itempropEnd = '';
-            const valueType = rule.type ? rule.type : {type: 'string', string: {}};
+            const valueType = rule.itemtype ? rule.itemtype : {type: 'string', string: {}};
 
             if (['bag', 'set'].includes(valueType.type)) {
                 itempropStart = ORDERED_ARRAY_ITEMPROP_START;

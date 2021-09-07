@@ -147,7 +147,7 @@ function iterateObjectUsingRecipe(
         }
 
         // A map object
-        if (actualRule.type && actualRule.type.type === 'map') {
+        if (actualRule.itemtype && actualRule.itemtype.type === 'map') {
             const mapObject = obj[actualRule.itemprop] as Map<
                 SHA256Hash | SHA256IdHash,
                 SHA256Hash | SHA256IdHash
@@ -165,11 +165,11 @@ function iterateObjectUsingRecipe(
                 }
 
                 // if the value is an object, go recursive and find links inside the object
-                if (Array.isArray(value) && actualRule.type.value.type === 'object') {
+                if (Array.isArray(value) && actualRule.itemtype.value.type === 'object') {
                     for (const o of value) {
                         iterateObjectUsingRecipe(
                             o,
-                            actualRule.type.value.rules,
+                            actualRule.itemtype.value.rules,
                             collectorFn,
                             concatPropString(parent, actualRule.itemprop)
                         );
@@ -200,12 +200,12 @@ function iterateObjectUsingRecipe(
             continue;
         }
 
-        if (actualRule.type && actualRule.type.type === 'set') {
-            if (actualRule.type.item.type === 'object') {
+        if (actualRule.itemtype && actualRule.itemtype.type === 'set') {
+            if (actualRule.itemtype.item.type === 'object') {
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.item.rules,
+                        actualRule.itemtype.item.rules,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -225,12 +225,12 @@ function iterateObjectUsingRecipe(
             continue;
         }
 
-        if (actualRule.type && actualRule.type.type === 'array') {
-            if (actualRule.type.item.type === 'object') {
+        if (actualRule.itemtype && actualRule.itemtype.type === 'array') {
+            if (actualRule.itemtype.item.type === 'object') {
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.item.rules,
+                        actualRule.itemtype.item.rules,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -246,12 +246,12 @@ function iterateObjectUsingRecipe(
             continue;
         }
 
-        if (actualRule.type && actualRule.type.type === 'bag') {
-            if (actualRule.type.item.type === 'object') {
+        if (actualRule.itemtype && actualRule.itemtype.type === 'bag') {
+            if (actualRule.itemtype.item.type === 'object') {
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.item.rules,
+                        actualRule.itemtype.item.rules,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -282,7 +282,7 @@ function iterateObjectUsingRecipe(
  * @returns {string|null} Returns `null` if there is no hash to collect in the property
  * described by the given rule, the name of the list to push the hash onto otherwise
  */
-function getListNameFromRule(valueType: RecipeRule['type']): keyof LinkedObjectsHashList | null {
+function getListNameFromRule(valueType: RecipeRule['itemtype']): keyof LinkedObjectsHashList | null {
     if (!valueType) {
         return null;
     }
@@ -346,7 +346,7 @@ function findInObject(
     };
 
     function collector(itemprop: string, hash: any, rule: RecipeRule): void {
-        const listName = getListNameFromRule(rule.type);
+        const listName = getListNameFromRule(rule.itemtype);
 
         if (listName === null) {
             return;

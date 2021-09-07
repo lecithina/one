@@ -682,7 +682,7 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="itemprop">prop1</span>',
                 '</li>',
                 '<li>',
-                '<span itemprop="type">{"string":{},"type":"string"}</span>',
+                '<span itemprop="itemtype">{"string":{},"type":"string"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -695,7 +695,7 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="isId">true</span>',
                 '</li>',
                 '<li>',
-                '<span itemprop="type">{"string":{},"type":"string"}</span>',
+                '<span itemprop="itemtype">{"string":{},"type":"string"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -705,7 +705,7 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="itemprop">prop3</span>',
                 '</li>',
                 '<li>',
-                '<span itemprop="type">{"string":{},"type":"string"}</span>',
+                '<span itemprop="itemtype">{"string":{},"type":"string"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -716,7 +716,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</li>',
                 '<li>',
                 '<span' +
-                    ' itemprop="type">{"object":{"object":[],"type":"object"},"type":"object"}</span>',
+                    ' itemprop="itemtype">{"object":{"object":[],"type":"object"},"type":"object"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -727,7 +727,7 @@ describe('Microdata to Object conversion tests', () => {
                 '</li>',
                 '<li>',
                 '<span' +
-                    ' itemprop="type">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>',
+                    ' itemprop="itemtype">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -737,7 +737,7 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="itemprop">prop6</span>',
                 '</li>',
                 '<li>',
-                '<span itemprop="type">{"type":"referenceToBlob"}</span>',
+                '<span itemprop="itemtype">{"type":"referenceToBlob"}</span>',
                 '</li>',
                 '</ul>',
                 '</li>',
@@ -752,24 +752,24 @@ describe('Microdata to Object conversion tests', () => {
             rule: [
                 {
                     itemprop: 'prop1',
-                    type: {type: 'string', string: {}}
+                    itemtype: {type: 'string', string: {}}
                 },
                 {
                     itemprop: 'prop2',
-                    type: {type: 'string', string: {}},
+                    itemtype: {type: 'string', string: {}},
                     isId: true
                 },
                 {
                     itemprop: 'prop3',
-                    type: {type: 'string', string: {}}
+                    itemtype: {type: 'string', string: {}}
                 },
                 {
                     itemprop: 'prop4',
-                    type: {type: 'object', object: {type: 'object', object: []}}
+                    itemtype: {type: 'object', object: {type: 'object', object: []}}
                 },
                 {
                     itemprop: 'prop5',
-                    type: {
+                    itemtype: {
                         type: 'referenceToObj',
                         // @todo convert it to a set instead of array in the parser
                         referenceToObj: ['OneTest$Email', 'OneTest$Mailbox']
@@ -777,7 +777,7 @@ describe('Microdata to Object conversion tests', () => {
                 },
                 {
                     itemprop: 'prop6',
-                    type: {
+                    itemtype: {
                         type: 'referenceToBlob'
                     }
                 }

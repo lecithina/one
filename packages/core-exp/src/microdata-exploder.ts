@@ -453,7 +453,7 @@ async function extracObjectTypeFromMicrodata(
                     );
 
                     obj[objectRule.itemprop] = await parseMicrodataByTheExpectedType(
-                        objectRule.type,
+                        objectRule.itemtype,
                         objectRule,
                         // isolated CONTEXT
                         {
@@ -563,7 +563,7 @@ export async function parseValue(
     WriteStorage: WriteStorageApi
 ): Promise<ValueAndPosition<unknown>> {
     return {
-        value: await parseMicrodataByTheExpectedType(rule.type, rule, CONTEXT, WriteStorage),
+        value: await parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT, WriteStorage),
         position: CONTEXT.position
     };
 }

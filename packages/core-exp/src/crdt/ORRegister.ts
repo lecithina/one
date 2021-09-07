@@ -83,18 +83,18 @@ export class ORRegister implements CRDTImplementation {
         return [
             {
                 itemprop: 'addList',
-                type: {
+                itemtype: {
                     type: 'array',
                     item: {
                         type: 'object',
                         rules: [
                             {
                                 itemprop: 'uniqueId',
-                                type: {type: 'string'}
+                                itemtype: {type: 'string'}
                             },
                             {
                                 itemprop: 'timestamp',
-                                type: {type: 'number'}
+                                itemtype: {type: 'number'}
                             },
                             {
                                 itemprop: 'value',
@@ -106,18 +106,18 @@ export class ORRegister implements CRDTImplementation {
             },
             {
                 itemprop: 'removeList',
-                type: {
+                itemtype: {
                     type: 'array',
                     item: {
                         type: 'object',
                         rules: [
                             {
                                 itemprop: 'uniqueId',
-                                type: {type: 'string'}
+                                itemtype: {type: 'string'}
                             },
                             {
                                 itemprop: 'timestamp',
-                                type: {type: 'number'}
+                                itemtype: {type: 'number'}
                             },
                             {
                                 itemprop: 'value',

@@ -440,11 +440,11 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     if (
         isObject(source.inheritFrom) &&
         source.inheritFrom.exclude.includes('list') &&
-        newRule.type &&
-        'item' in newRule.type &&
-        newRule.type.item !== undefined
+        newRule.itemtype &&
+        'item' in newRule.itemtype &&
+        newRule.itemtype.item !== undefined
     ) {
-        newRule.type = newRule.type.item;
+        newRule.itemtype = newRule.itemtype.item;
     }
 
     // This rule property cannot be inherited and is ignored should we encounter one
@@ -505,11 +505,11 @@ function findAndReplaceInheritedRuleInNestedType(
  * rule to inherit from, otherwise returns the source rule itself
  */
 export function resolveRuleInheritanceInNestedType(source: RecipeRule): RecipeRule {
-    if (source.type === undefined && source.inheritFrom !== undefined) {
+    if (source.itemtype === undefined && source.inheritFrom !== undefined) {
         return resolveRuleInheritance(source);
     }
 
-    if (source.type === undefined && source.inheritFrom === undefined) {
+    if (source.itemtype === undefined && source.inheritFrom === undefined) {
         return source;
     }
 

@@ -82,12 +82,12 @@ const OneTest$CRDTRecursiveRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            type: {type: 'string'},
+            itemtype: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'unversionedLvl1',
-            type: {
+            itemtype: {
                 type: 'referenceToObj',
                 allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl1'])
             }
@@ -102,23 +102,23 @@ const CRDT_TEST_RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'str',
-                type: {type: 'string'}
+                itemtype: {type: 'string'}
             },
             {
                 itemprop: 'num',
-                type: {type: 'number'}
+                itemtype: {type: 'number'}
             },
             {
                 itemprop: 'listStrOne',
-                type: {type: 'array', item: {type: 'string'}}
+                itemtype: {type: 'array', item: {type: 'string'}}
             },
             {
                 itemprop: 'listStrApp',
-                type: {type: 'bag', item: {type: 'string'}}
+                itemtype: {type: 'bag', item: {type: 'string'}}
             },
             {
                 itemprop: 'listNumApp',
-                type: {type: 'bag', item: {type: 'number'}}
+                itemtype: {type: 'bag', item: {type: 'number'}}
             }
         ]
     },
@@ -128,30 +128,30 @@ const CRDT_TEST_RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'unversionedLvl2',
-                type: {
+                itemtype: {
                     type: 'referenceToObj',
                     allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl2'])
                 }
             },
             {
                 itemprop: 'str',
-                type: {type: 'string'}
+                itemtype: {type: 'string'}
             },
             {
                 itemprop: 'num',
-                type: {type: 'number'}
+                itemtype: {type: 'number'}
             },
             {
                 itemprop: 'listStrOne',
-                type: {type: 'array', item: {type: 'string'}}
+                itemtype: {type: 'array', item: {type: 'string'}}
             },
             {
                 itemprop: 'listStrApp',
-                type: {type: 'bag', item: {type: 'string'}}
+                itemtype: {type: 'bag', item: {type: 'string'}}
             },
             {
                 itemprop: 'listNumApp',
-                type: {type: 'bag', item: {type: 'number'}}
+                itemtype: {type: 'bag', item: {type: 'number'}}
             }
         ]
     },
