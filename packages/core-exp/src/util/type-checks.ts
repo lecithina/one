@@ -249,7 +249,7 @@ export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTy
 
 export function ensureObjectTypeInCRDTRecipe(recipeRule: RecipeRule): RecipeRule[] | undefined {
     if (recipeRule.type !== undefined && recipeRule.type.type === 'object') {
-        return recipeRule.type.object;
+        return recipeRule.type.rules;
     }
 
     return undefined;

@@ -178,21 +178,21 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
 
                 // because type is now an object, set is transformed into an array when the
                 // recipe its converted to microdata
-                if (Array.isArray(obj.referenceToObj)) {
-                    obj.referenceToObj = new Set(...obj.referenceToObj);
+                if (Array.isArray(obj.allowedTypes)) {
+                    obj.allowedTypes = new Set(...obj.allowedTypes);
                 }
 
                 if (
-                    !(obj.referenceToObj instanceof Set) ||
+                    !(obj.allowedTypes instanceof Set) ||
                     // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
                     // "lazy recipe registration", when a type is mentioned that is not yet
                     // registered
-                    !Array.from(obj.referenceToObj).every(type => isString(type))
+                    !Array.from(obj.allowedTypes).every(type => isString(type))
                 ) {
                     throw createError('URC-ERECI14', {
                         index: index,
-                        ref: obj.referenceToObj,
-                        oName: getObjTypeName(obj.referenceToObj)
+                        ref: obj.allowedTypes,
+                        oName: getObjTypeName(obj.allowedTypes)
                     });
                 }
             }
@@ -204,21 +204,21 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
 
                 // because type is now an object, set is transformed into an array when the
                 // recipe its converted to microdata
-                if (Array.isArray(obj.referenceToId)) {
-                    obj.referenceToId = new Set(...obj.referenceToId);
+                if (Array.isArray(obj.allowedTypes)) {
+                    obj.allowedTypes = new Set(...obj.allowedTypes);
                 }
 
                 if (
-                    !(obj.referenceToId instanceof Set) ||
+                    !(obj.allowedTypes instanceof Set) ||
                     // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
                     // "lazy recipe registration", when a type is mentioned that is not yet
                     // registered
-                    !Array.from(obj.referenceToId).every(type => isString(type))
+                    !Array.from(obj.allowedTypes).every(type => isString(type))
                 ) {
                     throw createError('URC-ERECI14', {
                         index: index,
-                        ref: obj.referenceToId,
-                        oName: getObjTypeName(obj.referenceToId)
+                        ref: obj.allowedTypes,
+                        oName: getObjTypeName(obj.allowedTypes)
                     });
                 }
             }
@@ -305,7 +305,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             'object',
             (typeObj: ValueType, index: number) => {
                 const castedObjectValue = typeObj as ObjectValue;
-                castedObjectValue.object.forEach(rule =>
+                castedObjectValue.rules.forEach(rule =>
                     ensureRecipeRule(typeObj.type, rule, index)
                 );
             }

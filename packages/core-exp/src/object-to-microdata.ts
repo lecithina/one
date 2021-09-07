@@ -303,7 +303,7 @@ function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectV
         objectKeys.splice(index, 1);
     }
 
-    const objectHtml = valueType.object.map(rule => {
+    const objectHtml = valueType.rules.map(rule => {
         const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
         const val = (newVal as {[key: string]: any})[foundTypeForKey as string];
 

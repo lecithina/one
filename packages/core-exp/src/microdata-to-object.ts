@@ -727,7 +727,7 @@ function extracObjectTypeFromMicrodata(
     );
 
     const objectPropsMap = new Map<unknown, unknown>();
-    valueType.object.forEach(objectRule => {
+    valueType.rules.forEach(objectRule => {
         if (rule.optional === undefined || !rule.optional) {
             objectPropsMap.set(objectRule.itemprop, false);
         }
@@ -735,7 +735,7 @@ function extracObjectTypeFromMicrodata(
 
     const obj: {[key: string]: unknown} = {};
     extractedValues.forEach(microdata => {
-        for (const objectRule of valueType.object) {
+        for (const objectRule of valueType.rules) {
             if (microdata.includes(`<span itemprop="${objectRule.itemprop}">`)) {
                 const foundSpanToStrip = `<span itemprop="${objectRule.itemprop}">`;
                 const html = substrForceMemCopy(

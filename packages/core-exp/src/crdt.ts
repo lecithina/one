@@ -156,7 +156,7 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
         objBaseData.metadata.crdt,
         {
             itemprop: DUMMY_RULE_ITEMPROP,
-            type: {type: 'object', object: recipe.rule}
+            type: {type: 'object', rules: recipe.rule}
         }
     );
 
@@ -233,8 +233,8 @@ export async function generateCrdtMetadataForRule(
         return {itemprop: actualRule.itemprop, metaDataPart};
     } else if (
         actualRule.type &&
-        'referenceToObj' in actualRule.type &&
-        actualRule.type.referenceToObj !== undefined
+        'allowedTypes' in actualRule.type &&
+        actualRule.type.allowedTypes !== undefined
     ) {
         // Handle links to objects
         return await generateMetadataForRuleWithReferenceToObj(
@@ -316,7 +316,7 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
             metadata.crdt,
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
-                type: {type: 'object', object: recipe.rule}
+                type: {type: 'object', rules: recipe.rule}
             }
         );
 
@@ -419,8 +419,8 @@ export async function mergeCRDTDataForRule(
         // eslint-disable-next-line no-negated-condition
     } else if (
         actualRule.type &&
-        'referenceToObj' in actualRule.type &&
-        actualRule.type.referenceToObj !== undefined
+        'allowedTypes' in actualRule.type &&
+        actualRule.type.allowedTypes !== undefined
     ) {
         // Handle links to objects
         return await mergeCRDTDataForRuleWithReferenceToObj(
@@ -730,12 +730,12 @@ async function generateMetadataForRuleWithReferenceToObj(
         );
     }
 
-    const referenceToObjType = rule.type?.referenceToObj.values().next().value;
+    const referenceToObjType = rule.type?.allowedTypes.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
         referenceToObjType !== '*' &&
-        rule.type?.referenceToObj.size === 1 &&
+        rule.type?.allowedTypes.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObjType as OneObjectTypeNames);
@@ -760,7 +760,7 @@ async function generateMetadataForRuleWithReferenceToObj(
             metadataBaseChild,
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
-                type: {type: 'object', object: recipeOfUnversionedObj.rule}
+                type: {type: 'object', rules: recipeOfUnversionedObj.rule}
             }
         );
 
@@ -862,12 +862,12 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         throw new Error(`metadataToMergeChild is not an object: ${metadataToMergeChild}`);
     }
 
-    const referenceToObjType = rule.type?.referenceToObj.values().next().value;
+    const referenceToObjType = rule.type?.allowedTypes.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
         referenceToObjType !== '*' &&
-        rule.type?.referenceToObj.size === 1 &&
+        rule.type?.allowedTypes.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         // Handle child rules by handling members individually
@@ -894,7 +894,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
             metadataToMergeChild,
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
-                type: {type: 'object', object: recipeOfUnversionedObj.rule}
+                type: {type: 'object', rules: recipeOfUnversionedObj.rule}
             }
         );
 
