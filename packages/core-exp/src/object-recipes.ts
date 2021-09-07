@@ -431,9 +431,12 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
         source
     );
 
-    // I decided to keep exclude 'list' even if we don't have
-    // the list field anymore in {@link RecipeRule}. It will remove 'array','bag' or 'set'
-    // field in the {@link RecipeRule.type} and keep only the item type.
+    // In the past (before the recipe revamp) there was the 'list' field in the RecipeRule that
+    // described an array. Now we encapsulate this into the 'type' field. For legacy and
+    // functionality reasons I decided to keep the exclude 'list' functionality as before, so
+    // you could inherit a rule and exclude the list ('array','bag' or 'set') as exclude: ['list'].
+    // The main reason for this is that the CRDT code is still using this feature as presented
+    // above.
     if (
         isObject(source.inheritFrom) &&
         source.inheritFrom.exclude.includes('list') &&
@@ -460,6 +463,39 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
 }
 
 /**
+ *
+ * @param {*} object
+ * @param {string} key
+ * @param {Map<RecipeRule, RecipeRule>} inheritanceCache
+ * @returns {RecipeRule | undefined}
+ */
+function findAndReplaceInheritedRuleInNestedType(
+    object: any,
+    key: string,
+    inheritanceCache: Map<RecipeRule, RecipeRule> = new Map()
+): RecipeRule {
+    const newObject = clone(object);
+
+    if (Object.prototype.hasOwnProperty.call(newObject, key)) {
+        return resolveRuleInheritance(newObject);
+    }
+
+    for (const objectKey of Object.keys(newObject)) {
+        const value = newObject[objectKey];
+
+        if (typeof value === 'object' && value !== null) {
+            newObject[objectKey] = findAndReplaceInheritedRuleInNestedType(
+                newObject[objectKey],
+                key,
+                inheritanceCache
+            );
+        }
+    }
+
+    return newObject;
+}
+
+/**
  * {@link RecipeRule} objects in {@link Recipe|Recipes} can link to other RecipeRule objects
  * in the same recipe type by name. They inherit all properties of the linked rule.
  * @static
@@ -469,44 +505,15 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
  * rule to inherit from, otherwise returns the source rule itself
  */
 export function resolveRuleInheritanceInNestedType(source: RecipeRule): RecipeRule {
-    // don't mutate the given recipe, clone it instead and return the cloned one
-    const newRule = clone(source);
-
     if (source.type === undefined && source.inheritFrom !== undefined) {
-        return resolveRuleInheritance(newRule);
+        return resolveRuleInheritance(source);
     }
 
     if (source.type === undefined && source.inheritFrom === undefined) {
         return source;
     }
 
-    function findAndReplaceInheritedRule(
-        object: any,
-        key: string,
-        inheritanceCache: Map<RecipeRule, RecipeRule> = new Map()
-    ): RecipeRule | undefined {
-        if (Object.prototype.hasOwnProperty.call(object, key)) {
-            return resolveRuleInheritance(object);
-        }
-
-        for (const objectKey of Object.keys(object)) {
-            const value = object[objectKey];
-
-            if (typeof value === 'object' && value !== null) {
-                const res = findAndReplaceInheritedRule(object[objectKey], key, inheritanceCache);
-
-                if (res) {
-                    object[objectKey] = res;
-                }
-            }
-        }
-
-        return undefined;
-    }
-
-    findAndReplaceInheritedRule(newRule, 'inheritFrom');
-
-    return newRule;
+    return findAndReplaceInheritedRuleInNestedType(source, 'inheritFrom');
 }
 
 // INITIALIZATION - Add the core ONE types to the runtime environment
