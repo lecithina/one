@@ -1,5 +1,6 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
+import {hasTypeInRule, RECORD_TYPES} from '../util/type-checks';
 import {isInteger, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
@@ -182,8 +183,7 @@ export class LWWSet implements CRDTImplementation {
     }
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        // TODO: We need to check for set when one.core supports it
-        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -240,8 +240,7 @@ export class LWWSet implements CRDTImplementation {
     ): Promise<LWWSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        // TODO: We need to check for set when one.core supports it
-        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
             throw new Error(
                 `generateMetaData: You cannot use the LWWSet implementation if the data type is 
                 not a set: ${rule}`
@@ -333,8 +332,7 @@ export class LWWSet implements CRDTImplementation {
     ): Promise<{metadata: LWWSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        // TODO: We need to check for set when one.core supports it
-        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
             throw new Error(
                 `mergeMetaData: You cannot use the LWWSet implementation if the data type is not 
                 a set: ${rule}`

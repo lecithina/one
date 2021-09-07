@@ -12,7 +12,7 @@ import type {
     OneObjectTypes
 } from './recipes';
 import {iterateArrayFromEnd} from './util/function';
-import {ensureHash, ensureObjectTypeInCRDTRecipe} from './util/type-checks';
+import {ensureHash, hasTypeInRule} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
@@ -24,12 +24,7 @@ import {
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
-import {
-    getRecipe,
-    isVersionedObjectType,
-    resolveRuleInheritance,
-    resolveRuleInheritanceInNestedType
-} from './object-recipes';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import type {VersionedObjectResult} from './storage';
 import {getObject, getObjectByIdHash, getObjectByIdObj, getObjectWithType} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
@@ -215,7 +210,7 @@ export async function generateCrdtMetadataForRule(
             objChild,
             metadataBaseChild
         );
-    } else if (ensureObjectTypeInCRDTRecipe(actualRule) !== undefined) {
+    } else if (hasTypeInRule(rule) && rule.type.type === 'object') {
         // Handle objects
         const objectCRDT = getCrdtImplementation('object');
 
@@ -394,7 +389,7 @@ export async function mergeCRDTDataForRule(
             objToMergeChild,
             metadataToMergeChild
         );
-    } else if (ensureObjectTypeInCRDTRecipe(actualRule) !== undefined) {
+    } else if (hasTypeInRule(rule) && rule.type.type === 'object') {
         // Handle child rules by handling members individually
         const objectCRDT = getCrdtImplementation('object');
 
