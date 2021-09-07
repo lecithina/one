@@ -15,6 +15,7 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
+import {hasTypeInRule} from './util/type-checks';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
@@ -174,7 +175,9 @@ export function generateCrdtRecipe(
 export function generateMetaRecipeForRule(rule: RecipeRule, path: string): RecipeRule[] {
     const currPath = path + '.' + rule.itemprop;
 
-    if (rule.itemtype && ['array', 'bag'].includes(rule.itemtype.type) && rule.optional) {
+    const ACCEPTED_RECORD_TYPE = new Set(['array', 'bag']);
+
+    if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type) && rule.optional) {
         throw new Error(`Optional lists for CRDTs are not supported: ${rule}`);
     }
 
@@ -192,9 +195,9 @@ export function generateMetaRecipeForRule(rule: RecipeRule, path: string): Recip
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (rule.itemtype && ['array', 'bag'].includes(rule.itemtype.type)) {
+    if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
         return generateMetaRecipeRuleFromListRule(rule, currPath);
-    } else if (rule.itemtype && rule.itemtype.type === 'object') {
+    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         const objectCRDT = getCrdtImplementation('object');
 
         if (objectCRDT === undefined) {
@@ -205,7 +208,7 @@ export function generateMetaRecipeForRule(rule: RecipeRule, path: string): Recip
         return objectCRDT.generateRecipeRules(rule, currPath);
 
         // eslint-disable-next-line no-negated-condition
-    } else if (rule.itemtype && rule.itemtype.type === 'referenceToObj') {
+    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
         return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath);
     } else {
         // Handle normal types, id links CLOB and BLOB types as register
@@ -248,7 +251,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     rule: RecipeRule,
     currPath: string
 ): RecipeRule[] {
-    if (rule.itemtype && rule.itemtype.type !== 'referenceToObj') {
+    if (rule.itemtype !== undefined && rule.itemtype.type !== 'referenceToObj') {
         throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
