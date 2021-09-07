@@ -138,7 +138,7 @@ export interface BooleanValue {
  */
 export interface ReferenceToObjValue {
     type: 'referenceToObj';
-    referenceToObj: Set<OneObjectTypeNames | '*'>;
+    allowedTypes: Set<OneObjectTypeNames | '*'>;
 }
 
 /**
@@ -149,7 +149,7 @@ export interface ReferenceToObjValue {
  */
 export interface ReferenceToIdValue {
     type: 'referenceToId';
-    referenceToId: Set<OneVersionedObjectTypeNames | '*'>;
+    allowedTypes: Set<OneVersionedObjectTypeNames | '*'>;
 }
 
 /**
@@ -217,7 +217,7 @@ export interface SetValue {
  */
 export interface ObjectValue {
     type: 'object';
-    object: RecipeRule[];
+    rules: RecipeRule[];
 }
 
 export interface StringifiableValue {
@@ -1360,7 +1360,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'object',
-                type: {type: 'referenceToObj', referenceToObj: new Set(['*'])},
+                type: {type: 'referenceToObj', allowedTypes: new Set(['*'])},
                 isId: true
             },
             {
@@ -1370,7 +1370,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 }
             },
@@ -1381,7 +1381,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Group'])
+                        allowedTypes: new Set(['Group'])
                     }
                 }
             }
@@ -1397,7 +1397,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'object',
                 type: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['*'])
+                    allowedTypes: new Set(['*'])
                 },
                 isId: true
             },
@@ -1407,7 +1407,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 }
             },
@@ -1417,7 +1417,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Group'])
+                        allowedTypes: new Set(['Group'])
                     }
                 }
             }
@@ -1432,7 +1432,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'id',
                 type: {
                     type: 'referenceToId',
-                    referenceToId: new Set(['*'])
+                    allowedTypes: new Set(['*'])
                 },
                 isId: true
             },
@@ -1442,7 +1442,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 }
             },
@@ -1452,7 +1452,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Group'])
+                        allowedTypes: new Set(['Group'])
                     }
                 }
             }
@@ -1514,7 +1514,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 }
             },
@@ -1525,7 +1525,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 }
             },
@@ -1597,7 +1597,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 }
             }
@@ -1618,7 +1618,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'owner',
                 type: {
                     type: 'referenceToId',
-                    referenceToId: new Set(['Person'])
+                    allowedTypes: new Set(['Person'])
                 },
                 isId: true
             },
@@ -1629,7 +1629,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['Recipe'])
+                        allowedTypes: new Set(['Recipe'])
                     }
                 }
             },
@@ -1640,7 +1640,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['Module'])
+                        allowedTypes: new Set(['Module'])
                     }
                 }
             },
@@ -1667,7 +1667,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'owner',
                 type: {
                     type: 'referenceToId',
-                    referenceToId: new Set(['Instance', 'Person'])
+                    allowedTypes: new Set(['Instance', 'Person'])
                 }
             },
             {
@@ -1784,7 +1784,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'moduleHash',
                 type: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['Module'])
+                    allowedTypes: new Set(['Module'])
                 },
                 optional: true
             },
@@ -1796,7 +1796,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['Module'])
+                        allowedTypes: new Set(['Module'])
                     }
                 },
                 optional: true
@@ -1851,7 +1851,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['Plan'])
+                        allowedTypes: new Set(['Plan'])
                     }
                 },
                 optional: true
@@ -1864,14 +1864,14 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 // A Reference to an object, so that there is a reverse map for each
                                 // object pointing back to Plan(End) objects that created it.
                                 itemprop: 'reference',
                                 type: {
                                     type: 'referenceToObj',
-                                    referenceToObj: new Set(['*'])
+                                    allowedTypes: new Set(['*'])
                                 }
                             },
                             {
@@ -1923,7 +1923,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 // <span itemprop="object" itemscope
                                 itemprop: 'reference',
@@ -1955,7 +1955,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'reference',
                                 type: {
@@ -2074,7 +2074,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 isId: true,
                 type: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['*'])
+                    allowedTypes: new Set(['*'])
                 }
             },
             {
@@ -2084,7 +2084,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 }
             }

@@ -33,7 +33,7 @@ export class ObjectCRDT implements CRDTImplementation {
 
             const subrule: RecipeRule = {
                 itemprop: actualRule.itemprop,
-                type: {type: 'object', object: generateMetaRecipeForRule(resolvedRule, path)}
+                type: {type: 'object', rules: generateMetaRecipeForRule(resolvedRule, path)}
             };
             crdtRules.push(subrule);
         }

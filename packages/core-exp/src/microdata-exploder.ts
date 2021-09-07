@@ -443,7 +443,7 @@ async function extracObjectTypeFromMicrodata(
     const obj: {[key: string]: unknown} = {};
     await Promise.all(
         extractedValues.map(async microdata => {
-            for (const objectRule of valueType.object) {
+            for (const objectRule of valueType.rules) {
                 if (microdata.includes(`<span itemprop="${objectRule.itemprop}">`)) {
                     const foundSpanToStrip = `<span itemprop="${objectRule.itemprop}">`;
                     const html = substrForceMemCopy(
@@ -623,7 +623,7 @@ async function parseMicrodataByTheExpectedType(
             return await parseInnerObject(
                 WriteStorage,
                 CONTEXT,
-                valueType.referenceToObj,
+                valueType.allowedTypes,
                 rule,
                 'obj'
             );
@@ -632,7 +632,7 @@ async function parseMicrodataByTheExpectedType(
             return await parseInnerObject(
                 WriteStorage,
                 CONTEXT,
-                valueType.referenceToId,
+                valueType.allowedTypes,
                 rule,
                 'id'
             );

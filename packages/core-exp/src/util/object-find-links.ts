@@ -169,7 +169,7 @@ function iterateObjectUsingRecipe(
                     for (const o of value) {
                         iterateObjectUsingRecipe(
                             o,
-                            actualRule.type.value.object,
+                            actualRule.type.value.rules,
                             collectorFn,
                             concatPropString(parent, actualRule.itemprop)
                         );
@@ -205,7 +205,7 @@ function iterateObjectUsingRecipe(
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.item.object,
+                        actualRule.type.item.rules,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -230,7 +230,7 @@ function iterateObjectUsingRecipe(
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.item.object,
+                        actualRule.type.item.rules,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
@@ -251,7 +251,7 @@ function iterateObjectUsingRecipe(
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.type.item.object,
+                        actualRule.type.item.rules,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );

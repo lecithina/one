@@ -289,7 +289,7 @@ function findRuleInType(rule: RecipeRule[], itemprop: string): RecipeRule | unde
                 searchItem(item[key]);
             }
 
-            if (key === 'object') {
+            if (key === 'rules') {
                 result = (item[key] as RecipeRule[]).find(
                     innerRule => innerRule.itemprop === itemprop
                 );

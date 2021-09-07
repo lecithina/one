@@ -88,7 +88,7 @@ export class ORSet implements CRDTImplementation {
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'uniqueId',
                                 type: {type: 'string'}
@@ -107,7 +107,7 @@ export class ORSet implements CRDTImplementation {
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'uniqueId',
                                 type: {type: 'string'}

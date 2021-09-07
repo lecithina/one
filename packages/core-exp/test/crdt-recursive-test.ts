@@ -89,7 +89,7 @@ const OneTest$CRDTRecursiveRecipe: Recipe = {
             itemprop: 'unversionedLvl1',
             type: {
                 type: 'referenceToObj',
-                referenceToObj: new Set(['OneTest$RecursiveUnversionedLvl1'])
+                allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl1'])
             }
         }
     ]
@@ -130,7 +130,7 @@ const CRDT_TEST_RECIPES: Recipe[] = [
                 itemprop: 'unversionedLvl2',
                 type: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['OneTest$RecursiveUnversionedLvl2'])
+                    allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl2'])
                 }
             },
             {
@@ -319,6 +319,7 @@ describe(
                     unversionedLvl1: unversionedLvl1V2Hash
                 };
                 await storeVersionedObjectCRDT(crdtV2, storeCrdtV1Result.hash);
+
                 const crdtMergeResult = (
                     await getObjectByIdObj({
                         $type$: 'OneTest$CRDTRecursive',

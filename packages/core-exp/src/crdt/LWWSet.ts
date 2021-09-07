@@ -197,7 +197,7 @@ export class LWWSet implements CRDTImplementation {
                     type: 'bag',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'timestamp',
                                 type: {type: 'number'}
@@ -216,7 +216,7 @@ export class LWWSet implements CRDTImplementation {
                     type: 'bag',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'timestamp',
                                 type: {type: 'number'}

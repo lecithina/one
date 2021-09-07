@@ -87,7 +87,7 @@ export class ORRegister implements CRDTImplementation {
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'uniqueId',
                                 type: {type: 'string'}
@@ -110,7 +110,7 @@ export class ORRegister implements CRDTImplementation {
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'uniqueId',
                                 type: {type: 'string'}

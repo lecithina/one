@@ -200,7 +200,7 @@ const OneTest$CRDTOptionalRecipe: Recipe = {
             itemprop: 'unversionedOptionalLvl1',
             type: {
                 type: 'referenceToObj',
-                referenceToObj: new Set(['OneTest$OptionalUnversionedLvl1'])
+                allowedTypes: new Set(['OneTest$OptionalUnversionedLvl1'])
             },
             optional: true
         }
@@ -232,7 +232,7 @@ const CRDT_TEST_RECIPES: Recipe[] = [
                 itemprop: 'unversionedOptionalLvl2',
                 type: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['OneTest$OptionalUnversionedLvl2'])
+                    allowedTypes: new Set(['OneTest$OptionalUnversionedLvl2'])
                 }
             },
             {

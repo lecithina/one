@@ -139,7 +139,7 @@ export function generateCrdtRecipe(
         rule: [
             {
                 itemprop: 'data',
-                type: {type: 'referenceToObj', referenceToObj: new Set(['*'])}
+                type: {type: 'referenceToObj', allowedTypes: new Set(['*'])}
             },
             {
                 itemprop: 'crdt',
@@ -147,10 +147,10 @@ export function generateCrdtRecipe(
                 // interface
                 type: {
                     type: 'object',
-                    object: objectCRDT.generateRecipeRules(
+                    rules: objectCRDT.generateRecipeRules(
                         {
                             itemprop: DUMMY_RULE_ITEMPROP,
-                            type: {type: 'object', object: recipe.rule}
+                            type: {type: 'object', rules: recipe.rule}
                         },
                         recipe.name
                     )
@@ -252,19 +252,19 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
-    const references = rule.type?.referenceToObj;
+    const references = rule.type?.allowedTypes;
 
     if (references === undefined) {
         throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
     // Extract the first object reference from the set
-    const referenceToObject = rule.type?.referenceToObj.values().next().value;
+    const referenceToObject = rule.type?.allowedTypes.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObject) &&
         referenceToObject !== '*' &&
-        rule.type?.referenceToObj.size === 1 &&
+        rule.type?.allowedTypes.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
@@ -277,7 +277,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         return objectCRDT.generateRecipeRules(
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
-                type: {type: 'object', object: recipeOfUnversionedObj.rule}
+                type: {type: 'object', rules: recipeOfUnversionedObj.rule}
             },
             recipeOfUnversionedObj.name
         );

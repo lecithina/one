@@ -98,7 +98,7 @@ const OneTest$CRDTObjectListRecipe: Recipe = {
                 type: 'bag',
                 item: {
                     type: 'object',
-                    object: [
+                    rules: [
                         {itemprop: 'str', type: {type: 'string'}},
                         {itemprop: 'num', type: {type: 'number'}}
                     ]

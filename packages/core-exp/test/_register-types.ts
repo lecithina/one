@@ -438,7 +438,7 @@ export const OneTest$NESTED_CRDTRecipe: Recipe = {
                 type: 'bag',
                 item: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['OneTest$UnversionedReferenceListTest'])
+                    allowedTypes: new Set(['OneTest$UnversionedReferenceListTest'])
                 }
             }
         },
@@ -448,7 +448,7 @@ export const OneTest$NESTED_CRDTRecipe: Recipe = {
                 type: 'bag',
                 item: {
                     type: 'referenceToId',
-                    referenceToId: new Set(['OneTest$VersionedReferenceListTest'])
+                    allowedTypes: new Set(['OneTest$VersionedReferenceListTest'])
                 }
             }
         },
@@ -465,7 +465,7 @@ export const OneTest$NESTED_CRDTRecipe: Recipe = {
                         type: 'bag',
                         item: {
                             type: 'referenceToObj',
-                            referenceToObj: new Set(['OneTest$UnversionedReferenceListTest'])
+                            allowedTypes: new Set(['OneTest$UnversionedReferenceListTest'])
                         }
                     }
                 }
@@ -487,7 +487,7 @@ export const OneTest$CRDTRecipe: Recipe = {
             itemprop: 'ref',
             type: {
                 type: 'referenceToObj',
-                referenceToObj: new Set(['OneTest$UnversionedReferenceTest'])
+                allowedTypes: new Set(['OneTest$UnversionedReferenceTest'])
             }
         },
         {
@@ -565,7 +565,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'key'
                             },
@@ -596,7 +596,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true
@@ -607,7 +607,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             // Tests having the same itemprop name more than once in a nested object,
                             // which is allowed if it is on different levels of the object
                             {
@@ -619,7 +619,7 @@ export const RECIPES: Recipe[] = [
                                     type: 'bag',
                                     item: {
                                         type: 'referenceToObj',
-                                        referenceToObj: new Set(['*'])
+                                        allowedTypes: new Set(['*'])
                                     }
                                 }
                             }
@@ -634,7 +634,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'name'
                             },
@@ -644,7 +644,7 @@ export const RECIPES: Recipe[] = [
                                     type: 'bag',
                                     item: {
                                         type: 'referenceToObj',
-                                        referenceToObj: new Set(['*'])
+                                        allowedTypes: new Set(['*'])
                                     }
                                 }
                             }
@@ -663,7 +663,7 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'ref',
                 type: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['OneTest$UnversionedReferenceTest'])
+                    allowedTypes: new Set(['OneTest$UnversionedReferenceTest'])
                 },
                 optional: true
             },
@@ -690,7 +690,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['OneTest$UnversionedReferenceListTest'])
+                        allowedTypes: new Set(['OneTest$UnversionedReferenceListTest'])
                     }
                 }
             }
@@ -715,7 +715,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['OneTest$VersionedReferenceListTest'])
+                        allowedTypes: new Set(['OneTest$VersionedReferenceListTest'])
                     }
                 }
             }
@@ -813,7 +813,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 },
                 optional: true
@@ -824,7 +824,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 },
                 optional: true
@@ -835,7 +835,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 },
                 optional: true
@@ -956,7 +956,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['OneTest$Mailbox'])
+                        allowedTypes: new Set(['OneTest$Mailbox'])
                     }
                 },
                 optional: true
@@ -983,7 +983,7 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'uidEmailBlobMap',
                 type: {
                     type: 'referenceToObj',
-                    referenceToObj: new Set(['OneTest$KeyValueMap'])
+                    allowedTypes: new Set(['OneTest$KeyValueMap'])
                 },
                 optional: true
             },
@@ -993,7 +993,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['OneTest$Email'])
+                        allowedTypes: new Set(['OneTest$Email'])
                     }
                 },
                 optional: true
@@ -1010,7 +1010,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true
@@ -1021,7 +1021,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true
@@ -1032,7 +1032,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true
@@ -1073,7 +1073,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true
@@ -1084,7 +1084,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true
@@ -1095,7 +1095,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'referenceToId',
-                        referenceToId: new Set(['*'])
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true
@@ -1136,7 +1136,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['OneTest$Matryoschka'])
+                        allowedTypes: new Set(['OneTest$Matryoschka'])
                     }
                 },
                 optional: true
@@ -1155,7 +1155,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['Person'])
+                        allowedTypes: new Set(['Person'])
                     }
                 }
             },
@@ -1167,7 +1167,7 @@ export const RECIPES: Recipe[] = [
             //     rule: [
             //         {
             //             itemprop: 'inner',
-            //             referenceToObj: new Set(['Person']),
+            //             allowedTypes: new Set(['Person']),
             //             list: ORDERED_BY.ONE
             //         }
             //     ]
@@ -1253,7 +1253,7 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'nestedItem',
                                 optional: true
@@ -1288,7 +1288,7 @@ export const RECIPES: Recipe[] = [
                     type: 'array',
                     item: {
                         type: 'object',
-                        object: [
+                        rules: [
                             {
                                 itemprop: 'nestedProp1',
                                 optional: true
@@ -1297,7 +1297,7 @@ export const RECIPES: Recipe[] = [
                                 itemprop: 'nestedReference',
                                 type: {
                                     type: 'referenceToObj',
-                                    referenceToObj: new Set(['*'])
+                                    allowedTypes: new Set(['*'])
                                 },
                                 optional: true
                             }
