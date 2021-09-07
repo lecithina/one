@@ -85,7 +85,7 @@ import type {
 import {ID_OBJECT_ATTR} from './util/object';
 import {stringify} from './util/sorted-stringify';
 import {isHash} from './util/type-checks';
-import {isObject} from './util/type-checks-basic';
+import {getObjTypeName, isObject} from './util/type-checks-basic';
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -153,13 +153,13 @@ function convertArrayValueType(newVal: unknown, itemProp: string, valueType: Arr
         });
     }
 
+    if (newVal.length === 0) {
+        return '';
+    }
+
     const htmlsListItems = newVal.map(
         val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
-
-    if (htmlsListItems.length === 0) {
-        return '';
-    }
 
     return maybeSortAndCreateString(htmlsListItems);
 }
@@ -187,13 +187,13 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
         });
     }
 
+    if (newVal.length === 0) {
+        return '';
+    }
+
     const htmlsListItems = newVal.map(
         val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
-
-    if (htmlsListItems.length === 0) {
-        return '';
-    }
 
     return maybeSortAndCreateString(htmlsListItems, true);
 }
@@ -216,7 +216,7 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
  * @returns {string}
  */
 function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue): string {
-    if (!(newVal instanceof Map)) {
+    if (getObjTypeName(newVal) !== 'Map') {
         throw createError('O2M-RTYC1', {
             itemprop: itemProp,
             type: valueType.type,
@@ -224,13 +224,15 @@ function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue):
         });
     }
 
-    if (newVal.size === 0) {
+    const castedNewVal = newVal as Map<unknown, unknown>;
+
+    if (castedNewVal.size === 0) {
         return '';
     }
 
-    const mapKeys = Array.from(newVal.keys());
+    const mapKeys = Array.from(castedNewVal.keys());
     const mapHtmlListItems = mapKeys.map(key => {
-        const mapValues = newVal.get(key);
+        const mapValues = castedNewVal.get(key);
         const htmlForKey = convertValueByType(key, itemProp, valueType.key, true);
         const htmlForValue = convertValueByType(mapValues, itemProp, valueType.value, true);
         return `<li>${htmlForKey}</li><li>${htmlForValue}</li>`;
@@ -287,8 +289,12 @@ function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue):
  * @param {ObjectValue} valueType
  * @returns {string}
  */
-function convertObjectType(newVal: unknown, itemProp: string, valueType: ObjectValue): string {
-    if (typeof newVal !== 'object') {
+function convertNestedObjectType(
+    newVal: unknown,
+    itemProp: string,
+    valueType: ObjectValue
+): string {
+    if (!isObject(newVal)) {
         throw createError('O2M-RTYC1', {
             itemprop: itemProp,
             type: valueType.type,
@@ -564,7 +570,7 @@ function convertValueByType(
             val = convertSetType(newVal, itemProp, valueType);
             return `<ol${itemPropAttribute}>${val}</ol>`;
         case 'object':
-            val = convertObjectType(newVal, itemProp, valueType);
+            val = convertNestedObjectType(newVal, itemProp, valueType);
             return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
         default:
             return '';

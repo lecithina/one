@@ -1,5 +1,6 @@
 import {convertValue} from '../object-to-microdata';
 import {createRandomString} from '../system/crypto-helpers';
+import {hasTypeInRule, RECORD_TYPES} from '../util/type-checks';
 import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
@@ -74,7 +75,7 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
  */
 export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
                     ' is not a set: ${rule}`
@@ -130,8 +131,7 @@ export class ORSet implements CRDTImplementation {
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
-        // TODO: We need to check for set when one.core supports it
-        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
             throw new Error(
                 `generateMetaData: You cannot use the ORSet implementation if the data type is' +
                     ' not a set: ${rule}`
@@ -196,9 +196,9 @@ export class ORSet implements CRDTImplementation {
             // Create removeList entry for each known uniqueId entry in the addList for the
             // deleted value
 
-            const metaListEntriesToBeDeleted = metadataNew.addList.filter(metaListEntry => {
-                return convertValue(ruleNoList, metaListEntry.value) === deletedElement[0];
-            });
+            const metaListEntriesToBeDeleted = metadataNew.addList.filter(
+                metaListEntry => convertValue(ruleNoList, metaListEntry.value) === deletedElement[0]
+            );
 
             const removeListEntries = metaListEntriesToBeDeleted.map(removeUniqueId => {
                 return {
@@ -222,8 +222,7 @@ export class ORSet implements CRDTImplementation {
     ): Promise<{metadata: ORSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        // TODO: We need to check for set when one.core supports it
-        if (rule.type && !['bag', 'array', 'set'].includes(rule.type.type)) {
+        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.type.type)) {
             throw new Error(
                 `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
                     ' a set: ${rule}`
