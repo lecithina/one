@@ -230,6 +230,15 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedMapValue = typeObj as MapValue;
 
+                const BANNED_MAP_KEY_TYPES = new Set([
+                    'bag',
+                    'array',
+                    'set',
+                    'map',
+                    'stringifiable',
+                    'object'
+                ]);
+
                 if (!castedMapValue.key) {
                     throw createError('URC-ERECI31', {
                         index: index,
@@ -244,11 +253,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
                     });
                 }
 
-                if (
-                    ['bag', 'array', 'set', 'map', 'stringifiable', 'object'].includes(
-                        castedMapValue.key.type
-                    )
-                ) {
+                if (BANNED_MAP_KEY_TYPES.has(castedMapValue.key.type)) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         type: castedMapValue.key.type
@@ -278,7 +283,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedArrayValue = typeObj as ArrayValue;
 
-                if (!castedArrayValue.item) {
+                if (castedArrayValue.item !== undefined) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         list: castedArrayValue
@@ -362,21 +367,27 @@ function ensureTypeWithoutOptions(typeObj: ValueType, index: number): void {
 }
 
 /**
+ * Types without any option
+ * @type {Set<string>}
+ */
+const OPTION_FREE_TYPE = new Set([
+    'referenceToClob',
+    'referenceToBlob',
+    'boolean',
+    'stringifiable'
+]);
+
+/**
  * Runs checks on the {@link RecipeRule.itemtype} field
  * @param {ValueType} typeObj
  * @param {number} index
  */
 function checkRecipeTypeField(typeObj: ValueType, index: number): void {
-    const isNoOptionType = [
-        'referenceToClob',
-        'referenceToBlob',
-        'boolean',
-        'stringifiable'
-    ].includes(typeObj.type);
+    const isOptionFreeType = OPTION_FREE_TYPE.has(typeObj.type);
 
     const ensurer = VALUE_TYPE_ENSURER.get(typeObj.type);
 
-    if (!ensurer) {
+    if (ensurer === undefined) {
         throw createError('URC-ERECI19', {
             index,
             jsTypeString: Array.from(VALUE_TYPE_ENSURER.keys()),
@@ -384,7 +395,7 @@ function checkRecipeTypeField(typeObj: ValueType, index: number): void {
         });
     }
 
-    if (!isNoOptionType) {
+    if (!isOptionFreeType) {
         ensurer(typeObj, index);
     }
 }

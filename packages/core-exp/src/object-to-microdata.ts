@@ -264,7 +264,7 @@ function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue):
         });
     }
 
-    const arr = [...newVal];
+    const arr = Array.from(newVal);
 
     const htmlsListItems = arr.map(
         val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
