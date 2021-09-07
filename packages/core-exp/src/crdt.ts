@@ -12,7 +12,7 @@ import type {
     OneObjectTypes
 } from './recipes';
 import {iterateArrayFromEnd} from './util/function';
-import {ensureHash, hasTypeInRule} from './util/type-checks';
+import {ensureHash, hasTypeInRule, RECORD_TYPES} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
@@ -203,7 +203,7 @@ export async function generateCrdtMetadataForRule(
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (rule.itemtype && ['bag', 'array', 'set'].includes(rule.itemtype.type)) {
+    if (hasTypeInRule(rule) && RECORD_TYPES.has(rule.itemtype.type)) {
         return await generateMetadataForListRule(
             actualRule,
             objBaseChild,
@@ -227,7 +227,7 @@ export async function generateCrdtMetadataForRule(
 
         return {itemprop: actualRule.itemprop, metaDataPart};
     } else if (
-        actualRule.itemtype &&
+        hasTypeInRule(actualRule) &&
         'allowedTypes' in actualRule.itemtype &&
         actualRule.itemtype.allowedTypes !== undefined
     ) {
@@ -381,7 +381,7 @@ export async function mergeCRDTDataForRule(
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (rule.itemtype && ['bag', 'array', 'set'].includes(rule.itemtype.type)) {
+    if (hasTypeInRule(rule) && RECORD_TYPES.has(rule.itemtype.type)) {
         return await mergeCRDTDataForListRule(
             actualRule,
             objLatestVersionChild,
@@ -413,7 +413,7 @@ export async function mergeCRDTDataForRule(
 
         // eslint-disable-next-line no-negated-condition
     } else if (
-        actualRule.itemtype &&
+        hasTypeInRule(actualRule) &&
         'allowedTypes' in actualRule.itemtype &&
         actualRule.itemtype.allowedTypes !== undefined
     ) {
@@ -710,7 +710,7 @@ async function generateMetadataForRuleWithReferenceToObj(
     objChild: unknown,
     metadataBaseChild: unknown
 ): Promise<{itemprop: string; metaDataPart: unknown}> {
-    if (rule.itemtype && rule.itemtype.type !== 'referenceToObj') {
+    if (rule.itemtype !== undefined && rule.itemtype.type !== 'referenceToObj') {
         throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
@@ -836,7 +836,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     metadataToMergeChild: unknown,
     objToMergeChild: unknown
 ): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
-    if (rule.itemtype && rule.itemtype.type !== 'referenceToObj') {
+    if (rule.itemtype !== undefined && rule.itemtype.type !== 'referenceToObj') {
         throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
