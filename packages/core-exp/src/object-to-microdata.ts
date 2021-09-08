@@ -325,14 +325,10 @@ function convertNestedObjectType(
             return '';
         }
 
-        return `<li><span itemprop="${rule.itemprop}">${convertValueByType(
-            val,
-            rule.itemprop,
-            rule.itemtype,
-            true
-        )}</span></li>`;
+        return `${convertValueByType(val, rule.itemprop, rule.itemtype, false)}`;
     });
-    return `<ul>${objectHtml.join('')}</ul>`;
+    return objectHtml.join('');
+    // return `<div itemprop="${itemProp}">${objectHtml.join('')}</div>`;
 }
 
 /**
@@ -571,7 +567,12 @@ function convertValueByType(
             return `<ol${itemPropAttribute}>${val}</ol>`;
         case 'object':
             val = convertNestedObjectType(newVal, itemProp, valueType);
-            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
+
+            if (isNestedCall) {
+                return `<div>${val}</div>`;
+            } else {
+                return `<div itemprop="${itemProp}">${val}</div>`;
+            }
         default:
             return '';
     }

@@ -216,6 +216,30 @@ import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
+function extractMicrodataWithTag(html: string, position: number): {start: number; end: number} {
+    const firstPos = position;
+
+    let newPos = html.indexOf('>', position) + 1;
+
+    let openTagsCount = 1;
+
+    while (openTagsCount > 0) {
+        newPos = html.indexOf('<', newPos) + 1;
+
+        if (newPos === 0) {
+            throw createError('M2IH-FET1', {position, html});
+        }
+
+        if (html.charAt(newPos) === '/') {
+            openTagsCount -= 1;
+        } else {
+            openTagsCount += 1;
+        }
+    }
+
+    return {start: firstPos, end: html.indexOf('>', newPos) + 1};
+}
+
 /**
  * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
  * position just after the last character ">" of the closing tag.
@@ -276,6 +300,10 @@ export function findClosingTag(html: string, position: number): number {
 }
 
 /**
+ *
+ * The only concern here is that your microdata must have the same tag that describes the item. E.g
+ * only <span> ... </span> or <li> ... </li> etc
+ *
  * Breaks the given array microdata into an array. Parsed by the given params (startStr, endStr).
  * E.g for the following microdata:
  * ```html
@@ -684,7 +712,7 @@ function extractUnorderedListTypeFromMicrodata(
  * @param {ObjectValue} valueType
  * @returns {unknown}
  */
-function extracObjectTypeFromMicrodata(
+function extractObjectTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
     valueType: ObjectValue
@@ -692,23 +720,18 @@ function extracObjectTypeFromMicrodata(
     let startStr;
     let endStr;
 
-    if (CONTEXT.html.startsWith(`<span itemprop="${rule.itemprop}">`, CONTEXT.position)) {
+    if (CONTEXT.html.startsWith(`<div itemprop="${rule.itemprop}">`, CONTEXT.position)) {
         // if its standalone object, it has itemprop
-        startStr = `<span itemprop="${rule.itemprop}"><ul>`;
-        endStr = '</ul></span>';
+        startStr = `<div itemprop="${rule.itemprop}">`;
+        endStr = '</div>';
     } else {
-        startStr = '<ul>';
-        endStr = '</ul>';
+        startStr = '<div>';
+        endStr = '</div>';
     }
 
     const startStrLen = startStr.length;
 
-    if (
-        CONTEXT.html.startsWith(
-            `<span itemprop="${rule.itemprop}"><ul></ul></span>`,
-            CONTEXT.position
-        )
-    ) {
+    if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
         return {};
     }
 
@@ -718,13 +741,17 @@ function extracObjectTypeFromMicrodata(
 
     const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
 
-    const extractedValues = breakMicrodataIntoArray(
-        CONTEXT.html,
-        '<li>',
-        '</li>',
-        CONTEXT.position + startStrLen,
-        endTagPosition
-    );
+    const unWrappedMicrodata = CONTEXT.html.slice(CONTEXT.position + startStrLen, endTagPosition);
+
+    const extractedValues = [];
+    let newStartPos = 0;
+
+    while (!(newStartPos >= unWrappedMicrodata.length)) {
+        const newE = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
+        extractedValues.push(unWrappedMicrodata.slice(newE.start, newE.end));
+
+        newStartPos = newE.end;
+    }
 
     const objectPropsMap = new Map<unknown, unknown>();
     valueType.rules.forEach(objectRule => {
@@ -734,15 +761,15 @@ function extracObjectTypeFromMicrodata(
     });
 
     const obj: {[key: string]: unknown} = {};
+
     extractedValues.forEach(microdata => {
         for (const objectRule of valueType.rules) {
-            if (microdata.includes(`<span itemprop="${objectRule.itemprop}">`)) {
-                const foundSpanToStrip = `<span itemprop="${objectRule.itemprop}">`;
-                const html = substrForceMemCopy(
-                    microdata,
-                    foundSpanToStrip.length,
-                    microdata.length - '</span>'.length - foundSpanToStrip.length
-                );
+            if (
+                microdata.startsWith(
+                    `itemprop="${objectRule.itemprop}"`,
+                    microdata.indexOf('itemprop')
+                )
+            ) {
 
                 obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
                     objectRule.itemtype,
@@ -751,9 +778,9 @@ function extracObjectTypeFromMicrodata(
                     {
                         ...CONTEXT,
                         position: 0,
-                        html: html
+                        html: microdata
                     },
-                    true
+                    false
                 );
                 objectPropsMap.set(objectRule.itemprop, true);
                 break;
@@ -921,7 +948,7 @@ const EXTRACT_FUNCTIONS = {
     unorderedArray: extractUnorderedListTypeFromMicrodata,
     orderedArray: extractOrderedListTypeFromMicrodata,
     map: extractMapTypeFromMicrodata,
-    obj: extracObjectTypeFromMicrodata
+    obj: extractObjectTypeFromMicrodata
 } as const;
 
 /**
@@ -1153,6 +1180,7 @@ export function parseObject(
     CONTEXT: ParseContext
 ): OneObjectTypes {
     const type = parseHeader(expectedType, CONTEXT);
+
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
     const obj = parseData(

@@ -256,7 +256,6 @@ describe('Microdata Imploder tests', () => {
         }
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
-
         expect([...ref1.mapObj]).to.deep.equal([
             [
                 'from',
@@ -347,38 +346,38 @@ describe('Microdata Imploder tests', () => {
                 'nestedReference1',
                 [
                     {
-                        start: 581,
-                        end: 668,
+                        start: 563,
+                        end: 650,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 677,
-                        end: 764,
+                        start: 659,
+                        end: 746,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 773,
-                        end: 860,
+                        start: 755,
+                        end: 842,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1013,
-                        end: 1100,
+                        start: 966,
+                        end: 1053,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1109,
-                        end: 1196,
+                        start: 1062,
+                        end: 1149,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1205,
-                        end: 1292,
+                        start: 1158,
+                        end: 1245,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     }
@@ -388,38 +387,38 @@ describe('Microdata Imploder tests', () => {
                 'nestedReference2',
                 [
                     {
-                        start: 1487,
-                        end: 1574,
+                        start: 1411,
+                        end: 1498,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1583,
-                        end: 1670,
+                        start: 1507,
+                        end: 1594,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1679,
-                        end: 1766,
+                        start: 1603,
+                        end: 1690,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 1918,
-                        end: 2005,
+                        start: 1813,
+                        end: 1900,
                         hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 2014,
-                        end: 2101,
+                        start: 1909,
+                        end: 1996,
                         hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
                         hashLinkType: 'obj'
                     },
                     {
-                        start: 2110,
-                        end: 2197,
+                        start: 2005,
+                        end: 2092,
                         hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
                         hashLinkType: 'obj'
                     }

@@ -104,6 +104,30 @@ const EXTRACT_FUNCTIONS = {
     obj: extracObjectTypeFromMicrodata
 } as const;
 
+function extractMicrodataWithTag(html: string, position: number): {start: number; end: number} {
+    const firstPos = position;
+
+    let newPos = html.indexOf('>', position) + 1;
+
+    let openTagsCount = 1;
+
+    while (openTagsCount > 0) {
+        newPos = html.indexOf('<', newPos) + 1;
+
+        if (newPos === 0) {
+            throw createError('M2IH-FET1', {position, html});
+        }
+
+        if (html.charAt(newPos) === '/') {
+            openTagsCount -= 1;
+        } else {
+            openTagsCount += 1;
+        }
+    }
+
+    return {start: firstPos, end: html.indexOf('>', newPos) + 1};
+}
+
 /**
  * Extracts any primitive type from the given microdata. {@link PrimiteValueTypes}
  * @param {ParseContext} CONTEXT
@@ -432,34 +456,36 @@ async function extracObjectTypeFromMicrodata(
 
     const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
 
-    const extractedValues = breakMicrodataIntoArray(
-        CONTEXT.html,
-        '<li>',
-        '</li>',
-        CONTEXT.position + startStrLen,
-        endTagPosition
-    );
+    const unWrappedMicrodata = CONTEXT.html.slice(startStr.length, endTagPosition);
+
+    const extractedValues = [];
+    let newStartPos = 0;
+
+    while (!(newStartPos >= unWrappedMicrodata.length)) {
+        const newE = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
+        extractedValues.push(unWrappedMicrodata.slice(newE.start, newE.end));
+
+        newStartPos = newE.end;
+    }
 
     const obj: {[key: string]: unknown} = {};
     await Promise.all(
         extractedValues.map(async microdata => {
             for (const objectRule of valueType.rules) {
-                if (microdata.includes(`<span itemprop="${objectRule.itemprop}">`)) {
-                    const foundSpanToStrip = `<span itemprop="${objectRule.itemprop}">`;
-                    const html = substrForceMemCopy(
-                        microdata,
-                        foundSpanToStrip.length,
-                        microdata.length - '</span>'.length - foundSpanToStrip.length
-                    );
-
-                    obj[objectRule.itemprop] = await parseMicrodataByTheExpectedType(
+                if (
+                    microdata.startsWith(
+                        `itemprop="${objectRule.itemprop}">`,
+                        microdata.indexOf('itemprop')
+                    )
+                ) {
+                    obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
                         objectRule.itemtype,
                         objectRule,
                         // isolated CONTEXT
                         {
                             ...CONTEXT,
                             position: 0,
-                            html: html
+                            html: microdata
                         },
                         WriteStorage
                     );
