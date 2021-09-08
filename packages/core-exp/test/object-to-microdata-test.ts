@@ -542,69 +542,50 @@ describe('Object to Microdata conversion tests', () => {
                 }
             ]
         });
+
         expect(microdata).to.equal(
-            [
-                '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
-                '<span itemprop="name">Person =&gt; OneTest$Email</span>',
-                '<span itemprop="keyJsType">string</span>',
-                '<span itemprop="valueJsType">string</span>',
-                '<ul itemprop="item">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '</li>',
-                '<li>',
-                '<span itemprop="value">',
-                '<ul>',
-                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '</ul>',
-                '</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '</li>',
-                '<li>',
-                '<span itemprop="value">',
-                '<ul>',
-                '<li>55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '</ul>',
-                '</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '</li>',
-                '<li>',
-                '<span itemprop="value">',
-                '<ul>',
-                '<li>25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '<li>2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>',
-                '</ul>',
-                '</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ul>',
+            '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
+                '<span itemprop="name">Person =&gt; OneTest$Email</span>' +
+                '<span itemprop="keyJsType">string</span>' +
+                '<span itemprop="valueJsType">string</span>' +
+                '<ul itemprop="item">' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+                '<ul itemprop="value">' +
+                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+                '<ul itemprop="value">' +
+                '<li>55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+                '<ul itemprop="value">' +
+                '<li>25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '</ul>' +
                 '</div>'
-            ].join('')
         );
     });
 
@@ -739,32 +720,37 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="name">Test Map</span>' +
                 '<ul itemprop="item">' +
                 '<li>' +
-                '<ul>' +
-                '<li>' +
+                '<div>' +
                 '<span itemprop="key">key1</span>' +
-                '</li>' +
-                '<li>' +
-                '<span itemprop="value"><ul><li>v1-1</li><li>v1-2</li><li>v1-3</li><li>v1-4</li><li>v1-5</li></ul></span>' +
-                '</li>' +
+                '<ul itemprop="value">' +
+                '<li>v1-1</li>' +
+                '<li>v1-2</li>' +
+                '<li>v1-3</li>' +
+                '<li>v1-4</li>' +
+                '<li>v1-5</li>' +
                 '</ul>' +
+                '</div>' +
                 '</li>' +
                 '<li>' +
-                '<ul>' +
-                '<li>' +
+                '<div>' +
                 '<span itemprop="key">key2</span>' +
+                '<ul itemprop="value">' +
+                '<li>v2-1</li>' +
+                '<li>v2-2</li>' +
+                '<li>v2-3</li>' +
+                '</ul>' +
+                '</div>' +
                 '</li>' +
                 '<li>' +
-                '<span itemprop="value"><ul><li>v2-1</li><li>v2-2</li><li>v2-3</li></ul></span>' +
+                '<div>' +
+                '<span itemprop="key">key3</span>' +
+                '<ul itemprop="value">' +
+                '<li>v3-1</li>' +
+                '<li>v3-2</li>' +
+                '</ul>' +
+                '</div>' +
                 '</li>' +
                 '</ul>' +
-                '</li>' +
-                '<li>' +
-                '<ul>' +
-                '<li>' +
-                '<span itemprop="key">key3</span>' +
-                '</li>' +
-                '<li>' +
-                '<span itemprop="value"><ul><li>v3-1</li><li>v3-2</li></ul></span></li></ul></li></ul>' +
                 '</div>'
         );
 

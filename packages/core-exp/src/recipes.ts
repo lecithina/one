@@ -1176,6 +1176,7 @@ export interface RecipeRule {
     optional?: boolean;
     isId?: boolean;
     inheritFrom?: string | RuleInheritanceWithOptions;
+    // @todo remove it asap
     object?: RecipeRule[]; // ---HACK--- "object" is treated as a Bag; you don't have to specify
     // the type when you assign the "object" field
 }

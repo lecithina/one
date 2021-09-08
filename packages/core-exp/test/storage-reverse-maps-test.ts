@@ -272,46 +272,28 @@ describe('Storage reverse map test', () => {
             '<span itemprop="valueJsType">string</span>' +
             '<ul itemprop="item">' +
             '<li>' +
-            '<ul>' +
-            '<li>' +
+            '<div>' +
             '<span itemprop="key">key 1</span>' +
-            '</li>' +
-            '<li>' +
-            '<span itemprop="value">' +
-            '<ul>' +
+            '<ul itemprop="value">' +
             '<li>value 1</li>' +
             '</ul>' +
-            '</span>' +
-            '</li>' +
-            '</ul>' +
+            '</div>' +
             '</li>' +
             '<li>' +
-            '<ul>' +
-            '<li>' +
+            '<div>' +
             '<span itemprop="key">key 2</span>' +
-            '</li>' +
-            '<li>' +
-            '<span itemprop="value">' +
-            '<ul>' +
+            '<ul itemprop="value">' +
             '<li>value 2</li>' +
             '</ul>' +
-            '</span>' +
-            '</li>' +
-            '</ul>' +
+            '</div>' +
             '</li>' +
             '<li>' +
-            '<ul>' +
-            '<li>' +
+            '<div>' +
             '<span itemprop="key">key 3</span>' +
-            '</li>' +
-            '<li>' +
-            '<span itemprop="value">' +
-            '<ul>' +
+            '<ul itemprop="value">' +
             '<li>value 3</li>' +
             '</ul>' +
-            '</span>' +
-            '</li>' +
-            '</ul>' +
+            '</div>' +
             '</li>' +
             '</ul>' +
             '</div>';
@@ -328,11 +310,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedEmailObj =
-            '<div itemscope itemtype="//refin.io/OneTest$Email">' +
-            '<span itemprop="messageID">randomMsgId@email</span>' +
-            '<span itemprop="date">1573296835671</span>' +
-            '<span itemprop="subject">Subject line</span>' +
-            '</div>';
+            '<div itemscope itemtype="//refin.io/OneTest$Email"><span itemprop="messageID">randomMsgId@email</span><span itemprop="date">1573296835671</span><span itemprop="subject">Subject line</span></div>';
 
         const expectedEmailIdObj = extractIdObject(expectedEmailObj);
 
@@ -354,9 +332,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedEmailIdHash = (await CryptoHelpers.createCryptoHash(
-            '<div data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email">' +
-                '<span itemprop="messageID">randomMsgId@email</span>' +
-                '</div>'
+            '<div data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email"><span itemprop="messageID">randomMsgId@email</span></div>'
         )) as unknown as SHA256IdHash;
 
         // stored under expectedOneTest$Email IdHash
@@ -381,7 +357,7 @@ describe('Storage reverse map test', () => {
             '</ol>' +
             '<ol itemprop="unversionedRef">' +
             '<li>' +
-            '<a data-type="obj">7bd786783ee5c0219e0172df98bd1887df808e22b0072e87e6b64eba58322f61</a>' +
+            '<a data-type="obj">5d9f18aec6ec4cb44a6757669603abb6cb3ac668565a60dff5b42ed44f5880f6</a>' +
             '</li>' +
             '</ol>' +
             '<ol itemprop="idRef">' +
@@ -403,7 +379,6 @@ describe('Storage reverse map test', () => {
             '</li>' +
             '</ol>' +
             '</div>';
-
         const expectedReferenceTestObjHash = await CryptoHelpers.createCryptoHash(
             expectedReferenceTestObj
         );
@@ -498,102 +473,56 @@ describe('Storage reverse map test', () => {
             '<ol itemprop="child"></ol>' +
             '<ul itemprop="object">' +
             '<li>' +
-            '<ul>' +
-            '<li>' +
-            '<span itemprop="reference">' +
-            '<a data-type="obj">7bd786783ee5c0219e0172df98bd1887df808e22b0072e87e6b64eba58322f61</a>' +
-            '</span>' +
-            '</li>' +
-            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="obj">5d9f18aec6ec4cb44a6757669603abb6cb3ac668565a60dff5b42ed44f5880f6</a>' +
             '<span itemprop="type">OneTest$KeyValueMap</span>' +
-            '</li>' +
-            '<li>' +
             '<span itemprop="status">new</span>' +
-            '</li>' +
-            '</ul>' +
-            '</li>' +
-            '<li>' +
-            '<ul>' +
-            '<li>' +
-            '<span itemprop="reference">' +
-            '<a data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
-            '</span>' +
+            '</div>' +
             '</li>' +
             '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
             '<span itemprop="type">OneTest$Email</span>' +
-            '</li>' +
-            '<li>' +
             '<span itemprop="status">new</span>' +
-            '</li>' +
-            '<li>' +
             '<span itemprop="idHash">54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44</span>' +
-            '</li>' +
-            '<li>' +
             `<span itemprop="timestamp">${actualPlanObj.object[emailObjIdx].timestamp}</span>` +
-            '</li>' +
-            '</ul>' +
-            '</li>' +
-            '<li>' +
-            '<ul>' +
-            '<li>' +
-            '<span itemprop="reference">' +
-            '<a data-type="obj">83c786ae76415a21080d1e40a06b5e27ba34a17d5d9fe626356722a9cc125195</a>' +
-            '</span>' +
+            '</div>' +
             '</li>' +
             '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="obj">b34e2d465e44f9b3941c9717e394582596791b8e1be9839b038452b2f7e12723</a>' +
             '<span itemprop="type">OneTest$ReferenceTest</span>' +
-            '</li>' +
-            '<li>' +
             '<span itemprop="status">new</span>' +
-            '</li>' +
-            '</ul>' +
+            '</div>' +
             '</li>' +
             '</ul>' +
             '<ul itemprop="blob">' +
             '<li>' +
-            '<ul>' +
-            '<li>' +
-            '<span itemprop="reference">' +
-            '<a data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
-            '</span>' +
-            '</li>' +
-            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
             '<span itemprop="status">new</span>' +
-            '</li>' +
-            '</ul>' +
-            '</li>' +
-            '<li>' +
-            '<ul>' +
-            '<li>' +
-            '<span itemprop="reference">' +
-            '<a data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
-            '</span>' +
+            '</div>' +
             '</li>' +
             '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
             '<span itemprop="status">new</span>' +
-            '</li>' +
-            '</ul>' +
+            '</div>' +
             '</li>' +
             '</ul>' +
             '<ul itemprop="clob">' +
             '<li>' +
-            '<ul>' +
-            '<li>' +
-            '<span itemprop="reference">' +
-            '<a data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
-            '</span>' +
-            '</li>' +
-            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
             '<span itemprop="status">new</span>' +
-            '</li>' +
-            '</ul>' +
+            '</div>' +
             '</li>' +
             '</ul>' +
             '<span itemprop="errors">[]</span>' +
             '<ul itemprop="returns">' +
-            '<li>7bd786783ee5c0219e0172df98bd1887df808e22b0072e87e6b64eba58322f61</li>' +
+            '<li>5d9f18aec6ec4cb44a6757669603abb6cb3ac668565a60dff5b42ed44f5880f6</li>' +
             '<li>4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</li>' +
-            '<li>83c786ae76415a21080d1e40a06b5e27ba34a17d5d9fe626356722a9cc125195</li>' +
+            '<li>b34e2d465e44f9b3941c9717e394582596791b8e1be9839b038452b2f7e12723</li>' +
             '</ul>' +
             '</div>';
 
