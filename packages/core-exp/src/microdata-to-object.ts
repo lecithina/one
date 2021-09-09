@@ -581,12 +581,12 @@ function extractMapTypeFromMicrodata(
     let startStr;
 
     if (isNested) {
-        startStr = '<ul>';
+        startStr = '<dl>';
     } else {
-        startStr = `<ul itemprop="${rule.itemprop}">`;
+        startStr = `<dl itemprop="${rule.itemprop}">`;
     }
 
-    const endStr = '</ul>';
+    const endStr = '</dl>';
     const startStrLen = startStr.length;
 
     if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
@@ -598,16 +598,21 @@ function extractMapTypeFromMicrodata(
         return undefined;
     }
 
-    const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
 
-    const extractedValues = breakMicrodataIntoArray(
-        CONTEXT.html,
-        '<li>',
-        '</li>',
-        CONTEXT.position + startStrLen,
-        closingTagPosition
-    );
-    CONTEXT.position = closingTagPosition + endStr.length;
+    const unWrappedMicrodata = CONTEXT.html.slice(CONTEXT.position + startStrLen, endTagPosition);
+
+    const extractedValues = [];
+    let newStartPos = 0;
+
+    while (!(newStartPos >= unWrappedMicrodata.length)) {
+        const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
+
+        extractedValues.push(unWrappedMicrodata.slice(newStartPos+ '<dt>'.length, newEndPosition));
+        newStartPos = newEndPosition + '</dt>'.length;
+    }
+
+    CONTEXT.position = endTagPosition + endStr.length;
 
     const valueMap = new Map();
 
@@ -748,10 +753,10 @@ function extractObjectTypeFromMicrodata(
     let newStartPos = 0;
 
     while (!(newStartPos >= unWrappedMicrodata.length)) {
-        const newE = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
-        extractedValues.push(unWrappedMicrodata.slice(newE.start, newE.end));
+        const newPositions = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
+        extractedValues.push(unWrappedMicrodata.slice(newPositions.start, newPositions.end));
 
-        newStartPos = newE.end;
+        newStartPos = newPositions.end;
     }
 
     const objectPropsMap = new Map<unknown, unknown>();

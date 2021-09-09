@@ -289,50 +289,48 @@ describe('Microdata to JSON conversion tests', () => {
     });
     it('should convert "OneTest$TypeTest" microdata to object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
-            [
-                '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
-                '<ul itemprop="string">',
-                '<li>winfried</li>',
-                '<li></li>',
-                '</ul>',
-                '<ul itemprop="boolean">',
-                '<li>true</li>',
-                '<li>false</li>',
-                '</ul>',
-                '<ul itemprop="number">',
-                '<li>123.123</li>',
-                '<li>42</li>',
-                '<li>1.2e+23</li>',
-                '<li>0.01</li>',
-                '</ul>',
-                '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
-                '<ul itemprop="map">',
-                '<li>',
-                '<ul></ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>key1</li>',
-                '<li>value1</li>',
-                '<li>key2</li>',
-                '<li>value2</li>',
-                '</ul>',
-                '</li>',
-                '</ul>',
-                '<ul itemprop="set">',
-                '<li>',
-                '<ol></ol>',
-                '</li>',
-                '<li>',
-                '<ol>',
-                '<li>1</li>',
-                '<li>2</li>',
-                '<li>3</li>',
-                '</ol>',
-                '</li>',
-                '</ul>',
+            '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
+                '<ul itemprop="string">' +
+                '<li>winfried</li>' +
+                '<li></li>' +
+                '</ul>' +
+                '<ul itemprop="boolean">' +
+                '<li>true</li>' +
+                '<li>false</li>' +
+                '</ul>' +
+                '<ul itemprop="number">' +
+                '<li>123.123</li>' +
+                '<li>42</li>' +
+                '<li>1.2e+23</li>' +
+                '<li>0.01</li>' +
+                '</ul>' +
+                '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>' +
+                '<ul itemprop="map">' +
+                '<li>' +
+                '<dl></dl>' +
+                '</li>' +
+                '<li>' +
+                '<dl>' +
+                '<dt>key1</dt>' +
+                '<dd>value1</dd>' +
+                '<dt>key2</dt>' +
+                '<dd>value2</dd>' +
+                '</dl>' +
+                '</li>' +
+                '</ul>' +
+                '<ul itemprop="set">' +
+                '<li>' +
+                '<ol></ol>' +
+                '</li>' +
+                '<li>' +
+                '<ol>' +
+                '<li>1</li>' +
+                '<li>2</li>' +
+                '<li>3</li>' +
+                '</ol>' +
+                '</li>' +
+                '</ul>' +
                 '</div>'
-            ].join('')
         );
 
         expect(json).to.deep.equal(

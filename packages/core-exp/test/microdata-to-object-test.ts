@@ -350,50 +350,54 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert "OneTest$TypeTest" microdata to object', () => {
         const obj = convertMicrodataToObject(
-            [
-                '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
-                '<ul itemprop="string">',
-                '<li>winfried</li>',
-                '<li></li>',
-                '</ul>',
-                '<ul itemprop="boolean">',
-                '<li>true</li>',
-                '<li>false</li>',
-                '</ul>',
-                '<ul itemprop="number">',
-                '<li>123.123</li>',
-                '<li>42</li>',
-                '<li>1.2e+23</li>',
-                '<li>0.01</li>',
-                '</ul>',
-                '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
-                '<ul itemprop="map">',
-                '<li>',
-                '<ul></ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>key1</li>',
-                '<li>value1</li>',
-                '<li>key2</li>',
-                '<li>value2</li>',
-                '</ul>',
-                '</li>',
-                '</ul>',
-                '<ul itemprop="set">',
-                '<li>',
-                '<ol></ol>',
-                '</li>',
-                '<li>',
-                '<ol>',
-                '<li>1</li>',
-                '<li>2</li>',
-                '<li>3</li>',
-                '</ol>',
-                '</li>',
-                '</ul>',
-                '</div>'
-            ].join(''),
+            '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
+                '<ul itemprop="string">' +
+                '<li>winfried \'win\'fried\' "winfried""</li>' +
+                '<li></li>' +
+                '</ul>' +
+                '<ul itemprop="boolean">' +
+                '<li>true</li>' +
+                '<li>false</li>' +
+                '</ul>' +
+                '<ul itemprop="number">' +
+                '<li>123.123</li>' +
+                '<li>42</li>' +
+                '<li>1.2e+23</li>' +
+                '<li>0.01</li>' +
+                '</ul>' +
+                '<ul itemprop="integer">' +
+                '<li>123</li>' +
+                '<li>42</li>' +
+                '<li>1</li>' +
+                '<li>0</li>' +
+                '</ul>' +
+                '<span itemprop="object">[{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]},[1,2,3],42]</span>' +
+                '<ul itemprop="map">' +
+                '<li>' +
+                '<dl></dl>' +
+                '</li>' +
+                '<li>' +
+                '<dl>' +
+                '<dt>key1</dt>' +
+                '<dd>value1</dd>' +
+                '<dt>key2</dt>' +
+                '<dd>value2</dd>' +
+                '</dl>' +
+                '</li>' +
+                '</ul>' +
+                '<ul itemprop="set">' +
+                '<li>' +
+                '<ol></ol>' +
+                '</li>' +
+                '<li>' +
+                '<ol>' +
+                '<li>1</li>' +
+                '<li>2</li>' +
+                '<li>3</li>' +
+                '</ol>' +
+                '</li>' +
+                '</ul>' +
+                '</div>',
             'OneTest$TypeTest'
         );
 
@@ -408,9 +412,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(obj).to.deep.equal({
             $type$: 'OneTest$TypeTest',
-            string: ['winfried', ''],
+            string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [true, false],
             number: [123.123, 42, 1.2e23, 0.01],
+            integer: [123, 42, 1, 0],
             map: [
                 new Map(),
                 new Map([
@@ -422,11 +427,16 @@ describe('Microdata to Object conversion tests', () => {
             // Always stored as single value even if list was set (which checks forbid)
             object: [
                 {
-                    array: [1, 2, 3],
+                    array: [],
                     bar: 'foo',
-                    obj: {}
+                    map: [
+                        ['key1', 'value1'],
+                        ['key2', 'value2']
+                    ],
+                    set: [1, 2, 3]
                 },
-                [1, 2, 3]
+                [1, 2, 3],
+                42
             ]
         });
     });
