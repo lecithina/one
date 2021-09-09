@@ -1176,9 +1176,6 @@ export interface RecipeRule {
     optional?: boolean;
     isId?: boolean;
     inheritFrom?: string | RuleInheritanceWithOptions;
-    // @todo remove it asap
-    object?: RecipeRule[]; // ---HACK--- "object" is treated as a Bag; you don't have to specify
-    // the type when you assign the "object" field
 }
 
 /**
@@ -2022,47 +2019,47 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'rule',
-                object: [
-                    {
-                        // <span itemprop="itemprop">${itemprop}</span>
-                        itemprop: 'itemprop'
-                    },
-                    {
-                        itemprop: 'optional',
-                        itemtype: {
-                            type: 'boolean'
-                        },
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="isId">${true}</span>
-                        itemprop: 'isId',
-                        itemtype: {
-                            type: 'boolean'
-                        },
-                        optional: true
-                    },
-                    {
-                        // valueType?: ValueTypeStrings
-                        // <span itemprop="type">...</span>
-                        itemprop: 'itemtype',
-                        itemtype: {type: 'stringifiable'},
-                        optional: true
-                    },
-                    {
-                        itemprop: 'inheritFrom',
-                        itemtype: {
-                            type: 'string'
-                        },
-                        optional: true
-                    },
-                    {
-                        // For nested objects (recursion)
-                        itemprop: 'object',
-                        inheritFrom: 'Recipe.rule',
-                        optional: true
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'object',
+                        rules: [
+                            {
+                                // <span itemprop="itemprop">${itemprop}</span>
+                                itemprop: 'itemprop'
+                            },
+                            {
+                                itemprop: 'optional',
+                                itemtype: {
+                                    type: 'boolean'
+                                },
+                                optional: true
+                            },
+                            {
+                                // <span itemprop="isId">${true}</span>
+                                itemprop: 'isId',
+                                itemtype: {
+                                    type: 'boolean'
+                                },
+                                optional: true
+                            },
+                            {
+                                // valueType?: ValueTypeStrings
+                                // <span itemprop="type">...</span>
+                                itemprop: 'itemtype',
+                                itemtype: {type: 'stringifiable'},
+                                optional: true
+                            },
+                            {
+                                itemprop: 'inheritFrom',
+                                itemtype: {
+                                    type: 'string'
+                                },
+                                optional: true
+                            }
+                        ]
                     }
-                ]
+                }
             }
         ]
     },

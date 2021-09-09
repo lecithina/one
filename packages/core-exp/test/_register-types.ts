@@ -406,21 +406,27 @@ export interface OneTest$Inherit2Recipe {
 
 const SharedNamedRuleRef1: RecipeRule = {
     itemprop: 'inheritRuleProp1',
-    object: [
-        {
-            itemprop: 'override1',
-            inheritFrom: 'OneTest$Inherit1Recipe.namedRuleProp1'
-        }
-    ]
+    itemtype: {
+        type: 'object',
+        rules: [
+            {
+                itemprop: 'override1',
+                inheritFrom: 'OneTest$Inherit1Recipe.namedRuleProp1'
+            }
+        ]
+    }
 };
 const SharedNamedRuleRef2: RecipeRule = {
     itemprop: 'inheritRuleProp2',
-    object: [
-        {
-            itemprop: 'override2',
-            inheritFrom: 'OneTest$Inherit2Recipe.namedRuleProp2'
-        }
-    ]
+    itemtype: {
+        type: 'object',
+        rules: [
+            {
+                itemprop: 'override2',
+                inheritFrom: 'OneTest$Inherit2Recipe.namedRuleProp2'
+            }
+        ]
+    }
 };
 
 export const OneTest$NESTED_CRDTRecipe: Recipe = {
@@ -454,22 +460,25 @@ export const OneTest$NESTED_CRDTRecipe: Recipe = {
         },
         {
             itemprop: 'rule',
-            object: [
-                {
-                    itemprop: 'rstr',
-                    itemtype: {type: 'string'}
-                },
-                {
-                    itemprop: 'hashrlistStrOne',
-                    itemtype: {
-                        type: 'bag',
-                        item: {
-                            type: 'referenceToObj',
-                            allowedTypes: new Set(['OneTest$UnversionedReferenceListTest'])
+            itemtype: {
+                type: 'object',
+                rules: [
+                    {
+                        itemprop: 'rstr',
+                        itemtype: {type: 'string'}
+                    },
+                    {
+                        itemprop: 'hashrlistStrOne',
+                        itemtype: {
+                            type: 'bag',
+                            item: {
+                                type: 'referenceToObj',
+                                allowedTypes: new Set(['OneTest$UnversionedReferenceListTest'])
+                            }
                         }
                     }
-                }
-            ]
+                ]
+            }
         }
     ]
 };
@@ -524,21 +533,24 @@ export const OneTest$CRDTRecipe: Recipe = {
         },
         {
             itemprop: 'rule',
-            object: [
-                {
-                    itemprop: 'rstr',
-                    itemtype: {type: 'string'}
-                },
-                {
-                    itemprop: 'rlistStrOne',
-                    itemtype: {
-                        type: 'bag',
-                        item: {
-                            type: 'string'
+            itemtype: {
+                type: 'object',
+                rules: [
+                    {
+                        itemprop: 'rstr',
+                        itemtype: {type: 'string'}
+                    },
+                    {
+                        itemprop: 'rlistStrOne',
+                        itemtype: {
+                            type: 'bag',
+                            item: {
+                                type: 'string'
+                            }
                         }
                     }
-                }
-            ]
+                ]
+            }
         }
     ]
 };
@@ -1313,11 +1325,14 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'namedRuleProp1',
-                object: [
-                    {
-                        itemprop: 'namedRuleItem1'
-                    }
-                ]
+                itemtype: {
+                    type: 'object',
+                    rules: [
+                        {
+                            itemprop: 'namedRuleItem1'
+                        }
+                    ]
+                }
             },
             SharedNamedRuleRef1,
             SharedNamedRuleRef2
@@ -1329,11 +1344,14 @@ export const RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'namedRuleProp2',
-                object: [
-                    {
-                        itemprop: 'namedRuleItem2'
-                    }
-                ]
+                itemtype: {
+                    type: 'object',
+                    rules: [
+                        {
+                            itemprop: 'namedRuleItem2'
+                        }
+                    ]
+                }
             },
             SharedNamedRuleRef1,
             SharedNamedRuleRef2

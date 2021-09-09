@@ -196,7 +196,7 @@ export interface ParseContext {
 
 import type {OneIdObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritanceInNestedType} from './object-recipes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
     BagValue,
@@ -213,6 +213,7 @@ import type {
     ValueType
 } from './recipes';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
+import {stringify} from './util/sorted-stringify';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
@@ -755,7 +756,9 @@ function extractObjectTypeFromMicrodata(
 
     const objectPropsMap = new Map<unknown, unknown>();
     valueType.rules.forEach(objectRule => {
-        if (rule.optional === undefined || !rule.optional) {
+        if (objectRule.optional === undefined) {
+            objectPropsMap.set(objectRule.itemprop, false);
+        } else if (!objectRule.optional) {
             objectPropsMap.set(objectRule.itemprop, false);
         }
     });
@@ -770,7 +773,6 @@ function extractObjectTypeFromMicrodata(
                     microdata.indexOf('itemprop')
                 )
             ) {
-
                 obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
                     objectRule.itemtype,
                     objectRule,
@@ -795,99 +797,6 @@ function extractObjectTypeFromMicrodata(
     });
     CONTEXT.position = endTagPosition + endStr.length;
     return obj;
-}
-
-/**
- * Extracts the object that was defined with the object field {@link RecipeRule.object} in the
- * {@link RecipeRule}
- * @param {ParseContext} CONTEXT
- * @param {RecipeRule} rule
- * @returns {unknown}
- */
-export function parseObjectRule(CONTEXT: ParseContext, rule: RecipeRule): unknown {
-    const actualRule: RecipeRule = resolveRuleInheritanceInNestedType(rule);
-
-    // every "Object" definition in the microdata starts as a ordered list
-    // ("object" field is treated as a bag object)
-    const startStr = `<ol itemprop="${actualRule.itemprop}">`;
-    const endStr = '</ol>';
-    const startStrLen = startStr.length;
-    const endingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
-
-    const extractedValues: string[] = breakMicrodataIntoArray(
-        CONTEXT.html,
-        '<li>',
-        '</li>',
-        CONTEXT.position + startStrLen,
-        endingTagPosition
-    );
-
-    const extractedInnerValues: string[][] = extractedValues.map(microdata => {
-        const endingInnerTagPosition = findClosingTag(microdata, '<ul>'.length);
-
-        return breakMicrodataIntoArray(
-            microdata,
-            '<li>',
-            '</li>',
-            '<ul>'.length,
-            endingInnerTagPosition
-        );
-    });
-
-    const object = extractedInnerValues.map((innerValue: string[]) => {
-        const innerObject: {[key: string]: unknown} = {};
-
-        for (const innerMicrodata of innerValue) {
-            if (actualRule.object) {
-                for (const innerRule of actualRule.object) {
-                    const actualInnerRule = resolveRuleInheritanceInNestedType(innerRule);
-
-                    // if it's an object defined by another Recipe Rule
-                    if (innerMicrodata.startsWith(`<ol itemprop="${innerRule.itemprop}">`)) {
-                        innerObject[innerRule.itemprop] = parseObjectRule(
-                            {...CONTEXT, position: 0, html: innerMicrodata},
-                            innerRule
-                        );
-                        break;
-                    }
-
-                    if (
-                        innerMicrodata.startsWith(`<span itemprop="${actualInnerRule.itemprop}">`)
-                    ) {
-                        const startPosLen = `<span itemprop="${actualInnerRule.itemprop}">`.length;
-                        const endPosLen = innerMicrodata.indexOf('</span>');
-                        const val = substrForceMemCopy(
-                            innerMicrodata,
-                            startPosLen,
-                            endPosLen - startPosLen
-                        );
-
-                        innerObject[actualInnerRule.itemprop] =
-                            CONVERSION_FUNCTIONS[
-                                actualInnerRule.itemtype ? actualInnerRule.itemtype.type : 'string'
-                            ](val);
-                        break;
-                    }
-                }
-            }
-        }
-
-        return innerObject;
-    });
-
-    CONTEXT.position = endingTagPosition + endStr.length;
-
-    // Wrote by @sebastian
-    // @todo decide if we keep the object field in the RecipeRule or not
-    // For Recipe Objects, the object field is an array but for any object that is not
-    // a recipe, object is a single object ... (this was happening also in the past)
-
-    // Current policy -> "rule" and "object" are reserved item props
-    if (actualRule.itemprop !== 'rule' && actualRule.itemprop !== 'object') {
-        return object[0];
-    }
-
-    return object;
 }
 
 /**
@@ -1064,11 +973,9 @@ export function parseData<K extends OneObjectTypeNames>(
     const obj: Record<string, any> = {$type$: type};
 
     for (const rule of rules) {
-        const actualRule = resolveRuleInheritanceInNestedType(rule);
+        const actualRule = resolveRuleInheritance(rule);
 
-        const value = actualRule.object
-            ? parseObjectRule(CONTEXT, actualRule)
-            : parseValue(actualRule, CONTEXT);
+        const value = parseValue(actualRule, CONTEXT);
 
         if (
             value === undefined &&

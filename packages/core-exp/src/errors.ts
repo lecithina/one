@@ -427,7 +427,8 @@ const ERRORS = {
     'URC-EREF': 'Value "$thing" is not a ONE Reference object',
     'URC-RRP1': 'No "Recipe" recipe',
     'URC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
-
+    'URC-RRP3': "Cannot find the 'itemtype' field in Recipe recipe",
+    'URC-RRP4': "'Rule' field must be a bag type which has an object type as items",
     'URC-ERECI1': 'Not an object but "$type"',
     'URC-ERECI2': 'Rule #$index "isId" is set but not allowed in a nested rule',
     'URC-ERECI3': 'Rule #$index has an unknown property $prop',
@@ -468,7 +469,7 @@ const ERRORS = {
         'Rule #$index: optional "rule" must be non-empty array of RecipeRule objects; ' +
         'Property "rule": $rule',
     'URC-ERECI24':
-        'Rule #$index: "rule" can only be combined with [$allowed]; All keys: [$thingKeys]',
+        'Rule #$index: "rule" cannot be combined with [$notAllowed]; All keys: [$thingKeys]',
     'URC-ERECI25':
         'Rule #$index, itemprop "$itemprop": Property "rule" exists but its value is "undefined"' +
         ' - While this could be intentional it could also be a signe of a mistake, for example' +

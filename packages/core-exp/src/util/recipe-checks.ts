@@ -48,21 +48,6 @@ import {stringifyWithCircles} from './sorted-stringify';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
 
 /**
- * When using nested objects the rule that has a "rule" array property with sub-rules for the
- * nested object (not "included object", that's a whole ONE object and only exists in imploded
- * objects). When a property contains a nested object instead of a value only those other rule
- * properties make sense:
- * @private
- * @type {Set<string>}
- */
-const ALLOWED_WITH_NESTED_RULES: Set<keyof RecipeRule> = new Set([
-    'itemprop',
-    'itemtype',
-    'object',
-    'optional'
-]);
-
-/**
  * A dual-use map of all property names that can be used in a RecipeRule object.
  * 1. Existence of the key is used to determine whether a given new RecipeRule only uses
  *    valid properties
@@ -103,12 +88,28 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // recipe.
     const recipeRulesRule = recipeRecipeObj.rule.find(rule => rule.itemprop === 'rule');
 
-    if (recipeRulesRule === undefined || recipeRulesRule.object === undefined) {
-        throw createError('URC-RRP2');
+    if (recipeRulesRule === undefined) {
+        throw createError('URC-RRP1');
+    }
+
+    if (recipeRulesRule.itemtype === undefined) {
+        throw createError('URC-RRP3');
+    }
+
+    if (!('item' in recipeRulesRule.itemtype)) {
+        throw createError('URC-RRP4');
+    }
+
+    if (recipeRulesRule.itemtype.item.type !== 'object') {
+        throw createError('URC-RRP4');
+    }
+
+    if (!('rules' in recipeRulesRule.itemtype.item)) {
+        throw createError('URC-RRP4');
     }
 
     return new Map(
-        recipeRulesRule.object.map(rule => [
+        recipeRulesRule.itemtype.item.rules.map(rule => [
             rule.itemprop,
             {
                 valueType: rule.itemtype ? rule.itemtype.type : 'string',
@@ -239,14 +240,14 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
                     'object'
                 ]);
 
-                if (!castedMapValue.key) {
+                if (castedMapValue.key === undefined) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         map: castedMapValue
                     });
                 }
 
-                if (!castedMapValue.value) {
+                if (castedMapValue.value === undefined) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         map: castedMapValue
@@ -269,7 +270,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedBagValue = typeObj as BagValue;
 
-                if (!castedBagValue.item) {
+                if (castedBagValue.item === undefined) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         list: castedBagValue
@@ -283,7 +284,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedArrayValue = typeObj as ArrayValue;
 
-                if (castedArrayValue.item !== undefined) {
+                if (castedArrayValue.item === undefined) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         list: castedArrayValue
@@ -297,7 +298,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
             (typeObj: ValueType, index: number) => {
                 const castedSetValue = typeObj as SetValue;
 
-                if (!castedSetValue.item) {
+                if (castedSetValue.item === undefined) {
                     throw createError('URC-ERECI31', {
                         index: index,
                         list: castedSetValue
@@ -401,6 +402,41 @@ function checkRecipeTypeField(typeObj: ValueType, index: number): void {
 }
 
 /**
+ *
+ * @param {Record<string, unknown>} thing
+ * @param {string} originalKey
+ * @param {unknown[]} matches
+ * @returns {unknown[]}
+ */
+function collectRulesInItemtype(
+    thing: Record<string, unknown>,
+    originalKey: string,
+    matches: unknown[] = []
+): unknown[] {
+    if (thing !== null) {
+        if (Array.isArray(thing)) {
+            for (const arrayItem of thing) {
+                collectRulesInItemtype(arrayItem, originalKey, matches);
+            }
+        } else if (typeof thing === 'object') {
+            for (const key of Object.keys(thing)) {
+                if (key === originalKey) {
+                    matches.push(thing);
+                } else {
+                    collectRulesInItemtype(
+                        thing[key] as Record<string, unknown>,
+                        originalKey,
+                        matches
+                    );
+                }
+            }
+        }
+    }
+
+    return matches;
+}
+
+/**
  * @private
  * @param {string} objType - The type name of the Recipe the rule belongs to
  * @param {RecipeRule} thing - The particular rule to check
@@ -423,6 +459,9 @@ function ensureRecipeRule(
     if (!isObject(thing)) {
         throw createError('URC-ERECI1', {type: thing === null ? 'null' : typeof thing});
     }
+
+    const collectedRules: unknown[] = [];
+    collectRulesInItemtype(thing, 'rules', collectedRules);
 
     // Only top level properties can be ID properties and they cannot be inherited either.
     // Not very flexible but since it complicates the parser, as long as this feature is not
@@ -462,16 +501,8 @@ function ensureRecipeRule(
         throw createError('URC-ERECI10');
     }
 
-    if (thing.type) {
-        checkRecipeTypeField(thing.type, index);
-    }
-
-    if (
-        thing.object &&
-        thing.type &&
-        (thing.type.array !== undefined || thing.type.bag !== undefined)
-    ) {
-        throw createError('URC-ERECI20', {index, thing});
+    if (thing.itemtype) {
+        checkRecipeTypeField(thing.itemtype, index);
     }
 
     // While this could be intentional, since it could also be an error we make the choice to
@@ -479,44 +510,61 @@ function ensureRecipeRule(
     // where every ONE object recipe is in its own module, and the CommonJS module node.js
     // version of the code ended up with "undefined" for imported rules due to circular imports
     // (an issue with the timing-dependent require() imports).
-    if (
-        Reflect.getOwnPropertyDescriptor(thing, 'object') !== undefined &&
-        thing.object === undefined
-    ) {
-        throw createError('URC-ERECI25', {index, itemprop: thing.itemprop});
+
+    for (const collectedRule of collectedRules) {
+        const ruleThing = collectedRule as Record<string, unknown>;
+
+        if (
+            Reflect.getOwnPropertyDescriptor(ruleThing, 'rules') !== undefined &&
+            ruleThing.rules === undefined
+        ) {
+            throw createError('URC-ERECI25', {index, itemprop: ruleThing.itemprop});
+        }
+
+        // INFINITE RECURSION
+        if (Array.isArray(ruleThing.rules) && seenRulesArrays.has(ruleThing.rules)) {
+            throw createError('URC-ERECI26', {index, rule: ruleThing.rules});
+        }
+
+        // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
+        if (Array.isArray(ruleThing.rules)) {
+            seenRulesArrays.add(ruleThing.rules);
+            // Parameter "seenRulesArrays": Each item creates a different branch and therefore needs a
+            // copy, otherwise the branches would detect objects in another branch which do not form a
+            // circle.
+            ruleThing.rules.forEach(rule =>
+                ensureRecipeRule(objType, rule, index, new Set(seenRulesArrays), true)
+            );
+        }
+
+        if (
+            ruleThing.rules !== undefined &&
+            !(Array.isArray(ruleThing.rules) && ruleThing.rules.length > 0)
+        ) {
+            throw createError('URC-ERECI23', {index, rule: ruleThing.rules});
+        }
+
+        // Still nested objects, but a different check to be able to give a more specific error
+        // message compared to combining this with the other check
+        if (
+            Array.isArray(ruleThing.rules) &&
+            !Object.keys(ruleThing).every(prop =>
+                (prop as keyof RecipeRule) !== 'isId'
+            )
+        ) {
+            throw createError('URC-ERECI24', {
+                index,
+                $notAllowed: new Set(['isId']),
+                thingKeys: Object.keys(ruleThing)
+            });
+        }
     }
 
-    // INFINITE RECURSION
-    if (Array.isArray(thing.object) && seenRulesArrays.has(thing.object)) {
-        throw createError('URC-ERECI26', {index, rule: thing.object});
-    }
-
-    // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
-    if (Array.isArray(thing.object)) {
-        seenRulesArrays.add(thing.object);
-        // Parameter "seenRulesArrays": Each item creates a different branch and therefore needs a
-        // copy, otherwise the branches would detect objects in another branch which do not form a
-        // circle.
-        thing.object.forEach(rule =>
-            ensureRecipeRule(objType, rule, index, new Set(seenRulesArrays), true)
-        );
-    }
-
-    if (thing.object !== undefined && !(Array.isArray(thing.object) && thing.object.length > 0)) {
-        throw createError('URC-ERECI23', {index, rule: thing.object});
-    }
-
-    // Still nested objects, but a different check to be able to give a more specific error
-    // message compared to combining this with the other check
-    if (
-        Array.isArray(thing.object) &&
-        !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop as keyof RecipeRule))
-    ) {
-        throw createError('URC-ERECI24', {
-            index,
-            allowed: ALLOWED_WITH_NESTED_RULES,
-            thingKeys: Object.keys(thing)
-        });
+    // AFTER all rules have been checked individually, perform these checks that require
+    // looking at all rules together. Those functions presume that the rules are correct
+    // individually (i.e. properties and their types are correct).
+    for (const rules of collectedRules.map(collectedRule => (collectedRule as ObjectValue).rules)) {
+        checkItempropsForDuplicates(rules);
     }
 
     // This property defines a path starting with a recipe followed by a list of at least one
@@ -565,11 +613,6 @@ function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
         }
 
         seen.add(rule.itemprop);
-
-        if (Array.isArray(rule.object)) {
-            // Nested objects form independent namespaces
-            checkItempropsForDuplicates(rule.object);
-        }
     }
 }
 
@@ -610,11 +653,6 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         const rules = thing.rule.map((rule: unknown, index: number) =>
             ensureRecipeRule(recipeName, rule, index)
         );
-
-        // AFTER all rules have been checked individually, perform these checks that require
-        // looking at all rules together. Those functions presume that the rules are correct
-        // individually (i.e. properties and their types are correct).
-        checkItempropsForDuplicates(rules);
     } catch (err) {
         // No need to createError() here, this already is one and it has this function in its
         // stack trace too. But the message thus far only has the one offending rule.
