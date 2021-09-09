@@ -235,7 +235,7 @@ function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue):
         const mapValues = castedNewVal.get(key);
         const htmlForKey = convertValueByType(key, itemProp, valueType.key, true);
         const htmlForValue = convertValueByType(mapValues, itemProp, valueType.value, true);
-        return `<li>${htmlForKey}</li><li>${htmlForValue}</li>`;
+        return `<dt>${htmlForKey}</dt><dd>${htmlForValue}</dd>`;
     });
 
     return mapHtmlListItems.join('');
@@ -554,7 +554,7 @@ function convertValueByType(
             )}">${newVal}</a>`;
         case 'map':
             val = convertMapType(newVal, itemProp, valueType);
-            return `<ul${itemPropAttribute}>${val}</ul>`;
+            return `<dl${itemPropAttribute}>${val}</dl>`;
         case 'bag':
             val = convertBagType(newVal, itemProp, valueType);
             return `<ol${itemPropAttribute}>${val}</ol>`;
