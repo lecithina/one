@@ -631,67 +631,45 @@ describe('Object to Microdata conversion tests', () => {
         });
 
         expect(microdata).to.equal(
-            [
-                '<div itemscope itemtype="//refin.io/Recipe">',
-                '<span itemprop="name">OneTest$TestUnversioned</span>',
-                '<ol itemprop="rule">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="itemprop">prop1</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="itemprop">prop2</span>',
-                '</li>',
-                '<li>',
-                '<span itemprop="isId">true</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="itemprop">prop3</span>',
-                '</li>',
-                '<li>',
-                '<span itemprop="itemtype">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="itemprop">prop4</span>',
-                '</li>',
-                '<li>',
-                '<span itemprop="itemtype">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="itemprop">prop5</span>',
-                '</li>',
-                '<li>',
-                '<span itemprop="itemtype">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="itemprop">prop6</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
+            '<div itemscope itemtype="//refin.io/Recipe">' +
+                '<span itemprop="name">OneTest$TestUnversioned</span>' +
+                '<ul itemprop="rule">' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop1</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop2</span>' +
+                '<span itemprop="isId">true</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop3</span>' +
+                '<span itemprop="itemtype">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop4</span>' +
+                '<span itemprop="itemtype">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop5</span>' +
+                '<span itemprop="itemtype">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop6</span>' +
+                '</div>' +
+                '</li>' +
+                '</ul>' +
                 '</div>'
-            ].join('')
         );
     });
 
@@ -823,53 +801,21 @@ describe('Object to Microdata conversion tests', () => {
         });
 
         expect(microdata).to.equal(
-            [
-                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">',
-                '<ol itemprop="namedRuleProp1">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="namedRuleItem1">ruleItemValue1</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '<ol itemprop="inheritRuleProp1">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<ol itemprop="override1">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="namedRuleItem1">value1</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '<ol itemprop="inheritRuleProp2">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<ol itemprop="override2">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="namedRuleItem2">value2</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
+            '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                '<div itemprop="namedRuleProp1">' +
+                '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                '</div>' +
+                '<div itemprop="inheritRuleProp1">' +
+                '<div itemprop="override1">' +
+                '<span itemprop="namedRuleItem1">value1</span>' +
+                '</div>' +
+                '</div>' +
+                '<div itemprop="inheritRuleProp2">' +
+                '<div itemprop="override2">' +
+                '<span itemprop="namedRuleItem2">value2</span>' +
+                '</div>' +
+                '</div>' +
                 '</div>'
-            ].join('')
         );
     });
 
@@ -891,53 +837,21 @@ describe('Object to Microdata conversion tests', () => {
             }
         });
         expect(microdata).to.equal(
-            [
-                '<div itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">',
-                '<ol itemprop="namedRuleProp2">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="namedRuleItem2">ruleItemValue2</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '<ol itemprop="inheritRuleProp1">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<ol itemprop="override1">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="namedRuleItem1">value1</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '<ol itemprop="inheritRuleProp2">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<ol itemprop="override2">',
-                '<li>',
-                '<ul>',
-                '<li>',
-                '<span itemprop="namedRuleItem2">value2</span>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
-                '</li>',
-                '</ul>',
-                '</li>',
-                '</ol>',
+            '<div itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">' +
+                '<div itemprop="namedRuleProp2">' +
+                '<span itemprop="namedRuleItem2">ruleItemValue2</span>' +
+                '</div>' +
+                '<div itemprop="inheritRuleProp1">' +
+                '<div itemprop="override1">' +
+                '<span itemprop="namedRuleItem1">value1</span>' +
+                '</div>' +
+                '</div>' +
+                '<div itemprop="inheritRuleProp2">' +
+                '<div itemprop="override2">' +
+                '<span itemprop="namedRuleItem2">value2</span>' +
+                '</div>' +
+                '</div>' +
                 '</div>'
-            ].join('')
         );
     });
 });

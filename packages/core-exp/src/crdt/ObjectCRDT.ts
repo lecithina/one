@@ -1,6 +1,6 @@
 import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt';
 import {generateMetaRecipeForRule} from '../crdt-recipes';
-import {resolveRuleInheritanceInNestedType} from '../object-recipes';
+import {resolveRuleInheritance} from '../object-recipes';
 import {hasTypeInRule} from '../util/type-checks';
 import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
@@ -28,7 +28,7 @@ export class ObjectCRDT implements CRDTImplementation {
         }
 
         for (const actualRule of rule.itemtype.rules) {
-            const resolvedRule = resolveRuleInheritanceInNestedType(actualRule);
+            const resolvedRule = resolveRuleInheritance(actualRule);
 
             const subrule: RecipeRule = {
                 itemprop: actualRule.itemprop,

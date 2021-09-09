@@ -367,14 +367,6 @@ function getRule(recipeName: OneObjectTypeNames, rules: RecipeRule[], path: stri
         throw createError('OR-GR01', {recipeName, path});
     }
 
-    if (rest.length > 0) {
-        if (!Array.isArray(rule.object)) {
-            throw createError('OR-GR02', {recipeName, path});
-        }
-
-        return getRule(recipeName, rule.object, rest);
-    }
-
     return rule;
 }
 
@@ -400,7 +392,7 @@ function getRuleWithPath(path: string): RecipeRule {
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
  */
-export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
+function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
     if (source.inheritFrom === undefined) {
         return source;
     }
@@ -426,7 +418,7 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     const newRule = Object.assign(
         {},
         // Allow recursion, the target rule could also have "inheritFrom"
-        resolveRuleInheritance(getRuleWithPath(targetRule)),
+        resolveSimpleRuleInheritance(getRuleWithPath(targetRule)),
         exclude,
         source
     );
@@ -469,7 +461,7 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
  * @param {Map<RecipeRule, RecipeRule>} inheritanceCache
  * @returns {RecipeRule | undefined}
  */
-function findAndReplaceInheritedRuleInNestedType(
+function resolveNestedRuleInheritanceInItemtype(
     object: any,
     key: string,
     inheritanceCache: Map<RecipeRule, RecipeRule> = new Map()
@@ -477,14 +469,14 @@ function findAndReplaceInheritedRuleInNestedType(
     const newObject = clone(object);
 
     if (Object.prototype.hasOwnProperty.call(newObject, key)) {
-        return resolveRuleInheritance(newObject);
+        return resolveSimpleRuleInheritance(newObject);
     }
 
     for (const objectKey of Object.keys(newObject)) {
         const value = newObject[objectKey];
 
         if (typeof value === 'object' && value !== null) {
-            newObject[objectKey] = findAndReplaceInheritedRuleInNestedType(
+            newObject[objectKey] = resolveNestedRuleInheritanceInItemtype(
                 newObject[objectKey],
                 key,
                 inheritanceCache
@@ -504,16 +496,16 @@ function findAndReplaceInheritedRuleInNestedType(
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
  */
-export function resolveRuleInheritanceInNestedType(source: RecipeRule): RecipeRule {
+export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     if (source.itemtype === undefined && source.inheritFrom !== undefined) {
-        return resolveRuleInheritance(source);
+        return resolveSimpleRuleInheritance(source);
     }
 
     if (source.itemtype === undefined && source.inheritFrom === undefined) {
         return source;
     }
 
-    return findAndReplaceInheritedRuleInNestedType(source, 'inheritFrom');
+    return resolveNestedRuleInheritanceInItemtype(source, 'inheritFrom');
 }
 
 // INITIALIZATION - Add the core ONE types to the runtime environment

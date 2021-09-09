@@ -73,10 +73,13 @@ import {
     breakMicrodataIntoArray,
     CONVERSION_FUNCTIONS,
     findClosingTag,
-    parseObjectRule,
     unescapeFromHtml
 } from './microdata-to-object';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {
+    ensureValidTypeName,
+    getRecipe,
+    resolveRuleInheritance
+} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
     BagValue,
@@ -280,7 +283,7 @@ async function extractMapTypeFromMicrodata(
     valueType: MapValue,
     isNested: boolean = false,
     WriteStorage: WriteStorageApi
-): Promise<Map<unknown, unknown>> | undefined {
+): Promise<Promise<Map<unknown, unknown>> | undefined> {
     let startStr;
 
     if (isNested) {
@@ -744,12 +747,7 @@ async function parseData(
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
-        if (actualRule.object) {
-            value = parseObjectRule(CONTEXT, actualRule);
-            newPosition = CONTEXT.position;
-        } else {
-            ({value, position: newPosition} = await parseValue(actualRule, CONTEXT, WriteStorage));
-        }
+        ({value, position: newPosition} = await parseValue(actualRule, CONTEXT, WriteStorage));
 
         if (value === undefined && actualRule.optional !== true) {
             throw createError('MEX-PD1', {itemprop: actualRule.itemprop});

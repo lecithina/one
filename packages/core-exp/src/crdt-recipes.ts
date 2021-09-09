@@ -3,7 +3,7 @@ import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {
     getRecipe,
     isVersionedObjectType,
-    resolveRuleInheritanceInNestedType
+    resolveRuleInheritance
 } from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,

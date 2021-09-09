@@ -85,7 +85,7 @@ type CollectorFn = (
 ) => void;
 
 import type {BLOB, CLOB, OneObjectTypes, RecipeRule} from '../recipes';
-import {getRecipe, resolveRuleInheritanceInNestedType} from '../object-recipes';
+import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 import type {SHA256Hash, SHA256IdHash} from './type-checks';
 import type {AnyObject} from './object';
 
@@ -123,26 +123,11 @@ function iterateObjectUsingRecipe(
     parent: string = ''
 ): void {
     for (const rule of rules) {
-        const actualRule = resolveRuleInheritanceInNestedType(rule);
+        const actualRule = resolveRuleInheritance(rule);
 
         // Optional property can be missing. No check if the rule says this is optional - we
         // presume a valid ONE object.
         if (obj[actualRule.itemprop] === undefined) {
-            continue;
-        }
-
-        // A nested object - Recursion
-        if (Array.isArray(actualRule.object)) {
-            // A single nested object - or an array of nested objects?
-            for (const o of obj[actualRule.itemprop]) {
-                iterateObjectUsingRecipe(
-                    o,
-                    actualRule.object,
-                    collectorFn,
-                    concatPropString(parent, actualRule.itemprop)
-                );
-            }
-
             continue;
         }
 
@@ -282,7 +267,9 @@ function iterateObjectUsingRecipe(
  * @returns {string|null} Returns `null` if there is no hash to collect in the property
  * described by the given rule, the name of the list to push the hash onto otherwise
  */
-function getListNameFromRule(valueType: RecipeRule['itemtype']): keyof LinkedObjectsHashList | null {
+function getListNameFromRule(
+    valueType: RecipeRule['itemtype']
+): keyof LinkedObjectsHashList | null {
     if (!valueType) {
         return null;
     }

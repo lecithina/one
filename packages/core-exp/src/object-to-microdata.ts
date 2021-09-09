@@ -66,7 +66,7 @@
 export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
 
 import {createError} from './errors';
-import {getRecipe, resolveRuleInheritanceInNestedType} from './object-recipes';
+import {getRecipe, resolveRuleInheritance} from './object-recipes';
 import type {
     ArrayValue,
     BagValue,
@@ -328,7 +328,6 @@ function convertNestedObjectType(
         return `${convertValueByType(val, rule.itemprop, rule.itemtype, false)}`;
     });
     return objectHtml.join('');
-    // return `<div itemprop="${itemProp}">${objectHtml.join('')}</div>`;
 }
 
 /**
@@ -607,80 +606,11 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     }
 
     // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
-    let newValues = val as unknown[];
-
-    // An itemprop for which the recipe rule has a "rule" property (guaranteed to be an array of
-    // rules) is an itemprop with a nested object.
-    if (Array.isArray(rule.object)) {
-        if (!Array.isArray(newValues)) {
-            newValues = [val];
-        }
-
-        return convertNestedValuesByType(
-            newValues,
-            rule.itemprop,
-            rule.object,
-            rule.itemtype && rule.itemtype.type === 'bag'
-        );
-    }
+    const newValues = val as unknown[];
 
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
     return convertValueByType(newValues, rule.itemprop, rule.itemtype);
-}
-
-/**
- * Nested objects are (plain JS) objects or arrays of objects on a property of the parent
- * object. They are described by an array of {@link RecipeRule} objects in a recipe-rule for a
- * given "itemprop" (object property).
- * @private
- * @param {OneObjectTypes} objects
- * @param {string} itemprop - This property is set for included objects assigned to a property
- * of a higher-level object.
- * @param {RecipeRule[]} rules
- * @param {boolean} [sort] - Treat the array as an array and not as an unsorted "bag" of
- * stuff, if the app guarantees that the same data will always be in the exact same order in the
- * array so that the SHA-256 hash of the microdata string representation always is the same
- * @returns {string}
- * @throws {(Error|Error)}
- */
-function convertNestedValuesByType(
-    objects: ReadonlyArray<Record<string, any>>,
-    itemprop: string,
-    rules: Readonly<RecipeRule[]>,
-    sort?: boolean
-): string {
-    const html = maybeSortAndCreateString(
-        objects.map((obj, idx) => {
-            if (!isObject(obj)) {
-                throw createError('O2M-CNO1', {itemprop, idx, type: typeof obj, obj});
-            }
-
-            // ol li
-            return `<li><ul>${
-                // The string between the enclosing <span ....>...</span> tags with the actual
-                // data.
-                // NOTE #1: Instead of iterating over the data we iterate (map) over the rules!
-                // This means any properties present in the "data" object for which there is no
-                // rule is simply ignored. NOTE #2: Each Rule-set is sorted alphabetically by
-                // "itemprop", see object-recipes.js, to ensure we get the exact same sequence
-                // of rules, leading to the exact same sequence of microdata strings, leading to
-                // the same SHA256 hash for the same data.
-                rules
-                    .map(
-                        rule =>
-                            `<li>${convertValue(
-                                resolveRuleInheritanceInNestedType(rule),
-                                obj[rule.itemprop]
-                            )}</li>`
-                    )
-                    .filter(r => r !== '<li></li>')
-                    .join('')
-            }</ul></li>`;
-        }),
-        sort
-    );
-    return `<ol itemprop="${itemprop}">${html}</ol>`;
 }
 
 /**
@@ -727,7 +657,7 @@ function convertObject(
     // because we use the rules to parse the object instead of iterating over all existing
     // object properties all non-ID properties are simply ignored.
     function filterRulesIfIdObj(rules: RecipeRule[]): RecipeRule[] {
-        // Not "resolveRuleInheritance(rule)" but "rule" - inherited isId is ignored, ID properties
+        // Not "resolveRuleInheritanceInNestedType(rule)" but "rule" - inherited isId is ignored, ID properties
         // must be defined in the actual recipe and cannot be inherited.
         return makeIdObject ? rules.filter(rule => rule.isId) : rules;
     }
@@ -773,7 +703,7 @@ function convertObject(
         ...rules.map(rule => {
             objProperties.delete(rule.itemprop);
             return convertValue(
-                resolveRuleInheritanceInNestedType(rule),
+                resolveRuleInheritance(rule),
                 obj[rule.itemprop as keyof typeof obj]
             );
         }),

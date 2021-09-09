@@ -24,7 +24,11 @@ import {
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
+import {
+    getRecipe,
+    isVersionedObjectType,
+    resolveRuleInheritance
+} from './object-recipes';
 import type {VersionedObjectResult} from './storage';
 import {getObject, getObjectByIdHash, getObjectByIdObj, getObjectWithType} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
