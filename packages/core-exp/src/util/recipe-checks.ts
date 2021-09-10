@@ -48,6 +48,232 @@ import {stringifyWithCircles} from './sorted-stringify';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
 
 /**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureStringFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedStringValue = typeObj as StringValue;
+
+        // because the actual regexp got stringified
+        if (getObjTypeName(castedStringValue.regexp) !== 'RegExp') {
+            castedStringValue.regexp = new RegExp(castedStringValue.regexp as RegExp);
+        }
+
+        if (
+            castedStringValue.regexp !== undefined &&
+            getObjTypeName(castedStringValue.regexp) !== 'RegExp'
+        ) {
+            throw createError('URC-ERECI22', {index, castedStringValue});
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureIntegerFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedIntengerValue = typeObj as IntegerValue;
+
+        if (
+            castedIntengerValue.max &&
+            castedIntengerValue.min &&
+            !(castedIntengerValue.max > castedIntengerValue.min)
+        ) {
+            throw createError('URC-ERECI30', {index, thing: castedIntengerValue});
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureNumberFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedNumberValue = typeObj as NumberValue;
+
+        if (
+            castedNumberValue.max &&
+            castedNumberValue.min &&
+            !(castedNumberValue.max > castedNumberValue.min)
+        ) {
+            throw createError('URC-ERECI30', {index, thing: castedNumberValue});
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureReferenceToObjFn() {
+    return (typeObj: ValueType, index: number) => {
+        const obj = typeObj as ReferenceToObjValue;
+
+        // because type is now an object, set is transformed into an array when the
+        // recipe its converted to microdata
+        if (Array.isArray(obj.allowedTypes)) {
+            obj.allowedTypes = new Set(...obj.allowedTypes);
+        }
+
+        if (
+            !(obj.allowedTypes instanceof Set) ||
+            // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
+            // "lazy recipe registration", when a type is mentioned that is not yet
+            // registered
+            !Array.from(obj.allowedTypes).every(type => isString(type))
+        ) {
+            throw createError('URC-ERECI14', {
+                index: index,
+                ref: obj.allowedTypes,
+                oName: getObjTypeName(obj.allowedTypes)
+            });
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureReferenceToIdFn() {
+    return (typeObj: ValueType, index: number) => {
+        const obj = typeObj as ReferenceToIdValue;
+
+        // because type is now an object, set is transformed into an array when the
+        // recipe its converted to microdata
+        if (Array.isArray(obj.allowedTypes)) {
+            obj.allowedTypes = new Set(...obj.allowedTypes);
+        }
+
+        if (
+            !(obj.allowedTypes instanceof Set) ||
+            // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
+            // "lazy recipe registration", when a type is mentioned that is not yet
+            // registered
+            !Array.from(obj.allowedTypes).every(type => isString(type))
+        ) {
+            throw createError('URC-ERECI14', {
+                index: index,
+                ref: obj.allowedTypes,
+                oName: getObjTypeName(obj.allowedTypes)
+            });
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureMapFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedMapValue = typeObj as MapValue;
+
+        const BANNED_MAP_KEY_TYPES = new Set([
+            'bag',
+            'array',
+            'set',
+            'map',
+            'stringifiable',
+            'object'
+        ]);
+
+        if (castedMapValue.key === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                map: castedMapValue
+            });
+        }
+
+        if (castedMapValue.value === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                map: castedMapValue
+            });
+        }
+
+        if (BANNED_MAP_KEY_TYPES.has(castedMapValue.key.type)) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                type: castedMapValue.key.type
+            });
+        }
+
+        checkRecipeTypeField(castedMapValue.key, index);
+        checkRecipeTypeField(castedMapValue.value, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureBagFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedBagValue = typeObj as BagValue;
+
+        if (castedBagValue.item === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                list: castedBagValue
+            });
+        }
+        checkRecipeTypeField(castedBagValue.item, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureArrayFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedArrayValue = typeObj as ArrayValue;
+
+        if (castedArrayValue.item === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                list: castedArrayValue
+            });
+        }
+        checkRecipeTypeField(castedArrayValue.item, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureSetFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedSetValue = typeObj as SetValue;
+
+        if (castedSetValue.item === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                list: castedSetValue
+            });
+        }
+        checkRecipeTypeField(castedSetValue.item, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureObjectFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedObjectValue = typeObj as ObjectValue;
+        castedObjectValue.rules.forEach(rule => ensureRecipeRule(typeObj.type, rule, index));
+    };
+}
+
+/**
  * A dual-use map of all property names that can be used in a RecipeRule object.
  * 1. Existence of the key is used to determine whether a given new RecipeRule only uses
  *    valid properties
@@ -125,198 +351,20 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
  */
 const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: number) => void> =
     new Map([
-        [
-            'string',
-            (typeObj: ValueType, index: number) => {
-                const castedStringValue = typeObj as StringValue;
-
-                // because the actual regexp got stringified
-                if (getObjTypeName(castedStringValue.regexp) !== 'RegExp') {
-                    castedStringValue.regexp = new RegExp(castedStringValue.regexp as RegExp);
-                }
-
-                if (
-                    castedStringValue.regexp !== undefined &&
-                    getObjTypeName(castedStringValue.regexp) !== 'RegExp'
-                ) {
-                    throw createError('URC-ERECI22', {index, castedStringValue});
-                }
-            }
-        ],
-        [
-            'integer',
-            (typeObj: ValueType, index: number) => {
-                const castedIntengerValue = typeObj as IntegerValue;
-
-                if (
-                    castedIntengerValue.max &&
-                    castedIntengerValue.min &&
-                    !(castedIntengerValue.max > castedIntengerValue.min)
-                ) {
-                    throw createError('URC-ERECI30', {index, thing: castedIntengerValue});
-                }
-            }
-        ],
-        [
-            'number',
-            (typeObj: ValueType, index: number) => {
-                const castedNumberValue = typeObj as NumberValue;
-
-                if (
-                    castedNumberValue.max &&
-                    castedNumberValue.min &&
-                    !(castedNumberValue.max > castedNumberValue.min)
-                ) {
-                    throw createError('URC-ERECI30', {index, thing: castedNumberValue});
-                }
-            }
-        ],
-        ['boolean', ensureTypeWithoutOptions],
-        [
-            'referenceToObj',
-            (typeObj: ValueType, index: number) => {
-                const obj = typeObj as ReferenceToObjValue;
-
-                // because type is now an object, set is transformed into an array when the
-                // recipe its converted to microdata
-                if (Array.isArray(obj.allowedTypes)) {
-                    obj.allowedTypes = new Set(...obj.allowedTypes);
-                }
-
-                if (
-                    !(obj.allowedTypes instanceof Set) ||
-                    // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
-                    // "lazy recipe registration", when a type is mentioned that is not yet
-                    // registered
-                    !Array.from(obj.allowedTypes).every(type => isString(type))
-                ) {
-                    throw createError('URC-ERECI14', {
-                        index: index,
-                        ref: obj.allowedTypes,
-                        oName: getObjTypeName(obj.allowedTypes)
-                    });
-                }
-            }
-        ],
-        [
-            'referenceToId',
-            (typeObj: ValueType, index: number) => {
-                const obj = typeObj as ReferenceToIdValue;
-
-                // because type is now an object, set is transformed into an array when the
-                // recipe its converted to microdata
-                if (Array.isArray(obj.allowedTypes)) {
-                    obj.allowedTypes = new Set(...obj.allowedTypes);
-                }
-
-                if (
-                    !(obj.allowedTypes instanceof Set) ||
-                    // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
-                    // "lazy recipe registration", when a type is mentioned that is not yet
-                    // registered
-                    !Array.from(obj.allowedTypes).every(type => isString(type))
-                ) {
-                    throw createError('URC-ERECI14', {
-                        index: index,
-                        ref: obj.allowedTypes,
-                        oName: getObjTypeName(obj.allowedTypes)
-                    });
-                }
-            }
-        ],
-        ['referenceToClob', ensureTypeWithoutOptions],
-        ['referenceToBlob', ensureTypeWithoutOptions],
-        [
-            'map',
-            (typeObj: ValueType, index: number) => {
-                const castedMapValue = typeObj as MapValue;
-
-                const BANNED_MAP_KEY_TYPES = new Set([
-                    'bag',
-                    'array',
-                    'set',
-                    'map',
-                    'stringifiable',
-                    'object'
-                ]);
-
-                if (castedMapValue.key === undefined) {
-                    throw createError('URC-ERECI31', {
-                        index: index,
-                        map: castedMapValue
-                    });
-                }
-
-                if (castedMapValue.value === undefined) {
-                    throw createError('URC-ERECI31', {
-                        index: index,
-                        map: castedMapValue
-                    });
-                }
-
-                if (BANNED_MAP_KEY_TYPES.has(castedMapValue.key.type)) {
-                    throw createError('URC-ERECI31', {
-                        index: index,
-                        type: castedMapValue.key.type
-                    });
-                }
-
-                checkRecipeTypeField(castedMapValue.key, index);
-                checkRecipeTypeField(castedMapValue.value, index);
-            }
-        ],
-        [
-            'bag',
-            (typeObj: ValueType, index: number) => {
-                const castedBagValue = typeObj as BagValue;
-
-                if (castedBagValue.item === undefined) {
-                    throw createError('URC-ERECI31', {
-                        index: index,
-                        list: castedBagValue
-                    });
-                }
-                checkRecipeTypeField(castedBagValue.item, index);
-            }
-        ],
-        [
-            'array',
-            (typeObj: ValueType, index: number) => {
-                const castedArrayValue = typeObj as ArrayValue;
-
-                if (castedArrayValue.item === undefined) {
-                    throw createError('URC-ERECI31', {
-                        index: index,
-                        list: castedArrayValue
-                    });
-                }
-                checkRecipeTypeField(castedArrayValue.item, index);
-            }
-        ],
-        [
-            'set',
-            (typeObj: ValueType, index: number) => {
-                const castedSetValue = typeObj as SetValue;
-
-                if (castedSetValue.item === undefined) {
-                    throw createError('URC-ERECI31', {
-                        index: index,
-                        list: castedSetValue
-                    });
-                }
-                checkRecipeTypeField(castedSetValue.item, index);
-            }
-        ],
-        [
-            'object',
-            (typeObj: ValueType, index: number) => {
-                const castedObjectValue = typeObj as ObjectValue;
-                castedObjectValue.rules.forEach(rule =>
-                    ensureRecipeRule(typeObj.type, rule, index)
-                );
-            }
-        ],
-        ['stringifiable', ensureTypeWithoutOptions]
+        ['string', ensureStringFn()],
+        ['integer', ensureIntegerFn()],
+        ['number', ensureNumberFn()],
+        ['boolean', ensureFreeOptionTypeFn],
+        ['referenceToObj', ensureReferenceToObjFn()],
+        ['referenceToId', ensureReferenceToIdFn()],
+        ['referenceToClob', ensureFreeOptionTypeFn],
+        ['referenceToBlob', ensureFreeOptionTypeFn],
+        ['map', ensureMapFn()],
+        ['bag', ensureBagFn()],
+        ['array', ensureArrayFn()],
+        ['set', ensureSetFn()],
+        ['object', ensureObjectFn()],
+        ['stringifiable', ensureFreeOptionTypeFn]
     ]);
 
 /**
@@ -355,7 +403,7 @@ function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceW
  * @param {ValueType} typeObj
  * @param {number} index
  */
-function ensureTypeWithoutOptions(typeObj: ValueType, index: number): void {
+function ensureFreeOptionTypeFn(typeObj: ValueType, index: number): void {
     if (
         Object.keys(typeObj).length !== 1 ||
         !Object.prototype.hasOwnProperty.call(typeObj, 'type')
@@ -548,9 +596,7 @@ function ensureRecipeRule(
         // message compared to combining this with the other check
         if (
             Array.isArray(ruleThing.rules) &&
-            !Object.keys(ruleThing).every(prop =>
-                (prop as keyof RecipeRule) !== 'isId'
-            )
+            !Object.keys(ruleThing).every(prop => (prop as keyof RecipeRule) !== 'isId')
         ) {
             throw createError('URC-ERECI24', {
                 index,
