@@ -24,11 +24,7 @@ import {
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
-import {
-    getRecipe,
-    isVersionedObjectType,
-    resolveRuleInheritance
-} from './object-recipes';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import type {VersionedObjectResult} from './storage';
 import {getObject, getObjectByIdHash, getObjectByIdObj, getObjectWithType} from './storage';
 import {storeUnversionedObject} from './storage-unversioned-objects';
@@ -714,7 +710,12 @@ async function generateMetadataForRuleWithReferenceToObj(
     objChild: unknown,
     metadataBaseChild: unknown
 ): Promise<{itemprop: string; metaDataPart: unknown}> {
-    if (rule.itemtype !== undefined && rule.itemtype.type !== 'referenceToObj') {
+    // by default, rule.itemtype is string
+    if (rule.itemtype === undefined) {
+        rule.itemtype = {type: 'string'};
+    }
+
+    if (rule.itemtype.type !== 'referenceToObj') {
         throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
@@ -729,12 +730,12 @@ async function generateMetadataForRuleWithReferenceToObj(
         );
     }
 
-    const referenceToObjType = rule.itemtype?.allowedTypes.values().next().value;
+    const referenceToObjType = rule.itemtype.allowedTypes.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
         referenceToObjType !== '*' &&
-        rule.itemtype?.allowedTypes.size === 1 &&
+        rule.itemtype.allowedTypes.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObjType as OneObjectTypeNames);
@@ -840,7 +841,11 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     metadataToMergeChild: unknown,
     objToMergeChild: unknown
 ): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
-    if (rule.itemtype !== undefined && rule.itemtype.type !== 'referenceToObj') {
+    if (rule.itemtype === undefined) {
+        rule.itemtype = {type: 'string'};
+    }
+
+    if (rule.itemtype.type !== 'referenceToObj') {
         throw new Error(`referenceToObj is undefined for rule: ${rule}`);
     }
 
@@ -861,12 +866,12 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         throw new Error(`metadataToMergeChild is not an object: ${metadataToMergeChild}`);
     }
 
-    const referenceToObjType = rule.itemtype?.allowedTypes.values().next().value;
+    const referenceToObjType = rule.itemtype.allowedTypes.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObjType) &&
         referenceToObjType !== '*' &&
-        rule.itemtype?.allowedTypes.size === 1 &&
+        rule.itemtype.allowedTypes.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         // Handle child rules by handling members individually

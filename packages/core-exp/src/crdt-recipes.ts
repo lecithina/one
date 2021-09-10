@@ -1,10 +1,6 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
-import {
-    getRecipe,
-    isVersionedObjectType,
-    resolveRuleInheritance
-} from './object-recipes';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneCrdtMetaObjectTypes,
@@ -251,23 +247,28 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     rule: RecipeRule,
     currPath: string
 ): RecipeRule[] {
-    if (rule.itemtype !== undefined && rule.itemtype.type !== 'referenceToObj') {
+    // by default, rule.itemtype is string
+    if (rule.itemtype === undefined) {
+        rule.itemtype = {type: 'string'};
+    }
+
+    if (rule.itemtype.type !== 'referenceToObj') {
         throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
-    const references = rule.itemtype?.allowedTypes;
+    const references = rule.itemtype.allowedTypes;
 
     if (references === undefined) {
         throw new Error(`referenceToObj is undefined for rule ${rule}`);
     }
 
     // Extract the first object reference from the set
-    const referenceToObject = rule.itemtype?.allowedTypes.values().next().value;
+    const referenceToObject = rule.itemtype.allowedTypes.values().next().value;
 
     if (
         !isVersionedObjectType(referenceToObject) &&
         referenceToObject !== '*' &&
-        rule.itemtype?.allowedTypes.size === 1 &&
+        rule.itemtype.allowedTypes.size === 1 &&
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
