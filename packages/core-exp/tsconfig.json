@@ -30,6 +30,7 @@
         "checkJs": true,
         "removeComments": false,
         "forceConsistentCasingInFileNames": true,
+        "useUnknownInCatchVariables": false,
         "baseUrl": "./",
         "paths": {
         }

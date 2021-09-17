@@ -31,7 +31,7 @@ import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
 import type {SHA256Hash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
-import {isInteger, isNumber, isObject, isString} from './util/type-checks-basic';
+import {isInteger, isObject, isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-importer');
@@ -198,9 +198,9 @@ export async function createChumImporter({
     //   #3: Any (importer) error ends the importer
     const importerTracker = createTrackingPromise<void>();
 
-    // The remote instance sends a timestamp when it is sure to have sent all hashes created
-    // before that time, and when keepRunning is enabled it may send more over time. Here we
-    // keep only the latest and highest remote instance timestamp.
+    // The remote instance sends a timestamp when it is certain to have sent all hashes created
+    // before that time, and when keepRunning is enabled it may send more. Here we keep only the
+    // latest and highest remote instance timestamp.
     let remoteTimestamp = 0;
 
     // End condition #2 - The very first timestamp is sent after all hashes required for a full
@@ -259,7 +259,7 @@ export async function createChumImporter({
         );
     });
 
-    // Everything above is setup - the next line actually starts the importer. Tell the remote
+    // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
     MessageBus.send('debug', 'sendAccessibleObjectsEventsRequest');
     await retry(
@@ -290,8 +290,8 @@ export async function createChumImporter({
         // log only one error if both fail
         logError(err);
 
-        // We still make this a rejected promise because the parent decides whether or not to
-        // write a Chum object based on what it knows from **both** importer and exporter.
+        // We still make this a rejected promise because the parent decides whether to write a
+        // Chum object based on what it knows from **both** importer and exporter.
         // HOWEVER, we don't want to throw the error yet because whatever recipes we got should
         // be saved first.
         importerError = err;
@@ -299,10 +299,10 @@ export async function createChumImporter({
         MessageBus.send('log', 'AWAIT IMPORTER PROMISE - DONE');
 
         // Cleanup: Disable the event handler. This should not be necessary, but just in case there
-        // is an error somewhere and we continue to get accessible-objects events when we no longer
+        // is an error somewhere, and we continue to get accessible-objects events when we no longer
         // should, this causes an error (for the remote instance's exporter sending the event),
         // while the behavior if we leave the event handler attached is undefined (it would do
-        // its normal job but we don't want that).
+        // its normal job, but we don't want that).
         WebsocketObj.removeService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
     }
 
