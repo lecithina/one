@@ -170,7 +170,7 @@ async function deleteDirectory(dir) {
 
     try {
         files = await readdir(dir, {withFileTypes: true});
-    } catch (err) {
+    } catch (/** @type any */ err) {
         if (err.code === 'ENOENT') {
             // Nothing to remove? That's okay!
             return;
@@ -296,7 +296,7 @@ async function createDeclarationFiles(targetDir) {
         // run, possibly because the target directory is deleted first.
         try {
             await unlink(join('.', `tsconfig.${dir}.tsbuildinfo`));
-        } catch (err) {
+        } catch (/** @type any */ err) {
             if (err.code !== 'ENOENT') {
                 throw err;
             }
@@ -309,7 +309,7 @@ async function createDeclarationFiles(targetDir) {
                     stdio: 'inherit'
                 }
             );
-        } catch (err) {
+        } catch (/** @type any */ err) {
             console.error(
                 '\ntsc failed with ' +
                     err.message +

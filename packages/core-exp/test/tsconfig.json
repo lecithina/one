@@ -26,7 +26,8 @@
         "allowJs": true,
         "checkJs": true,
         "removeComments": true,
-        "forceConsistentCasingInFileNames": true
+        "forceConsistentCasingInFileNames": true,
+        "useUnknownInCatchVariables": false
     },
     "include": ["./*.ts", "./**/*.ts", "../lib/*.ts", "../lib/**/*.ts"],
     "exclude": []
