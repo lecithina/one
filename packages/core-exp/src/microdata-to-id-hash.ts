@@ -16,7 +16,11 @@ import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
 import type {ParseContext} from './microdata-to-object';
 import {parseHeader} from './microdata-to-object';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
+import {
+    getRecipe,
+    isVersionedObjectType,
+    resolveRuleInheritance
+} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
 import {createCryptoHash} from './system/crypto-helpers';
@@ -26,6 +30,13 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 const ITEMPROP_START = '<span itemprop="';
 const REF_ITEMPROP_START = '<a itemprop="';
+const ORDERED_ARRAY_ITEMPROP_START = '<ol itemprop="';
+const UNORDERED_ARRAY_ITEMPROP_START = '<ul itemprop="';
+
+const ITEMPROP_END = '</span>';
+const REF_ITEMPROP_END = '</a>';
+const ORDERED_ARRAY_ITEMPROP_END = '</ol>';
+const UNORDERED_ARRAY_ITEMPROP_END = '</ul>';
 
 /**
  * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
@@ -45,11 +56,11 @@ const REF_ITEMPROP_START = '<a itemprop="';
  * @private
  * @param {string} html - The HTML string to search
  * @param {number} position - Start searching at this position
- * @param {boolean} usesLinkTag
+ * @param {number} endTagLen
  * @returns {number} The position of the character just after the final ">" of the closing tag
  * @throws {Error} Throws an error if no closing tag could be found
  */
-function findEndTag(html: string, position: number, usesLinkTag: boolean): number {
+function findEndTag(html: string, position: number, endTagLen: number): number {
     // Our policy: Keep the function parameters immutable, even if it does not matter for simple
     // value parameters. One should be able to rely on the function parameters having the same
     // value anywhere in the function.
@@ -83,52 +94,8 @@ function findEndTag(html: string, position: number, usesLinkTag: boolean): numbe
     }
 
     // The NEXT position after the matched end tag string's final ">" character.
-    // We add +3 ('/a>'.length) or +6 ('/span>'.length) because in the loop we already added 1 to
-    // advance past the "<".
-    return newPos + (usesLinkTag ? 3 : 6);
-}
-
-/**
- * If an ID property is of type `Array` this function looks for the start of the very last
- * `<span itemprop="${IdPropertyName}"` in the microdata. We cannot use `html.lastIndexOf`
- * because there might be properties with the same name in nested objects.
- * Instead, starting from the first item in the array, we have to skip over each item in the
- * array one by one until we find an "itemprop" that has a different name.
- * @private
- * @param {string} html - The HTML string to search
- * @param {string} itemprop - The name of the property
- * @param {number} position - Start searching at this position, which is the start of the first
- * item in the array
- * @param {boolean} usesLinkTag
- * @returns {number} The position of the beginning ('<span itemprop="')
- */
-function findLastArrayIdPropItem(
-    html: string,
-    itemprop: string,
-    position: number,
-    usesLinkTag: boolean
-): number {
-    const itempropLength = itemprop.length;
-    let startOfLastArrayItem = position;
-    const len = usesLinkTag ? REF_ITEMPROP_START.length : ITEMPROP_START.length;
-
-    // eslint-disable-next-line no-constant-condition
-    while (true) {
-        const p = html.indexOf(
-            usesLinkTag ? REF_ITEMPROP_START : ITEMPROP_START,
-            // Micro-optimization: +1 is minimum, this distance is safe
-            startOfLastArrayItem + len + itempropLength
-        );
-
-        // We got to the end (no more properties) or to a different itemprop
-        if (p === -1 || html.substr(p + len, itempropLength) !== itemprop) {
-            break;
-        }
-
-        startOfLastArrayItem = p;
-    }
-
-    return startOfLastArrayItem;
+    // -1 because we want /a>, /span>, /ol> or /ul>
+    return newPos + (endTagLen - 1);
 }
 
 /**
@@ -175,16 +142,16 @@ export function extractIdObject<T extends OneObjectTypeNames>(
     // Outer ONE object <span> tag with the type information. Make it ID-object microdata by
     // inserting the virtual (never found in storage) attribute used to make hashes of ID
     // objects different from hashes of regular objects with (coincidentally) only ID properties
-    let idMicrodata = '<span ' + ID_OBJECT_ATTR + microdata.substring(5, parseContext.position);
+    let idMicrodata =
+        '<div ' + ID_OBJECT_ATTR + ' ' + microdata.substring(5, parseContext.position);
 
     let firstTagStart = parseContext.position;
-    // If the property is an array there can be more than one span tag for the same itemprop and
-    // we will need to find the last one too.
-    let lastTagStart = parseContext.position;
 
     for (const rule of recipe.rule) {
         const actualRule = resolveRuleInheritance(rule);
-        const usesLinkTag = getHashLinkTypeFromRule(actualRule) !== undefined;
+        const usesLinkTag = actualRule.itemtype
+            ? getHashLinkTypeFromRule(actualRule.itemtype.type) !== undefined
+            : false;
 
         // ID rules _must_ be present and their order is determined by the order in the rules
         // array. That means we can count on the search to always work if the microdata is a
@@ -197,8 +164,30 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             // and they have a full outer span tag including "itemscope" and "itemtype", which
             // itemprop <span> tags that are just regular values do not have.
             // The search string therefore is: '<span itemprop="..."'
-            const matchStr =
-                (usesLinkTag ? REF_ITEMPROP_START : ITEMPROP_START) + actualRule.itemprop + '"';
+            let itempropStart = '';
+            let itempropEnd = '';
+            const valueType = rule.itemtype ? rule.itemtype : {type: 'string', string: {}};
+
+            if (['bag', 'set'].includes(valueType.type)) {
+                itempropStart = ORDERED_ARRAY_ITEMPROP_START;
+                itempropEnd = ORDERED_ARRAY_ITEMPROP_END;
+            } else if (['array', 'map'].includes(valueType.type)) {
+                itempropStart = UNORDERED_ARRAY_ITEMPROP_START;
+                itempropEnd = UNORDERED_ARRAY_ITEMPROP_END;
+            } else if (usesLinkTag) {
+                itempropStart = REF_ITEMPROP_START;
+                itempropEnd = REF_ITEMPROP_END;
+            } else {
+                itempropStart = ITEMPROP_START;
+                itempropEnd = ITEMPROP_END;
+            }
+
+            if (itempropStart === '') {
+                // ID properties are "must have" and never optional.
+                throw createError('M2IH-XID1', {itemprop: actualRule.itemprop, microdata});
+            }
+
+            const matchStr = itempropStart + actualRule.itemprop + '"';
 
             // Two cases: The current itemprop holds...
             //  - a single value
@@ -219,42 +208,24 @@ export function extractIdObject<T extends OneObjectTypeNames>(
                 throw createError('M2IH-XID1', {itemprop: actualRule.itemprop, microdata});
             }
 
-            // To get the very first character of the ID property section we need to start at
-            // the beginning of the first tag.
-            // To get the very last character of the section we need the end tag for the last
-            // <span> tag for the current itemprop, which if there is only one value is the same
-            // as the first one.
-            lastTagStart =
-                actualRule.list === undefined
-                    ? firstTagStart
-                    : findLastArrayIdPropItem(
-                          microdata,
-                          actualRule.itemprop,
-                          firstTagStart,
-                          usesLinkTag
-                      );
-
             // We have to advance the starting position past the "<" of the current <span ...> tag
             // because that is what findEndTag() searches for. How far we go (without going past
             // the end of the current tag!) is a matter of "nano-optimization", +1 is the minimum.
             // We skip the match string which still is safe.
             const tagEndPosition = findEndTag(
                 microdata,
-                lastTagStart + matchStr.length,
-                usesLinkTag
+                firstTagStart + matchStr.length,
+                itempropEnd.length
             );
 
             // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)
             // substring()'s 2nd parameter is the index of the first character to EXCLUDE from
             // the returned substring.
             idMicrodata += microdata.substring(firstTagStart, tagEndPosition);
-
-            // Advance to the character position immediately after the matched section
-            firstTagStart = tagEndPosition;
         }
     }
 
-    return idMicrodata + '</span>';
+    return idMicrodata + '</div>';
 }
 
 /**
@@ -283,7 +254,6 @@ export async function calculateIdHash<T extends OneVersionedObjectTypeNames>(
     expectedType: T | '*' | T[] = '*'
 ): Promise<undefined | SHA256IdHash<OneVersionedObjectInterfaces[T]>> {
     const microdata = await readUTF8TextFile(hash);
-
     // Note that this function has a cheap early exit if the detected type is not a versioned object
     const idObjectMicrodata = extractIdObject(microdata, expectedType);
 

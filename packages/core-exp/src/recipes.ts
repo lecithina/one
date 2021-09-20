@@ -17,8 +17,7 @@
 /**
  * A meta-type defined in `one.core/[src|lib]/@OneObjectInterfaces.d.ts` in module namespace
  * `"@OneObjectInterfaces"` that can be extended through TypeScript's
- * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*}
- * feature to include ONE object definitions defined through recipes of the application.
+ * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
  *
  * In order to add your own project's unversioned ONE object types create similar .d.ts
  * file, declare a module namespace `@OneObjectInterfaces` and export an interface declaration for
@@ -26,7 +25,8 @@
  * (TypeScript server) via your `tsconfig.json` to include both one.core's and your own
  * definition files it will merge the declarations into one.
  *
- * To extend this structure have a look at file `one.core/@OneObjectInterfaces.d.ts` and do what was
+ * To extend this structure have a look at file `one.core/@OneObjectInterfaces.d.ts` and do what
+ * was
  * one there to add ONE object types defined for the one.core tests for your own application
  * types.
  *
@@ -49,8 +49,197 @@ declare module '@OneObjectInterfaces' {
 }
 
 /**
- * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace `"@OneObjectInterfaces"`
- * that can be extended through TypeScript's
+ * ONE microdata object properties can store one of these types:
+ *
+ * - NumberValue
+ * - BooleanValue
+ * - StringifiableValue
+ * - ReferenceToObjValue
+ * - ReferenceToIdValue
+ * - ReferenceToClobValue
+ * - ReferenceToBlobValue
+ * - MapValue
+ * - BagValue
+ * - ArrayValue
+ * - SetValue
+ * - ObjectValue;
+ *
+ * Conversion from and to the types is performed upon writing and reading ONE microdata objects:
+ *
+ * When reading microdata and creating a Javascript object representation of the ONE object
+ * the strings will be converted to these types if the respective rule for the item has type
+ * information. By default, everything remains a string.
+ *
+ * @global
+ * @typedef {("string"|"boolean"|"number"|"integer"|'regexp'|"object"|"Map"|"Set")} ValueType
+ */
+export type ValueType =
+    | StringValue
+    | IntegerValue
+    | NumberValue
+    | BooleanValue
+    | StringifiableValue
+    | ReferenceToObjValue
+    | ReferenceToIdValue
+    | ReferenceToClobValue
+    | ReferenceToBlobValue
+    | MapValue
+    | BagValue
+    | ArrayValue
+    | SetValue
+    | ObjectValue;
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a String.
+ * @property {{regexp?: RegExp}} [string]
+ */
+export interface StringValue {
+    type: 'string';
+    regexp?: RegExp;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of an Integer.
+ * @property {{max?: number, min?: number}} [integer]
+ */
+export interface IntegerValue {
+    type: 'integer';
+    max?: number;
+    min?: number;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a Number.
+ * @property {{max?: number, min?: number}} [number]
+ */
+export interface NumberValue {
+    type: 'number';
+    max?: number;
+    min?: number;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a Boolean.
+ * @property {true} [boolean]
+ */
+export interface BooleanValue {
+    type: 'boolean';
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
+ * an object.
+ * @property {Set<OneObjectTypeNames | '*'>} [referenceToObj] - Includes another recipe as a
+ * sub-item. Create microdata span tag for complex data with attributes `itemscope` and
+ * `itemtype="//refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
+ * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
+ * itemprop` either is a hash link, or in imploded microdata those objects themselves are
+ * included. If the list includes the type string '*' the meaning is "any type".
+ */
+export interface ReferenceToObjValue {
+    type: 'referenceToObj';
+    allowedTypes: Set<OneObjectTypeNames | '*'>;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a {@link
+ * SHA256IdHash} of an object.
+ * @property {Set<OneVersionedObjectTypeNames | '*'>} [referenceToId] - Same as `referenceToObj`
+ * but the hash link points to an ID hash.
+ */
+export interface ReferenceToIdValue {
+    type: 'referenceToId';
+    allowedTypes: Set<OneVersionedObjectTypeNames | '*'>;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
+ * a {@link CLOB}.
+ * @property {true} [referenceToClob] - Same as `referenceToObj` but the hash link
+ *     points to a CLOB (UTF-8) hash. It also is just a boolean value.
+ */
+export interface ReferenceToClobValue {
+    type: 'referenceToClob';
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
+ * a {@link BLOB}.
+ * @property {true} [referenceToBlob] - Same as `referenceToObj` but the hash link
+ *     points to a BLOB hash. It also is just a boolean value.
+ */
+export interface ReferenceToBlobValue {
+    type: 'referenceToBlob';
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a Map Object.
+ * @property {{key: PrimiteValueTypes | ReferenceValueTypes, value: ValueType}} [map]
+ */
+export interface MapValue {
+    type: 'map';
+    key: PrimiteValueTypes | ReferenceValueTypes;
+    value: ValueType;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a Bag Object.
+ * A "bag" is a data-structure that implements a multiset, which is a set
+ * that allows multiple (duplicates). This is ordered by ONE.
+ * @property {{item: ValueType}} [bag]
+ */
+export interface BagValue {
+    type: 'bag';
+    item: ValueType;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of an Array Object.
+ * @property {{item: ValueType}} [map]
+ */
+export interface ArrayValue {
+    type: 'array';
+    item: ValueType;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of a Set Object.
+ * @property {{item: ValueType}} [set]
+ */
+export interface SetValue {
+    type: 'set';
+    item: ValueType;
+}
+
+/**
+ * This object is part of {@link ValueType} and describes the value type of an ONE Object.
+ * @property {{item: ValueType}} [set]
+ */
+export interface ObjectValue {
+    type: 'object';
+    rules: RecipeRule[];
+}
+
+export interface StringifiableValue {
+    type: 'stringifiable';
+}
+
+export type PrimiteValueTypes =
+    | StringValue
+    | IntegerValue
+    | NumberValue
+    | BooleanValue
+    | StringifiableValue;
+
+export type ReferenceValueTypes =
+    | ReferenceToObjValue
+    | ReferenceToIdValue
+    | ReferenceToClobValue
+    | ReferenceToBlobValue;
+
+/**
+ * A meta-type defined in `one.core/@OneObjectInterfaces.d.ts` in module namespace
+ * `"@OneObjectInterfaces"` that can be extended through TypeScript's
  * {@link https://www.typescriptlang.org/docs/handbook/declaration-merging.html|*declaration merging*} feature to include ONE object definitions defined through recipes of the application.
  *
  * In order to add your own project's ID ONE object types create similar .d.ts file,
@@ -241,37 +430,6 @@ export type OneObjectTypes = OneUnversionedObjectTypes | OneVersionedObjectTypes
  * @property {string} email
  */
 export type PersonId = Pick<Person, '$type$' | 'email'>;
-
-/**
- * ONE microdata object properties can store one of these types:
- *
- * - string  (default)
- * - boolean
- * - number
- * - integer
- * - regexp (A regular Expression object)
- * - object (includes arrays)
- * - Map (Javascript Map object)
- * - Set (Javascript Set object)
- *
- * Conversion from and to the types is performed upon writing and reading ONE microdata objects:
- *
- * When reading microdata and creating a Javascript object representation of the ONE object
- * the strings will be converted to these types if the respective rule for the item has type
- * information. By default, everything remains a string.
- *
- * @global
- * @typedef {("string"|"boolean"|"number"|"integer"|'regexp'|"object"|"Map"|"Set")} ValueTypeStrings
- */
-export type ValueTypeStrings =
-    | 'string'
-    | 'boolean'
-    | 'number'
-    | 'integer'
-    | 'regexp'
-    | 'object'
-    | 'Map'
-    | 'Set';
 
 /**
  * This is a *virtual type* representing BLOB files. It is used as a generic parameter type
@@ -892,7 +1050,7 @@ export interface ObjectCreationResult<T extends OneObjectTypes = OneObjectTypes>
  *         },
  *         {
  *             itemprop: property3-name
- *             valueType: 'Map'
+ *             valueType: 'map'
  *         },
  *         {
  *             itemprop: property4-name
@@ -939,12 +1097,17 @@ export interface Recipe {
 }
 
 /**
+ * Important note (from @sebastian). I decided to keep exclude 'list' even if we don't have
+ * the list field anymore in {@link RecipeRule}. It will remove 'array','bag' or 'set' field in
+ * the {@link RecipeRule.itemtype} and keep only the item type.
+ *
+ *
  * The recipe-rule property "inheritFrom" can be either a string (common inheritance) or an
  * object (inheritance with additional options). This is the type of the object in the latter case.
  * @global
  * @typedef {object} RuleInheritanceWithOptions
  * @property {string} rule - The rule to inherit from as "." separated path Recipe.itemprop
- * @property {string[]} exclude - List of *itemprop* to exclude when inheriting from the rule
+ * @property {string[]} exclude - List of *itemprop* to exclude when inheriting from the rule.
  */
 export interface RuleInheritanceWithOptions {
     rule: string;
@@ -964,40 +1127,14 @@ export interface RuleInheritanceWithOptions {
  * Equivalent to the "key" in a Javascript object literal. The equivalent of the "value"
  * is, again similar to a JS object, either another object (recursion: see "referenceToObj"
  * below) or an actual value (string).
- * @property {Set<OneObjectTypeNames|'*'>} [referenceToObj] - Include another recipe as a
- * sub-item.
- * Create microdata span tag for complex data with attributes `itemscope` and
- * `itemtype="//refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
- * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
- * itemprop` either is a hash link, or in imploded microdata those objects themselves are
- * included. If the list includes the type string '*' the meaning is "any type".
- * @property {Set<OneVersionedObjectTypeNames|'*'>} [referenceToId] - Same as `referenceToObj`
- * but the hash link points to an ID hash.
- * @property {boolean} [referenceToClob] - Same as `referenceToObj` but the hash link points to
- *     a CLOB (UTF-8) hash. It also is just a boolean value.
- * @property {boolean} [referenceToBlob] - Same as `referenceToObj` but the hash link points to
- *     a BLOB hash. It also is just a boolean value.
  * @property {boolean} [isId=false] - Whether this is an ID field for this type. If not present
  * "false" is assumed.
- * @property {('orderedByONE'|'orderedByApp')} [list] - If missing the rule describes a single
- * value. If set the rule describes a list of items represented by an Array object in
- * Javascript. See {@link recipes.module:ts.ORDERED_BY|`recipes.ORDERED_BY`} for
- * details.
- * **NOTE:** Use the exported `ORDERED_BY` object from the `core-types` module and not
- * static strings, because the actual values could change!
- * @property {ValueTypeStrings} [valueType] - The Javascript type of this property: After
- * reading microdata everything is a "string". Setting this to "boolean", "number", "object"
- * (for JSON), "Map" or "Set" lets the Microdata => (JS) Object converter know that it has to
- * convert the strings to these types. The default is "string", because everything already is a
- * string anyway when stored as HTML microdata.
- * @property {RegExp} [regexp] - When the property type is `string` (default), this optional
- * parameter allows to specify a regular expression to check the string against. The check will
- * be performed when storing a ONE object in Javascript object format, specifically, when the
- * object is converted to microdata. This includes objects transferred via Chum exchanges with
- * other ONE instances, where each received object is converted and checked against its recipe.
- * @property {boolean} [optional] - If undefined `false` is assumed, if set to `true` the
- * property may be left out.
- * @property {RecipeRule[]} [rule] - An array of {@link RecipeRule} rules for a nested data
+ * @property {ValueType} [type] - The Javascript type of this property: After
+ * reading microdata everything is a "string". Setting this to {@link ValueType}
+ * lets the Microdata => (JS) Object converter know that it has to convert the strings to these
+ * types. The default is "string", because everything already is a string anyway when stored as
+ * HTML microdata.
+ * @property {RecipeRule[]} [object] - An array of {@link RecipeRule} rules for a nested data
  * property. It works just like including a full ONE object on a `referenceToObj` enabled
  * property but without using an actual ONE object, only the data.
  * @property {(string|RuleInheritanceWithOptions)} [inheritFrom] - Inherit properties from the
@@ -1016,7 +1153,7 @@ export interface RuleInheritanceWithOptions {
  *     itemprop: propertyValue,
  *     isId: true,
  *     list: 'array',
- *     valueType: 'number'
+ *     valueType: {number: {max: 1000}}
  * };
  * ```
  *
@@ -1028,25 +1165,16 @@ export interface RuleInheritanceWithOptions {
  *   <span itemprop="rule">
  *     <span itemprop="itemprop">${propertyValue}</span>
  *     <span itemprop="isId">true</span>
- *     <span itemprop="list">orderedByONE</span>
- *     <span itemprop="valueType">number</span>
+ *     <span itemprop="valueType">"{\"number\":{\"max\":1000}}"</span>
  *   </span>
  * ...
  * ```
  */
 export interface RecipeRule {
     itemprop: string;
-    referenceToObj?: Set<OneObjectTypeNames | '*'>;
-    referenceToId?: Set<OneVersionedObjectTypeNames | '*'>;
-    referenceToClob?: boolean;
-    referenceToBlob?: boolean;
-    isId?: boolean;
-    list?: 'orderedByONE' | 'orderedByApp';
-    valueType?: ValueTypeStrings;
-    regexp?: RegExp;
+    itemtype?: ValueType;
     optional?: boolean;
-    // Nested objects
-    rule?: RecipeRule[];
+    isId?: boolean;
     inheritFrom?: string | RuleInheritanceWithOptions;
 }
 
@@ -1230,20 +1358,30 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'object',
-                referenceToObj: new Set(['*']),
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['*'])},
                 isId: true
             },
             {
                 // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToId: new Set(['Person']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Person'])
+                    }
+                }
             },
             {
                 // References to ID hashes of groups
                 itemprop: 'group',
-                referenceToId: new Set(['Group']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Group'])
+                    }
+                }
             }
         ]
     },
@@ -1255,18 +1393,31 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'object',
-                referenceToObj: new Set(['*']),
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
+                },
                 isId: true
             },
             {
                 itemprop: 'person',
-                referenceToId: new Set(['Person']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Person'])
+                    }
+                }
             },
             {
                 itemprop: 'group',
-                referenceToId: new Set(['Group']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Group'])
+                    }
+                }
             }
         ]
     },
@@ -1277,20 +1428,31 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'id',
-                referenceToId: new Set(['*']),
+                itemtype: {
+                    type: 'referenceToId',
+                    allowedTypes: new Set(['*'])
+                },
                 isId: true
             },
             {
-                // Reference to ID hashes of persons
                 itemprop: 'person',
-                referenceToId: new Set(['Person']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Person'])
+                    }
+                }
             },
             {
-                // References to ID hashes of groups
                 itemprop: 'group',
-                referenceToId: new Set(['Group']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Group'])
+                    }
+                }
             }
         ]
     },
@@ -1310,7 +1472,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="instance">instance name</span>
                 itemprop: 'instance',
                 isId: true,
-                list: ORDERED_BY.APP // always 2
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'string'
+                    }
+                } // always 2
             },
             {
                 // Person hash of the two persons who can exchange data via this Chum.
@@ -1318,14 +1485,21 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="person">personHash</span>
                 itemprop: 'person',
                 isId: true,
-                list: ORDERED_BY.APP, // always 2
-                regexp: /^(undefined|[0-9a-f]{64})$/ // Our type "SHA256Hash"
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'string',
+                        regexp: /^(undefined|[0-9a-f]{64})$/
+                    }
+                } // Our type "SHA256Hash"
             },
             {
                 // Milliseconds-since 1/1/1970 timestamp
                 // <span itemprop="highestRemoteTimestamp">timestamp</span>
                 itemprop: 'highestRemoteTimestamp',
-                valueType: 'integer'
+                itemtype: {
+                    type: 'integer'
+                }
             },
             // The transfer lists cannot be saved as "array of two" (pairs) because they already
             // are arrays (list:'orderedByONE'), and saving them as JSON-encoded strings is not
@@ -1334,50 +1508,73 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // References a ONE Object (versioned, unversioned or by ID)
                 itemprop: 'AtoBObjects',
-                referenceToObj: new Set(['*']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['*'])
+                    }
+                }
             },
             {
                 // References a ONE Object (versioned, unversioned or by ID)
                 itemprop: 'BtoAObjects',
-                referenceToObj: new Set(['*']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['*'])
+                    }
+                }
             },
             // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
             {
                 // Links to CLOBs or BLOBs
                 // <span itemprop="AtoBOther">hash</span>
                 itemprop: 'AtoBOther',
-                referenceToBlob: true,
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToBlob'
+                    }
+                }
             },
             {
                 // Links to CLOBs or BLOBs
                 // <span itemprop="BtoAOther">hash</span>
                 itemprop: 'BtoAOther',
-                referenceToBlob: true,
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToBlob'
+                    }
+                }
             },
             {
                 // For logging purposes: List of hashes of files sent for which we did not
                 // receive an acknowledgement
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
-                valueType: 'Set',
-                optional: true
+                optional: true,
+                itemtype: {
+                    type: 'set',
+                    item: {
+                        type: 'string'
+                    }
+                }
             },
             {
                 // For logging purposes: statistical data
                 // <span itemprop="statistics">{sent:...,received:...}</span>
                 itemprop: 'statistics',
-                valueType: 'object',
+                itemtype: {type: 'stringifiable'},
                 optional: true
             },
             {
                 // For logging purposes: List of errors raised by importer or exporter
                 // <span itemprop="errors">["..."]</span>
                 itemprop: 'errors',
-                valueType: 'object',
+                itemtype: {type: 'stringifiable'},
                 optional: true
             }
         ]
@@ -1394,8 +1591,13 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'person',
-                referenceToId: new Set(['Person']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Person'])
+                    }
+                }
             }
         ]
     },
@@ -1412,24 +1614,45 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // The owner of the app represented by its person ID.
                 itemprop: 'owner',
-                referenceToId: new Set(['Person']),
+                itemtype: {
+                    type: 'referenceToId',
+                    allowedTypes: new Set(['Person'])
+                },
                 isId: true
             },
             {
                 // Reference to Recipe objects.
                 itemprop: 'recipe',
-                referenceToObj: new Set(['Recipe']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['Recipe'])
+                    }
+                }
             },
             {
                 // Reference to Module objects.
                 itemprop: 'module',
-                referenceToObj: new Set(['Module']),
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['Module'])
+                    }
+                }
             },
             {
                 itemprop: 'enabledReverseMapTypes',
-                valueType: 'Map'
+                itemtype: {
+                    type: 'map',
+                    key: {
+                        type: 'string'
+                    },
+                    value: {
+                        type: 'stringifiable'
+                    }
+                }
             }
         ]
     },
@@ -1440,7 +1663,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'owner',
-                referenceToId: new Set(['Instance', 'Person'])
+                itemtype: {
+                    type: 'referenceToId',
+                    allowedTypes: new Set(['Instance', 'Person'])
+                }
             },
             {
                 // ENCRYPTION KEY: Base 64 encoded public key (32 bytes)
@@ -1449,7 +1675,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
                 // Base 64 encoded length: Math.ceil(4 * n/3) => 43
-                regexp: /^[A-Za-z0-9+/]{43}=$/
+                itemtype: {
+                    type: 'string',
+                    regexp: /^[A-Za-z0-9+/]{43}=$/
+                }
             },
             {
                 // SIGN KEY: Base 64 encoded public key (32 bytes)
@@ -1458,7 +1687,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
                 // Base 64 encoded length: Math.ceil(4 * n/3) => 43
-                regexp: /^[A-Za-z0-9+/]{43}=$/,
+                itemtype: {
+                    type: 'string',
+                    regexp: /^[A-Za-z0-9+/]{43}=$/
+                },
                 optional: true
             }
         ]
@@ -1484,25 +1716,36 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="provides">types provided by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'provides',
-                list: ORDERED_BY.ONE,
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'string'
+                    }
+                },
                 optional: true
             },
             {
                 // <span itemprop="requires">types required by the Module</span>
                 // list of type recipes (from this file or future alternatives)
                 itemprop: 'requires',
-                list: ORDERED_BY.ONE,
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'string'
+                    }
+                },
                 optional: true
             },
             {
                 // Pointer to a Javascript file stored as CLOB and named for its crypto-hash
                 // <span itemprop="code">${hash}</span>
                 itemprop: 'code',
-                referenceToClob: true
+                itemtype: {
+                    type: 'referenceToClob'
+                }
             }
         ]
     },
-
     {
         $type$: 'Recipe',
         name: 'Person',
@@ -1537,15 +1780,23 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'moduleHash',
-                referenceToObj: new Set(['Module']),
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['Module'])
+                },
                 optional: true
             },
             {
                 // Modules for which we have a Module object to point to. These are versioned code
                 // modules stored in ONE storage itself.
                 itemprop: 'moduleDependency',
-                referenceToObj: new Set(['Module']),
-                list: ORDERED_BY.ONE,
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['Module'])
+                    }
+                },
                 optional: true
             },
             {
@@ -1553,7 +1804,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // modules e.g. npm packages but also core ONE library modules.
                 // <span itemprop="namedDependency">${string}</span>
                 itemprop: 'namedDependency',
-                list: ORDERED_BY.ONE,
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'string'
+                    }
+                },
                 optional: true
             },
             {
@@ -1566,7 +1822,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                valueType: 'integer',
+                itemtype: {
+                    type: 'integer'
+                },
                 optional: true
             },
             {
@@ -1577,7 +1835,9 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // milliseconds elapsed since 1 January 1970 00:00:00 UTC). It can easily be
                 // converted into a Date object at any time but is much easier to use as an
                 // integer, for example to find a minimum or maximum or for sorting dates.
-                valueType: 'integer',
+                itemtype: {
+                    type: 'integer'
+                },
                 optional: true
             },
             {
@@ -1585,97 +1845,140 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // preserved, because we assume it may be timing dependent and we don't want
                 // such time-based randomness in the results.
                 itemprop: 'child',
-                referenceToObj: new Set(['Plan']),
-                list: ORDERED_BY.ONE,
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['Plan'])
+                    }
+                },
                 optional: true
             },
             {
                 // The results of the Plan in the form of the creation results of all ONE objects
                 // created by that Plan.
                 itemprop: 'object',
-                list: ORDERED_BY.ONE,
-                optional: true,
-                rule: [
-                    {
-                        // A Reference to an object, so that there is a reverse map for each
-                        // object pointing back to Plan(End) objects that created it.
-                        itemprop: 'reference',
-                        referenceToObj: new Set(['*'])
-                    },
-                    {
-                        // The ONE type name of the created object
-                        // <span itemprop="type">${type}</span>
-                        itemprop: 'type'
-                    },
-                    {
-                        // This property is used in Plan's "object" array. In order to recreate
-                        // the original Plan result completely "status" (exists, new) needs to be
-                        // stored as well for full documentation of the Plan's results.
-                        // <span itemprop="status">${"new"|"exists"}</span>
-                        itemprop: 'status',
-                        regexp: /^(new|exists)$/
-                    },
-                    {
-                        // Only used when the object is versioned
-                        // <span itemprop="idHash">${hash}</span>
-                        itemprop: 'idHash',
-                        regexp: /^[0-9a-f]{64}$/, // Our type "SHA256Hash"
-                        optional: true
-                    },
-                    {
-                        // Only used when the object is versioned
-                        // <span itemprop="timestamp">${number}</span>
-                        itemprop: 'timestamp',
-                        valueType: 'integer',
-                        optional: true
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'object',
+                        rules: [
+                            {
+                                // A Reference to an object, so that there is a reverse map for each
+                                // object pointing back to Plan(End) objects that created it.
+                                itemprop: 'reference',
+                                itemtype: {
+                                    type: 'referenceToObj',
+                                    allowedTypes: new Set(['*'])
+                                }
+                            },
+                            {
+                                // The ONE type name of the created object
+                                // <span itemprop="type">${type}</span>
+                                itemprop: 'type'
+                            },
+                            {
+                                // This property is used in Plan's "object" array. In order to recreate
+                                // the original Plan result completely "status" (exists, new) needs to be
+                                // stored as well for full documentation of the Plan's results.
+                                // <span itemprop="status">${"new"|"exists"}</span>
+                                itemprop: 'status',
+                                itemtype: {
+                                    type: 'string',
+                                    regexp: /^(new|exists)$/
+                                }
+                            },
+                            {
+                                // Only used when the object is versioned
+                                // <span itemprop="idHash">${hash}</span>
+                                itemprop: 'idHash',
+                                itemtype: {
+                                    type: 'string',
+                                    regexp: /^[0-9a-f]{64}$/
+                                }, // Our type "SHA256Hash"
+                                optional: true
+                            },
+                            {
+                                // Only used when the object is versioned
+                                // <span itemprop="timestamp">${number}</span>
+                                itemprop: 'timestamp',
+                                itemtype: {
+                                    type: 'integer'
+                                },
+                                optional: true
+                            }
+                        ]
                     }
-                ]
+                },
+                optional: true
             },
             {
                 // The results of the Plan in the form of the creation results of all BLOBs created
                 // by that Plan.
                 itemprop: 'blob',
-                list: ORDERED_BY.ONE,
                 optional: true,
-                rule: [
-                    {
-                        // <span itemprop="object" itemscope
-                        itemprop: 'reference',
-                        referenceToBlob: true
-                    },
-                    {
-                        // This property is used in Plan's "object" array. In order to recreate
-                        // the original Plan result completely "status" (exists, new) needs to be
-                        // stored as well for full documentation of the Plan's results.
-                        // <span itemprop="status">${"new"|"exists"}</span>
-                        itemprop: 'status',
-                        regexp: /^(new|exists)$/
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'object',
+                        rules: [
+                            {
+                                // <span itemprop="object" itemscope
+                                itemprop: 'reference',
+                                itemtype: {
+                                    type: 'referenceToBlob'
+                                }
+                            },
+                            {
+                                // This property is used in Plan's "object" array. In order to recreate
+                                // the original Plan result completely "status" (exists, new) needs to be
+                                // stored as well for full documentation of the Plan's results.
+                                // <span itemprop="status">${"new"|"exists"}</span>
+                                itemprop: 'status',
+                                itemtype: {
+                                    type: 'string',
+                                    regexp: /^(new|exists)$/
+                                }
+                            }
+                        ]
                     }
-                ]
+                }
             },
             {
                 // The results of the Plan in the form of the creation results of all CLOBs created
                 // by that Plan.
                 itemprop: 'clob',
-                list: ORDERED_BY.ONE,
                 optional: true,
-                rule: [
-                    {
-                        itemprop: 'reference',
-                        referenceToClob: true
-                    },
-                    {
-                        // This property is used in Plan's "object" array. In order to recreate
-                        // the original Plan result completely "status" (exists, new) needs to be
-                        // stored as well for full documentation of the Plan's results.
-                        itemprop: 'status',
-                        regexp: /^(new|exists)$/
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'object',
+                        rules: [
+                            {
+                                itemprop: 'reference',
+                                itemtype: {
+                                    type: 'referenceToClob'
+                                }
+                            },
+                            {
+                                // This property is used in Plan's "object" array. In order to recreate
+                                // the original Plan result completely "status" (exists, new) needs to be
+                                // stored as well for full documentation of the Plan's results.
+                                itemprop: 'status',
+                                itemtype: {
+                                    type: 'string',
+                                    regexp: /^(new|exists)$/
+                                }
+                            }
+                        ]
                     }
-                ]
+                }
             },
             {
                 itemprop: 'errors',
-                valueType: 'object',
+                itemtype: {
+                    type: 'stringifiable'
+                },
                 optional: true
             },
             {
@@ -1693,9 +1996,14 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // We assume that the order matters and preserve the original order of the returns.
                 // <span itemprop="returns">${hash}</span>
                 itemprop: 'returns',
-                list: ORDERED_BY.APP,
-                regexp: /^[0-9a-f]{64}$/, // Our type "SHA256Hash"
-                optional: true
+                optional: true,
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'string',
+                        regexp: /^[0-9a-f]{64}$/
+                    }
+                }
             }
         ]
     },
@@ -1711,78 +2019,50 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'rule',
-                rule: [
-                    {
-                        // <span itemprop="itemprop">${itemprop}</span>
-                        itemprop: 'itemprop'
-                    },
-                    {
-                        itemprop: 'referenceToObj',
-                        valueType: 'Set',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'referenceToId',
-                        valueType: 'Set',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'referenceToBlob',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'referenceToClob',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="isId">${true}</span>
-                        itemprop: 'isId',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="list">${'orderedByONE'|'orderedByApp'}</span>
-                        itemprop: 'list',
-                        regexp: /^(orderedByONE|orderedByApp)$/,
-                        optional: true
-                    },
-                    {
-                        // valueType?: ValueTypeStrings
-                        // <span itemprop="valueType">...</span>
-                        itemprop: 'valueType',
-                        regexp: /^(string|boolean|number|integer|regexp|object|Map|Set)$/,
-                        optional: true
-                    },
-                    {
-                        // <span itemprop="regexp">${RegExp}</span>
-                        itemprop: 'regexp',
-                        valueType: 'regexp',
-                        optional: true
-                    },
-                    {
-                        // For nested objects (recursion)
-                        itemprop: 'rule',
-                        inheritFrom: 'Recipe.rule',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'optional',
-                        valueType: 'boolean',
-                        optional: true
-                    },
-                    {
-                        itemprop: 'inheritFrom',
-                        valueType: 'object',
-                        optional: true
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'object',
+                        rules: [
+                            {
+                                // <span itemprop="itemprop">${itemprop}</span>
+                                itemprop: 'itemprop'
+                            },
+                            {
+                                itemprop: 'optional',
+                                itemtype: {
+                                    type: 'boolean'
+                                },
+                                optional: true
+                            },
+                            {
+                                // <span itemprop="isId">${true}</span>
+                                itemprop: 'isId',
+                                itemtype: {
+                                    type: 'boolean'
+                                },
+                                optional: true
+                            },
+                            {
+                                // valueType?: ValueTypeStrings
+                                // <span itemprop="type">...</span>
+                                itemprop: 'itemtype',
+                                itemtype: {type: 'stringifiable'},
+                                optional: true
+                            },
+                            {
+                                itemprop: 'inheritFrom',
+                                itemtype: {
+                                    type: 'string'
+                                },
+                                optional: true
+                            }
+                        ]
                     }
-                ],
-                list: ORDERED_BY.APP
+                }
             }
         ]
     },
-
     {
         $type$: 'Recipe',
         name: 'MetaObjectList',
@@ -1790,13 +2070,21 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 itemprop: 'object',
                 isId: true,
-                referenceToObj: new Set(['*'])
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
+                }
             },
             {
                 itemprop: 'metaobject',
-                referenceToObj: new Set(['*']),
                 // TODO: This should be a map from type to object
-                list: ORDERED_BY.ONE
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['*'])
+                    }
+                }
             }
         ]
     }

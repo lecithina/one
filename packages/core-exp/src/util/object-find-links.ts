@@ -131,62 +131,168 @@ function iterateObjectUsingRecipe(
             continue;
         }
 
-        // A nested object - Recursion
-        if (Array.isArray(actualRule.rule)) {
-            // A single nested object - or an array of nested objects?
-            if (actualRule.list === undefined) {
-                iterateObjectUsingRecipe(
-                    obj[actualRule.itemprop],
-                    actualRule.rule,
-                    collectorFn,
-                    concatPropString(parent, actualRule.itemprop)
-                );
-            } else {
+        // A map object
+        if (actualRule.itemtype && actualRule.itemtype.type === 'map') {
+            const mapObject = obj[actualRule.itemprop] as Map<
+                SHA256Hash | SHA256IdHash,
+                SHA256Hash | SHA256IdHash
+            >;
+            const keys = Array.from(mapObject.keys());
+
+            for (const key of keys) {
+                // find links in the key
+                collectorFn(concatPropString(parent, actualRule.itemprop), key, actualRule, obj);
+
+                const value = mapObject.get(key);
+
+                if (!value) {
+                    continue;
+                }
+
+                // if the value is an object, go recursive and find links inside the object
+                if (Array.isArray(value) && actualRule.itemtype.value.type === 'object') {
+                    for (const o of value) {
+                        iterateObjectUsingRecipe(
+                            o,
+                            actualRule.itemtype.value.rules,
+                            collectorFn,
+                            concatPropString(parent, actualRule.itemprop)
+                        );
+                    }
+
+                    continue;
+                }
+
+                // if it's just an array of values
+                if (Array.isArray(value)) {
+                    for (const val of value) {
+                        collectorFn(
+                            concatPropString(parent, actualRule.itemprop),
+                            val,
+                            actualRule,
+                            obj
+                        );
+                    }
+                } else {
+                    collectorFn(
+                        concatPropString(parent, actualRule.itemprop),
+                        value,
+                        actualRule,
+                        obj
+                    );
+                }
+            }
+            continue;
+        }
+
+        if (actualRule.itemtype && actualRule.itemtype.type === 'set') {
+            if (actualRule.itemtype.item.type === 'object') {
                 for (const o of obj[actualRule.itemprop]) {
                     iterateObjectUsingRecipe(
                         o,
-                        actualRule.rule,
+                        actualRule.itemtype.item.rules,
                         collectorFn,
                         concatPropString(parent, actualRule.itemprop)
                     );
                 }
+
+                continue;
+            }
+
+            const hashes = Array.from(
+                (obj[actualRule.itemprop] as Set<SHA256Hash | SHA256IdHash>).values()
+            );
+
+            for (const hash of hashes) {
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
             }
 
             continue;
         }
 
-        if (actualRule.list === undefined) {
-            // Only and exactly reference properties have hash links
-            collectorFn(
-                concatPropString(parent, actualRule.itemprop),
-                obj[actualRule.itemprop],
-                actualRule,
-                obj
-            );
-        } else {
-            // Assumption: The rules says this should be an array, so we assume that it is. We
-            // presume a valid ONE object as input.
+        if (actualRule.itemtype && actualRule.itemtype.type === 'array') {
+            if (actualRule.itemtype.item.type === 'object') {
+                for (const o of obj[actualRule.itemprop]) {
+                    iterateObjectUsingRecipe(
+                        o,
+                        actualRule.itemtype.item.rules,
+                        collectorFn,
+                        concatPropString(parent, actualRule.itemprop)
+                    );
+                }
+
+                continue;
+            }
+
             for (const hash of obj[actualRule.itemprop]) {
                 collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
             }
+
+            continue;
         }
+
+        if (actualRule.itemtype && actualRule.itemtype.type === 'bag') {
+            if (actualRule.itemtype.item.type === 'object') {
+                for (const o of obj[actualRule.itemprop]) {
+                    iterateObjectUsingRecipe(
+                        o,
+                        actualRule.itemtype.item.rules,
+                        collectorFn,
+                        concatPropString(parent, actualRule.itemprop)
+                    );
+                }
+
+                continue;
+            }
+
+            for (const hash of obj[actualRule.itemprop]) {
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
+            }
+
+            continue;
+        }
+
+        collectorFn(
+            concatPropString(parent, actualRule.itemprop),
+            obj[actualRule.itemprop],
+            actualRule,
+            obj
+        );
     }
 }
 
 /**
  * @private
- * @param {RecipeRule} rule
+ * @param {RecipeRule} valueType
  * @returns {string|null} Returns `null` if there is no hash to collect in the property
  * described by the given rule, the name of the list to push the hash onto otherwise
  */
-function getListNameFromRule(rule: RecipeRule): keyof LinkedObjectsHashList | null {
-    return rule.referenceToObj instanceof Set
+function getListNameFromRule(
+    valueType: RecipeRule['itemtype']
+): keyof LinkedObjectsHashList | null {
+    if (!valueType) {
+        return null;
+    }
+
+    if (valueType.type === 'array') {
+        return getListNameFromRule(valueType.item);
+    }
+
+    if (valueType.type === 'bag') {
+        return getListNameFromRule(valueType.item);
+    }
+
+    if (valueType.type === 'set') {
+        return getListNameFromRule(valueType.item);
+    }
+
+    return valueType.type === 'referenceToObj'
         ? 'references'
-        : rule.referenceToId instanceof Set
+        : valueType.type === 'referenceToId'
         ? 'idReferences'
-        : rule.referenceToBlob
+        : valueType.type === 'referenceToBlob'
         ? 'blobs'
-        : rule.referenceToClob
+        : valueType.type === 'referenceToClob'
         ? 'clobs'
         : null;
 }
@@ -227,7 +333,7 @@ function findInObject(
     };
 
     function collector(itemprop: string, hash: any, rule: RecipeRule): void {
-        const listName = getListNameFromRule(rule);
+        const listName = getListNameFromRule(rule.itemtype);
 
         if (listName === null) {
             return;

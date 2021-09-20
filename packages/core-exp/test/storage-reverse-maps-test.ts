@@ -266,23 +266,37 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedKeyValueMapObj =
-            '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
+            '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
             '<span itemprop="name">Demo Map</span>' +
             '<span itemprop="keyJsType">string</span>' +
             '<span itemprop="valueJsType">string</span>' +
-            '<span itemprop="item">' +
+            '<ul itemprop="item">' +
+            '<li>' +
+            '<div>' +
             '<span itemprop="key">key 1</span>' +
-            '<span itemprop="value">value 1</span>' +
-            '</span>' +
-            '<span itemprop="item">' +
+            '<ul itemprop="value">' +
+            '<li>value 1</li>' +
+            '</ul>' +
+            '</div>' +
+            '</li>' +
+            '<li>' +
+            '<div>' +
             '<span itemprop="key">key 2</span>' +
-            '<span itemprop="value">value 2</span>' +
-            '</span>' +
-            '<span itemprop="item">' +
+            '<ul itemprop="value">' +
+            '<li>value 2</li>' +
+            '</ul>' +
+            '</div>' +
+            '</li>' +
+            '<li>' +
+            '<div>' +
             '<span itemprop="key">key 3</span>' +
-            '<span itemprop="value">value 3</span>' +
-            '</span>' +
-            '</span>';
+            '<ul itemprop="value">' +
+            '<li>value 3</li>' +
+            '</ul>' +
+            '</div>' +
+            '</li>' +
+            '</ul>' +
+            '</div>';
         const expectedKeyValueMapObjHash = await CryptoHelpers.createCryptoHash(
             expectedKeyValueMapObj
         );
@@ -296,11 +310,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedEmailObj =
-            '<span itemscope itemtype="//refin.io/OneTest$Email">' +
-            '<span itemprop="messageID">randomMsgId@email</span>' +
-            '<span itemprop="date">1573296835671</span>' +
-            '<span itemprop="subject">Subject line</span>' +
-            '</span>';
+            '<div itemscope itemtype="//refin.io/OneTest$Email"><span itemprop="messageID">randomMsgId@email</span><span itemprop="date">1573296835671</span><span itemprop="subject">Subject line</span></div>';
 
         const expectedEmailIdObj = extractIdObject(expectedEmailObj);
 
@@ -322,9 +332,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedEmailIdHash = (await CryptoHelpers.createCryptoHash(
-            '<span data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email">' +
-                '<span itemprop="messageID">randomMsgId@email</span>' +
-                '</span>'
+            '<div data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email"><span itemprop="messageID">randomMsgId@email</span></div>'
         )) as unknown as SHA256IdHash;
 
         // stored under expectedOneTest$Email IdHash
@@ -341,27 +349,36 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReferenceTestObj =
-            '<span itemscope itemtype="//refin.io/OneTest$ReferenceTest">' +
-            `<a itemprop="versionedRef" data-type="obj" href="${expectedEmailObjHash}">` +
-            expectedEmailObjHash +
-            '</a>' +
-            `<a itemprop="unversionedRef" data-type="obj" href="${expectedKeyValueMapObjHash}">` +
-            expectedKeyValueMapObjHash +
-            '</a>' +
-            `<a itemprop="idRef" data-type="id" href="${expectedEmailIdHash}">` +
-            expectedEmailIdHash +
-            '</a>' +
-            `<a itemprop="clob" data-type="clob" href="${refParent.obj.clob[0]}">` +
-            refParent.obj.clob[0] +
-            '</a>' +
-            `<a itemprop="blob" data-type="blob" href="${refParent.obj.blob[idx1]}">` +
-            refParent.obj.blob[idx1] +
-            '</a>' +
-            `<a itemprop="blob" data-type="blob" href="${refParent.obj.blob[idx2]}">` +
-            refParent.obj.blob[idx2] +
-            '</a>' +
-            '</span>';
-
+            '<div itemscope itemtype="//refin.io/OneTest$ReferenceTest">' +
+            '<ol itemprop="versionedRef">' +
+            '<li>' +
+            '<a data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
+            '</li>' +
+            '</ol>' +
+            '<ol itemprop="unversionedRef">' +
+            '<li>' +
+            '<a data-type="obj">5d9f18aec6ec4cb44a6757669603abb6cb3ac668565a60dff5b42ed44f5880f6</a>' +
+            '</li>' +
+            '</ol>' +
+            '<ol itemprop="idRef">' +
+            '<li>' +
+            '<a data-type="id">54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44</a>' +
+            '</li>' +
+            '</ol>' +
+            '<ol itemprop="clob">' +
+            '<li>' +
+            '<a data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
+            '</li>' +
+            '</ol>' +
+            '<ol itemprop="blob">' +
+            '<li>' +
+            '<a data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
+            '</li>' +
+            '<li>' +
+            '<a data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
+            '</li>' +
+            '</ol>' +
+            '</div>';
         const expectedReferenceTestObjHash = await CryptoHelpers.createCryptoHash(
             expectedReferenceTestObj
         );
@@ -445,58 +462,69 @@ describe('Storage reverse map test', () => {
 
         // SHA-256 variable - depends on startTime/endTime timestamps
         const expectedPlanObj =
-            '<span itemscope itemtype="//refin.io/Plan">' +
+            '<div itemscope itemtype="//refin.io/Plan">' +
             '<span itemprop="parameters">[]</span>' +
             '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' +
-            `<a itemprop="moduleHash" data-type="obj" href="${codeCreationResult.hash}">` +
-            codeCreationResult.hash +
-            '</a>' +
+            '<a itemprop="moduleHash" data-type="obj">1d30fa2438f67b1e1c96cdc2af56472685557578e1e58e77468c40eeddd9563e</a>' +
+            '<ol itemprop="moduleDependency"></ol>' +
+            '<ol itemprop="namedDependency"></ol>' +
             `<span itemprop="startTime">${actualPlanObj.startTime}</span>` +
             `<span itemprop="endTime">${actualPlanObj.endTime}</span>` +
-            // ---
-            '<span itemprop="object">' +
-            `<a itemprop="reference" data-type="obj" href="${expectedEmailObjHash}">` +
-            expectedEmailObjHash +
-            '</a>' +
-            '<span itemprop="type">OneTest$Email</span>' +
-            '<span itemprop="status">new</span>' +
-            `<span itemprop="idHash">${actualPlanObj.object[emailObjIdx].idHash}</span>` +
-            `<span itemprop="timestamp">${actualPlanObj.object[emailObjIdx].timestamp}</span>` +
-            '</span>' +
-            // ---
-            '<span itemprop="object">' +
-            `<a itemprop="reference" data-type="obj" href="${expectedReferenceTestObjHash}">` +
-            expectedReferenceTestObjHash +
-            '</a>' +
-            '<span itemprop="type">OneTest$ReferenceTest</span>' +
-            '<span itemprop="status">new</span>' +
-            '</span>' +
-            // ---
-            '<span itemprop="object">' +
-            `<a itemprop="reference" data-type="obj" href="${expectedKeyValueMapObjHash}">` +
-            expectedKeyValueMapObjHash +
-            '</a>' +
+            '<ol itemprop="child"></ol>' +
+            '<ul itemprop="object">' +
+            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="obj">5d9f18aec6ec4cb44a6757669603abb6cb3ac668565a60dff5b42ed44f5880f6</a>' +
             '<span itemprop="type">OneTest$KeyValueMap</span>' +
             '<span itemprop="status">new</span>' +
-            '</span>' +
-            // ---
-            '<span itemprop="blob">' +
-            `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx1]}">${refParent.obj.blob[idx1]}</a>` +
+            '</div>' +
+            '</li>' +
+            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
+            '<span itemprop="type">OneTest$Email</span>' +
             '<span itemprop="status">new</span>' +
-            '</span>' +
-            '<span itemprop="blob">' +
-            `<a itemprop="reference" data-type="blob" href="${refParent.obj.blob[idx2]}">${refParent.obj.blob[idx2]}</a>` +
+            '<span itemprop="idHash">54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44</span>' +
+            `<span itemprop="timestamp">${actualPlanObj.object[emailObjIdx].timestamp}</span>` +
+            '</div>' +
+            '</li>' +
+            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="obj">b34e2d465e44f9b3941c9717e394582596791b8e1be9839b038452b2f7e12723</a>' +
+            '<span itemprop="type">OneTest$ReferenceTest</span>' +
             '<span itemprop="status">new</span>' +
-            '</span>' +
-            '<span itemprop="clob">' +
-            `<a itemprop="reference" data-type="clob" href="${refParent.obj.clob[0]}">${refParent.obj.clob[0]}</a>` +
+            '</div>' +
+            '</li>' +
+            '</ul>' +
+            '<ul itemprop="blob">' +
+            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
             '<span itemprop="status">new</span>' +
-            '</span>' +
+            '</div>' +
+            '</li>' +
+            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
+            '<span itemprop="status">new</span>' +
+            '</div>' +
+            '</li>' +
+            '</ul>' +
+            '<ul itemprop="clob">' +
+            '<li>' +
+            '<div>' +
+            '<a itemprop="reference" data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
+            '<span itemprop="status">new</span>' +
+            '</div>' +
+            '</li>' +
+            '</ul>' +
             '<span itemprop="errors">[]</span>' +
-            `<span itemprop="returns">${kvMap.hash}</span>` +
-            `<span itemprop="returns">${expectedEmailObjHash}</span>` +
-            `<span itemprop="returns">${refParent.hash}</span>` +
-            '</span>';
+            '<ul itemprop="returns">' +
+            '<li>5d9f18aec6ec4cb44a6757669603abb6cb3ac668565a60dff5b42ed44f5880f6</li>' +
+            '<li>4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</li>' +
+            '<li>b34e2d465e44f9b3941c9717e394582596791b8e1be9839b038452b2f7e12723</li>' +
+            '</ul>' +
+            '</div>';
 
         expect(actualObjects.get(expectedPlanObjHash)).to.equal(expectedPlanObj);
 

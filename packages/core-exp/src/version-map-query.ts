@@ -106,7 +106,6 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
 ): Promise<VersionMapEntry<T>> {
     // timestamp,Plan-hash,object-hash\n
     const entry = await getNthLineSerialized(idHash, index);
-
     return {
         timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
         planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),

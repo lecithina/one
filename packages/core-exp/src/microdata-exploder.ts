@@ -68,13 +68,443 @@ interface ValueAndPosition<T> {
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256IdHash];
 
 import {createError} from './errors';
-import {CONVERSION_FUNCTIONS, unescapeFromHtml} from './microdata-to-object';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import type {BLOB, CLOB, OneObjectTypeNames, OneObjectTypes, RecipeRule} from './recipes';
+import type {ParseContext} from './microdata-to-object';
+import {
+    breakMicrodataIntoArray,
+    CONVERSION_FUNCTIONS,
+    findClosingTag,
+    unescapeFromHtml
+} from './microdata-to-object';
+import {
+    ensureValidTypeName,
+    getRecipe,
+    resolveRuleInheritance
+} from './object-recipes';
+import {getHashLinkTypeFromRule} from './object-to-microdata';
+import type {
+    BagValue,
+    MapValue,
+    ObjectValue,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    RecipeRule,
+    ReferenceValueTypes,
+    SetValue,
+    ValueType
+} from './recipes';
+
 import type {AnyObjectCreation, WriteStorageApi} from './storage';
+import {substrForceMemCopy} from './util/string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureHash, ensureIdHash} from './util/type-checks';
-import {isString} from './util/type-checks-basic';
+import {ensureHash, ensureIdHash, isHash} from './util/type-checks';
+
+const EXTRACT_FUNCTIONS = {
+    primitive: extractPrimitiveTypeFromMicrodata,
+    reference: extractReferenceTypeFromMicrodata,
+    unorderedArray: extractUnorderedListTypeFromMicrodata,
+    orderedArray: extractOrderedListTypeFromMicrodata,
+    map: extractMapTypeFromMicrodata,
+    obj: extracObjectTypeFromMicrodata
+} as const;
+
+function extractMicrodataWithTag(html: string, position: number): {start: number; end: number} {
+    const firstPos = position;
+
+    let newPos = html.indexOf('>', position) + 1;
+
+    let openTagsCount = 1;
+
+    while (openTagsCount > 0) {
+        newPos = html.indexOf('<', newPos) + 1;
+
+        if (newPos === 0) {
+            throw createError('M2IH-FET1', {position, html});
+        }
+
+        if (html.charAt(newPos) === '/') {
+            openTagsCount -= 1;
+        } else {
+            openTagsCount += 1;
+        }
+    }
+
+    return {start: firstPos, end: html.indexOf('>', newPos) + 1};
+}
+
+/**
+ * Extracts any primitive type from the given microdata. {@link PrimiteValueTypes}
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule.itemprop} rule
+ * @param {boolean} isNested
+ * @returns {unknown}
+ */
+function extractPrimitiveTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    rule: RecipeRule,
+    isNested: boolean = false
+): unknown {
+    // if the given type is a nested one, the value exists by itself, without span tags
+    if (isNested) {
+        return CONTEXT.html;
+    }
+
+    const startStr = `<span itemprop="${rule.itemprop}">`;
+    const endStr = '</span>';
+    const startStrLen = startStr.length;
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
+    }
+
+    const valueStart = CONTEXT.position + startStrLen;
+    const valueEnd = CONTEXT.html.indexOf('<', valueStart);
+
+    const valueStr = substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
+    CONTEXT.position += startStrLen + valueStr.length + endStr.length;
+
+    return valueStr;
+}
+
+/**
+ * Extracts a SHA256 from the given microdata
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule.itemprop} rule
+ * @param {ReferenceValueTypes.type} referenceType
+ * @param {boolean} isNested
+ * @returns {unknown}
+ */
+function extractReferenceTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    rule: RecipeRule,
+    referenceType: ReferenceValueTypes['type'],
+    isNested: boolean = false
+): unknown {
+    const startStr = isNested
+        ? `<a data-type="${getHashLinkTypeFromRule(referenceType)}">`
+        : `<a itemprop="${rule.itemprop}" data-type="${getHashLinkTypeFromRule(referenceType)}">`;
+    const endStr = '</a>';
+    const startStrLen = startStr.length; // + {hash}"> = 64 + 2
+
+    const valueStart = CONTEXT.position + startStrLen;
+    const valueEnd = CONTEXT.html.indexOf('<', valueStart);
+
+    const valueStr = substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
+    }
+
+    if (!isHash(valueStr)) {
+        return undefined;
+    }
+    CONTEXT.position += startStrLen + valueStr.length + endStr.length;
+    return valueStr;
+}
+
+/**
+ * Extracts an ordered list from the given microdata.
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule} rule
+ * @param {StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue |
+ *     ReferenceToObjValue | ReferenceToIdValue | ReferenceToClobValue | ReferenceToBlobValue |
+ *     MapValue | BagValue | ArrayValue | SetValue | ObjectValue} itemType
+ * @param {boolean} isNested
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {unknown[] | undefined}
+ */
+async function extractOrderedListTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    rule: RecipeRule,
+    itemType: BagValue['item'] | SetValue['item'],
+    isNested: boolean = false,
+    WriteStorage: WriteStorageApi
+): Promise<unknown[] | undefined> {
+    let startStr;
+
+    if (isNested) {
+        startStr = '<ol>';
+    } else {
+        startStr = `<ol itemprop="${rule.itemprop}">`;
+    }
+
+    const endStr = '</ol>';
+    const startStrLen = startStr.length;
+
+    if (CONTEXT.html.startsWith(startStr + endStr)) {
+        CONTEXT.position += (startStr + endStr).length;
+        return [];
+    }
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
+    }
+
+    const closingTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
+    const extractedValues = breakMicrodataIntoArray(
+        CONTEXT.html,
+        '<li>',
+        '</li>',
+        CONTEXT.position + startStrLen,
+        closingTagPosition
+    );
+
+    CONTEXT.position = closingTagPosition + endStr.length;
+
+    return await Promise.all(
+        extractedValues.map(async li => {
+            return await parseMicrodataByTheExpectedType(
+                itemType,
+                rule,
+                // isolated CONTEXT
+                {
+                    ...CONTEXT,
+                    position: 0,
+                    html: li
+                },
+                WriteStorage
+            );
+        })
+    );
+}
+
+/**
+ * Extracts map object from the given microdata.
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule.itemprop} rule
+ * @param {MapValue} valueType
+ * @param {boolean} isNested
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {Map<unknown, unknown>}
+ */
+async function extractMapTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    rule: RecipeRule,
+    valueType: MapValue,
+    isNested: boolean = false,
+    WriteStorage: WriteStorageApi
+): Promise<Promise<Map<unknown, unknown>> | undefined> {
+    let startStr;
+
+    if (isNested) {
+        startStr = '<dl>';
+    } else {
+        startStr = `<dl itemprop="${rule.itemprop}">`;
+    }
+
+    const endStr = '</dl>';
+    const startStrLen = startStr.length;
+
+    if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
+        CONTEXT.position += (startStr + endStr).length;
+        return new Map();
+    }
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
+    }
+
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
+    const unWrappedMicrodata = CONTEXT.html.slice(CONTEXT.position + startStrLen, endTagPosition);
+
+    const extractedValues = [];
+    let newStartPos = 0;
+
+    while (!(newStartPos >= unWrappedMicrodata.length)) {
+        const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
+
+        extractedValues.push(unWrappedMicrodata.slice(newStartPos+ '<dt>'.length, newEndPosition));
+        newStartPos = newEndPosition + '</dt>'.length;
+    }
+
+    CONTEXT.position = endTagPosition + endStr.length;
+
+    const valueMap = new Map();
+
+    // policy: map's microdata always has one value as the key and one value as the map's value
+    for (let i = 0; i < extractedValues.length; i += 2) {
+        const key = await parseMicrodataByTheExpectedType(
+            valueType.key,
+            rule,
+            // isolated CONTEXT
+            {
+                ...CONTEXT,
+                position: 0,
+                html: extractedValues[i]
+            },
+            WriteStorage
+        );
+
+        const value = await parseMicrodataByTheExpectedType(
+            valueType.value,
+            rule,
+            // isolated CONTEXT
+            {
+                ...CONTEXT,
+                position: 0,
+                html: extractedValues[i + 1]
+            },
+            WriteStorage
+        );
+
+        valueMap.set(key, value);
+    }
+
+    return valueMap;
+}
+
+/**
+ * Extracts an unordered list from the given microdata.
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule} rule
+ * @param {StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue |
+ *     ReferenceToObjValue | ReferenceToIdValue | ReferenceToClobValue | ReferenceToBlobValue |
+ *     MapValue | BagValue | ArrayValue | SetValue | ObjectValue} itemType
+ * @param {boolean} isNested
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {unknown[] | undefined}
+ */
+async function extractUnorderedListTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    rule: RecipeRule,
+    itemType: BagValue['item'] | SetValue['item'],
+    isNested: boolean = false,
+    WriteStorage: WriteStorageApi
+): Promise<unknown[] | undefined> {
+    let startStr;
+
+    if (isNested) {
+        startStr = '<ul>';
+    } else {
+        startStr = `<ul itemprop="${rule.itemprop}">`;
+    }
+
+    const endStr = '</ul>';
+    const startStrLen = startStr.length;
+
+    if (CONTEXT.html.startsWith(startStr + endStr)) {
+        CONTEXT.position += (startStr + endStr).length;
+        return [];
+    }
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
+    }
+
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
+    const extractedValues = breakMicrodataIntoArray(
+        CONTEXT.html,
+        '<li>',
+        '</li>',
+        CONTEXT.position + startStrLen,
+        endTagPosition
+    );
+
+    CONTEXT.position = endTagPosition + endStr.length;
+
+    return await Promise.all(
+        extractedValues.map(async li => {
+            return await parseMicrodataByTheExpectedType(
+                itemType,
+                rule,
+                // isolated CONTEXT
+                {
+                    ...CONTEXT,
+                    position: 0,
+                    html: li
+                },
+                WriteStorage
+            );
+        })
+    );
+}
+
+/**
+ * Extracts an object from the given microdata.
+ * @param {ParseContext} CONTEXT
+ * @param {RecipeRule} rule
+ * @param {ObjectValue} valueType
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {unknown}
+ */
+async function extracObjectTypeFromMicrodata(
+    CONTEXT: ParseContext,
+    rule: RecipeRule,
+    valueType: ObjectValue,
+    WriteStorage: WriteStorageApi
+): Promise<unknown> {
+    let startStr;
+    let endStr;
+
+    if (CONTEXT.html.startsWith(`<span itemprop="${rule.itemprop}">`, CONTEXT.position)) {
+        // if its standalone object, it has itemprop
+        startStr = `<span itemprop="${rule.itemprop}"><ul>`;
+        endStr = '</ul></span>';
+    } else {
+        startStr = '<ul>';
+        endStr = '</ul>';
+    }
+
+    const startStrLen = startStr.length;
+
+    if (
+        CONTEXT.html.startsWith(
+            `<span itemprop="${rule.itemprop}"><ul></ul></span>`,
+            CONTEXT.position
+        )
+    ) {
+        return {};
+    }
+
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
+        return undefined;
+    }
+
+    const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
+
+    const unWrappedMicrodata = CONTEXT.html.slice(startStr.length, endTagPosition);
+
+    const extractedValues = [];
+    let newStartPos = 0;
+
+    while (!(newStartPos >= unWrappedMicrodata.length)) {
+        const newE = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
+        extractedValues.push(unWrappedMicrodata.slice(newE.start, newE.end));
+
+        newStartPos = newE.end;
+    }
+
+    const obj: {[key: string]: unknown} = {};
+    await Promise.all(
+        extractedValues.map(async microdata => {
+            for (const objectRule of valueType.rules) {
+                if (
+                    microdata.startsWith(
+                        `itemprop="${objectRule.itemprop}">`,
+                        microdata.indexOf('itemprop')
+                    )
+                ) {
+                    obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
+                        objectRule.itemtype,
+                        objectRule,
+                        // isolated CONTEXT
+                        {
+                            ...CONTEXT,
+                            position: 0,
+                            html: microdata
+                        },
+                        WriteStorage
+                    );
+                    break;
+                }
+            }
+        })
+    );
+    CONTEXT.position = endTagPosition + endStr.length;
+    return obj;
+}
 
 /**
  * This is the opening tag of included CLOB and BLOB (base64 encoded) files. 64 is the hash
@@ -89,38 +519,34 @@ const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
  * Parses the base64 encoded string in an imploded ReferenceToBlob <span> tag and saves the BLOB.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html
- * @param {number} position
+ * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @returns {Promise<ValueAndPosition>}
  */
 async function parseInnerBlob(
     WriteStorage: WriteStorageApi,
-    html: string,
-    position: number,
+    CONTEXT: ParseContext,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | SHA256Hash<BLOB>>> {
-    if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
-        return {
-            value: undefined,
-            position
-        };
+): Promise<unknown> {
+    if (
+        !CONTEXT.html
+            .substr(CONTEXT.position)
+            .startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')
+    ) {
+        return undefined;
     }
 
-    const start = position + BLOB_START_LENGTH + rule.itemprop.length;
-    const end = html.indexOf('<', start);
+    const start = CONTEXT.position + BLOB_START_LENGTH + rule.itemprop.length;
+    const end = CONTEXT.html.indexOf('<', start);
 
     const stream = WriteStorage.createFileWriteStream('base64');
 
-    stream.write(html.slice(start, end));
+    stream.write(CONTEXT.html.slice(start, end));
     await stream.end();
 
     const writeResult = await stream.promise;
-
-    return {
-        value: writeResult.hash,
-        position: end + 7 // '</span>'.length
-    };
+    CONTEXT.position = end + 7; // '</span>'.length
+    return writeResult.hash;
 }
 
 /**
@@ -128,246 +554,165 @@ async function parseInnerBlob(
  * UTF-8 CLOB.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html
- * @param {number} position
+ * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @returns {Promise<ValueAndPosition>}
  */
 async function parseInnerClob(
     WriteStorage: WriteStorageApi,
-    html: string,
-    position: number,
+    CONTEXT: ParseContext,
     rule: RecipeRule
-): Promise<ValueAndPosition<undefined | SHA256Hash<CLOB>>> {
-    if (!html.substr(position).startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')) {
-        return {
-            value: undefined,
-            position
-        };
-    }
-
-    const start = position + BLOB_START_LENGTH + rule.itemprop.length;
-    const end = html.indexOf('<', start);
-
-    const writeResult = await WriteStorage.storeUTF8Clob(unescapeFromHtml(html.slice(start, end)));
-
-    return {
-        value: writeResult.hash,
-        position: end + 7 // '</span>'.length
-    };
-}
-
-/**
- * This function starts parsing the given HTML string at the given position for a span tag with
- * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
- * value is returned, together with the position counter advanced to the character immediately
- * preceding the last character parsed (matched) by this function.
- * If this function cannot find a match it simply returns no value and the starting position.
- * @private
- * @param {WriteStorageApi} WriteStorage
- * @param {string} html - The full original HTML string
- * @param {number} position - The position within the HTML where this function should start
- * @param {RecipeRule} rule - A rule object from ONE object recipes
- * @returns {ValueAndPosition} The type of the value depends on the value of the optional
- * rule.valueType property, which if not present is assumed to be "string".
- * @throws {Error}
- */
-async function parseValue(
-    WriteStorage: WriteStorageApi,
-    html: string,
-    position: number,
-    rule: RecipeRule
-): Promise<ValueAndPosition<unknown>> {
-    // When/if needed - not yet, apparently (replaces "rule" in the code)
-    // const actualRule: RecipeRule = resolveRuleInheritance(rule);
-
-    if (rule.referenceToObj instanceof Set) {
-        return await parseInnerObject(
-            WriteStorage,
-            html,
-            new Set([...rule.referenceToObj]),
-            position,
-            rule
-        );
-    } else if (rule.referenceToId instanceof Set) {
-        return await parseInnerObject(
-            WriteStorage,
-            html,
-            new Set([...rule.referenceToId]),
-            position,
-            rule
-        );
-    } else if (rule.referenceToBlob) {
-        return await parseInnerBlob(WriteStorage, html, position, rule);
-    } else if (rule.referenceToClob) {
-        return await parseInnerClob(WriteStorage, html, position, rule);
-    }
-
-    if (Array.isArray(rule.rule)) {
-        // A nested object (no "itemscope" and no "itemtype") that is part of the current object.
-        return await parseNestedData(WriteStorage, html, rule.rule, position, rule.itemprop);
-    }
-
-    const startStr = `<span itemprop="${rule.itemprop}">`;
-    const endStr = '</span>';
-    const startStrLen = startStr.length;
-
-    if (!html.startsWith(startStr, position)) {
-        return {
-            value: undefined,
-            position
-        };
-    }
-
-    const valueStart = position + startStrLen;
-
-    // Find the end tag (</a> or </span>), but only match the "<" because we might miss
-    // errors in the HTML (an unescaped "<").
-    const valueEnd = html.indexOf('<', valueStart);
-
-    // Slice between the end of the opening tag and the beginning of the closing tag.
-    // Example: <span itemprop="name">My Name</span> => returns "My Name"
-    const valueStr = html.slice(valueStart, valueEnd);
-
-    if (!html.startsWith(endStr, position + startStrLen + valueStr.length)) {
-        // This function does not throw an exception if it cannot find anything at all, but
-        // if it finds the start string then it is clear there must be the appropriate end tag.
-        throw createError('MEX-PV2', {endStr, pos: position + startStrLen});
-    }
-
-    const value = CONVERSION_FUNCTIONS[rule.valueType || 'string'](valueStr);
-
-    // This _must_ be a string value or somebody managed to sneak an impossible recipe
-    // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
-    // can only be set for string properties, but we still check if it is a string because the
-    // static type checker does not understand that larger context. Plus, extra safety.
+): Promise<unknown> {
     if (
-        rule.regexp !== undefined &&
-        isString(value) &&
-        // Skip RegExp test if the value is optional and undefined
-        ((value === undefined && rule.optional) || !rule.regexp.test(value))
+        !CONTEXT.html
+            .substr(CONTEXT.position)
+            .startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')
     ) {
-        throw createError('MEX-PV3', {value, regexp: rule.regexp});
+        return undefined;
     }
 
-    return {
-        value,
-        position: position + startStrLen + valueStr.length + endStr.length
-    };
+    const start = CONTEXT.position + BLOB_START_LENGTH + rule.itemprop.length;
+    const end = CONTEXT.html.indexOf('<', start);
+
+    const writeResult = await WriteStorage.storeUTF8Clob(
+        unescapeFromHtml(CONTEXT.html.slice(start, end))
+    );
+    CONTEXT.position = end + 7; // '</span>'.length
+
+    return writeResult.hash;
 }
 
 /**
- * This function starts parsing the given HTML string at the given position for a span tag with
- * the given "itemprop" (name). It extracts the value and then matches the closing span tag. The
- * value is returned, together with the position counter advanced to the character immediately
- * preceding the last character parsed (matched) by this function.
- * @private
- * @param {WriteStorageApi} WriteStorage
- * @param {string} html - The full original HTML string
- * @param {number} position - The position within the HTML where this function should start
+ * @static
  * @param {RecipeRule} rule - A rule object from ONE object recipes
- * @returns {ValueAndPosition} The type of the value depends on the value of the optional
- * rule.valueType property, which if not present is assumed to be "string".
- */
-async function parseArrayOfValues(
-    WriteStorage: WriteStorageApi,
-    html: string,
-    position: number,
-    rule: RecipeRule
-): Promise<ValueAndPosition<undefined | unknown[]>> {
-    let newPosition = position;
-    let value;
-
-    const values = [];
-
-    // An old-fashioned loop to reduce even tiny overhead.
-    do {
-        ({value, position: newPosition} = await parseValue(WriteStorage, html, newPosition, rule));
-
-        if (value !== undefined) {
-            values.push(value);
-        }
-    } while (value !== undefined);
-
-    return {
-        value: values.length === 0 && rule.optional ? undefined : values,
-        position: newPosition
-    };
-}
-
-/**
- * @private
+ * @param {ParseContext} CONTEXT
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html - The full original HTML string
- * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
- * object type from ONE object recipes
- * @param {number} position - The position within the HTML where this function should start
- * @param {string} itemprop
- * @returns {ValueAndPosition}
+ * @returns {undefined|*} The type of the value depends on the value of the optional
+ * rule.valueType property, which if not present is assumed to be "string".
  * @throws {Error}
  */
-async function parseNestedData(
-    WriteStorage: WriteStorageApi,
-    html: string,
-    rules: readonly RecipeRule[],
-    position: number,
-    itemprop: string
-): Promise<ValueAndPosition<undefined | Record<string, any>>> {
-    // The type is the last word in the URL value of attribute "itemtype":
-    // <span itemscope itemtype="//refin.io/[TYPE]">...</span>
-    const startStr = `<span itemprop="${itemprop}">`;
-
-    if (!html.startsWith(startStr, position)) {
-        // We expect an included nested object. Not finding an object is okay, since all
-        // properties are optional (we don't check the mandatory ID-properties because a) we
-        // assume such an object can't be written, and b) we return what we find and leave
-        // judgment to the caller; be strict when writing data but be lenient when reading).
-        return {
-            value: undefined,
-            position
-        };
-    }
-
-    // The nested object to add the parsed data to
-    const obj: Record<string, any> = {};
-
-    let newPosition = position + startStr.length;
-    let value;
-
-    for (const rule of rules) {
-        const actualRule = resolveRuleInheritance(rule);
-
-        // If there is no data for a rule "undefined" is returned and the position pointer
-        // remains unchanged. We ignore missing values.
-        ({value, position: newPosition} =
-            actualRule.list === undefined
-                ? // Returns one value (string|number|boolean|Object)
-                  await parseValue(WriteStorage, html, newPosition, actualRule)
-                : // Returns array of (string|number|boolean|Object)
-                  await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
-
-        if (value === undefined && actualRule.optional !== true) {
-            throw createError('MEX-PND1', {itemprop: actualRule.itemprop});
-        }
-
-        if (value !== undefined) {
-            obj[actualRule.itemprop] = value;
-        }
-    }
-
-    // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr = '</span>';
-
-    if (!html.startsWith(endStr, newPosition)) {
-        throw createError('MEX-PND2', {endStr, newPosition, html});
-    }
-
-    newPosition += endStr.length;
-
+export async function parseValue(
+    rule: RecipeRule,
+    CONTEXT: ParseContext,
+    WriteStorage: WriteStorageApi
+): Promise<ValueAndPosition<unknown>> {
     return {
-        value: obj,
-        position: newPosition
+        value: await parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT, WriteStorage),
+        position: CONTEXT.position
     };
+}
+
+/**
+ *
+ * @param {ValueType} valueType
+ * @param {RecipeRule} rule
+ * @param {ParseContext} CONTEXT
+ * @param {WriteStorageApi} WriteStorage
+ * @param {boolean} isNested
+ * @returns {unknown}
+ */
+async function parseMicrodataByTheExpectedType(
+    valueType: ValueType = {type: 'string'},
+    rule: RecipeRule,
+    CONTEXT: ParseContext,
+    WriteStorage: WriteStorageApi,
+    isNested: boolean = false
+): Promise<unknown> {
+    switch (valueType.type) {
+        case 'string': {
+            const valueStr = EXTRACT_FUNCTIONS.primitive(CONTEXT, rule, isNested);
+
+            // This _must_ be a string value or somebody managed to sneak an impossible recipe
+            // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
+            // can only be set for string properties, but we still check if it is a string because the
+            // static type checker does not understand that larger context. Plus, extra safety.
+            if (
+                valueStr !== undefined &&
+                valueType.regexp &&
+                !new RegExp(
+                    CONVERSION_FUNCTIONS.regexp(valueType.regexp as unknown as string)
+                ).test(valueStr as string)
+            ) {
+                throw createError('M2O-PV3', {
+                    value: valueStr,
+                    regexp: CONVERSION_FUNCTIONS.regexp(valueType.regexp as unknown as string)
+                });
+            }
+
+            return valueStr
+                ? CONVERSION_FUNCTIONS[valueType.type || 'string'](valueStr as string)
+                : valueStr;
+        }
+        case 'integer':
+        case 'number':
+        case 'boolean':
+        case 'stringifiable': {
+            const valueStr = EXTRACT_FUNCTIONS.primitive(CONTEXT, rule, isNested);
+
+            return valueStr
+                ? CONVERSION_FUNCTIONS[valueType.type || 'string'](valueStr as string)
+                : valueStr;
+        }
+        case 'referenceToObj': {
+            return await parseInnerObject(
+                WriteStorage,
+                CONTEXT,
+                valueType.allowedTypes,
+                rule,
+                'obj'
+            );
+        }
+        case 'referenceToId': {
+            return await parseInnerObject(
+                WriteStorage,
+                CONTEXT,
+                valueType.allowedTypes,
+                rule,
+                'id'
+            );
+        }
+        case 'referenceToClob': {
+            return await parseInnerClob(WriteStorage, CONTEXT, rule);
+        }
+        case 'referenceToBlob': {
+            return await parseInnerBlob(WriteStorage, CONTEXT, rule);
+        }
+        case 'array': {
+            return await EXTRACT_FUNCTIONS.unorderedArray(
+                CONTEXT,
+                rule,
+                valueType.item,
+                isNested,
+                WriteStorage
+            );
+        }
+        case 'map':
+            return await EXTRACT_FUNCTIONS.map(CONTEXT, rule, valueType, isNested, WriteStorage);
+        case 'bag': {
+            return await EXTRACT_FUNCTIONS.orderedArray(
+                CONTEXT,
+                rule,
+                valueType.item,
+                isNested,
+                WriteStorage
+            );
+        }
+        case 'set': {
+            return new Set(
+                await EXTRACT_FUNCTIONS.orderedArray(
+                    CONTEXT,
+                    rule,
+                    valueType.item,
+                    isNested,
+                    WriteStorage
+                )
+            );
+        }
+        case 'object':
+            return await EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType, WriteStorage);
+    }
+
+    return undefined;
 }
 
 /**
@@ -398,22 +743,16 @@ async function parseData(
     rules: readonly RecipeRule[]
 ): Promise<ValueAndPosition<OneObjectTypes>> {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
+    // Type cast because this still needs to be filled with data properties
     const obj: Record<string, any> = {$type$: type};
-
     let newPosition = position;
     let value;
+    const CONTEXT = {html, position, isIdObj: false};
 
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
-        // If there is no data for a rule "undefined" is returned and the position pointer
-        // remains unchanged. We ignore missing values.
-        ({value, position: newPosition} =
-            actualRule.list === undefined
-                ? // Returns one value (string|number|boolean|Object)
-                  await parseValue(WriteStorage, html, newPosition, actualRule)
-                : // Returns array of (string|number|boolean|Object)
-                  await parseArrayOfValues(WriteStorage, html, newPosition, actualRule));
+        ({value, position: newPosition} = await parseValue(actualRule, CONTEXT, WriteStorage));
 
         if (value === undefined && actualRule.optional !== true) {
             throw createError('MEX-PD1', {itemprop: actualRule.itemprop});
@@ -470,8 +809,8 @@ function parseHeaderType(
 
 // The type is the last word in the URL value of attribute "itemtype":
 // <span itemscope itemtype="//refin.io/[TYPE]">...</span>
-const OUTER_HEADER_TYPE_START = '<span itemscope itemtype="//refin.io/';
-const INNER_HEADER_TYPE_START = ' itemscope itemtype="//refin.io/';
+const OUTER_HEADER_TYPE_START = '<div itemscope itemtype="//refin.io/';
+const INNER_HEADER_TYPE_START = 'itemscope itemtype="//refin.io/';
 const DATA_HASH_START = 'data-hash="';
 const DATA_ID_HASH_START = ' data-id-hash="';
 
@@ -523,20 +862,18 @@ function parseIdHashAttribute(
 
 /**
  * @private
- * @param {string} html - The full original HTML string
+ * @param {ParseContext} CONTEXT
  * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position - The position within the HTML where this function should start
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
 function parseInnerHeader(
-    html: string,
+    CONTEXT: ParseContext,
     expectedType: undefined | Set<OneObjectTypeNames | '*'>,
-    position: number,
     itemprop: string
 ): ValueAndPosition<undefined | TypeAndHashAndIdHash> {
     if (itemprop === undefined) {
@@ -548,7 +885,7 @@ function parseInnerHeader(
     //   itemtype="//refin.io/[TYPE]">...</span>
     const startStr = `<span itemprop="${itemprop}" `;
 
-    if (!html.startsWith(startStr, position)) {
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         // ...but if we expect an included object (when "itemprop" exists in the outer
         // span tag of the object) not finding an object is okay, since all properties are
         // optional (we don't check the mandatory ID-properties because a) we assume such an
@@ -556,27 +893,32 @@ function parseInnerHeader(
         // caller; be strict when writing data but be lenient when reading).
         return {
             value: undefined,
-            position
+            position: CONTEXT.position
         };
     }
 
-    const itempropEnd = position + startStr.length;
+    const itempropEnd = CONTEXT.position + startStr.length;
 
     // Parse <span> tag attributes data-hash, data-id-hash only found in included objects. Those
     // are the values from the original Reference or ReferenceToId object, respectively.
     // However, even if there originally was a ReferenceToId object, which only has an ID hash
     // but no hash, there will be a concrete hash for the (one) actual object inserted for the
     // ID reference.
-    const {value: hash, position: hashEnd} = parseHashAttribute(html, itempropEnd);
-    const {value: idHash, position: idHashEnd} = parseIdHashAttribute(html, hashEnd);
+    const {value: hash, position: hashEnd} = parseHashAttribute(CONTEXT.html, itempropEnd);
+    const {value: idHash, position: idHashEnd} = parseIdHashAttribute(CONTEXT.html, hashEnd);
 
-    if (!html.startsWith(INNER_HEADER_TYPE_START, idHashEnd)) {
-        throw createError('MEX-PIH2', {expected: INNER_HEADER_TYPE_START, idHashEnd, html});
+    if (!CONTEXT.html.startsWith(OUTER_HEADER_TYPE_START, idHashEnd + 1)) {
+        throw createError('MEX-PIH2', {
+            expected: INNER_HEADER_TYPE_START,
+            idHashEnd,
+            html: CONTEXT.html
+        });
     }
 
-    const typeStart = idHashEnd + INNER_HEADER_TYPE_START.length;
+    const typeStart = idHashEnd + OUTER_HEADER_TYPE_START.length + 1;
 
-    const {value: type, position: endPos} = parseHeaderType(html, expectedType, typeStart);
+    const {value: type, position: endPos} = parseHeaderType(CONTEXT.html, expectedType, typeStart);
+    CONTEXT.position = endPos;
 
     return {
         value: [type, hash, idHash],
@@ -632,40 +974,32 @@ function parseHeader(
  * when it does not find the expected object instead of throwing an error.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html - The full original HTML string
+ * @param {ParseContext} CONTEXT
  * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @param {number} position - The position within the HTML where this function should start
  * @param {RecipeRule} [rule] - Included objects have a rule associated with the `itemprop`
  * property they are assigned to. The rule **should have inheritance already resolved** (property
  * `inheritFrom`), which should be the case because this parameter is only used by the
  * calling function parseValue() which has passes its `rule` parameter through, which has the
  * same restriction/expectation.
+ * @param {'obj' | 'id'} referenceTo
  * @returns {ValueAndPosition}
  */
 async function parseInnerObject(
     WriteStorage: WriteStorageApi,
-    html: string,
+    CONTEXT: ParseContext,
     expectedType: Set<OneObjectTypeNames | '*'>,
-    position: number,
-    rule: RecipeRule
-): Promise<ValueAndPosition<undefined | SHA256Hash | SHA256IdHash>> {
-    const {value, position: dataBegin} = parseInnerHeader(
-        html,
-        expectedType,
-        position,
-        rule.itemprop
-    );
+    rule: RecipeRule,
+    referenceTo: 'obj' | 'id'
+): Promise<unknown> {
+    const {value, position: dataBegin} = parseInnerHeader(CONTEXT, expectedType, rule.itemprop);
 
     // This happens when there is an array of included objects and the array ends, and a new
     // itemprop starts. Returning undefined and the original starting position tells the caller
     // to advance to the next item because all array items have been collected.
     if (value === undefined) {
-        return {
-            value: undefined,
-            position
-        };
+        return undefined;
     }
 
     const [type, hash, idHash] = value;
@@ -677,7 +1011,7 @@ async function parseInnerObject(
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.
         type,
-        html,
+        CONTEXT.html,
         // New position: Immediately after the end of the outer span tag with the type, which
         // surrounds the actual data span tags.
         dataBegin,
@@ -685,10 +1019,10 @@ async function parseInnerObject(
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr = '</span>';
+    const endStr = '</div>';
 
-    if (!html.startsWith(endStr, dataEnd)) {
-        throw createError('MEX-PIO1', {endStr, dataEnd, html});
+    if (!CONTEXT.html.startsWith(endStr, dataEnd)) {
+        throw createError('MEX-PIO1', {endStr, dataEnd, html: CONTEXT.html});
     }
 
     // All inner objects are stored and then replaced by a reference object pointing to their
@@ -707,9 +1041,9 @@ async function parseInnerObject(
 
     let ref: undefined | SHA256Hash | SHA256IdHash;
 
-    if (rule.referenceToObj instanceof Set) {
+    if (referenceTo === 'obj') {
         ref = result.hash;
-    } else if (rule.referenceToId instanceof Set) {
+    } else if (referenceTo === 'id') {
         if (result.idHash === undefined) {
             // Potential rollback of saving the object is up to the Plan
             throw createError('MEX-PIO3', {type: obj.$type$});
@@ -717,13 +1051,8 @@ async function parseInnerObject(
 
         ref = result.idHash;
     }
-
-    return {
-        value: ref,
-        // New position: Immediately after the closing </span> of the (sub?-)object we just
-        // finished parsing.
-        position: dataEnd + endStr.length
-    };
+    CONTEXT.position = dataEnd + endStr.length;
+    return ref;
 }
 
 /**
@@ -775,7 +1104,7 @@ async function parseObject(
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr = '</span>';
+    const endStr = '</div>';
 
     if (!html.startsWith(endStr, dataEnd)) {
         throw createError('MEX-PO1', {endStr, dataEnd, html});

@@ -30,6 +30,7 @@ import type {
     RecipeRule
 } from './recipes';
 import {CORE_RECIPES} from './recipes';
+import {clone} from './util/clone-object';
 import type {AnyObject} from './util/object';
 import {ensureRecipeObj} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
@@ -366,14 +367,6 @@ function getRule(recipeName: OneObjectTypeNames, rules: RecipeRule[], path: stri
         throw createError('OR-GR01', {recipeName, path});
     }
 
-    if (rest.length > 0) {
-        if (!Array.isArray(rule.rule)) {
-            throw createError('OR-GR02', {recipeName, path});
-        }
-
-        return getRule(recipeName, rule.rule, rest);
-    }
-
     return rule;
 }
 
@@ -399,7 +392,7 @@ function getRuleWithPath(path: string): RecipeRule {
  * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
  * rule to inherit from, otherwise returns the source rule itself
  */
-export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
+function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
     if (source.inheritFrom === undefined) {
         return source;
     }
@@ -425,10 +418,26 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     const newRule = Object.assign(
         {},
         // Allow recursion, the target rule could also have "inheritFrom"
-        resolveRuleInheritance(getRuleWithPath(targetRule)),
+        resolveSimpleRuleInheritance(getRuleWithPath(targetRule)),
         exclude,
         source
     );
+
+    // In the past (before the recipe revamp) there was the 'list' field in the RecipeRule that
+    // described an array. Now we encapsulate this into the 'type' field. For legacy and
+    // functionality reasons I decided to keep the exclude 'list' functionality as before, so
+    // you could inherit a rule and exclude the list ('array','bag' or 'set') as exclude: ['list'].
+    // The main reason for this is that the CRDT code is still using this feature as presented
+    // above.
+    if (
+        isObject(source.inheritFrom) &&
+        source.inheritFrom.exclude.includes('list') &&
+        newRule.itemtype &&
+        'item' in newRule.itemtype &&
+        newRule.itemtype.item !== undefined
+    ) {
+        newRule.itemtype = newRule.itemtype.item;
+    }
 
     // This rule property cannot be inherited and is ignored should we encounter one
     if (source.isId === undefined && newRule.isId) {
@@ -443,6 +452,60 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     ruleInheritanceCache.set(source, newRule);
 
     return newRule;
+}
+
+/**
+ *
+ * @param {*} object
+ * @param {string} key
+ * @param {Map<RecipeRule, RecipeRule>} inheritanceCache
+ * @returns {RecipeRule | undefined}
+ */
+function resolveNestedRuleInheritanceInItemtype(
+    object: any,
+    key: string,
+    inheritanceCache: Map<RecipeRule, RecipeRule> = new Map()
+): RecipeRule {
+    const newObject = clone(object);
+
+    if (Object.prototype.hasOwnProperty.call(newObject, key)) {
+        return resolveSimpleRuleInheritance(newObject);
+    }
+
+    for (const objectKey of Object.keys(newObject)) {
+        const value = newObject[objectKey];
+
+        if (typeof value === 'object' && value !== null) {
+            newObject[objectKey] = resolveNestedRuleInheritanceInItemtype(
+                newObject[objectKey],
+                key,
+                inheritanceCache
+            );
+        }
+    }
+
+    return newObject;
+}
+
+/**
+ * {@link RecipeRule} objects in {@link Recipe|Recipes} can link to other RecipeRule objects
+ * in the same recipe type by name. They inherit all properties of the linked rule.
+ * @static
+ * @param {RecipeRule} source - A rule that may or may not have an "`inheritFrom`"
+ * property to inherit properties of the linked named rule in his type
+ * @returns {RecipeRule} Returns a new {@link RecipeRule} if the source rule links to a named
+ * rule to inherit from, otherwise returns the source rule itself
+ */
+export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
+    if (source.itemtype === undefined && source.inheritFrom !== undefined) {
+        return resolveSimpleRuleInheritance(source);
+    }
+
+    if (source.itemtype === undefined && source.inheritFrom === undefined) {
+        return source;
+    }
+
+    return resolveNestedRuleInheritanceInItemtype(source, 'inheritFrom');
 }
 
 // INITIALIZATION - Add the core ONE types to the runtime environment

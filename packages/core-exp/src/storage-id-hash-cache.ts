@@ -100,7 +100,6 @@ export async function getIdHash<T extends HashTypes>(
     }
 
     const idHash = await calculateIdHash(hash as SHA256Hash<any>);
-
     idHashCache.set(hash, idHash === undefined ? null : idHash);
 
     return idHash as T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;

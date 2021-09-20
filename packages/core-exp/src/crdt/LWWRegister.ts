@@ -40,7 +40,7 @@ export class LWWRegister implements CRDTImplementation {
         return [
             {
                 itemprop: 'timestamp',
-                valueType: 'number'
+                itemtype: {type: 'number'}
             }
         ];
     }

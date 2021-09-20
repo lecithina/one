@@ -50,7 +50,9 @@ import type {
     HashTypes,
     OneIdObjectTypes,
     OneObjectTypes,
-    OneVersionedObjectTypes
+    OneVersionedObjectTypes,
+    RecipeRule,
+    ValueType
 } from '../recipes';
 import type {FileCreation} from '../storage';
 import type {SimpleReadStream} from '../storage-base-common';
@@ -74,6 +76,12 @@ const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
  * @type {Set<string>}
  */
 const FILE_CREATION_STATUS_VALUES = new Set(Object.values(CREATION_STATUS));
+
+/**
+ * Used to check for a list type
+ * @type {Set<string>}
+ */
+export const RECORD_TYPES: Set<string> = new Set(['array', 'bag', 'set']);
 
 /**
  * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
@@ -244,4 +252,13 @@ export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTy
     }
 
     throw createError('UTC-AHASH', {thing});
+}
+
+/**
+ *
+ * @param {RecipeRule} obj
+ * @returns {RecipeRule}
+ */
+export function hasTypeInRule(obj: RecipeRule): obj is RecipeRule & Record<'itemtype', ValueType> {
+    return Object.prototype.hasOwnProperty.call(obj, 'itemtype');
 }
