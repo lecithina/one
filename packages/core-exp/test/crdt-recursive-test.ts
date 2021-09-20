@@ -5,7 +5,6 @@ import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} fr
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
-import {ORDERED_BY} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtRecipe} from '../lib/crdt-recipes';
 import * as StorageTestInit from './_helpers';
@@ -83,12 +82,15 @@ const OneTest$CRDTRecursiveRecipe: Recipe = {
     rule: [
         {
             itemprop: 'id',
-            valueType: 'string',
+            itemtype: {type: 'string'},
             isId: true
         },
         {
             itemprop: 'unversionedLvl1',
-            referenceToObj: new Set(['OneTest$RecursiveUnversionedLvl1'])
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl1'])
+            }
         }
     ]
 };
@@ -100,26 +102,23 @@ const CRDT_TEST_RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'str',
-                valueType: 'string'
+                itemtype: {type: 'string'}
             },
             {
                 itemprop: 'num',
-                valueType: 'number'
+                itemtype: {type: 'number'}
             },
             {
                 itemprop: 'listStrOne',
-                valueType: 'string',
-                list: ORDERED_BY.ONE
+                itemtype: {type: 'array', item: {type: 'string'}}
             },
             {
                 itemprop: 'listStrApp',
-                valueType: 'string',
-                list: ORDERED_BY.APP
+                itemtype: {type: 'bag', item: {type: 'string'}}
             },
             {
                 itemprop: 'listNumApp',
-                valueType: 'number',
-                list: ORDERED_BY.APP
+                itemtype: {type: 'bag', item: {type: 'number'}}
             }
         ]
     },
@@ -129,30 +128,30 @@ const CRDT_TEST_RECIPES: Recipe[] = [
         rule: [
             {
                 itemprop: 'unversionedLvl2',
-                referenceToObj: new Set(['OneTest$RecursiveUnversionedLvl2'])
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl2'])
+                }
             },
             {
                 itemprop: 'str',
-                valueType: 'string'
+                itemtype: {type: 'string'}
             },
             {
                 itemprop: 'num',
-                valueType: 'number'
+                itemtype: {type: 'number'}
             },
             {
                 itemprop: 'listStrOne',
-                valueType: 'string',
-                list: ORDERED_BY.ONE
+                itemtype: {type: 'array', item: {type: 'string'}}
             },
             {
                 itemprop: 'listStrApp',
-                valueType: 'string',
-                list: ORDERED_BY.APP
+                itemtype: {type: 'bag', item: {type: 'string'}}
             },
             {
                 itemprop: 'listNumApp',
-                valueType: 'number',
-                list: ORDERED_BY.APP
+                itemtype: {type: 'bag', item: {type: 'number'}}
             }
         ]
     },
@@ -270,7 +269,6 @@ describe(
                 };
                 const unversionedLvl2V1Hash = (await storeUnversionedObject(unversionedLvl2V1))
                     .hash;
-
                 const unversionedLvl1V1: OneTest$RecursiveUnversionedLvl1 = {
                     $type$: 'OneTest$RecursiveUnversionedLvl1',
                     str: 'lvl1V1',
@@ -280,6 +278,7 @@ describe(
                     listNumApp: [11, 22, 33],
                     unversionedLvl2: unversionedLvl2V1Hash
                 };
+
                 const unversionedLvl1V1Hash = (await storeUnversionedObject(unversionedLvl1V1))
                     .hash;
 
@@ -288,8 +287,8 @@ describe(
                     id: 'merge_crdt',
                     unversionedLvl1: unversionedLvl1V1Hash
                 };
-                const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtV1);
 
+                const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtV1);
                 // Second version of the CRDT
                 const unversionedLvl2V2: OneTest$RecursiveUnversionedLvl2 = {
                     $type$: 'OneTest$RecursiveUnversionedLvl2',

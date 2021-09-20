@@ -168,25 +168,45 @@ function createNaschaImploded(
     mascha: UnversionedObjectResult<OneTest$Matryoschka>
 ): string {
     return (
-        '<span itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+        '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Nascha</span>' +
-        `<span itemprop="child" data-hash="${tascha.hash}" ` +
-        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+        '<ol itemprop="child">' +
+        '<li>' +
+        `<span itemprop="child" data-hash="${tascha.hash}">` +
+        '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Tascha</span>' +
-        `<span itemprop="child" data-hash="${sascha.hash}" ` +
-        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+        '<ol itemprop="child">' +
+        '<li>' +
+        `<span itemprop="child" data-hash="${sascha.hash}">` +
+        '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Sascha</span>' +
-        `<span itemprop="child" data-hash="${wascha.hash}" ` +
-        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+        '<ol itemprop="child">' +
+        '<li>' +
+        `<span itemprop="child" data-hash="${wascha.hash}">` +
+        '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Wascha</span>' +
+        '<ol itemprop="child"></ol>' +
+        '</div>' +
         '</span>' +
-        `<span itemprop="child" data-hash="${mascha.hash}" ` +
-        'itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+        '</li>' +
+        '<li>' +
+        `<span itemprop="child" data-hash="${mascha.hash}">` +
+        '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Mascha</span>' +
+        '<ol itemprop="child"></ol>' +
+        '</div>' +
         '</span>' +
+        '</li>' +
+        '</ol>' +
+        '</div>' +
         '</span>' +
+        '</li>' +
+        '</ol>' +
+        '</div>' +
         '</span>' +
-        '</span>'
+        '</li>' +
+        '</ol>' +
+        '</div>'
     );
 }
 
@@ -232,40 +252,59 @@ describe('Microdata Exploder tests', () => {
         const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
 
         emailImploded =
-            '<span itemscope itemtype="//refin.io/OneTest$Email">' +
+            '<div itemscope itemtype="//refin.io/OneTest$Email">' +
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-            `<span itemprop="from" data-hash="${person1.hash}" ` +
-            'itemscope itemtype="//refin.io/Person">' +
+            '<ol itemprop="from">' +
+            '<li>' +
+            '<span itemprop="from" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+            '<div itemscope itemtype="//refin.io/Person">' +
             '<span itemprop="email">Asomeone@somewhere.org</span>' +
+            '</div>' +
             '</span>' +
-            `<span itemprop="to" data-hash="${person2.hash}" ` +
-            'itemscope itemtype="//refin.io/Person">' +
+            '</li>' +
+            '</ol>' +
+            '<ol itemprop="to">' +
+            '<li>' +
+            '<span itemprop="to" data-hash="6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a" data-id-hash="41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2">' +
+            '<div itemscope itemtype="//refin.io/Person">' +
             '<span itemprop="email">Bsomeother@someother.com</span>' +
+            '</div>' +
             '</span>' +
-            `<span itemprop="to" data-hash="${person3.hash}" ` +
-            'itemscope itemtype="//refin.io/Person">' +
+            '</li>' +
+            '<li>' +
+            '<span itemprop="to" data-hash="bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4" data-id-hash="334eac40a8f45896420216136a53ccdbc31ec89fbde58d6a36376c2c4e7b2acd">' +
+            '<div itemscope itemtype="//refin.io/Person">' +
             '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+            '</div>' +
             '</span>' +
+            '</li>' +
+            '</ol>' +
             '<span itemprop="date">1438418318011</span>' +
-            '<span itemprop="subject">' +
-            'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
-            '</span>' +
+            '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE' +
+            ' 455a95dae395c5ac4350c587197774fa77046f</span>' +
             `<span itemprop="html" data-hash="${email.obj.html}">` +
             escapeForHtml(await getTextFile(email.obj.html)) +
             '</span>' +
+            '<ol itemprop="attachment">' +
+            '<li>' +
             `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
             (await readBlobAsBase64(email.obj.attachment[idx1])) +
             '</span>' +
+            '</li>' +
+            '<li>' +
             `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` +
             (await readBlobAsBase64(email.obj.attachment[idx2])) +
             '</span>' +
-            '</span>';
+            '</li>' +
+            '</ol>' +
+            '</div>';
 
         [mascha, wascha] = await createManyObjectsThroughPurePlan(
             identity,
             {$type$: 'OneTest$Matryoschka', name: 'Mascha', child: []},
             {$type$: 'OneTest$Matryoschka', name: 'Wascha', child: []}
         );
+
 
         [sascha] = await createManyObjectsThroughPurePlan(identity, {
             $type$: 'OneTest$Matryoschka',
@@ -316,6 +355,7 @@ describe('Microdata Exploder tests', () => {
             'ExploderExplodeObj',
             moduleCode
         );
+
         expect(codeCreationResult.obj.$type$).to.equal('Module');
         expect(codeCreationResult.obj.name).to.equal('@module/ExploderExplodeObj');
         expect(codeCreationResult.obj.requires).to.deep.equal([
@@ -335,7 +375,6 @@ describe('Microdata Exploder tests', () => {
             },
             emailImploded
         )) as VersionedObjectResult<OneTest$Email>;
-
         expect(planResults.obj).to.deep.equal(email.obj);
 
         const expectedPlanObj: Plan = {
@@ -372,7 +411,6 @@ describe('Microdata Exploder tests', () => {
             },
             createNaschaImploded(tascha, sascha, wascha, mascha)
         );
-
         expect(planResults.obj).to.deep.equal(nascha.obj);
 
         const expectedPlanObj: Plan = {
@@ -395,8 +433,8 @@ describe('Microdata Exploder tests', () => {
         }
 
         expect(planObj.object.length).to.equal(5);
-        expect(planObj.clob).to.be.undefined;
-        expect(planObj.blob).to.be.undefined;
+        expect(planObj.clob).to.be.empty;
+        expect(planObj.blob).to.be.empty;
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });

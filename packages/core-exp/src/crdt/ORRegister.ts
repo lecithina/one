@@ -1,6 +1,5 @@
 import type {RecipeRule} from '../recipes';
 import {convertValue} from '../object-to-microdata';
-import {ORDERED_BY} from '../recipes';
 import {createRandomString} from '../system/crypto-helpers';
 import {isInteger, isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
@@ -84,39 +83,49 @@ export class ORRegister implements CRDTImplementation {
         return [
             {
                 itemprop: 'addList',
-                list: ORDERED_BY.APP,
-                rule: [
-                    {
-                        itemprop: 'uniqueId',
-                        valueType: 'string'
-                    },
-                    {
-                        itemprop: 'timestamp',
-                        valueType: 'number'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'object',
+                        rules: [
+                            {
+                                itemprop: 'uniqueId',
+                                itemtype: {type: 'string'}
+                            },
+                            {
+                                itemprop: 'timestamp',
+                                itemtype: {type: 'number'}
+                            },
+                            {
+                                itemprop: 'value',
+                                inheritFrom: {rule: path, exclude: ['list']}
+                            }
+                        ]
                     }
-                ]
+                }
             },
             {
                 itemprop: 'removeList',
-                list: ORDERED_BY.APP,
-                rule: [
-                    {
-                        itemprop: 'uniqueId',
-                        valueType: 'string'
-                    },
-                    {
-                        itemprop: 'timestamp',
-                        valueType: 'number'
-                    },
-                    {
-                        itemprop: 'value',
-                        inheritFrom: {rule: path, exclude: ['list']}
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'object',
+                        rules: [
+                            {
+                                itemprop: 'uniqueId',
+                                itemtype: {type: 'string'}
+                            },
+                            {
+                                itemprop: 'timestamp',
+                                itemtype: {type: 'number'}
+                            },
+                            {
+                                itemprop: 'value',
+                                inheritFrom: {rule: path, exclude: ['list']}
+                            }
+                        ]
                     }
-                ]
+                }
             }
         ];
     }

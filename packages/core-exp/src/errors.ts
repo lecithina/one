@@ -178,14 +178,14 @@ const ERRORS = {
     'O2M-INCLOB':
         'Expected "$refType", got "$type": $objects\n' +
         'If this is an IMPLODED OBJECT explode it first',
-    'O2M-CBAS0':
+    'O2M-RTYC1': 'Value for itemprop "$itemprop" should be of type "$type", Value: $val',
+    'O2M-RTYC2': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
+    'O2M-RTYC3': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
+    'O2M-RTYC4':
         'Value for hash-link itemprop "$itemprop" should be SHA-256 hash (lower case hex 64 ' +
         'characters), Value: $val',
-    'O2M-CBAS1': 'Value for itemprop "$itemprop" should be of type "$type", Value: $val',
     'O2M-CBAS2': 'Unexpected object as value for itemprop "$itemprop": ", Value: $val',
     'O2M-CBAS3': 'Property "$itemprop" is not a valid hash: "$val"',
-    'O2M-CBAS4': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
-    'O2M-CVAL2': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
     'O2M-CVAL3': 'Property "$itemprop" should not be array; Rule: $rule',
     'O2M-CVAL4': 'Property "$itemprop" should be an array; Rule: $rule;\nValue: $val',
     'O2M-CVAL5':
@@ -427,7 +427,8 @@ const ERRORS = {
     'URC-EREF': 'Value "$thing" is not a ONE Reference object',
     'URC-RRP1': 'No "Recipe" recipe',
     'URC-RRP2': 'Cannot find the nested RecipeRule objects array in Recipe recipe',
-
+    'URC-RRP3': "Cannot find the 'itemtype' field in Recipe recipe",
+    'URC-RRP4': "'Rule' field must be a bag type which has an object type as items",
     'URC-ERECI1': 'Not an object but "$type"',
     'URC-ERECI2': 'Rule #$index "isId" is set but not allowed in a nested rule',
     'URC-ERECI3': 'Rule #$index has an unknown property $prop',
@@ -468,7 +469,7 @@ const ERRORS = {
         'Rule #$index: optional "rule" must be non-empty array of RecipeRule objects; ' +
         'Property "rule": $rule',
     'URC-ERECI24':
-        'Rule #$index: "rule" can only be combined with [$allowed]; All keys: [$thingKeys]',
+        'Rule #$index: "rule" cannot be combined with [$notAllowed]; All keys: [$thingKeys]',
     'URC-ERECI25':
         'Rule #$index, itemprop "$itemprop": Property "rule" exists but its value is "undefined"' +
         ' - While this could be intentional it could also be a signe of a mistake, for example' +
@@ -483,6 +484,14 @@ const ERRORS = {
     'URC-ERECI28':
         'Rule #$index: "inheritFrom" is an object, therefore it must be of type ' +
         'RuleInheritanceWithOptions; value: "$inheritFrom"',
+    'URC-ERECI29': 'Rule #$index: "The value of "$type" must match the field "$field"',
+    'URC-ERECI30':
+        'Rule #$index: "Max" option must be higher than "Min" in numeric value type in $thing',
+    'URC-ERECI31':
+        'Rule #$index: "Key" option and "Value" option are missing in the map definion of "$map"',
+    'URC-ERECI32': 'Rule #$index: "Item" option is missing in the definion of "$list"',
+    'URC-ERECI33': 'Rule #$index: $type has no other option than "Type"',
+    'URC-ERECI34': 'Rule #$index: "Key" of Map Object cannot be "$type"',
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',

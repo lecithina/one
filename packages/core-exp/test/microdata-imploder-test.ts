@@ -1,7 +1,6 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-
 import {start} from '../lib/logger';
 import type {Person} from '../lib/recipes';
 import * as MicrodataImploder from '../lib/microdata-imploder';
@@ -255,38 +254,61 @@ describe('Microdata Imploder tests', () => {
         if (email.obj.html === undefined) {
             throw new Error('no html');
         }
-
         // expect(typeof o.start).to.equal('number');
         // expect(typeof o.end).to.equal('number');
         expect([...ref1.mapObj]).to.deep.equal([
-            ['from', [{start: 109, end: 283, hash: person1.idHash, hashLinkType: 'id'}]],
+            [
+                'from',
+                [
+                    {
+                        start: 132,
+                        end: 218,
+                        hash: 'd8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c',
+                        hashLinkType: 'id'
+                    }
+                ]
+            ],
             [
                 'to',
                 [
-                    {start: 283, end: 455, hash: person2.idHash, hashLinkType: 'id'},
-                    {start: 455, end: 627, hash: person3.idHash, hashLinkType: 'id'}
+                    {
+                        start: 250,
+                        end: 336,
+                        hash: '334eac40a8f45896420216136a53ccdbc31ec89fbde58d6a36376c2c4e7b2acd',
+                        hashLinkType: 'id'
+                    },
+                    {
+                        start: 345,
+                        end: 431,
+                        hash: '41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2',
+                        hashLinkType: 'id'
+                    }
                 ]
             ],
-            ['html', [{start: 777, end: 953, hash: email.obj.html, hashLinkType: 'clob'}]],
+            [
+                'html',
+                [
+                    {
+                        start: 591,
+                        end: 695,
+                        hash: '2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c',
+                        hashLinkType: 'clob'
+                    }
+                ]
+            ],
             [
                 'attachment',
                 [
                     {
-                        start: 953,
-                        end: 1135,
-                        hash:
-                            email.obj.attachment[0] < email.obj.attachment[1]
-                                ? email.obj.attachment[0]
-                                : email.obj.attachment[1],
+                        start: 725,
+                        end: 813,
+                        hash: '4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b',
                         hashLinkType: 'blob'
                     },
                     {
-                        start: 1135,
-                        end: 1317,
-                        hash:
-                            email.obj.attachment[0] > email.obj.attachment[1]
-                                ? email.obj.attachment[0]
-                                : email.obj.attachment[1],
+                        start: 822,
+                        end: 910,
+                        hash: 'e53761c6869a9f64d6a5aa8d064d111b89589fa5cc690019eca93707e084102f',
                         hashLinkType: 'blob'
                     }
                 ]
@@ -300,31 +322,106 @@ describe('Microdata Imploder tests', () => {
             [
                 'reference',
                 [
-                    {start: 104, end: 284, hash: person3.hash, hashLinkType: 'obj'},
-                    {start: 284, end: 464, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 464, end: 644, hash: person1.hash, hashLinkType: 'obj'}
+                    {
+                        start: 132,
+                        end: 219,
+                        hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 228,
+                        end: 315,
+                        hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 324,
+                        end: 411,
+                        hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
+                        hashLinkType: 'obj'
+                    }
                 ]
             ],
             [
                 'nestedReference1',
                 [
-                    {start: 743, end: 930, hash: person3.hash, hashLinkType: 'obj'},
-                    {start: 930, end: 1117, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 1117, end: 1304, hash: person1.hash, hashLinkType: 'obj'},
-                    {start: 1410, end: 1597, hash: person3.hash, hashLinkType: 'obj'},
-                    {start: 1597, end: 1784, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 1784, end: 1971, hash: person1.hash, hashLinkType: 'obj'}
+                    {
+                        start: 563,
+                        end: 650,
+                        hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 659,
+                        end: 746,
+                        hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 755,
+                        end: 842,
+                        hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 966,
+                        end: 1053,
+                        hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 1062,
+                        end: 1149,
+                        hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 1158,
+                        end: 1245,
+                        hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
+                        hashLinkType: 'obj'
+                    }
                 ]
             ],
             [
                 'nestedReference2',
                 [
-                    {start: 2075, end: 2262, hash: person3.hash, hashLinkType: 'obj'},
-                    {start: 2262, end: 2449, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 2449, end: 2636, hash: person1.hash, hashLinkType: 'obj'},
-                    {start: 2740, end: 2927, hash: person3.hash, hashLinkType: 'obj'},
-                    {start: 2927, end: 3114, hash: person2.hash, hashLinkType: 'obj'},
-                    {start: 3114, end: 3301, hash: person1.hash, hashLinkType: 'obj'}
+                    {
+                        start: 1411,
+                        end: 1498,
+                        hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 1507,
+                        end: 1594,
+                        hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 1603,
+                        end: 1690,
+                        hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 1813,
+                        end: 1900,
+                        hash: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 1909,
+                        end: 1996,
+                        hash: '6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a',
+                        hashLinkType: 'obj'
+                    },
+                    {
+                        start: 2005,
+                        end: 2092,
+                        hash: 'bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4',
+                        hashLinkType: 'obj'
+                    }
                 ]
             ]
         ]);
@@ -358,69 +455,95 @@ describe('Microdata Imploder tests', () => {
         const [idx1, idx2] = email.obj.attachment[0] < email.obj.attachment[1] ? [0, 1] : [1, 0];
 
         const result = await MicrodataImploder.implode(email.hash);
-
         expect(result).to.equal(
-            '<span itemscope itemtype="//refin.io/OneTest$Email">' +
+            '<div itemscope itemtype="//refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-                `<span itemprop="from" data-hash="${person1.hash}" ` +
-                `data-id-hash="${person1.idHash}" ` +
-                'itemscope itemtype="//refin.io/Person">' +
+                '<ol itemprop="from">' +
+                '<li>' +
+                '<span itemprop="from" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                '<div itemscope itemtype="//refin.io/Person">' +
                 '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                '</div>' +
                 '</span>' +
-                `<span itemprop="to" data-hash="${person3.hash}" ` +
-                `data-id-hash="${person3.idHash}" ` +
-                'itemscope itemtype="//refin.io/Person">' +
+                '</li>' +
+                '</ol>' +
+                '<ol itemprop="to">' +
+                '<li>' +
+                '<span itemprop="to" data-hash="bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4" data-id-hash="334eac40a8f45896420216136a53ccdbc31ec89fbde58d6a36376c2c4e7b2acd">' +
+                '<div itemscope itemtype="//refin.io/Person">' +
                 '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+                '</div>' +
                 '</span>' +
-                `<span itemprop="to" data-hash="${person2.hash}" ` +
-                `data-id-hash="${person2.idHash}" ` +
-                'itemscope itemtype="//refin.io/Person">' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="to" data-hash="6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a" data-id-hash="41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2">' +
+                '<div itemscope itemtype="//refin.io/Person">' +
                 '<span itemprop="email">Bsomeother@someother.com</span>' +
+                '</div>' +
                 '</span>' +
+                '</li>' +
+                '</ol>' +
                 '<span itemprop="date">1438418318011</span>' +
-                '<span itemprop="subject">' +
-                'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
-                '</span>' +
+                '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE' +
+                ' 455a95dae395c5ac4350c587197774fa77046f</span>' +
                 `<span itemprop="html" data-hash="${email.obj.html}">` +
                 escapeForHtml(await getTextFile(email.obj.html)) +
                 '</span>' +
+                '<ol itemprop="attachment">' +
+                '<li>' +
                 `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
                 (await readBlobAsBase64(email.obj.attachment[idx1])) +
                 '</span>' +
+                '</li>' +
+                '<li>' +
                 `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` +
                 (await readBlobAsBase64(email.obj.attachment[idx2])) +
                 '</span>' +
-                '</span>'
+                '</li>' +
+                '</ol>' +
+                '</div>'
         );
     });
 
     it('should implode an object AND recurse to include an object referenced by an included object', async () => {
         expect(await MicrodataImploder.implode(nascha.hash)).to.equal(
-            '<span itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+            '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Nascha</span>' +
-                '<span itemprop="child" data-hash="' +
-                tascha.hash +
-                '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                '<ol itemprop="child">' +
+                '<li>' +
+                '<span itemprop="child" data-hash="c5c70369ebd2ff664951aa40be2a24c40179a9767da11b7e5d9c991b45d58c7b">' +
+                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Tascha</span>' +
-                '<span itemprop="child" data-hash="' +
-                sascha.hash +
-                '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                '<ol itemprop="child">' +
+                '<li>' +
+                '<span itemprop="child" data-hash="ad0c8d78f27aa2aaf2c3445fa672ab28fe3cfe9c009cbbb42eaf81fc61ba9037">' +
+                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
-                [
-                    `<span itemprop="child" data-hash="${mascha.hash}` +
-                        '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
-                        '<span itemprop="name">Mascha</span>' +
-                        '</span>',
-                    `<span itemprop="child" data-hash="${wascha.hash}` +
-                        '" itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
-                        '<span itemprop="name">Wascha</span>' +
-                        '</span>'
-                ]
-                    .sort()
-                    .join('') +
+                '<ol itemprop="child">' +
+                '<li>' +
+                '<span itemprop="child" data-hash="610e584b3e1e85bbeeb480d2b4a35ed6fedb374a96b7cd398948dc435fd13ab6">' +
+                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                '<span itemprop="name">Wascha</span>' +
+                '</div>' +
                 '</span>' +
+                '</li>' +
+                '<li>' +
+                '<span itemprop="child" data-hash="840a6f7b04ffdeee92a9eec2b66de4684b4a905bc80485754bd0ba78a9396779">' +
+                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                '<span itemprop="name">Mascha</span>' +
+                '</div>' +
                 '</span>' +
-                '</span>'
+                '</li>' +
+                '</ol>' +
+                '</div>' +
+                '</span>' +
+                '</li>' +
+                '</ol>' +
+                '</div>' +
+                '</span>' +
+                '</li>' +
+                '</ol>' +
+                '</div>'
         );
     });
 

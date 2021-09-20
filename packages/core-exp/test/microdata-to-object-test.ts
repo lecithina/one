@@ -4,9 +4,8 @@ import {expect} from 'chai';
 
 import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object';
 import type {OneObjectTypes} from '../lib/recipes';
-import {ORDERED_BY} from '../lib/recipes';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
-import {addTestTypes, RECIPES} from './_register-types';
+import {addTestTypes} from './_register-types';
 
 describe('Microdata to Object conversion tests', () => {
     before(() => {
@@ -16,41 +15,37 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
         const obj = convertMicrodataToObject(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$Email">',
+                '<div itemscope itemtype="//refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<a itemprop="from" data-type="id"' +
-                    ' href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                    'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                '<a itemprop="to" data-type="id"' +
-                    ' href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                    '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                    '</a>',
-                '<a itemprop="to" data-type="id"' +
-                    ' href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                    'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                    '</a>',
+                '<ol itemprop="from">',
+                '<li>',
+                '<a data-type="id">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                '</li>',
+                '</ol>',
+                '<ol itemprop="to">',
+                '<li>',
+                '<a data-type="id">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                '</li>',
+                '<li>',
+                '<a data-type="id">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+                '</li>',
+                '</ol>',
                 '<span itemprop="date">1438418318000</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
-                '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
-                    '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
-                    '</a>',
-                '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-                    '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                    '</a>',
-                '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
-                    '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
-                    '</a>',
-                '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
-                    'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
-                    '</a>',
-                '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
-                    '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
-                    '</a>',
-                '</span>'
+                '<a itemprop="html" data-type="clob">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</a>',
+                '<a itemprop="text" data-type="blob">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+                '<ol itemprop="attachment">',
+                '<li>',
+                '<a data-type="blob">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</a>',
+                '</li>',
+                '<li>',
+                '<a data-type="blob">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</a>',
+                '</li>',
+                '</ol>',
+                '<a itemprop="rawEmail" data-type="blob">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</a>',
+                '</div>'
             ].join('')
         );
-
         expect(obj).to.deep.equal({
             $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com',
@@ -73,11 +68,9 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert microdata of type "Person" to a JS object', () => {
         const obj = convertMicrodataToObject(
-            [
-                '<span itemscope itemtype="//refin.io/Person">',
-                '<span itemprop="email">winfried@mail.com</span>',
-                '</span>'
-            ].join('')
+            '<div itemscope itemtype="//refin.io/Person">' +
+                '<span itemprop="email">winfried@mail.com</span>' +
+                '</div>'
         );
 
         expect(obj).to.deep.equal({
@@ -88,12 +81,12 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should NOT convert imploded microdata', () => {
         const microdata = [
-            '<span itemscope itemtype="//refin.io/Access">',
-            '<span itemprop="object" itemscope itemtype="//refin.io/OneTest$Email">',
+            '<div itemscope itemtype="//refin.io/Access">',
+            '<div itemprop="object" itemscope itemtype="//refin.io/OneTest$Email">',
             '<span itemprop="messageID">3Mai1</span>',
             '<span itemprop="subject">Betreff</span>',
-            '</span>',
-            '</span>'
+            '</div>',
+            '</div>'
         ].join('');
 
         function fn(): OneObjectTypes {
@@ -102,23 +95,26 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(fn).to.throw(
             Error,
-            'M2O-PD1: Value for property "object" is missing but there is no "optional" flag;\nMicrodata: ' +
-                microdata
+            'M2O-PD1: Value for property "object" is missing but there is no "optional" flag'
         );
     });
 
     it('should convert microdata with reference type', () => {
         const obj = convertMicrodataToObject(
             [
-                '<span itemscope itemtype="//refin.io/Access">',
-                '<a itemprop="object" data-type="obj" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<div itemscope itemtype="//refin.io/Access">',
+                '<a itemprop="object" data-type="obj">' +
                     'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
-                '<a itemprop="person" data-type="id"' +
-                    ' href="111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e">' +
-                    '111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e' +
-                    '</a>',
-                '</span>'
+                '<ol itemprop="person">',
+                '<li>',
+                '<a data-type="id"' +
+                    '>111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e</a>',
+                '</li>',
+                '</ol>',
+                '<ol itemprop="group">',
+                '</ol>',
+                '</div>'
             ].join('')
         );
 
@@ -133,12 +129,16 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert microdata with empty array field to an empty array', () => {
         const obj = convertMicrodataToObject(
             [
-                '<span itemscope itemtype="//refin.io/Access">',
-                '<a itemprop="object" data-type="obj" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
+                '<div itemscope itemtype="//refin.io/Access">',
+                '<a itemprop="object" data-type="obj">' +
                     'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
                     '</a>',
+                '<ol itemprop="person">',
+                '</ol>',
+                '<ol itemprop="group">',
+                '</ol>',
                 // EMPTY array properties: person, group
-                '</span>'
+                '</div>'
             ].join('')
         );
 
@@ -152,13 +152,13 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should FAIL to convert imploded microdata with incorrect reference type', () => {
         const microdata = [
-            '<span itemscope itemtype="//refin.io/Access">',
+            '<div itemscope itemtype="//refin.io/Access">',
             '<span itemprop="object" itemscope itemtype="//refin.io/OneTest$Email">',
-            '<a itemprop="id" data-type="id" href="3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
+            '<a itemprop="id" data-type="id">' +
                 '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
                 '</a>',
             '</span>',
-            '</span>'
+            '</div>'
         ].join('');
 
         function objFn(): OneObjectTypes {
@@ -175,9 +175,9 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    '<span itemscope itemtype="//refin.io/UNKNOWN">',
+                    '<div itemscope itemtype="//refin.io/UNKNOWN">',
                     '<span itemprop="email">winfried@mail.com</span>',
-                    '</span>'
+                    '</div>'
                 ].join('')
             );
         }
@@ -189,14 +189,14 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
+                    '<div itemscope itemtype="//refin.io/OneTest$ImapAccount">',
                     '<span itemprop="email">winfried@mail.com</span>',
                     '<span itemprop="host">www.mail.com</span>',
                     '<span itemprop="user">mail</span>',
                     '<span itemprop="password">password</span>',
                     '<span itemprop="port">42</span>',
                     '<span itemprop="tlsOptions">{not a valid json string}</span>',
-                    '</span>'
+                    '</div>'
                 ].join('')
             );
         }
@@ -208,35 +208,35 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    '<span itemscope itemtype="//refin.io/OneTest$Email"', // ERROR
+                    '<div itemscope itemtype="//refin.io/OneTest$Email"',
                     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                    '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                        '</a>',
+                    '<ol itemprop="from">',
+                    '<li>',
+                    '<a data-type="id">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '</ol>',
+                    '<ol itemprop="to">',
+                    '<li>',
+                    '<a data-type="id">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="id">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+                    '</li>',
+                    '</ol>',
                     '<span itemprop="date">1438418318001</span>',
                     '<span itemprop="subject">Zwei Anhänge</span>',
-                    '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
-                        '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
-                        '</a>',
-                    '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-                        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                        '</a>',
-                    '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
-                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
-                        '</a>',
-                    '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
-                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
-                        '</a>',
-                    '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
-                        '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
-                        '</a>',
-                    '</span>'
+                    '<a itemprop="html" data-type="clob">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</a>',
+                    '<a itemprop="text" data-type="blob">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+                    '<ol itemprop="attachment">',
+                    '<li>',
+                    '<a data-type="blob">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="blob">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</a>',
+                    '</li>',
+                    '</ol>',
+                    '<a itemprop="rawEmail" data-type="blob">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</a>',
+                    '</div>'
                 ].join('')
             );
         }
@@ -251,41 +251,46 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    '<span itemscope itemtype="//refin.io/OneTest$Email">', // ERROR
+                    '<div itemscope itemtype="//refin.io/OneTest$Email">',
                     '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
                     '<span itemprop="fake">UNKNOWN TAG</span>',
-                    '<a itemprop="from" data-type="id" href="cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184">' +
-                        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
-                        '</a>',
-                    '<a itemprop="to" data-type="id" href="aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208">' +
-                        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
-                        '</a>',
+                    '<ol itemprop="from">',
+                    '<li>',
+                    '<a data-type="id">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '</ol>',
+                    '<ol itemprop="to">',
+                    '<li>',
+                    '<a data-type="id">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="id">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
+                    '</li>',
+                    '</ol>',
                     '<span itemprop="date">1438418318001</span>',
                     '<span itemprop="subject">Zwei Anhänge</span>',
-                    '<a itemprop="html" data-type="clob" href="7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4">' +
-                        '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
-                        '</a>',
-                    '<a itemprop="text" data-type="blob" href="0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a">' +
-                        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
-                        '</a>',
-                    '<a itemprop="attachment" data-type="blob" href="7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71">' +
-                        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
-                        '</a>',
-                    '<a itemprop="attachment" data-type="blob" href="d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965">' +
-                        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
-                        '</a>',
-                    '<a itemprop="rawEmail" data-type="blob" href="59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95">' +
-                        '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
-                        '</a>',
-                    '</span>'
+                    '<a itemprop="html" data-type="clob">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</a>',
+                    '<a itemprop="text" data-type="blob">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+                    '<ol itemprop="attachment">',
+                    '<li>',
+                    '<a data-type="blob">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</a>',
+                    '</li>',
+                    '<li>',
+                    '<a data-type="blob">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</a>',
+                    '</li>',
+                    '</ol>',
+                    '<a itemprop="rawEmail" data-type="blob">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</a>',
+                    '</div>'
                 ].join('')
             );
         }
 
-        expect(objFn).to.throw(Error, 'Expected end-tag </span> not found (position: 109)');
+        // if html field was not present in the object, the error would be 'Expected end-tag </div>
+        // because of the unknown tag
+        expect(objFn).to.throw(
+            Error,
+            'M2O-POM1: Expected end-tag </div> not found (position: 108), Microdata:'
+        );
     });
 
     it('should convert microdata with similar property names into JS object', async () => {
@@ -312,7 +317,7 @@ describe('Microdata to Object conversion tests', () => {
 
         const obj = convertMicrodataToObject(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
+                '<div itemscope itemtype="//refin.io/OneTest$ImapAccount">',
                 '<span itemprop="email">tester@demo.org</span>',
                 `<span itemprop="host">${host}</span>`,
                 `<span itemprop="user">${user}</span>`,
@@ -321,9 +326,11 @@ describe('Microdata to Object conversion tests', () => {
                 '<span itemprop="tls">true</span>',
                 '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                 '<span itemprop="delimiter">/</span>',
-                `<a itemprop="mailbox" data-type="id" href="${inboxIdHash}">${inboxIdHash}</a>`,
-                `<a itemprop="mailbox" data-type="id" href="${sentIdHash}">${sentIdHash}</a>`,
-                '</span>'
+                '<ol itemprop="mailbox">',
+                `<li><a data-type="id">${inboxIdHash}</a></li>`,
+                `<li><a data-type="id">${sentIdHash}</a></li>`,
+                '</ol>',
+                '</div>'
             ].join('')
         );
 
@@ -343,56 +350,93 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert "OneTest$TypeTest" microdata to object', () => {
         const obj = convertMicrodataToObject(
-            [
-                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
-                '<span itemprop="string">winfried</span>',
-                '<span itemprop="string"></span>',
-                '<span itemprop="boolean">true</span>',
-                '<span itemprop="boolean">false</span>',
-                '<span itemprop="number">123.123</span>',
-                '<span itemprop="number">42</span>',
-                '<span itemprop="number">1.2e+23</span>',
-                '<span itemprop="number">0.01</span>',
-                '<span itemprop="object">[{"array":[1,2,3],"bar":"foo","obj":{}},[1,2,3]]</span>',
-                '<span itemprop="Map">[]</span>',
-                '<span itemprop="Map">[["key1","value1"],["key2","value2"]]</span>',
-                '<span itemprop="Set">[]</span>',
-                '<span itemprop="Set">[1,2,3]</span>',
-                '</span>'
-            ].join(''),
+            '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
+                '<ul itemprop="string">' +
+                '<li>winfried \'win\'fried\' "winfried""</li>' +
+                '<li></li>' +
+                '</ul>' +
+                '<ul itemprop="boolean">' +
+                '<li>true</li>' +
+                '<li>false</li>' +
+                '</ul>' +
+                '<ul itemprop="number">' +
+                '<li>123.123</li>' +
+                '<li>42</li>' +
+                '<li>1.2e+23</li>' +
+                '<li>0.01</li>' +
+                '</ul>' +
+                '<ul itemprop="integer">' +
+                '<li>123</li>' +
+                '<li>42</li>' +
+                '<li>1</li>' +
+                '<li>0</li>' +
+                '</ul>' +
+                '<span itemprop="object">[{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]},[1,2,3],42]</span>' +
+                '<ul itemprop="map">' +
+                '<li>' +
+                '<dl></dl>' +
+                '</li>' +
+                '<li>' +
+                '<dl>' +
+                '<dt>key1</dt>' +
+                '<dd>value1</dd>' +
+                '<dt>key2</dt>' +
+                '<dd>value2</dd>' +
+                '</dl>' +
+                '</li>' +
+                '</ul>' +
+                '<ul itemprop="set">' +
+                '<li>' +
+                '<ol></ol>' +
+                '</li>' +
+                '<li>' +
+                '<ol>' +
+                '<li>1</li>' +
+                '<li>2</li>' +
+                '<li>3</li>' +
+                '</ol>' +
+                '</li>' +
+                '</ul>' +
+                '</div>',
             'OneTest$TypeTest'
         );
 
-        if (!obj.Map || !obj.Set) {
+        if (!obj.map || !obj.set) {
             throw new Error('no Map, no Set');
         }
 
-        expect(obj.Map[0] instanceof Map).to.be.true;
-        expect(obj.Map[1] instanceof Map).to.be.true;
-        expect(obj.Set[0] instanceof Set).to.be.true;
-        expect(obj.Set[1] instanceof Set).to.be.true;
+        expect(obj.map[0] instanceof Map).to.be.true;
+        expect(obj.map[1] instanceof Map).to.be.true;
+        expect(obj.set[0] instanceof Set).to.be.true;
+        expect(obj.set[1] instanceof Set).to.be.true;
 
         expect(obj).to.deep.equal({
             $type$: 'OneTest$TypeTest',
-            string: ['winfried', ''],
+            string: ['winfried \'win\'fried\' "winfried""', ''],
             boolean: [true, false],
             number: [123.123, 42, 1.2e23, 0.01],
-            Map: [
+            integer: [123, 42, 1, 0],
+            map: [
                 new Map(),
                 new Map([
                     ['key1', 'value1'],
                     ['key2', 'value2']
                 ])
             ],
-            Set: [new Set(), new Set([1, 2, 3])],
+            set: [new Set(), new Set([1, 2, 3])],
             // Always stored as single value even if list was set (which checks forbid)
             object: [
                 {
-                    array: [1, 2, 3],
+                    array: [],
                     bar: 'foo',
-                    obj: {}
+                    map: [
+                        ['key1', 'value1'],
+                        ['key2', 'value2']
+                    ],
+                    set: [1, 2, 3]
                 },
-                [1, 2, 3]
+                [1, 2, 3],
+                42
             ]
         });
     });
@@ -413,9 +457,9 @@ describe('Microdata to Object conversion tests', () => {
         for (const type of Object.keys(values)) {
             values[type as keyof typeof values].forEach((v: any, idx: number) => {
                 const microdata = [
-                    '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
+                    '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
                     `<span itemprop="object">${v}</span>`,
-                    '</span>'
+                    '</div>'
                 ].join('');
 
                 expect(convertMicrodataToObject(microdata)).to.deep.equal({
@@ -428,36 +472,48 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert recursive microdata to a JS object', () => {
         const obj = convertMicrodataToObject(
-            [
-                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
-                '<span itemprop="name">Person =&gt; OneTest$Email</span>',
-                '<span itemprop="keyJsType">string</span>',
-                '<span itemprop="valueJsType">string</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
-                '<span itemprop="value">6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325</span>',
-                '<span itemprop="value">2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '<span itemprop="value">2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>',
-                '</span>',
-                '</span>'
-            ].join('')
+            '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
+                '<span itemprop="name">Person =&gt; OneTest$Email</span>' +
+                '<span itemprop="keyJsType">string</span>' +
+                '<span itemprop="valueJsType">string</span>' +
+                '<ul itemprop="item">' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+                '<ul itemprop="value">' +
+                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+                '<ul itemprop="value">' +
+                '<li>55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
+                '<ul itemprop="value">' +
+                '<li>25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '<li>2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '</ul>' +
+                '</div>'
         );
 
         expect(obj).to.deep.equal({
@@ -470,54 +526,61 @@ describe('Microdata to Object conversion tests', () => {
                     key: '0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
                         '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         '3226d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         '3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         '3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                        '3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         '4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
                     ]
                 },
                 {
                     key: '4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
-                        '1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                        '55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325',
+                        '55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         '6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                         '7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
                     ]
                 },
                 {
                     key: '5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
                     value: [
-                        '25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325',
-                        '2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
-                        '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
+                        '25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a',
+                        '2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a'
                     ]
                 }
             ]
         });
     });
 
+    // @todo make the parser check required values
     it('should FAIL to convert recursive microdata if the subobject has the properties', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
+                    '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                     '<span itemprop="name">Person =&gt; OneTest$Email</span>',
                     '<span itemprop="keyJsType">string</span>',
                     '<span itemprop="valueJsType">string</span>',
-                    '<span itemprop="item">',
-                    '<span itemprop="email">winfried@mail.com</span>',
-                    '</span>',
-                    '</span>'
+                    '<ul itemprop="item">',
+                    '<li>',
+                    '<div>',
+                    '<ul itemprop="value">',
+                    '<li>s</li>',
+                    '</ul>',
+                    '</div>',
+                    '</li>',
+                    '</ul>',
+                    '</div>'
                 ].join('')
             );
         }
 
         expect(objFn).to.throw(
             Error,
-            'M2O-PND1: Value for property "key" is missing, but there is no "optional" flag'
+            'M2O-PD1: Value for property "key" is missing but there is no "optional" flag'
         );
     });
 
@@ -525,9 +588,9 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    '<span itemscope itemtype="//refin.io/Person">',
+                    '<div itemscope itemtype="//refin.io/Person">',
                     '<span itemprop="email">winfried@mail.com</span>',
-                    '</span>'
+                    '</div>'
                 ].join(''),
                 // We expect an Access object
                 'Access'
@@ -541,7 +604,7 @@ describe('Microdata to Object conversion tests', () => {
         function objFn(): OneObjectTypes {
             return convertMicrodataToObject(
                 [
-                    '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
+                    '<div itemscope itemtype="//refin.io/OneTest$ImapAccount">',
                     '<span itemprop="email">foo@bar.com</span>',
                     '<span itemprop="host">foo.bar.com</span>',
                     '<span itemprop="user">foobar</span>',
@@ -550,29 +613,41 @@ describe('Microdata to Object conversion tests', () => {
                     '<span itemprop="tls">true</span>',
                     '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                     '<span itemprop="delimiter">/</span>',
-                    '<a itemprop="mailbox" data-type="id" href="NOT A HASH">NOT A HASH</a>',
-                    '</span>'
+                    '<ol itemprop="mailbox">',
+                    '<li><a data-type="id">NOT A HASH</a></li>',
+                    '</ol>',
+                    '</div>'
                 ].join('')
             );
         }
 
-        expect(objFn).to.throw(Error, 'M2O-PV1: Property "mailbox" is not a valid hash: ""');
+        expect(objFn).to.throw(
+            Error,
+            'M2O-PV1: Property "mailbox" is not a valid hash: "NOT A HASH'
+        );
     });
 
     it('should convert microdata all three hash ONE object link types', () => {
         const obj = convertMicrodataToObject(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$ReferenceTest">',
-                '<a itemprop="versionedRef" data-type="obj" href="96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544">',
-                '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                '</a>',
-                '<a itemprop="unversionedRef" data-type="obj" href="5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e">',
-                '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
-                '</a>',
-                '<a itemprop="idRef" data-type="id" href="7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3">' +
-                    '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3' +
-                    '</a>',
-                '</span>'
+                '<div itemscope itemtype="//refin.io/OneTest$ReferenceTest">',
+                '<ol itemprop="versionedRef">',
+                '<li>',
+                '<a data-type="obj">96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544</a>',
+                '</li>',
+                '</ol>',
+                '<ol itemprop="unversionedRef">',
+                '<li>',
+                '<a data-type="obj">5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e</a>',
+                '</li>',
+                '</ol>',
+                '<ol itemprop="idRef">',
+                '<li>',
+                '<a data-type="id"' +
+                    '>7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3</a>',
+                '</li>',
+                '</ol>',
+                '</div>'
             ].join('')
         );
 
@@ -586,39 +661,50 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert Recipe object to microdata', () => {
         const obj = convertMicrodataToObject(
-            [
-                '<span itemscope itemtype="//refin.io/Recipe">',
-                '<span itemprop="name">Demo</span>',
-                '<span itemprop="rule">',
-                '<span itemprop="itemprop">prop1</span>',
-                '</span>',
-                '<span itemprop="rule">',
-                '<span itemprop="itemprop">prop2</span>',
-                '<span itemprop="isId">true</span>',
-                '</span>',
-                '<span itemprop="rule">',
-                '<span itemprop="itemprop">prop3</span>',
-                '<span itemprop="list">' + ORDERED_BY.APP + '</span>',
-                '</span>',
-                '<span itemprop="rule">',
-                '<span itemprop="itemprop">prop4</span>',
-                '<span itemprop="valueType">object</span>',
-                '</span>',
-                '<span itemprop="rule">',
-                '<span itemprop="itemprop">prop5</span>',
-                '<span itemprop="referenceToObj">["OneTest$Email","OneTest$Mailbox"]</span>',
-                '</span>',
-                '<span itemprop="rule">',
-                '<span itemprop="itemprop">prop6</span>',
-                '<span itemprop="referenceToBlob">true</span>',
-                '</span>',
-                '</span>'
-            ].join('')
+            '<div itemscope itemtype="//refin.io/Recipe">' +
+                '<span itemprop="name">DEMO</span>' +
+                '<ul itemprop="rule">' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop1</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop2</span>' +
+                '<span itemprop="isId">true</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop3</span>' +
+                '<span itemprop="itemtype">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop4</span>' +
+                '<span itemprop="itemtype">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop5</span>' +
+                '<span itemprop="itemtype">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="itemprop">prop6</span>' +
+                '</div>' +
+                '</li>' +
+                '</ul>' +
+                '</div>'
         );
 
         expect(obj).to.deep.equal({
             $type$: 'Recipe',
-            name: 'Demo',
+            name: 'DEMO',
             rule: [
                 {
                     itemprop: 'prop1'
@@ -629,19 +715,27 @@ describe('Microdata to Object conversion tests', () => {
                 },
                 {
                     itemprop: 'prop3',
-                    list: ORDERED_BY.APP
+                    itemtype: {type: 'array', array: {item: {type: 'string', string: {}}}}
                 },
                 {
                     itemprop: 'prop4',
-                    valueType: 'object'
+                    itemtype: {
+                        type: 'map',
+                        map: {
+                            key: {type: 'string', string: {}},
+                            value: {type: 'string', string: {}}
+                        }
+                    }
                 },
                 {
                     itemprop: 'prop5',
-                    referenceToObj: new Set(['OneTest$Email', 'OneTest$Mailbox'])
+                    itemtype: {
+                        type: 'referenceToObj',
+                        referenceToObj: ['OneTest$Email', 'OneTest$Mailbox']
+                    }
                 },
                 {
-                    itemprop: 'prop6',
-                    referenceToBlob: true
+                    itemprop: 'prop6'
                 }
             ]
         });
@@ -649,31 +743,42 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert nested key-value map microdata to key-value map object', () => {
         const obj = convertMicrodataToObject(
-            [
-                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
-                '<span itemprop="name">Test Map</span>',
-                '<span itemprop="item">',
-                // Add a few quote characters (uneven number too)
-                '<span itemprop="key">"key"1"</span>',
-                '<span itemprop="value">"v\'1-1</span>',
-                '<span itemprop="value">\'v1-2\'</span>',
-                '<span itemprop="value">v1-3</span>',
-                '<span itemprop="value">v1-4</span>',
-                '<span itemprop="value">v1-5</span>',
-                '</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">key2</span>',
-                '<span itemprop="value">v2-1</span>',
-                '<span itemprop="value">v2-2</span>',
-                '<span itemprop="value">v2-3</span>',
-                '</span>',
-                '<span itemprop="item">',
-                '<span itemprop="key">key3</span>',
-                '<span itemprop="value">v3-1</span>',
-                '<span itemprop="value">v3-2</span>',
-                '</span>',
-                '</span>'
-            ].join('')
+            '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
+                '<span itemprop="name">Test Map</span>' +
+                '<ul itemprop="item">' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">key1</span>' +
+                '<ul itemprop="value">' +
+                '<li>v1-1</li>' +
+                '<li>v1-2</li>' +
+                '<li>v1-3</li>' +
+                '<li>v1-4</li>' +
+                '<li>v1-5</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">key2</span>' +
+                '<ul itemprop="value">' +
+                '<li>v2-1</li>' +
+                '<li>v2-2</li>' +
+                '<li>v2-3</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '<li>' +
+                '<div>' +
+                '<span itemprop="key">key3</span>' +
+                '<ul itemprop="value">' +
+                '<li>v3-1</li>' +
+                '<li>v3-2</li>' +
+                '</ul>' +
+                '</div>' +
+                '</li>' +
+                '</ul>' +
+                '</div>'
         );
 
         expect(obj).to.deep.equal({
@@ -681,9 +786,9 @@ describe('Microdata to Object conversion tests', () => {
             name: 'Test Map',
             item: [
                 {
-                    key: '"key"1"',
+                    key: 'key1',
                     // eslint-disable-next-line quotes
-                    value: ['"v\'1-1', "'v1-2'", 'v1-3', 'v1-4', 'v1-5']
+                    value: ['v1-1', 'v1-2', 'v1-3', 'v1-4', 'v1-5']
                 },
                 {
                     key: 'key2',
@@ -698,9 +803,10 @@ describe('Microdata to Object conversion tests', () => {
 
         const obj2 = convertMicrodataToObject(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
+                '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
                 '<span itemprop="name">Test Map</span>',
-                '</span>'
+                '<ul itemprop="item"></ul>',
+                '</div>'
             ].join('')
         );
 
@@ -713,13 +819,13 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert object with RegExp-checked string value', () => {
         const microdata = convertMicrodataToObject(
-            [
-                '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
-                '<span itemprop="string">winfried</span>',
-                '<span itemprop="string"></span>',
-                '<span itemprop="string">WINFRied</span>',
-                '</span>'
-            ].join('')
+            '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
+                '<ul itemprop="string">' +
+                '<li>winfried</li>' +
+                '<li></li>' +
+                '<li>WINFRied</li>' +
+                '</ul>' +
+                '</div>'
         );
 
         expect(microdata).to.deep.equal({
@@ -733,43 +839,40 @@ describe('Microdata to Object conversion tests', () => {
 
         function convertFn(): OneObjectTypes {
             return convertMicrodataToObject(
-                [
-                    '<span itemscope itemtype="//refin.io/OneTest$TypeTest">',
-                    '<span itemprop="string">winfried</span>',
-                    '<span itemprop="string">' + improperValue + '</span>',
-                    '<span itemprop="string">WINFRied</span>',
-                    '</span>'
-                ].join('')
+                '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
+                    '<ul itemprop="string">' +
+                    '<li>winfried</li>' +
+                    `<li>${improperValue}</li>` +
+                    '<li>WINFRied</li>' +
+                    '</ul>' +
+                    '</div>'
             );
         }
 
-        const re: RegExp = (RECIPES.find(recipe => recipe.name === 'OneTest$TypeTest') as any)
-            .rule[0].regexp;
-
         expect(convertFn).to.throw(
             Error,
-            `Value "${improperValue}" does not match RegExp ` + re.toString()
+            'M2O-PV3: Value "1$äöü&%§$&%%&" does not match RegExp "^[\\\\w\\"\'\\\\s]*$"'
         );
     });
 
     it('should convert microdata of type "OneTest$Inherit1Recipe" to a JS object', () => {
         const obj = convertMicrodataToObject(
             [
-                '<span itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">',
-                '<span itemprop="namedRuleProp1">',
-                '<span itemprop="namedRuleItem1">ruleItemValue1</span>',
-                '</span>',
-                '<span itemprop="inheritRuleProp1">',
-                '<span itemprop="override1">',
-                '<span itemprop="namedRuleItem1">value1</span>',
-                '</span>',
-                '</span>',
-                '<span itemprop="inheritRuleProp2">',
-                '<span itemprop="override2">',
-                '<span itemprop="namedRuleItem2">value2</span>',
-                '</span>',
-                '</span>',
-                '</span>'
+                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    '<div itemprop="namedRuleProp1">' +
+                    '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp1">' +
+                    '<div itemprop="override1">' +
+                    '<span itemprop="namedRuleItem1">value1</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp2">' +
+                    '<div itemprop="override2">' +
+                    '<span itemprop="namedRuleItem2">value2</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '</div>'
             ].join('')
         );
 
@@ -793,25 +896,22 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert microdata of type "OneTest$Inherit2Recipe" to a JS object', () => {
         const obj = convertMicrodataToObject(
-            [
-                '<span itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">',
-                '<span itemprop="namedRuleProp2">',
-                '<span itemprop="namedRuleItem2">ruleItemValue2</span>',
-                '</span>',
-                '<span itemprop="inheritRuleProp1">',
-                '<span itemprop="override1">',
-                '<span itemprop="namedRuleItem1">value1</span>',
-                '</span>',
-                '</span>',
-                '<span itemprop="inheritRuleProp2">',
-                '<span itemprop="override2">',
-                '<span itemprop="namedRuleItem2">value2</span>',
-                '</span>',
-                '</span>',
-                '</span>'
-            ].join('')
+            '<div itemscope itemtype="//refin.io/OneTest$Inherit2Recipe">' +
+                '<div itemprop="namedRuleProp2">' +
+                '<span itemprop="namedRuleItem2">ruleItemValue2</span>' +
+                '</div>' +
+                '<div itemprop="inheritRuleProp1">' +
+                '<div itemprop="override1">' +
+                '<span itemprop="namedRuleItem1">value1</span>' +
+                '</div>' +
+                '</div>' +
+                '<div itemprop="inheritRuleProp2">' +
+                '<div itemprop="override2">' +
+                '<span itemprop="namedRuleItem2">value2</span>' +
+                '</div>' +
+                '</div>' +
+                '</div>'
         );
-
         expect(obj).to.deep.equal({
             $type$: 'OneTest$Inherit2Recipe',
             namedRuleProp2: {
@@ -833,9 +933,9 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert ID microdata of type "Person" to a JS object', () => {
         const obj = convertIdMicrodataToObject(
             [
-                `<span ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person">`,
+                `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person">`,
                 '<span itemprop="email">winfried@mail.com</span>',
-                '</span>'
+                '</div>'
             ].join('')
         );
 

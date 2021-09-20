@@ -18,56 +18,260 @@
  * those rules is better than hard-coding everything, in case of changes.
  * @private
  * @typedef {object} CachedRuleProperties
- * @property {ValueTypeStrings} valueType
+ * @property {ValueType} valueType
  * @property {boolean} optional Whether a rule property is optional
  */
 interface CachedRuleProperties {
-    valueType: ValueTypeStrings;
+    valueType: ValueType['type'];
     optional: boolean;
 }
 
 import {createError} from '../errors';
-import type {Recipe, RecipeRule, RuleInheritanceWithOptions, ValueTypeStrings} from '../recipes';
-import {CORE_RECIPES, ORDERED_BY} from '../recipes';
+import type {
+    ArrayValue,
+    BagValue,
+    IntegerValue,
+    MapValue,
+    NumberValue,
+    ObjectValue,
+    Recipe,
+    RecipeRule,
+    ReferenceToIdValue,
+    ReferenceToObjValue,
+    RuleInheritanceWithOptions,
+    SetValue,
+    StringValue,
+    ValueType
+} from '../recipes';
+import {CORE_RECIPES} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
 
 /**
- * For easier and faster access for type checks, the values of core-types module's export
- * {@see ORDERED_BY}
- * @private
- * @type {Set<string>}
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
  */
-const LIST_OPTIONS_VALUES = new Set(Object.values(ORDERED_BY));
+function ensureStringFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedStringValue = typeObj as StringValue;
+
+        // because the actual regexp got stringified
+        if (getObjTypeName(castedStringValue.regexp) !== 'RegExp') {
+            castedStringValue.regexp = new RegExp(castedStringValue.regexp as RegExp);
+        }
+
+        if (
+            castedStringValue.regexp !== undefined &&
+            getObjTypeName(castedStringValue.regexp) !== 'RegExp'
+        ) {
+            throw createError('URC-ERECI22', {index, castedStringValue});
+        }
+    };
+}
 
 /**
- * The Javascript types supported in ONE object values. These type strings are used in ONE object
- * recipes to describe values. ONE automatically converts from and to these values when writing
- * or reading a ONE object microdata representation.
- * Set object containing the values "string"|"boolean"|"number"|"regexp"|"object"|"Map"|"Set
- * @private
- * @type {Set<ValueTypeStrings>}
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
  */
-const JS_TYPE_STRINGS: Set<ValueTypeStrings> = new Set([
-    'string',
-    'boolean',
-    'number',
-    'integer',
-    'regexp',
-    'object',
-    'Map',
-    'Set'
-]);
+function ensureIntegerFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedIntengerValue = typeObj as IntegerValue;
+
+        if (
+            castedIntengerValue.max &&
+            castedIntengerValue.min &&
+            !(castedIntengerValue.max > castedIntengerValue.min)
+        ) {
+            throw createError('URC-ERECI30', {index, thing: castedIntengerValue});
+        }
+    };
+}
 
 /**
- * When using nested objects the rule that has a "rule" array property with sub-rules for the
- * nested object (not "included object", that's a whole ONE object and only exists in imploded
- * objects). When a property contains a nested object instead of a value only those other rule
- * properties make sense:
- * @private
- * @type {Set<string>}
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
  */
-const ALLOWED_WITH_NESTED_RULES = new Set(['itemprop', 'list', 'rule', 'optional']);
+function ensureNumberFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedNumberValue = typeObj as NumberValue;
+
+        if (
+            castedNumberValue.max &&
+            castedNumberValue.min &&
+            !(castedNumberValue.max > castedNumberValue.min)
+        ) {
+            throw createError('URC-ERECI30', {index, thing: castedNumberValue});
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureReferenceToObjFn() {
+    return (typeObj: ValueType, index: number) => {
+        const obj = typeObj as ReferenceToObjValue;
+
+        // because type is now an object, set is transformed into an array when the
+        // recipe its converted to microdata
+        if (Array.isArray(obj.allowedTypes)) {
+            obj.allowedTypes = new Set(...obj.allowedTypes);
+        }
+
+        if (
+            !(obj.allowedTypes instanceof Set) ||
+            // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
+            // "lazy recipe registration", when a type is mentioned that is not yet
+            // registered
+            !Array.from(obj.allowedTypes).every(type => isString(type))
+        ) {
+            throw createError('URC-ERECI14', {
+                index: index,
+                ref: obj.allowedTypes,
+                oName: getObjTypeName(obj.allowedTypes)
+            });
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureReferenceToIdFn() {
+    return (typeObj: ValueType, index: number) => {
+        const obj = typeObj as ReferenceToIdValue;
+
+        // because type is now an object, set is transformed into an array when the
+        // recipe its converted to microdata
+        if (Array.isArray(obj.allowedTypes)) {
+            obj.allowedTypes = new Set(...obj.allowedTypes);
+        }
+
+        if (
+            !(obj.allowedTypes instanceof Set) ||
+            // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable
+            // "lazy recipe registration", when a type is mentioned that is not yet
+            // registered
+            !Array.from(obj.allowedTypes).every(type => isString(type))
+        ) {
+            throw createError('URC-ERECI14', {
+                index: index,
+                ref: obj.allowedTypes,
+                oName: getObjTypeName(obj.allowedTypes)
+            });
+        }
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureMapFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedMapValue = typeObj as MapValue;
+
+        const BANNED_MAP_KEY_TYPES = new Set([
+            'bag',
+            'array',
+            'set',
+            'map',
+            'stringifiable',
+            'object'
+        ]);
+
+        if (castedMapValue.key === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                map: castedMapValue
+            });
+        }
+
+        if (castedMapValue.value === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                map: castedMapValue
+            });
+        }
+
+        if (BANNED_MAP_KEY_TYPES.has(castedMapValue.key.type)) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                type: castedMapValue.key.type
+            });
+        }
+
+        checkRecipeTypeField(castedMapValue.key, index);
+        checkRecipeTypeField(castedMapValue.value, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureBagFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedBagValue = typeObj as BagValue;
+
+        if (castedBagValue.item === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                list: castedBagValue
+            });
+        }
+        checkRecipeTypeField(castedBagValue.item, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureArrayFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedArrayValue = typeObj as ArrayValue;
+
+        if (castedArrayValue.item === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                list: castedArrayValue
+            });
+        }
+        checkRecipeTypeField(castedArrayValue.item, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureSetFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedSetValue = typeObj as SetValue;
+
+        if (castedSetValue.item === undefined) {
+            throw createError('URC-ERECI31', {
+                index: index,
+                list: castedSetValue
+            });
+        }
+        checkRecipeTypeField(castedSetValue.item, index);
+    };
+}
+
+/**
+ *
+ * @returns {(typeObj: ValueType, index: number) => void}
+ */
+function ensureObjectFn() {
+    return (typeObj: ValueType, index: number) => {
+        const castedObjectValue = typeObj as ObjectValue;
+        castedObjectValue.rules.forEach(rule => ensureRecipeRule(typeObj.type, rule, index));
+    };
+}
 
 /**
  * A dual-use map of all property names that can be used in a RecipeRule object.
@@ -83,20 +287,12 @@ const ALLOWED_WITH_NESTED_RULES = new Set(['itemprop', 'list', 'rule', 'optional
  * @example
  *
  * Map {
- *   'itemprop' => { valueType: 'string', optional: false },
- *   'referenceToObj' => { valueType: 'Set', optional: true },
- *   'referenceToId' => { valueType: 'Set', optional: true },
- *   'referenceToClob' => { valueType: 'boolean', optional: true },
- *   'referenceToBlob' => { valueType: 'boolean', optional: true },
- *   'referenceToClob' => { valueType: 'boolean', optional: true },
- *   'isId' => { valueType: 'boolean', optional: true },
- *   'list' => { valueType: 'string', optional: true },
- *   'valueType' => { valueType: 'string', optional: true },
- *   'regexp' => { valueType: 'regexp', optional: true },
- *   'rule' => { valueType: 'string', optional: true },
- *   'optional' => { valueType: 'boolean', optional: true },
- *   'name' => { valueType: 'string', optional: true },
- *   'inheritFrom' => { valueType: 'string', optional: true }
+ *      'itemprop' => { valueType: 'string', optional: false },
+ *      'optional' => { valueType: 'boolean', optional: true },
+ *      'isId' => { valueType: 'boolean', optional: true },
+ *      'type' => { valueType: 'stringifiable', optional: true },
+ *      'inheritFrom' => { valueType: 'stringifiable', optional: true },
+ *      'object' => { valueType: 'string', optional: true }
  * }
  * @private
  * @type {Map<string,CachedRuleProperties>}
@@ -118,20 +314,58 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // recipe.
     const recipeRulesRule = recipeRecipeObj.rule.find(rule => rule.itemprop === 'rule');
 
-    if (recipeRulesRule === undefined || recipeRulesRule.rule === undefined) {
-        throw createError('URC-RRP2');
+    if (recipeRulesRule === undefined) {
+        throw createError('URC-RRP1');
+    }
+
+    if (recipeRulesRule.itemtype === undefined) {
+        throw createError('URC-RRP3');
+    }
+
+    if (!('item' in recipeRulesRule.itemtype)) {
+        throw createError('URC-RRP4');
+    }
+
+    if (recipeRulesRule.itemtype.item.type !== 'object') {
+        throw createError('URC-RRP4');
+    }
+
+    if (!('rules' in recipeRulesRule.itemtype.item)) {
+        throw createError('URC-RRP4');
     }
 
     return new Map(
-        recipeRulesRule.rule.map(rule => [
+        recipeRulesRule.itemtype.item.rules.map(rule => [
             rule.itemprop,
             {
-                valueType: rule.valueType ? rule.valueType : 'string',
+                valueType: rule.itemtype ? rule.itemtype.type : 'string',
                 optional: rule.optional === true // Be explicit to convert undefined to true
             }
         ])
     );
 })(); // IIFE
+
+/**
+ * This map contains ensurer functions for every type in the {@link RecipeRule.itemtype}
+ * @type {Map<string, (typeObj: ValueType) => void>}
+ */
+const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: number) => void> =
+    new Map([
+        ['string', ensureStringFn()],
+        ['integer', ensureIntegerFn()],
+        ['number', ensureNumberFn()],
+        ['boolean', ensureFreeOptionTypeFn],
+        ['referenceToObj', ensureReferenceToObjFn()],
+        ['referenceToId', ensureReferenceToIdFn()],
+        ['referenceToClob', ensureFreeOptionTypeFn],
+        ['referenceToBlob', ensureFreeOptionTypeFn],
+        ['map', ensureMapFn()],
+        ['bag', ensureBagFn()],
+        ['array', ensureArrayFn()],
+        ['set', ensureSetFn()],
+        ['object', ensureObjectFn()],
+        ['stringifiable', ensureFreeOptionTypeFn]
+    ]);
 
 /**
  * @private
@@ -165,6 +399,92 @@ function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceW
 }
 
 /**
+ * Common ensurer for no option value types
+ * @param {ValueType} typeObj
+ * @param {number} index
+ */
+function ensureFreeOptionTypeFn(typeObj: ValueType, index: number): void {
+    if (
+        Object.keys(typeObj).length !== 1 ||
+        !Object.prototype.hasOwnProperty.call(typeObj, 'type')
+    ) {
+        throw createError('URC-ERECI33', {
+            index,
+            type: typeObj.type
+        });
+    }
+}
+
+/**
+ * Types without any option
+ * @type {Set<string>}
+ */
+const OPTION_FREE_TYPE = new Set([
+    'referenceToClob',
+    'referenceToBlob',
+    'boolean',
+    'stringifiable'
+]);
+
+/**
+ * Runs checks on the {@link RecipeRule.itemtype} field
+ * @param {ValueType} typeObj
+ * @param {number} index
+ */
+function checkRecipeTypeField(typeObj: ValueType, index: number): void {
+    const isOptionFreeType = OPTION_FREE_TYPE.has(typeObj.type);
+
+    const ensurer = VALUE_TYPE_ENSURER.get(typeObj.type);
+
+    if (ensurer === undefined) {
+        throw createError('URC-ERECI19', {
+            index,
+            jsTypeString: Array.from(VALUE_TYPE_ENSURER.keys()),
+            valueType: typeObj.type
+        });
+    }
+
+    if (!isOptionFreeType) {
+        ensurer(typeObj, index);
+    }
+}
+
+/**
+ *
+ * @param {Record<string, unknown>} thing
+ * @param {string} originalKey
+ * @param {unknown[]} matches
+ * @returns {unknown[]}
+ */
+function collectRulesInItemtype(
+    thing: Record<string, unknown>,
+    originalKey: string,
+    matches: unknown[] = []
+): unknown[] {
+    if (thing !== null) {
+        if (Array.isArray(thing)) {
+            for (const arrayItem of thing) {
+                collectRulesInItemtype(arrayItem, originalKey, matches);
+            }
+        } else if (typeof thing === 'object') {
+            for (const key of Object.keys(thing)) {
+                if (key === originalKey) {
+                    matches.push(thing);
+                } else {
+                    collectRulesInItemtype(
+                        thing[key] as Record<string, unknown>,
+                        originalKey,
+                        matches
+                    );
+                }
+            }
+        }
+    }
+
+    return matches;
+}
+
+/**
  * @private
  * @param {string} objType - The type name of the Recipe the rule belongs to
  * @param {RecipeRule} thing - The particular rule to check
@@ -188,6 +508,9 @@ function ensureRecipeRule(
         throw createError('URC-ERECI1', {type: thing === null ? 'null' : typeof thing});
     }
 
+    const collectedRules: unknown[] = [];
+    collectRulesInItemtype(thing, 'rules', collectedRules);
+
     // Only top level properties can be ID properties and they cannot be inherited either.
     // Not very flexible but since it complicates the parser, as long as this feature is not
     // urgently needed we place this restriction.
@@ -204,7 +527,7 @@ function ensureRecipeRule(
     }
 
     // Checks based on dynamically created meta information from the rules for RecipeRules
-    for (const [prop, {valueType, optional}] of RECIPE_RULE_PROPERTIES) {
+    for (const [prop, {optional}] of RECIPE_RULE_PROPERTIES) {
         if (thing[prop] === undefined) {
             if (optional) {
                 continue;
@@ -212,28 +535,6 @@ function ensureRecipeRule(
 
             // This only catches "itemprop", the only mandatory RecipeRule property (right now)
             throw createError('URC-ERECI4', {index, prop});
-        }
-
-        if (
-            // The valueType does not apply to nested rules
-            thing.rule === undefined &&
-            // "regexp", "Map", "Set" cannot be tested using "typeof"
-            // "object" can be anything including the primitive types boolean, number, string
-            valueType !== 'regexp' &&
-            valueType !== 'Map' &&
-            valueType !== 'Set' &&
-            valueType !== 'object' &&
-            typeof thing[prop] !== valueType
-        ) {
-            throw createError('URC-ERECI5', {index, prop, valueType, propType: typeof thing[prop]});
-        }
-
-        if (valueType === 'Map' && getObjTypeName(thing[prop]) !== 'Map') {
-            throw createError('URC-ERECI6', {index, prop, oName: getObjTypeName(thing[prop])});
-        }
-
-        if (valueType === 'Set' && getObjTypeName(thing[prop]) !== 'Set') {
-            throw createError('URC-ERECI7', {index, prop, oName: getObjTypeName(thing[prop])});
         }
     }
 
@@ -244,113 +545,12 @@ function ensureRecipeRule(
         throw createError('URC-ERECI8', {index});
     }
 
-    if (thing.list !== undefined && !LIST_OPTIONS_VALUES.has(thing.list)) {
-        throw createError('URC-ERECI9', {
-            optVals: LIST_OPTIONS_VALUES,
-            thingList: thing.list
-        });
-    }
-
     if (thing.isId && thing.optional) {
         throw createError('URC-ERECI10');
     }
 
-    const referencePropCount = [
-        'referenceToObj',
-        'referenceToId',
-        'referenceToBlob',
-        'referenceToClob'
-    ].reduce(
-        (sum, prop) => (sum + thing[prop] === undefined ? 0 : 1),
-        0 // Initial value
-    );
-
-    if (referencePropCount > 1) {
-        throw createError('URC-ERECI12', {thing});
-    }
-
-    if (
-        thing.referenceToObj !== undefined &&
-        (!(thing.referenceToObj instanceof Set) ||
-            // Should be <OneObjectTypeNames | '*'> but we only test "string" to enable "lazy
-            // recipe registration", when a type is mentioned that is not yet registered
-            !Array.from(thing.referenceToObj).every(type => isString(type)))
-    ) {
-        throw createError('URC-ERECI14', {
-            index,
-            ref: thing.referenceToObj,
-            oName: getObjTypeName(thing.referenceToObj)
-        });
-    }
-
-    if (
-        thing.referenceToId !== undefined &&
-        (!(thing.referenceToId instanceof Set) ||
-            // Should be <OneVersionedObjectTypes | '*'> but we only check for string
-            !Array.from(thing.referenceToId).every(type => isString(type)))
-    ) {
-        throw createError('URC-ERECI15', {
-            index,
-            ref: thing.referenceToId,
-            refName: getObjTypeName(thing.referenceToId)
-        });
-    }
-
-    if (thing.referenceToBlob !== undefined && typeof thing.referenceToBlob !== 'boolean') {
-        throw createError('URC-ERECI16', {
-            index,
-            ref: thing.referenceToBlob,
-            refName: getObjTypeName(thing.referenceToBlob)
-        });
-    }
-
-    if (thing.referenceToClob !== undefined && typeof thing.referenceToClob !== 'boolean') {
-        throw createError('URC-ERECI17', {
-            index,
-            ref: thing.referenceToClob,
-            refName: getObjTypeName(thing.referenceToClob)
-        });
-    }
-
-    let refCount = 0;
-
-    for (const refType of [
-        'referenceToObj',
-        'referenceToBlob',
-        'referenceToClob',
-        'referenceToId'
-    ]) {
-        if (thing[refType] !== undefined) {
-            refCount += 1;
-        }
-    }
-
-    if (refCount > 1) {
-        throw createError('URC-ERECI18', {index});
-    }
-
-    if (thing.valueType !== undefined && !JS_TYPE_STRINGS.has(thing.valueType)) {
-        throw createError('URC-ERECI19', {
-            index,
-            jsTypeString: JS_TYPE_STRINGS,
-            valueType: thing.valueType
-        });
-    }
-
-    if (thing.valueType === 'object' && thing.list !== undefined) {
-        throw createError('URC-ERECI20', {index, thing});
-    }
-
-    if (
-        thing.regexp !== undefined &&
-        thing.valueType !== undefined &&
-        thing.valueType !== 'string'
-    ) {
-        throw createError('URC-ERECI21', {thing});
-    }
-
-    if (thing.regexp !== undefined && getObjTypeName(thing.regexp) !== 'RegExp') {
-        throw createError('URC-ERECI22', {index, thing});
+    if (thing.itemtype) {
+        checkRecipeTypeField(thing.itemtype, index);
     }
 
     // While this could be intentional, since it could also be an error we make the choice to
@@ -358,41 +558,59 @@ function ensureRecipeRule(
     // where every ONE object recipe is in its own module, and the CommonJS module node.js
     // version of the code ended up with "undefined" for imported rules due to circular imports
     // (an issue with the timing-dependent require() imports).
-    if (Reflect.getOwnPropertyDescriptor(thing, 'rule') !== undefined && thing.rule === undefined) {
-        throw createError('URC-ERECI25', {index, itemprop: thing.itemprop});
+
+    for (const collectedRule of collectedRules) {
+        const ruleThing = collectedRule as Record<string, unknown>;
+
+        if (
+            Reflect.getOwnPropertyDescriptor(ruleThing, 'rules') !== undefined &&
+            ruleThing.rules === undefined
+        ) {
+            throw createError('URC-ERECI25', {index, itemprop: ruleThing.itemprop});
+        }
+
+        // INFINITE RECURSION
+        if (Array.isArray(ruleThing.rules) && seenRulesArrays.has(ruleThing.rules)) {
+            throw createError('URC-ERECI26', {index, rule: ruleThing.rules});
+        }
+
+        // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
+        if (Array.isArray(ruleThing.rules)) {
+            seenRulesArrays.add(ruleThing.rules);
+            // Parameter "seenRulesArrays": Each item creates a different branch and therefore needs a
+            // copy, otherwise the branches would detect objects in another branch which do not form a
+            // circle.
+            ruleThing.rules.forEach(rule =>
+                ensureRecipeRule(objType, rule, index, new Set(seenRulesArrays), true)
+            );
+        }
+
+        if (
+            ruleThing.rules !== undefined &&
+            !(Array.isArray(ruleThing.rules) && ruleThing.rules.length > 0)
+        ) {
+            throw createError('URC-ERECI23', {index, rule: ruleThing.rules});
+        }
+
+        // Still nested objects, but a different check to be able to give a more specific error
+        // message compared to combining this with the other check
+        if (
+            Array.isArray(ruleThing.rules) &&
+            !Object.keys(ruleThing).every(prop => (prop as keyof RecipeRule) !== 'isId')
+        ) {
+            throw createError('URC-ERECI24', {
+                index,
+                $notAllowed: new Set(['isId']),
+                thingKeys: Object.keys(ruleThing)
+            });
+        }
     }
 
-    // INFINITE RECURSION
-    if (Array.isArray(thing.rule) && seenRulesArrays.has(thing.rule)) {
-        throw createError('URC-ERECI26', {index, rule: thing.rule});
-    }
-
-    // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
-    if (Array.isArray(thing.rule)) {
-        seenRulesArrays.add(thing.rule);
-        // Parameter "seenRulesArrays": Each item creates a different branch and therefore needs a
-        // copy, otherwise the branches would detect objects in another branch which do not form a
-        // circle.
-        thing.rule.forEach(rule =>
-            ensureRecipeRule(objType, rule, index, new Set(seenRulesArrays), true)
-        );
-    }
-
-    if (thing.rule !== undefined && !(Array.isArray(thing.rule) && thing.rule.length > 0)) {
-        throw createError('URC-ERECI23', {index, rule: thing.rule});
-    }
-
-    // Still nested objects, but a different check to be able to give a more specific error
-    // message compared to combining this with the other check
-    if (
-        Array.isArray(thing.rule) &&
-        !Object.keys(thing).every(prop => ALLOWED_WITH_NESTED_RULES.has(prop))
-    ) {
-        throw createError('URC-ERECI24', {
-            index,
-            allowed: ALLOWED_WITH_NESTED_RULES,
-            thingKeys: Object.keys(thing)
-        });
+    // AFTER all rules have been checked individually, perform these checks that require
+    // looking at all rules together. Those functions presume that the rules are correct
+    // individually (i.e. properties and their types are correct).
+    for (const rules of collectedRules.map(collectedRule => (collectedRule as ObjectValue).rules)) {
+        checkItempropsForDuplicates(rules);
     }
 
     // This property defines a path starting with a recipe followed by a list of at least one
@@ -441,11 +659,6 @@ function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
         }
 
         seen.add(rule.itemprop);
-
-        if (Array.isArray(rule.rule)) {
-            // Nested objects form independent namespaces
-            checkItempropsForDuplicates(rule.rule);
-        }
     }
 }
 
@@ -486,11 +699,6 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         const rules = thing.rule.map((rule: unknown, index: number) =>
             ensureRecipeRule(recipeName, rule, index)
         );
-
-        // AFTER all rules have been checked individually, perform these checks that require
-        // looking at all rules together. Those functions presume that the rules are correct
-        // individually (i.e. properties and their types are correct).
-        checkItempropsForDuplicates(rules);
     } catch (err) {
         // No need to createError() here, this already is one and it has this function in its
         // stack trace too. But the message thus far only has the one offending rule.

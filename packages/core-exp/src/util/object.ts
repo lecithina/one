@@ -34,7 +34,7 @@ export type AnyObject = Record<string, any>;
  * @static
  * @type {'<span itemscope itemtype="//refin.io/'}
  */
-export const MICRODATA_START = '<span itemscope itemtype="//refin.io/';
+export const MICRODATA_START = '<div itemscope itemtype="//refin.io/';
 
 /**
  * ID objects have an attribute data-id-object="true" in their outer span tag. This replaces
@@ -62,7 +62,7 @@ export const ID_OBJECT_ATTR = 'data-id-object="true"';
  * @static
  * @type {'<span itemscope itemtype="//refin.io/'}
  */
-export const ID_OBJ_MICRODATA_START = `<span ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/`;
+export const ID_OBJ_MICRODATA_START = `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/`;
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -95,7 +95,6 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
 ): Promise<SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>> {
     // This function will do the Error throwing for us if the object is not a valid ONE object
     const microdata = convertObjToIdMicrodata(obj);
-
     // NOTE: The type is so complex because this function needs to accept ID objects, but we
     // don't want SHA256IdHash to use ID objects, since those objects never really exist apart
     // from right here and their interface declarations would mess with the real ones and cause
