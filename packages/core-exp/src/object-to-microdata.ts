@@ -601,6 +601,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
+    // TODO Static array ['array', 'bag'] is also used elsewhere, deduplicate
     if (rule.itemtype && ['array', 'bag'].includes(rule.itemtype.type) && !Array.isArray(val)) {
         throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
     }
