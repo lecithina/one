@@ -229,7 +229,8 @@ export async function generateCrdtMetadataForRule(
     } else if (
         hasTypeInRule(actualRule) &&
         'allowedTypes' in actualRule.itemtype &&
-        actualRule.itemtype.allowedTypes !== undefined
+        actualRule.itemtype.allowedTypes !== undefined &&
+        actualRule.itemtype.type === 'referenceToObj'
     ) {
         // Handle links to objects
         return await generateMetadataForRuleWithReferenceToObj(
@@ -415,7 +416,8 @@ export async function mergeCRDTDataForRule(
     } else if (
         hasTypeInRule(actualRule) &&
         'allowedTypes' in actualRule.itemtype &&
-        actualRule.itemtype.allowedTypes !== undefined
+        actualRule.itemtype.allowedTypes !== undefined &&
+        actualRule.itemtype.type === 'referenceToObj'
     ) {
         // Handle links to objects
         return await mergeCRDTDataForRuleWithReferenceToObj(
