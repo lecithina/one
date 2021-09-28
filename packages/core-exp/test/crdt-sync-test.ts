@@ -6,7 +6,7 @@ import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversio
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtRecipe} from '../lib/crdt-recipes';
+import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
 import * as StorageTestInit from './_helpers';
 
@@ -354,22 +354,22 @@ describe('CRDT sychronous test suite', () => {
             }
         });
 
-        const OneSyncTest$CRDTOptionalMetaRecipe: Recipe = generateCrdtRecipe(
+        const OneSyncTest$CRDTOptionalMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTOptionalRecipe,
             'OneSyncTest$CRDTOptionalMeta'
         );
 
-        const OneSyncTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtRecipe(
+        const OneSyncTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTSimpleRecipe,
             'OneSyncTest$CRDTSimpleMeta'
         );
 
-        const OneSyncTest$CRDTStringMetaRecipe: Recipe = generateCrdtRecipe(
+        const OneSyncTest$CRDTStringMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTStringRecipe,
             'OneSyncTest$CRDTStringMeta'
         );
 
-        const OneSyncTest$CRDTListMetaRecipe: Recipe = generateCrdtRecipe(
+        const OneSyncTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTListRecipe,
             'OneSyncTest$CRDTListMeta'
         );
@@ -392,7 +392,7 @@ describe('CRDT sychronous test suite', () => {
             ' fields are not yet supported for CRDTs.',
         () => {
             try {
-                generateCrdtRecipe(OneSyncTest$CRDTThrowRecipe, 'OneSyncTest$CRDTThrowMeta');
+                generateCrdtMetaRecipe(OneSyncTest$CRDTThrowRecipe, 'OneSyncTest$CRDTThrowMeta');
             } catch (e) {
                 expect(e.message).contains('Optional lists for CRDTs are not supported');
             }

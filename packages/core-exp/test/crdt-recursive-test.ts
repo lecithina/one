@@ -6,7 +6,7 @@ import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversio
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtRecipe} from '../lib/crdt-recipes';
+import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import * as StorageTestInit from './_helpers';
 
 /**
@@ -241,7 +241,7 @@ describe(
                 }
             });
 
-            const OneTest$CRDTRecursiveMetaRecipe: Recipe = generateCrdtRecipe(
+            const OneTest$CRDTRecursiveMetaRecipe: Recipe = generateCrdtMetaRecipe(
                 OneTest$CRDTRecursiveRecipe,
                 'OneTest$CRDTRecursiveMeta'
             );

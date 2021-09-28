@@ -5,7 +5,7 @@ import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} fr
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtRecipe} from '../lib/crdt-recipes';
+import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import * as StorageTestInit from './_helpers';
 
 /**
@@ -245,17 +245,17 @@ describe('CRDT async test suite', () => {
             }
         });
 
-        const OneTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtRecipe(
+        const OneTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTSimpleRecipe,
             'OneTest$CRDTSimpleMeta'
         );
 
-        const OneTest$CRDTListMetaRecipe: Recipe = generateCrdtRecipe(
+        const OneTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTListRecipe,
             'OneTest$CRDTListMeta'
         );
 
-        const OneTest$CRDTObjectListMetaRecipe: Recipe = generateCrdtRecipe(
+        const OneTest$CRDTObjectListMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTObjectListRecipe,
             'OneTest$CRDTObjectListMeta'
         );
