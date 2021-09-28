@@ -12,7 +12,7 @@ import type {
     OneObjectTypes
 } from './recipes';
 import {iterateArrayFromEnd} from './util/function';
-import {ensureHash, hasTypeInRule, RECORD_TYPES} from './util/type-checks';
+import {ensureHash, hasTypeInRule, isListType} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
@@ -202,43 +202,44 @@ export async function generateCrdtMetadataForRule(
     //    -> valueType can be constrained by a regular expression (rule.regex)
     // 3) Reference to another type
 
-    // Handle lists by choosing the default list crdt
-    if (hasTypeInRule(rule) && RECORD_TYPES.has(rule.itemtype.type)) {
-        return await generateMetadataForListRule(
-            actualRule,
-            objBaseChild,
-            objChild,
-            metadataBaseChild
-        );
-    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
-        // Handle objects
-        const objectCRDT = getCrdtImplementation('object');
+    if (hasTypeInRule(actualRule)) {
+        // Handle lists by choosing the default list crdt
+        if (isListType(actualRule.itemtype)) {
+            return await generateMetadataForListRule(
+                actualRule,
+                objBaseChild,
+                objChild,
+                metadataBaseChild
+            );
+        } else if (actualRule.itemtype.type === 'object') {
+            // Handle objects
+            const objectCRDT = getCrdtImplementation('object');
 
-        if (objectCRDT === undefined) {
-            throw new Error('Object CRDT implementation not found.');
+            if (objectCRDT === undefined) {
+                throw new Error('Object CRDT implementation not found.');
+            }
+
+            const metaDataPart = await objectCRDT.generateMetaData(
+                objBaseChild,
+                objChild,
+                metadataBaseChild,
+                actualRule
+            );
+
+            return {itemprop: actualRule.itemprop, metaDataPart};
+        } else if (
+            actualRule.itemtype.type === 'referenceToObj' &&
+            'allowedTypes' in actualRule.itemtype &&
+            actualRule.itemtype.allowedTypes !== undefined
+        ) {
+            // Handle links to objects
+            return await generateMetadataForRuleWithReferenceToObj(
+                actualRule,
+                objBaseChild,
+                objChild,
+                metadataBaseChild
+            );
         }
-
-        const metaDataPart = await objectCRDT.generateMetaData(
-            objBaseChild,
-            objChild,
-            metadataBaseChild,
-            actualRule
-        );
-
-        return {itemprop: actualRule.itemprop, metaDataPart};
-    } else if (
-        hasTypeInRule(actualRule) &&
-        'allowedTypes' in actualRule.itemtype &&
-        actualRule.itemtype.allowedTypes !== undefined &&
-        actualRule.itemtype.type === 'referenceToObj'
-    ) {
-        // Handle links to objects
-        return await generateMetadataForRuleWithReferenceToObj(
-            actualRule,
-            objBaseChild,
-            objChild,
-            metadataBaseChild
-        );
     }
 
     // Handle normal types, id links CLOB and BLOB types as register
@@ -382,7 +383,7 @@ export async function mergeCRDTDataForRule(
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (hasTypeInRule(rule) && RECORD_TYPES.has(rule.itemtype.type)) {
+    if (hasTypeInRule(rule) && isListType(rule.itemtype)) {
         return await mergeCRDTDataForListRule(
             actualRule,
             objLatestVersionChild,

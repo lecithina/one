@@ -1,6 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import {createRandomString} from '../system/crypto-helpers';
-import {hasTypeInRule, RECORD_TYPES} from '../util/type-checks';
+import {constructItemRuleFromListRule} from '../util/recipe-checks';
+import {hasTypeInRule, isListType} from '../util/type-checks';
 import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
@@ -75,7 +76,7 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
  */
 export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
+        if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
                     ' is not a set: ${rule}`
@@ -131,7 +132,7 @@ export class ORSet implements CRDTImplementation {
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
+        if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
                 `generateMetaData: You cannot use the ORSet implementation if the data type is' +
                     ' not a set: ${rule}`
@@ -150,8 +151,7 @@ export class ORSet implements CRDTImplementation {
             throw new Error(`The ORSet needs dataNew to be of type array: ${dataNew}`);
         }
 
-        const {...ruleNoList} = rule;
-        ruleNoList.itemtype = rule.itemtype.item;
+        const ruleNoList = constructItemRuleFromListRule(rule);
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
         // Leads to: [[string, content], ...]
@@ -222,7 +222,7 @@ export class ORSet implements CRDTImplementation {
     ): Promise<{metadata: ORSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
+        if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
                 `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
                     ' a set: ${rule}`
@@ -260,8 +260,7 @@ export class ORSet implements CRDTImplementation {
             throw new Error(`The ORSet needs dataMerge to be of type array: ${objToMerge}`);
         }
 
-        const {...ruleNoList} = rule;
-        ruleNoList.itemtype = rule.itemtype.item;
+        const ruleNoList = constructItemRuleFromListRule(rule);
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = ORSet.mergeFilterList(
