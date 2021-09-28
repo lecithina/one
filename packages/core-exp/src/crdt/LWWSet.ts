@@ -1,6 +1,7 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
-import {hasTypeInRule, RECORD_TYPES} from '../util/type-checks';
+import {constructItemRuleFromListRule} from '../util/recipe-checks';
+import {hasTypeInRule, isListType} from '../util/type-checks';
 import {isInteger, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
@@ -183,9 +184,9 @@ export class LWWSet implements CRDTImplementation {
     }
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
+        if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
-                `generateRecipeRules: You cannot use the LWWSet implementation if the data type is 
+                `generateRecipeRules: You cannot use the LWWSet implementation if the data type is
                 not a set: ${rule}`
             );
         }
@@ -240,13 +241,6 @@ export class LWWSet implements CRDTImplementation {
     ): Promise<LWWSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
-            throw new Error(
-                `generateMetaData: You cannot use the LWWSet implementation if the data type is 
-                not a set: ${rule}`
-            );
-        }
-
         // If data old is undefined it means, that we don't have any data in it, it is
         // equivalent to an empty array.
         if (dataOld === undefined) {
@@ -276,10 +270,10 @@ export class LWWSet implements CRDTImplementation {
 
         // Create maps that have a unique identifier based on the content as key
         // and the value itself as value. They are used to determine added / removed elements
-        const ruleNoList: RecipeRule = Object.assign({}, rule);
-        // delete ruleNoList.list;
 
         // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
+
+        const ruleNoList = constructItemRuleFromListRule(rule);
 
         // Leads to: [[string, content], ...]
         const dataOldSerialized: Array<[string, any]> = dataOld.map(elem => [
@@ -332,13 +326,6 @@ export class LWWSet implements CRDTImplementation {
     ): Promise<{metadata: LWWSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (hasTypeInRule(rule) && !RECORD_TYPES.has(rule.itemtype.type)) {
-            throw new Error(
-                `mergeMetaData: You cannot use the LWWSet implementation if the data type is not 
-                a set: ${rule}`
-            );
-        }
-
         // If data old is undefined it means, that we don't have any data in it, it is
         // equivalent to an empty array.
         if (objLatestVersion === undefined) {
@@ -370,8 +357,7 @@ export class LWWSet implements CRDTImplementation {
             throw new Error(`The LWWSet needs dataMerge to be of type array: ${objToMerge}`);
         }
 
-        const ruleNoList: RecipeRule = Object.assign({}, rule);
-        // delete ruleNoList.list;
+        const ruleNoList = constructItemRuleFromListRule(rule);
 
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = LWWSet.mergeSortDeduplicateList(
