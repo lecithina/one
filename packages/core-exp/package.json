@@ -1,6 +1,6 @@
 {
     "name": "one.core",
-    "version": "0.2.22",
+    "version": "0.2.23",
     "private": true,
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
@@ -10,7 +10,7 @@
     "repository": "github:refinio/one.core",
     "scripts": {
         "install": "node ./build.js node",
-        "test": "mocha test/*-test.js",
+        "test": "npx --no-install mocha test/*-test.js",
         "build-node": "node ./build.js node",
         "build-low": "node ./build.js low",
         "build-browser": "node ./build.js browser",

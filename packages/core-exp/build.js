@@ -88,6 +88,22 @@ const BABEL_OPTS = {
 };
 
 /**
+ * @param {unknown} thing
+ * @returns {thing is Record<string, any>}
+ */
+function isObject(thing) {
+    return typeof thing === 'object' && thing !== null;
+}
+
+/**
+ * @param {string} s
+ * @returns {s is 'nodejs'|'browser'|'rn'}
+ */
+function isValidPlatformString(s) {
+    return s === 'nodejs' || s === 'browser' || s === 'rn';
+}
+
+/**
  * @returns {void}
  */
 function usage() {
@@ -286,9 +302,10 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
 
 /**
  * @param {string} targetDir
+ * @param {string} system
  * @returns {Promise<void>}
  */
-async function createDeclarationFiles(targetDir) {
+async function createDeclarationFiles(targetDir, system) {
     for (const dir of ['src', 'test']) {
         console.log(`Calling tsc for ${dir} to create declaration and map files...`);
 
@@ -304,7 +321,8 @@ async function createDeclarationFiles(targetDir) {
 
         try {
             execSync(
-                `tsc -p ${dir}/tsconfig.json --outDir ` + (dir === 'test' ? 'test' : targetDir),
+                `npx --no-install tsc -p ${dir}/tsconfig.json --outDir ` +
+                    (dir === 'test' ? 'test' : targetDir),
                 {
                     stdio: 'inherit'
                 }
@@ -318,8 +336,6 @@ async function createDeclarationFiles(targetDir) {
         }
     }
 
-    const system = getSystem();
-
     await deleteDirectory(join(targetDir, 'system'));
     await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
 
@@ -330,11 +346,59 @@ async function createDeclarationFiles(targetDir) {
 }
 
 /**
+ * @param {string} dir
+ * @returns {Promise<Record<string, any>|undefined>}
+ */
+async function readPkgJsonRefinio(dir) {
+    const file = join(dir, 'package.json');
+
+    try {
+        const pJson = await readFile(file, 'utf8');
+        const pkgJson = JSON.parse(pJson);
+        return isObject(pkgJson) && isObject(pkgJson.refinio) ? pkgJson.refinio : undefined;
+    } catch (_err) {
+        // It is not a task of this build script to check for errors in package.json, and not
+        // finding the file is not an error to begin with.
+        return;
+    }
+}
+
+/**
+ * Iterare directories starting with the project directory and then upwards all the was to "/".
+ * Check for a `package.json` file. Check for `refinio.platform` (string property). Remember the
+ * last find. Sop iterating at the top and return the last find or undefined.
+ * @returns {Promise<string|undefined>}
+ */
+async function findHighestPkgJsonRefinioPlatform() {
+    /** @type {('nodejs' | 'browser' | 'rn' | undefined)} */
+    let system;
+    let dir = __dirname;
+
+    do {
+        dir = join(dir, '..');
+
+        const refinio = await readPkgJsonRefinio(dir);
+
+        if (isObject(refinio)) {
+            if (isValidPlatformString(refinio.platform)) {
+                system = refinio.platform;
+            } else {
+                console.log(
+                    `Invalid refinio.platform string "${refinio.platform}" in ${dir}/package.json`
+                );
+            }
+        }
+    } while (dir !== sep);
+
+    return system;
+}
+
+/**
  * The target platform. This determines which src/system-* folder is used and becomes
  * targetDir/system/
- * @returns {string}
+ * @returns {Promise<string>}
  */
-function getSystem() {
+async function getSystem() {
     let system = 'nodejs';
 
     if (process.argv.includes('browser')) {
@@ -350,6 +414,8 @@ function getSystem() {
                     `be one of ${Object.keys(PLATFORMS).join(', ')}`
             );
         }
+    } else {
+        system = (await findHighestPkgJsonRefinioPlatform()) || system;
     }
 
     return system;
@@ -429,7 +495,7 @@ function calledForSingleFile() {
  * @returns {Promise<void>}
  */
 async function run() {
-    const system = getSystem();
+    const system = await getSystem();
     const targetDir = getTargetDir();
     const moduleTarget = setModuleTarget(); // Call with side effect
     const singleFile = calledForSingleFile();
@@ -462,7 +528,7 @@ async function run() {
 
     await deleteDirectory(targetDir);
     await processAllFiles('src', targetDir, system, moduleTarget);
-    await createDeclarationFiles(targetDir);
+    await createDeclarationFiles(targetDir, system);
     await processAllFiles('test', 'test', system, moduleTarget);
 
     console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
