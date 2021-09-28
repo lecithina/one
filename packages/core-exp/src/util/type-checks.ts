@@ -46,6 +46,7 @@ export type SHA256IdHash<
 };
 
 import {createError} from '../errors';
+import type {ArrayValue, BagValue, SetValue} from '../recipes';
 import type {
     HashTypes,
     OneIdObjectTypes,
@@ -76,12 +77,6 @@ const CRYPTO_HASH_RE = /^[0-9a-f]{64}$/;
  * @type {Set<string>}
  */
 const FILE_CREATION_STATUS_VALUES = new Set(Object.values(CREATION_STATUS));
-
-/**
- * Used to check for a list type
- * @type {Set<string>}
- */
-export const RECORD_TYPES: Set<string> = new Set(['array', 'bag', 'set']);
 
 /**
  * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
@@ -261,4 +256,13 @@ export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTy
  */
 export function hasTypeInRule(obj: RecipeRule): obj is RecipeRule & Record<'itemtype', ValueType> {
     return Object.prototype.hasOwnProperty.call(obj, 'itemtype');
+}
+
+/**
+ * Check if the valueType is a list type: array, bag or set.
+ * @param {ValueType} arg
+ * @returns {arg is BagValue | ArrayValue | SetValue}
+ */
+export function isListType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
+    return arg.type === 'array' || arg.type === 'bag' || arg.type === 'set';
 }
