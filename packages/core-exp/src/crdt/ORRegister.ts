@@ -156,15 +156,6 @@ export class ORRegister implements CRDTImplementation {
             return metadataOld;
         }
 
-        if (metadataOld.addList.length === 0) {
-            return {
-                addList: [
-                    {uniqueId: await createRandomString(), timestamp: Date.now(), value: dataNew}
-                ],
-                removeList: []
-            };
-        }
-
         const oldAddListEntry = metadataOld.addList[metadataOld.addList.length - 1];
 
         metadataOld.removeList.push(oldAddListEntry);
