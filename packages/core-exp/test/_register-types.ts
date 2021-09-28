@@ -18,7 +18,7 @@ import type {
 } from '../lib/storage';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {generateCrdtRecipe, isCrdtMetaTypeName} from '../lib/crdt-recipes';
+import {generateCrdtMetaRecipe, isCrdtMetaTypeName} from '../lib/crdt-recipes';
 
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
@@ -1388,7 +1388,7 @@ export function addTestTypes(): void {
 
     for (const crdtRecipe of crdtRecipes) {
         if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
-            const recipe = generateCrdtRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
+            const recipe = generateCrdtMetaRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
 
             if (!hasRecipe(recipe.name)) {
                 addRecipeToRuntime(recipe);
