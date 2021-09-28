@@ -106,7 +106,7 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
  * @param {MetaT} crdtRecipeName
  * @returns {Recipe}
  */
-export function generateCrdtRecipe(
+export function generateCrdtMetaRecipe(
     recipe: Recipe,
     crdtRecipeName: OneCrdtMetaObjectTypeNames
 ): Recipe {
