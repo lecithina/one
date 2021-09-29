@@ -23,13 +23,17 @@
  */
 
 const fs = require('fs');
-const {basename, dirname, join, sep} = require('path');
+const {basename, dirname, join, resolve, sep} = require('path');
 const {execSync} = require('child_process');
 
 const {chmod, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.promises;
 
 // @ts-ignore
 const babel = require('@babel/core');
+
+// Linux: "/"
+// Windows: "C:\\"
+const ROOT_DIR = resolve(sep);
 
 /** @type {Record<string, string[]>} */
 const PLATFORMS = {
@@ -372,7 +376,7 @@ async function readPkgJsonRefinio(dir) {
 async function findHighestPkgJsonRefinioPlatform() {
     /** @type {('nodejs' | 'browser' | 'rn' | undefined)} */
     let system;
-    let dir = __dirname;
+    let dir = join(__dirname, 'DUMMY');
 
     do {
         dir = join(dir, '..');
@@ -388,7 +392,7 @@ async function findHighestPkgJsonRefinioPlatform() {
                 );
             }
         }
-    } while (dir !== sep);
+    } while (dir !== ROOT_DIR);
 
     return system;
 }
