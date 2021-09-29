@@ -14,7 +14,7 @@ installing [git for Windows](https://git-scm.com/downloads) and [ConEmu](https:/
 ### To include ONE in another project
 
 **Before installing** the one.core package and if your target platform is not _node.js_ — which
-is the default — set an environment variable `ONE_TARGET_PLATFORM` to either `nodejs`, `browser`
+is the default — set refinio.platform in package.json to either `nodejs`, `browser`
 or to `rn` for a React Native target.
 
 The reason is that during package installation the `build.js` script of one.core will run to
