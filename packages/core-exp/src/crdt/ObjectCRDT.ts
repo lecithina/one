@@ -51,7 +51,8 @@ export class ObjectCRDT implements CRDTImplementation {
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
-        rule: RecipeRule
+        rule: RecipeRule,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<Record<string, any>> {
         const metaData: Record<string, any> = {};
 
@@ -77,7 +78,13 @@ export class ObjectCRDT implements CRDTImplementation {
 
         const metaDataParts = await Promise.all(
             rule.itemtype.rules.map(async actualRule => {
-                return await generateCrdtMetadataForRule(actualRule, dataNew, dataOld, metadataOld);
+                return await generateCrdtMetadataForRule(
+                    actualRule,
+                    dataNew,
+                    dataOld,
+                    metadataOld,
+                    crdtConfig
+                );
             })
         );
 

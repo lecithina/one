@@ -1,4 +1,5 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
+import type {Recipe} from './recipes';
 import type {
     CRDTMetaData,
     MetaObjectList,
@@ -21,7 +22,7 @@ import {
     isCrdtMetaObjectTypeNameForCrdtObjectTypeName,
     isCrdtTypeName
 } from './crdt-recipes';
-import {getCrdtImplementation} from './crdt/CRDTRegistry';
+import {CRDT_IMPLEMENTATION_TYPES, getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
@@ -139,11 +140,7 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
     const recipe = getRecipe(obj.$type$);
 
     // Step 2: Iterate the object / recipe and then call the crdt implementations
-    const objectCRDT = getCrdtImplementation('object');
-
-    if (objectCRDT === undefined) {
-        throw new Error('Object CRDT implementation not found.');
-    }
+    const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
     const metadata = await objectCRDT.generateMetaData(
         objBaseData.data,
@@ -175,7 +172,8 @@ export async function generateCrdtMetadataForRule(
     rule: RecipeRule,
     obj: Record<string, any>,
     objBase: Record<string, any> | undefined,
-    metadataBase: Record<string, any> | undefined
+    metadataBase: Record<string, any> | undefined,
+    crdtConfig?: Recipe['crdtConfig']
 ): Promise<undefined | ReturnType<typeof generateMetadataForListRule>> {
     const actualRule = resolveRuleInheritance(rule);
 
@@ -209,21 +207,19 @@ export async function generateCrdtMetadataForRule(
                 actualRule,
                 objBaseChild,
                 objChild,
-                metadataBaseChild
+                metadataBaseChild,
+                crdtConfig
             );
         } else if (actualRule.itemtype.type === 'object') {
             // Handle objects
-            const objectCRDT = getCrdtImplementation('object');
-
-            if (objectCRDT === undefined) {
-                throw new Error('Object CRDT implementation not found.');
-            }
+            const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
             const metaDataPart = await objectCRDT.generateMetaData(
                 objBaseChild,
                 objChild,
                 metadataBaseChild,
-                actualRule
+                actualRule,
+                crdtConfig
             );
 
             return {itemprop: actualRule.itemprop, metaDataPart};
@@ -237,17 +233,17 @@ export async function generateCrdtMetadataForRule(
                 actualRule,
                 objBaseChild,
                 objChild,
-                metadataBaseChild
+                metadataBaseChild,
+                crdtConfig
             );
         }
     }
 
     // Handle normal types, id links CLOB and BLOB types as register
-    const registerCrdt = getCrdtImplementation('register');
-
-    if (registerCrdt === undefined) {
-        throw new Error('CRDT-register implementation not found');
-    }
+    const registerCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.REGISTER,
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+    );
 
     const metaDataPart = await registerCrdt.generateMetaData(
         objBaseChild,
@@ -676,13 +672,13 @@ async function generateMetadataForListRule(
     rule: RecipeRule,
     objBaseChild: unknown,
     objChild: unknown,
-    metadataBaseChild: unknown
+    metadataBaseChild: unknown,
+    crdtConfig?: Recipe['crdtConfig']
 ): Promise<{itemprop: string; metaDataPart: unknown}> {
-    const listCrdt = getCrdtImplementation('list');
-
-    if (listCrdt === undefined) {
-        throw new Error('List CRDT implementation not found.');
-    }
+    const listCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.LIST,
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+    );
 
     const metaDataPart = await listCrdt.generateMetaData(
         objBaseChild,
@@ -711,7 +707,8 @@ async function generateMetadataForRuleWithReferenceToObj(
     rule: RecipeRule,
     objBaseChild: unknown,
     objChild: unknown,
-    metadataBaseChild: unknown
+    metadataBaseChild: unknown,
+    crdtConfig: Recipe['crdtConfig']
 ): Promise<{itemprop: string; metaDataPart: unknown}> {
     // by default, rule.itemtype is string
     if (rule.itemtype === undefined) {
@@ -751,11 +748,7 @@ async function generateMetadataForRuleWithReferenceToObj(
             objectBaseChild = await getObjectWithType(objBaseChildHash);
         }
 
-        const objectCRDT = getCrdtImplementation('object');
-
-        if (objectCRDT === undefined) {
-            throw new Error('Object CRDT implementation not found.');
-        }
+        const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
         const metaDataPart = await objectCRDT.generateMetaData(
             objectBaseChild,
@@ -764,17 +757,17 @@ async function generateMetadataForRuleWithReferenceToObj(
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
                 itemtype: {type: 'object', rules: recipeOfUnversionedObj.rule}
-            }
+            },
+            crdtConfig
         );
 
         return {itemprop: rule.itemprop, metaDataPart};
     }
 
-    const registerCrdt = getCrdtImplementation('register');
-
-    if (registerCrdt === undefined) {
-        throw new Error('Register CRDT implementation not found.');
-    }
+    const registerCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.REGISTER,
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+    );
 
     const metaDataPart = await registerCrdt.generateMetaData(
         objBaseChildHash,
