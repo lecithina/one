@@ -1,5 +1,5 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import {getCrdtImplementation} from './crdt/CRDTRegistry';
+import {CRDT_IMPLEMENTATION_TYPES, getCrdtImplementation} from './crdt/CRDTRegistry';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
@@ -149,7 +149,8 @@ export function generateCrdtMetaRecipe(
                             itemprop: DUMMY_RULE_ITEMPROP,
                             itemtype: {type: 'object', rules: recipe.rule}
                         },
-                        recipe.name
+                        recipe.name,
+                        recipe.crdtConfig
                     )
                 }
             },
@@ -168,7 +169,11 @@ export function generateCrdtMetaRecipe(
  * @param {string} path
  * @returns {RecipeRule[]}
  */
-export function generateMetaRecipeForRule(rule: RecipeRule, path: string): RecipeRule[] {
+export function generateMetaRecipeForRule(
+    rule: RecipeRule,
+    path: string,
+    crdtConfig?: Recipe['crdtConfig']
+): RecipeRule[] {
     const currPath = path + '.' + rule.itemprop;
 
     const ACCEPTED_RECORD_TYPE = new Set(['array', 'bag']);
@@ -192,7 +197,7 @@ export function generateMetaRecipeForRule(rule: RecipeRule, path: string): Recip
 
     // Handle lists by choosing the default list crdt
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
-        return generateMetaRecipeRuleFromListRule(rule, currPath);
+        return generateMetaRecipeRuleFromListRule(rule, currPath, crdtConfig);
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         const objectCRDT = getCrdtImplementation('object');
 
@@ -225,12 +230,15 @@ export function generateMetaRecipeForRule(rule: RecipeRule, path: string): Recip
  * @param {string} currPath
  * @returns {RecipeRule[]}
  */
-function generateMetaRecipeRuleFromListRule(rule: RecipeRule, currPath: string): RecipeRule[] {
-    const listCrdt = getCrdtImplementation('list');
-
-    if (listCrdt === undefined) {
-        throw new Error('List CRDT implementation not found.');
-    }
+function generateMetaRecipeRuleFromListRule(
+    rule: RecipeRule,
+    currPath: string,
+    crdtConfig?: Recipe['crdtConfig']
+): RecipeRule[] {
+    const listCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.LIST,
+        crdtConfig ? crdtConfig.get(currPath) : undefined
+    );
 
     return listCrdt.generateRecipeRules(rule, currPath);
 }

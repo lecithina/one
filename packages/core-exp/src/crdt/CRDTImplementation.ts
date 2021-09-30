@@ -8,7 +8,11 @@ export interface CRDTImplementation {
      * @param {string} path
      * @returns {RecipeRule}
      */
-    generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[];
+    generateRecipeRules(
+        rule: RecipeRule,
+        path: string,
+        crdtConfig?: Map<string, string>
+    ): RecipeRule[];
 
     /**
      * This function generates the metadata shared with other instances
