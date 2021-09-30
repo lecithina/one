@@ -1,4 +1,4 @@
-import type {RecipeRule} from '../recipes';
+import type {Recipe, RecipeRule} from '../recipes';
 
 export interface CRDTImplementation {
     /**
@@ -11,7 +11,7 @@ export interface CRDTImplementation {
     generateRecipeRules(
         rule: RecipeRule,
         path: string,
-        crdtConfig?: Map<string, string>
+        crdtConfig?: Recipe['crdtConfig']
     ): RecipeRule[];
 
     /**
@@ -27,7 +27,8 @@ export interface CRDTImplementation {
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
-        rule: Readonly<RecipeRule>
+        rule: Readonly<RecipeRule>,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<unknown>;
 
     /**
