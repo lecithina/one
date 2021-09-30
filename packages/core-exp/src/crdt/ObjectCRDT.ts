@@ -4,7 +4,7 @@ import {resolveRuleInheritance} from '../object-recipes';
 import {hasTypeInRule} from '../util/type-checks';
 import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
-import type {RecipeRule} from '../recipes';
+import type {Recipe, RecipeRule} from '../recipes';
 
 /**
  * Implementation of Object CRDT. This is a parent for the other CRDT implementations.
@@ -16,7 +16,11 @@ import type {RecipeRule} from '../recipes';
  * https://hal.inria.fr/inria-00555588/document
  */
 export class ObjectCRDT implements CRDTImplementation {
-    generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
+    generateRecipeRules(
+        rule: RecipeRule,
+        path: string,
+        crdtConfig?: Recipe['crdtConfig']
+    ): RecipeRule[] {
         const crdtRules: RecipeRule[] = [];
 
         if (!(hasTypeInRule(rule) && rule.itemtype.type === 'object')) {
@@ -32,7 +36,10 @@ export class ObjectCRDT implements CRDTImplementation {
 
             const subrule: RecipeRule = {
                 itemprop: actualRule.itemprop,
-                itemtype: {type: 'object', rules: generateMetaRecipeForRule(resolvedRule, path)}
+                itemtype: {
+                    type: 'object',
+                    rules: generateMetaRecipeForRule(resolvedRule, path, crdtConfig)
+                }
             };
             crdtRules.push(subrule);
         }

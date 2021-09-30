@@ -1094,6 +1094,7 @@ export interface Recipe {
     $type$: 'Recipe';
     name: OneObjectTypeNames;
     rule: RecipeRule[];
+    crdtConfig?: Map<string, CRDTImplementationNames>;
 }
 
 /**
@@ -1310,6 +1311,7 @@ import type {
     OneCrdtObjectInterfaces,
     OneCrdtMetaObjectInterfaces
 } from '@OneObjectInterfaces';
+import type {CRDTImplementationNames} from './crdt/CRDTRegistry';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {FileCreationStatus} from './storage';
 
