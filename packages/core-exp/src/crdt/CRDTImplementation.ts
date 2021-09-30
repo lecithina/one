@@ -46,6 +46,7 @@ export interface CRDTImplementation {
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
-        rule: Readonly<RecipeRule>
+        rule: Readonly<RecipeRule>,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<{metadata: unknown; data: unknown}>;
 }

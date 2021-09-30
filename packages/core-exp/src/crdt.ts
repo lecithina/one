@@ -149,7 +149,8 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
         {
             itemprop: DUMMY_RULE_ITEMPROP,
             itemtype: {type: 'object', rules: recipe.rule}
-        }
+        },
+        recipe.crdtConfig
     );
 
     if (!isObject(metadata)) {
@@ -310,7 +311,8 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
                 itemtype: {type: 'object', rules: recipe.rule}
-            }
+            },
+            recipe.crdtConfig
         );
 
         if (!isObject(mergedData) || !isObject(mergedData.data) || !isObject(mergedData.metadata)) {
@@ -349,7 +351,8 @@ export async function mergeCRDTDataForRule(
     metadataLatestVersion: Record<string, any> | undefined,
     objToMerge: Record<string, any> | undefined,
     metadataToMerge: Record<string, any> | undefined,
-    rule: RecipeRule
+    rule: RecipeRule,
+    crdtConfig?: Recipe['crdtConfig']
 ): Promise<undefined | ReturnType<typeof mergeCRDTDataForListRule>> {
     const actualRule = resolveRuleInheritance(rule);
 
@@ -385,22 +388,20 @@ export async function mergeCRDTDataForRule(
             objLatestVersionChild,
             metadataLatestVersionChild,
             objToMergeChild,
-            metadataToMergeChild
+            metadataToMergeChild,
+            crdtConfig
         );
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         // Handle child rules by handling members individually
-        const objectCRDT = getCrdtImplementation('object');
-
-        if (objectCRDT === undefined) {
-            throw new Error('Object CRDT implementation not found.');
-        }
+        const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
         const mergeData = await objectCRDT.mergeMetaData(
             objLatestVersionChild,
             metadataLatestVersionChild,
             objToMergeChild,
             metadataToMergeChild,
-            actualRule
+            actualRule,
+            crdtConfig
         );
 
         return {
@@ -422,16 +423,16 @@ export async function mergeCRDTDataForRule(
             objLatestVersionChild,
             metadataLatestVersionChild,
             metadataToMergeChild,
-            objToMergeChild
+            objToMergeChild,
+            crdtConfig
         );
     }
 
     // Handle normal types, id links CLOB and BLOB types as register
-    const registerCrdt = getCrdtImplementation('register');
-
-    if (registerCrdt === undefined) {
-        throw new Error('CRDT-register implementation not found');
-    }
+    const registerCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.REGISTER,
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+    );
 
     const mergeData = await registerCrdt.mergeMetaData(
         objLatestVersionChild,
@@ -793,13 +794,13 @@ async function mergeCRDTDataForListRule(
     objLatestVersionChildHash: unknown,
     metadataLatestVersionChild: unknown,
     objToMergeChild: unknown,
-    metadataToMergeChild: unknown
+    metadataToMergeChild: unknown,
+    crdtConfig?: Recipe['crdtConfig']
 ): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
-    const listCrdt = getCrdtImplementation('list');
-
-    if (listCrdt === undefined) {
-        throw new Error('List CRDT implementation not found.');
-    }
+    const listCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.LIST,
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+    );
 
     const mergeData = await listCrdt.mergeMetaData(
         objLatestVersionChildHash,
@@ -835,7 +836,8 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     objLatestVersionChild: unknown,
     metadataLatestVersionChild: unknown,
     metadataToMergeChild: unknown,
-    objToMergeChild: unknown
+    objToMergeChild: unknown,
+    crdtConfig: Recipe['crdtConfig']
 ): Promise<{itemprop: string; data: unknown; metadata: unknown}> {
     if (rule.itemtype === undefined) {
         rule.itemtype = {type: 'string'};
@@ -881,11 +883,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
             objectLatestVersionChild = await getObjectWithType(objLatestVersionChildHash);
         }
 
-        const objectCRDT = getCrdtImplementation('object');
-
-        if (objectCRDT === undefined) {
-            throw new Error('Object CRDT implementation not found.');
-        }
+        const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
         const mergeData = await objectCRDT.mergeMetaData(
             objectLatestVersionChild,
@@ -895,7 +893,8 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
                 itemtype: {type: 'object', rules: recipeOfUnversionedObj.rule}
-            }
+            },
+            crdtConfig
         );
 
         if (!isObject(mergeData) || !isObject(mergeData.data) || !isObject(mergeData.metadata)) {
@@ -916,11 +915,10 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     }
 
     // Handle referenced object non-recursively
-    const registerCrdt = getCrdtImplementation('register');
-
-    if (registerCrdt === undefined) {
-        throw new Error('Register CRDT implementation not found');
-    }
+    const registerCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.REGISTER,
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+    );
 
     const mergeData = await registerCrdt.mergeMetaData(
         objLatestVersionChildHash,
