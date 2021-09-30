@@ -199,26 +199,22 @@ export function generateMetaRecipeForRule(
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
         return generateMetaRecipeRuleFromListRule(rule, currPath, crdtConfig);
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
-        const objectCRDT = getCrdtImplementation('object');
-
-        if (objectCRDT === undefined) {
-            throw new Error('Object CRDT implementation not found.');
-        }
+        const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
         // Handle child rules by handling members individually
-        return objectCRDT.generateRecipeRules(rule, currPath);
+        return objectCRDT.generateRecipeRules(rule, currPath, crdtConfig);
 
         // eslint-disable-next-line no-negated-condition
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
-        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath);
+        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, crdtConfig);
     } else {
         // Handle normal types, id links CLOB and BLOB types as register
         // If not a container, then we have a register crdt
-        const registerCrdt = getCrdtImplementation('register');
 
-        if (registerCrdt === undefined) {
-            throw new Error('Register CRDT implementation not found');
-        }
+        const registerCrdt = getCrdtImplementation(
+            CRDT_IMPLEMENTATION_TYPES.REGISTER,
+            crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+        );
 
         return registerCrdt.generateRecipeRules(rule, currPath);
     }
@@ -237,7 +233,7 @@ function generateMetaRecipeRuleFromListRule(
 ): RecipeRule[] {
     const listCrdt = getCrdtImplementation(
         CRDT_IMPLEMENTATION_TYPES.LIST,
-        crdtConfig ? crdtConfig.get(currPath) : undefined
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
     );
 
     return listCrdt.generateRecipeRules(rule, currPath);
@@ -253,7 +249,8 @@ function generateMetaRecipeRuleFromListRule(
  */
 function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     rule: RecipeRule,
-    currPath: string
+    currPath: string,
+    crdtConfig: Recipe['crdtConfig']
 ): RecipeRule[] {
     // by default, rule.itemtype is string
     if (rule.itemtype === undefined) {
@@ -280,28 +277,24 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
-        const objectCRDT = getCrdtImplementation('object');
-
-        if (objectCRDT === undefined) {
-            throw new Error('Object CRDT implementation not found.');
-        }
+        const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
         return objectCRDT.generateRecipeRules(
             {
                 itemprop: DUMMY_RULE_ITEMPROP,
                 itemtype: {type: 'object', rules: recipeOfUnversionedObj.rule}
             },
-            recipeOfUnversionedObj.name
+            recipeOfUnversionedObj.name,
+            crdtConfig
         );
     }
 
     // Rule not treated recursively
     // If not a container, then we have a register crdt
-    const registerCrdt = getCrdtImplementation('register');
-
-    if (registerCrdt === undefined) {
-        throw new Error('Register CRDT implementation not found');
-    }
+    const registerCrdt = getCrdtImplementation(
+        CRDT_IMPLEMENTATION_TYPES.REGISTER,
+        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+    );
 
     return registerCrdt.generateRecipeRules(rule, currPath);
 }
