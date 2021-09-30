@@ -104,7 +104,8 @@ export class ObjectCRDT implements CRDTImplementation {
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
-        rule: Readonly<RecipeRule>
+        rule: Readonly<RecipeRule>,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<{metadata: Record<string, any>; data: Record<string, any>}> {
         const objMerged: Record<string, any> = {};
         const metadataMerged: Record<string, any> = {};
@@ -142,7 +143,8 @@ export class ObjectCRDT implements CRDTImplementation {
                     metadataLatestVersion,
                     objToMerge,
                     metadataToMerge,
-                    actualRule
+                    actualRule,
+                    crdtConfig
                 );
             })
         );
