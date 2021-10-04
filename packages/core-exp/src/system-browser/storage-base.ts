@@ -78,6 +78,7 @@ import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
+import {KeyValueStore} from '../system/key-value-store';
 import {getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
@@ -283,10 +284,22 @@ export function initStorage({
             if (wipeStorage) {
                 wipeStorageFn()
                     .then(() => initEncryption(secretForStorageKey, encryptStorage))
-                    .then(resolve)
+                    .then(() => {
+                        if (indexedDB.databases() === undefined) {
+                            KeyValueStore.setItem('instanceHash', instanceIdHash);
+                        }
+                        resolve();
+                    })
                     .catch(reject);
             } else {
-                initEncryption(secretForStorageKey, encryptStorage).then(resolve).catch(reject);
+                initEncryption(secretForStorageKey, encryptStorage)
+                    .then(() => {
+                        if (indexedDB.databases() === undefined) {
+                            KeyValueStore.setItem('instanceHash', instanceIdHash);
+                        }
+                        resolve();
+                    })
+                    .catch(reject);
             }
         };
 
