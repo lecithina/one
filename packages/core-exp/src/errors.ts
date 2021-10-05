@@ -504,7 +504,7 @@ const ERRORS = {
     'KVS-SET': 'Could not write KeyValueStore Entry due to "$reason"',
     'KVS-GET': 'Could not get KeyValueStore Entry due to "$reason"',
     'KVS-CLR': 'Could not clear KeyValueStore due to "$reason"',
-    'KVS-STR': 'Could not KeyValueStore Entries due to "$"err"'
+    'KVS-STR': 'Could not KeyValueStore Entries due to "$err"'
 } as const;
 
 /**
