@@ -515,8 +515,6 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
  * Checks if the instance exists or not.
  * @returns {Promise<boolean>}
  */
-export async function doesInstanceExists(): Promise<boolean> {
-    throw new Error(
-        `Function doesInstanceExists() is not implemented on ${PLATFORMS.REACT_NATIVE}`
-    );
+export async function doesStorageExist(): Promise<boolean> {
+    throw new Error(`Function doesStorageExist() is not implemented on ${PLATFORMS.REACT_NATIVE}`);
 }
