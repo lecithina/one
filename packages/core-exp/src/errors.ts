@@ -496,7 +496,15 @@ const ERRORS = {
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
     'URC-ERCP3': 'Type "$recipeName" must not be empty or contain <, >, ., or whitespace',
-    'URC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule'
+    'URC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule',
+
+    'KVS-ENSR': 'Could not create directory for KeyValueStore due to "$reason"',
+    'KVS-RMV': 'Could not remove KeyValueStore Entry due to "$reason"',
+    'KVS-KEY': 'Could not read KeyValueStore Entry due to "$reason"',
+    'KVS-SET': 'Could not write KeyValueStore Entry due to "$reason"',
+    'KVS-GET': 'Could not get KeyValueStore Entry due to "$reason"',
+    'KVS-CLR': 'Could not clear KeyValueStore due to "$reason"',
+    'KVS-STR': 'Could not KeyValueStore Entries due to "$"err"'
 } as const;
 
 /**
