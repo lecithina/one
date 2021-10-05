@@ -78,8 +78,9 @@ import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
-import {persistInstanceIdHash} from '../util/instance-store';
-import {getTypeFromMicrodata} from '../util/object';
+import {KeyValueStore} from '../system/key-value-store';
+import {INSTANCES_STORE_KEY, persistInstanceIdHash} from '../util/instance-store';
+import {calculateIdHashOfObj, getTypeFromMicrodata} from '../util/object';
 import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
@@ -281,6 +282,9 @@ export function initStorage({
         request.onsuccess = () => {
             DB = request.result;
 
+            // Firefox does not have indexedDB.databases implemented, so we must persist the
+            // instanceIdHash in the KeyValueStore. Reference
+            // (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
             if (wipeStorage) {
                 wipeStorageFn()
                     .then(() => initEncryption(secretForStorageKey, encryptStorage))
@@ -864,4 +868,52 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
         hash,
         status
     };
+}
+
+/**
+ * Checks if the instance exists or not.
+ * @param {string} instanceName
+ * @param {string} personEmail
+ * @param {string} dbName - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
+ * @returns {Promise<boolean>}
+ */
+export async function doesInstanceExists(
+    instanceName: string,
+    personEmail: string,
+    dbName: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<boolean> {
+    const instanceIdHash = await calculateIdHashOfObj({
+        $type$: 'Instance',
+        name: instanceName,
+        owner: await calculateIdHashOfObj({$type$: 'Person', email: personEmail})
+    });
+
+    // Firefox does not have this call implemented, so we must check in KeyValueStore for the DB
+    // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
+    if (indexedDB.databases === undefined) {
+        const content = KeyValueStore.getItem(INSTANCES_STORE_KEY);
+
+        if (content === null) {
+            return false;
+        }
+
+        const instances: Array<SHA256IdHash<Instance>> = JSON.parse(content);
+
+        const foundInstance = instances.find(idHash => idHash === instanceIdHash);
+
+        return foundInstance !== undefined;
+    } else {
+        const databases = await indexedDB.databases();
+        const presentIdHashes: Array<SHA256IdHash<Instance>> = [];
+        databases.forEach(db => {
+            if (db.name !== undefined) {
+                const dbInstanceIdHash = db.name.replace(dbName + '#', '');
+                presentIdHashes.push(dbInstanceIdHash as SHA256IdHash<Instance>);
+            }
+        });
+
+        const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
+
+        return foundInstance !== undefined;
+    }
 }
