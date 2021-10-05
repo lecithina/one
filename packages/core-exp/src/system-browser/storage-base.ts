@@ -79,8 +79,8 @@ import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import {KeyValueStore} from '../system/key-value-store';
-import {INSTANCES_STORE_KEY, persistInstanceIdHash} from '../util/instance-store';
 import {calculateIdHashOfObj, getTypeFromMicrodata} from '../util/object';
+import {stringify} from '../util/sorted-stringify';
 import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
@@ -285,26 +285,19 @@ export function initStorage({
             // Firefox does not have indexedDB.databases implemented, so we must persist the
             // instanceIdHash in the KeyValueStore. Reference
             // (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
-            if (wipeStorage) {
-                wipeStorageFn()
-                    .then(() => initEncryption(secretForStorageKey, encryptStorage))
-                    .then(() => {
-                        if (indexedDB.databases === undefined) {
-                            persistInstanceIdHash(instanceIdHash);
-                        }
-                        resolve();
-                    })
-                    .catch(reject);
-            } else {
-                initEncryption(secretForStorageKey, encryptStorage)
-                    .then(() => {
-                        if (indexedDB.databases === undefined) {
-                            persistInstanceIdHash(instanceIdHash);
-                        }
-                        resolve();
-                    })
-                    .catch(reject);
-            }
+            const wipePromise = wipeStorage ? wipeStorageFn() : Promise.resolve();
+            wipePromise
+                .then(() => {
+                    initEncryption(secretForStorageKey, encryptStorage)
+                        .then(() => {
+                            if (indexedDB.databases === undefined) {
+                                persistInstanceIdHashToStore(instanceIdHash);
+                            }
+                            resolve();
+                        })
+                        .catch(reject);
+                })
+                .catch(reject);
         };
 
         // Start a race between resolve and reject (first one wins the Promise)
@@ -870,6 +863,50 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     };
 }
 
+const INSTANCES_KEY_STORE = 'instances';
+
+/**
+ *
+ * @returns {Array<SHA256IdHash<Instance>> | null}
+ */
+function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
+    const content = KeyValueStore.getItem(INSTANCES_KEY_STORE);
+
+    if (content === null) {
+        return [];
+    }
+
+    return JSON.parse(content);
+}
+
+/**
+ * Persist the given instance id hash into the {@link KeyValueStore} under the {@link INSTANCES_STORE_KEY} key
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ */
+function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): void {
+    const instances = retrieveInstanceIdHashesFromStore();
+
+    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
+
+    if (foundInstance === undefined) {
+        instances.push(instanceIdHash);
+        KeyValueStore.setItem(INSTANCES_KEY_STORE, stringify(instances));
+    }
+}
+
+/**
+ * Checks if the given instanceIdHash exists or not in the KeyValueStore under the {@link INSTANCES_KEY_STORE} key
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @returns {boolean}
+ */
+function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
+    const instances = retrieveInstanceIdHashesFromStore();
+
+    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
+
+    return foundInstance !== undefined;
+}
+
 /**
  * Checks if the instance exists or not.
  * @param {string} instanceName
@@ -877,7 +914,7 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
  * @param {string} dbName - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
  * @returns {Promise<boolean>}
  */
-export async function doesInstanceExists(
+export async function doesStorageExist(
     instanceName: string,
     personEmail: string,
     dbName: string = DEFAULT_STORAGE_DIRECTORY
@@ -891,29 +928,21 @@ export async function doesInstanceExists(
     // Firefox does not have this call implemented, so we must check in KeyValueStore for the DB
     // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
     if (indexedDB.databases === undefined) {
-        const content = KeyValueStore.getItem(INSTANCES_STORE_KEY);
-
-        if (content === null) {
-            return false;
-        }
-
-        const instances: Array<SHA256IdHash<Instance>> = JSON.parse(content);
-
-        const foundInstance = instances.find(idHash => idHash === instanceIdHash);
-
-        return foundInstance !== undefined;
-    } else {
-        const databases = await indexedDB.databases();
-        const presentIdHashes: Array<SHA256IdHash<Instance>> = [];
-        databases.forEach(db => {
-            if (db.name !== undefined) {
-                const dbInstanceIdHash = db.name.replace(dbName + '#', '');
-                presentIdHashes.push(dbInstanceIdHash as SHA256IdHash<Instance>);
-            }
-        });
-
-        const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
-
-        return foundInstance !== undefined;
+        return isInstanceIdHashInStore(instanceIdHash);
     }
+
+    const presentIdHashes = (await indexedDB.databases()).reduce(
+        (result: Array<SHA256IdHash<Instance>>, db) => {
+            if (db.name !== undefined) {
+                result.push(db.name.replace(dbName + '#', '') as SHA256IdHash<Instance>);
+            }
+
+            return result;
+        },
+        []
+    );
+
+    const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
+
+    return foundInstance !== undefined;
 }

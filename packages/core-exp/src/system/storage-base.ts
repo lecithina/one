@@ -306,7 +306,7 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
  * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
  * @returns {Promise<boolean>}
  */
-export async function doesInstanceExists(
+export async function doesStorageExist(
     instanceName: string,
     personEmail: string,
     directoryPath: string = DEFAULT_STORAGE_DIRECTORY
