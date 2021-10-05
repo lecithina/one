@@ -1,12 +1,11 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
-import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} from '../lib/storage';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
+import {getObjectByIdObj} from '../lib/storage';
+import type {Recipe, CRDTMetaData} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import * as StorageTestInit from './_helpers';
+import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
 /**
  *  These CRDT tests are intended to test the asynchronous use cases.
@@ -167,77 +166,11 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneTest$CRDTObjectListRecipe
 ];
 
-// ---------------------- Plans ----------------------
-/**
- * This is the plan that is used to write CRDTObjects
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @param {SHA256Hash<OneCrdtObjectTypes>} objBase
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObject(
-    WriteStorage: WriteStorageApi,
-    obj: OneCrdtObjectTypes,
-    objBase?: SHA256Hash<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDT(obj, objBase);
-}
-
-/**
- * This is the plan that is used to write CRDTObjects with the API used by chums.
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObjectMergeOnly(
-    WriteStorage: WriteStorageApi,
-    obj: CRDTMetaData<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDTMergeOnly(obj);
-}
-
-/**
- * Write a CRDT Object
- * @template T
- * @param {T} obj
- * @param {SHA256Hash<T>} objBase
- * @returns {Promise<T>}
- */
-async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
-    obj: T,
-    objBase?: SHA256Hash<T>
-): Promise<VersionedObjectResult<T>> {
-    return (await createSingleObjectThroughPurePlan(
-        {
-            module: '@module/CRDTWriteObject',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        },
-        obj,
-        objBase
-    )) as VersionedObjectResult<T>;
-}
-
 // ---------------------- Tests ----------------------
 describe('CRDT async test suite', () => {
     before(async () => {
         await StorageTestInit.init();
-
-        const storeCrdtModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObject.toString();
-        await StorageTestInit.createCodeModule('CRDTWriteObject', storeCrdtModuleCode);
-
-        const storeCRDTMergeOnlyModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObjectMergeOnly.toString();
-        await StorageTestInit.createCodeModule(
-            'CRDTWriteObjectMergeOnly',
-            storeCRDTMergeOnlyModuleCode
-        );
+        await initCrdtModules();
 
         CRDT_TEST_RECIPES.forEach(recipe => {
             if (!hasRecipe(recipe.name)) {
