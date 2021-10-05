@@ -11,12 +11,10 @@
  * @module
  */
 
-import {join} from 'path';
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
-import {calculateIdHashOfObj} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
