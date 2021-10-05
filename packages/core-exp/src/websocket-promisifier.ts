@@ -208,7 +208,7 @@ function isMsgRequestObject(thing: unknown): thing is MsgRequestObject {
 
 /**
  * This function was introduced because simply putting this check below the assigment to "ws"
- * was not enough to convince Typescript that ws cannot be null. Which doe snot make sense, but
+ * was not enough to convince Typescript that ws cannot be null. Which does not make sense, but
  * there is no arguing with Typescript and putting this into this function, although it changes
  * nothing, made Typescript accept the type guard.
  * @private
