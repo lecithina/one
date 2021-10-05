@@ -36,7 +36,7 @@ import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import {flat} from '../util/function';
 import type {AnyObject} from '../util/object';
-import {getTypeFromMicrodata} from '../util/object';
+import {calculateIdHashOfObj, getTypeFromMicrodata} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
@@ -674,4 +674,38 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
         hash,
         status
     };
+}
+
+/**
+ * Checks if the instance exists or not.
+ * @param {string} instanceName
+ * @param {string} personEmail
+ * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
+ * @returns {Promise<boolean>}
+ */
+export async function doesStorageExist(
+    instanceName: string,
+    personEmail: string,
+    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<boolean> {
+    const instanceIdHash = await calculateIdHashOfObj({
+        $type$: 'Instance',
+        name: instanceName,
+        owner: await calculateIdHashOfObj({$type$: 'Person', email: personEmail})
+    });
+
+    // In case we get a slash-using path string, normalize for the current platform
+    const normalizedBaseDir = join(
+        directoryPath.startsWith('/') ? '/' : '',
+        ...directoryPath.split('/')
+    );
+
+    const instanceDir = join(normalizedBaseDir, instanceIdHash);
+
+    try {
+        await access(instanceDir);
+        return true;
+    } catch (_) {
+        return false;
+    }
 }

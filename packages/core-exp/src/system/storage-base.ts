@@ -298,3 +298,18 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
 ): Promise<FileCreation<T>> {
     throw createError('DUMMY');
 }
+
+/**
+ * Checks if the instance exists or not.
+ * @param {string} instanceName
+ * @param {string} personEmail
+ * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
+ * @returns {Promise<boolean>}
+ */
+export async function doesStorageExist(
+    instanceName: string,
+    personEmail: string,
+    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<boolean> {
+    throw createError('DUMMY');
+}
