@@ -27,6 +27,7 @@
 // @ts-ignore
 import {default as RNFetchBlob} from 'react-native-fetch-blob';
 import {createError} from '../errors';
+import {PLATFORMS} from '../platforms';
 
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
@@ -508,4 +509,14 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
         hash,
         status
     };
+}
+
+/**
+ * Checks if the instance exists or not.
+ * @returns {Promise<boolean>}
+ */
+export async function doesInstanceExists(): Promise<boolean> {
+    throw new Error(
+        `Function doesInstanceExists() is not implemented on ${PLATFORMS.REACT_NATIVE}`
+    );
 }

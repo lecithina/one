@@ -11,10 +11,12 @@
  * @module
  */
 
+import {join} from 'path';
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
+import {calculateIdHashOfObj} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
@@ -296,5 +298,20 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
 export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
+    throw createError('DUMMY');
+}
+
+/**
+ * Checks if the instance exists or not.
+ * @param {string} instanceName
+ * @param {string} personEmail
+ * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
+ * @returns {Promise<boolean>}
+ */
+export async function doesInstanceExists(
+    instanceName: string,
+    personEmail: string,
+    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<boolean> {
     throw createError('DUMMY');
 }
