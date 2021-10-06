@@ -45,6 +45,10 @@ export class LWWRegister implements CRDTImplementation {
         ];
     }
 
+    public static checkRecipeRules(rules: RecipeRule[]): boolean {
+        return rules[0].itemprop === 'timestamp';
+    }
+
     async generateMetaData(
         dataOld: unknown,
         dataNew: unknown,

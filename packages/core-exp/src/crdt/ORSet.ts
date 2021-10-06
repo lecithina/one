@@ -125,6 +125,22 @@ export class ORSet implements CRDTImplementation {
         ];
     }
 
+    public static checkRecipeRules(rules: RecipeRule[]): boolean {
+        return Boolean(
+            rules[0].itemprop === 'addList' &&
+                rules[0].itemtype &&
+                rules[0].itemtype.type === 'array' &&
+                rules[0].itemtype.item.type === 'object' &&
+                rules[0].itemtype.item.rules[0].itemprop === 'uniqueId' &&
+                rules[0].itemtype.item.rules[1].itemprop === 'value' &&
+                rules[1].itemprop === 'removeList' &&
+                rules[1].itemtype &&
+                rules[1].itemtype.type === 'array' &&
+                rules[1].itemtype.item.type === 'object' &&
+                rules[1].itemtype.item.rules[0].itemprop === 'uniqueId' &&
+                rules[1].itemtype.item.rules[1].itemprop === 'value'
+        );
+    }
     async generateMetaData(
         dataOld: unknown = [],
         dataNew: unknown,
