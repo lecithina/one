@@ -183,6 +183,23 @@ export class LWWSet implements CRDTImplementation {
         }));
     }
 
+    public static checkRecipeRules(rules: RecipeRule[]): boolean {
+        return Boolean(
+            rules[0].itemprop === 'addList' &&
+                rules[0].itemtype &&
+                rules[0].itemtype.type === 'bag' &&
+                rules[0].itemtype.item.type === 'object' &&
+                rules[0].itemtype.item.rules[0].itemprop === 'timestamp' &&
+                rules[0].itemtype.item.rules[1].itemprop === 'value' &&
+                rules[1].itemprop === 'removeList' &&
+                rules[1].itemtype &&
+                rules[1].itemtype.type === 'bag' &&
+                rules[1].itemtype.item.type === 'object' &&
+                rules[1].itemtype.item.rules[0].itemprop === 'timestamp' &&
+                rules[1].itemtype.item.rules[1].itemprop === 'value'
+        );
+    }
+
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
