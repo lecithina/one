@@ -7,6 +7,7 @@ import type {Recipe, CRDTMetaData} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {CRDT_IMPLEMENTATION_NAMES} from '../lib/crdt/CRDTRegistry';
+import {LWWSet} from '../lib/crdt/LWWSet';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -158,10 +159,8 @@ describe(
                     .rules[0];
 
             // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-            const hasLwwSet = unversionedLvl2_listStrOne.itemtype.rules[0].itemtype.item.rules.find(
-                elem => elem.itemprop === 'timestamp'
-            );
-            expect(hasLwwSet).to.not.be.undefined;
+            const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne.itemprop);
+            expect(isLWWSetRecipeRule).to.be.true;
 
             [generatedCrdtMetaRecipe].forEach(recipe => {
                 if (!hasRecipe(recipe.name)) {
