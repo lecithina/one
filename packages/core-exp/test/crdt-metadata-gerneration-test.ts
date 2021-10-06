@@ -8,6 +8,9 @@ import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {CRDT_IMPLEMENTATION_NAMES} from '../lib/crdt/CRDTRegistry';
 import {LWWSet} from '../lib/crdt/LWWSet';
+import {LWWRegister} from '../lib/crdt/LWWRegister';
+import {ORRegister} from '../lib/crdt/ORRegister';
+import {ORSet} from '../lib/crdt/ORSet';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -153,15 +156,28 @@ describe(
                 'OneTest$CRDTGenerationMeta'
             );
             // check if the crdtConfig from the parent was probably applied in the generation.
-            const unversionedLvl2_listStrOne =
+
+            const unversionedLvl2_listStrOne_rules =
                 // @ts-ignore
                 generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[0].itemtype
-                    .rules[0];
+                    .rules[0].itemtype.rules;
 
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-            const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne.itemprop);
+            /* eslint-disable @typescript-eslint/no-unsafe-call, no-console */
+            const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne_rules);
+
+            console.log('isLWWSet', isLWWSetRecipeRule);
+            console.log(
+                'isLWWRegister',
+                LWWRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules)
+            );
+            console.log('isORSet', ORSet.checkRecipeRules(unversionedLvl2_listStrOne_rules));
+            console.log(
+                'isORRegister',
+                ORRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules)
+            );
+            /* eslint-enable @typescript-eslint/no-unsafe-call, no-console */
+
             expect(isLWWSetRecipeRule).to.be.true;
-
             [generatedCrdtMetaRecipe].forEach(recipe => {
                 if (!hasRecipe(recipe.name)) {
                     addRecipeToRuntime(recipe);
