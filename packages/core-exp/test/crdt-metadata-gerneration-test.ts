@@ -143,19 +143,32 @@ describe(
                     addRecipeToRuntime(recipe);
                 }
             });
+        });
+        after(() => StorageTestInit.deleteTestDB());
 
-            const OneTest$CRDTGenerationMetaRecipe: Recipe = generateCrdtMetaRecipe(
+        it.only('should generate and register the right meta recipes', async () => {
+            const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
                 OneTest$CRDTGenerationRecipe,
                 'OneTest$CRDTGenerationMeta'
             );
+            // check if the crdtConfig from the parent was probably applied in the generation.
+            const unversionedLvl2_listStrOne =
+                // @ts-ignore
+                generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[0].itemtype
+                    .rules[0];
 
-            [OneTest$CRDTGenerationMetaRecipe].forEach(recipe => {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+            const hasLwwSet = unversionedLvl2_listStrOne.itemtype.rules[0].itemtype.item.rules.find(
+                elem => elem.itemprop === 'timestamp'
+            );
+            expect(hasLwwSet).to.not.be.undefined;
+
+            [generatedCrdtMetaRecipe].forEach(recipe => {
                 if (!hasRecipe(recipe.name)) {
                     addRecipeToRuntime(recipe);
                 }
             });
         });
-        after(() => StorageTestInit.deleteTestDB());
 
         it(
             'Synchronous test: Should store 2 versions of crdt and check unversioned children are' +
