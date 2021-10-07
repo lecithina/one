@@ -167,6 +167,7 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
  * @param {Record<string, any>} obj
  * @param {Record<string, any> | undefined} objBase
  * @param {Record<string, any> | undefined} metadataBase
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {Promise<ReturnType<typeof generateMetadataForListRule> | undefined>}
  */
 export async function generateCrdtMetadataForRule(
@@ -344,6 +345,7 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
  * @param {Record<string, any> | undefined} objToMerge
  * @param {Record<string, any> | undefined} metadataToMerge
  * @param {RecipeRule} rule
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {Promise<ReturnType<typeof mergeCRDTDataForListRule> | undefined>}
  */
 export async function mergeCRDTDataForRule(
@@ -667,6 +669,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
  * @param {unknown} objBaseChild
  * @param {unknown} objChild
  * @param {unknown} metadataBaseChild
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {{itemprop: string, metaDataPart: unknown}}
  */
 async function generateMetadataForListRule(
@@ -702,6 +705,7 @@ async function generateMetadataForListRule(
  * @param {unknown} objBaseChild
  * @param {unknown} objChild
  * @param {unknown} metadataBaseChild
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {Promise<{itemprop: string, metaDataPart: unknown}>}
  */
 async function generateMetadataForRuleWithReferenceToObj(
@@ -787,6 +791,7 @@ async function generateMetadataForRuleWithReferenceToObj(
  * @param {unknown} metadataLatestVersionChild
  * @param {unknown} objToMergeChild
  * @param {unknown} metadataToMergeChild
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {{itemprop: string, data: unknown, metadata: unknown}}
  */
 async function mergeCRDTDataForListRule(
@@ -829,6 +834,7 @@ async function mergeCRDTDataForListRule(
  * @param {unknown} metadataLatestVersionChild
  * @param {unknown} metadataToMergeChild
  * @param {unknown} objToMergeChild
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {Promise<{itemprop: string, data: unknown, metadata: unknown}>}
  */
 async function mergeCRDTDataForRuleWithReferenceToObj(

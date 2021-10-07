@@ -167,6 +167,7 @@ export function generateCrdtMetaRecipe(
  * Generate the CRDT meta recipe rules for the given rule.
  * @param {RecipeRule} rule
  * @param {string} path
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {RecipeRule[]}
  */
 export function generateMetaRecipeForRule(
@@ -224,6 +225,7 @@ export function generateMetaRecipeForRule(
  * Generate meta recipe rule for a list rule using the CRDT-Set algorithm.
  * @param {RecipeRule} rule - The rule to be processed for the meta recipe generation.
  * @param {string} currPath
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {RecipeRule[]}
  */
 function generateMetaRecipeRuleFromListRule(
@@ -245,6 +247,7 @@ function generateMetaRecipeRuleFromListRule(
  * handled recursively).
  * @param {RecipeRule} rule - The rule to be processed for the meta recipe generation.
  * @param {string} currPath
+ * @param {Recipe['crdtConfig']} crdtConfig
  * @returns {RecipeRule[]}
  */
 function generateMetaRecipeRuleFromRuleWithReferenceToObj(
