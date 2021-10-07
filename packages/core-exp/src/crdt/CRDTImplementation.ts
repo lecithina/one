@@ -6,6 +6,7 @@ export interface CRDTImplementation {
      *
      * @param {RecipeRule} rule
      * @param {string} path
+     * @param {Recipe['crdtConfig']} crdtConfig
      * @returns {RecipeRule}
      */
     generateRecipeRules(
@@ -21,6 +22,7 @@ export interface CRDTImplementation {
      * @param {Readonly<unknown>} dataNew - The new state of the data
      * @param {Readonly<unknown>} metadataOld - The old crdt metadata
      * @param {Readonly<RecipeRule>} rule - The rule that defines the current value
+     * @param {Recipe['crdtConfig']} crdtConfig
      * @returns {unknown}
      */
     generateMetaData(
@@ -39,6 +41,7 @@ export interface CRDTImplementation {
      * @param {Readonly<unknown>} objToMerge - The state that should be merged
      * @param {Readonly<unknown>} metadataToMerge - The metadata of the data to merge
      * @param {Readonly<RecipeRule>} rule - The rule that defines the current value
+     * @param {Recipe['crdtConfig']} crdtConfig
      * @returns {unknown}
      */
     mergeMetaData(
