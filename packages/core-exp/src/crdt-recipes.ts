@@ -1,6 +1,6 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {CRDT_IMPLEMENTATION_TYPES, getCrdtImplementation} from './crdt/CRDTRegistry';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
+import {getRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneCrdtMetaObjectTypes,
@@ -177,6 +177,43 @@ export function generateMetaRecipeForRule(
 ): RecipeRule[] {
     const currPath = path + '.' + rule.itemprop;
 
+    /* When a crdt has reference to object children which are not CRDTs themself.
+     The crdtConfig still allows to configure the algorithm to use on this children.
+
+     This is done via '.' notation when the path to the child is specified.
+     e.g.
+     ```
+     crdtConfig: new Map([
+        ['unversionedLvl1.unversionedLvl2.listStrOne', CRDT_IMPLEMENTATION_NAMES.LWWSet]
+    ]),
+     ```
+     in the example a parent object hast a property called 'unversionedLvl1' which references an
+     object. The object 'unversionedLvl1' has a property 'unversionedLvl2' which references an
+     object. The 'unversionedLvl2' then has a property 'listStrOne' where we want to use the
+     LWWSet as merge algorithm.
+
+     In the generateMetaRecipeForRule we need to strip one level from the crdtConfig for each call,
+     except if we only have one level.
+    */
+    let crdtConfigRecursiveAdjustments: Recipe['crdtConfig'] = new Map();
+
+    if (crdtConfig) {
+        for (const [key, value] of crdtConfig.entries()) {
+            const pathToChild = key.split('.');
+
+            if (pathToChild.length === 1) {
+                crdtConfigRecursiveAdjustments.set(key, value);
+            } else {
+                pathToChild.shift();
+
+                const newPath = pathToChild.join('.');
+                crdtConfigRecursiveAdjustments.set(newPath, value);
+            }
+        }
+    } else {
+        crdtConfigRecursiveAdjustments = crdtConfig;
+    }
+
     const ACCEPTED_RECORD_TYPE = new Set(['array', 'bag']);
 
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type) && rule.optional) {
@@ -198,23 +235,29 @@ export function generateMetaRecipeForRule(
 
     // Handle lists by choosing the default list crdt
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
-        return generateMetaRecipeRuleFromListRule(rule, currPath, crdtConfig);
+        return generateMetaRecipeRuleFromListRule(rule, currPath, crdtConfigRecursiveAdjustments);
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
         // Handle child rules by handling members individually
-        return objectCRDT.generateRecipeRules(rule, currPath, crdtConfig);
+        return objectCRDT.generateRecipeRules(rule, currPath, crdtConfigRecursiveAdjustments);
 
         // eslint-disable-next-line no-negated-condition
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
-        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, crdtConfig);
+        return generateMetaRecipeRuleFromRuleWithReferenceToObj(
+            rule,
+            currPath,
+            crdtConfigRecursiveAdjustments
+        );
     } else {
         // Handle normal types, id links CLOB and BLOB types as register
         // If not a container, then we have a register crdt
 
         const registerCrdt = getCrdtImplementation(
             CRDT_IMPLEMENTATION_TYPES.REGISTER,
-            crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+            crdtConfigRecursiveAdjustments
+                ? crdtConfigRecursiveAdjustments.get(rule.itemprop)
+                : undefined
         );
 
         return registerCrdt.generateRecipeRules(rule, currPath);
