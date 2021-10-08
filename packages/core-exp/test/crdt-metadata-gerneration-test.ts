@@ -165,68 +165,61 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 ];
 
 // ---------------------- Tests ----------------------
-describe(
-    'CRDT recursive suite. The purpose of the suite is to check rather the CRDT' +
-        ' implementation works recursively in the desired use-cases.',
-    () => {
-        before(async () => {
-            await StorageTestInit.init();
-            await initCrdtModules();
+describe('CRDT check if the metadata generation works.', () => {
+    before(async () => {
+        await StorageTestInit.init();
+        await initCrdtModules();
 
-            CRDT_TEST_RECIPES.forEach(recipe => {
-                if (!hasRecipe(recipe.name)) {
-                    addRecipeToRuntime(recipe);
-                }
-            });
+        CRDT_TEST_RECIPES.forEach(recipe => {
+            if (!hasRecipe(recipe.name)) {
+                addRecipeToRuntime(recipe);
+            }
         });
-        after(() => StorageTestInit.deleteTestDB());
+    });
+    after(() => StorageTestInit.deleteTestDB());
 
-        it('should generate and register the right meta recipes', async () => {
-            const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
-                OneTest$CRDTGenerationRecipe,
-                'OneTest$CRDTGenerationMeta'
-            );
+    it('should generate and register the right meta recipes', async () => {
+        const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
+            OneTest$CRDTGenerationRecipe,
+            'OneTest$CRDTGenerationMeta'
+        );
 
-            const listStrOne_rules =
-                // @ts-ignore
-                generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules;
-            const isLWWSetRecipeRule = LWWSet.checkRecipeRules(listStrOne_rules);
-            expect(isLWWSetRecipeRule).to.be.true;
+        const listStrOne_rules =
+            // @ts-ignore
+            generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules;
+        const isLWWSetRecipeRule = LWWSet.checkRecipeRules(listStrOne_rules);
+        expect(isLWWSetRecipeRule).to.be.true;
+    });
+
+    it('should generate and register the right meta recipes for children', async () => {
+        const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
+            OneTest$CRDTGenerationRecursiveRecipe,
+            'OneTest$CRDTGenerationRecursiveMeta'
+        );
+        // check if the crdtConfig from the parent was probably applied in the generation.
+
+        const unversionedLvl2_listStrOne_rules =
+            // @ts-ignore
+            generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[0].itemtype.rules[0]
+                .itemtype.rules;
+
+        /* eslint-disable @typescript-eslint/no-unsafe-call, no-console */
+        const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne_rules);
+
+        console.log('isLWWSet', isLWWSetRecipeRule);
+        console.log(
+            'isLWWRegister',
+            LWWRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules)
+        );
+        console.log('isORSet', ORSet.checkRecipeRules(unversionedLvl2_listStrOne_rules));
+        console.log('isORRegister', ORRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules));
+        /* eslint-enable @typescript-eslint/no-unsafe-call, no-console */
+
+        expect(isLWWSetRecipeRule).to.be.true;
+        [generatedCrdtMetaRecipe].forEach(recipe => {
+            if (!hasRecipe(recipe.name)) {
+                addRecipeToRuntime(recipe);
+            }
         });
-
-        it('should generate and register the right meta recipes for children', async () => {
-            const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
-                OneTest$CRDTGenerationRecursiveRecipe,
-                'OneTest$CRDTGenerationRecursiveMeta'
-            );
-            // check if the crdtConfig from the parent was probably applied in the generation.
-
-            const unversionedLvl2_listStrOne_rules =
-                // @ts-ignore
-                generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[0].itemtype
-                    .rules[0].itemtype.rules;
-
-            /* eslint-disable @typescript-eslint/no-unsafe-call, no-console */
-            const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne_rules);
-
-            console.log('isLWWSet', isLWWSetRecipeRule);
-            console.log(
-                'isLWWRegister',
-                LWWRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules)
-            );
-            console.log('isORSet', ORSet.checkRecipeRules(unversionedLvl2_listStrOne_rules));
-            console.log(
-                'isORRegister',
-                ORRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules)
-            );
-            /* eslint-enable @typescript-eslint/no-unsafe-call, no-console */
-
-            expect(isLWWSetRecipeRule).to.be.true;
-            [generatedCrdtMetaRecipe].forEach(recipe => {
-                if (!hasRecipe(recipe.name)) {
-                    addRecipeToRuntime(recipe);
-                }
-            });
-        });
-    }
-);
+    });
+});
