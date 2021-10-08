@@ -196,14 +196,29 @@ describe('CRDT check if the metadata generation works.', () => {
             OneTest$CRDTGenerationRecursiveRecipe,
             'OneTest$CRDTGenerationRecursiveMeta'
         );
-        // check if the crdtConfig from the parent was probably applied in the generation.
+        /* eslint-disable @typescript-eslint/no-unsafe-call, no-console */
 
+        // check if the crdtConfig did not apply to the first level.
+        const unversionedLvl1_listStrOne_rules =
+            // @ts-ignore
+            generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[1].itemtype.rules;
+
+        const isOrSetRecipeRule = ORSet.checkRecipeRules(unversionedLvl1_listStrOne_rules);
+        console.log('isORSet', isOrSetRecipeRule);
+        console.log(
+            'isLWWRegister',
+            LWWRegister.checkRecipeRules(unversionedLvl1_listStrOne_rules)
+        );
+        console.log('isLWWSet', LWWSet.checkRecipeRules(unversionedLvl1_listStrOne_rules));
+        console.log('isORRegister', ORRegister.checkRecipeRules(unversionedLvl1_listStrOne_rules));
+        expect(isOrSetRecipeRule).to.be.true;
+
+        // check if the crdtConfig did apply to the second level.
         const unversionedLvl2_listStrOne_rules =
             // @ts-ignore
             generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[0].itemtype.rules[0]
                 .itemtype.rules;
 
-        /* eslint-disable @typescript-eslint/no-unsafe-call, no-console */
         const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne_rules);
 
         console.log('isLWWSet', isLWWSetRecipeRule);
