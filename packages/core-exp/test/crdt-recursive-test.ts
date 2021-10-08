@@ -80,9 +80,6 @@ interface OneTest$CRDTRecursiveMeta extends CRDTMetaData<OneTest$CRDTRecursive> 
 const OneTest$CRDTRecursiveRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTRecursive',
-    crdtConfig: new Map([
-        ['unversionedLvl1.unversionedLvl2.listStrOne', CRDT_IMPLEMENTATION_NAMES.LWWSet]
-    ]),
     rule: [
         {
             itemprop: 'id',
