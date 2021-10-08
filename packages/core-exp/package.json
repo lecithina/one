@@ -5,9 +5,16 @@
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
-    "author": "Michael Hasenstein <hasenstein@yahoo.com> (https://refinio.net/)",
+    "author": "REFINIO GmbH (https://refinio.net/)",
     "license": "SEE LICENSE IN LICENSE.md",
-    "repository": "github:refinio/one.core",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/refinio/one.core.git"
+    },
+    "bugs": {
+        "url": "https://github.com/refinio/one.core/issues"
+    },
+    "homepage": "https://github.com/refinio/one.core/",
     "scripts": {
         "install": "node ./build.js node",
         "test": "npx --no-install mocha test/*-test.js",
