@@ -203,11 +203,13 @@ export function generateMetaRecipeForRule(
 
             if (pathToChild.length === 1) {
                 crdtConfigRecursiveAdjustments.set(key, value);
-            } else {
+            } else if (pathToChild[0] === rule.itemprop) {
                 pathToChild.shift();
 
                 const newPath = pathToChild.join('.');
                 crdtConfigRecursiveAdjustments.set(newPath, value);
+            } else {
+                crdtConfigRecursiveAdjustments.set(key, value);
             }
         }
     } else {
