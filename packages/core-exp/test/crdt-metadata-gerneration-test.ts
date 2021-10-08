@@ -6,11 +6,11 @@ import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {CRDT_IMPLEMENTATION_NAMES} from '../lib/crdt/CRDTRegistry';
 import {LWWSet} from '../lib/crdt/LWWSet';
-import {LWWRegister} from '../lib/crdt/LWWRegister';
-import {ORRegister} from '../lib/crdt/ORRegister';
 import {ORSet} from '../lib/crdt/ORSet';
+import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import * as StorageTestInit from './_helpers';
-import {initCrdtModules} from './_helpers-crdt';
+import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
+import {getObjectByIdObj} from '../lib/storage';
 
 /**
  *  These CRDT tests check that the CRDT recipe and metadata generation works as expected.
@@ -204,13 +204,6 @@ describe('CRDT check if the metadata generation works.', () => {
             generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[1].itemtype.rules;
 
         const isOrSetRecipeRule = ORSet.checkRecipeRules(unversionedLvl1_listStrOne_rules);
-        console.log('isORSet', isOrSetRecipeRule);
-        console.log(
-            'isLWWRegister',
-            LWWRegister.checkRecipeRules(unversionedLvl1_listStrOne_rules)
-        );
-        console.log('isLWWSet', LWWSet.checkRecipeRules(unversionedLvl1_listStrOne_rules));
-        console.log('isORRegister', ORRegister.checkRecipeRules(unversionedLvl1_listStrOne_rules));
         expect(isOrSetRecipeRule).to.be.true;
 
         // check if the crdtConfig did apply to the second level.
@@ -221,13 +214,6 @@ describe('CRDT check if the metadata generation works.', () => {
 
         const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne_rules);
 
-        console.log('isLWWSet', isLWWSetRecipeRule);
-        console.log(
-            'isLWWRegister',
-            LWWRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules)
-        );
-        console.log('isORSet', ORSet.checkRecipeRules(unversionedLvl2_listStrOne_rules));
-        console.log('isORRegister', ORRegister.checkRecipeRules(unversionedLvl2_listStrOne_rules));
         /* eslint-enable @typescript-eslint/no-unsafe-call, no-console */
 
         expect(isLWWSetRecipeRule).to.be.true;
@@ -237,4 +223,88 @@ describe('CRDT check if the metadata generation works.', () => {
             }
         });
     });
+
+    it(
+        'Synchronous test: Should store 2 versions of crdt and check unversioned children are' +
+            ' being treated recursively as CRDTs',
+        async () => {
+            // First Version of the CRDT
+            const unversionedLvl2V1: OneTest$GenerationUnversionedLevel2 = {
+                $type$: 'OneTest$GenerationUnversionedLevel2',
+                listStrOne: ['1', '2', '3'],
+                listStrApp: ['a', 'b', 'c']
+            };
+            const unversionedLvl2V1Hash = (await storeUnversionedObject(unversionedLvl2V1)).hash;
+            const unversionedLvl1V1: OneTest$GenerationUnversionedLevel1 = {
+                $type$: 'OneTest$GenerationUnversionedLevel1',
+                listStrOne: ['11', '22', '33'],
+                listStrApp: ['aa', 'bb', 'cc'],
+                unversionedLvl2: unversionedLvl2V1Hash
+            };
+
+            const unversionedLvl1V1Hash = (await storeUnversionedObject(unversionedLvl1V1)).hash;
+
+            const crdtV1: OneTest$CRDTGenerationRecursive = {
+                $type$: 'OneTest$CRDTGenerationRecursive',
+                id: 'merge_crdt',
+                unversionedLvl1: unversionedLvl1V1Hash
+            };
+
+            const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtV1);
+            // Second version of the CRDT
+            const unversionedLvl2V2: OneTest$GenerationUnversionedLevel2 = {
+                $type$: 'OneTest$GenerationUnversionedLevel2',
+                listStrOne: ['2', '4', '5', '6'],
+                listStrApp: ['b', 'd', 'e', 'f']
+            };
+            const unversionedLvl2V2Hash = (await storeUnversionedObject(unversionedLvl2V2)).hash;
+
+            const unversionedLvl1V2: OneTest$GenerationUnversionedLevel1 = {
+                $type$: 'OneTest$GenerationUnversionedLevel1',
+                listStrOne: ['22', '44', '55', '66'],
+                listStrApp: ['bb', 'dd', 'ee', 'ff'],
+                unversionedLvl2: unversionedLvl2V2Hash
+            };
+            const unversionedLvl1V2Hash = (await storeUnversionedObject(unversionedLvl1V2)).hash;
+
+            const crdtV2: OneTest$CRDTGenerationRecursive = {
+                $type$: 'OneTest$CRDTGenerationRecursive',
+                id: 'merge_crdt',
+                unversionedLvl1: unversionedLvl1V2Hash
+            };
+            await storeVersionedObjectCRDT(crdtV2, storeCrdtV1Result.hash);
+
+            const crdtMergeResult = (
+                await getObjectByIdObj({
+                    $type$: 'OneTest$CRDTGenerationRecursive',
+                    id: 'merge_crdt'
+                })
+            ).obj;
+
+            // Check the result of the CRDT merge
+            expect(crdtMergeResult.id).equal('merge_crdt', 'proper object has been fetched');
+
+            // Check the result of the CRDT merge level 1 reference to unversioned child
+            const lvl1MergeResult = await getObjectWithType(crdtMergeResult.unversionedLvl1);
+            expect(lvl1MergeResult.listStrApp).to.have.same.members(
+                ['bb', 'dd', 'ee', 'ff'],
+                'one value kept from V1, other 2 from V2'
+            );
+            expect(lvl1MergeResult.listStrOne).to.have.same.members(
+                ['22', '44', '55', '66'],
+                'one value kept from V1, other 2 from V2'
+            );
+
+            // Check the result of the CRDT merge level 2 reference to unversioned child
+            const lvl2MergeResult = await getObjectWithType(lvl1MergeResult.unversionedLvl2);
+            expect(lvl2MergeResult.listStrApp).to.have.same.members(
+                ['b', 'd', 'e', 'f'],
+                'crdt-set impl merge result should be the concatanation of the arrays'
+            );
+            expect(lvl2MergeResult.listStrOne).to.have.same.members(
+                ['2', '4', '5', '6'],
+                'crdt-set impl merge result should be the concatanation of the arrays'
+            );
+        }
+    );
 });
