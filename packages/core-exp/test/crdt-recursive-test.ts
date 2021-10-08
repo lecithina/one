@@ -6,7 +6,6 @@ import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe, CRDTMetaData} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {CRDT_IMPLEMENTATION_NAMES} from '../lib/crdt/CRDTRegistry';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
