@@ -180,7 +180,7 @@ export function generateMetaRecipeForRule(
     /* When a crdt has reference to object children which are not CRDTs themself.
      The crdtConfig still allows to configure the algorithm to use on this children.
 
-     This is done via '.' notation when the path to the child is specified.
+     This is done via <itemprop>'.'<itemprop> notation when the path to the child is specified.
      e.g.
      ```
      crdtConfig: new Map([
@@ -188,12 +188,13 @@ export function generateMetaRecipeForRule(
     ]),
      ```
      in the example a parent object hast a property called 'unversionedLvl1' which references an
-     object. The object 'unversionedLvl1' has a property 'unversionedLvl2' which references an
-     object. The 'unversionedLvl2' then has a property 'listStrOne' where we want to use the
-     LWWSet as merge algorithm.
+     unversionedLevel1 object, 'unversionedLvl1' in turn has a property 'unversionedLvl2' property
+     which references an unversionedL2 object. The 'unversionedLvl2' then has a property
+     'listStrOne' where we want to use the LWWSet as merge algorithm.
 
-     In the generateMetaRecipeForRule we need to strip one level from the crdtConfig for each call,
-     except if we only have one level.
+     In the generateMetaRecipeForRule we need to strip one level from the crdtConfig when the
+     current rule.itempropr is the topmost of the "pathToChildren" ('unversionedLvl1.unversionedLvl2.listStrOne')
+     except if we only have one level left.
     */
     let crdtConfigRecursiveAdjustments: Recipe['crdtConfig'] = new Map();
 
@@ -208,8 +209,6 @@ export function generateMetaRecipeForRule(
 
                 const newPath = pathToChild.join('.');
                 crdtConfigRecursiveAdjustments.set(newPath, value);
-            } else {
-                crdtConfigRecursiveAdjustments.set(key, value);
             }
         }
     } else {
