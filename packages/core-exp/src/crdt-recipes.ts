@@ -164,38 +164,32 @@ export function generateCrdtMetaRecipe(
 }
 
 /**
- * Generate the CRDT meta recipe rules for the given rule.
+ * When a crdt has reference to object children which are not CRDTs themself.
+ * The crdtConfig still allows to configure the algorithm to use on this children.
+ *
+ * This is done via <itemprop>'.'<itemprop> notation when the path to the child is specified.
+ * e.g.
+ * ```
+ * crdtConfig: new Map([
+ * ['unversionedLvl1.unversionedLvl2.listStrOne', CRDT_IMPLEMENTATION_NAMES.LWWSet]
+ * ]),
+ * ```
+ * in the example a parent object hast a property called 'unversionedLvl1' which references an
+ * unversionedLevel1 object, 'unversionedLvl1' in turn has a property 'unversionedLvl2' property
+ * which references an unversionedL2 object. The 'unversionedLvl2' then has a property 'listStrOne'
+ * where we want to use the LWWSet as merge algorithm.
+ * In the generateMetaRecipeForRule we need to strip one level from the crdtConfig when the current
+ * rule.itempropr is the topmost of the "pathToChildren"
+ * ('unversionedLvl1.unversionedLvl2.listStrOne') except if we only have one level left.
+ *
  * @param {RecipeRule} rule
- * @param {string} path
  * @param {Recipe.crdtConfig} crdtConfig
- * @returns {RecipeRule[]}
+ * @returns {undefined | Map<string, CRDTImplementationNames>}
  */
-export function generateMetaRecipeForRule(
+export function adjustCrdtConfig(
     rule: RecipeRule,
-    path: string,
-    crdtConfig?: Recipe['crdtConfig']
-): RecipeRule[] {
-    const currPath = path + '.' + rule.itemprop;
-
-    /* When a crdt has reference to object children which are not CRDTs themself.
-     The crdtConfig still allows to configure the algorithm to use on this children.
-
-     This is done via <itemprop>'.'<itemprop> notation when the path to the child is specified.
-     e.g.
-     ```
-     crdtConfig: new Map([
-        ['unversionedLvl1.unversionedLvl2.listStrOne', CRDT_IMPLEMENTATION_NAMES.LWWSet]
-    ]),
-     ```
-     in the example a parent object hast a property called 'unversionedLvl1' which references an
-     unversionedLevel1 object, 'unversionedLvl1' in turn has a property 'unversionedLvl2' property
-     which references an unversionedL2 object. The 'unversionedLvl2' then has a property
-     'listStrOne' where we want to use the LWWSet as merge algorithm.
-
-     In the generateMetaRecipeForRule we need to strip one level from the crdtConfig when the
-     current rule.itempropr is the topmost of the "pathToChildren" ('unversionedLvl1.unversionedLvl2.listStrOne')
-     except if we only have one level left.
-    */
+    crdtConfig: Recipe['crdtConfig']
+): Recipe['crdtConfig'] {
     let crdtConfigRecursiveAdjustments: Recipe['crdtConfig'] = new Map();
 
     if (crdtConfig) {
@@ -214,6 +208,24 @@ export function generateMetaRecipeForRule(
     } else {
         crdtConfigRecursiveAdjustments = crdtConfig;
     }
+
+    return crdtConfigRecursiveAdjustments;
+}
+
+/**
+ * Generate the CRDT meta recipe rules for the given rule.
+ * @param {RecipeRule} rule
+ * @param {string} path
+ * @param {Recipe.crdtConfig} crdtConfig
+ * @returns {RecipeRule[]}
+ */
+export function generateMetaRecipeForRule(
+    rule: RecipeRule,
+    path: string,
+    crdtConfig?: Recipe['crdtConfig']
+): RecipeRule[] {
+    const currPath = path + '.' + rule.itemprop;
+    const adjustedCrdtConfig = adjustCrdtConfig(rule, crdtConfig);
 
     const ACCEPTED_RECORD_TYPE = new Set(['array', 'bag']);
 
@@ -236,29 +248,23 @@ export function generateMetaRecipeForRule(
 
     // Handle lists by choosing the default list crdt
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
-        return generateMetaRecipeRuleFromListRule(rule, currPath, crdtConfigRecursiveAdjustments);
+        return generateMetaRecipeRuleFromListRule(rule, currPath, adjustedCrdtConfig);
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
 
         // Handle child rules by handling members individually
-        return objectCRDT.generateRecipeRules(rule, currPath, crdtConfigRecursiveAdjustments);
+        return objectCRDT.generateRecipeRules(rule, currPath, adjustedCrdtConfig);
 
         // eslint-disable-next-line no-negated-condition
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
-        return generateMetaRecipeRuleFromRuleWithReferenceToObj(
-            rule,
-            currPath,
-            crdtConfigRecursiveAdjustments
-        );
+        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, adjustedCrdtConfig);
     } else {
         // Handle normal types, id links CLOB and BLOB types as register
         // If not a container, then we have a register crdt
 
         const registerCrdt = getCrdtImplementation(
             CRDT_IMPLEMENTATION_TYPES.REGISTER,
-            crdtConfigRecursiveAdjustments
-                ? crdtConfigRecursiveAdjustments.get(rule.itemprop)
-                : undefined
+            adjustedCrdtConfig ? adjustedCrdtConfig.get(rule.itemprop) : undefined
         );
 
         return registerCrdt.generateRecipeRules(rule, currPath);
