@@ -208,7 +208,7 @@ module.exports = {
         // Disallow modifying variables that are declared using const
         'no-const-assign': 'error',
         // Disallow use of constant expressions in conditions
-        'no-constant-condition': 'error',
+        'no-constant-condition': ['error', {checkLoops: false}],
         // Disallow controls characters in regular expressions
         'no-control-regex': 'error',
         // Disallow 'debugger' statement
