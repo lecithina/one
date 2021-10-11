@@ -17,6 +17,7 @@ import {ensureHash, hasTypeInRule, isListType} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
+    adjustCrdtConfig,
     getCrdtMetaRecipeName,
     isCrdtMetaObjectForCrdtObjectTypeName,
     isCrdtMetaObjectTypeNameForCrdtObjectTypeName,
@@ -178,6 +179,7 @@ export async function generateCrdtMetadataForRule(
     crdtConfig?: Recipe['crdtConfig']
 ): Promise<undefined | ReturnType<typeof generateMetadataForListRule>> {
     const actualRule = resolveRuleInheritance(rule);
+    const adjustedCrdtConfig = adjustCrdtConfig(rule, crdtConfig);
 
     const objChild = obj && obj[actualRule.itemprop];
     const objBaseChild = objBase && objBase[actualRule.itemprop];
@@ -210,7 +212,7 @@ export async function generateCrdtMetadataForRule(
                 objBaseChild,
                 objChild,
                 metadataBaseChild,
-                crdtConfig
+                adjustedCrdtConfig
             );
         } else if (actualRule.itemtype.type === 'object') {
             // Handle objects
@@ -221,7 +223,7 @@ export async function generateCrdtMetadataForRule(
                 objChild,
                 metadataBaseChild,
                 actualRule,
-                crdtConfig
+                adjustedCrdtConfig
             );
 
             return {itemprop: actualRule.itemprop, metaDataPart};
@@ -236,7 +238,7 @@ export async function generateCrdtMetadataForRule(
                 objBaseChild,
                 objChild,
                 metadataBaseChild,
-                crdtConfig
+                adjustedCrdtConfig
             );
         }
     }
@@ -357,6 +359,7 @@ export async function mergeCRDTDataForRule(
     crdtConfig?: Recipe['crdtConfig']
 ): Promise<undefined | ReturnType<typeof mergeCRDTDataForListRule>> {
     const actualRule = resolveRuleInheritance(rule);
+    const adjustedCrdtConfig = adjustCrdtConfig(rule, crdtConfig);
 
     const objLatestVersionChild = objLatestVersion && objLatestVersion[actualRule.itemprop];
     const metadataLatestVersionChild =
@@ -391,7 +394,7 @@ export async function mergeCRDTDataForRule(
             metadataLatestVersionChild,
             objToMergeChild,
             metadataToMergeChild,
-            crdtConfig
+            adjustedCrdtConfig
         );
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         // Handle child rules by handling members individually
@@ -403,7 +406,7 @@ export async function mergeCRDTDataForRule(
             objToMergeChild,
             metadataToMergeChild,
             actualRule,
-            crdtConfig
+            adjustedCrdtConfig
         );
 
         return {
@@ -426,14 +429,14 @@ export async function mergeCRDTDataForRule(
             metadataLatestVersionChild,
             metadataToMergeChild,
             objToMergeChild,
-            crdtConfig
+            adjustedCrdtConfig
         );
     }
 
     // Handle normal types, id links CLOB and BLOB types as register
     const registerCrdt = getCrdtImplementation(
         CRDT_IMPLEMENTATION_TYPES.REGISTER,
-        crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
+        adjustedCrdtConfig ? adjustedCrdtConfig.get(rule.itemprop) : undefined
     );
 
     const mergeData = await registerCrdt.mergeMetaData(
