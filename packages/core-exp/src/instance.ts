@@ -381,6 +381,8 @@ export function closeInstance(): void {
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
     InstanceName = undefined;
     InstanceIdHash = undefined;
+    InstanceDirectory = undefined;
+    InstaceOwnerEmail = undefined;
     clearRvMapTypes();
 }
 
@@ -409,7 +411,7 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
     const instanceDirectory = getInstanceDirectory();
 
     if (instanceName === undefined || ownerEmail === undefined) {
-        throw createError('IC-CNDI');
+        return;
     }
 
     closeInstance();
