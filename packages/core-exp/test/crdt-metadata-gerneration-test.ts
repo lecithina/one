@@ -196,7 +196,6 @@ describe('CRDT check if the metadata generation works.', () => {
             OneTest$CRDTGenerationRecursiveRecipe,
             'OneTest$CRDTGenerationRecursiveMeta'
         );
-        /* eslint-disable @typescript-eslint/no-unsafe-call, no-console */
 
         // check if the crdtConfig did not apply to the first level.
         const unversionedLvl1_listStrOne_rules =
@@ -213,10 +212,8 @@ describe('CRDT check if the metadata generation works.', () => {
                 .itemtype.rules;
 
         const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne_rules);
-
-        /* eslint-enable @typescript-eslint/no-unsafe-call, no-console */
-
         expect(isLWWSetRecipeRule).to.be.true;
+
         [generatedCrdtMetaRecipe].forEach(recipe => {
             if (!hasRecipe(recipe.name)) {
                 addRecipeToRuntime(recipe);
