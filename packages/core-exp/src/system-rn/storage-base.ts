@@ -194,6 +194,14 @@ export async function initStorage({
     }
 }
 
+export function closeStorage(): void {
+    throw createError(`closeStorage() not implemented on ${PLATFORMS.REACT_NATIVE}`);
+}
+
+export async function deleteStorage(): Promise<void> {
+    throw createError(`deleteStorage() not implemented on ${PLATFORMS.REACT_NATIVE}`);
+}
+
 /**
  * Interface to react-native-fetch-blob's method fs.readFile()
  * @static

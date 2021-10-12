@@ -74,6 +74,7 @@
  */
 
 import {createError} from '../errors';
+import {closeInstance} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
@@ -311,6 +312,81 @@ export function initStorage({
 
             reject(new Error(`Timeout after ${storageInitTimeout} ms`));
         }, storageInitTimeout);
+    });
+}
+
+/**
+ * Closes the IndexedDB once all running transactions have finished.
+ */
+export function closeStorage(): void {
+    try {
+        // throws error if the db instance is null
+        const dbInstance = getDbInstance();
+        dbInstance.close();
+    } catch (_) {
+        // ignored
+    }
+}
+
+/**
+ * Deletes the storage by the given instance name & email if it exist.
+ * @param {string} instanceName
+ * @param {string} email
+ * @param {string} databaseName
+ * @returns {Promise<void>}
+ */
+export async function deleteStorage(
+    instanceName: string,
+    email: string,
+    databaseName: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<void> {
+    const storage = await doesStorageExist(instanceName, email, databaseName);
+
+    if (!storage) {
+        // if the storage does not exist, do nothing
+        return;
+    }
+
+    const instanceIdHash = await calculateIdHashOfObj({
+        $type$: 'Instance',
+        name: instanceName,
+        owner: await calculateIdHashOfObj({$type$: 'Person', email: email})
+    });
+
+    await new Promise<void>((resolve, reject) => {
+        const dbName: null | string = `${databaseName}#${instanceIdHash}`;
+        let dbInstance: null | IDBDatabase = null;
+
+        try {
+            // If it's the current instance
+            if (dbName === getDbName()) {
+                dbInstance = getDbInstance();
+                closeInstance();
+            }
+        } catch (_ignore) {
+            // ignore
+        }
+
+        if (dbInstance === null) {
+            dbInstance = indexedDB.open(dbName).result;
+        }
+
+        // Give close() a little bit of time
+        setTimeout(function innerDelIndexedDB() {
+            const request = indexedDB.deleteDatabase(dbName);
+
+            request.onerror = event => {
+                reject(event);
+            };
+
+            request.onblocked = _event => {
+                reject(new Error('Database deletion blocked'));
+            };
+
+            request.onsuccess = _event => {
+                resolve();
+            };
+        }, 10);
     });
 }
 
@@ -880,7 +956,8 @@ function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
 }
 
 /**
- * Persist the given instance id hash into the {@link KeyValueStore} under the {@link INSTANCES_STORE_KEY} key
+ * Persist the given instance id hash into the {@link KeyValueStore} under the
+ * {@link INSTANCES_STORE_KEY} key
  * @param {SHA256IdHash<Instance>} instanceIdHash
  */
 function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): void {
@@ -895,7 +972,8 @@ function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): v
 }
 
 /**
- * Checks if the given instanceIdHash exists or not in the KeyValueStore under the {@link INSTANCES_KEY_STORE} key
+ * Checks if the given instanceIdHash exists or not in the KeyValueStore under the
+ * {@link INSTANCES_KEY_STORE} key
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {boolean}
  */
