@@ -165,7 +165,7 @@ export function generateCrdtMetaRecipe(
 
 /**
  * When a crdt has reference to object children which are not CRDTs themself.
- * The crdtConfig still allows to configure the algorithm to use on this children.
+ * The crdtConfig still allows to configure the algorithm to use on these children.
  *
  * This is done via <itemprop>'.'<itemprop> notation when the path to the child is specified.
  * e.g.
@@ -179,7 +179,7 @@ export function generateCrdtMetaRecipe(
  * which references an unversionedL2 object. The 'unversionedLvl2' then has a property 'listStrOne'
  * where we want to use the LWWSet as merge algorithm.
  * In the generateMetaRecipeForRule we need to strip one level from the crdtConfig when the current
- * rule.itempropr is the topmost of the "pathToChildren"
+ * rule.itemprop is the topmost of the "pathToChildren"
  * ('unversionedLvl1.unversionedLvl2.listStrOne') except if we only have one level left.
  *
  * @param {RecipeRule} rule
@@ -197,8 +197,11 @@ export function adjustCrdtConfig(
             const pathToChild = key.split('.');
 
             if (pathToChild.length === 1) {
+                // if length 1: the code arrived at the property we want to configure.
                 crdtConfigRecursiveAdjustments.set(key, value);
-            } else if (pathToChild[0] === rule.itemprop) {
+            } else if (rule.itemprop === pathToChild[0]) {
+                // else if the current rule is the first level specified in the path:
+                // Remove one level from the path
                 pathToChild.shift();
 
                 const newPath = pathToChild.join('.');
