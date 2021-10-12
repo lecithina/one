@@ -27,8 +27,8 @@
  */
 
 import {constants, createReadStream, promises} from 'fs';
-import path, {join} from 'path';
-
+import {join} from 'path';
+import * as path from 'path';
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
@@ -743,8 +743,8 @@ export async function doesStorageExist(
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
-        directoryPath.startsWith('/') ? '/' : '',
-        ...directoryPath.split('/')
+        directoryPath.startsWith(path.sep) ? path.sep : '',
+        ...directoryPath.split(path.sep)
     );
 
     const instanceDir = join(normalizedBaseDir, instanceIdHash);
