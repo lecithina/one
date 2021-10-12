@@ -27,8 +27,7 @@
  */
 
 import {constants, createReadStream, promises} from 'fs';
-import {join} from 'path';
-import * as path from 'path';
+import {join, sep} from 'path';
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
@@ -297,8 +296,8 @@ export async function deleteStorage(
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
-        directoryPath.startsWith(path.sep) ? path.sep : '',
-        ...directoryPath.split(path.sep)
+        directoryPath.startsWith(sep) ? sep : '',
+        ...directoryPath.split(sep)
     );
 
     const instanceDir = join(normalizedBaseDir, instanceIdHash);
@@ -743,8 +742,8 @@ export async function doesStorageExist(
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
-        directoryPath.startsWith(path.sep) ? path.sep : '',
-        ...directoryPath.split(path.sep)
+        directoryPath.startsWith(sep) ? sep : '',
+        ...directoryPath.split(sep)
     );
 
     const instanceDir = join(normalizedBaseDir, instanceIdHash);
