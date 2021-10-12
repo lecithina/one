@@ -408,7 +408,7 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
     const ownerEmail = getInstanceOwnerEmail();
     const instanceDirectory = getInstanceDirectory();
 
-    if (instanceName === undefined || ownerEmail === undefined || instanceDirectory === undefined) {
+    if (instanceName === undefined || ownerEmail === undefined) {
         throw createError('IC-CNDI');
     }
 
