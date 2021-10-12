@@ -1,5 +1,5 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import {CRDT_IMPLEMENTATION_TYPES, getCrdtImplementation} from './crdt/CRDTRegistry';
+import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {getRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
@@ -254,7 +254,7 @@ export function generateMetaRecipeForRule(
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
         return generateMetaRecipeRuleFromListRule(rule, currPath, adjustedCrdtConfig);
     } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
-        const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
+        const objectCRDT = getCrdtImplementation('object');
 
         // Handle child rules by handling members individually
         return objectCRDT.generateRecipeRules(rule, currPath, adjustedCrdtConfig);
@@ -267,7 +267,7 @@ export function generateMetaRecipeForRule(
         // If not a container, then we have a register crdt
 
         const registerCrdt = getCrdtImplementation(
-            CRDT_IMPLEMENTATION_TYPES.REGISTER,
+            'register',
             adjustedCrdtConfig ? adjustedCrdtConfig.get(rule.itemprop) : undefined
         );
 
@@ -288,7 +288,7 @@ function generateMetaRecipeRuleFromListRule(
     crdtConfig?: Recipe['crdtConfig']
 ): RecipeRule[] {
     const listCrdt = getCrdtImplementation(
-        CRDT_IMPLEMENTATION_TYPES.LIST,
+        'list',
         crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
     );
 
@@ -334,7 +334,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
         (rule.optional === false || rule.optional === undefined)
     ) {
         const recipeOfUnversionedObj = getRecipe(referenceToObject as OneObjectTypeNames);
-        const objectCRDT = getCrdtImplementation(CRDT_IMPLEMENTATION_TYPES.OBJECT);
+        const objectCRDT = getCrdtImplementation('object');
 
         return objectCRDT.generateRecipeRules(
             {
@@ -349,7 +349,7 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     // Rule not treated recursively
     // If not a container, then we have a register crdt
     const registerCrdt = getCrdtImplementation(
-        CRDT_IMPLEMENTATION_TYPES.REGISTER,
+        'register',
         crdtConfig ? crdtConfig.get(rule.itemprop) : undefined
     );
 
