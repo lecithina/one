@@ -75,6 +75,18 @@ export async function initStorage({
     throw createError('DUMMY');
 }
 
+export function closeStorage(): void {
+    throw createError('DUMMY');
+}
+
+export async function deleteStorage(
+    instanceName: string,
+    email: string,
+    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<void> {
+    throw createError('DUMMY');
+}
+
 /**
  * Read the given file as UTF-8 string. If the file has a bOM it is not stripped.
  * @static
