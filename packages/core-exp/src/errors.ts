@@ -83,6 +83,7 @@ const ERRORS = {
     'IC-EAKA1': 'No keys found for owner $owner - missing instance initialization?',
     'IC-EAKA2': 'Key is null/missing: $prop; Instance: $instanceIdHash',
     'IC-DSWOK': 'Decrypting string message with a secret key failed',
+    'IC-CNDI': 'The instance you are trying to close and delete is not running',
 
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
