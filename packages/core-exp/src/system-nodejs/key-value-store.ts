@@ -116,7 +116,7 @@ function removeItem(itemKey: string): void {
         const entries = store();
         const foundEntryIndex = entries.findIndex((entry: Entry) => entry.key === itemKey);
 
-        if (foundEntryIndex) {
+        if (foundEntryIndex >= 0) {
             entries.splice(foundEntryIndex, 1);
             fs.writeFileSync(storeFilePath(), stringify(entries), 'utf8');
         }
