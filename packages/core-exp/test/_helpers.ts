@@ -6,14 +6,13 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import {initInstance} from '../lib/instance';
+import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
 import type {Instance, Module, OneObjectTypeNames} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import {platform} from '../lib/system/platform';
 import * as StorageBase from '../lib/system/storage-base';
-import {deleteDatabase} from '../lib/system/storage-base-delete-db';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber, isString} from '../lib/util/type-checks-basic';
@@ -74,7 +73,7 @@ export interface StorageHelpersInitOpts {
  */
 export async function deleteTestDB(): Promise<void> {
     try {
-        return await deleteDatabase();
+        return await closeAndDeleteCurrentInstance();
     } catch (err) {
         if (!isString(err.message) || !err.message.startsWith('SB-NO-INIT1')) {
             throw err;
