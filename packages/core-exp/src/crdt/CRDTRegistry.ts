@@ -5,38 +5,21 @@ import {ObjectCRDT} from './ObjectCRDT';
 import {ORRegister} from './ORRegister';
 import {ORSet} from './ORSet';
 
-export const CRDT_IMPLEMENTATION_TYPES = {
-    LIST: 'list',
-    SET: 'set',
-    REGISTER: 'register',
-    OBJECT: 'object'
-} as const;
-
-export type CRDTImplementationTypes =
-    typeof CRDT_IMPLEMENTATION_TYPES[keyof typeof CRDT_IMPLEMENTATION_TYPES];
-
-export const CRDT_IMPLEMENTATION_NAMES = {
-    LWWRegister: 'LWWRegister',
-    LWWSet: 'LWWSet',
-    ORRegister: 'ORRegister',
-    ORSet: 'ORSet'
-} as const;
-
-export type CRDTImplementationNames =
-    typeof CRDT_IMPLEMENTATION_NAMES[keyof typeof CRDT_IMPLEMENTATION_NAMES];
+export type CRDTImplementationTypes = 'list' | 'set' | 'register' | 'object';
+export type CRDTImplementationNames = 'LWWRegister' | 'LWWSet' | 'ORRegister' | 'ORSet';
 
 const crdtImplementationsMap = new Map<
     CRDTImplementationTypes | CRDTImplementationNames,
     CRDTImplementation
 >([
-    [CRDT_IMPLEMENTATION_TYPES.LIST, new ORSet()],
-    [CRDT_IMPLEMENTATION_TYPES.SET, new ORSet()],
-    [CRDT_IMPLEMENTATION_TYPES.REGISTER, new ORRegister()],
-    [CRDT_IMPLEMENTATION_TYPES.OBJECT, new ObjectCRDT()],
-    [CRDT_IMPLEMENTATION_NAMES.LWWRegister, new LWWRegister()],
-    [CRDT_IMPLEMENTATION_NAMES.LWWSet, new LWWSet()],
-    [CRDT_IMPLEMENTATION_NAMES.ORRegister, new ORRegister()],
-    [CRDT_IMPLEMENTATION_NAMES.ORSet, new ORSet()]
+    ['list', new ORSet()],
+    ['set', new ORSet()],
+    ['register', new ORRegister()],
+    ['object', new ObjectCRDT()],
+    ['LWWRegister', new LWWRegister()],
+    ['LWWSet', new LWWSet()],
+    ['ORRegister', new ORRegister()],
+    ['ORSet', new ORSet()]
 ]);
 
 export function getCrdtImplementation(
