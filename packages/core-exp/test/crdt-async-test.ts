@@ -33,18 +33,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDTList: Pick<OneTest$CRDTList, '$type$' | 'id'>;
         OneTest$CRDTObjectList: Pick<OneTest$CRDTObjectList, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneTest$CRDTSimpleMeta: OneTest$CRDTSimpleMeta;
-        OneTest$CRDTListMeta: OneTest$CRDTListMeta;
-        OneTest$CRDTObjectListMeta: OneTest$CRDTObjectListMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneTest$CRDTSimple: OneTest$CRDTSimpleMeta;
-        OneTest$CRDTList: OneTest$CRDTListMeta;
-        OneTest$CRDTObjectList: OneTest$CRDTObjectListMeta;
-    }
 }
 
 interface OneTest$CRDTObjectList {
