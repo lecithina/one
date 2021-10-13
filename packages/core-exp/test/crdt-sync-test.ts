@@ -7,7 +7,6 @@ import type {Recipe, CRDTMetaData} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
-import {CRDT_IMPLEMENTATION_NAMES} from '../lib/crdt/CRDTRegistry';
 import * as StorageTestInit from './_helpers';
 import {
     initCrdtModules,

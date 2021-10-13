@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe, CRDTMetaData} from '../lib/recipes';
+import type {Recipe} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {LWWSet} from '../lib/crdt/LWWSet';
@@ -34,16 +34,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDTGeneration: Pick<OneTest$CRDTGeneration, '$type$' | 'id'>;
         OneTest$CRDTGenerationRecursive: Pick<OneTest$CRDTGenerationRecursive, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneTest$CRDTGenerationMeta: OneTest$CRDTGenerationMeta;
-        OneTest$CRDTGenerationRecursiveMeta: OneTest$CRDTGenerationRecursiveMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneTest$CRDTGeneration: OneTest$CRDTGenerationMeta;
-        OneTest$CRDTGenerationRecursive: OneTest$CRDTGenerationRecursiveMeta;
-    }
 }
 
 interface OneTest$CRDTGeneration {
@@ -68,10 +58,6 @@ const OneTest$CRDTGenerationRecipe: Recipe = {
         }
     ]
 };
-
-interface OneTest$CRDTGenerationMeta extends CRDTMetaData<OneTest$CRDTGeneration> {
-    $type$: 'OneTest$CRDTGenerationMeta';
-}
 
 interface OneTest$CRDTGenerationRecursive {
     $type$: 'OneTest$CRDTGenerationRecursive';
@@ -98,11 +84,6 @@ const OneTest$CRDTGenerationRecursiveRecipe: Recipe = {
         }
     ]
 };
-
-interface OneTest$CRDTGenerationRecursiveMeta
-    extends CRDTMetaData<OneTest$CRDTGenerationRecursive> {
-    $type$: 'OneTest$CRDTGenerationRecursiveMeta';
-}
 
 interface OneTest$GenerationUnversionedLevel1 {
     $type$: 'OneTest$GenerationUnversionedLevel1';
@@ -178,7 +159,7 @@ describe('CRDT check if the metadata generation works.', () => {
     it('should generate and register the right meta recipes', async () => {
         const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTGenerationRecipe,
-            'OneTest$CRDTGenerationMeta'
+            'OneTest$CRDTGenerationCrdtMeta'
         );
 
         const listStrOne_rules =
@@ -186,12 +167,16 @@ describe('CRDT check if the metadata generation works.', () => {
             generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules;
         const isLWWSetRecipeRule = LWWSet.checkRecipeRules(listStrOne_rules);
         expect(isLWWSetRecipeRule).to.be.true;
+        /* eslint-disable no-console */
+        console.log('OneTest$CRDTGenerationRecipe', OneTest$CRDTGenerationRecipe);
+        console.log('OneTest$CRDTGenerationMetaRecipe', generatedCrdtMetaRecipe);
+        /* eslint-enable no-console */
     });
 
     it('should generate and register the right meta recipes for children', async () => {
         const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTGenerationRecursiveRecipe,
-            'OneTest$CRDTGenerationRecursiveMeta'
+            'OneTest$CRDTGenerationRecursiveCrdtMeta'
         );
 
         // check if the crdtConfig did not apply to the first level.

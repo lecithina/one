@@ -1252,21 +1252,14 @@ export interface CrdtDummy {
     id: string;
 }
 
-/**
- * See CrdtDummy type for explanation why this type exists.
- */
-export interface CrdtDummyMeta extends CRDTMetaData<CrdtDummy> {
-    $type$: 'CrdtDummyMeta';
-}
-
 // ######## CRDT Metadata Types ########
 
 /**
  * The typescript interface for crdt metadata objects.
  */
-export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
-    $type$: OneCrdtToMetaObjectInterfaces[T['$type$']]['$type$'];
-    data: SHA256Hash<T>; // Pointer to the data
+export interface CRDTMetaData<T extends OneCrdtObjectTypeNames> {
+    $type$: `${T}CrdtMeta`;
+    data: SHA256Hash<OneCrdtObjectInterfaces[T]>; // Pointer to the data
     crdt: Record<string, any>; // The crdt metadata.
     source?: 'local' | 'remote'; // A source string that let's us distinguish between remote and
     // local merges. It is mostly for debugging prposes.
@@ -1279,18 +1272,13 @@ export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
  * in OneCrdtObjectInterfaces. So there is a 1:1 relationship between them.
  */
 declare module '@OneObjectInterfaces' {
-    export interface OneCrdtMetaObjectInterfaces {
-        CrdtDummyMeta: CrdtDummyMeta;
-    }
-}
+    export type OneCrdtMetaObjectInterfaces = {
+        [k in keyof OneCrdtObjectInterfaces as `${k}CrdtMeta`]: CRDTMetaData<k>;
+    };
 
-/**
- * This interface maps the crdt types to its metadata type.
- */
-declare module '@OneObjectInterfaces' {
-    export interface OneCrdtToMetaObjectInterfaces {
-        CrdtDummy: CrdtDummyMeta;
-    }
+    export type OneCrdtToMetaObjectInterfaces = {
+        [k in keyof OneCrdtObjectInterfaces]: CRDTMetaData<k>;
+    };
 }
 
 /**
@@ -1307,7 +1295,6 @@ import type {
     OneIdObjectInterfaces,
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces,
-    OneCrdtToMetaObjectInterfaces,
     OneCrdtObjectInterfaces,
     OneCrdtMetaObjectInterfaces
 } from '@OneObjectInterfaces';

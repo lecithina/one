@@ -37,14 +37,6 @@ declare module '@OneObjectInterfaces' {
     export interface OneCrdtIdObjectInterfaces {
         OneTest$CRDTRecursive: Pick<OneTest$CRDTRecursive, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneTest$CRDTRecursiveMeta: OneTest$CRDTRecursiveMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneTest$CRDTRecursive: OneTest$CRDTRecursiveMeta;
-    }
 }
 
 interface OneTest$CRDTRecursive {

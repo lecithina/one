@@ -161,16 +161,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDT: Pick<OneTest$CRDT, '$type$' | 'id'>;
         OneTest$NESTED_CRDT: Pick<OneTest$NESTED_CRDT, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneTest$CRDTMeta: OneTest$CRDTMeta;
-        OneTest$NESTED_CRDTMeta: OneTest$NESTED_CRDTMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneTest$CRDT: OneTest$CRDTMeta;
-        OneTest$NESTED_CRDT: OneTest$NESTED_CRDTMeta;
-    }
 }
 
 export interface OneTest$CRDT {
