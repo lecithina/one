@@ -276,7 +276,10 @@ describe('CRDT sychronous test suite', () => {
             ' fields are not yet supported for CRDTs.',
         () => {
             try {
-                generateCrdtMetaRecipe(OneSyncTest$CRDTThrowRecipe, 'OneSyncTest$CRDTThrowMeta');
+                generateCrdtMetaRecipe(
+                    OneSyncTest$CRDTThrowRecipe,
+                    'OneSyncTest$CRDTThrowCrdtMeta'
+                );
             } catch (e) {
                 expect(e.message).contains('Optional lists for CRDTs are not supported');
             }
@@ -624,8 +627,8 @@ describe('CRDT sychronous test suite', () => {
             const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
 
             const now = Date.now();
-            const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+            const meta: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHash,
                 crdt: {id: {timestamp: now}, str: {timestamp: now}}
             };
@@ -653,8 +656,8 @@ describe('CRDT sychronous test suite', () => {
             const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
 
             const nowV2 = Date.now() + 1;
-            const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+            const metaV2: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHashV2,
                 crdt: {id: {timestamp: nowV2}, str: {timestamp: nowV2}}
             };
@@ -692,8 +695,8 @@ describe('CRDT sychronous test suite', () => {
             const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
 
             const now = Date.now();
-            const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+            const meta: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHash,
                 crdt: {
                     id: {
@@ -736,8 +739,8 @@ describe('CRDT sychronous test suite', () => {
             const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
 
             const nowV2 = Date.now() + 1;
-            const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+            const metaV2: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHashV2,
                 crdt: {
                     id: {
