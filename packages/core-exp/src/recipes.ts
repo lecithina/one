@@ -1218,6 +1218,7 @@ export interface MetaObjectList {
 declare module '@OneObjectInterfaces' {
     export interface OneCrdtObjectInterfaces {
         CrdtDummy: CrdtDummy;
+        CrdtDummy2: CrdtDummy2;
     }
 }
 
@@ -1249,6 +1250,11 @@ export type OneCrdtObjectTypeNames = keyof OneCrdtObjectInterfaces;
  */
 export interface CrdtDummy {
     $type$: 'CrdtDummy';
+    id: string;
+}
+
+export interface CrdtDummy2 {
+    $type$: 'CrdtDummy2';
     id: string;
 }
 

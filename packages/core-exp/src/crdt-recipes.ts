@@ -26,9 +26,9 @@ const crdtMetaTypes = new Set<OneCrdtMetaObjectTypeNames>();
  * @param {T} crdtObjectName
  * @returns {OneCrdtMetaObjectTypeNames}
  */
-export function getCrdtMetaRecipeName(
-    crdtObjectName: OneCrdtObjectTypeNames
-): OneCrdtMetaObjectTypeNames {
+export function getCrdtMetaRecipeName<T extends OneCrdtObjectTypeNames>(
+    crdtObjectName: T
+): OneCrdtToMetaObjectInterfaces[T]['$type$'] {
     const crdtMetaObjectName = crdtTypesToMetaTypes.get(crdtObjectName);
 
     if (crdtMetaObjectName === undefined) {
