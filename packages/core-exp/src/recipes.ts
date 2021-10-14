@@ -1263,6 +1263,7 @@ export interface CrdtDummy2 {
 /**
  * The typescript interface for crdt metadata objects.
  */
+// todo check if CRDTMetaData T extends OneCrdtObjectType can work
 export interface CRDTMetaData<T extends OneCrdtObjectTypeNames> {
     $type$: `${T}CrdtMeta`;
     data: SHA256Hash<OneCrdtObjectInterfaces[T]>; // Pointer to the data
