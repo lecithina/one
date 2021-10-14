@@ -57,18 +57,6 @@ interface OneTest$CRDTSimple {
     listNumApp: number[];
 }
 
-interface OneTest$CRDTSimpleMeta extends CRDTMetaData<OneTest$CRDTSimple> {
-    $type$: 'OneTest$CRDTSimpleMeta';
-}
-
-interface OneTest$CRDTListMeta extends CRDTMetaData<OneTest$CRDTList> {
-    $type$: 'OneTest$CRDTListMeta';
-}
-
-interface OneTest$CRDTObjectListMeta extends CRDTMetaData<OneTest$CRDTObjectList> {
-    $type$: 'OneTest$CRDTObjectListMeta';
-}
-
 const OneTest$CRDTObjectListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTObjectList',
@@ -168,17 +156,17 @@ describe('CRDT async test suite', () => {
 
         const OneTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTSimpleRecipe,
-            'OneTest$CRDTSimpleMeta'
+            'OneTest$CRDTSimpleCrdtMeta'
         );
 
         const OneTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTListRecipe,
-            'OneTest$CRDTListMeta'
+            'OneTest$CRDTListCrdtMeta'
         );
 
         const OneTest$CRDTObjectListMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTObjectListRecipe,
-            'OneTest$CRDTObjectListMeta'
+            'OneTest$CRDTObjectListCrdtMeta'
         );
 
         [

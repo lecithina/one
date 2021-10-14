@@ -44,22 +44,6 @@ declare module '@OneObjectInterfaces' {
         OneSyncTest$CRDTThrow: Pick<OneSyncTest$CRDTThrow, '$type$' | 'id'>;
         OneSyncTest$CRDTList: Pick<OneSyncTest$CRDTList, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneSyncTest$CRDTOptionalMeta: OneSyncTest$CRDTOptionalMeta;
-        OneSyncTest$CRDTSimpleMeta: OneSyncTest$CRDTSimpleMeta;
-        OneSyncTest$CRDTStringMeta: OneSyncTest$CRDTStringMeta;
-        OneSyncTest$CRDTThrowMeta: OneSyncTest$CRDTThrowMeta;
-        OneSyncTest$CRDTListMeta: OneSyncTest$CRDTListMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneSyncTest$CRDTOptional: OneSyncTest$CRDTOptionalMeta;
-        OneSyncTest$CRDTSimple: OneSyncTest$CRDTSimpleMeta;
-        OneSyncTest$CRDTString: OneSyncTest$CRDTStringMeta;
-        OneSyncTest$CRDTThrow: OneSyncTest$CRDTThrowMeta;
-        OneSyncTest$CRDTList: OneSyncTest$CRDTListMeta;
-    }
 }
 
 interface OneSyncTest$CRDTList {
@@ -105,26 +89,6 @@ interface OneSyncTest$OptionalUnversionedLvl1 {
 interface OneSyncTest$OptionalUnversionedLvl2 {
     $type$: 'OneSyncTest$OptionalUnversionedLvl2';
     listNumApp: number[];
-}
-
-interface OneSyncTest$CRDTOptionalMeta extends CRDTMetaData<OneSyncTest$CRDTOptional> {
-    $type$: 'OneSyncTest$CRDTOptionalMeta';
-}
-
-interface OneSyncTest$CRDTSimpleMeta extends CRDTMetaData<OneSyncTest$CRDTSimple> {
-    $type$: 'OneSyncTest$CRDTSimpleMeta';
-}
-
-interface OneSyncTest$CRDTStringMeta extends CRDTMetaData<OneSyncTest$CRDTString> {
-    $type$: 'OneSyncTest$CRDTStringMeta';
-}
-
-interface OneSyncTest$CRDTThrowMeta extends CRDTMetaData<OneSyncTest$CRDTThrow> {
-    $type$: 'OneSyncTest$CRDTThrowMeta';
-}
-
-interface OneSyncTest$CRDTListMeta extends CRDTMetaData<OneSyncTest$CRDTList> {
-    $type$: 'OneSyncTest$CRDTListMeta';
 }
 
 const OneSyncTest$CRDTThrowRecipe: Recipe = {
@@ -276,22 +240,22 @@ describe('CRDT sychronous test suite', () => {
 
         const OneSyncTest$CRDTOptionalMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTOptionalRecipe,
-            'OneSyncTest$CRDTOptionalMeta'
+            'OneSyncTest$CRDTOptionalCrdtMeta'
         );
 
         const OneSyncTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTSimpleRecipe,
-            'OneSyncTest$CRDTSimpleMeta'
+            'OneSyncTest$CRDTSimpleCrdtMeta'
         );
 
         const OneSyncTest$CRDTStringMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTStringRecipe,
-            'OneSyncTest$CRDTStringMeta'
+            'OneSyncTest$CRDTStringCrdtMeta'
         );
 
         const OneSyncTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneSyncTest$CRDTListRecipe,
-            'OneSyncTest$CRDTListMeta'
+            'OneSyncTest$CRDTListCrdtMeta'
         );
 
         [
