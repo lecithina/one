@@ -3,7 +3,7 @@ import {start} from '../lib/logger';
 import {getObjectByIdObj} from '../lib/storage';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe, CRDTMetaData} from '../lib/recipes';
+import type {Recipe} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import * as StorageTestInit from './_helpers';
@@ -62,10 +62,6 @@ interface OneTest$RecursiveUnversionedLvl2 {
     listStrOne: string[];
     listStrApp: string[];
     listNumApp: number[];
-}
-
-interface OneTest$CRDTRecursiveMeta extends CRDTMetaData<OneTest$CRDTRecursive> {
-    $type$: 'OneTest$CRDTRecursiveMeta';
 }
 
 const OneTest$CRDTRecursiveRecipe: Recipe = {
@@ -168,7 +164,7 @@ describe(
 
             const OneTest$CRDTRecursiveMetaRecipe: Recipe = generateCrdtMetaRecipe(
                 OneTest$CRDTRecursiveRecipe,
-                'OneTest$CRDTRecursiveMeta'
+                'OneTest$CRDTRecursiveCrdtMeta'
             );
 
             [OneTest$CRDTRecursiveMetaRecipe].forEach(recipe => {
