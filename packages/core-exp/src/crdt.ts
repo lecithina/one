@@ -1,6 +1,6 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import type {Recipe} from './recipes';
 import type {
+    Recipe,
     CRDTMetaData,
     MetaObjectList,
     OneCrdtMetaObjectTypes,
