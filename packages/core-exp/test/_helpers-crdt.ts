@@ -1,7 +1,7 @@
 import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneCrdtObjectTypes, OneCrdtObjectTypeNames, CRDTMetaData} from '../lib/recipes';
+import type {OneCrdtObjectTypes, CRDTMetaData} from '../lib/recipes';
 import * as StorageTestInit from './_helpers';
 
 // ---------------------- Plans ----------------------
@@ -34,7 +34,7 @@ async function writeCRDTObject(
  */
 async function writeCRDTObjectMergeOnly(
     WriteStorage: WriteStorageApi,
-    obj: CRDTMetaData<OneCrdtObjectTypeNames>
+    obj: CRDTMetaData<OneCrdtObjectTypes>
 ): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
     return WriteStorage.storeVersionedObjectCRDTMergeOnly(obj);
 }
@@ -67,7 +67,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
  * @returns {Promise<T>}
  */
 export async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-    obj: CRDTMetaData<T['$type$']>
+    obj: CRDTMetaData<T>
 ): Promise<VersionedObjectResult<T>> {
     return (await createSingleObjectThroughPurePlan(
         {

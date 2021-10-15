@@ -347,7 +347,7 @@ export function createRequestFunctions(
             // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
             // necessary altogether ...
             return WriteStorage.storeVersionedObjectCRDTMergeOnly(
-                metaObj as unknown as CRDTMetaData<T['$type$']>
+                metaObj as unknown as CRDTMetaData<T>
             );
         }
         throw createError('CIRF-GOR5');

@@ -81,7 +81,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     const objHash: SHA256Hash<T> = (await storeVersionedObjectOmitVersionmap(obj)).hash;
 
     // Create the metadata object
-    const wholeMetaData: CRDTMetaData<T['$type$']> = {
+    const wholeMetaData: CRDTMetaData<T> = {
         $type$: getCrdtMetaRecipeName(obj.$type$),
         data: objHash,
         crdt: metaData
@@ -101,7 +101,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
  * @returns {Promise<VersionedObjectResult<T>>}
  */
 export async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-    metadata: CRDTMetaData<T['$type$']>,
+    metadata: CRDTMetaData<T>,
     planHash: SHA256Hash<Plan>
 ): Promise<VersionedObjectResult<T>> {
     const obj = await getObject(metadata.data);
@@ -274,7 +274,7 @@ export async function generateCrdtMetadataForRule(
  */
 async function mergeCRDTData<T extends OneCrdtObjectTypes>(
     obj: T,
-    metadata: CRDTMetaData<T['$type$']>,
+    metadata: CRDTMetaData<T>,
     planHash: SHA256Hash<Plan>,
     source?: 'local' | 'remote'
 ): Promise<VersionedObjectResult<T>> {
@@ -622,7 +622,7 @@ export async function getCrdtMetaObjectAsMicrodata(
  * @returns {Promise<VersionedObjectResult<T>>}
  */
 async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
-    metadata: CRDTMetaData<T['$type$']>,
+    metadata: CRDTMetaData<T>,
     planHash: SHA256Hash<Plan>
 ): Promise<VersionedObjectResult<T>> {
     // TODO: check this 'as' conversion again.
