@@ -578,7 +578,7 @@ export interface WriteStorageApi {
     ): Promise<VersionedObjectResult<T>>;
 
     storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-        metadata: CRDTMetaData<T['$type$']>
+        metadata: CRDTMetaData<T>
     ): Promise<VersionedObjectResult<T>>;
 
     storeObject<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>>;

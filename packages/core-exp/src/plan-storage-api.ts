@@ -190,7 +190,7 @@ export function createPlanStorageAPI(
     }
 
     async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-        metadata: CRDTMetaData<T['$type$']>
+        metadata: CRDTMetaData<T>
     ): Promise<VersionedObjectResult<T>> {
         const writerPromise = internalStoreVersionedObjectCRDTMergeOnlyFn(metadata, planHash);
 
