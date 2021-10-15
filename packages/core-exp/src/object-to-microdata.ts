@@ -1,6 +1,6 @@
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2021
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
