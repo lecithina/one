@@ -46,8 +46,10 @@ export type SHA256IdHash<
 };
 
 import {createError} from '../errors';
-import type {ArrayValue, BagValue, SetValue} from '../recipes';
 import type {
+    ArrayValue,
+    BagValue,
+    SetValue,
     HashTypes,
     OneIdObjectTypes,
     OneObjectTypes,
@@ -261,7 +263,7 @@ export function hasTypeInRule(obj: RecipeRule): obj is RecipeRule & Record<'item
 /**
  * Check if the valueType is a list type: array, bag or set.
  * @param {ValueType} arg
- * @returns {arg is BagValue | ArrayValue | SetValue}
+ * @returns {BagValue | ArrayValue | SetValue}
  */
 export function isListType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
     return arg.type === 'array' || arg.type === 'bag' || arg.type === 'set';
