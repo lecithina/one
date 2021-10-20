@@ -39,4 +39,5 @@ jobs:
             - name: Run tests
               run: |
                   yarn install
+                  yarn build-node
                   yarn test
