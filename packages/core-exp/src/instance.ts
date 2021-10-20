@@ -95,16 +95,31 @@ import {VERSION_UPDATES} from './storage-base-common';
 import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
-import {initStorage} from './system/storage-base';
+import {
+    closeStorage,
+    DEFAULT_STORAGE_DIRECTORY,
+    deleteStorage,
+    initStorage
+} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance');
 
+let InstanceDirectory: undefined | string;
 let InstanceName: undefined | string;
+let InstaceOwnerEmail: undefined | string;
 let InstanceIdHash: undefined | SHA256IdHash<Instance>;
 let InstanceOwnerIdHash: undefined | SHA256IdHash<Person>;
+
+/**
+ * @static
+ * @returns {string|undefined} Returns instance directory
+ */
+export function getInstanceDirectory(): undefined | string {
+    return InstanceDirectory;
+}
 
 /**
  * @static
@@ -130,6 +145,14 @@ export function getInstanceIdHash(): undefined | SHA256IdHash<Instance> {
  */
 export function getInstanceOwnerIdHash(): undefined | SHA256IdHash<Person> {
     return InstanceOwnerIdHash;
+}
+
+/**
+ * @static
+ * @returns {string|undefined} Returns the instance owner email
+ */
+export function getInstanceOwnerEmail(): undefined | string {
+    return InstaceOwnerEmail;
 }
 
 /**
@@ -246,7 +269,8 @@ export async function initInstance({
 
     InstanceName = name;
     InstanceOwnerIdHash = instance.obj.owner;
-
+    InstaceOwnerEmail = email;
+    InstanceDirectory = directory;
     return instance.obj;
 }
 
@@ -349,10 +373,47 @@ export async function registerRecipes(
  * @returns {undefined}
  */
 export function closeInstance(): void {
+    // close the storage first
+    closeStorage();
+
     // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
     // false), return values (boolean, indicating recipe removal/failure) are ignored
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
     InstanceName = undefined;
     InstanceIdHash = undefined;
+    InstanceDirectory = undefined;
+    InstaceOwnerEmail = undefined;
     clearRvMapTypes();
+}
+
+/**
+ * Deletes the instance by the given instance name & email.
+ * @param {string} instanceName
+ * @param {string} email
+ * @param {string} dbName
+ * @returns {Promise<void>}
+ */
+export async function deleteInstance(
+    instanceName: string,
+    email: string,
+    dbName: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<void> {
+    await deleteStorage(instanceName, email, dbName);
+}
+
+/**
+ * Closes & deletes the current instance.
+ * @returns {Promise<void>}
+ */
+export async function closeAndDeleteCurrentInstance(): Promise<void> {
+    const instanceName = getInstanceName();
+    const ownerEmail = getInstanceOwnerEmail();
+    const instanceDirectory = getInstanceDirectory();
+
+    if (instanceName === undefined || ownerEmail === undefined) {
+        return;
+    }
+
+    closeInstance();
+    await deleteStorage(instanceName, ownerEmail, instanceDirectory);
 }

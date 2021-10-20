@@ -27,8 +27,7 @@
  */
 
 import {constants, createReadStream, promises} from 'fs';
-import {join} from 'path';
-
+import {join, sep} from 'path';
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
@@ -264,6 +263,53 @@ export async function initStorage({
     if (!instanceExists || wipeStorage) {
         await createStorageDirs(nHashCharsForSubDirs);
     }
+}
+
+export function closeStorage(): void {
+    return;
+}
+
+/**
+ * Deletes the storage folder by the given instance name & email if it exist.
+ * @param {string} instanceName
+ * @param {string} email
+ * @param {string} directoryPath
+ * @returns {Promise<void>}
+ */
+export async function deleteStorage(
+    instanceName: string,
+    email: string,
+    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<void> {
+    const storage = await doesStorageExist(instanceName, email, directoryPath);
+
+    if (!storage) {
+        // if the storage does not exist, do nothing
+        return;
+    }
+
+    const instanceIdHash = await calculateIdHashOfObj({
+        $type$: 'Instance',
+        name: instanceName,
+        owner: await calculateIdHashOfObj({$type$: 'Person', email: email})
+    });
+
+    // In case we get a slash-using path string, normalize for the current platform
+    const normalizedBaseDir = join(
+        directoryPath.startsWith(sep) ? sep : '',
+        ...directoryPath.split(sep)
+    );
+
+    const instanceDir = join(normalizedBaseDir, instanceIdHash);
+
+    return await rm(instanceDir, {
+        recursive: true,
+        maxRetries: 3
+    }).catch((err: NodeJS.ErrnoException) => {
+        if (err.code !== 'ENOENT') {
+            throw err;
+        }
+    });
 }
 
 /**
@@ -696,8 +742,8 @@ export async function doesStorageExist(
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
-        directoryPath.startsWith('/') ? '/' : '',
-        ...directoryPath.split('/')
+        directoryPath.startsWith(sep) ? sep : '',
+        ...directoryPath.split(sep)
     );
 
     const instanceDir = join(normalizedBaseDir, instanceIdHash);
