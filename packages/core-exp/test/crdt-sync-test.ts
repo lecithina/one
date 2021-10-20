@@ -627,7 +627,7 @@ describe('CRDT sychronous test suite', () => {
             const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
 
             const now = Date.now();
-            const meta: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+            const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
                 $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHash,
                 crdt: {id: {timestamp: now}, str: {timestamp: now}}
@@ -656,7 +656,7 @@ describe('CRDT sychronous test suite', () => {
             const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
 
             const nowV2 = Date.now() + 1;
-            const metaV2: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+            const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
                 $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHashV2,
                 crdt: {id: {timestamp: nowV2}, str: {timestamp: nowV2}}
@@ -695,7 +695,7 @@ describe('CRDT sychronous test suite', () => {
             const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
 
             const now = Date.now();
-            const meta: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+            const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
                 $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHash,
                 crdt: {
@@ -739,7 +739,7 @@ describe('CRDT sychronous test suite', () => {
             const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
 
             const nowV2 = Date.now() + 1;
-            const metaV2: CRDTMetaData<'OneSyncTest$CRDTString'> = {
+            const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
                 $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHashV2,
                 crdt: {
