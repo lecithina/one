@@ -1228,6 +1228,7 @@ declare module '@OneObjectInterfaces' {
 declare module '@OneObjectInterfaces' {
     export interface OneCrdtIdObjectInterfaces {
         CrdtDummy: Pick<CrdtDummy, 'id' | '$type$'>;
+        CrdtDummy2: Pick<CrdtDummy2, 'id' | '$type$'>;
     }
 }
 
