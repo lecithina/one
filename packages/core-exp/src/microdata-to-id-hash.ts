@@ -16,11 +16,7 @@ import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
 import type {ParseContext} from './microdata-to-object';
 import {parseHeader} from './microdata-to-object';
-import {
-    getRecipe,
-    isVersionedObjectType,
-    resolveRuleInheritance
-} from './object-recipes';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
 import {createCryptoHash} from './system/crypto-helpers';
