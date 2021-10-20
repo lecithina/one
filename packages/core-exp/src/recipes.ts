@@ -1280,11 +1280,13 @@ export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
  */
 declare module '@OneObjectInterfaces' {
     export type OneCrdtMetaObjectInterfaces = {
-        [k in OneCrdtObjectTypeNames as `${k}CrdtMeta`]: CRDTMetaData<OneCrdtObjectInterfaces[k]>;
+        [k in keyof OneCrdtObjectInterfaces as `${k}CrdtMeta`]: CRDTMetaData<
+            OneCrdtObjectInterfaces[k]
+        >;
     };
 
     export type OneCrdtToMetaObjectInterfaces = {
-        [k in OneCrdtObjectTypeNames]: CRDTMetaData<OneCrdtObjectInterfaces[k]>;
+        [k in keyof OneCrdtObjectInterfaces]: CRDTMetaData<OneCrdtObjectInterfaces[k]>;
     };
 }
 
