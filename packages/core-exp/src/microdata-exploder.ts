@@ -75,11 +75,7 @@ import {
     findClosingTag,
     unescapeFromHtml
 } from './microdata-to-object';
-import {
-    ensureValidTypeName,
-    getRecipe,
-    resolveRuleInheritance
-} from './object-recipes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
     BagValue,
@@ -314,7 +310,7 @@ async function extractMapTypeFromMicrodata(
     while (!(newStartPos >= unWrappedMicrodata.length)) {
         const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
 
-        extractedValues.push(unWrappedMicrodata.slice(newStartPos+ '<dt>'.length, newEndPosition));
+        extractedValues.push(unWrappedMicrodata.slice(newStartPos + '<dt>'.length, newEndPosition));
         newStartPos = newEndPosition + '</dt>'.length;
     }
 

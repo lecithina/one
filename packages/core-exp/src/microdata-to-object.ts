@@ -608,7 +608,7 @@ function extractMapTypeFromMicrodata(
     while (!(newStartPos >= unWrappedMicrodata.length)) {
         const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
 
-        extractedValues.push(unWrappedMicrodata.slice(newStartPos+ '<dt>'.length, newEndPosition));
+        extractedValues.push(unWrappedMicrodata.slice(newStartPos + '<dt>'.length, newEndPosition));
         newStartPos = newEndPosition + '</dt>'.length;
     }
 
