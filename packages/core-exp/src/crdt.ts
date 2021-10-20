@@ -82,7 +82,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
 
     // Create the metadata object
     const wholeMetaData: CRDTMetaData<T> = {
-        $type$: getCrdtMetaRecipeName(obj.$type$),
+        $type$: getCrdtMetaRecipeName(obj.$type$) as `${T['$type$']}CrdtMeta`,
         data: objHash,
         crdt: metaData
     };
@@ -330,7 +330,7 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
         // Store the new version
         return storeCrdtAndMetaObject(
             {
-                $type$: getCrdtMetaRecipeName(obj.$type$),
+                $type$: getCrdtMetaRecipeName(obj.$type$) as `${T['$type$']}CrdtMeta`,
                 data: objResult.hash,
                 crdt: mergedData.metadata,
                 source: source
