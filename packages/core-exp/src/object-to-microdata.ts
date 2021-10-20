@@ -1,6 +1,6 @@
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
- * @copyright REFINIO GmbH 2017
+ * @copyright REFINIO GmbH 2021
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
@@ -111,26 +111,6 @@ export function escapeForHtml(value: string): string {
 }
 
 /**
- * A tiny wrapper around Array.prototype.sort that only sorts when the sequence does not matter,
- * which means arrays [1, 3, 2] and [2, 1, 3] are the same because they represent a "bag of values"
- * rather than an actual sequence. In this case we have to impose an order ourselves so that the
- * same microdata string is created no matter in which (random) order we get the array.
- * @static
- * @param {string[]} array - MUTATED The string array to be sorted (or not), sorted in place
- * instead of creating a new array for efficiency
- * @param {boolean} [sort=false] - Treat the array as an array and not as an unsorted "bag" of
- * stuff, if the app guarantees that the same data will always be in the exact same order in the
- * array so that the SHA-256 hash of the microdata string representation always is the same
- * @returns {string} Returns a string created from the sorted (or not) array of strings
- */
-export function maybeSortAndCreateString(
-    array: string[], // MUTATED
-    sort: boolean = false
-): string {
-    return sort ? array.sort().join('') : array.join('');
-}
-
-/**
  * Converts the given array into microdata. Array is ordered by the app.
  * E.g the following array ['string1', 'string2'] will be transformed into this:
  * ```html
@@ -161,7 +141,7 @@ function convertArrayValueType(newVal: unknown, itemProp: string, valueType: Arr
         val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
 
-    return maybeSortAndCreateString(htmlsListItems);
+    return htmlsListItems.join('');
 }
 
 /**
@@ -195,7 +175,7 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
         val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
 
-    return maybeSortAndCreateString(htmlsListItems, true);
+    return htmlsListItems.sort().join('');
 }
 
 /**
@@ -269,7 +249,8 @@ function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue):
     const htmlsListItems = arr.map(
         val => `<li>${convertValueByType(val, itemProp, valueType.item, true)}</li>`
     );
-    return maybeSortAndCreateString(htmlsListItems, true);
+
+    return htmlsListItems.sort().join('');
 }
 
 /**

@@ -464,7 +464,7 @@ describe('Object to Microdata conversion tests', () => {
                 '</a>' +
                 '<ol itemprop="recipe"></ol>' +
                 '<ol itemprop="module"></ol>' +
-                '<dl itemprop="enabledReverseMapTypes"></dl>'+
+                '<dl itemprop="enabledReverseMapTypes"></dl>' +
                 '</div>'
         );
     });
