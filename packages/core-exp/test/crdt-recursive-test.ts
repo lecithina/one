@@ -67,6 +67,7 @@ interface OneTest$RecursiveUnversionedLvl2 {
 const OneTest$CRDTRecursiveRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTRecursive',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -83,67 +84,69 @@ const OneTest$CRDTRecursiveRecipe: Recipe = {
     ]
 };
 
-const CRDT_TEST_RECIPES: Recipe[] = [
-    {
-        $type$: 'Recipe',
-        name: 'OneTest$RecursiveUnversionedLvl2',
-        rule: [
-            {
-                itemprop: 'str',
-                itemtype: {type: 'string'}
-            },
-            {
-                itemprop: 'num',
-                itemtype: {type: 'number'}
-            },
-            {
-                itemprop: 'listStrOne',
-                itemtype: {type: 'array', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listStrApp',
-                itemtype: {type: 'bag', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
+const OneTest$RecursiveUnversionedLvl2Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$RecursiveUnversionedLvl2',
+    rule: [
+        {
+            itemprop: 'str',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'num',
+            itemtype: {type: 'number'}
+        },
+        {
+            itemprop: 'listStrOne',
+            itemtype: {type: 'array', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listStrApp',
+            itemtype: {type: 'bag', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+const OneTest$RecursiveUnversionedLvl1Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$RecursiveUnversionedLvl1',
+    rule: [
+        {
+            itemprop: 'unversionedLvl2',
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl2'])
             }
-        ]
-    },
-    {
-        $type$: 'Recipe',
-        name: 'OneTest$RecursiveUnversionedLvl1',
-        rule: [
-            {
-                itemprop: 'unversionedLvl2',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl2'])
-                }
-            },
-            {
-                itemprop: 'str',
-                itemtype: {type: 'string'}
-            },
-            {
-                itemprop: 'num',
-                itemtype: {type: 'number'}
-            },
-            {
-                itemprop: 'listStrOne',
-                itemtype: {type: 'array', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listStrApp',
-                itemtype: {type: 'bag', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
-            }
-        ]
-    },
+        },
+        {
+            itemprop: 'str',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'num',
+            itemtype: {type: 'number'}
+        },
+        {
+            itemprop: 'listStrOne',
+            itemtype: {type: 'array', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listStrApp',
+            itemtype: {type: 'bag', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
 
+const CRDT_TEST_RECIPES: Recipe[] = [
+    OneTest$RecursiveUnversionedLvl2Recipe,
+    OneTest$RecursiveUnversionedLvl1Recipe,
     OneTest$CRDTRecursiveRecipe
 ];
 
@@ -157,17 +160,6 @@ describe(
             await initCrdtModules();
 
             CRDT_TEST_RECIPES.forEach(recipe => {
-                if (!hasRecipe(recipe.name)) {
-                    addRecipeToRuntime(recipe);
-                }
-            });
-
-            const OneTest$CRDTRecursiveMetaRecipe: Recipe = generateCrdtMetaRecipe(
-                OneTest$CRDTRecursiveRecipe,
-                'OneTest$CRDTRecursiveCrdtMeta'
-            );
-
-            [OneTest$CRDTRecursiveMetaRecipe].forEach(recipe => {
                 if (!hasRecipe(recipe.name)) {
                     addRecipeToRuntime(recipe);
                 }

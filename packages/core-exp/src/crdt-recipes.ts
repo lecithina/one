@@ -12,7 +12,9 @@ import type {
     RecipeRule
 } from './recipes';
 import {hasTypeInRule} from './util/type-checks';
+import {createMessageBus} from './message-bus';
 
+const MessageBus = createMessageBus('crdt-recipes');
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
 // ######## Recipe Implementation ########
@@ -114,11 +116,19 @@ export function generateCrdtMetaRecipe(
     crdtRecipeName: OneCrdtMetaObjectTypeNames
 ): Recipe {
     if (crdtTypesToMetaTypes.has(recipe.name)) {
-        throw new Error(`Type ${recipe.name} is already registered as crdt type.`);
+        MessageBus.send('warning', `Type ${recipe.name} is already registered as crdt type.`);
+
+        // return meta recipe
+        return getRecipe(crdtRecipeName);
     }
 
     if (crdtMetaTypes.has(crdtRecipeName)) {
-        throw new Error(`Type ${crdtRecipeName} is already registered as crdt meta type.`);
+        MessageBus.send(
+            'warning',
+            `Type ${crdtRecipeName} is already registered as crdt meta type.`
+        );
+
+        return getRecipe(crdtRecipeName);
     }
 
     // Build the runtime map for determining crdt meta type string based on
