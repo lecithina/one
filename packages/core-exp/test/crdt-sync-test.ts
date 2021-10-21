@@ -94,6 +94,7 @@ interface OneSyncTest$OptionalUnversionedLvl2 {
 const OneSyncTest$CRDTThrowRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTThrow',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -111,6 +112,7 @@ const OneSyncTest$CRDTThrowRecipe: Recipe = {
 const OneSyncTest$CRDTListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTList',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -127,6 +129,7 @@ const OneSyncTest$CRDTListRecipe: Recipe = {
 const OneSyncTest$CRDTSimpleRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTSimple',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -158,6 +161,7 @@ const OneSyncTest$CRDTSimpleRecipe: Recipe = {
 const OneSyncTest$CRDTOptionalRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTOptional',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -178,6 +182,7 @@ const OneSyncTest$CRDTOptionalRecipe: Recipe = {
 const OneSyncTest$CRDTStringRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTString',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -191,38 +196,41 @@ const OneSyncTest$CRDTStringRecipe: Recipe = {
     ]
 };
 
+const OneSyncTest$OptionalUnversionedLvl1Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneSyncTest$OptionalUnversionedLvl1',
+    rule: [
+        {
+            itemprop: 'unversionedOptionalLvl2',
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['OneSyncTest$OptionalUnversionedLvl2'])
+            }
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+
+const OneSyncTest$OptionalUnversionedLvl2Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneSyncTest$OptionalUnversionedLvl2',
+    rule: [
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+
 const CRDT_TEST_RECIPES: Recipe[] = [
-    {
-        $type$: 'Recipe',
-        name: 'OneSyncTest$OptionalUnversionedLvl1',
-        rule: [
-            {
-                itemprop: 'unversionedOptionalLvl2',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['OneSyncTest$OptionalUnversionedLvl2'])
-                }
-            },
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
-            }
-        ]
-    },
-    {
-        $type$: 'Recipe',
-        name: 'OneSyncTest$OptionalUnversionedLvl2',
-        rule: [
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
-            }
-        ]
-    },
+    OneSyncTest$OptionalUnversionedLvl2Recipe,
+    OneSyncTest$OptionalUnversionedLvl1Recipe,
     OneSyncTest$CRDTOptionalRecipe,
     OneSyncTest$CRDTSimpleRecipe,
     OneSyncTest$CRDTStringRecipe,
-    OneSyncTest$CRDTThrowRecipe,
     OneSyncTest$CRDTListRecipe
 ];
 
@@ -233,37 +241,6 @@ describe('CRDT sychronous test suite', () => {
         await initCrdtModules();
 
         CRDT_TEST_RECIPES.forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
-
-        const OneSyncTest$CRDTOptionalMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTOptionalRecipe,
-            'OneSyncTest$CRDTOptionalCrdtMeta'
-        );
-
-        const OneSyncTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTSimpleRecipe,
-            'OneSyncTest$CRDTSimpleCrdtMeta'
-        );
-
-        const OneSyncTest$CRDTStringMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTStringRecipe,
-            'OneSyncTest$CRDTStringCrdtMeta'
-        );
-
-        const OneSyncTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTListRecipe,
-            'OneSyncTest$CRDTListCrdtMeta'
-        );
-
-        [
-            OneSyncTest$CRDTOptionalMetaRecipe,
-            OneSyncTest$CRDTSimpleMetaRecipe,
-            OneSyncTest$CRDTStringMetaRecipe,
-            OneSyncTest$CRDTListMetaRecipe
-        ].forEach(recipe => {
             if (!hasRecipe(recipe.name)) {
                 addRecipeToRuntime(recipe);
             }

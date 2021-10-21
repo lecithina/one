@@ -136,10 +136,10 @@ const OneTest$GenerationUnversionedLevel2Recipe: Recipe = {
 };
 
 const CRDT_TEST_RECIPES: Recipe[] = [
-    OneTest$CRDTGenerationRecipe,
-    OneTest$CRDTGenerationRecursiveRecipe,
+    OneTest$GenerationUnversionedLevel2Recipe,
     OneTest$GenerationUnversionedLevel1Recipe,
-    OneTest$GenerationUnversionedLevel2Recipe
+    OneTest$CRDTGenerationRecipe,
+    OneTest$CRDTGenerationRecursiveRecipe
 ];
 
 // ---------------------- Tests ----------------------
