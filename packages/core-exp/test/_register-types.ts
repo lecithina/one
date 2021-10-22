@@ -333,8 +333,6 @@ export interface OneTest$TestVersioned {
 export interface OneTest$TestUnversioned {
     $type$: 'OneTest$TestUnversioned';
     data: string[];
-    // This type is also used to create "Recipe" objects on the fly, where the contents does
-    // not matter
     [key: string]: any;
 }
 
