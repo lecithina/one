@@ -90,8 +90,11 @@ module.exports = {
         '@typescript-eslint/no-inferrable-types': 'off',
         '@typescript-eslint/no-namespace': 'error',
         '@typescript-eslint/no-misused-promises': ['error', {checksVoidReturn: false}],
+        // This rule is wrong, there *is* an effect, and it is sometimes useful and necessary
+        '@typescript-eslint/no-unnecessary-type-constraint': 'off',
         '@typescript-eslint/no-redeclare': ['error', {builtinGlobals: true}],
         '@typescript-eslint/no-require-imports': 'off',
+        '@typescript-eslint/no-unsafe-argument': 'off',
         '@typescript-eslint/no-unsafe-return': 'off',
         '@typescript-eslint/no-unused-vars': [
             'warn',
@@ -177,7 +180,7 @@ module.exports = {
         // Enforce consistent line breaks inside function parentheses - off, conflicts with prettier
         'function-paren-newline': ['off'],
         'generator-star-spacing': ['error', {before: false, after: true}],
-        // Disallow require() outside of the top-level module scope
+        // Disallow require() outside the top-level module scope
         'global-require': 'error',
         'key-spacing': ['error', {beforeColon: false, afterColon: true}],
         'keyword-spacing': 'error',
