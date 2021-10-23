@@ -305,7 +305,6 @@ describe('Microdata Exploder tests', () => {
             {$type$: 'OneTest$Matryoschka', name: 'Wascha', child: []}
         );
 
-
         [sascha] = await createManyObjectsThroughPurePlan(identity, {
             $type$: 'OneTest$Matryoschka',
             name: 'Sascha',
