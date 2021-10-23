@@ -6,7 +6,7 @@
  */
 
 /**
- * The modules provides the convertMicrodataToObject() function that parses ONE object microdata
+ * The module provides the convertMicrodataToObject() function that parses ONE object microdata
  * and returns a Javascript object representing the data. You can find examples in
  * `<PROJECT_HOME>/test/microdata-to-object-test.js`
  *
@@ -213,11 +213,13 @@ import type {
     ValueType
 } from './recipes';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
-import {stringify} from './util/sorted-stringify';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
-function extractMicrodataWithTag(html: string, position: number): {start: number; end: number} {
+export function extractMicrodataWithTag(
+    html: string,
+    position: number
+): {start: number; end: number} {
     const firstPos = position;
 
     let newPos = html.indexOf('>', position) + 1;
@@ -339,8 +341,9 @@ export function breakMicrodataIntoArray(
 
     let startPosition = startingTag.length;
 
-    for (;;) {
-        try {
+    // TODO To be rewritten. We have all the info to know when to end this loop.
+    try {
+        while (true) {
             const newEndingTagPosition = findClosingTag(slicedMicrodata, startPosition);
             const pieceOfMicrodata = substrForceMemCopy(
                 slicedMicrodata,
@@ -349,10 +352,12 @@ export function breakMicrodataIntoArray(
             );
             values.push(pieceOfMicrodata);
             startPosition = newEndingTagPosition + endingTag.length + startingTag.length;
-        } catch (_) {
-            // Not the greatest stop condition ... but because findClosingTag throws error when the
-            // position reaches 0 we can catch that and break the loop
-            break;
+        }
+    } catch (err) {
+        // Not the greatest stop condition ... but because findClosingTag throws error when the
+        // position reaches 0 we can catch that and break the loop
+        if (err.code !== 'M2IH-FET1') {
+            throw err;
         }
     }
 
@@ -608,7 +613,7 @@ function extractMapTypeFromMicrodata(
     while (!(newStartPos >= unWrappedMicrodata.length)) {
         const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
 
-        extractedValues.push(unWrappedMicrodata.slice(newStartPos+ '<dt>'.length, newEndPosition));
+        extractedValues.push(unWrappedMicrodata.slice(newStartPos + '<dt>'.length, newEndPosition));
         newStartPos = newEndPosition + '</dt>'.length;
     }
 
