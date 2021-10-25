@@ -509,17 +509,17 @@ describe('Microdata Imploder tests', () => {
         expect(await MicrodataImploder.implode(nascha.hash)).to.equal(
             '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Nascha</span>' +
-                '<ol itemprop="child">' +
+                '<ul itemprop="child">' +
                 '<li>' +
                 '<span itemprop="child" data-hash="c5c70369ebd2ff664951aa40be2a24c40179a9767da11b7e5d9c991b45d58c7b">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Tascha</span>' +
-                '<ol itemprop="child">' +
+                '<ul itemprop="child">' +
                 '<li>' +
                 '<span itemprop="child" data-hash="ad0c8d78f27aa2aaf2c3445fa672ab28fe3cfe9c009cbbb42eaf81fc61ba9037">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
-                '<ol itemprop="child">' +
+                '<ul itemprop="child">' +
                 '<li>' +
                 '<span itemprop="child" data-hash="610e584b3e1e85bbeeb480d2b4a35ed6fedb374a96b7cd398948dc435fd13ab6">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
@@ -534,15 +534,15 @@ describe('Microdata Imploder tests', () => {
                 '</div>' +
                 '</span>' +
                 '</li>' +
-                '</ol>' +
+                '</ul>' +
                 '</div>' +
                 '</span>' +
                 '</li>' +
-                '</ol>' +
+                '</ul>' +
                 '</div>' +
                 '</span>' +
                 '</li>' +
-                '</ol>' +
+                '</ul>' +
                 '</div>'
         );
     });
