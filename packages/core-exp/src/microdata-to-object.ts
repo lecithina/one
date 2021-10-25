@@ -90,8 +90,6 @@
  * ```javascript
  * [
  *    { itemprop: 'name' },
- *    { itemprop: 'keyJsType' },
- *    { itemprop: 'valueJsType' },
  *    {
  *        itemprop: 'item',
  *        list: 'orderedByApp',
@@ -310,7 +308,7 @@ export function findClosingTag(html: string, position: number): number {
  * Breaks the given array microdata into an array. Parsed by the given params (startStr, endStr).
  * E.g for the following microdata:
  * ```html
- *  <ul><li>1</li><li>2</li><ul>
+ *  <ol><li>1</li><li>2</li><ol>
  * ```
  * The result will be:
  * ```javascript
@@ -854,7 +852,7 @@ export const CONVERSION_FUNCTIONS: {[key: string]: (value: string) => any} = {
  *     unknown
  * @property {function(CONTEXT, rule, isNested):unknown} reference - (CONTEXT, rule, isNested) =>
  *     unknown
- * @property {function(CONTEXT, rule, isNested):unknown[]} unorderedArray - (CONTEXT, rule,
+ * @property {function(CONTEXT, rule, isNested):unknown[]} unorderedCollection - (CONTEXT, rule,
  *     isNested) => unknown[]
  * @property {function(CONTEXT, rule, isNested):unknown[]} orderedArray - (CONTEXT, rule, isNested)
  *     => unknown[]
@@ -864,8 +862,8 @@ export const CONVERSION_FUNCTIONS: {[key: string]: (value: string) => any} = {
 const EXTRACT_FUNCTIONS = {
     primitive: extractPrimitiveTypeFromMicrodata,
     reference: extractReferenceTypeFromMicrodata,
-    unorderedArray: extractUnorderedListTypeFromMicrodata,
-    orderedArray: extractOrderedListTypeFromMicrodata,
+    unorderedCollection: extractUnorderedListTypeFromMicrodata,
+    orderedCollection: extractOrderedListTypeFromMicrodata,
     map: extractMapTypeFromMicrodata,
     obj: extractObjectTypeFromMicrodata
 } as const;
@@ -926,15 +924,17 @@ function parseMicrodataByTheExpectedType(
             return EXTRACT_FUNCTIONS.reference(CONTEXT, rule, valueType.type, isNested);
         }
         case 'array': {
-            return EXTRACT_FUNCTIONS.unorderedArray(CONTEXT, rule, valueType.item, isNested);
+            return EXTRACT_FUNCTIONS.orderedCollection(CONTEXT, rule, valueType.item, isNested);
         }
         case 'map':
             return EXTRACT_FUNCTIONS.map(CONTEXT, rule, valueType, isNested);
         case 'bag': {
-            return EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.item, isNested);
+            return EXTRACT_FUNCTIONS.unorderedCollection(CONTEXT, rule, valueType.item, isNested);
         }
         case 'set': {
-            return new Set(EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.item, isNested));
+            return new Set(
+                EXTRACT_FUNCTIONS.unorderedCollection(CONTEXT, rule, valueType.item, isNested)
+            );
         }
         case 'object':
             return EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType);
