@@ -170,22 +170,22 @@ function createNaschaImploded(
     return (
         '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Nascha</span>' +
-        '<ol itemprop="child">' +
+        '<ul itemprop="child">' +
         '<li>' +
         `<span itemprop="child" data-hash="${tascha.hash}">` +
         '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Tascha</span>' +
-        '<ol itemprop="child">' +
+        '<ul itemprop="child">' +
         '<li>' +
         `<span itemprop="child" data-hash="${sascha.hash}">` +
         '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Sascha</span>' +
-        '<ol itemprop="child">' +
+        '<ul itemprop="child">' +
         '<li>' +
         `<span itemprop="child" data-hash="${wascha.hash}">` +
         '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Wascha</span>' +
-        '<ol itemprop="child"></ol>' +
+        '<ul itemprop="child"></ul>' +
         '</div>' +
         '</span>' +
         '</li>' +
@@ -193,19 +193,19 @@ function createNaschaImploded(
         `<span itemprop="child" data-hash="${mascha.hash}">` +
         '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
         '<span itemprop="name">Mascha</span>' +
-        '<ol itemprop="child"></ol>' +
+        '<ul itemprop="child"></ul>' +
         '</div>' +
         '</span>' +
         '</li>' +
-        '</ol>' +
+        '</ul>' +
         '</div>' +
         '</span>' +
         '</li>' +
-        '</ol>' +
+        '</ul>' +
         '</div>' +
         '</span>' +
         '</li>' +
-        '</ol>' +
+        '</ul>' +
         '</div>'
     );
 }
@@ -254,7 +254,7 @@ describe('Microdata Exploder tests', () => {
         emailImploded =
             '<div itemscope itemtype="//refin.io/OneTest$Email">' +
             '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
-            '<ol itemprop="from">' +
+            '<ul itemprop="from">' +
             '<li>' +
             '<span itemprop="from" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
             '<div itemscope itemtype="//refin.io/Person">' +
@@ -262,8 +262,8 @@ describe('Microdata Exploder tests', () => {
             '</div>' +
             '</span>' +
             '</li>' +
-            '</ol>' +
-            '<ol itemprop="to">' +
+            '</ul>' +
+            '<ul itemprop="to">' +
             '<li>' +
             '<span itemprop="to" data-hash="6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a" data-id-hash="41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2">' +
             '<div itemscope itemtype="//refin.io/Person">' +
@@ -278,14 +278,14 @@ describe('Microdata Exploder tests', () => {
             '</div>' +
             '</span>' +
             '</li>' +
-            '</ol>' +
+            '</ul>' +
             '<span itemprop="date">1438418318011</span>' +
             '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE' +
             ' 455a95dae395c5ac4350c587197774fa77046f</span>' +
             `<span itemprop="html" data-hash="${email.obj.html}">` +
             escapeForHtml(await getTextFile(email.obj.html)) +
             '</span>' +
-            '<ol itemprop="attachment">' +
+            '<ul itemprop="attachment">' +
             '<li>' +
             `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
             (await readBlobAsBase64(email.obj.attachment[idx1])) +
@@ -296,7 +296,7 @@ describe('Microdata Exploder tests', () => {
             (await readBlobAsBase64(email.obj.attachment[idx2])) +
             '</span>' +
             '</li>' +
-            '</ol>' +
+            '</ul>' +
             '</div>';
 
         [mascha, wascha] = await createManyObjectsThroughPurePlan(

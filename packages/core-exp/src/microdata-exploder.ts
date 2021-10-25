@@ -22,7 +22,7 @@
  * - parseObject() replaces all included objects with a reference object (ID, versioned or
  *   unversioned reference depending on rule.referenceToObj or rule.referenceToId) after saving
  *   them as separate object
- * - "WriteStorage" is passed through to all functions. Only parseObject() needs it but it is
+ * - "WriteStorage" is passed through to all functions. Only parseObject() needs it, but it is
  *   called from another function and calls another function which calls that other function...
  *   in order to keep the code as similar as possible to microdata-to-object I simply pass it
  *   through rather than doing something more fancy since it requires the smallest code changes.
@@ -37,7 +37,7 @@
  * SPEED INEFFICIENCY
  *
  * Also, to keep the code as much the same as possible to the one in microdata-to-object to not
- * make it harder to find common ground, we keep the sequential processing. Otherwise we could
+ * make it harder to find common ground, we keep the sequential processing. However, we could
  * change the parsing to go ahead after spawning an asynchronous task and then end up having
  * several of them running in parallel, e.g. while parsing an array of values. That was useless
  * and undesirable in the purely synchronous parser because it does not save anything there, but
@@ -72,14 +72,11 @@ import type {ParseContext} from './microdata-to-object';
 import {
     breakMicrodataIntoArray,
     CONVERSION_FUNCTIONS,
+    extractMicrodataWithTag,
     findClosingTag,
     unescapeFromHtml
 } from './microdata-to-object';
-import {
-    ensureValidTypeName,
-    getRecipe,
-    resolveRuleInheritance
-} from './object-recipes';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
     BagValue,
@@ -101,38 +98,14 @@ import {ensureHash, ensureIdHash, isHash} from './util/type-checks';
 const EXTRACT_FUNCTIONS = {
     primitive: extractPrimitiveTypeFromMicrodata,
     reference: extractReferenceTypeFromMicrodata,
-    unorderedArray: extractUnorderedListTypeFromMicrodata,
-    orderedArray: extractOrderedListTypeFromMicrodata,
+    unorderedCollection: extractUnorderedListTypeFromMicrodata,
+    orderedCollection: extractOrderedListTypeFromMicrodata,
     map: extractMapTypeFromMicrodata,
     obj: extracObjectTypeFromMicrodata
 } as const;
 
-function extractMicrodataWithTag(html: string, position: number): {start: number; end: number} {
-    const firstPos = position;
-
-    let newPos = html.indexOf('>', position) + 1;
-
-    let openTagsCount = 1;
-
-    while (openTagsCount > 0) {
-        newPos = html.indexOf('<', newPos) + 1;
-
-        if (newPos === 0) {
-            throw createError('M2IH-FET1', {position, html});
-        }
-
-        if (html.charAt(newPos) === '/') {
-            openTagsCount -= 1;
-        } else {
-            openTagsCount += 1;
-        }
-    }
-
-    return {start: firstPos, end: html.indexOf('>', newPos) + 1};
-}
-
 /**
- * Extracts any primitive type from the given microdata. {@link PrimiteValueTypes}
+ * Extracts any primitive type from the given microdata. {@link PrimitiveValueTypes}
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule.itemprop} rule
  * @param {boolean} isNested
@@ -311,10 +284,10 @@ async function extractMapTypeFromMicrodata(
     const extractedValues = [];
     let newStartPos = 0;
 
-    while (!(newStartPos >= unWrappedMicrodata.length)) {
+    while (newStartPos < unWrappedMicrodata.length) {
         const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
 
-        extractedValues.push(unWrappedMicrodata.slice(newStartPos+ '<dt>'.length, newEndPosition));
+        extractedValues.push(unWrappedMicrodata.slice(newStartPos + '<dt>'.length, newEndPosition));
         newStartPos = newEndPosition + '</dt>'.length;
     }
 
@@ -469,7 +442,7 @@ async function extracObjectTypeFromMicrodata(
     const extractedValues = [];
     let newStartPos = 0;
 
-    while (!(newStartPos >= unWrappedMicrodata.length)) {
+    while (newStartPos < unWrappedMicrodata.length) {
         const newE = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
         extractedValues.push(unWrappedMicrodata.slice(newE.start, newE.end));
 
@@ -588,7 +561,7 @@ async function parseInnerClob(
  * @param {ParseContext} CONTEXT
  * @param {WriteStorageApi} WriteStorage
  * @returns {undefined|*} The type of the value depends on the value of the optional
- * rule.valueType property, which if not present is assumed to be "string".
+ * rule.valueType property. If undefined it is assumed to be "string".
  * @throws {Error}
  */
 export async function parseValue(
@@ -624,8 +597,8 @@ async function parseMicrodataByTheExpectedType(
 
             // This _must_ be a string value or somebody managed to sneak an impossible recipe
             // by our Recipe type check. In type-check's ensureRecipeRule() we ensure that a RegExp
-            // can only be set for string properties, but we still check if it is a string because the
-            // static type checker does not understand that larger context. Plus, extra safety.
+            // can only be set for string properties, but we still check if it is a string because
+            // the static type checker does not understand that larger context. Plus, extra safety.
             if (
                 valueStr !== undefined &&
                 valueType.regexp &&
@@ -678,7 +651,7 @@ async function parseMicrodataByTheExpectedType(
             return await parseInnerBlob(WriteStorage, CONTEXT, rule);
         }
         case 'array': {
-            return await EXTRACT_FUNCTIONS.unorderedArray(
+            return await EXTRACT_FUNCTIONS.orderedCollection(
                 CONTEXT,
                 rule,
                 valueType.item,
@@ -689,7 +662,7 @@ async function parseMicrodataByTheExpectedType(
         case 'map':
             return await EXTRACT_FUNCTIONS.map(CONTEXT, rule, valueType, isNested, WriteStorage);
         case 'bag': {
-            return await EXTRACT_FUNCTIONS.orderedArray(
+            return await EXTRACT_FUNCTIONS.unorderedCollection(
                 CONTEXT,
                 rule,
                 valueType.item,
@@ -699,7 +672,7 @@ async function parseMicrodataByTheExpectedType(
         }
         case 'set': {
             return new Set(
-                await EXTRACT_FUNCTIONS.orderedArray(
+                await EXTRACT_FUNCTIONS.unorderedCollection(
                     CONTEXT,
                     rule,
                     valueType.item,
@@ -967,7 +940,7 @@ function parseHeader(
 }
 
 /**
- * Parses an included ONE object inside a HTML microdata ONE object. Included objects always belong
+ * Parses an included ONE object inside an HTML microdata ONE object. Included objects always belong
  * to a property of their parent object. Since values on properties can be optional, and also
  * because while parsing an array of values we always eventually and expectedly run out of more
  * values (here: included ONE objects) to parse, this function may return `undefined` as value
@@ -1045,7 +1018,7 @@ async function parseInnerObject(
         ref = result.hash;
     } else if (referenceTo === 'id') {
         if (result.idHash === undefined) {
-            // Potential rollback of saving the object is up to the Plan
+            // Doing a rollback of saving the object is up to the Plan
             throw createError('MEX-PIO3', {type: obj.$type$});
         }
 
@@ -1063,7 +1036,7 @@ async function parseInnerObject(
  * expected. When the function is done there should be exactly the closing span tag of the outer
  * frame left unparsed (of the current object - if this is an inner/included object).
  *
- * - parseObject() it the top-level function to parse microdata into objects, determining the type
+ * - parseObject() is the top-level function to parse microdata into objects, determining the type
  *   and creating the object that is going to be returned.
  * - parseData() is the next-level function, parsing all the actual data of an object. It yields
  *   the object on the "data" property of the returned object.
@@ -1130,7 +1103,7 @@ async function parseObject(
  * back to parse what is in between.
  *
  * Another optimization is that the original HTML string is kept unaltered and no new strings
- * containing parts of the original string are created. Instead we keep track of the
+ * containing parts of the original string are created. Instead, we keep track of the
  * ever-advancing position that our parsing has reached. Each sub-function returns 1) its result
  * and 2) the new position within the original string that has been reached successfully.
  *
@@ -1138,7 +1111,7 @@ async function parseObject(
  * We have to use one of the high-level Javascript methods (here: String.prototype.slice)
  * without knowing how it is implemented in the respective Javascript runtime (and version).
  *
- * While V8 (and probably other JS engines too) have an internal optimised representation of
+ * While V8 (and probably other JS engines too) have an internal optimized representation of
  * sub-strings using pointers we don't want to rely on that. For some background see:
  *   http://mrale.ph/blog/2016/11/23/making-less-dart-faster.html
  *
@@ -1153,7 +1126,7 @@ async function parseObject(
  * functions that allow writes to ONE storage.
  * @param {string} html - One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
- * type or an array of expected type names which if not matched by the microdata leads to a
+ * type or an array of expected type names. If it is not matched by the microdata leads to an
  * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
  * @returns {Promise<AnyObjectCreation>} Returns the result of storing the exploded object. All
@@ -1163,7 +1136,7 @@ async function parseObject(
 export async function explode(
     WriteStorage: WriteStorageApi,
     html: string,
-    expectedType: OneObjectTypeNames | '*' | readonly OneObjectTypeNames[] = '*'
+    expectedType: OneObjectTypeNames | '*' | OneObjectTypeNames[] = '*'
 ): Promise<AnyObjectCreation> {
     if (html === undefined) {
         throw createError('MEX-PEXPL1');
