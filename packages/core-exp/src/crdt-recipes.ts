@@ -1,6 +1,6 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
+import {getRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneCrdtMetaObjectTypes,
