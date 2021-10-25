@@ -173,12 +173,12 @@ export interface ReferenceToBlobValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a Map Object.
- * @property {{key: PrimiteValueTypes | ReferenceValueTypes, value: ValueType}} [map]
+ * This object is part of {@link ValueType} and describes the value-type of a Map Object.
+ * @property {{key: PrimitiveValueTypes | ReferenceValueTypes, value: ValueType}} [map]
  */
 export interface MapValue {
     type: 'map';
-    key: PrimiteValueTypes | ReferenceValueTypes;
+    key: PrimitiveValueTypes | ReferenceValueTypes;
     value: ValueType;
 }
 
@@ -224,7 +224,7 @@ export interface StringifiableValue {
     type: 'stringifiable';
 }
 
-export type PrimiteValueTypes =
+export type PrimitiveValueTypes =
     | StringValue
     | IntegerValue
     | NumberValue
