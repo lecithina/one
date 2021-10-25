@@ -16,11 +16,7 @@ import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
 import type {ParseContext} from './microdata-to-object';
 import {parseHeader} from './microdata-to-object';
-import {
-    getRecipe,
-    isVersionedObjectType,
-    resolveRuleInheritance
-} from './object-recipes';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
 import {createCryptoHash} from './system/crypto-helpers';
@@ -29,14 +25,19 @@ import {ID_OBJECT_ATTR} from './util/object';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 const ITEMPROP_START = '<span itemprop="';
-const REF_ITEMPROP_START = '<a itemprop="';
-const ORDERED_ARRAY_ITEMPROP_START = '<ol itemprop="';
-const UNORDERED_ARRAY_ITEMPROP_START = '<ul itemprop="';
-
 const ITEMPROP_END = '</span>';
+
+const REF_ITEMPROP_START = '<a itemprop="';
 const REF_ITEMPROP_END = '</a>';
+
+const ORDERED_ARRAY_ITEMPROP_START = '<ol itemprop="';
 const ORDERED_ARRAY_ITEMPROP_END = '</ol>';
+
+const UNORDERED_ARRAY_ITEMPROP_START = '<ul itemprop="';
 const UNORDERED_ARRAY_ITEMPROP_END = '</ul>';
+
+const MAP_ITEMPROP_START = '<dl itemprop="';
+const MAP_ITEMPROP_END = '</dl>';
 
 /**
  * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
@@ -70,7 +71,7 @@ function findEndTag(html: string, position: number, endTagLen: number): number {
     let openTagsCount = 1;
 
     // Stop when the matching closing span tag has been found that together with the opening one
-    // encloses other tags inside of it; alternatively, stop if we get to the end of the string
+    // encloses other tags inside it; alternatively, stop if we get to the end of the string
     // without having found such a tag, meaning this is an invalid microdata object.
     while (openTagsCount > 0) {
         // Look for the next HTML tag - opening or closing, starting from the last position.
@@ -111,7 +112,7 @@ function findEndTag(html: string, position: number, endTagLen: number): number {
  * @static
  * @param {string} microdata - The full microdata string
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
- * type or an array of expected type names which if not matched by the microdata leads to a
+ * type or an array of expected type names. If it is not matched by the microdata leads to an
  * `Error` when attempting to parse the microdata. Leaving this parameter undefined or
  * setting it to '*' disables the type check.
  * @returns {(undefined|string)} Returns the ONE object microdata string of the ID object or
@@ -168,12 +169,15 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             let itempropEnd = '';
             const valueType = rule.itemtype ? rule.itemtype : {type: 'string', string: {}};
 
-            if (['bag', 'set'].includes(valueType.type)) {
-                itempropStart = ORDERED_ARRAY_ITEMPROP_START;
-                itempropEnd = ORDERED_ARRAY_ITEMPROP_END;
-            } else if (['array', 'map'].includes(valueType.type)) {
+            if (valueType.type === 'bag' || valueType.type === 'set') {
                 itempropStart = UNORDERED_ARRAY_ITEMPROP_START;
                 itempropEnd = UNORDERED_ARRAY_ITEMPROP_END;
+            } else if (valueType.type === 'array') {
+                itempropStart = ORDERED_ARRAY_ITEMPROP_START;
+                itempropEnd = ORDERED_ARRAY_ITEMPROP_END;
+            } else if (valueType.type === 'map') {
+                itempropStart = MAP_ITEMPROP_START;
+                itempropEnd = MAP_ITEMPROP_END;
             } else if (usesLinkTag) {
                 itempropStart = REF_ITEMPROP_START;
                 itempropEnd = REF_ITEMPROP_END;
@@ -219,7 +223,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             );
 
             // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)
-            // substring()'s 2nd parameter is the index of the first character to EXCLUDE from
+            // substring()'s second parameter is the index of the first character to EXCLUDE from
             // the returned substring.
             idMicrodata += microdata.substring(firstTagStart, tagEndPosition);
         }
@@ -242,7 +246,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
  * @async
  * @param {SHA256Hash} hash
  * @param {(OneObjectTypeNames|ypeNames[])} [expectedType] - An optional expected type or an
- * array of expected type names which if not matched by the microdata leads to an `Error` when
+ * array of expected type names. If it is not matched by the microdata leads to an `Error` when
  * attempting to parse the microdata. Leaving this parameter undefined or setting it to '*'
  * disables the type check.
  * @returns {Promise<undefined|SHA256Hash>} Returns undefined if the hash points to an
