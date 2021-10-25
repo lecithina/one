@@ -360,8 +360,7 @@ export function getKnownTypes(): OneObjectTypeNames[] {
  * @returns {RecipeRule}
  */
 function getRule(recipeName: OneObjectTypeNames, rules: RecipeRule[], path: string[]): RecipeRule {
-    const [itemprop, ...rest] = path;
-    const rule = rules.find(r => r.itemprop === itemprop);
+    const rule = rules.find(r => r.itemprop === path[0]);
 
     if (rule === undefined) {
         throw createError('OR-GR01', {recipeName, path});
@@ -429,7 +428,6 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
     // above.
     if (
         isObject(source.inheritFrom) &&
-        source.inheritFrom.exclude.includes('list') &&
         newRule.itemtype &&
         'item' in newRule.itemtype &&
         newRule.itemtype.item !== undefined
