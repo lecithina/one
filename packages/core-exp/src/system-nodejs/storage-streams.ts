@@ -36,7 +36,7 @@ import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
 import type {SHA256Hash} from '../util/type-checks';
-import {isString} from '../util/type-checks-basic';
+import {isObject, isString} from '../util/type-checks-basic';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
 
@@ -199,9 +199,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
 
         // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
         // reason for this if(), otherwise this would be a one-line statement
-        if (encoding) {
-            stream.on('data', (data: string) => onDataEvents.dispatch(data as any));
-        } else {
+        if (encoding === undefined) {
             // Our normalized simple stream API promises an ArrayBuffer object
             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
             stream.on('data', (data: Buffer) => {
@@ -215,6 +213,8 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
                     onDataEvents.dispatch(data.buffer as any);
                 }
             });
+        } else {
+            stream.on('data', (data: string) => onDataEvents.dispatch(data as any));
         }
 
         stream.resume();
