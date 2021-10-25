@@ -47,7 +47,7 @@
  *     // If this functionality is needed
  *     onDataEventSource.onListenerChange = (oldSize, newSize) => {
  *         // Start a process as soon as there is at least one listener
- *         // Stop a process if there is no listener anymore
+ *         // Stop a process if there is no listener
  *     };
  *
  *     function receiveAsynchronousResults(data, err) {
