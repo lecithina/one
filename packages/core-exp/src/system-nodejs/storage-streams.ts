@@ -20,7 +20,7 @@
  *
  * 1. Only the former manages to enable async. stack trace creation (a feature available in
  *    recent node.js/V8)
- * 2. We also need to throw a createError(err) to get the stack trace. The one we get from node.js
+ * 2. We also need to throw a createError(err) to get the stack trace. The one we get from nodejs
  *    does not have it. Our createError() method always creates a createError.
  */
 
@@ -101,7 +101,7 @@ async function moveFromTempToObjectSpace(
                     });
             }
 
-            // This is an "impossible" error but you never know
+            // This is an "impossible" error, but you never know
             throw createError('SST-MV7', {old: oldWithPath, new: newWithPath});
         })
         .catch((err: NodeJS.ErrnoException) => {

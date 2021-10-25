@@ -115,7 +115,7 @@ function ensureReferenceToObjFn() {
         const obj = typeObj as ReferenceToObjValue;
 
         // because type is now an object, set is transformed into an array when the
-        // recipe its converted to microdata
+        // recipe is converted to microdata
         if (Array.isArray(obj.allowedTypes)) {
             obj.allowedTypes = new Set(...obj.allowedTypes);
         }
@@ -145,7 +145,7 @@ function ensureReferenceToIdFn() {
         const obj = typeObj as ReferenceToIdValue;
 
         // because type is now an object, set is transformed into an array when the
-        // recipe its converted to microdata
+        // recipe is converted to microdata
         if (Array.isArray(obj.allowedTypes)) {
             obj.allowedTypes = new Set(...obj.allowedTypes);
         }
@@ -300,7 +300,7 @@ function ensureObjectFn() {
  */
 const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
     // Dynamic creation of runtime constants for the RecipeRule type-checker: Try to infer the
-    // properties dynamically from the Recipe recipe instead of having to hard-code them into the
+    // properties dynamically from the recipe instead of having to hard-code them into the
     // function's code.
     const recipeRecipeObj = CORE_RECIPES.find(r => r.name === 'Recipe');
 
@@ -512,7 +512,7 @@ function ensureRecipeRule(
     const collectedRules: unknown[] = [];
     collectRulesInItemtype(thing, 'rules', collectedRules);
 
-    // Only top level properties can be ID properties and they cannot be inherited either.
+    // Only top level properties can be ID properties. They cannot be inherited either.
     // Not very flexible but since it complicates the parser, as long as this feature is not
     // urgently needed we place this restriction.
     if (isNested && thing.isId !== undefined) {
@@ -575,7 +575,7 @@ function ensureRecipeRule(
             throw createError('URC-ERECI26', {index, rule: ruleThing.rules});
         }
 
-        // RECURSION: Rules for a nested object or an array of nested objects, depending on thing.list
+        // RECURSION: Rules for a nested object or an array of nested objects
         if (Array.isArray(ruleThing.rules)) {
             seenRulesArrays.add(ruleThing.rules);
             // Parameter "seenRulesArrays": Each item creates a different branch and therefore needs a
@@ -693,7 +693,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
         throw createError('URC-ERCP4', {recipeName});
     }
 
-    // Catch errors to add the whole recipe object to the error output. Otherwise the caller
+    // Catch errors to add the whole recipe object to the error output, otherwise the caller
     // will only see the specific rule that caused the error and may have to guess to which
     // recipe it belongs.
     try {
@@ -701,7 +701,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
             ensureRecipeRule(recipeName, rule, index)
         );
     } catch (err) {
-        // No need to createError() here, this already is one and it has this function in its
+        // No need to createError() here, this already is one- It has this function in its
         // stack trace too. But the message thus far only has the one offending rule.
         err.message += ';\n  Recipe: ' + stringifyWithCircles(thing);
         throw err;
@@ -711,7 +711,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
 }
 
 /**
- * Construct a recipeRule based on the itemtype.item from the list rule.
+ * Construct a recipeRule based on the `itemtype.item` from the list rule.
  * @param {RecipeRule} rule
  * @returns {RecipeRule}
  */

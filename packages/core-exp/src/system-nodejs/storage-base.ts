@@ -61,7 +61,7 @@ const STORAGE_DIR: AnyObject = {
 
 /**
  * This is a somewhat arbitrary cutoff for the number of hash characters used to locate a
- * subdirectory for the given object file. The absolute maximum maximum of course would be 64,
+ * subdirectory for the given object file. The absolute maximum of course would be 64,
  * which would give every single file its own directory. Since we pre-create all subdirectories
  * and since having too many subdirectories with too few file in them makes no practical sense
  * we place a practical limit. Note that since the first `SUB_DIR_LVL` characters of each SHA-256
@@ -163,7 +163,7 @@ async function createStorageDirs(levels: number): Promise<void> {
 
 /**
  * This function is necessary because "objects" storage can be configured to have a variable
- * number of sub directories to store hash-named object files in based on the first n characters
+ * number of sub-directories to store hash-named object files in based on the first n characters
  * of their hash (name). If this feature is not used then the path to the file is more simple.
  * @static
  * @async
@@ -553,7 +553,7 @@ export async function appendUTF8SystemMapFile(
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
- * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
+ * By default, the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
  * If the function reads less than `length` characters it just returns what it was able to get
  * without raising an exception. If the file was shorter so be it, in the context of our main use
