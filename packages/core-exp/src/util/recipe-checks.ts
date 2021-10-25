@@ -697,7 +697,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
     // will only see the specific rule that caused the error and may have to guess to which
     // recipe it belongs.
     try {
-        const rules = thing.rule.map((rule: unknown, index: number) =>
+        thing.rule.forEach((rule: unknown, index: number) =>
             ensureRecipeRule(recipeName, rule, index)
         );
     } catch (err) {
