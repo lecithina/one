@@ -14,6 +14,7 @@ import type {
     OneTest$Email,
     OneTest$IdPropNestedNames,
     OneTest$TestUnversioned,
+    OneTest$TestMapId,
     OneTest$TestVersioned,
     OneTest$VersionedReferenceTest
 } from './_register-types';
@@ -57,6 +58,17 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
 
     // Tests an id property that is an array
     const v3 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestMapId',
+        id: new Map([
+            ['id item 1', 'value 1'],
+            ['id item 2', 'value 2'],
+            ['id item 3', 'value 3']
+        ]),
+        data: ['item 1', 'item 2', 'item 3']
+    });
+
+    // Tests an id property that is an array
+    const v4 = await WriteStorage.storeVersionedObject({
         $type$: 'OneTest$TestVersioned',
         id: ['id item 1', 'id item 2', 'id item 3'],
         data: ['item 1', 'item 2', 'item 3']
@@ -100,7 +112,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         data: ['Lorem ipsum...']
     });
 
-    return [p1, p2, p3, v1, v2, v3, r1, nestedIdPropName1, nestedIdPropName2, u1];
+    return [p1, p2, p3, v1, v2, v3, v4, r1, nestedIdPropName1, nestedIdPropName2, u1];
 }
 
 describe('Microdata to ID-hash tests', () => {
@@ -110,6 +122,7 @@ describe('Microdata to ID-hash tests', () => {
         VersionedObjectResult<Person>,
         VersionedObjectResult<OneTest$Email>,
         VersionedObjectResult<Instance>,
+        VersionedObjectResult<OneTest$TestMapId>,
         VersionedObjectResult<OneTest$TestVersioned>,
         VersionedObjectResult<OneTest$VersionedReferenceTest>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
