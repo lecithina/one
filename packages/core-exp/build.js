@@ -18,7 +18,7 @@
  */
 
 /**
- * @file Build project files for node.js, React-Native or for browsers, and strip Flow type
+ * @file Build project files for nodejs, React-Native or for browsers, and strip Flow type
  * annotations.
  */
 
