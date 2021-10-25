@@ -511,12 +511,12 @@ describe('Microdata Imploder tests', () => {
                 '<span itemprop="name">Nascha</span>' +
                 '<ul itemprop="child">' +
                 '<li>' +
-                '<span itemprop="child" data-hash="c5c70369ebd2ff664951aa40be2a24c40179a9767da11b7e5d9c991b45d58c7b">' +
+                '<span itemprop="child" data-hash="e45c163c7ff34eada7821faa336b045e5f937e4495dc8e911cc7ed2eb2e03712">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Tascha</span>' +
                 '<ul itemprop="child">' +
                 '<li>' +
-                '<span itemprop="child" data-hash="ad0c8d78f27aa2aaf2c3445fa672ab28fe3cfe9c009cbbb42eaf81fc61ba9037">' +
+                '<span itemprop="child" data-hash="5dd4976fa08359b06405c260a54fc703fa0d51bb68b1ffef79c6e4a3a5e213c6">' +
                 '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Sascha</span>' +
                 '<ul itemprop="child">' +
