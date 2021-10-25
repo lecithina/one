@@ -69,10 +69,9 @@ import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {translateRealToVirtualPath} from './module-importer';
 import type {CLOB, Module} from './recipes';
-import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
+import {getObjectByIdObj} from './storage-versioned-objects';
 import {systemLoader} from './system/module-loader';
 import {readUTF8TextFile} from './system/storage-base';
-import {calculateIdHashOfObj} from './util/object';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
@@ -238,11 +237,6 @@ async function loadScript(
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
-    const id = await calculateIdHashOfObj({
-        $type$: 'Module',
-        name
-    });
-
     const {obj: moduleObj, hash: moduleHash} = await getObjectByIdObj({
         $type$: 'Module',
         name
