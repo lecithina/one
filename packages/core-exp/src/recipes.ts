@@ -90,7 +90,7 @@ export type ValueType =
     | ObjectValue;
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a String.
+ * This object is part of {@link ValueType} and describes the value-type of a String.
  * @property {{regexp?: RegExp}} [string]
  */
 export interface StringValue {
@@ -99,7 +99,7 @@ export interface StringValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of an Integer.
+ * This object is part of {@link ValueType} and describes the value-type of an Integer.
  * @property {{max?: number, min?: number}} [integer]
  */
 export interface IntegerValue {
@@ -109,7 +109,7 @@ export interface IntegerValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a Number.
+ * This object is part of {@link ValueType} and describes the value-type of a Number.
  * @property {{max?: number, min?: number}} [number]
  */
 export interface NumberValue {
@@ -119,7 +119,7 @@ export interface NumberValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a Boolean.
+ * This object is part of {@link ValueType} and describes the value-type of a Boolean.
  * @property {true} [boolean]
  */
 export interface BooleanValue {
@@ -127,7 +127,7 @@ export interface BooleanValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
+ * This object is part of {@link ValueType} and describes the value-type of a {@link SHA256Hash} of
  * an object.
  * @property {Set<OneObjectTypeNames | '*'>} [referenceToObj] - Includes another recipe as a
  * sub-item. Create microdata span tag for complex data with attributes `itemscope` and
@@ -142,7 +142,7 @@ export interface ReferenceToObjValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a {@link
+ * This object is part of {@link ValueType} and describes the value-type of a {@link
  * SHA256IdHash} of an object.
  * @property {Set<OneVersionedObjectTypeNames | '*'>} [referenceToId] - Same as `referenceToObj`
  * but the hash link points to an ID hash.
@@ -153,7 +153,7 @@ export interface ReferenceToIdValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
+ * This object is part of {@link ValueType} and describes the value-type of a {@link SHA256Hash} of
  * a {@link CLOB}.
  * @property {true} [referenceToClob] - Same as `referenceToObj` but the hash link
  *     points to a CLOB (UTF-8) hash. It also is just a boolean value.
@@ -163,7 +163,7 @@ export interface ReferenceToClobValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a {@link SHA256Hash} of
+ * This object is part of {@link ValueType} and describes the value-type of a {@link SHA256Hash} of
  * a {@link BLOB}.
  * @property {true} [referenceToBlob] - Same as `referenceToObj` but the hash link
  *     points to a BLOB hash. It also is just a boolean value.
@@ -173,19 +173,19 @@ export interface ReferenceToBlobValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a Map Object.
- * @property {{key: PrimiteValueTypes | ReferenceValueTypes, value: ValueType}} [map]
+ * This object is part of {@link ValueType} and describes the value-type of a Map Object.
+ * @property {{key: PrimitiveValueTypes | ReferenceValueTypes, value: ValueType}} [map]
  */
 export interface MapValue {
     type: 'map';
-    key: PrimiteValueTypes | ReferenceValueTypes;
+    key: PrimitiveValueTypes | ReferenceValueTypes;
     value: ValueType;
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a Bag Object.
+ * This object is part of {@link ValueType} and describes the value-type of a Bag Object.
  * A "bag" is a data-structure that implements a multiset, which is a set
- * that allows multiple (duplicates). This is ordered by ONE.
+ * that allows multiple (duplicates). In the microdata the sequence of items is ordered by ONE.
  * @property {{item: ValueType}} [bag]
  */
 export interface BagValue {
@@ -194,7 +194,7 @@ export interface BagValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of an Array Object.
+ * This object is part of {@link ValueType} and describes the value-type of an Array Object.
  * @property {{item: ValueType}} [map]
  */
 export interface ArrayValue {
@@ -203,7 +203,7 @@ export interface ArrayValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of a Set Object.
+ * This object is part of {@link ValueType} and describes the value-type of a Set Object.
  * @property {{item: ValueType}} [set]
  */
 export interface SetValue {
@@ -212,7 +212,7 @@ export interface SetValue {
 }
 
 /**
- * This object is part of {@link ValueType} and describes the value type of an ONE Object.
+ * This object is part of {@link ValueType} and describes the value-type of an ONE Object.
  * @property {{item: ValueType}} [set]
  */
 export interface ObjectValue {
@@ -224,7 +224,7 @@ export interface StringifiableValue {
     type: 'stringifiable';
 }
 
-export type PrimiteValueTypes =
+export type PrimitiveValueTypes =
     | StringValue
     | IntegerValue
     | NumberValue
@@ -576,7 +576,7 @@ export interface WebsocketStatistics {
  * the second one is the one the remote instance used to do the same for the local instance.
  * @property {number} highestRemoteTimestamp - A numeric timestamp specifying a date-time on
  * the remote system. We can be sure to have all objects accessible to us created or made
- * accessible to us before that time. NOTE: If older objects are made accessible to us it
+ * accessible to us before that time. NOTE: If older objects are made accessible it
  * will be through an object created at a later time. Since this cutoff date-time specifies
  * the root node of an accessible directed graph, which by necessity (hash links!) has to be
  * created after all others, we get older objects linked from such a root node in any case.
@@ -1183,8 +1183,8 @@ export interface RecipeRule {
  * This type stores a collection of metadata objects for a specific object (version).
  *
  * Example:
- * If you have an object with hash AB34... and you want to get metaobject (e.g. creation
- * time or crdt metadata objects) you can get the corresponding metaobject list that holds
+ * If you have an object with hash AB34... and you want to get meta-object (e.g. creation
+ * time or crdt metadata objects) you can get the corresponding meta-object list that holds
  * all metadata objects pointing to object AB34...
  *
  * ```
@@ -1193,11 +1193,11 @@ export interface RecipeRule {
  *     object: 'AB34...'
  * });
  *
- * // the metaobjects are available via
+ * // The meta-objects are available via
  * const objs = metaObjectList.obj.metaobjects;
  * ```
  *
- * We should add convenience functions to get metaobjects of a specific type for a specific
+ * We should add convenience functions to get meta-objects of a specific type for a specific
  * object.
  */
 export interface MetaObjectList {
@@ -1213,7 +1213,7 @@ export interface MetaObjectList {
  *
  * This interface is very similar to OneVersionedObjectInterfaces. The only difference is,
  * that this interface collects the one types that use CRDTs for synchronization. All types
- * that appear here are automatically inheritied by OneVersionedObjectInterfaces.
+ * that appear here are automatically inherited by OneVersionedObjectInterfaces.
  */
 declare module '@OneObjectInterfaces' {
     export interface OneCrdtObjectInterfaces {
@@ -1525,7 +1525,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     }
                 }
             },
-            // Transfers of CLOBs/BLOBs (non ONE objects) need to be plain hashes
+            // Transfers of CLOBs/BLOBs (non-ONE objects) need to be plain hashes
             {
                 // Links to CLOBs or BLOBs
                 // <span itemprop="AtoBOther">hash</span>
@@ -1569,7 +1569,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 optional: true
             },
             {
-                // For logging purposes: List of errors raised by importer or exporter
+                // For logging purposes: List of errors raised by the importer or exporter
                 // <span itemprop="errors">["..."]</span>
                 itemprop: 'errors',
                 itemtype: {type: 'stringifiable'},
@@ -1840,7 +1840,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 // The hashes of Plan objects created by the current Plan. Order will not be
-                // preserved, because we assume it may be timing dependent and we don't want
+                // preserved, because we assume it may be timing dependent, and we don't want
                 // such time-based randomness in the results.
                 itemprop: 'child',
                 itemtype: {
@@ -1981,7 +1981,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 // Hashes of the objects actually returned by the Plan-creation function. The
-                // function may choose to return only some of the objects it creates, usually
+                // function may choose to return only some objects it creates, usually
                 // because of a hierarchy of created objects only the top-level is of interest to
                 // the caller of the Plan. If we returned the flat list of *all* created
                 // (hierarchical!) objects it would be confusing to the caller and require extra

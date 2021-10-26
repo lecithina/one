@@ -122,8 +122,8 @@ export function hasRecipe(type: string): boolean {
  */
 export function ensureValidTypeName<K extends OneObjectTypeNames>(type: K | string): K {
     // The reason to use a generic type parameter is that if the type is valid the returned
-    // string will be tagged as being of that concrete object name. Otherwise it would be tagged
-    // as "one of all of the valid names", if we just used OneObjectTypeNames as return type.
+    // string will be tagged as being of that concrete object name, otherwise it would be tagged
+    // as "one of all the valid names", if we just used OneObjectTypeNames as return type.
     if (recipes.has(type)) {
         return type as K;
     }
@@ -217,7 +217,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  *             { itemprop: 'account', isId: true, referenceToObj: new Set(['Account']) },
  *             { itemprop: 'name', isId: true },
  *             // This is an IMAP protocol feature to check if the IMAP-UIDs from last time are
- *             // still valid. This 32 bit integer can be fully represented by a Javascript number.
+ *             // still valid. This 32-bit integer can be fully represented by a Javascript number.
  *             { itemprop: 'uidValidity', valueType: 'number' },
  *             // A JSON-stringified UID => OneTest$Email-BLOB-hash map
  *             { itemprop: 'uidEmailBlobMap', valueType: 'object' },
@@ -293,8 +293,8 @@ export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
 }
 
 /**
- * Any ONE object with a recipe where any one rule is for a property where `isId: true` is a
- * *versioned object* with an idHash common to all versions, a version map (stored using
+ * Any ONE object with a recipe where there is a property `isId: true` is a *versioned object*
+ * with an idHash common to all versions, a version map (stored using
  * the idHash) pointing to all versions.
  *
  * ### Example
@@ -357,8 +357,8 @@ export function ensureVersionedObjectTypeName<K extends OneVersionedObjectTypeNa
  * ONE object types.
  */
 export function getKnownTypes(): OneObjectTypeNames[] {
-    // In general we use "string" for the keys because otherwise things like asking if some
-    // string we got from storage is a valid object type string would already leads to type
+    // Generally we use "string" for the keys because otherwise things like asking if some
+    // string we got from storage is a valid object type string would already lead to type
     // errors. However, here we want to be specific, so we apply a type-cast - we know all keys
     // in recipes are ONE object type names.
     return Array.from(recipes.keys()) as OneObjectTypeNames[];
@@ -373,8 +373,7 @@ export function getKnownTypes(): OneObjectTypeNames[] {
  * @returns {RecipeRule}
  */
 function getRule(recipeName: OneObjectTypeNames, rules: RecipeRule[], path: string[]): RecipeRule {
-    const [itemprop, ...rest] = path;
-    const rule = rules.find(r => r.itemprop === itemprop);
+    const rule = rules.find(r => r.itemprop === path[0]);
 
     if (rule === undefined) {
         throw createError('OR-GR01', {recipeName, path});
@@ -437,14 +436,11 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
     );
 
     // In the past (before the recipe revamp) there was the 'list' field in the RecipeRule that
-    // described an array. Now we encapsulate this into the 'type' field. For legacy and
-    // functionality reasons I decided to keep the exclude 'list' functionality as before, so
-    // you could inherit a rule and exclude the list ('array','bag' or 'set') as exclude: ['list'].
+    // described an array. Now we encapsulate this into the 'type' field.
     // The main reason for this is that the CRDT code is still using this feature as presented
     // above.
     if (
         isObject(source.inheritFrom) &&
-        source.inheritFrom.exclude.includes('list') &&
         newRule.itemtype &&
         'item' in newRule.itemtype &&
         newRule.itemtype.item !== undefined

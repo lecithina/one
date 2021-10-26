@@ -43,6 +43,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$Mailbox: Pick<OneTest$Mailbox, '$type$' | 'account' | 'name'>;
         OneTest$VersionedReferenceTest: Pick<OneTest$VersionedReferenceTest, '$type$' | 'name'>;
         OneTest$IdPropIsReference: Pick<OneTest$IdPropIsReference, '$type$' | 'id1'>;
+        OneTest$TestMapId: Pick<OneTest$TestMapId, '$type$' | 'id'>;
         OneTest$TestVersioned: Pick<OneTest$TestVersioned, '$type$' | 'id'>;
         OneTest$IdPropNestedNames: Pick<
             OneTest$IdPropNestedNames,
@@ -60,6 +61,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$Mailbox: OneTest$Mailbox;
         OneTest$VersionedReferenceTest: OneTest$VersionedReferenceTest;
         OneTest$IdPropIsReference: OneTest$IdPropIsReference;
+        OneTest$TestMapId: OneTest$TestMapId;
         OneTest$TestVersioned: OneTest$TestVersioned;
         OneTest$IdPropNestedNames: OneTest$IdPropNestedNames;
         OneTest$VersionedReferenceListTest: OneTest$VersionedReferenceListTest;
@@ -96,6 +98,7 @@ declare module '@OneObjectInterfaces' {
                 VersionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>,
                 VersionedObjectResult<Instance>,
+                VersionedObjectResult<OneTest$TestMapId>,
                 VersionedObjectResult<OneTest$TestVersioned>,
                 VersionedObjectResult<OneTest$VersionedReferenceTest>,
                 VersionedObjectResult<OneTest$IdPropNestedNames>,
@@ -304,6 +307,12 @@ export interface OneTest$IdPropIsReference {
     data: string[];
 }
 
+export interface OneTest$TestMapId {
+    $type$: 'OneTest$TestMapId';
+    id: Map<string, string>;
+    data: string[];
+}
+
 export interface OneTest$TestVersioned {
     $type$: 'OneTest$TestVersioned';
     id: string[];
@@ -313,8 +322,6 @@ export interface OneTest$TestVersioned {
 export interface OneTest$TestUnversioned {
     $type$: 'OneTest$TestUnversioned';
     data: string[];
-    // This type is also used to create "Recipe" objects on the fly, where the contents does
-    // not matter
     [key: string]: any;
 }
 
@@ -1164,6 +1171,26 @@ export const RECIPES: Recipe[] = [
             //         }
             //     ]
             // },
+            {
+                itemprop: 'data',
+                itemtype: {type: 'bag', item: {type: 'stringifiable'}}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$TestMapId',
+        rule: [
+            {
+                itemprop: 'id',
+                isId: true,
+                // To be able to test a versioned type where an ID property is a Map
+                itemtype: {
+                    type: 'map',
+                    key: {type: 'string'},
+                    value: {type: 'string'}
+                }
+            },
             {
                 itemprop: 'data',
                 itemtype: {type: 'bag', item: {type: 'stringifiable'}}

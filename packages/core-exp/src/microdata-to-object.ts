@@ -6,7 +6,7 @@
  */
 
 /**
- * The modules provides the convertMicrodataToObject() function that parses ONE object microdata
+ * The module provides the convertMicrodataToObject() function that parses ONE object microdata
  * and returns a Javascript object representing the data. You can find examples in
  * `<PROJECT_HOME>/test/microdata-to-object-test.js`
  *
@@ -90,8 +90,6 @@
  * ```javascript
  * [
  *    { itemprop: 'name' },
- *    { itemprop: 'keyJsType' },
- *    { itemprop: 'valueJsType' },
  *    {
  *        itemprop: 'item',
  *        list: 'orderedByApp',
@@ -213,11 +211,13 @@ import type {
     ValueType
 } from './recipes';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
-import {stringify} from './util/sorted-stringify';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
-function extractMicrodataWithTag(html: string, position: number): {start: number; end: number} {
+export function extractMicrodataWithTag(
+    html: string,
+    position: number
+): {start: number; end: number} {
     const firstPos = position;
 
     let newPos = html.indexOf('>', position) + 1;
@@ -308,7 +308,7 @@ export function findClosingTag(html: string, position: number): number {
  * Breaks the given array microdata into an array. Parsed by the given params (startStr, endStr).
  * E.g for the following microdata:
  * ```html
- *  <ul><li>1</li><li>2</li><ul>
+ *  <ol><li>1</li><li>2</li><ol>
  * ```
  * The result will be:
  * ```javascript
@@ -339,8 +339,9 @@ export function breakMicrodataIntoArray(
 
     let startPosition = startingTag.length;
 
-    for (;;) {
-        try {
+    // TODO To be rewritten. We have all the info to know when to end this loop.
+    try {
+        while (true) {
             const newEndingTagPosition = findClosingTag(slicedMicrodata, startPosition);
             const pieceOfMicrodata = substrForceMemCopy(
                 slicedMicrodata,
@@ -349,10 +350,12 @@ export function breakMicrodataIntoArray(
             );
             values.push(pieceOfMicrodata);
             startPosition = newEndingTagPosition + endingTag.length + startingTag.length;
-        } catch (_) {
-            // Not the greatest stop condition ... but because findClosingTag throws error when the
-            // position reaches 0 we can catch that and break the loop
-            break;
+        }
+    } catch (err) {
+        // Not the greatest stop condition ... but because findClosingTag throws error when the
+        // position reaches 0 we can catch that and break the loop
+        if (err.code !== 'M2IH-FET1') {
+            throw err;
         }
     }
 
@@ -849,7 +852,7 @@ export const CONVERSION_FUNCTIONS: {[key: string]: (value: string) => any} = {
  *     unknown
  * @property {function(CONTEXT, rule, isNested):unknown} reference - (CONTEXT, rule, isNested) =>
  *     unknown
- * @property {function(CONTEXT, rule, isNested):unknown[]} unorderedArray - (CONTEXT, rule,
+ * @property {function(CONTEXT, rule, isNested):unknown[]} unorderedCollection - (CONTEXT, rule,
  *     isNested) => unknown[]
  * @property {function(CONTEXT, rule, isNested):unknown[]} orderedArray - (CONTEXT, rule, isNested)
  *     => unknown[]
@@ -859,8 +862,8 @@ export const CONVERSION_FUNCTIONS: {[key: string]: (value: string) => any} = {
 const EXTRACT_FUNCTIONS = {
     primitive: extractPrimitiveTypeFromMicrodata,
     reference: extractReferenceTypeFromMicrodata,
-    unorderedArray: extractUnorderedListTypeFromMicrodata,
-    orderedArray: extractOrderedListTypeFromMicrodata,
+    unorderedCollection: extractUnorderedListTypeFromMicrodata,
+    orderedCollection: extractOrderedListTypeFromMicrodata,
     map: extractMapTypeFromMicrodata,
     obj: extractObjectTypeFromMicrodata
 } as const;
@@ -921,15 +924,17 @@ function parseMicrodataByTheExpectedType(
             return EXTRACT_FUNCTIONS.reference(CONTEXT, rule, valueType.type, isNested);
         }
         case 'array': {
-            return EXTRACT_FUNCTIONS.unorderedArray(CONTEXT, rule, valueType.item, isNested);
+            return EXTRACT_FUNCTIONS.orderedCollection(CONTEXT, rule, valueType.item, isNested);
         }
         case 'map':
             return EXTRACT_FUNCTIONS.map(CONTEXT, rule, valueType, isNested);
         case 'bag': {
-            return EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.item, isNested);
+            return EXTRACT_FUNCTIONS.unorderedCollection(CONTEXT, rule, valueType.item, isNested);
         }
         case 'set': {
-            return new Set(EXTRACT_FUNCTIONS.orderedArray(CONTEXT, rule, valueType.item, isNested));
+            return new Set(
+                EXTRACT_FUNCTIONS.unorderedCollection(CONTEXT, rule, valueType.item, isNested)
+            );
         }
         case 'object':
             return EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType);

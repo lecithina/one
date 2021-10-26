@@ -73,7 +73,7 @@ export function isCrdtMetaTypeName(arg: OneObjectTypeNames): arg is OneCrdtMetaO
 }
 
 /**
- * Check if the passed object is a meta object for the passed crdt type.
+ * Check if the passed object is a meta-object for the passed crdt type.
  *
  * @param {OneObjectTypes} arg
  * @param {T} baseType

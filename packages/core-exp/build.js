@@ -216,9 +216,7 @@ function transform(code, options) {
                 return reject(err);
             }
 
-            return resolve(
-                result.code.replace(/(\nimport [^"']+["'])([^"']+).[tj]s(["'];)/gm, '$1$2$3')
-            );
+            return resolve(result.code);
         });
     });
 }
