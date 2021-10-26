@@ -8,7 +8,7 @@
 /**
  * This module attaches to the global MessageBus and after start attaches to all events of the types
  * "debug", "log", "alert" and "error". It uses regular `console.log()` statements but adds
- * colorization for each message type. It was made for node.js and browser console environments.
+ * colorization for each message type. It was made for nodejs and browser console environments.
  *
  * Defines a static namespace object. By using this object the destination of the log can easily
  * be changed. It also supports severity levels, and for production COLOR lower level calls to
@@ -33,6 +33,7 @@ import {createMessageBus} from './message-bus';
 import {PLATFORMS} from './platforms';
 import {platform} from './system/platform';
 import type {AnyObject} from './util/object';
+import type {ElementType} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('logger');
@@ -40,7 +41,7 @@ const MessageBus = createMessageBus('logger');
 // eslint-disable-next-line no-var,@typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
 
-// Just requiring the module starts the server at it's default values so that it can run as a
+// Just requiring the module starts the server at its default values so that it can run as a
 // standalone script as well.
 // const isBrowser =
 //     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
@@ -112,6 +113,8 @@ const LEVEL_COLOR = isBrowser
 
 const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
 
+type LOG_TYPES = ElementType<typeof LOG_LEVELS>;
+
 /**
  * @private
  * @typedef {object} Logger
@@ -122,7 +125,9 @@ const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
  * @private
  * @type {Logger}
  */
-const Log: Record<string, (id: string, txt: string) => void> = {};
+const Log = {
+    // About the type cast: Filled with its elements in the loop just below
+} as Record<LOG_TYPES, (id: string, txt: string) => void>;
 
 let printInstanceName = false;
 let printTimestamo = false;
@@ -154,8 +159,8 @@ LOG_LEVELS.forEach(level => {
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-function log(type: string, src: string, messages: readonly unknown[]): void {
-    const level = LOG_LEVELS.includes(type as any) ? type : 'debug';
+function log(type: LOG_TYPES, src: string, messages: readonly unknown[]): void {
+    const level = LOG_LEVELS.includes(type) ? type : 'debug';
 
     Log[level](
         src,
@@ -223,11 +228,11 @@ function log(type: string, src: string, messages: readonly unknown[]): void {
 export function start({
     includeInstanceName = false,
     includeTimestamp = false,
-    types = ['error', 'alert', 'log', 'debug']
+    types = LOG_LEVELS
 }: {
     includeInstanceName?: boolean;
     includeTimestamp?: boolean;
-    types?: string[];
+    types?: Readonly<LOG_TYPES[]>;
 } = {}): void {
     printInstanceName = includeInstanceName;
     printTimestamo = includeTimestamp;

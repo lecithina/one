@@ -45,6 +45,45 @@ export type SHA256IdHash<
     type: T;
 };
 
+/**
+ * This is a TypeScript helper type that extracts the type of the elements of certain container
+ * types. If the container is read-only and its elements are known this results in a union type
+ * of those elements.
+ *
+ * Examples:
+ * ```
+ * const set = new Set(['a', 'b', 'c'] as const);
+ * // "a" | "b" | "c"
+ * type SSS = ElementType<typeof set>;
+ *
+ * const arr = ['aa', 'bb', 'cc'] as const;
+ * // // "aa" | "bb" | "cc"
+ * type AAA = ElementType<typeof arr>;
+ *
+ * const map = new Map([['a', 1], ['b', 2], ['c', 42]] as const);
+ * // 1 | 2 | 42
+ * type MMM = ElementType<typeof map>;
+ * ```
+ * @global
+ * @template T
+ * @typedef {*} ElementType<T>
+ */
+export type ElementType<T> = T extends Array<infer U>
+    ? U
+    : T extends Readonly<Array<infer U>>
+    ? U
+    : T extends Set<infer U>
+    ? U
+    : T extends Readonly<Set<infer U>>
+    ? U
+    : T extends Map<any, infer U>
+    ? U
+    : T extends Readonly<Map<any, infer U>>
+    ? U
+    : T extends Promise<infer U>
+    ? U
+    : T;
+
 import {createError} from '../errors';
 import type {
     ArrayValue,
@@ -82,7 +121,7 @@ const FILE_CREATION_STATUS_VALUES = new Set(Object.values(CREATION_STATUS));
 
 /**
  * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
- * comparing the two showed less than half the time for the for-loop option. Also, Object.keys
+ * comparing the two showed less than half the time for the for-loop option. Also, `Object.keys`
  * creates a temporary array.
  * @private
  * @param {object} o
@@ -263,7 +302,7 @@ export function hasTypeInRule(obj: RecipeRule): obj is RecipeRule & Record<'item
 /**
  * Check if the valueType is a list type: array, bag or set.
  * @param {ValueType} arg
- * @returns {BagValue | ArrayValue | SetValue}
+ * @returns {boolean}
  */
 export function isListType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
     return arg.type === 'array' || arg.type === 'bag' || arg.type === 'set';

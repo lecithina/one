@@ -114,10 +114,10 @@ export function escapeForHtml(value: string): string {
  * Converts the given array into microdata. Array is ordered by the app.
  * E.g the following array ['string1', 'string2'] will be transformed into this:
  * ```html
- * <ul itemprop="some-item-prop">
+ * <ol itemprop="some-item-prop">
  *     <li> string1 </li>
  *     <li> string2 </li>
- * </ul>
+ * </ol>
  * ```
  * @param {unknown} newVal
  * @param {string} itemProp
@@ -148,10 +148,10 @@ function convertArrayValueType(newVal: unknown, itemProp: string, valueType: Arr
  * Converts the given bag into microdata. Array is ordered by ONE.
  * E.g the following array ['string1', 'string2'] will be transformed into this:
  * ```html
- * <ol itemprop="some-item-prop">
+ * <ul itemprop="some-item-prop">
  *     <li> string1 </li>
  *     <li> string2 </li>
- * </ol>
+ * </ul>
  * ```
  * @param {unknown} newVal
  * @param {string} itemProp
@@ -183,12 +183,12 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
  * E.g the following map new Map([['key1','string1'],['key2','string2']]) will be transformed into
  * this:
  * ```html
- * <ul itemprop="some-item-prop">
- *     <li> key1 </li>
- *     <li> string1 </li>
- *     <li> key2 </li>
- *     <li> string2 </li>
- * </ul>
+ * <dl itemprop="some-item-prop">
+ *     <dt> key1 </dt>
+ *     <dd> string1 </dd>
+ *     <dt> key2 </dt>
+ *     <dd> string2 </dd>
+ * </dl>
  * ```
  * @param {unknown} newVal
  * @param {string} itemProp
@@ -225,10 +225,10 @@ function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue):
  * Converts the given bag into microdata. Array is ordered by ONE.
  * E.g the following set ['string1', 'string2'] will be transformed into this:
  * ```html
- * <ol itemprop="some-item-prop">
+ * <ul itemprop="some-item-prop">
  *     <li> string1 </li>
  *     <li> string2 </li>
- * </ol>
+ * </ul>
  * ```
  * @param {unknown} newVal
  * @param {string} itemProp
@@ -255,25 +255,23 @@ function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue):
 
 /**
  * Converts the given object into microdata.
- * E.g the following object {a: 2} will be transformed into this:
+ * E.g the following object {foo: 2} will be transformed into this:
  * ```html
- * <ul itemprop="some-item-prop">
- *     <li>
- *         <span itemprop="object-name-field">
- *              2
- *         </span>
- *     </li>
- * </ul>
+ * <div itemprop="some-item-prop">
+ *     <span itemprop="foo">2</span>
+ * </div>
  * ```
  * @param {unknown} newVal
  * @param {string} itemProp
  * @param {ObjectValue} valueType
+ * @param {boolean} [isNestedCall=false]
  * @returns {string}
  */
 function convertNestedObjectType(
     newVal: unknown,
     itemProp: string,
-    valueType: ObjectValue
+    valueType: ObjectValue,
+    isNestedCall: boolean = false
 ): string {
     if (!isObject(newVal)) {
         throw createError('O2M-RTYC1', {
@@ -308,12 +306,15 @@ function convertNestedObjectType(
 
         return `${convertValueByType(val, rule.itemprop, rule.itemtype, false)}`;
     });
-    return objectHtml.join('');
+
+    return isNestedCall
+        ? `<div>${objectHtml.join('')}</div>`
+        : `<div itemprop="${itemProp}">${objectHtml.join('')}</div>`;
 }
 
 /**
  * Converts the given string into microdata.
- * E.g the following string 'string1' will be transformed into this:
+ * E.g. the following string 'string1' will be transformed into this:
  * ```html
  * <span itemprop="some-item-prop">
  *     string1
@@ -483,20 +484,10 @@ function convertValueByType(
     /**
      * Appends the itemprop string to the microdata if it's needed (nested or not)
      * @param {string} val
-     * @param {RecipeRule.itemprop} itemprop
-     * @param {boolean} nested
      * @returns {string}
      */
-    function outerSpanTagIfNotNested(
-        val: string,
-        itemprop: RecipeRule['itemprop'],
-        nested: boolean = false
-    ): string {
-        if (nested) {
-            return val;
-        }
-
-        return `<span${itemprop}>${val}</span>`;
+    function outerSpanTagIfNotNested(val: string): string {
+        return isNestedCall ? val : `<span itemprop="${itemProp}">${val}</span>`;
     }
 
     let val;
@@ -504,55 +495,45 @@ function convertValueByType(
     switch (valueType.type) {
         case 'string': {
             val = convertStringType(newVal, itemProp, valueType);
-            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val);
         }
         case 'integer': {
             val = convertIntegerType(newVal, itemProp, valueType);
-            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val);
         }
         case 'number':
             val = convertNumberType(newVal, itemProp, valueType);
-            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val);
         case 'boolean':
             val = convertBooleanType(newVal, itemProp, valueType);
-            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val);
         case 'stringifiable':
             val = escapeForHtml(stringify(newVal));
-            return outerSpanTagIfNotNested(val, itemPropAttribute, isNestedCall);
+            return outerSpanTagIfNotNested(val);
         case 'referenceToObj':
         case 'referenceToId':
         case 'referenceToClob':
         case 'referenceToBlob':
             val = convertReferenceType(newVal, itemProp);
-
-            // prevents <a [whitespace] data-type...> if there is no itemProp
-            if (itemPropAttribute === '') {
-                return `<a data-type="${getHashLinkTypeFromRule(valueType.type)}">${newVal}</a>`;
-            }
-
-            return `<a${itemPropAttribute} data-type="${getHashLinkTypeFromRule(
-                valueType.type
-            )}">${newVal}</a>`;
+            return isNestedCall
+                ? `<a data-type="${getHashLinkTypeFromRule(valueType.type)}">${newVal}</a>`
+                : `<a${itemPropAttribute} data-type="${getHashLinkTypeFromRule(
+                      valueType.type
+                  )}">${newVal}</a>`;
         case 'map':
             val = convertMapType(newVal, itemProp, valueType);
             return `<dl${itemPropAttribute}>${val}</dl>`;
         case 'bag':
             val = convertBagType(newVal, itemProp, valueType);
-            return `<ol${itemPropAttribute}>${val}</ol>`;
+            return `<ul${itemPropAttribute}>${val}</ul>`;
         case 'array':
             val = convertArrayValueType(newVal, itemProp, valueType);
-            return `<ul${itemPropAttribute}>${val}</ul>`;
+            return `<ol${itemPropAttribute}>${val}</ol>`;
         case 'set':
             val = convertSetType(newVal, itemProp, valueType);
-            return `<ol${itemPropAttribute}>${val}</ol>`;
+            return `<ul${itemPropAttribute}>${val}</ul>`;
         case 'object':
-            val = convertNestedObjectType(newVal, itemProp, valueType);
-
-            if (isNestedCall) {
-                return `<div>${val}</div>`;
-            } else {
-                return `<div itemprop="${itemProp}">${val}</div>`;
-            }
+            return convertNestedObjectType(newVal, itemProp, valueType, isNestedCall);
         default:
             return '';
     }
@@ -571,8 +552,7 @@ function convertValueByType(
  */
 export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     // If there is no value for a rule in the recipe then we simply leave out the output for that
-    // rule - missing value on the input is reflected in the output. If this is an ID property a
-    // missing value is an error.
+    // rule. If this is an ID or a non-optional property a missing value is an error.
     if (val === undefined || val === null) {
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.isId || rule.optional !== true) {
@@ -582,17 +562,18 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
         return '';
     }
 
-    // TODO Static array ['array', 'bag'] is also used elsewhere, deduplicate
-    if (rule.itemtype && ['array', 'bag'].includes(rule.itemtype.type) && !Array.isArray(val)) {
+    // Since Javascript has no "Bag" type we expect an Array for both "array" and "bag".
+    if (
+        rule.itemtype !== undefined &&
+        (rule.itemtype.type === 'array' || rule.itemtype.type === 'bag') &&
+        !Array.isArray(val)
+    ) {
         throw createError('O2M-CVAL4', {itemprop: rule.itemprop, rule, val});
     }
 
-    // Our policy: Keep the function parameter immutable - and turn it into an array if it isn't one
-    const newValues = val as unknown[];
-
     // A single value of type string, number, boolean, regexp, or object. The first four
     // have a usable toString() method, objects have to be stringified.
-    return convertValueByType(newValues, rule.itemprop, rule.itemtype);
+    return convertValueByType(val, rule.itemprop, rule.itemtype);
 }
 
 /**
@@ -713,7 +694,7 @@ function convertObject(
  */
 export function convertObjToMicrodata(obj: Readonly<OneObjectTypes | OneIdObjectTypes>): string {
     if (!isObject(obj)) {
-        throw createError('O2M-CONV');
+        throw createError('O2M-CONV', {obj});
     }
 
     return convertObject(obj, '', false);
@@ -732,7 +713,7 @@ export function convertObjToMicrodata(obj: Readonly<OneObjectTypes | OneIdObject
  */
 export function convertObjToIdMicrodata(obj: Readonly<OneIdObjectTypes | OneObjectTypes>): string {
     if (!isObject(obj)) {
-        throw createError('O2M-CONV');
+        throw createError('O2M-CONV', {obj});
     }
 
     return convertObject(obj, '', true);

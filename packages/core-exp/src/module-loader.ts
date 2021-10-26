@@ -16,9 +16,9 @@
 /**
  * This is the return value of the
  * {@link module-loader.module:ts.load|module-loader modules load function}.
- * A hash is only returned if the module is a versioned ONE module loaded from ONE storage,
- * because system modules (e.g. node.js) or core ONE library modules we don't have a SHA-256 has
- * of their code. Required dependencies the same - they are available only for ONE modules, we
+ * A hash is only returned if the module is a versioned ONE module loaded from ONE storage.
+ * For system modules (e.g. node.js) or core ONE library modules we don't have a SHA-256 hash
+ * of their code. Required dependencies are the same. They are available only for ONE-modules, we
  * don't know (or care) about dependencies of system modules or core ONE library modules since
  * we won't have hashes for their code anyway and could only collect name strings.
  * @private
@@ -69,10 +69,9 @@ import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {translateRealToVirtualPath} from './module-importer';
 import type {CLOB, Module} from './recipes';
-import {getObjectByIdHash, getObjectByIdObj} from './storage-versioned-objects';
+import {getObjectByIdObj} from './storage-versioned-objects';
 import {systemLoader} from './system/module-loader';
 import {readUTF8TextFile} from './system/storage-base';
-import {calculateIdHashOfObj} from './util/object';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
@@ -95,10 +94,10 @@ const scriptLoaderCache: Map<SHA256Hash<CLOB>, Promise<ModuleCreationObj>> = new
 const loadedModulesCache: Map<string, LoadModule> = new Map();
 
 /**
- * The function is given to dynamically created ONE modules (loaded from ONE storage below) to
+ * The function is given to dynamically created ONE-modules (loaded from ONE storage below) to
  * be used as their require() function.
  *
- * It is also used by plan.js to get the exports of the module given to the
+ * It is also used by "plan.js" to get the exports of the module given to the
  * Plan-creating function so that it can call its createObjects() method.
  *
  * This is called when modules use <code>require('module-name');</code> to (synchronously) load
@@ -127,7 +126,7 @@ const loadedModulesCache: Map<string, LoadModule> = new Map();
 export function requireModule(name: string): unknown {
     const translatedPath = translateRealToVirtualPath(name);
 
-    // We used the js-ending-stripped version of the name when filling the cache so we do the
+    // We used the js-ending-stripped version of the name when filling the cache, so we do the
     // same here - this takes care of code that loads the same module sometimes with, sometimes
     // without .js ending.
     const loaded = loadedModulesCache.get(translatedPath.replace(/\.js$/, ''));
@@ -195,17 +194,17 @@ async function loadAndCompile(
  * This function loads a code module from ONE storage and runs it to get its exports.
  *
  * **Note:** Because we use our own mechanism this module will not be cached by the module
- * system we use (system-dependent, require() on node.js, SystemJS on the browser). This is
+ * system we use (system-dependent, require() on nodejs, SystemJS on the browser). This is
  * okay!
  *
  * - All module dependencies for the ONE module **are** resolved using the system-dependent
  *   system.
- * - Two two system are completely separate and never mix - we only load ONE storage modules
- *   this way and nothing else, vice versa the regular module system cannot load anything from
+ * - The two systems are completely separate and never mix - we only load ONE storage modules this
+ *   way and nothing else, on the other hand the regular module system cannot load anything from
  *   ONE storage.
  *
- * Therefore it is not worth adding code that would ensure these modules end up in the cache of
- * the system-dependent module system. It is okay if it remains apart.
+ * It is not worth adding code that would ensure these modules end up in the cache of the
+ * system-dependent module system. It is okay if it remains apart.
  * @private
  * @param {SHA256Hash} moduleCodeHash - Link to a UTF-8 CLOB with Javascript code
  * @param {string} moduleName
@@ -238,11 +237,6 @@ async function loadScript(
  * @returns {Promise<ModuleCreationObj>}
  */
 async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
-    const id = await calculateIdHashOfObj({
-        $type$: 'Module',
-        name
-    });
-
     const {obj: moduleObj, hash: moduleHash} = await getObjectByIdObj({
         $type$: 'Module',
         name
@@ -254,10 +248,9 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
     // Recursion: All dependencies on other modules are listed in the Module object.
     const dependencies = await Promise.all((moduleObj.requires || []).map(dep => loadModule(dep)));
 
-    // Collect names and/or hashes of modules the current module depends on. Merge the
-    // results, they are all requirements and we just need all the hashes in a single
-    // flat array. Modules for which we have a hash are not also included in the list of
-    // named dependencies.
+    // Collect names and/or hashes of modules the current module depends on. Merge the results,
+    // they are all requirements. We just need all the hashes in a single flat array.
+    // Modules for which we have a hash are not also included in the list of named dependencies.
 
     const moduleDependencies = dependencies.reduce(
         (accumulator, currentDep) => {
@@ -308,7 +301,7 @@ async function loadModuleFromOneStorage(name: string): Promise<LoadModule> {
         name,
         exports: moduleExports,
         // The concrete Module (and with it the code CLOB) for the name, which is only possible
-        // for ONE modules but not for system modules. This hash is stored in the Plan object.
+        // for ONE-modules but not for system modules. This hash is stored in the Plan object.
         hash: moduleHash,
         moduleDependencies,
         namedDependencies
@@ -352,7 +345,7 @@ async function loadModule(pathAndName: string): Promise<LoadModule> {
         case '@one':
             moduleExports = await systemLoader(
                 // The leading './' is needed to prevent single words like "identity", which on
-                // node.js at least would not find './identity.js'.
+                // nodejs at least would not find './identity.js'.
                 './' +
                     // 'system' for platform-dependent modules, or 'util', 'storage', etc.
                     (path[1] === undefined ? '' : path[1] + '/') +

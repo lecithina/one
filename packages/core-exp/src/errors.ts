@@ -199,7 +199,7 @@ const ERRORS = {
         'Value: $obj',
     'O2M-COBJ1': 'Cannot make ID object from unversioned obj. $obj',
     'O2M-COBJ2': 'Unknown properties $objProperties in $obj',
-    'O2M-CONV': 'Parameter must be an object',
+    'O2M-CONV': 'Parameter must be an object, value: $obj',
 
     'OR-ET1': 'Type "$type" not found in recipes',
     'OR-GR1': 'Type "$type" not found in recipes',

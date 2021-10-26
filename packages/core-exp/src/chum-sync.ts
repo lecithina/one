@@ -6,7 +6,7 @@
  */
 
 /**
- * This modules connects two ONE instances and synchronizes (transfers) all objects accessible
+ * This module connects two ONE instances and synchronizes (transfers) all objects accessible
  * by one instance to the other. The exchange is bidirectional. When the synchronization is
  * finished a {@link Chum|Chum object} is written by both sides with a log of the exchange.
  *
@@ -51,7 +51,7 @@
  * synchronization achieved" status. It is achieved when the objects reachable through all
  * {@link Access|Access[Mutable] objects} found initially (not through monitoring ongoing
  * storage writes) have all been processed (hashes collected, sent to the remote instance,
- * processed and then acknowledged by the remote instance). It significant because there is a
+ * processed and then acknowledged by the remote instance). It is significant because there is a
  * timestamp given to the remote instance when it makes its request. "Full synchronization"
  * means that all objects accessible at that point have been processed. The timestamp can then
  * be used by the remote instance to only ask for objects created after that timestamp.
@@ -71,7 +71,7 @@
  * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
  * synchronization is over, what should be the maximum delay between new accessible objects
  * being created and notification events sent to us? The remote instance is going to collect all
- * new accessible hashes and only sends them after waiting this amount of milliseconds. If there
+ * new accessible hashes and only sends them after waiting for this many milliseconds. If there
  * are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
  * If you require fast notifications about rare new-accessible-object events you can set the
  * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
@@ -279,8 +279,8 @@ export async function createObjects(
         // POLICY DECISION
         // If nothing was transferred yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and
-        // log the error inside of it instead of throwing the error. After all, _some_ exchange
-        // took place, that is not a total error.
+        // log the error inside instead of throwing the error. After all, _some_ exchange took
+        // place, that is not a total error.
         if (nrOfTotalLoggedTransfers(chumObj) === 0) {
             throw err;
         }
@@ -302,7 +302,7 @@ export async function createObjects(
 
         try {
             // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
-            //  write a text! (2nd occurence)
+            //  write a text! (2nd occurrence)
             chumObj.statistics = await connection.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and

@@ -41,31 +41,31 @@ describe('Object to Microdata conversion tests', () => {
             [
                 '<div itemscope itemtype="//refin.io/OneTest$Email">',
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
-                '<ol itemprop="from">',
+                '<ul itemprop="from">',
                 '<li>',
                 '<a data-type="id">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
                 '</li>',
-                '</ol>',
-                '<ol itemprop="to">',
+                '</ul>',
+                '<ul itemprop="to">',
                 '<li>',
                 '<a data-type="id">1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
                 '</li>',
                 '<li>',
                 '<a data-type="id">aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208</a>',
                 '</li>',
-                '</ol>',
+                '</ul>',
                 '<span itemprop="date">1438418318001</span>',
                 '<span itemprop="subject">Zwei Anhänge</span>',
                 '<a itemprop="html" data-type="clob">7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4</a>',
                 '<a itemprop="text" data-type="blob">0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
-                '<ol itemprop="attachment">',
+                '<ul itemprop="attachment">',
                 '<li>',
                 '<a data-type="blob">7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71</a>',
                 '</li>',
                 '<li>',
                 '<a data-type="blob">d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965</a>',
                 '</li>',
-                '</ol>',
+                '</ul>',
                 '<a itemprop="rawEmail" data-type="blob">59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95</a>',
                 '</div>'
             ].join('')
@@ -134,28 +134,28 @@ describe('Object to Microdata conversion tests', () => {
         });
         expect(microdata).to.equal(
             '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
-                '<ul itemprop="string">' +
+                '<ol itemprop="string">' +
                 '<li>winfried \'win\'fried\' "winfried""</li>' +
                 '<li></li>' +
-                '</ul>' +
-                '<ul itemprop="boolean">' +
+                '</ol>' +
+                '<ol itemprop="boolean">' +
                 '<li>true</li>' +
                 '<li>false</li>' +
-                '</ul>' +
-                '<ul itemprop="number">' +
+                '</ol>' +
+                '<ol itemprop="number">' +
                 '<li>123.123</li>' +
                 '<li>42</li>' +
                 '<li>1.2e+23</li>' +
                 '<li>0.01</li>' +
-                '</ul>' +
-                '<ul itemprop="integer">' +
+                '</ol>' +
+                '<ol itemprop="integer">' +
                 '<li>123</li>' +
                 '<li>42</li>' +
                 '<li>1</li>' +
                 '<li>0</li>' +
-                '</ul>' +
+                '</ol>' +
                 '<span itemprop="object">[{"array":[],"bar":"foo","map":[["key1","value1"],["key2","value2"]],"set":[1,2,3]},[1,2,3],42]</span>' +
-                '<ul itemprop="map">' +
+                '<ol itemprop="map">' +
                 '<li>' +
                 '<dl></dl>' +
                 '</li>' +
@@ -167,19 +167,19 @@ describe('Object to Microdata conversion tests', () => {
                 '<dd>value2</dd>' +
                 '</dl>' +
                 '</li>' +
-                '</ul>' +
-                '<ul itemprop="set">' +
+                '</ol>' +
+                '<ol itemprop="set">' +
                 '<li>' +
-                '<ol></ol>' +
+                '<ul></ul>' +
                 '</li>' +
                 '<li>' +
-                '<ol>' +
+                '<ul>' +
                 '<li>1</li>' +
                 '<li>2</li>' +
                 '<li>3</li>' +
-                '</ol>' +
-                '</li>' +
                 '</ul>' +
+                '</li>' +
+                '</ol>' +
                 '</div>'
         );
     });
@@ -462,8 +462,8 @@ describe('Object to Microdata conversion tests', () => {
                 '<a itemprop="owner" data-type="id">' +
                 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
                 '</a>' +
-                '<ol itemprop="recipe"></ol>' +
-                '<ol itemprop="module"></ol>' +
+                '<ul itemprop="recipe"></ul>' +
+                '<ul itemprop="module"></ul>' +
                 '<dl itemprop="enabledReverseMapTypes"></dl>' +
                 '</div>'
         );
@@ -547,11 +547,11 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="name">Person =&gt; OneTest$Email</span>' +
                 '<span itemprop="keyJsType">string</span>' +
                 '<span itemprop="valueJsType">string</span>' +
-                '<ul itemprop="item">' +
+                '<ol itemprop="item">' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="key">0006d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
-                '<ul itemprop="value">' +
+                '<ol itemprop="value">' +
                 '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>3996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
@@ -559,31 +559,31 @@ describe('Object to Microdata conversion tests', () => {
                 '<li>3336d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>3446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>4996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>' +
                 '</li>' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="key">4446d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
-                '<ul itemprop="value">' +
+                '<ol itemprop="value">' +
                 '<li>55996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>6996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>1236d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>7996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>' +
                 '</li>' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="key">5556d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</span>' +
-                '<ul itemprop="value">' +
+                '<ol itemprop="value">' +
                 '<li>25996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>2996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
                 '<li>2696d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>' +
                 '</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>'
         );
     });
@@ -632,7 +632,7 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdata).to.equal(
             '<div itemscope itemtype="//refin.io/Recipe">' +
                 '<span itemprop="name">OneTest$TestUnversioned</span>' +
-                '<ul itemprop="rule">' +
+                '<ol itemprop="rule">' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="itemprop">prop1</span>' +
@@ -667,7 +667,7 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="itemprop">prop6</span>' +
                 '</div>' +
                 '</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>'
         );
     });
@@ -695,39 +695,39 @@ describe('Object to Microdata conversion tests', () => {
         expect(microdata).to.equal(
             '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
                 '<span itemprop="name">Test Map</span>' +
-                '<ul itemprop="item">' +
+                '<ol itemprop="item">' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="key">key1</span>' +
-                '<ul itemprop="value">' +
+                '<ol itemprop="value">' +
                 '<li>v1-1</li>' +
                 '<li>v1-2</li>' +
                 '<li>v1-3</li>' +
                 '<li>v1-4</li>' +
                 '<li>v1-5</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>' +
                 '</li>' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="key">key2</span>' +
-                '<ul itemprop="value">' +
+                '<ol itemprop="value">' +
                 '<li>v2-1</li>' +
                 '<li>v2-2</li>' +
                 '<li>v2-3</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>' +
                 '</li>' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="key">key3</span>' +
-                '<ul itemprop="value">' +
+                '<ol itemprop="value">' +
                 '<li>v3-1</li>' +
                 '<li>v3-2</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>' +
                 '</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>'
         );
 
@@ -742,8 +742,8 @@ describe('Object to Microdata conversion tests', () => {
                 '<span itemprop="name">' +
                 'Test Map' +
                 '</span>' +
-                '<ul itemprop="item">' +
-                '</ul>' +
+                '<ol itemprop="item">' +
+                '</ol>' +
                 '</div>'
         );
     });
@@ -756,11 +756,11 @@ describe('Object to Microdata conversion tests', () => {
 
         expect(microdata).to.equal(
             '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
-                '<ul itemprop="string">' +
+                '<ol itemprop="string">' +
                 '<li>winfried</li>' +
                 '<li></li>' +
                 '<li>WINFRied</li>' +
-                '</ul>' +
+                '</ol>' +
                 '</div>'
         );
     });

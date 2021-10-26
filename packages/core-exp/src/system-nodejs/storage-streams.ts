@@ -20,7 +20,7 @@
  *
  * 1. Only the former manages to enable async. stack trace creation (a feature available in
  *    recent node.js/V8)
- * 2. We also need to throw a createError(err) to get the stack trace. The one we get from node.js
+ * 2. We also need to throw a createError(err) to get the stack trace. The one we get from nodejs
  *    does not have it. Our createError() method always creates a createError.
  */
 
@@ -36,7 +36,7 @@ import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
 import type {SHA256Hash} from '../util/type-checks';
-import {isString} from '../util/type-checks-basic';
+import {isObject, isString} from '../util/type-checks-basic';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
 
@@ -101,7 +101,7 @@ async function moveFromTempToObjectSpace(
                     });
             }
 
-            // This is an "impossible" error but you never know
+            // This is an "impossible" error, but you never know
             throw createError('SST-MV7', {old: oldWithPath, new: newWithPath});
         })
         .catch((err: NodeJS.ErrnoException) => {
@@ -199,9 +199,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
 
         // SPECIAL TREATMENT for the last chunk of binary buffer chunks is the
         // reason for this if(), otherwise this would be a one-line statement
-        if (encoding) {
-            stream.on('data', (data: string) => onDataEvents.dispatch(data as any));
-        } else {
+        if (encoding === undefined) {
             // Our normalized simple stream API promises an ArrayBuffer object
             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
             stream.on('data', (data: Buffer) => {
@@ -215,6 +213,8 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
                     onDataEvents.dispatch(data.buffer as any);
                 }
             });
+        } else {
+            stream.on('data', (data: string) => onDataEvents.dispatch(data as any));
         }
 
         stream.resume();
