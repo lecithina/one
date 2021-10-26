@@ -4,7 +4,6 @@ import {getObjectByIdObj} from '../lib/storage';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe, CRDTMetaData} from '../lib/recipes';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
 import * as StorageTestInit from './_helpers';
@@ -13,6 +12,7 @@ import {
     storeVersionedObjectCRDT,
     storeVersionedObjectCRDTMergeOnly
 } from './_helpers-crdt';
+import {registerRecipes} from '../lib/instance';
 
 /**
  *  These CRDT tests are intended to test the synchronous use cases.
@@ -226,12 +226,12 @@ const OneSyncTest$OptionalUnversionedLvl2Recipe: Recipe = {
 };
 
 const CRDT_TEST_RECIPES: Recipe[] = [
-    OneSyncTest$OptionalUnversionedLvl2Recipe,
-    OneSyncTest$OptionalUnversionedLvl1Recipe,
-    OneSyncTest$CRDTOptionalRecipe,
-    OneSyncTest$CRDTSimpleRecipe,
+    OneSyncTest$CRDTListRecipe,
     OneSyncTest$CRDTStringRecipe,
-    OneSyncTest$CRDTListRecipe
+    OneSyncTest$CRDTSimpleRecipe,
+    OneSyncTest$CRDTOptionalRecipe,
+    OneSyncTest$OptionalUnversionedLvl1Recipe,
+    OneSyncTest$OptionalUnversionedLvl2Recipe
 ];
 
 // ---------------------- Tests ----------------------
@@ -239,12 +239,7 @@ describe('CRDT sychronous test suite', () => {
     before(async () => {
         await StorageTestInit.init();
         await initCrdtModules();
-
-        CRDT_TEST_RECIPES.forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
+        await registerRecipes(CRDT_TEST_RECIPES);
     });
     after(() => StorageTestInit.deleteTestDB());
 

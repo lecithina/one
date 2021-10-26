@@ -4,8 +4,7 @@ import {getObjectByIdObj} from '../lib/storage';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
+import {registerRecipes} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -158,12 +157,7 @@ describe(
         before(async () => {
             await StorageTestInit.init();
             await initCrdtModules();
-
-            CRDT_TEST_RECIPES.forEach(recipe => {
-                if (!hasRecipe(recipe.name)) {
-                    addRecipeToRuntime(recipe);
-                }
-            });
+            await registerRecipes(CRDT_TEST_RECIPES);
         });
         after(() => StorageTestInit.deleteTestDB());
 

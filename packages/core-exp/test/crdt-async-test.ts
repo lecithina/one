@@ -1,9 +1,8 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
 import {getObjectByIdObj} from '../lib/storage';
-import type {Recipe, CRDTMetaData} from '../lib/recipes';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
+import type {Recipe} from '../lib/recipes';
+import {registerRecipes} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -60,6 +59,7 @@ interface OneTest$CRDTSimple {
 const OneTest$CRDTObjectListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTObjectList',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -86,6 +86,7 @@ const OneTest$CRDTObjectListRecipe: Recipe = {
 const OneTest$CRDTListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTList',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -107,6 +108,7 @@ const OneTest$CRDTListRecipe: Recipe = {
 const OneTest$CRDTSimpleRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTSimple',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -147,37 +149,7 @@ describe('CRDT async test suite', () => {
     before(async () => {
         await StorageTestInit.init();
         await initCrdtModules();
-
-        CRDT_TEST_RECIPES.forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
-
-        const OneTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTSimpleRecipe,
-            'OneTest$CRDTSimpleCrdtMeta'
-        );
-
-        const OneTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTListRecipe,
-            'OneTest$CRDTListCrdtMeta'
-        );
-
-        const OneTest$CRDTObjectListMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTObjectListRecipe,
-            'OneTest$CRDTObjectListCrdtMeta'
-        );
-
-        [
-            OneTest$CRDTSimpleMetaRecipe,
-            OneTest$CRDTListMetaRecipe,
-            OneTest$CRDTObjectListMetaRecipe
-        ].forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
+        await registerRecipes(CRDT_TEST_RECIPES);
     });
     after(() => StorageTestInit.deleteTestDB());
 
