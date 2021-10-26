@@ -10,7 +10,7 @@ import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversio
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 import {getObjectByIdObj} from '../lib/storage';
-
+import {registerRecipes} from '../lib/instance';
 /**
  *  These CRDT tests check that the CRDT recipe and metadata generation works as expected.
  */
@@ -136,10 +136,10 @@ const OneTest$GenerationUnversionedLevel2Recipe: Recipe = {
 };
 
 const CRDT_TEST_RECIPES: Recipe[] = [
-    OneTest$GenerationUnversionedLevel2Recipe,
-    OneTest$GenerationUnversionedLevel1Recipe,
     OneTest$CRDTGenerationRecipe,
-    OneTest$CRDTGenerationRecursiveRecipe
+    OneTest$CRDTGenerationRecursiveRecipe,
+    OneTest$GenerationUnversionedLevel1Recipe,
+    OneTest$GenerationUnversionedLevel2Recipe
 ];
 
 // ---------------------- Tests ----------------------
@@ -147,12 +147,7 @@ describe('CRDT check if the metadata generation works.', () => {
     before(async () => {
         await StorageTestInit.init();
         await initCrdtModules();
-
-        CRDT_TEST_RECIPES.forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
+        await registerRecipes(CRDT_TEST_RECIPES);
     });
     after(() => StorageTestInit.deleteTestDB());
 
@@ -167,10 +162,6 @@ describe('CRDT check if the metadata generation works.', () => {
             generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules;
         const isLWWSetRecipeRule = LWWSet.checkRecipeRules(listStrOne_rules);
         expect(isLWWSetRecipeRule).to.be.true;
-        /* eslint-disable no-console */
-        console.log('OneTest$CRDTGenerationRecipe', OneTest$CRDTGenerationRecipe);
-        console.log('OneTest$CRDTGenerationMetaRecipe', generatedCrdtMetaRecipe);
-        /* eslint-enable no-console */
     });
 
     it('should generate and register the right meta recipes for children', async () => {
