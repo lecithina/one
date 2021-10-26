@@ -365,7 +365,7 @@ export async function registerRecipes(
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
         },
-        {crdtRecipesAtTheEnd}
+        {recipes: crdtRecipesAtTheEnd}
     );
 }
 
