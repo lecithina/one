@@ -2016,6 +2016,15 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 isId: true
             },
             {
+                itemprop: 'crdtConfig',
+                optional: true,
+                itemtype: {
+                    type: 'map',
+                    key: {type: 'string'},
+                    value: {type: 'string'}
+                }
+            },
+            {
                 itemprop: 'rule',
                 itemtype: {
                     type: 'array',
