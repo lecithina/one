@@ -2053,7 +2053,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                             {
                                 itemprop: 'inheritFrom',
                                 itemtype: {
-                                    type: 'string'
+                                    type: 'stringifiable'
                                 },
                                 optional: true
                             }
