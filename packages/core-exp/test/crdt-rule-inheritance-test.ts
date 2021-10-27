@@ -1,10 +1,14 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+
 import type {Recipe} from '../lib/recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
+import {getCrdtMetaObject} from '../lib/crdt';
+import {resolveRuleInheritance} from '../lib/object-recipes';
 import * as StorageTestInit from './_helpers';
-import {initCrdtModules} from './_helpers-crdt';
+import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 import {registerRecipes} from '../lib/instance';
 /**
  *  These CRDT tests check that the CRDT recipe and metadata CRDTRuleInheritance works as expected.
@@ -34,6 +38,7 @@ declare module '@OneObjectInterfaces' {
 interface OneTest$CRDTRuleInheritanceRecursive {
     $type$: 'OneTest$CRDTRuleInheritanceRecursive';
     id: string;
+    listNumApp: number[];
     unversionedLvl1: SHA256Hash<OneTest$CRDTRuleInheritanceUnversionedLevel1>;
 }
 
@@ -46,6 +51,10 @@ const OneTest$CRDTRuleInheritanceRecursiveRecipe: Recipe = {
             itemprop: 'id',
             itemtype: {type: 'string'},
             isId: true
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'array', item: {type: 'number'}}
         },
         {
             itemprop: 'unversionedLvl1',
@@ -98,10 +107,37 @@ describe('CRDT check if the metadata CRDTRuleInheritance works.', () => {
             'OneTest$CRDTRuleInheritanceRecursiveCrdtMeta'
         );
 
-        console.log(
+        /*console.log(
             'OneTest$CRDTRuleInheritanceRecursiveRecipe',
-            OneTest$CRDTRuleInheritanceRecursiveRecipe
+            OneTest$CRDTRuldeInheritanceRecursiveRecipe
         );
-        console.log('OneTest$CRDTRuleInheritanceRecursiveCrdtMetaRecipe', generatedCrdtMetaRecipe);
+        console.log('OneTest$CRDTRuleInheritanceRecursiveCrdtMetaRecipe', generatedCrdtMetaRecipe);*/
+        const unversionedLvl1V1 = {
+            $type$: 'OneTest$CRDTRuleInheritanceUnversionedLevel1',
+
+            listStrOne: ['11', '22', '33'],
+            listStrApp: ['aa', 'bb', 'cc']
+        };
+
+        const u1 = await storeUnversionedObject(unversionedLvl1V1);
+        const crdtV1 = {
+            $type$: 'OneTest$CRDTRuleInheritanceRecursive',
+            id: 'store_three_versions',
+            listNumApp: [1, 2],
+            unversionedLvl1: u1.hash
+        };
+        const crdtV1Result = await storeVersionedObjectCRDT(crdtV1);
+        console.log(crdtV1Result);
+        const meta = await getCrdtMetaObject(
+            crdtV1Result.hash,
+            'OneTest$CRDTRuleInheritanceRecursive'
+        );
+        console.log(meta);
+        const ob = {
+            itemprop: 'something',
+            inheritFrom: 'OneTest$CRDTRuleInheritanceRecursive.listNumApp.itemtype.item'
+        };
+        const res = resolveRuleInheritance(ob);
+        console.log(res);
     });
 });
