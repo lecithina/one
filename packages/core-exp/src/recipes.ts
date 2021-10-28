@@ -1108,11 +1108,12 @@ export interface Recipe {
  * @global
  * @typedef {object} RuleInheritanceWithOptions
  * @property {string} rule - The rule to inherit from as "." separated path Recipe.itemprop
- * @property {string[]} exclude - List of *itemprop* to exclude when inheriting from the rule.
+ * @property {'CollectionItemType' | 'MapItemType'} extract - Extracts the item type inside a
+ * collection or map.
  */
 export interface RuleInheritanceWithOptions {
     rule: string;
-    exclude: string[];
+    extract: 'CollectionItemType' | 'MapItemType';
 }
 
 /**
@@ -2060,7 +2061,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                             {
                                 itemprop: 'inheritFrom',
                                 itemtype: {
-                                    type: 'string'
+                                    type: 'stringifiable'
                                 },
                                 optional: true
                             }
