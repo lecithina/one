@@ -210,7 +210,8 @@ const ERRORS = {
     'OR-GR02':
         'With recipe $recipeName, path still is $path, but the rule we arrived at is not a' +
         ' nested rule to apply the path to',
-
+    'OR-RSRI1': "The rule itemtype must be one of those: ['bag', 'array', 'set']",
+    'OR-RSRI2': 'The rule itemtype must be map',
     'PER-CPV1':
         'Expecting a versioned object result, but there is no ID hash in previous ' +
         'Plan result $previousResult',
