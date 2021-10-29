@@ -532,23 +532,6 @@ async function run() {
     console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
 }
 
-/**
- * @returns {void}
- */
-function runBuilForAllTargets() {
-    for (const platform of Object.keys(PLATFORMS)) {
-        for (const moduleSystem of PLATFORMS[platform]) {
-            execSync(
-                `node ./build.js ${platform} -t ${join(
-                    'builds',
-                    platform
-                )}.${moduleSystem} -m ${moduleSystem}`,
-                {stdio: 'inherit'}
-            );
-        }
-    }
-}
-
 if (
     process.argv.includes('h') ||
     process.argv.includes('-h') ||
@@ -559,11 +542,7 @@ if (
     process.exit(0);
 }
 
-if (process.argv.includes('ALL')) {
-    runBuilForAllTargets();
-} else {
-    run().catch(err => {
-        console.log(err.message);
-        process.exit(1);
-    });
-}
+run().catch(err => {
+    console.log(err.message);
+    process.exit(1);
+});
