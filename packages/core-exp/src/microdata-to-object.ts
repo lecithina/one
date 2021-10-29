@@ -214,12 +214,16 @@ import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
+/**
+ * @static
+ * @param {string} html
+ * @param {number} position
+ * @returns {{start: number, end: number}}
+ */
 export function extractMicrodataWithTag(
     html: string,
     position: number
 ): {start: number; end: number} {
-    const firstPos = position;
-
     let newPos = html.indexOf('>', position) + 1;
 
     let openTagsCount = 1;
@@ -238,7 +242,7 @@ export function extractMicrodataWithTag(
         }
     }
 
-    return {start: firstPos, end: html.indexOf('>', newPos) + 1};
+    return {start: position, end: html.indexOf('>', newPos) + 1};
 }
 
 /**
@@ -256,7 +260,6 @@ export function extractMicrodataWithTag(
  *   position.
  * - This function relies on the starting position already being advanced past the initial "<"
  *   character of the opening tag
- * @private
  * @param {string} html - The HTML string to search
  * @param {number} position - Start searching at this position
  * @returns {number} The position of the character just after the final ">" of the closing tag
@@ -272,7 +275,7 @@ export function findClosingTag(html: string, position: number): number {
     let openTagsCount = 1;
 
     // Stop when the matching closing span tag has been found that together with the opening one
-    // encloses other tags inside of it; alternatively, stop if we get to the end of the string
+    // encloses other tags inside it; alternatively, stop if we get to the end of the string
     // without having found such a tag, meaning this is an invalid microdata object.
     while (openTagsCount > 0) {
         // Look for the next HTML tag - opening or closing, starting from the last position.
@@ -329,8 +332,7 @@ export function breakMicrodataIntoArray(
     endingTagPosition: number
 ): string[] {
     // slice the microdata by the given interval (removing upper tags)
-    const slicedMicrodata = substrForceMemCopy(
-        html,
+    const slicedMicrodata = html.substr(
         startingTagPosition,
         endingTagPosition - startingTagPosition
     );
@@ -436,7 +438,7 @@ function stringToObject(val: string): unknown {
 }
 
 /**
- * Extracts any primitive type from the given microdata. {@link PrimiteValueTypes}
+ * Extracts any primitive type from the given microdata. {@link PrimitiveValueTypes}
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule.itemprop} rule
  * @param {boolean} isNested
@@ -550,6 +552,7 @@ function extractOrderedListTypeFromMicrodata(
         CONTEXT.position + startStrLen,
         closingTagPosition
     );
+
     CONTEXT.position = closingTagPosition + endStr.length;
 
     return extractedValues.map(li => {
@@ -608,7 +611,7 @@ function extractMapTypeFromMicrodata(
     const extractedValues = [];
     let newStartPos = 0;
 
-    while (!(newStartPos >= unWrappedMicrodata.length)) {
+    while (newStartPos < unWrappedMicrodata.length) {
         const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
 
         extractedValues.push(unWrappedMicrodata.slice(newStartPos + '<dt>'.length, newEndPosition));
@@ -730,7 +733,7 @@ function extractObjectTypeFromMicrodata(
     let endStr;
 
     if (CONTEXT.html.startsWith(`<div itemprop="${rule.itemprop}">`, CONTEXT.position)) {
-        // if its standalone object, it has itemprop
+        // If it is a standalone object, it has an attribute "itemprop"
         startStr = `<div itemprop="${rule.itemprop}">`;
         endStr = '</div>';
     } else {
@@ -755,7 +758,7 @@ function extractObjectTypeFromMicrodata(
     const extractedValues = [];
     let newStartPos = 0;
 
-    while (!(newStartPos >= unWrappedMicrodata.length)) {
+    while (newStartPos < unWrappedMicrodata.length) {
         const newPositions = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
         extractedValues.push(unWrappedMicrodata.slice(newPositions.start, newPositions.end));
 
