@@ -201,9 +201,9 @@ export function adjustCrdtConfig(
     rule: RecipeRule,
     crdtConfig: Recipe['crdtConfig']
 ): Recipe['crdtConfig'] {
-    let crdtConfigRecursiveAdjustments: Recipe['crdtConfig'] = new Map();
-
     if (crdtConfig) {
+        const crdtConfigRecursiveAdjustments: Recipe['crdtConfig'] = new Map();
+
         for (const [key, value] of crdtConfig.entries()) {
             const pathToChild = key.split('.');
 
@@ -219,11 +219,11 @@ export function adjustCrdtConfig(
                 crdtConfigRecursiveAdjustments.set(newPath, value);
             }
         }
-    } else {
-        crdtConfigRecursiveAdjustments = crdtConfig;
-    }
 
-    return crdtConfigRecursiveAdjustments;
+        return crdtConfigRecursiveAdjustments;
+    } else {
+        return crdtConfig;
+    }
 }
 
 /**
