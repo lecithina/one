@@ -247,6 +247,8 @@ describe('CRDT sychronous test suite', () => {
         'Should throw when generating meta-recipe for optional list fields. The optional list' +
             ' fields are not yet supported for CRDTs.',
         () => {
+            let receivedExpectedError = false;
+
             try {
                 generateCrdtMetaRecipe(
                     OneSyncTest$CRDTThrowRecipe,
@@ -254,7 +256,9 @@ describe('CRDT sychronous test suite', () => {
                 );
             } catch (e) {
                 expect(e.message).contains('Optional lists for CRDTs are not supported');
+                receivedExpectedError = true;
             }
+            expect(receivedExpectedError).to.be.true;
         }
     );
 
