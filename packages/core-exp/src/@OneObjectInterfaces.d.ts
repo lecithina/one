@@ -40,14 +40,14 @@
  */
 
 declare module '@OneObjectInterfaces' {
-    export interface OneUnversionedObjectInterfaces {} // extends OneCrdtMetaObjectInterfaces real extends
-    // is in recipes.ts
+    // extends OneCrdtMetaObjectInterfaces, extends is in recipes.ts
+    export interface OneUnversionedObjectInterfaces {}
 
-    export interface OneIdObjectInterfaces {} // extends OneCrdtIdObjectInterfaces real extends
-    // is in recipes.ts
+    // extends OneCrdtIdObjectInterfaces, extends is in recipes.ts
+    export interface OneIdObjectInterfaces {}
 
-    export interface OneVersionedObjectInterfaces {} // extends OneCrdtObjectInterfaces real extends
-    // is in recipes.ts
+    // extends OneCrdtObjectInterfaces, extends is in recipes.ts
+    export interface OneVersionedObjectInterfaces {}
 
     export interface OneCrdtObjectInterfaces {}
 
