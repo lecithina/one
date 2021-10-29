@@ -263,26 +263,27 @@ export function generateMetaRecipeForRule(
     // Handle lists by choosing the default list crdt
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
         return generateMetaRecipeRuleFromListRule(rule, currPath, adjustedCrdtConfig);
-    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
+    }
+
+    if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         const objectCRDT = getCrdtImplementation('object');
 
         // Handle child rules by handling members individually
         return objectCRDT.generateRecipeRules(rule, currPath, adjustedCrdtConfig);
-
-        // eslint-disable-next-line no-negated-condition
-    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
-        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, adjustedCrdtConfig);
-    } else {
-        // Handle normal types, id links CLOB and BLOB types as register
-        // If not a container, then we have a register crdt
-
-        const registerCrdt = getCrdtImplementation(
-            'register',
-            adjustedCrdtConfig ? adjustedCrdtConfig.get(rule.itemprop) : undefined
-        );
-
-        return registerCrdt.generateRecipeRules(rule, currPath);
     }
+
+    if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
+        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, adjustedCrdtConfig);
+    }
+
+    // Handle normal types, id links CLOB and BLOB types as register
+    // If not a container, then we have a register crdt
+    const registerCrdt = getCrdtImplementation(
+        'register',
+        adjustedCrdtConfig ? adjustedCrdtConfig.get(rule.itemprop) : undefined
+    );
+
+    return registerCrdt.generateRecipeRules(rule, currPath);
 }
 
 /**
