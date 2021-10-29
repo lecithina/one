@@ -105,7 +105,6 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
  *
  * This also registers the passed recipe as CRDT recipe, so that the is* functions in this module
  * return true.
- * The crdtConfig allows to specify with witch CRDT algorithm children of a CRDT type should be handled.
  *
  * @param {RecipeT} recipe
  * @param {MetaT} crdtRecipeName
@@ -118,7 +117,6 @@ export function generateCrdtMetaRecipe(
     if (crdtTypesToMetaTypes.has(recipe.name)) {
         MessageBus.send('warning', `Type ${recipe.name} is already registered as crdt type.`);
 
-        // return meta recipe
         return getRecipe(crdtRecipeName);
     }
 
