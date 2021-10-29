@@ -31,9 +31,7 @@
         "removeComments": false,
         "forceConsistentCasingInFileNames": true,
         "useUnknownInCatchVariables": false,
-        "baseUrl": "./",
-        "paths": {
-        }
+        "baseUrl": "./"
     },
     "references": [
         {
@@ -44,7 +42,8 @@
         }
     ],
     "include": [
-        "*.js"
+        "scripts/*.js",
+        "scripts/*.mjs"
     ],
     "exclude": [
         ".*.js",
