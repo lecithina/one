@@ -1,3 +1,18 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module takes care of registering all CRDT implementations.
+ *
+ * Specific algorithms need to be added to CRDTImplementationNames and then in the
+ * crdtImplementationMap.
+ * @module
+ */
 import type {CRDTImplementation} from './CRDTImplementation';
 import {LWWRegister} from './LWWRegister';
 import {LWWSet} from './LWWSet';
@@ -22,6 +37,12 @@ const crdtImplementationsMap = new Map<
     ['ORSet', new ORSet()]
 ]);
 
+/**
+ * Returns the algorithm for the supplied type or name
+ * @param {CRDTImplementationTypes} crdtImplementationType
+ * @param {CRDTImplementationNames} crdtImplementationName
+ * @returns {CRDTImplementation}
+ */
 export function getCrdtImplementation(
     crdtImplementationType: CRDTImplementationTypes,
     crdtImplementationName?: CRDTImplementationNames
