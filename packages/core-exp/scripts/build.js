@@ -18,8 +18,7 @@
  */
 
 /**
- * @file Build project files for nodejs, React-Native or for browsers, and strip Flow type
- * annotations.
+ * @file Build project files for nodejs, React-Native or for browsers, and strip type annotations.
  */
 
 const fs = require('fs');
@@ -31,7 +30,7 @@ const {chmod, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.p
 // @ts-ignore
 const babel = require('@babel/core');
 
-/** @type {Record<string, string[]>} */
+/** @type {Readonly<Record<string, string[]>>} */
 const PLATFORMS = {
     nodejs: ['commonjs', 'es2015'],
     browser: ['es2015'],
@@ -111,7 +110,7 @@ function usage() {
 Usage: node build.js or directly call ./build.js
 
 Options: [h | help | -h | --help]
-         [node|browser|rn|low|moddable]
+         [node|browser|rn]
          [-m es2015|commonjs|systemjs|umd]
          [-t target directory]
          [-f script.ts]
