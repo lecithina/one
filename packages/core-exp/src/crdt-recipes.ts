@@ -39,8 +39,8 @@ export function getCrdtMetaRecipeName<T extends OneCrdtObjectTypeNames>(
         );
     }
 
-    // after refactoring
-    // return `${crdtMetaObjectName}CrdtMeta`
+    // TODO after [CORE-66](https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66)
+    //   refactoring: return `${crdtMetaObjectName}CrdtMeta`
     return crdtMetaObjectName as `${T}CrdtMeta`;
 }
 
