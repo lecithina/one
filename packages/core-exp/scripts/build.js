@@ -225,7 +225,7 @@ function transform(code, options) {
  * @param {string} targetDir - Where to write the transpiled file to
  * @param {string} srcDir - Directory relative to PROJECT_ROOT
  * @param {string} file - The filename without path
- * @param {string} system - nodejs, browser, rn
+ * @param {('nodejs'|'browser'|'rn')} system - nodejs, browser, rn
  * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
@@ -273,7 +273,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
 /**
  * @param {string} srcDir
  * @param {string} targetDir
- * @param {string} system
+ * @param {('nodejs'|'browser'|'rn')} system - nodejs, browser, rn
  * @param {string} moduleTarget - One of commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
@@ -302,7 +302,7 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
 
 /**
  * @param {string} targetDir
- * @param {string} system
+ * @param {('nodejs'|'browser'|'rn')} system - nodejs, browser, rn
  * @returns {Promise<void>}
  */
 async function createDeclarationFiles(targetDir, system) {
@@ -367,7 +367,7 @@ async function readPkgJsonRefinio(dir) {
  * Iterare directories starting with the project directory and then upwards all the was to "/".
  * Check for a `package.json` file. Check for `refinio.platform` (string property). Remember the
  * last find. Sop iterating at the top and return the last find or undefined.
- * @returns {Promise<string|undefined>}
+ * @returns {Promise<'nodejs'|'browser'|'rn'|undefined>}
  */
 async function findHighestPkgJsonRefinioPlatform() {
     /** @type {('nodejs' | 'browser' | 'rn' | undefined)} */
@@ -401,22 +401,16 @@ async function findHighestPkgJsonRefinioPlatform() {
 /**
  * The target platform. This determines which src/system-* folder is used and becomes
  * targetDir/system/
- * @returns {Promise<string>}
+ * @returns {Promise<'nodejs'|'browser'|'rn'>}
  */
 async function getSystem() {
-    let system;
-
-    if (process.argv.includes('nodejs')) {
-        system = 'nodejs';
-    } else if (process.argv.includes('browser')) {
-        system = 'browser';
-    } else if (process.argv.includes('rn') || process.argv.includes('react-native')) {
-        system = 'rn';
-    } else {
-        system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
-    }
-
-    return system;
+    return process.argv.includes('nodejs')
+        ? 'nodejs'
+        : process.argv.includes('browser')
+        ? 'browser'
+        : process.argv.includes('rn') || process.argv.includes('react-native')
+        ? 'rn'
+        : (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
 }
 
 /**
