@@ -29,7 +29,7 @@ const {chmod, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.p
 // @ts-ignore
 const babel = require('@babel/core');
 
-/** @type {Readonly<Record<string, string[]>>} */
+/** @type {Readonly<Record<'nodejs'|'browser'|'rn', string[]>>} */
 const PLATFORMS = {
     nodejs: ['commonjs', 'es2015'],
     browser: ['es2015'],
@@ -64,21 +64,9 @@ const BABEL_MODULE_TARGETS = {
  * }}
  */
 const BABEL_OPTS = {
-    presets: [
-        '@babel/preset-typescript'
-        // 'minify'
-    ],
+    presets: ['@babel/preset-typescript'],
     plugins: [
-        [
-            '@babel/plugin-transform-typescript',
-            {
-                strictMode: true
-            }
-        ],
-        '@babel/plugin-proposal-class-properties',
-        '@babel/plugin-proposal-nullish-coalescing-operator',
-        '@babel/plugin-proposal-object-rest-spread',
-        '@babel/plugin-proposal-optional-chaining',
+        ['@babel/plugin-transform-typescript', {strictMode: true}],
         '@babel/plugin-transform-runtime'
     ],
     comments: false,
