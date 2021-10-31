@@ -19,26 +19,12 @@
 const fs = require('fs');
 const {join} = require('path');
 
-const {mkdir} = fs.promises;
-
 /**
  * @param {unknown} thing
  * @returns {thing is Record<string, any>}
  */
 function isObject(thing) {
     return typeof thing === 'object' && thing !== null;
-}
-
-/**
- * @param {string} dir
- * @returns {Promise<void|string>}
- */
-function mkDirExistOkay(dir) {
-    return mkdir(dir, {recursive: true}).catch(err => {
-        if (err.code !== 'EEXIST') {
-            throw err;
-        }
-    });
 }
 
 /**
@@ -96,5 +82,4 @@ async function findHighestPkgJsonRefinioPlatform() {
     return system;
 }
 
-exports.mkDirExistOkay = mkDirExistOkay;
 exports.findHighestPkgJsonRefinioPlatform = findHighestPkgJsonRefinioPlatform;

@@ -24,9 +24,9 @@ const fs = require('fs');
 const {basename, dirname, join, sep} = require('path');
 const {execSync} = require('child_process');
 
-const {chmod, readdir, readFile, writeFile, rm, symlink, unlink} = fs.promises;
+const {chmod, mkdir, readdir, readFile, writeFile, rm, symlink, unlink} = fs.promises;
 
-const {findHighestPkgJsonRefinioPlatform, mkDirExistOkay} = require('./helpers.js');
+const {findHighestPkgJsonRefinioPlatform} = require('./detect-platform.js');
 
 // @ts-ignore
 const babel = require('@babel/core');
@@ -154,7 +154,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
         return console.warn(`WARNING: empty file ${file}`);
     }
 
-    await mkDirExistOkay(targetDir);
+    await mkdir(targetDir, {recursive: true});
 
     const destination = join(targetDir, file.replace(/\.ts$/, ''));
 
