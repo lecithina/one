@@ -24,17 +24,12 @@ const fs = require('fs');
 const {basename, dirname, join, sep} = require('path');
 const {execSync} = require('child_process');
 
-const {chmod, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.promises;
+const {chmod, readdir, readFile, writeFile, rm, symlink, unlink} = fs.promises;
+
+const {findHighestPkgJsonRefinioPlatform, mkDirExistOkay} = require('./helpers.js');
 
 // @ts-ignore
 const babel = require('@babel/core');
-
-/** @type {Readonly<Record<'nodejs'|'browser'|'rn', string[]>>} */
-const PLATFORMS = {
-    nodejs: ['commonjs', 'es2015'],
-    browser: ['es2015'],
-    rn: ['es2015']
-};
 
 /**
  * One of them will be added to the BABEL_OPTS.plugin array
@@ -72,22 +67,6 @@ const BABEL_OPTS = {
     comments: false,
     filename: ''
 };
-
-/**
- * @param {unknown} thing
- * @returns {thing is Record<string, any>}
- */
-function isObject(thing) {
-    return typeof thing === 'object' && thing !== null;
-}
-
-/**
- * @param {string} s
- * @returns {s is 'nodejs'|'browser'|'rn'}
- */
-function isValidPlatformString(s) {
-    return s === 'nodejs' || s === 'browser' || s === 'rn';
-}
 
 /**
  * @returns {void}
@@ -138,57 +117,6 @@ Options:
 }
 
 /**
- * @param {string} dir
- * @returns {Promise<void|string>}
- */
-function mkDirExistOkay(dir) {
-    return mkdir(dir, {recursive: true}).catch(err => {
-        if (err.code !== 'EEXIST') {
-            throw err;
-        }
-    });
-}
-
-/**
- * @param {string} dir
- * @param {fs.Dirent} dirent - A node.js `Dirent` object
- * @returns {Promise<void>}
- */
-async function deleteFile(dir, dirent) {
-    const filePath = join(dir, dirent.name);
-
-    if (dirent.isDirectory()) {
-        return deleteDirectory(filePath);
-    } else {
-        return unlink(filePath);
-    }
-}
-
-/**
- * @param {string} dir
- * @returns {Promise<void>}
- */
-async function deleteDirectory(dir) {
-    /** @type fs.Dirent[] */
-    let files;
-
-    try {
-        files = await readdir(dir, {withFileTypes: true});
-    } catch (/** @type any */ err) {
-        if (err.code === 'ENOENT') {
-            // Nothing to remove? That's okay!
-            return;
-        } else {
-            throw err;
-        }
-    }
-
-    await Promise.all(files.map(dirent => deleteFile(dir, dirent)));
-
-    await rmdir(dir);
-}
-
-/**
  * @param {string} code
  * @param {object} options - See https://babeljs.io/docs/en/options
  * @returns {Promise<string>} Returns the transformed code string
@@ -220,7 +148,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
         return;
     }
 
-    const code = await readFile(join(__dirname, srcDir, file), 'utf8');
+    const code = await readFile(join(srcDir, file), 'utf8');
 
     if (!code) {
         return console.warn(`WARNING: empty file ${file}`);
@@ -266,20 +194,13 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
 async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
     console.log(`=> Processing directory ${srcDir}...`);
 
-    const files = await readdir(join(__dirname, srcDir));
+    const files = await readdir(srcDir);
 
     for (const file of files) {
         const stats = fs.statSync(join(srcDir, file));
 
         if (stats.isDirectory()) {
-            if (file.includes('system-' + system) || !file.startsWith('system')) {
-                await processAllFiles(
-                    join(srcDir, file),
-                    join(targetDir, file),
-                    system,
-                    moduleTarget
-                );
-            }
+            await processAllFiles(join(srcDir, file), join(targetDir, file), system, moduleTarget);
         } else {
             await transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget);
         }
@@ -288,17 +209,16 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
 
 /**
  * @param {string} targetDir
- * @param {('nodejs'|'browser'|'rn')} system - nodejs, browser, rn
  * @returns {Promise<void>}
  */
-async function createDeclarationFiles(targetDir, system) {
+async function createDeclarationFiles(targetDir) {
     for (const dir of ['src', 'test']) {
         console.log(`Calling tsc for ${dir} to create declaration and map files...`);
 
         // The incremental build files can lead to unpredictable build issues for the full-build
         // run, possibly because the target directory is deleted first.
         try {
-            await unlink(join('.', `tsconfig.${dir}.tsbuildinfo`));
+            await unlink(`tsconfig.${dir}.tsbuildinfo`);
         } catch (/** @type any */ err) {
             if (err.code !== 'ENOENT') {
                 throw err;
@@ -321,67 +241,6 @@ async function createDeclarationFiles(targetDir, system) {
             );
         }
     }
-
-    await deleteDirectory(join(targetDir, 'system'));
-    await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
-
-    // Remove extraneous system folders
-    for (const p of Object.keys(PLATFORMS)) {
-        await deleteDirectory(join(targetDir, `system-${p}`));
-    }
-}
-
-/**
- * @param {string} dir
- * @returns {Promise<Record<string, any>|undefined>}
- */
-async function readPkgJsonRefinio(dir) {
-    const file = join(dir, 'package.json');
-
-    try {
-        const pJson = await readFile(file, 'utf8');
-        const pkgJson = JSON.parse(pJson);
-        return isObject(pkgJson) && isObject(pkgJson.refinio) ? pkgJson.refinio : undefined;
-    } catch (_err) {
-        // It is not a task of this build script to check for errors in package.json, and not
-        // finding the file is not an error to begin with.
-        return;
-    }
-}
-
-/**
- * Iterare directories starting with the project directory and then upwards all the was to "/".
- * Check for a `package.json` file. Check for `refinio.platform` (string property). Remember the
- * last find. Sop iterating at the top and return the last find or undefined.
- * @returns {Promise<'nodejs'|'browser'|'rn'|undefined>}
- */
-async function findHighestPkgJsonRefinioPlatform() {
-    /** @type {('nodejs' | 'browser' | 'rn' | undefined)} */
-    let system;
-    let dir = __dirname;
-    let prevDir = '';
-
-    while (dir !== prevDir) {
-        const refinio = await readPkgJsonRefinio(dir);
-
-        if (isObject(refinio)) {
-            if (isValidPlatformString(refinio.platform)) {
-                system = refinio.platform;
-                console.log(
-                    `Found refinio.platform "${refinio.platform}" in ${join(dir, 'package.json')}`
-                );
-            } else {
-                console.log(
-                    `Invalid refinio.platform "${refinio.platform}" in ${join(dir, 'package.json')}`
-                );
-            }
-        }
-
-        prevDir = dir;
-        dir = join(dir, '..');
-    }
-
-    return system;
 }
 
 /**
@@ -416,7 +275,6 @@ function setModuleTarget() {
         case 'commonjs':
         case 'systemjs':
         case 'umd':
-            // @ts-ignore
             BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
             break;
 
@@ -479,18 +337,10 @@ async function run() {
     const singleFile = calledForSingleFile();
 
     if (singleFile !== '') {
-        if (singleFile.startsWith('src/system') && !singleFile.startsWith(`src/system-${system}`)) {
-            return;
-        }
-
         let destination = join(targetDir, dirname(singleFile).replace(/^src[\\/]?/, ''));
 
         if (singleFile.startsWith('test' + sep)) {
-            destination = destination.replace('lib' + sep, '');
-        }
-
-        if (singleFile.startsWith(`src${sep}system-${system}${sep}`)) {
-            destination = join(targetDir, 'system');
+            destination = destination.replace(targetDir + sep, '');
         }
 
         return transformAndWriteJsFile(
@@ -504,10 +354,14 @@ async function run() {
 
     console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
 
-    await deleteDirectory(targetDir);
+    await rm(targetDir, {recursive: true, force: true});
     await processAllFiles('src', targetDir, system, moduleTarget);
-    await createDeclarationFiles(targetDir, system);
+    await createDeclarationFiles(targetDir);
     await processAllFiles('test', 'test', system, moduleTarget);
+    await symlink(join(targetDir, `system-${system}`), join(targetDir, 'system'), 'junction');
+
+    await rm(join('src', 'system'));
+    await symlink(join('src', `system-${system}`), join('src', 'system'), 'junction');
 
     console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
 }
@@ -521,6 +375,8 @@ if (
     usage();
     process.exit(0);
 }
+
+process.chdir(join(__dirname, '..'));
 
 run().catch(err => {
     console.log(err.message);
