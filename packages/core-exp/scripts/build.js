@@ -354,14 +354,19 @@ async function run() {
 
     console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
 
+    // Param "force": exceptions will be ignored if targetDir does not exist
     await rm(targetDir, {recursive: true, force: true});
+
     await processAllFiles('src', targetDir, system, moduleTarget);
     await createDeclarationFiles(targetDir);
     await processAllFiles('test', 'test', system, moduleTarget);
-    await symlink(join(targetDir, `system-${system}`), join(targetDir, 'system'), 'junction');
+    await symlink(`system-${system}`, join(targetDir, 'system'), 'junction');
 
-    await rm(join('src', 'system'));
-    await symlink(join('src', `system-${system}`), join('src', 'system'), 'junction');
+    // On Windows this is a "junction" and needs to be removed like a directgory
+    // Param "force": exceptions will be ignored if targetDir does not exist
+    await rm(join('src', 'system'), {recursive: true, force: true});
+
+    await symlink(`system-${system}`, join('src', 'system'), 'junction');
 
     console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
 }
