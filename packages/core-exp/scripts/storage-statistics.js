@@ -1,7 +1,19 @@
 #!/usr/bin/env node
 'use strict';
 
-/* eslint-disable no-console */
+/*
+  eslint-disable
+  global-require,
+  no-await-in-loop,
+  no-console,
+  require-jsdoc,
+  no-sync,
+  jsdoc/valid-types,
+  @typescript-eslint/explicit-function-return-type,
+  @typescript-eslint/no-use-before-define,
+  @typescript-eslint/no-var-requires,
+  @typescript-eslint/no-unsafe-call
+ */
 
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
@@ -27,8 +39,8 @@
  * @module
  */
 
-import {initInstance} from '../instance';
-import {storageObjectsOverview} from '../storage-statistics';
+import {initInstance} from '../lib/instance';
+import {storageObjectsOverview} from '../lib/storage-statistics';
 
 const directory = process.argv[2];
 
@@ -41,10 +53,9 @@ if (!directory) {
 }
 
 /**
- * @static
- * @returns {Promise<undefined>}
+ * @returns {Promise<void>}
  */
-async function run(): Promise<void> {
+async function run() {
     await initInstance({
         email: 'foo@bar.com',
         secret: '',
