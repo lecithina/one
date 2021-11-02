@@ -1,8 +1,7 @@
 import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneCrdtObjectTypes, CRDTMetaData} from '../lib/recipes';
-import {RecipeRule} from '../src/recipes';
+import type {OneCrdtObjectTypes, CRDTMetaData, RecipeRule} from '../lib/recipes';
 import * as StorageTestInit from './_helpers';
 
 // ---------------------- Plans ----------------------
