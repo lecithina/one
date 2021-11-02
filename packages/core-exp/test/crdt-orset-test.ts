@@ -27,7 +27,7 @@ declare module '@OneObjectInterfaces' {
 interface OneTest$CRDTOrSet {
     $type$: 'OneTest$CRDTOrSet';
     id: string;
-    listStrOne: string[];
+    listStrOne: Set<string>;
 }
 
 const OneTest$CRDTOrSetRecipe: Recipe = {
@@ -42,7 +42,7 @@ const OneTest$CRDTOrSetRecipe: Recipe = {
         },
         {
             itemprop: 'listStrOne',
-            itemtype: {type: 'array', item: {type: 'string'}}
+            itemtype: {type: 'set', item: {type: 'string'}}
         }
     ]
 };
@@ -62,7 +62,7 @@ describe('CRDT ORSet test.', () => {
         const crdtOrSet: OneTest$CRDTOrSet = {
             $type$: 'OneTest$CRDTOrSet',
             id: 'merge_crdt',
-            listStrOne: ['a', 'b']
+            listStrOne: new Set(['a', 'b'])
         };
 
         const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtOrSet);
