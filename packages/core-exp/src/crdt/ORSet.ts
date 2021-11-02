@@ -143,6 +143,7 @@ export class ORSet implements CRDTImplementation {
         metadataOld: unknown = {addList: [], removeList: []},
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
+        console.log('ORSet generateMetaData');
         // #### STEP 1: Sanity checks and rule adaption ####
         if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
