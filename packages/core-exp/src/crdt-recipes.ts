@@ -39,8 +39,8 @@ export function getCrdtMetaRecipeName<T extends OneCrdtObjectTypeNames>(
         );
     }
 
-    // after refactoring
-    // return `${crdtMetaObjectName}CrdtMeta`
+    // TODO after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
+    //  return `${crdtMetaObjectName}CrdtMeta`
     return crdtMetaObjectName as `${T}CrdtMeta`;
 }
 
@@ -105,7 +105,6 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
  *
  * This also registers the passed recipe as CRDT recipe, so that the is* functions in this module
  * return true.
- * The crdtConfig allows to specify with witch CRDT algorithm children of a CRDT type should be handled.
  *
  * @param {RecipeT} recipe
  * @param {MetaT} crdtRecipeName
@@ -118,7 +117,6 @@ export function generateCrdtMetaRecipe(
     if (crdtTypesToMetaTypes.has(recipe.name)) {
         MessageBus.send('warning', `Type ${recipe.name} is already registered as crdt type.`);
 
-        // return meta recipe
         return getRecipe(crdtRecipeName);
     }
 
@@ -203,9 +201,9 @@ export function adjustCrdtConfig(
     rule: RecipeRule,
     crdtConfig: Recipe['crdtConfig']
 ): Recipe['crdtConfig'] {
-    let crdtConfigRecursiveAdjustments: Recipe['crdtConfig'] = new Map();
-
     if (crdtConfig) {
+        const crdtConfigRecursiveAdjustments: Recipe['crdtConfig'] = new Map();
+
         for (const [key, value] of crdtConfig.entries()) {
             const pathToChild = key.split('.');
 
@@ -221,11 +219,11 @@ export function adjustCrdtConfig(
                 crdtConfigRecursiveAdjustments.set(newPath, value);
             }
         }
-    } else {
-        crdtConfigRecursiveAdjustments = crdtConfig;
-    }
 
-    return crdtConfigRecursiveAdjustments;
+        return crdtConfigRecursiveAdjustments;
+    } else {
+        return crdtConfig;
+    }
 }
 
 /**
@@ -265,26 +263,27 @@ export function generateMetaRecipeForRule(
     // Handle lists by choosing the default list crdt
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
         return generateMetaRecipeRuleFromListRule(rule, currPath, adjustedCrdtConfig);
-    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
+    }
+
+    if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
         const objectCRDT = getCrdtImplementation('object');
 
         // Handle child rules by handling members individually
         return objectCRDT.generateRecipeRules(rule, currPath, adjustedCrdtConfig);
-
-        // eslint-disable-next-line no-negated-condition
-    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
-        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, adjustedCrdtConfig);
-    } else {
-        // Handle normal types, id links CLOB and BLOB types as register
-        // If not a container, then we have a register crdt
-
-        const registerCrdt = getCrdtImplementation(
-            'register',
-            adjustedCrdtConfig ? adjustedCrdtConfig.get(rule.itemprop) : undefined
-        );
-
-        return registerCrdt.generateRecipeRules(rule, currPath);
     }
+
+    if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
+        return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, adjustedCrdtConfig);
+    }
+
+    // Handle normal types, id links CLOB and BLOB types as register
+    // If not a container, then we have a register crdt
+    const registerCrdt = getCrdtImplementation(
+        'register',
+        adjustedCrdtConfig ? adjustedCrdtConfig.get(rule.itemprop) : undefined
+    );
+
+    return registerCrdt.generateRecipeRules(rule, currPath);
 }
 
 /**

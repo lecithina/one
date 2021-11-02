@@ -1,3 +1,14 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module implements the CRDT ORList algorithm.
+ * @module
+ */
 // import {RecipeRule} from '@OneCoreTypes';
 // import {CRDTImplementation} from './CRDTImplementation';
 

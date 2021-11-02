@@ -1,3 +1,17 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module implements the object CRDT, which in itself is no CRDT algorithm but
+ * the toplevel object which resolves nested objects.
+ * @module
+ */
+
 import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt';
 import {generateMetaRecipeForRule} from '../crdt-recipes';
 import {resolveRuleInheritance} from '../object-recipes';

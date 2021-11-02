@@ -1,3 +1,16 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This is a module that describes the CRTDImplementation interface.
+ * @module
+ */
+
 import type {Recipe, RecipeRule} from '../recipes';
 
 export interface CRDTImplementation {

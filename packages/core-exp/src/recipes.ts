@@ -1269,7 +1269,7 @@ export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
     $type$: `${T['$type$']}CrdtMeta`;
     data: SHA256Hash<T>; // Pointer to the data
     crdt: Record<string, any>; // The crdt metadata.
-    source?: 'local' | 'remote'; // A source string that let's us distinguish between remote and
+    source?: 'local' | 'remote'; // A source string that lets us distinguish between remote and
     // local merges. It is mostly for debugging purposes.
 }
 

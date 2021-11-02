@@ -1,7 +1,7 @@
 import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneCrdtObjectTypes, CRDTMetaData} from '../lib/recipes';
+import type {OneCrdtObjectTypes, CRDTMetaData, RecipeRule} from '../lib/recipes';
 import * as StorageTestInit from './_helpers';
 
 // ---------------------- Plans ----------------------
@@ -88,5 +88,65 @@ export async function initCrdtModules(): Promise<void> {
     await StorageTestInit.createCodeModule(
         'CRDTWriteObjectMergeOnly',
         storeCRDTMergeOnlyModuleCode
+    );
+}
+
+// --------------- Check Recipe Rules -----------------------
+// needs to be updated if the class implementation changes
+
+export function checkLWWRegisterRecipeRules(rules: RecipeRule[]): boolean {
+    return rules[0].itemprop === 'timestamp';
+}
+
+export function checkLWWSetRecipeRules(rules: RecipeRule[]): boolean {
+    return Boolean(
+        rules[0].itemprop === 'addList' &&
+            rules[0].itemtype &&
+            rules[0].itemtype.type === 'bag' &&
+            rules[0].itemtype.item.type === 'object' &&
+            rules[0].itemtype.item.rules[0].itemprop === 'timestamp' &&
+            rules[0].itemtype.item.rules[1].itemprop === 'value' &&
+            rules[1].itemprop === 'removeList' &&
+            rules[1].itemtype &&
+            rules[1].itemtype.type === 'bag' &&
+            rules[1].itemtype.item.type === 'object' &&
+            rules[1].itemtype.item.rules[0].itemprop === 'timestamp' &&
+            rules[1].itemtype.item.rules[1].itemprop === 'value'
+    );
+}
+
+export function checkORRegisterRecipeRules(rules: RecipeRule[]): boolean {
+    return Boolean(
+        rules[0].itemprop === 'addList' &&
+            rules[0].itemtype &&
+            rules[0].itemtype.type === 'array' &&
+            rules[0].itemtype.item.type === 'object' &&
+            rules[0].itemtype.item.rules[0].itemprop === 'uniqueId' &&
+            rules[0].itemtype.item.rules[1].itemprop === 'timestamp' &&
+            rules[0].itemtype.item.rules[2].itemprop === 'value' &&
+            rules[1].itemprop === 'removeList' &&
+            rules[1].itemtype &&
+            rules[1].itemtype.type === 'array' &&
+            rules[1].itemtype.item.type === 'object' &&
+            rules[1].itemtype.item.rules[0].itemprop === 'uniqueId' &&
+            rules[1].itemtype.item.rules[1].itemprop === 'timestamp' &&
+            rules[0].itemtype.item.rules[2].itemprop === 'value'
+    );
+}
+
+export function checkORSetRecipeRules(rules: RecipeRule[]): boolean {
+    return Boolean(
+        rules[0].itemprop === 'addList' &&
+            rules[0].itemtype &&
+            rules[0].itemtype.type === 'array' &&
+            rules[0].itemtype.item.type === 'object' &&
+            rules[0].itemtype.item.rules[0].itemprop === 'uniqueId' &&
+            rules[0].itemtype.item.rules[1].itemprop === 'value' &&
+            rules[1].itemprop === 'removeList' &&
+            rules[1].itemtype &&
+            rules[1].itemtype.type === 'array' &&
+            rules[1].itemtype.item.type === 'object' &&
+            rules[1].itemtype.item.rules[0].itemprop === 'uniqueId' &&
+            rules[1].itemtype.item.rules[1].itemprop === 'value'
     );
 }
