@@ -35,7 +35,7 @@ interface OneTest$CRDTOrSet {
 const OneTest$CRDTOrSetRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTOrSet',
-    crdtConfig: new Map([['listStrOne', 'LWWSet']]),
+    crdtConfig: new Map([['setStrOne', 'ORSet']]),
     rule: [
         {
             itemprop: 'id',
