@@ -138,12 +138,13 @@ export class ORSet implements CRDTImplementation {
     }
 
     async generateMetaData(
-        dataOld: unknown = [],
+        dataOld: unknown = new Set(),
         dataNew: unknown,
         metadataOld: unknown = {addList: [], removeList: []},
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         console.log('ORSet generateMetaData');
+
         // #### STEP 1: Sanity checks and rule adaption ####
         if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
@@ -156,12 +157,12 @@ export class ORSet implements CRDTImplementation {
             throw new Error(`Old medatata has invalid format: ${metadataOld}`);
         }
 
-        if (!Array.isArray(dataOld)) {
-            throw new Error(`The ORSet needs dataOld to be of type array or undefined: ${dataOld}`);
+        if (!(dataOld instanceof Set) && dataOld !== undefined) {
+            throw new Error(`The ORSet needs dataOld to be of type Set or undefined: ${dataOld}`);
         }
 
-        if (!Array.isArray(dataNew)) {
-            throw new Error(`The ORSet needs dataNew to be of type array: ${dataNew}`);
+        if (!(dataNew instanceof Set)) {
+            throw new Error(`The ORSet needs dataNew to be of type Set: ${dataNew}`);
         }
 
         const ruleNoList = constructItemRuleFromListRule(rule);
