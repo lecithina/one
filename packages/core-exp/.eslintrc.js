@@ -145,7 +145,7 @@ module.exports = {
         'array-callback-return': 'error',
         // Require parens in arrow function arguments
         'arrow-parens': ['warn', 'as-needed'],
-        // Enforces getter/setter pairs in objects
+        // Enforces getter-setter pairs in objects
         'accessor-pairs': ['off', {setWithoutGet: true, getWithoutSet: false}],
         // Require space before/after arrow functions arrow
         'arrow-spacing': ['error', {before: true, after: true}],
@@ -254,7 +254,7 @@ module.exports = {
         'no-new-symbol': 'error',
         // Disallow the use of object properties of the global object (Math and JSON) as functions
         'no-obj-calls': 'error',
-        // Disallow reassignment of function parameters
+        // Disallow re-assignment of function parameters
         'no-param-reassign': ['error', {props: false}],
         // Disallow string concatenation when using _dirname and _filename
         // 'node/no-path-concat': 'error',
@@ -315,7 +315,7 @@ module.exports = {
         'no-unsafe-negation': 'error',
         // Disallow unnecessary .call() and .apply()
         'no-useless-call': 'warn',
-        // Disallow unnecessary catch claus
+        // Disallow unnecessary catch clause
         'no-useless-catch': 'error',
         // Disallow unnecessary computed property keys on objects
         'no-useless-computed-key': 'error',

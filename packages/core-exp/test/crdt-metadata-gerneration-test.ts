@@ -4,11 +4,14 @@ import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {LWWSet} from '../lib/crdt/LWWSet';
-import {ORSet} from '../lib/crdt/ORSet';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import * as StorageTestInit from './_helpers';
-import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
+import {
+    checkLWWSetRecipeRules,
+    checkORSetRecipeRules,
+    initCrdtModules,
+    storeVersionedObjectCRDT
+} from './_helpers-crdt';
 import {getObjectByIdObj} from '../lib/storage';
 import {registerRecipes} from '../lib/instance';
 /**
@@ -160,7 +163,7 @@ describe('CRDT check if the metadata generation works.', () => {
         const listStrOne_rules =
             // @ts-ignore
             generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules;
-        const isLWWSetRecipeRule = LWWSet.checkRecipeRules(listStrOne_rules);
+        const isLWWSetRecipeRule = checkLWWSetRecipeRules(listStrOne_rules);
         expect(isLWWSetRecipeRule).to.be.true;
     });
 
@@ -175,7 +178,7 @@ describe('CRDT check if the metadata generation works.', () => {
             // @ts-ignore
             generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[1].itemtype.rules;
 
-        const isOrSetRecipeRule = ORSet.checkRecipeRules(unversionedLvl1_listStrOne_rules);
+        const isOrSetRecipeRule = checkORSetRecipeRules(unversionedLvl1_listStrOne_rules);
         expect(isOrSetRecipeRule).to.be.true;
 
         // check if the crdtConfig did apply to the second level.
@@ -184,7 +187,7 @@ describe('CRDT check if the metadata generation works.', () => {
             generatedCrdtMetaRecipe.rule[1].itemtype.rules[1].itemtype.rules[0].itemtype.rules[0]
                 .itemtype.rules;
 
-        const isLWWSetRecipeRule = LWWSet.checkRecipeRules(unversionedLvl2_listStrOne_rules);
+        const isLWWSetRecipeRule = checkLWWSetRecipeRules(unversionedLvl2_listStrOne_rules);
         expect(isLWWSetRecipeRule).to.be.true;
 
         [generatedCrdtMetaRecipe].forEach(recipe => {

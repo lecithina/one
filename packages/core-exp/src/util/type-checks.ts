@@ -88,12 +88,12 @@ import {createError} from '../errors';
 import type {
     ArrayValue,
     BagValue,
-    SetValue,
     HashTypes,
     OneIdObjectTypes,
     OneObjectTypes,
     OneVersionedObjectTypes,
     RecipeRule,
+    SetValue,
     ValueType
 } from '../recipes';
 import type {FileCreation} from '../storage';

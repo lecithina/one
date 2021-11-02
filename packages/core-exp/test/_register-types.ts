@@ -3,12 +3,13 @@ import type {
     BLOB,
     CLOB,
     Instance,
+    OneCrdtObjectTypes,
+    OneCrdtMetaObjectTypeNames,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     Person,
     Recipe,
-    RecipeRule,
-    OneCrdtMetaObjectTypeNames
+    RecipeRule
 } from '../lib/recipes';
 import type {
     AnyObjectCreation,
@@ -71,6 +72,14 @@ declare module '@OneObjectInterfaces' {
         '@module/CreateCRDTsTestObjects': {
             args: any;
             result: VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>;
+        };
+        '@module/CRDTWriteObject': {
+            args: any;
+            result: VersionedObjectResult<OneCrdtObjectTypes>;
+        };
+        '@module/CRDTWriteObjectMergeOnly': {
+            args: any;
+            result: VersionedObjectResult<OneCrdtObjectTypes>;
         };
         '@module/CreateObjGraphIteratorTestObjs': {
             args: any;

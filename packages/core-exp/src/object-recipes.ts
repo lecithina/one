@@ -266,7 +266,8 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     recipes.set(recipe.name, recipe);
 
     if (recipe.crdtConfig !== undefined) {
-        // @ts-ignore remove after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
+        // TODO remove after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
+        // @ts-ignore
         const metaRecipeName: OneCrdtMetaObjectTypeNames = `${recipe.name}CrdtMeta`;
         const metaRecipe = generateCrdtMetaRecipe(recipe, metaRecipeName);
         recipes.set(metaRecipeName, metaRecipe);

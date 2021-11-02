@@ -1,3 +1,16 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module implements the CRDT LWWSet algorithm.
+ * @module
+ */
+
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
 import {constructItemRuleFromListRule} from '../util/recipe-checks';
@@ -181,23 +194,6 @@ export class LWWSet implements CRDTImplementation {
             timestamp: a.timestamp,
             value: a.value
         }));
-    }
-
-    public static checkRecipeRules(rules: RecipeRule[]): boolean {
-        return Boolean(
-            rules[0].itemprop === 'addList' &&
-                rules[0].itemtype &&
-                rules[0].itemtype.type === 'bag' &&
-                rules[0].itemtype.item.type === 'object' &&
-                rules[0].itemtype.item.rules[0].itemprop === 'timestamp' &&
-                rules[0].itemtype.item.rules[1].itemprop === 'value' &&
-                rules[1].itemprop === 'removeList' &&
-                rules[1].itemtype &&
-                rules[1].itemtype.type === 'bag' &&
-                rules[1].itemtype.item.type === 'object' &&
-                rules[1].itemtype.item.rules[0].itemprop === 'timestamp' &&
-                rules[1].itemtype.item.rules[1].itemprop === 'value'
-        );
     }
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
