@@ -10,6 +10,7 @@
         "type": "git",
         "url": "git+https://github.com/refinio/one.core.git"
     },
+    "files": ["lib/", "test/*.js", "doc/", "scripts/", "package.json", "LICENSE.md", "README.md"],
     "bugs": {
         "url": "https://github.com/refinio/one.core/issues"
     },
