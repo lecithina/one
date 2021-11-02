@@ -17,17 +17,19 @@ start({types: ['error']});
 declare module '@OneObjectInterfaces' {
     export interface OneCrdtObjectInterfaces {
         OneTest$CRDTOrSet: OneTest$CRDTOrSet;
+        OneTest$CRDTOrSetForArrays: OneTest$CRDTOrSetForArrays;
     }
 
     export interface OneCrdtIdObjectInterfaces {
         OneTest$CRDTOrSet: Pick<OneTest$CRDTOrSet, '$type$' | 'id'>;
+        OneTest$CRDTOrSetForArrays: Pick<OneTest$CRDTOrSetForArrays, '$type$' | 'id'>;
     }
 }
 
 interface OneTest$CRDTOrSet {
     $type$: 'OneTest$CRDTOrSet';
     id: string;
-    listStrOne: Set<string>;
+    setStrOne: Set<string>;
 }
 
 const OneTest$CRDTOrSetRecipe: Recipe = {
@@ -41,13 +43,36 @@ const OneTest$CRDTOrSetRecipe: Recipe = {
             isId: true
         },
         {
-            itemprop: 'listStrOne',
+            itemprop: 'setStrOne',
             itemtype: {type: 'set', item: {type: 'string'}}
         }
     ]
 };
 
-const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTOrSetRecipe];
+interface OneTest$CRDTOrSetForArrays {
+    $type$: 'OneTest$CRDTOrSetForArrays';
+    id: string;
+    arrayStrOne: string[];
+}
+
+const OneTest$CRDTOrSetForArraysRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$CRDTOrSetForArrays',
+    crdtConfig: new Map(),
+    rule: [
+        {
+            itemprop: 'id',
+            itemtype: {type: 'string'},
+            isId: true
+        },
+        {
+            itemprop: 'arrayStrOne',
+            itemtype: {type: 'array', item: {type: 'string'}}
+        }
+    ]
+};
+
+const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTOrSetRecipe, OneTest$CRDTOrSetForArraysRecipe];
 
 // ---------------------- Tests ----------------------
 describe('CRDT ORSet test.', () => {
@@ -59,13 +84,22 @@ describe('CRDT ORSet test.', () => {
     after(() => StorageTestInit.deleteTestDB());
 
     it('Should store a recipe with itemtype set.', async () => {
+        const crdtOrSetArray: OneTest$CRDTOrSetForArrays = {
+            $type$: 'OneTest$CRDTOrSetForArrays',
+            id: 'merge_crdt',
+            arrayStrOne: ['a', 'b']
+        };
+
+        const resultOrSetForArrays = await storeVersionedObjectCRDT(crdtOrSetArray);
+        console.log(resultOrSetForArrays);
+
         const crdtOrSet: OneTest$CRDTOrSet = {
             $type$: 'OneTest$CRDTOrSet',
             id: 'merge_crdt',
-            listStrOne: new Set(['a', 'b'])
+            setStrOne: new Set(['a', 'b'])
         };
 
-        const storeCrdtV1Result = await storeVersionedObjectCRDT(crdtOrSet);
-        console.log(storeCrdtV1Result);
+        const resultOrSet = await storeVersionedObjectCRDT(crdtOrSet);
+        console.log(resultOrSet);
     });
 });
