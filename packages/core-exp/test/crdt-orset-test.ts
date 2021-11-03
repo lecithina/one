@@ -91,7 +91,7 @@ describe('CRDT ORSet test.', () => {
         };
 
         const resultOrSetForArrays = await storeVersionedObjectCRDT(crdtOrSetArray);
-        console.log(resultOrSetForArrays);
+        expect(Array.isArray(resultOrSetForArrays.obj.arrayStrOne)).to.be.true;
 
         const crdtOrSet: OneTest$CRDTOrSet = {
             $type$: 'OneTest$CRDTOrSet',
@@ -100,6 +100,6 @@ describe('CRDT ORSet test.', () => {
         };
 
         const resultOrSet = await storeVersionedObjectCRDT(crdtOrSet);
-        console.log(resultOrSet);
+        expect(resultOrSet.obj.setStrOne instanceof Set).to.be.true;
     });
 });
