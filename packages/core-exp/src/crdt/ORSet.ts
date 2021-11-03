@@ -282,8 +282,6 @@ export class ORSet implements CRDTImplementation {
             throw new Error(`The ORSet needs objToMerge to be of type Set: ${objToMerge}`);
         }
 
-        const ruleNoList = constructItemRuleFromListRule(rule);
-
         // #### STEP 2: Calculate new metadata by merging the old ones ####
         const mergedAddList = ORSet.mergeFilterList(
             metadataLatestVersion.addList,
@@ -295,9 +293,7 @@ export class ORSet implements CRDTImplementation {
         );
 
         // #### STEP 3: Generate the new data object ####
-        const data = ORSet.computeAliveElements(mergedAddList, mergedRemoveList);
-
-        const filteredData = ORSet.filterDuplicateValues(data, ruleNoList);
+        const aliveElements = ORSet.computeAliveElements(mergedAddList, mergedRemoveList);
 
         // #### STEP 4: return metadata and data ####
         return {
@@ -305,27 +301,8 @@ export class ORSet implements CRDTImplementation {
                 addList: mergedAddList,
                 removeList: mergedRemoveList
             },
-            data: filteredData
+            data: new Set(aliveElements)
         };
-    }
-
-    /**
-     * Filter duplicate values by comparing serialized values.
-     * @param {unknown[]} values
-     * @param {RecipeRule} ruleNoList
-     * @returns {unknown[]}
-     * @private
-     */
-    private static filterDuplicateValues(values: unknown[], ruleNoList: RecipeRule): Set<unknown> {
-        const serializedValues: Array<[string, any]> = values.map(elem => {
-            return [convertValue(ruleNoList, elem), elem];
-        });
-
-        // map creation will eliminate the duplicates because the key is the microdata
-        // representation
-        const dataOldMap = new Map(serializedValues);
-
-        return new Set(dataOldMap.values());
     }
 
     /**
