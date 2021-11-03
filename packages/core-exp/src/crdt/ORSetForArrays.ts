@@ -7,7 +7,7 @@
  */
 
 /**
- * This module implements the CRDT ORSet algorithm.
+ * This module implements the CRDT ORSetForArrays algorithm.
  * @module
  */
 import {convertValue} from '../object-to-microdata';
@@ -90,7 +90,7 @@ export class ORSetForArrays implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
-                `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
+                `generateRecipeRules: You cannot use the ORSetForArrays implementation if the data type' +
                     ' is not a set: ${rule}`
             );
         }
@@ -147,7 +147,7 @@ export class ORSetForArrays implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
         if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
-                `generateMetaData: You cannot use the ORSet implementation if the data type is' +
+                `generateMetaData: You cannot use the ORSetForArrays implementation if the data type is' +
                     ' not a set: ${rule}`
             );
         }
@@ -157,11 +157,13 @@ export class ORSetForArrays implements CRDTImplementation {
         }
 
         if (!Array.isArray(dataOld)) {
-            throw new Error(`The ORSet needs dataOld to be of type array or undefined: ${dataOld}`);
+            throw new Error(
+                `The ORSetForArrays needs dataOld to be of type array or undefined: ${dataOld}`
+            );
         }
 
         if (!Array.isArray(dataNew)) {
-            throw new Error(`The ORSet needs dataNew to be of type array: ${dataNew}`);
+            throw new Error(`The ORSetForArrays needs dataNew to be of type array: ${dataNew}`);
         }
 
         const ruleNoList = constructItemRuleFromListRule(rule);
@@ -237,7 +239,7 @@ export class ORSetForArrays implements CRDTImplementation {
 
         if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
             throw new Error(
-                `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
+                `mergeMetaData: You cannot use the ORSetForArrays implementation if the data type is not' +
                     ' a set: ${rule}`
             );
         }
@@ -266,11 +268,15 @@ export class ORSetForArrays implements CRDTImplementation {
         }
 
         if (!Array.isArray(objLatestVersion)) {
-            throw new Error(`The ORSet needs dataOld to be of type array: ${objLatestVersion}`);
+            throw new Error(
+                `The ORSetForArrays needs dataOld to be of type array: ${objLatestVersion}`
+            );
         }
 
         if (!Array.isArray(objToMerge)) {
-            throw new Error(`The ORSet needs dataMerge to be of type array: ${objToMerge}`);
+            throw new Error(
+                `The ORSetForArrays needs dataMerge to be of type array: ${objToMerge}`
+            );
         }
 
         const ruleNoList = constructItemRuleFromListRule(rule);
