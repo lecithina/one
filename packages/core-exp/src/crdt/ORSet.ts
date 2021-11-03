@@ -253,7 +253,7 @@ export class ORSet implements CRDTImplementation {
         // equivalent to an empty array.
         if (objLatestVersion === undefined) {
             // eslint-disable-next-line no-param-reassign
-            objLatestVersion = [];
+            objLatestVersion = new Set();
 
             if (metadataLatestVersion === undefined) {
                 // eslint-disable-next-line no-param-reassign
@@ -272,12 +272,14 @@ export class ORSet implements CRDTImplementation {
             throw new Error(`Merge metadata has invalid format: ${metadataToMerge}`);
         }
 
-        if (!Array.isArray(objLatestVersion)) {
-            throw new Error(`The ORSet needs dataOld to be of type array: ${objLatestVersion}`);
+        if (!(objLatestVersion instanceof Set)) {
+            throw new Error(
+                `The ORSet needs objLatestVersion to be of type Set or undefined: ${objLatestVersion}`
+            );
         }
 
-        if (!Array.isArray(objToMerge)) {
-            throw new Error(`The ORSet needs dataMerge to be of type array: ${objToMerge}`);
+        if (!(objToMerge instanceof Set)) {
+            throw new Error(`The ORSet needs objToMerge to be of type Set: ${objToMerge}`);
         }
 
         const ruleNoList = constructItemRuleFromListRule(rule);
@@ -314,7 +316,7 @@ export class ORSet implements CRDTImplementation {
      * @returns {unknown[]}
      * @private
      */
-    private static filterDuplicateValues(values: unknown[], ruleNoList: RecipeRule): unknown[] {
+    private static filterDuplicateValues(values: unknown[], ruleNoList: RecipeRule): Set<unknown> {
         const serializedValues: Array<[string, any]> = values.map(elem => {
             return [convertValue(ruleNoList, elem), elem];
         });
@@ -323,7 +325,7 @@ export class ORSet implements CRDTImplementation {
         // representation
         const dataOldMap = new Map(serializedValues);
 
-        return [...dataOldMap.values()];
+        return new Set(dataOldMap.values());
     }
 
     /**
