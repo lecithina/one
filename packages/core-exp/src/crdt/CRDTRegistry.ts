@@ -19,22 +19,29 @@ import {LWWSet} from './LWWSet';
 import {ObjectCRDT} from './ObjectCRDT';
 import {ORRegister} from './ORRegister';
 import {ORSet} from './ORSet';
+import {ORSetForArrays} from './ORSetForArrays';
 
 export type CRDTImplementationTypes = 'list' | 'set' | 'register' | 'object';
-export type CRDTImplementationNames = 'LWWRegister' | 'LWWSet' | 'ORRegister' | 'ORSet';
+export type CRDTImplementationNames =
+    | 'LWWRegister'
+    | 'LWWSet'
+    | 'ORRegister'
+    | 'ORSet'
+    | 'ORSetForArrays';
 
 const crdtImplementationsMap = new Map<
     CRDTImplementationTypes | CRDTImplementationNames,
     CRDTImplementation
 >([
-    ['list', new ORSet()],
+    ['list', new ORSetForArrays()],
     ['set', new ORSet()],
     ['register', new ORRegister()],
     ['object', new ObjectCRDT()],
     ['LWWRegister', new LWWRegister()],
     ['LWWSet', new LWWSet()],
     ['ORRegister', new ORRegister()],
-    ['ORSet', new ORSet()]
+    ['ORSet', new ORSet()],
+    ['ORSetForArrays', new ORSetForArrays()]
 ]);
 
 /**
