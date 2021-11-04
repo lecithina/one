@@ -1,9 +1,0 @@
-Add to package.json:
-
-"react-native-fetch-blob": "github:lll000111/react-native-fetch-blob#0.10.9",
-"react-native-get-random-values": "*",
-"react-native-sha256": "github:lll000111/react-native-sha256",
-
-Removed from there because we don't do anything with React-Native and possibly never will again.
-We kept getting numerous "npm audit" vulnerability reports though for stuff only included because
-of this.
