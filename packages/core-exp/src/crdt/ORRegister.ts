@@ -110,7 +110,7 @@ export class ORRegister implements CRDTImplementation {
                             },
                             {
                                 itemprop: 'value',
-                                inheritFrom: {rule: path, exclude: ['list']}
+                                inheritFrom: {rule: path, extract: 'CollectionItemType'}
                             }
                         ]
                     }
@@ -133,7 +133,7 @@ export class ORRegister implements CRDTImplementation {
                             },
                             {
                                 itemprop: 'value',
-                                inheritFrom: {rule: path, exclude: ['list']}
+                                inheritFrom: {rule: path, extract: 'CollectionItemType'}
                             }
                         ]
                     }

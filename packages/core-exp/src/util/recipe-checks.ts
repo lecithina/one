@@ -369,37 +369,6 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
     ]);
 
 /**
- * @private
- * @static
- * @param {*} thing - An argument that can be of any type
- * @returns {boolean} True if the argument is a `RuleInheritanceWithOptions` object, false if not
- */
-function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceWithOptions {
-    if (!isObject(thing)) {
-        return false;
-    }
-
-    if (!isString(thing.rule)) {
-        return false;
-    }
-
-    if (thing.rule.split('.').length < 2) {
-        return false;
-    }
-
-    if (!Array.isArray(thing.exclude)) {
-        return false;
-    }
-
-    // noinspection RedundantIfStatementJS
-    if (!thing.exclude.every(item => isString(item))) {
-        return false;
-    }
-
-    return true;
-}
-
-/**
  * Common ensurer for no option value types
  * @param {ValueType} typeObj
  * @param {number} index
@@ -721,4 +690,33 @@ export function constructItemRuleFromListRule(rule: RecipeRule): RecipeRule {
     }
 
     return {itemprop: rule.itemprop, itemtype: rule.itemtype.item};
+}
+
+/**
+ * @param {*} thing - An argument that can be of any type
+ * @returns {boolean} True if the argument is a `RuleInheritanceWithOptions` object, false if not
+ */
+export function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceWithOptions {
+    if (!isObject(thing)) {
+        return false;
+    }
+
+    if (!isString(thing.rule)) {
+        return false;
+    }
+
+    if (thing.rule.split('.').length < 2) {
+        return false;
+    }
+
+    if (!isString(thing.extract)) {
+        return false;
+    }
+
+    // noinspection RedundantIfStatementJS
+    if (!['MapItemType', 'CollectionItemType'].includes(thing.extract)) {
+        return false;
+    }
+
+    return true;
 }

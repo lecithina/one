@@ -218,7 +218,7 @@ export class LWWSet implements CRDTImplementation {
                             },
                             {
                                 itemprop: 'value',
-                                inheritFrom: {rule: path, exclude: ['list']}
+                                inheritFrom: {rule: path, extract: 'CollectionItemType'}
                             }
                         ]
                     }
@@ -237,7 +237,7 @@ export class LWWSet implements CRDTImplementation {
                             },
                             {
                                 itemprop: 'value',
-                                inheritFrom: {rule: path, exclude: ['list']}
+                                inheritFrom: {rule: path, extract: 'CollectionItemType'}
                             }
                         ]
                     }
