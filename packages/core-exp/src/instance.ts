@@ -343,7 +343,7 @@ export async function registerRecipes(
 ): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
     // Sort recipes so that CRDT recipes are at the end of the array.
     // Prevents errors due to crdt recipes linking to recipes not jet registered.
-    const crdtRecipesAtTheEnd = recipes.sort(recipe => (recipe.crdtConfig ? 1 : -1));
+    const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (recipe.crdtConfig ? 1 : -1));
 
     // Add the recipes (if any) to the runtime so that they are available in this runtime.
     // This will throw an error if there is a problem with a Recipe object.
