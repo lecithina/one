@@ -1,10 +1,24 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module implements the object CRDT, which in itself is no CRDT algorithm but
+ * the toplevel object which resolves nested objects.
+ * @module
+ */
+
 import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt';
 import {generateMetaRecipeForRule} from '../crdt-recipes';
 import {resolveRuleInheritance} from '../object-recipes';
 import {hasTypeInRule} from '../util/type-checks';
 import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
-import type {RecipeRule} from '../recipes';
+import type {Recipe, RecipeRule} from '../recipes';
 
 /**
  * Implementation of Object CRDT. This is a parent for the other CRDT implementations.
@@ -16,7 +30,11 @@ import type {RecipeRule} from '../recipes';
  * https://hal.inria.fr/inria-00555588/document
  */
 export class ObjectCRDT implements CRDTImplementation {
-    generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
+    generateRecipeRules(
+        rule: RecipeRule,
+        path: string,
+        crdtConfig?: Recipe['crdtConfig']
+    ): RecipeRule[] {
         const crdtRules: RecipeRule[] = [];
 
         if (!(hasTypeInRule(rule) && rule.itemtype.type === 'object')) {
@@ -32,7 +50,10 @@ export class ObjectCRDT implements CRDTImplementation {
 
             const subrule: RecipeRule = {
                 itemprop: actualRule.itemprop,
-                itemtype: {type: 'object', rules: generateMetaRecipeForRule(resolvedRule, path)}
+                itemtype: {
+                    type: 'object',
+                    rules: generateMetaRecipeForRule(resolvedRule, path, crdtConfig)
+                }
             };
             crdtRules.push(subrule);
         }
@@ -44,7 +65,8 @@ export class ObjectCRDT implements CRDTImplementation {
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
-        rule: RecipeRule
+        rule: RecipeRule,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<Record<string, any>> {
         const metaData: Record<string, any> = {};
 
@@ -70,7 +92,13 @@ export class ObjectCRDT implements CRDTImplementation {
 
         const metaDataParts = await Promise.all(
             rule.itemtype.rules.map(async actualRule => {
-                return await generateCrdtMetadataForRule(actualRule, dataNew, dataOld, metadataOld);
+                return await generateCrdtMetadataForRule(
+                    actualRule,
+                    dataNew,
+                    dataOld,
+                    metadataOld,
+                    crdtConfig
+                );
             })
         );
 
@@ -90,7 +118,8 @@ export class ObjectCRDT implements CRDTImplementation {
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
-        rule: Readonly<RecipeRule>
+        rule: Readonly<RecipeRule>,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<{metadata: Record<string, any>; data: Record<string, any>}> {
         const objMerged: Record<string, any> = {};
         const metadataMerged: Record<string, any> = {};
@@ -128,7 +157,8 @@ export class ObjectCRDT implements CRDTImplementation {
                     metadataLatestVersion,
                     objToMerge,
                     metadataToMerge,
-                    actualRule
+                    actualRule,
+                    crdtConfig
                 );
             })
         );

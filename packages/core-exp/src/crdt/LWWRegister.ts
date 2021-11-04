@@ -1,3 +1,15 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module implements the CRDT LWWRegister algorithm.
+ * @module
+ */
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
 import type {CRDTImplementation} from './CRDTImplementation';

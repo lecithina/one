@@ -1,20 +1,61 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module takes care of registering all CRDT implementations.
+ *
+ * Specific algorithms need to be added to CRDTImplementationNames and then in the
+ * crdtImplementationMap.
+ * @module
+ */
 import type {CRDTImplementation} from './CRDTImplementation';
+import {LWWRegister} from './LWWRegister';
+import {LWWSet} from './LWWSet';
 import {ObjectCRDT} from './ObjectCRDT';
 import {ORRegister} from './ORRegister';
 import {ORSet} from './ORSet';
 
-const crdtImplementations = new Map<string, CRDTImplementation>();
+export type CRDTImplementationTypes = 'list' | 'set' | 'register' | 'object';
+export type CRDTImplementationNames = 'LWWRegister' | 'LWWSet' | 'ORRegister' | 'ORSet';
 
-export function registerCrdtImplementation(type: string, impl: CRDTImplementation): void {
-    crdtImplementations.set(type, impl);
+const crdtImplementationsMap = new Map<
+    CRDTImplementationTypes | CRDTImplementationNames,
+    CRDTImplementation
+>([
+    ['list', new ORSet()],
+    ['set', new ORSet()],
+    ['register', new ORRegister()],
+    ['object', new ObjectCRDT()],
+    ['LWWRegister', new LWWRegister()],
+    ['LWWSet', new LWWSet()],
+    ['ORRegister', new ORRegister()],
+    ['ORSet', new ORSet()]
+]);
+
+/**
+ * Returns the algorithm for the supplied type or name
+ * @param {CRDTImplementationTypes} crdtImplementationType
+ * @param {CRDTImplementationNames} crdtImplementationName
+ * @returns {CRDTImplementation}
+ */
+export function getCrdtImplementation(
+    crdtImplementationType: CRDTImplementationTypes,
+    crdtImplementationName?: CRDTImplementationNames
+): CRDTImplementation {
+    const crdtImplementation = crdtImplementationsMap.get(
+        crdtImplementationName ? crdtImplementationName : crdtImplementationType
+    );
+
+    if (crdtImplementation === undefined) {
+        throw new Error(
+            `Didn't find ${crdtImplementationName} or its default ${crdtImplementationType} in the CRDT registry.`
+        );
+    }
+
+    return crdtImplementation;
 }
-
-export function getCrdtImplementation(type: string): CRDTImplementation | undefined {
-    return crdtImplementations.get(type);
-}
-
-// Don't do this here. There is a better place for it.
-registerCrdtImplementation('list', new ORSet());
-registerCrdtImplementation('set', new ORSet());
-registerCrdtImplementation('register', new ORRegister());
-registerCrdtImplementation('object', new ObjectCRDT());

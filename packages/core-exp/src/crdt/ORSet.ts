@@ -1,3 +1,15 @@
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This module implements the CRDT ORSet algorithm.
+ * @module
+ */
 import {convertValue} from '../object-to-microdata';
 import {createRandomString} from '../system/crypto-helpers';
 import {constructItemRuleFromListRule} from '../util/recipe-checks';

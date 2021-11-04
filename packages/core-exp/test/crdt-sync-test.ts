@@ -1,14 +1,18 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
-import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} from '../lib/storage';
+import {getObjectByIdObj} from '../lib/storage';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
+import type {Recipe, CRDTMetaData} from '../lib/recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
 import * as StorageTestInit from './_helpers';
+import {
+    initCrdtModules,
+    storeVersionedObjectCRDT,
+    storeVersionedObjectCRDTMergeOnly
+} from './_helpers-crdt';
+import {registerRecipes} from '../lib/instance';
 
 /**
  *  These CRDT tests are intended to test the synchronous use cases.
@@ -39,22 +43,6 @@ declare module '@OneObjectInterfaces' {
         OneSyncTest$CRDTString: Pick<OneSyncTest$CRDTString, '$type$' | 'id'>;
         OneSyncTest$CRDTThrow: Pick<OneSyncTest$CRDTThrow, '$type$' | 'id'>;
         OneSyncTest$CRDTList: Pick<OneSyncTest$CRDTList, '$type$' | 'id'>;
-    }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneSyncTest$CRDTOptionalMeta: OneSyncTest$CRDTOptionalMeta;
-        OneSyncTest$CRDTSimpleMeta: OneSyncTest$CRDTSimpleMeta;
-        OneSyncTest$CRDTStringMeta: OneSyncTest$CRDTStringMeta;
-        OneSyncTest$CRDTThrowMeta: OneSyncTest$CRDTThrowMeta;
-        OneSyncTest$CRDTListMeta: OneSyncTest$CRDTListMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneSyncTest$CRDTOptional: OneSyncTest$CRDTOptionalMeta;
-        OneSyncTest$CRDTSimple: OneSyncTest$CRDTSimpleMeta;
-        OneSyncTest$CRDTString: OneSyncTest$CRDTStringMeta;
-        OneSyncTest$CRDTThrow: OneSyncTest$CRDTThrowMeta;
-        OneSyncTest$CRDTList: OneSyncTest$CRDTListMeta;
     }
 }
 
@@ -103,29 +91,10 @@ interface OneSyncTest$OptionalUnversionedLvl2 {
     listNumApp: number[];
 }
 
-interface OneSyncTest$CRDTOptionalMeta extends CRDTMetaData<OneSyncTest$CRDTOptional> {
-    $type$: 'OneSyncTest$CRDTOptionalMeta';
-}
-
-interface OneSyncTest$CRDTSimpleMeta extends CRDTMetaData<OneSyncTest$CRDTSimple> {
-    $type$: 'OneSyncTest$CRDTSimpleMeta';
-}
-
-interface OneSyncTest$CRDTStringMeta extends CRDTMetaData<OneSyncTest$CRDTString> {
-    $type$: 'OneSyncTest$CRDTStringMeta';
-}
-
-interface OneSyncTest$CRDTThrowMeta extends CRDTMetaData<OneSyncTest$CRDTThrow> {
-    $type$: 'OneSyncTest$CRDTThrowMeta';
-}
-
-interface OneSyncTest$CRDTListMeta extends CRDTMetaData<OneSyncTest$CRDTList> {
-    $type$: 'OneSyncTest$CRDTListMeta';
-}
-
 const OneSyncTest$CRDTThrowRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTThrow',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -143,6 +112,7 @@ const OneSyncTest$CRDTThrowRecipe: Recipe = {
 const OneSyncTest$CRDTListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTList',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -159,6 +129,7 @@ const OneSyncTest$CRDTListRecipe: Recipe = {
 const OneSyncTest$CRDTSimpleRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTSimple',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -190,6 +161,7 @@ const OneSyncTest$CRDTSimpleRecipe: Recipe = {
 const OneSyncTest$CRDTOptionalRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTOptional',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -210,6 +182,7 @@ const OneSyncTest$CRDTOptionalRecipe: Recipe = {
 const OneSyncTest$CRDTStringRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTString',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -223,167 +196,50 @@ const OneSyncTest$CRDTStringRecipe: Recipe = {
     ]
 };
 
+const OneSyncTest$OptionalUnversionedLvl1Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneSyncTest$OptionalUnversionedLvl1',
+    rule: [
+        {
+            itemprop: 'unversionedOptionalLvl2',
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['OneSyncTest$OptionalUnversionedLvl2'])
+            }
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+
+const OneSyncTest$OptionalUnversionedLvl2Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneSyncTest$OptionalUnversionedLvl2',
+    rule: [
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+
 const CRDT_TEST_RECIPES: Recipe[] = [
-    {
-        $type$: 'Recipe',
-        name: 'OneSyncTest$OptionalUnversionedLvl1',
-        rule: [
-            {
-                itemprop: 'unversionedOptionalLvl2',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['OneSyncTest$OptionalUnversionedLvl2'])
-                }
-            },
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
-            }
-        ]
-    },
-    {
-        $type$: 'Recipe',
-        name: 'OneSyncTest$OptionalUnversionedLvl2',
-        rule: [
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
-            }
-        ]
-    },
-    OneSyncTest$CRDTOptionalRecipe,
-    OneSyncTest$CRDTSimpleRecipe,
+    OneSyncTest$CRDTListRecipe,
     OneSyncTest$CRDTStringRecipe,
-    OneSyncTest$CRDTThrowRecipe,
-    OneSyncTest$CRDTListRecipe
+    OneSyncTest$CRDTSimpleRecipe,
+    OneSyncTest$CRDTOptionalRecipe,
+    OneSyncTest$OptionalUnversionedLvl1Recipe,
+    OneSyncTest$OptionalUnversionedLvl2Recipe
 ];
-
-// ---------------------- Plans ----------------------
-/**
- * This is the plan that is used to write CRDTObjects
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @param {SHA256Hash<OneCrdtObjectTypes>} objBase
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObject(
-    WriteStorage: WriteStorageApi,
-    obj: OneCrdtObjectTypes,
-    objBase?: SHA256Hash<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDT(obj, objBase);
-}
-
-/**
- * This is the plan that is used to write CRDTObjects with the API used by chums.
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObjectMergeOnly(
-    WriteStorage: WriteStorageApi,
-    obj: CRDTMetaData<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDTMergeOnly(obj);
-}
-
-/**
- * Write a CRDT Object
- * @template T
- * @param {T} obj
- * @param {SHA256Hash<T>} objBase
- * @returns {Promise<T>}
- */
-async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
-    obj: T,
-    objBase?: SHA256Hash<T>
-): Promise<VersionedObjectResult<T>> {
-    return (await createSingleObjectThroughPurePlan(
-        {
-            module: '@module/CRDTWriteObject',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        },
-        obj,
-        objBase
-    )) as VersionedObjectResult<T>;
-}
-
-/**
- * Store a CRDT object with the same API the chum uses.
- * @template T
- * @param {T} obj
- * @returns {Promise<T>}
- */
-async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-    obj: CRDTMetaData<T>
-): Promise<VersionedObjectResult<T>> {
-    return (await createSingleObjectThroughPurePlan(
-        {
-            module: '@module/CRDTWriteObjectMergeOnly',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        },
-        obj
-    )) as VersionedObjectResult<T>;
-}
 
 // ---------------------- Tests ----------------------
 describe('CRDT sychronous test suite', () => {
     before(async () => {
         await StorageTestInit.init();
-
-        const storeCrdtModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObject.toString();
-        await StorageTestInit.createCodeModule('CRDTWriteObject', storeCrdtModuleCode);
-
-        const storeCRDTMergeOnlyModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObjectMergeOnly.toString();
-        await StorageTestInit.createCodeModule(
-            'CRDTWriteObjectMergeOnly',
-            storeCRDTMergeOnlyModuleCode
-        );
-
-        CRDT_TEST_RECIPES.forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
-
-        const OneSyncTest$CRDTOptionalMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTOptionalRecipe,
-            'OneSyncTest$CRDTOptionalMeta'
-        );
-
-        const OneSyncTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTSimpleRecipe,
-            'OneSyncTest$CRDTSimpleMeta'
-        );
-
-        const OneSyncTest$CRDTStringMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTStringRecipe,
-            'OneSyncTest$CRDTStringMeta'
-        );
-
-        const OneSyncTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneSyncTest$CRDTListRecipe,
-            'OneSyncTest$CRDTListMeta'
-        );
-
-        [
-            OneSyncTest$CRDTOptionalMetaRecipe,
-            OneSyncTest$CRDTSimpleMetaRecipe,
-            OneSyncTest$CRDTStringMetaRecipe,
-            OneSyncTest$CRDTListMetaRecipe
-        ].forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
+        await initCrdtModules();
+        await registerRecipes(CRDT_TEST_RECIPES);
     });
     after(() => StorageTestInit.deleteTestDB());
 
@@ -391,11 +247,18 @@ describe('CRDT sychronous test suite', () => {
         'Should throw when generating meta-recipe for optional list fields. The optional list' +
             ' fields are not yet supported for CRDTs.',
         () => {
+            let receivedExpectedError = false;
+
             try {
-                generateCrdtMetaRecipe(OneSyncTest$CRDTThrowRecipe, 'OneSyncTest$CRDTThrowMeta');
+                generateCrdtMetaRecipe(
+                    OneSyncTest$CRDTThrowRecipe,
+                    'OneSyncTest$CRDTThrowCrdtMeta'
+                );
             } catch (e) {
                 expect(e.message).contains('Optional lists for CRDTs are not supported');
+                receivedExpectedError = true;
             }
+            expect(receivedExpectedError).to.be.true;
         }
     );
 
@@ -741,7 +604,7 @@ describe('CRDT sychronous test suite', () => {
 
             const now = Date.now();
             const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHash,
                 crdt: {id: {timestamp: now}, str: {timestamp: now}}
             };
@@ -770,7 +633,7 @@ describe('CRDT sychronous test suite', () => {
 
             const nowV2 = Date.now() + 1;
             const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHashV2,
                 crdt: {id: {timestamp: nowV2}, str: {timestamp: nowV2}}
             };
@@ -809,7 +672,7 @@ describe('CRDT sychronous test suite', () => {
 
             const now = Date.now();
             const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHash,
                 crdt: {
                     id: {
@@ -853,7 +716,7 @@ describe('CRDT sychronous test suite', () => {
 
             const nowV2 = Date.now() + 1;
             const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
-                $type$: 'OneSyncTest$CRDTStringMeta',
+                $type$: 'OneSyncTest$CRDTStringCrdtMeta',
                 data: objHashV2,
                 crdt: {
                     id: {

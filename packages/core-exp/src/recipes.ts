@@ -1094,6 +1094,7 @@ export interface Recipe {
     $type$: 'Recipe';
     name: OneObjectTypeNames;
     rule: RecipeRule[];
+    crdtConfig?: Map<string, CRDTImplementationNames>;
 }
 
 /**
@@ -1217,6 +1218,7 @@ export interface MetaObjectList {
 declare module '@OneObjectInterfaces' {
     export interface OneCrdtObjectInterfaces {
         CrdtDummy: CrdtDummy;
+        CrdtDummy2: CrdtDummy2;
     }
 }
 
@@ -1226,6 +1228,7 @@ declare module '@OneObjectInterfaces' {
 declare module '@OneObjectInterfaces' {
     export interface OneCrdtIdObjectInterfaces {
         CrdtDummy: Pick<CrdtDummy, 'id' | '$type$'>;
+        CrdtDummy2: Pick<CrdtDummy2, 'id' | '$type$'>;
     }
 }
 
@@ -1251,11 +1254,9 @@ export interface CrdtDummy {
     id: string;
 }
 
-/**
- * See CrdtDummy type for explanation why this type exists.
- */
-export interface CrdtDummyMeta extends CRDTMetaData<CrdtDummy> {
-    $type$: 'CrdtDummyMeta';
+export interface CrdtDummy2 {
+    $type$: 'CrdtDummy2';
+    id: string;
 }
 
 // ######## CRDT Metadata Types ########
@@ -1264,7 +1265,7 @@ export interface CrdtDummyMeta extends CRDTMetaData<CrdtDummy> {
  * The typescript interface for crdt metadata objects.
  */
 export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
-    $type$: OneCrdtToMetaObjectInterfaces[T['$type$']]['$type$'];
+    $type$: `${T['$type$']}CrdtMeta`;
     data: SHA256Hash<T>; // Pointer to the data
     crdt: Record<string, any>; // The crdt metadata.
     source?: 'local' | 'remote'; // A source string that lets us distinguish between remote and
@@ -1278,18 +1279,15 @@ export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
  * in OneCrdtObjectInterfaces. So there is a 1:1 relationship between them.
  */
 declare module '@OneObjectInterfaces' {
-    export interface OneCrdtMetaObjectInterfaces {
-        CrdtDummyMeta: CrdtDummyMeta;
-    }
-}
+    export type OneCrdtMetaObjectInterfaces = {
+        [k in keyof OneCrdtObjectInterfaces as `${k}CrdtMeta`]: CRDTMetaData<
+            OneCrdtObjectInterfaces[k]
+        >;
+    };
 
-/**
- * This interface maps the crdt types to its metadata type.
- */
-declare module '@OneObjectInterfaces' {
-    export interface OneCrdtToMetaObjectInterfaces {
-        CrdtDummy: CrdtDummyMeta;
-    }
+    export type OneCrdtToMetaObjectInterfaces = {
+        [k in keyof OneCrdtObjectInterfaces]: CRDTMetaData<OneCrdtObjectInterfaces[k]>;
+    };
 }
 
 /**
@@ -1306,10 +1304,10 @@ import type {
     OneIdObjectInterfaces,
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces,
-    OneCrdtToMetaObjectInterfaces,
     OneCrdtObjectInterfaces,
     OneCrdtMetaObjectInterfaces
 } from '@OneObjectInterfaces';
+import type {CRDTImplementationNames} from './crdt/CRDTRegistry';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {FileCreationStatus} from './storage';
 
@@ -2016,6 +2014,15 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // <span itemprop="name">${name}</span>
                 itemprop: 'name',
                 isId: true
+            },
+            {
+                itemprop: 'crdtConfig',
+                optional: true,
+                itemtype: {
+                    type: 'map',
+                    key: {type: 'string'},
+                    value: {type: 'string'}
+                }
             },
             {
                 itemprop: 'rule',
