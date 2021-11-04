@@ -23,18 +23,20 @@ import {generateCrdtMetaRecipe} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {
+    MapValue,
     OneCrdtMetaObjectTypeNames,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Recipe,
-    RecipeRule
+    RecipeRule,
+    ValueType
 } from './recipes';
 import {CORE_RECIPES} from './recipes';
 import {clone} from './util/clone-object';
 import type {AnyObject} from './util/object';
-import {ensureRecipeObj} from './util/recipe-checks';
+import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('object-recipes');
@@ -418,35 +420,44 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
 
     const targetRule = isObject(source.inheritFrom) ? source.inheritFrom.rule : source.inheritFrom;
 
-    // For inheritance with options this creates an object with key:undefined properties that
-    // will override and "silence" those same properties from the target rule, should they exist
-    // there.
-    const exclude = isObject(source.inheritFrom)
-        ? source.inheritFrom.exclude.reduce((obj, itemprop) => {
-              obj[itemprop] = undefined;
-              return obj;
-          }, {} as AnyObject)
-        : null;
-
     const newRule = Object.assign(
         {},
         // Allow recursion, the target rule could also have "inheritFrom"
         resolveSimpleRuleInheritance(getRuleWithPath(targetRule)),
-        exclude,
         source
     );
 
-    // In the past (before the recipe revamp) there was the 'list' field in the RecipeRule that
-    // described an array. Now we encapsulate this into the 'type' field.
-    // The main reason for this is that the CRDT code is still using this feature as presented
-    // above.
     if (
-        isObject(source.inheritFrom) &&
-        newRule.itemtype &&
+        isRuleInheritanceWithOptions(source.inheritFrom) &&
+        newRule.itemtype !== undefined &&
         'item' in newRule.itemtype &&
         newRule.itemtype.item !== undefined
     ) {
-        newRule.itemtype = newRule.itemtype.item;
+        const {extract} = source.inheritFrom;
+
+        if (extract === 'CollectionItemType') {
+            if (!['bag', 'array', 'set'].includes(newRule.itemtype.type)) {
+                throw createError('OR-RSRI1');
+            }
+
+            newRule.itemtype = newRule.itemtype.item;
+        }
+
+        if (extract === 'MapItemType') {
+            if (newRule.itemtype.type !== 'map') {
+                throw createError('OR-RSRI2');
+            }
+
+            const newRuleMapType = newRule.itemtype as MapValue;
+
+            newRule.itemtype = {
+                type: 'object',
+                rules: [
+                    {itemprop: 'key', itemtype: newRuleMapType.key},
+                    {itemprop: 'value', itemtype: newRuleMapType.value}
+                ]
+            };
+        }
     }
 
     // This rule property cannot be inherited and is ignored should we encounter one
@@ -468,14 +479,9 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
  *
  * @param {*} object
  * @param {string} key
- * @param {Map<RecipeRule, RecipeRule>} inheritanceCache
  * @returns {RecipeRule | undefined}
  */
-function resolveNestedRuleInheritanceInItemtype(
-    object: any,
-    key: string,
-    inheritanceCache: Map<RecipeRule, RecipeRule> = new Map()
-): RecipeRule {
+function resolveNestedRuleInheritanceInItemtype(object: any, key: string): RecipeRule {
     const newObject = clone(object);
 
     if (Object.prototype.hasOwnProperty.call(newObject, key)) {
@@ -488,8 +494,7 @@ function resolveNestedRuleInheritanceInItemtype(
         if (typeof value === 'object' && value !== null) {
             newObject[objectKey] = resolveNestedRuleInheritanceInItemtype(
                 newObject[objectKey],
-                key,
-                inheritanceCache
+                key
             );
         }
     }
