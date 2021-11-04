@@ -3,13 +3,13 @@ import type {
     BLOB,
     CLOB,
     Instance,
+    OneCrdtObjectTypes,
+    OneCrdtMetaObjectTypeNames,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     Person,
     Recipe,
-    RecipeRule,
-    CRDTMetaData,
-    OneCrdtMetaObjectTypeNames
+    RecipeRule
 } from '../lib/recipes';
 import type {
     AnyObjectCreation,
@@ -36,7 +36,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$ImploderRecipe: OneTest$ImploderRecipe;
         OneTest$Inherit1Recipe: OneTest$Inherit1Recipe;
         OneTest$Inherit2Recipe: OneTest$Inherit2Recipe;
-        OneTest$CRDTMeta: OneTest$CRDTMeta;
     }
 
     export interface OneIdObjectInterfaces {
@@ -73,6 +72,14 @@ declare module '@OneObjectInterfaces' {
         '@module/CreateCRDTsTestObjects': {
             args: any;
             result: VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>;
+        };
+        '@module/CRDTWriteObject': {
+            args: any;
+            result: VersionedObjectResult<OneCrdtObjectTypes>;
+        };
+        '@module/CRDTWriteObjectMergeOnly': {
+            args: any;
+            result: VersionedObjectResult<OneCrdtObjectTypes>;
         };
         '@module/CreateObjGraphIteratorTestObjs': {
             args: any;
@@ -164,16 +171,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDT: Pick<OneTest$CRDT, '$type$' | 'id'>;
         OneTest$NESTED_CRDT: Pick<OneTest$NESTED_CRDT, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneTest$CRDTMeta: OneTest$CRDTMeta;
-        OneTest$NESTED_CRDTMeta: OneTest$NESTED_CRDTMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneTest$CRDT: OneTest$CRDTMeta;
-        OneTest$NESTED_CRDT: OneTest$NESTED_CRDTMeta;
-    }
 }
 
 export interface OneTest$CRDT {
@@ -200,14 +197,6 @@ export interface OneTest$NESTED_CRDT {
         rstr: string;
         hashrlistStrOne: SHA256Hash[];
     };
-}
-
-export interface OneTest$CRDTMeta extends CRDTMetaData<OneTest$CRDT> {
-    $type$: 'OneTest$CRDTMeta';
-}
-
-export interface OneTest$NESTED_CRDTMeta extends CRDTMetaData<OneTest$NESTED_CRDT> {
-    $type$: 'OneTest$NESTED_CRDTMeta';
 }
 
 export interface OneTest$KeyValueMap {
@@ -1407,15 +1396,17 @@ export function addTestTypes(): void {
         }
     });
 
+    // todo delete after the addRecipeToRuntime
+
     // The meta-recipes must be generated after the other recipes have been added to the runtime
     // because the recursive mechanism from the meta-recipe generation will try to load them.
     const crdtRecipes: [{recipe: Recipe; metaRecipeName: OneCrdtMetaObjectTypeNames}] = [
-        {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTMeta'}
+        {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTCrdtMeta'}
     ];
 
     for (const crdtRecipe of crdtRecipes) {
         if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
-            const recipe = generateCrdtMetaRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTMeta');
+            const recipe = generateCrdtMetaRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTCrdtMeta');
 
             if (!hasRecipe(recipe.name)) {
                 addRecipeToRuntime(recipe);

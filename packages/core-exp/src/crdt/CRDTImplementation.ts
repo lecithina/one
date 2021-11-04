@@ -1,4 +1,17 @@
-import type {RecipeRule} from '../recipes';
+/**
+ * @author Maximilian Kallert <max@refinio.net>
+ * @author Eduard Reimer <eduard@refinio.net>
+ * @copyright REFINIO GmbH 2020
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 1.0.0
+ */
+
+/**
+ * This is a module that describes the CRTDImplementation interface.
+ * @module
+ */
+
+import type {Recipe, RecipeRule} from '../recipes';
 
 export interface CRDTImplementation {
     /**
@@ -6,9 +19,14 @@ export interface CRDTImplementation {
      *
      * @param {RecipeRule} rule
      * @param {string} path
+     * @param {Recipe.crdtConfig} crdtConfig
      * @returns {RecipeRule}
      */
-    generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[];
+    generateRecipeRules(
+        rule: RecipeRule,
+        path: string,
+        crdtConfig?: Recipe['crdtConfig']
+    ): RecipeRule[];
 
     /**
      * This function generates the metadata shared with other instances
@@ -17,13 +35,15 @@ export interface CRDTImplementation {
      * @param {Readonly<unknown>} dataNew - The new state of the data
      * @param {Readonly<unknown>} metadataOld - The old crdt metadata
      * @param {Readonly<RecipeRule>} rule - The rule that defines the current value
+     * @param {Recipe.crdtConfig} crdtConfig
      * @returns {unknown}
      */
     generateMetaData(
         dataOld: unknown,
         dataNew: unknown,
         metadataOld: unknown,
-        rule: Readonly<RecipeRule>
+        rule: Readonly<RecipeRule>,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<unknown>;
 
     /**
@@ -34,6 +54,7 @@ export interface CRDTImplementation {
      * @param {Readonly<unknown>} objToMerge - The state that should be merged
      * @param {Readonly<unknown>} metadataToMerge - The metadata of the data to merge
      * @param {Readonly<RecipeRule>} rule - The rule that defines the current value
+     * @param {Recipe.crdtConfig} crdtConfig
      * @returns {unknown}
      */
     mergeMetaData(
@@ -41,6 +62,7 @@ export interface CRDTImplementation {
         metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
-        rule: Readonly<RecipeRule>
+        rule: Readonly<RecipeRule>,
+        crdtConfig?: Recipe['crdtConfig']
     ): Promise<{metadata: unknown; data: unknown}>;
 }

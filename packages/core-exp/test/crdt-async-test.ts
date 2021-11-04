@@ -1,12 +1,10 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
-import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} from '../lib/storage';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
+import {getObjectByIdObj} from '../lib/storage';
+import type {Recipe} from '../lib/recipes';
+import {registerRecipes} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
+import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
 /**
  *  These CRDT tests are intended to test the asynchronous use cases.
@@ -34,18 +32,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$CRDTList: Pick<OneTest$CRDTList, '$type$' | 'id'>;
         OneTest$CRDTObjectList: Pick<OneTest$CRDTObjectList, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneTest$CRDTSimpleMeta: OneTest$CRDTSimpleMeta;
-        OneTest$CRDTListMeta: OneTest$CRDTListMeta;
-        OneTest$CRDTObjectListMeta: OneTest$CRDTObjectListMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneTest$CRDTSimple: OneTest$CRDTSimpleMeta;
-        OneTest$CRDTList: OneTest$CRDTListMeta;
-        OneTest$CRDTObjectList: OneTest$CRDTObjectListMeta;
-    }
 }
 
 interface OneTest$CRDTObjectList {
@@ -70,21 +56,10 @@ interface OneTest$CRDTSimple {
     listNumApp: number[];
 }
 
-interface OneTest$CRDTSimpleMeta extends CRDTMetaData<OneTest$CRDTSimple> {
-    $type$: 'OneTest$CRDTSimpleMeta';
-}
-
-interface OneTest$CRDTListMeta extends CRDTMetaData<OneTest$CRDTList> {
-    $type$: 'OneTest$CRDTListMeta';
-}
-
-interface OneTest$CRDTObjectListMeta extends CRDTMetaData<OneTest$CRDTObjectList> {
-    $type$: 'OneTest$CRDTObjectListMeta';
-}
-
 const OneTest$CRDTObjectListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTObjectList',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -111,6 +86,7 @@ const OneTest$CRDTObjectListRecipe: Recipe = {
 const OneTest$CRDTListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTList',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -132,6 +108,7 @@ const OneTest$CRDTListRecipe: Recipe = {
 const OneTest$CRDTSimpleRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTSimple',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -167,108 +144,12 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneTest$CRDTObjectListRecipe
 ];
 
-// ---------------------- Plans ----------------------
-/**
- * This is the plan that is used to write CRDTObjects
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @param {SHA256Hash<OneCrdtObjectTypes>} objBase
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObject(
-    WriteStorage: WriteStorageApi,
-    obj: OneCrdtObjectTypes,
-    objBase?: SHA256Hash<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDT(obj, objBase);
-}
-
-/**
- * This is the plan that is used to write CRDTObjects with the API used by chums.
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObjectMergeOnly(
-    WriteStorage: WriteStorageApi,
-    obj: CRDTMetaData<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDTMergeOnly(obj);
-}
-
-/**
- * Write a CRDT Object
- * @template T
- * @param {T} obj
- * @param {SHA256Hash<T>} objBase
- * @returns {Promise<T>}
- */
-async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
-    obj: T,
-    objBase?: SHA256Hash<T>
-): Promise<VersionedObjectResult<T>> {
-    return (await createSingleObjectThroughPurePlan(
-        {
-            module: '@module/CRDTWriteObject',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        },
-        obj,
-        objBase
-    )) as VersionedObjectResult<T>;
-}
-
 // ---------------------- Tests ----------------------
 describe('CRDT async test suite', () => {
     before(async () => {
         await StorageTestInit.init();
-
-        const storeCrdtModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObject.toString();
-        await StorageTestInit.createCodeModule('CRDTWriteObject', storeCrdtModuleCode);
-
-        const storeCRDTMergeOnlyModuleCode =
-            '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObjectMergeOnly.toString();
-        await StorageTestInit.createCodeModule(
-            'CRDTWriteObjectMergeOnly',
-            storeCRDTMergeOnlyModuleCode
-        );
-
-        CRDT_TEST_RECIPES.forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
-
-        const OneTest$CRDTSimpleMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTSimpleRecipe,
-            'OneTest$CRDTSimpleMeta'
-        );
-
-        const OneTest$CRDTListMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTListRecipe,
-            'OneTest$CRDTListMeta'
-        );
-
-        const OneTest$CRDTObjectListMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTObjectListRecipe,
-            'OneTest$CRDTObjectListMeta'
-        );
-
-        [
-            OneTest$CRDTSimpleMetaRecipe,
-            OneTest$CRDTListMetaRecipe,
-            OneTest$CRDTObjectListMetaRecipe
-        ].forEach(recipe => {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        });
+        await initCrdtModules();
+        await registerRecipes(CRDT_TEST_RECIPES);
     });
     after(() => StorageTestInit.deleteTestDB());
 

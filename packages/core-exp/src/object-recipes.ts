@@ -19,9 +19,11 @@
  * @module
  */
 
+import {generateCrdtMetaRecipe} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {
+    OneCrdtMetaObjectTypeNames,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
@@ -82,7 +84,7 @@ const coreTypes: Set<OneObjectTypeNames> = new Set();
  * @private
  * @type {Set<string>}
  */
-const versioneObjects: Set<string> = new Set();
+const versionedObjects: Set<string> = new Set();
 
 /**
  * Key: A RecipeRule that has "inheritFrom" set to point to another rule
@@ -256,10 +258,22 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     // object rules and only have to examine the top level in this loop. We also don't need to
     // look at inherited rules because isId cannot be inherited (the decision was made).
     if (recipe.rule.some(rule => rule.isId === true)) {
-        versioneObjects.add(recipe.name);
+        versionedObjects.add(recipe.name);
     }
 
     recipes.set(recipe.name, recipe);
+
+    if (recipe.crdtConfig !== undefined) {
+        // TODO remove after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
+        // @ts-ignore
+        const metaRecipeName: OneCrdtMetaObjectTypeNames = `${recipe.name}CrdtMeta`;
+        const metaRecipe = generateCrdtMetaRecipe(recipe, metaRecipeName);
+        recipes.set(metaRecipeName, metaRecipe);
+        MessageBus.send(
+            'log',
+            `Added meta recipe for "${metaRecipe.name}" to the runtime environment`
+        );
+    }
 
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
 }
@@ -302,7 +316,7 @@ export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
  * from `string`) otherwise.
  */
 export function isVersionedObjectType(type: string): type is OneVersionedObjectTypeNames {
-    return versioneObjects.has(type);
+    return versionedObjects.has(type);
 }
 
 /**
@@ -314,7 +328,7 @@ export function isVersionedObjectType(type: string): type is OneVersionedObjectT
  * the given object is a versioned object type
  */
 export function isVersionedObject(obj: OneObjectTypes): obj is OneVersionedObjectTypes {
-    return versioneObjects.has(obj.$type$);
+    return versionedObjects.has(obj.$type$);
 }
 
 /**
@@ -328,7 +342,7 @@ export function isVersionedObject(obj: OneObjectTypes): obj is OneVersionedObjec
 export function ensureVersionedObjectTypeName<K extends OneVersionedObjectTypeNames>(
     type: K | string
 ): K {
-    if (versioneObjects.has(type)) {
+    if (versionedObjects.has(type)) {
         return type as K;
     }
 

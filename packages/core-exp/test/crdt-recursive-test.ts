@@ -1,13 +1,12 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
-import type {VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createSingleObjectThroughPurePlan, getObjectByIdObj, VERSION_UPDATES} from '../lib/storage';
+import {getObjectByIdObj} from '../lib/storage';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneCrdtObjectTypes, Recipe, CRDTMetaData} from '../lib/recipes';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
+import type {Recipe} from '../lib/recipes';
+import {registerRecipes} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
+import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
 /**
  *  These CRDT tests check that the CRDT algorithm is handling the unversioned children as CRDTs.
@@ -37,14 +36,6 @@ declare module '@OneObjectInterfaces' {
     export interface OneCrdtIdObjectInterfaces {
         OneTest$CRDTRecursive: Pick<OneTest$CRDTRecursive, '$type$' | 'id'>;
     }
-
-    export interface OneCrdtMetaObjectInterfaces {
-        OneTest$CRDTRecursiveMeta: OneTest$CRDTRecursiveMeta;
-    }
-
-    export interface OneCrdtToMetaObjectInterfaces {
-        OneTest$CRDTRecursive: OneTest$CRDTRecursiveMeta;
-    }
 }
 
 interface OneTest$CRDTRecursive {
@@ -72,13 +63,10 @@ interface OneTest$RecursiveUnversionedLvl2 {
     listNumApp: number[];
 }
 
-interface OneTest$CRDTRecursiveMeta extends CRDTMetaData<OneTest$CRDTRecursive> {
-    $type$: 'OneTest$CRDTRecursiveMeta';
-}
-
 const OneTest$CRDTRecursiveRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTRecursive',
+    crdtConfig: new Map(),
     rule: [
         {
             itemprop: 'id',
@@ -95,125 +83,71 @@ const OneTest$CRDTRecursiveRecipe: Recipe = {
     ]
 };
 
-const CRDT_TEST_RECIPES: Recipe[] = [
-    {
-        $type$: 'Recipe',
-        name: 'OneTest$RecursiveUnversionedLvl2',
-        rule: [
-            {
-                itemprop: 'str',
-                itemtype: {type: 'string'}
-            },
-            {
-                itemprop: 'num',
-                itemtype: {type: 'number'}
-            },
-            {
-                itemprop: 'listStrOne',
-                itemtype: {type: 'array', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listStrApp',
-                itemtype: {type: 'bag', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
+const OneTest$RecursiveUnversionedLvl2Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$RecursiveUnversionedLvl2',
+    rule: [
+        {
+            itemprop: 'str',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'num',
+            itemtype: {type: 'number'}
+        },
+        {
+            itemprop: 'listStrOne',
+            itemtype: {type: 'array', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listStrApp',
+            itemtype: {type: 'bag', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+const OneTest$RecursiveUnversionedLvl1Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneTest$RecursiveUnversionedLvl1',
+    rule: [
+        {
+            itemprop: 'unversionedLvl2',
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl2'])
             }
-        ]
-    },
-    {
-        $type$: 'Recipe',
-        name: 'OneTest$RecursiveUnversionedLvl1',
-        rule: [
-            {
-                itemprop: 'unversionedLvl2',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['OneTest$RecursiveUnversionedLvl2'])
-                }
-            },
-            {
-                itemprop: 'str',
-                itemtype: {type: 'string'}
-            },
-            {
-                itemprop: 'num',
-                itemtype: {type: 'number'}
-            },
-            {
-                itemprop: 'listStrOne',
-                itemtype: {type: 'array', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listStrApp',
-                itemtype: {type: 'bag', item: {type: 'string'}}
-            },
-            {
-                itemprop: 'listNumApp',
-                itemtype: {type: 'bag', item: {type: 'number'}}
-            }
-        ]
-    },
+        },
+        {
+            itemprop: 'str',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'num',
+            itemtype: {type: 'number'}
+        },
+        {
+            itemprop: 'listStrOne',
+            itemtype: {type: 'array', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listStrApp',
+            itemtype: {type: 'bag', item: {type: 'string'}}
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
 
+const CRDT_TEST_RECIPES: Recipe[] = [
+    OneTest$RecursiveUnversionedLvl2Recipe,
+    OneTest$RecursiveUnversionedLvl1Recipe,
     OneTest$CRDTRecursiveRecipe
 ];
-
-// ---------------------- Plans ----------------------
-/**
- * This is the plan that is used to write CRDTObjects
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @param {SHA256Hash<OneCrdtObjectTypes>} objBase
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObject(
-    WriteStorage: WriteStorageApi,
-    obj: OneCrdtObjectTypes,
-    objBase?: SHA256Hash<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDT(obj, objBase);
-}
-
-/**
- * This is the plan that is used to write CRDTObjects with the API used by chums.
- *
- * It is stringified and then added as module to the instance.
- *
- * @param {WriteStorageApi} WriteStorage
- * @param {OneCrdtObjectTypes} obj
- * @returns {Promise<OneCrdtTypes>}
- */
-async function writeCRDTObjectMergeOnly(
-    WriteStorage: WriteStorageApi,
-    obj: CRDTMetaData<OneCrdtObjectTypes>
-): Promise<VersionedObjectResult<OneCrdtObjectTypes>> {
-    return WriteStorage.storeVersionedObjectCRDTMergeOnly(obj);
-}
-
-/**
- * Write a CRDT Object
- * @template T
- * @param {T} obj
- * @param {SHA256Hash<T>} objBase
- * @returns {Promise<T>}
- */
-async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
-    obj: T,
-    objBase?: SHA256Hash<T>
-): Promise<VersionedObjectResult<T>> {
-    return (await createSingleObjectThroughPurePlan(
-        {
-            module: '@module/CRDTWriteObject',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        },
-        obj,
-        objBase
-    )) as VersionedObjectResult<T>;
-}
 
 // ---------------------- Tests ----------------------
 describe(
@@ -222,35 +156,8 @@ describe(
     () => {
         before(async () => {
             await StorageTestInit.init();
-
-            const storeCrdtModuleCode =
-                '"use strict;"\nmodule.exports.createObjects = ' + writeCRDTObject.toString();
-            await StorageTestInit.createCodeModule('CRDTWriteObject', storeCrdtModuleCode);
-
-            const storeCRDTMergeOnlyModuleCode =
-                '"use strict;"\nmodule.exports.createObjects = ' +
-                writeCRDTObjectMergeOnly.toString();
-            await StorageTestInit.createCodeModule(
-                'CRDTWriteObjectMergeOnly',
-                storeCRDTMergeOnlyModuleCode
-            );
-
-            CRDT_TEST_RECIPES.forEach(recipe => {
-                if (!hasRecipe(recipe.name)) {
-                    addRecipeToRuntime(recipe);
-                }
-            });
-
-            const OneTest$CRDTRecursiveMetaRecipe: Recipe = generateCrdtMetaRecipe(
-                OneTest$CRDTRecursiveRecipe,
-                'OneTest$CRDTRecursiveMeta'
-            );
-
-            [OneTest$CRDTRecursiveMetaRecipe].forEach(recipe => {
-                if (!hasRecipe(recipe.name)) {
-                    addRecipeToRuntime(recipe);
-                }
-            });
+            await initCrdtModules();
+            await registerRecipes(CRDT_TEST_RECIPES);
         });
         after(() => StorageTestInit.deleteTestDB());
 
