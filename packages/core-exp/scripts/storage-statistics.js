@@ -36,18 +36,18 @@
  * ```
  *   ./lib/tools/storage-statistics.js PATH_TO_STORAGE
  * ```
- * @module
+ * @file
  */
 
-import {initInstance} from '../lib/instance';
-import {storageObjectsOverview} from '../lib/storage-statistics';
+const {initInstance} = require('../lib/instance');
+const {storageObjectsOverview} = require('../lib/storage-statistics');
 
 const directory = process.argv[2];
 
 if (!directory) {
     console.log(
-        '\nUsage: ./tools/storage-statistics.js [path]\n' +
-            '\nExample: ./tools/storage-statistics.js /C/ONE/\n'
+        '\nUsage: ./scripts/storage-statistics.js [path]\n' +
+            '\nExample: ./scripts/storage-statistics.js /C/ONE/\n'
     );
     process.exit(0);
 }
