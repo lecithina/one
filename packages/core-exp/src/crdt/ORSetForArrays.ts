@@ -109,7 +109,7 @@ export class ORSetForArrays implements CRDTImplementation {
                             },
                             {
                                 itemprop: 'value',
-                                inheritFrom: {rule: path, exclude: ['list']}
+                                inheritFrom: {rule: path, extract: 'CollectionItemType'}
                             }
                         ]
                     }
@@ -128,7 +128,7 @@ export class ORSetForArrays implements CRDTImplementation {
                             },
                             {
                                 itemprop: 'value',
-                                inheritFrom: {rule: path, exclude: ['list']}
+                                inheritFrom: {rule: path, extract: 'CollectionItemType'}
                             }
                         ]
                     }
