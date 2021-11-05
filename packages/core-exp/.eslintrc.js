@@ -12,7 +12,7 @@ module.exports = {
     ],
     parser: '@typescript-eslint/parser',
     parserOptions: {
-        ecmaVersion: 2018,
+        ecmaVersion: 2020,
         ecmaFeatures: {impliedStrict: true},
         project: ['./tsconfig.json', './src/tsconfig.json', './test/tsconfig.json']
     },
