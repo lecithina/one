@@ -24,7 +24,7 @@ const fs = require('fs');
 const {basename, dirname, join, sep} = require('path');
 const {execSync} = require('child_process');
 
-const {chmod, mkdir, readdir, readFile, writeFile, rm, symlink, unlink} = fs.promises;
+const {chmod, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.promises;
 
 const {findHighestPkgJsonRefinioPlatform} = require('./detect-platform.js');
 
@@ -76,7 +76,7 @@ function usage() {
 Usage: node build.js or directly call ./build.js
 
 Options: [h | help | -h | --help]
-         [node|browser|rn]
+         [node|browser]
          [-m es2015|commonjs|systemjs|umd]
          [-t target directory]
          [-f script.ts]
@@ -117,6 +117,45 @@ Options:
 }
 
 /**
+ * @param {string} dir
+ * @param {fs.Dirent} dirent - A node.js `Dirent` object
+ * @returns {Promise<void>}
+ */
+async function deleteFile(dir, dirent) {
+    const filePath = join(dir, dirent.name);
+
+    if (dirent.isDirectory()) {
+        return deleteDirectory(filePath);
+    } else {
+        return unlink(filePath);
+    }
+}
+
+/**
+ * @param {string} dir
+ * @returns {Promise<void>}
+ */
+async function deleteDirectory(dir) {
+    /** @type fs.Dirent[] */
+    let files;
+
+    try {
+        files = await readdir(dir, {withFileTypes: true});
+    } catch (/** @type any */ err) {
+        if (err.code === 'ENOENT') {
+            // Nothing to remove? That's okay!
+            return;
+        } else {
+            throw err;
+        }
+    }
+
+    await Promise.all(files.map(dirent => deleteFile(dir, dirent)));
+
+    await rmdir(dir);
+}
+
+/**
  * @param {string} code
  * @param {object} options - See https://babeljs.io/docs/en/options
  * @returns {Promise<string>} Returns the transformed code string
@@ -139,7 +178,7 @@ function transform(code, options) {
  * @param {string} targetDir - Where to write the transpiled file to
  * @param {string} srcDir - Directory relative to PROJECT_ROOT
  * @param {string} file - The filename without path
- * @param {('nodejs'|'browser'|'rn')} system - nodejs, browser, rn
+ * @param {('nodejs'|'browser')} system - nodejs, browser, rn
  * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
@@ -148,7 +187,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
         return;
     }
 
-    const code = await readFile(join(srcDir, file), 'utf8');
+    const code = await readFile(join(__dirname, srcDir, file), 'utf8');
 
     if (!code) {
         return console.warn(`WARNING: empty file ${file}`);
@@ -187,7 +226,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
 /**
  * @param {string} srcDir
  * @param {string} targetDir
- * @param {('nodejs'|'browser'|'rn')} system - nodejs, browser, rn
+ * @param {('nodejs'|'browser')} system - nodejs, browser, rn
  * @param {string} moduleTarget - One of commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
@@ -200,7 +239,14 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
         const stats = fs.statSync(join(srcDir, file));
 
         if (stats.isDirectory()) {
-            await processAllFiles(join(srcDir, file), join(targetDir, file), system, moduleTarget);
+            if (file.includes('system-' + system) || !file.startsWith('system')) {
+                await processAllFiles(
+                    join(srcDir, file),
+                    join(targetDir, file),
+                    system,
+                    moduleTarget
+                );
+            }
         } else {
             await transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget);
         }
@@ -209,16 +255,17 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
 
 /**
  * @param {string} targetDir
+ * @param {string} system
  * @returns {Promise<void>}
  */
-async function createDeclarationFiles(targetDir) {
+async function createDeclarationFiles(targetDir, system) {
     for (const dir of ['src', 'test']) {
         console.log(`Calling tsc for ${dir} to create declaration and map files...`);
 
         // The incremental build files can lead to unpredictable build issues for the full-build
         // run, possibly because the target directory is deleted first.
         try {
-            await unlink(`tsconfig.${dir}.tsbuildinfo`);
+            await unlink(join('..', `tsconfig.${dir}.tsbuildinfo`));
         } catch (/** @type any */ err) {
             if (err.code !== 'ENOENT') {
                 throw err;
@@ -241,20 +288,26 @@ async function createDeclarationFiles(targetDir) {
             );
         }
     }
+
+    await deleteDirectory(join(targetDir, 'system'));
+    await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
+
+    // Remove extraneous system folders
+    for (const p of ['nodejs', 'browser']) {
+        await deleteDirectory(join(targetDir, `system-${p}`));
+    }
 }
 
 /**
  * The target platform. This determines which src/system-* folder is used and becomes
  * targetDir/system/
- * @returns {Promise<'nodejs'|'browser'|'rn'>}
+ * @returns {Promise<'nodejs'|'browser'>}
  */
 async function getSystem() {
     return process.argv.includes('nodejs')
         ? 'nodejs'
         : process.argv.includes('browser')
         ? 'browser'
-        : process.argv.includes('rn') || process.argv.includes('react-native')
-        ? 'rn'
         : (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
 }
 
@@ -337,10 +390,18 @@ async function run() {
     const singleFile = calledForSingleFile();
 
     if (singleFile !== '') {
+        if (singleFile.startsWith('src/system') && !singleFile.startsWith(`src/system-${system}`)) {
+            return;
+        }
+
         let destination = join(targetDir, dirname(singleFile).replace(/^src[\\/]?/, ''));
 
         if (singleFile.startsWith('test' + sep)) {
             destination = destination.replace(targetDir + sep, '');
+        }
+
+        if (singleFile.startsWith(`src${sep}system-${system}${sep}`)) {
+            destination = join(targetDir, 'system');
         }
 
         return transformAndWriteJsFile(
@@ -354,19 +415,10 @@ async function run() {
 
     console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
 
-    // Param "force": exceptions will be ignored if targetDir does not exist
-    await rm(targetDir, {recursive: true, force: true});
-
+    await deleteDirectory(targetDir);
     await processAllFiles('src', targetDir, system, moduleTarget);
-    await createDeclarationFiles(targetDir);
+    await createDeclarationFiles(targetDir, system);
     await processAllFiles('test', 'test', system, moduleTarget);
-    await symlink(`system-${system}`, join(targetDir, 'system'), 'junction');
-
-    // On Windows this is a "junction" and needs to be removed like a directgory
-    // Param "force": exceptions will be ignored if targetDir does not exist
-    await rm(join('src', 'system'), {recursive: true, force: true});
-
-    await symlink(`system-${system}`, join('src', 'system'), 'junction');
 
     console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
 }
@@ -380,8 +432,6 @@ if (
     usage();
     process.exit(0);
 }
-
-process.chdir(join(__dirname, '..'));
 
 run().catch(err => {
     console.log(err.message);

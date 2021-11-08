@@ -47,10 +47,10 @@ async function readPkgJsonRefinio(dir) {
  * Iterare directories starting with the project directory and then upwards all the was to "/".
  * Check for a `package.json` file. Check for `refinio.platform` (string property). Remember the
  * last find. Sop iterating at the top and return the last find or undefined.
- * @returns {Promise<'nodejs'|'browser'|'rn'|undefined>}
+ * @returns {Promise<'nodejs'|'browser'|undefined>}
  */
 async function findHighestPkgJsonRefinioPlatform() {
-    /** @type {('nodejs' | 'browser' | 'rn' | undefined)} */
+    /** @type {('nodejs' | 'browser' | undefined)} */
     let system;
     let dir = __dirname;
     let prevDir = '';
@@ -59,11 +59,7 @@ async function findHighestPkgJsonRefinioPlatform() {
         const refinio = await readPkgJsonRefinio(dir);
 
         if (isObject(refinio)) {
-            if (
-                refinio.platform === 'nodejs' ||
-                refinio.platform === 'browser' ||
-                refinio.platform === 'rn'
-            ) {
+            if (refinio.platform === 'nodejs' || refinio.platform === 'browser') {
                 system = refinio.platform;
                 console.log(
                     `Found refinio.platform "${refinio.platform}" in ${join(dir, 'package.json')}`
