@@ -299,7 +299,7 @@ export function createRequestFunctions(
             // Write the versioned object without updating the version map
             const objResult = await WriteStorage.storeVersionedObjectOmitVersionmap(obj);
 
-            // Request the crdt meta object and write the merged result in the version map
+            // Request the CRDT meta-object and write the merged result in the version map
             const metaObjResult = await sendGetCrdtMetaObjectRequest(
                 hash as SHA256Hash<typeof obj>,
                 obj.$type$
@@ -307,7 +307,7 @@ export function createRequestFunctions(
 
             // Create a fake object creation result
             // The object was written with the specified hash, but it was not added to the
-            // version map with the specified id hash. Instead the new version was written with
+            // version map with the specified id hash. Instead, the new version was written with
             // a different hash (merge result). But we have to return it like this, so that
             // the AtoB and BtoA lists are equal on both sides.
             return {
