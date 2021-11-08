@@ -187,7 +187,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
         return;
     }
 
-    const code = await readFile(join(__dirname, srcDir, file), 'utf8');
+    const code = await readFile(join(__dirname, '..', srcDir, file), 'utf8');
 
     if (!code) {
         return console.warn(`WARNING: empty file ${file}`);
@@ -432,6 +432,8 @@ if (
     usage();
     process.exit(0);
 }
+
+process.chdir(join(__dirname, '..'));
 
 run().catch(err => {
     console.log(err.message);
