@@ -942,8 +942,6 @@ function parseMicrodataByTheExpectedType(
         case 'object':
             return EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType);
     }
-
-    return undefined;
 }
 
 /**
