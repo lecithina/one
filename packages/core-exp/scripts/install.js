@@ -33,7 +33,7 @@ const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
  */
 async function prepareSourceRepo() {
     console.log('=> Calling scripts/build.ks');
-    execSync('npx --no-install node build.js', {stdio: 'inherit'});
+    execSync('npx --no-install node scripts/build.js', {stdio: 'inherit'});
 }
 
 /**
@@ -66,9 +66,17 @@ async function preparePublishedPkg() {
  * @returns {Promise<void>}
  */
 async function run() {
-    const st = await stat('src');
+    let st;
 
-    if (st.isDirectory()) {
+    try {
+        st = await stat('src');
+    } catch (err) {
+        if (err.code !== 'ENOENT') {
+            throw err;
+        }
+    }
+
+    if (st !== undefined && st.isDirectory()) {
         await prepareSourceRepo();
     } else {
         await preparePublishedPkg();
