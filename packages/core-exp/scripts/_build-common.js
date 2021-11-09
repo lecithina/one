@@ -38,7 +38,9 @@ const babel = require('@babel/core');
 const BABEL_OPTS = {
     presets: ['@babel/preset-typescript'],
     plugins: [
+        // https://babel.dev/docs/en/babel-plugin-transform-typescript
         ['@babel/plugin-transform-typescript', {strictMode: true}],
+        // https://babel.dev/docs/en/babel-plugin-transform-runtime
         '@babel/plugin-transform-runtime'
     ],
     comments: false,
