@@ -25,7 +25,7 @@ import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 // import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
-import * as CommunicationServer from '../lib/tools/communication-server';
+import * as CommunicationServer from './_communication-server';
 import type {AnyFunction} from '../lib/util/function';
 
 import type {AnyObject} from '../lib/util/object';

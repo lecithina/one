@@ -20,7 +20,7 @@ import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
-import * as CommunicationServer from '../lib/tools/communication-server';
+import * as CommunicationServer from './_communication-server';
 import type {AnyFunction} from '../lib/util/function';
 import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
