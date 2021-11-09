@@ -684,8 +684,6 @@ async function parseMicrodataByTheExpectedType(
         case 'object':
             return await EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType, WriteStorage);
     }
-
-    return undefined;
 }
 
 /**
