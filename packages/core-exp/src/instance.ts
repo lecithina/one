@@ -78,6 +78,13 @@ export interface InstanceOptions {
     initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
 }
 
+// NOOP TS-only import - that is a .d.ts file - so that when tsc checks declaration files in
+// lib/ this file is included. It looks like it was not when running tsc with the top level
+// tsconfig.json, which only checks scripts/*.js but apparently it also checked lib even with
+// the references to src/ and test/ removed and explicitly told (via "exclude") to ignore that
+// folder. This line tells tsc to include this file so that there are no problems.
+import './@OneObjectInterfaces';
+
 import {createError} from './errors';
 import {loadPersonAndInstanceKeys} from './instance-crypto';
 import {createMessageBus} from './message-bus';

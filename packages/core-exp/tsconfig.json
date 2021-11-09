@@ -30,8 +30,7 @@
         "removeComments": false,
         "forceConsistentCasingInFileNames": true,
         "useUnknownInCatchVariables": false,
-        "baseUrl": "./",
-        "skipLibCheck": true
+        "baseUrl": "./"
     },
     "references": [
         {
