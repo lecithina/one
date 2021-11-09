@@ -28,13 +28,13 @@
  * ## Usage:
  *
  * ```
- *   node ./lib/tools/storage-statistics.js PATH_TO_STORAGE
+ *   node ./lib/tools/storageStatistics.js PATH_TO_STORAGE
  * ```
  *
  * or just
  *
  * ```
- *   ./lib/tools/storage-statistics.js PATH_TO_STORAGE
+ *   ./lib/tools/storageStatistics.js PATH_TO_STORAGE
  * ```
  * @file
  */
@@ -46,8 +46,8 @@ const directory = process.argv[2];
 
 if (!directory) {
     console.log(
-        '\nUsage: ./scripts/storage-statistics.js [path]\n' +
-            '\nExample: ./scripts/storage-statistics.js /C/ONE/\n'
+        '\nUsage: ./scripts/storageStatistics.js [path]\n' +
+            '\nExample: ./scripts/storageStatistics.js /C/ONE/\n'
     );
     process.exit(0);
 }
