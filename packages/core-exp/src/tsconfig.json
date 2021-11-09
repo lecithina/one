@@ -5,6 +5,7 @@
         "checkJs": true,
         "composite": true,
         "declaration": true,
+        "declarationDir": "../lib/",
         "declarationMap": true,
         "downlevelIteration": false,
         "emitDeclarationOnly": true,
@@ -30,7 +31,8 @@
         "strict": true,
         "target": "ESNext",
         "tsBuildInfoFile": "../tsconfig.src.tsbuildinfo",
-        "useUnknownInCatchVariables": false
+        "useUnknownInCatchVariables": false,
+        "allowUnreachableCode": false
     },
     "exclude": [],
     "include": [
