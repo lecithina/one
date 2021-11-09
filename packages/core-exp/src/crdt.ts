@@ -169,7 +169,7 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
  * @param {Record<string, any> | undefined} objBase
  * @param {Record<string, any> | undefined} metadataBase
  * @param {Recipe.crdtConfig} crdtConfig
- * @returns {Promise<ReturnType<typeof generateMetadataForListRule> | undefined>}
+ * @returns {Promise<undefined|{itemprop:string, metaDataPart:*}>}
  */
 export async function generateCrdtMetadataForRule(
     rule: RecipeRule,
@@ -348,7 +348,7 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
  * @param {Record<string, any> | undefined} metadataToMerge
  * @param {RecipeRule} rule
  * @param {Recipe.crdtConfig} crdtConfig
- * @returns {Promise<ReturnType<typeof mergeCRDTDataForListRule> | undefined>}
+ * @returns {Promise<undefined|{itemprop:string, data:*, metadata:*}>}
  */
 export async function mergeCRDTDataForRule(
     objLatestVersion: Record<string, any> | undefined,
@@ -795,7 +795,7 @@ async function generateMetadataForRuleWithReferenceToObj(
  * @param {unknown} objToMergeChild
  * @param {unknown} metadataToMergeChild
  * @param {Recipe.crdtConfig} crdtConfig
- * @returns {{itemprop: string, data: unknown, metadata: unknown}}
+ * @returns {Promise<{itemprop:string, data:*, metadata:*}>}
  */
 async function mergeCRDTDataForListRule(
     rule: RecipeRule,

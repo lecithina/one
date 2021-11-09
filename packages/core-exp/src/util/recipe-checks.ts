@@ -49,8 +49,7 @@ import {hasTypeInRule, isListType} from './type-checks';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
 
 /**
- *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureStringFn() {
     return (typeObj: ValueType, index: number) => {
@@ -72,7 +71,7 @@ function ensureStringFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureIntegerFn() {
     return (typeObj: ValueType, index: number) => {
@@ -90,7 +89,7 @@ function ensureIntegerFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureNumberFn() {
     return (typeObj: ValueType, index: number) => {
@@ -108,7 +107,7 @@ function ensureNumberFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureReferenceToObjFn() {
     return (typeObj: ValueType, index: number) => {
@@ -138,7 +137,7 @@ function ensureReferenceToObjFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureReferenceToIdFn() {
     return (typeObj: ValueType, index: number) => {
@@ -168,7 +167,7 @@ function ensureReferenceToIdFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureMapFn() {
     return (typeObj: ValueType, index: number) => {
@@ -211,7 +210,7 @@ function ensureMapFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureBagFn() {
     return (typeObj: ValueType, index: number) => {
@@ -229,7 +228,7 @@ function ensureBagFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureArrayFn() {
     return (typeObj: ValueType, index: number) => {
@@ -247,7 +246,7 @@ function ensureArrayFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureSetFn() {
     return (typeObj: ValueType, index: number) => {
@@ -265,7 +264,7 @@ function ensureSetFn() {
 
 /**
  *
- * @returns {(typeObj: ValueType, index: number) => void}
+ * @returns {function(ValueType,number):void}
  */
 function ensureObjectFn() {
     return (typeObj: ValueType, index: number) => {
@@ -348,7 +347,7 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
 
 /**
  * This map contains ensurer functions for every type in the {@link RecipeRule.itemtype}
- * @type {Map<string, (typeObj: ValueType) => void>}
+ * @type {Map<string, function(ValueType):void>}
  */
 const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: number) => void> =
     new Map([
