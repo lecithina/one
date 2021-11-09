@@ -16,15 +16,12 @@
     },
     "homepage": "https://github.com/refinio/one.core/",
     "scripts": {
-        "install": "node ./scripts/build.js node",
-        "test": "npx --no-install mocha test/*-test.js",
         "build-node": "node ./scripts/build.js node",
-        "build-low": "node ./scripts/build.js low",
         "build-browser": "node ./scripts/build.js browser",
-        "build-react-native": "node ./scripts/build.js rn",
-        "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json",
-        "tools-commserver": "node lib/tools/communication-server.js",
-        "tools-commserver-verbose": "node lib/tools/communication-server.js -verbose"
+        "prepublishOnly": "node ./scripts/prepublishOnly.js",
+        "install": "node ./scripts/install.js",
+        "test": "npx --no-install mocha test/*-test.js",
+        "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
     },
     "dependencies": {
         "@babel/core": "*",
