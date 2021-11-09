@@ -1,7 +1,6 @@
 {
     "compilerOptions": {
         "noEmit": true,
-        "outDir": "lib",
         "isolatedModules": false,
         "moduleResolution": "node",
         "sourceMap": false,
@@ -31,7 +30,8 @@
         "removeComments": false,
         "forceConsistentCasingInFileNames": true,
         "useUnknownInCatchVariables": false,
-        "baseUrl": "./"
+        "baseUrl": "./",
+        "skipLibCheck": true
     },
     "references": [
         {
@@ -47,6 +47,9 @@
     ],
     "exclude": [
         ".*.js",
+        "lib",
+        "src",
+        "test",
         "doc"
     ]
 }
