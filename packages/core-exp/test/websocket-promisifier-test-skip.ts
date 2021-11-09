@@ -46,7 +46,7 @@ const isBrowser = platform === PLATFORMS.BROWSER;
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to
 // be started manually on localhost:8000 when running this test on the browser.
-const commServerModule = '../lib/tools/communication-server.js';
+const commServerModule = './_communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
 start({types: ['error']});

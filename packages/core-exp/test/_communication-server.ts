@@ -15,13 +15,13 @@
  * ## Usage:
  *
  * ```
- *   node ./lib/tools/communication-server.js [-h for help]
+ *   node ./test/_communication-server.js [-h for help]
  * ```
  *
  * or just
  *
  * ```
- *   ./lib/tools/communication-server.js [-h for help]
+ *   ./test/_communication-server.js [-h for help]
  * ```
  * @module
  */
@@ -32,9 +32,9 @@ import {parse} from 'url';
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
-import type {MsgResponseObject} from '../websocket-promisifier';
-import {CLOSE_CODES} from '../websocket-promisifier';
-import {isInteger, isObject, isString} from '../util/type-checks-basic';
+import type {MsgResponseObject} from '../lib/websocket-promisifier';
+import {CLOSE_CODES} from '../lib/websocket-promisifier';
+import {isInteger, isObject, isString} from '../lib/util/type-checks-basic';
 
 /**
  * @private
@@ -409,7 +409,7 @@ const defaultServerUrl = 'ws://localhost:8000';
 
 function printUsage(): void {
     console.log(`
-Usage: node communication-server.js  
+Usage: node test/_communication-server.js  
 
 Options:
 
