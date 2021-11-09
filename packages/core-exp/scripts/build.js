@@ -22,51 +22,16 @@
 
 const fs = require('fs');
 const {basename, dirname, join, sep} = require('path');
-const {execSync} = require('child_process');
 
-const {chmod, mkdir, rmdir, readdir, readFile, writeFile, rename, unlink} = fs.promises;
+const {rename, rm} = fs.promises;
 
-const {findHighestPkgJsonRefinioPlatform} = require('./detect-platform.js');
-
-// @ts-ignore
-const babel = require('@babel/core');
-
-/**
- * One of them will be added to the BABEL_OPTS.plugin array
- * @type {{systemjs: string, commonjs: *[], umd: string}}
- */
-const BABEL_MODULE_TARGETS = {
-    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-commonjs.html
-    commonjs: [
-        '@babel/plugin-transform-modules-commonjs',
-        {
-            // We disallow default exports in ONE.core (eslint rule)
-            noInterop: true
-        }
-    ],
-    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-systemjs.html
-    systemjs: '@babel/plugin-transform-modules-systemjs',
-    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-umd.html
-    umd: '@babel/plugin-transform-modules-umd'
-};
-
-/**
- * @type {{
- *   presets: string[],
- *   plugins: any[],
- *   comments: boolean,
- *   filename: string
- * }}
- */
-const BABEL_OPTS = {
-    presets: ['@babel/preset-typescript'],
-    plugins: [
-        ['@babel/plugin-transform-typescript', {strictMode: true}],
-        '@babel/plugin-transform-runtime'
-    ],
-    comments: false,
-    filename: ''
-};
+const {
+    addBabelPlugin,
+    createDeclarationFiles,
+    processAllFiles,
+    transformAndWriteJsFile
+} = require('./_build-common');
+const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
 
 /**
  * @returns {void}
@@ -117,188 +82,6 @@ Options:
 }
 
 /**
- * @param {string} dir
- * @param {fs.Dirent} dirent - A node.js `Dirent` object
- * @returns {Promise<void>}
- */
-async function deleteFile(dir, dirent) {
-    const filePath = join(dir, dirent.name);
-
-    if (dirent.isDirectory()) {
-        return deleteDirectory(filePath);
-    } else {
-        return unlink(filePath);
-    }
-}
-
-/**
- * @param {string} dir
- * @returns {Promise<void>}
- */
-async function deleteDirectory(dir) {
-    /** @type fs.Dirent[] */
-    let files;
-
-    try {
-        files = await readdir(dir, {withFileTypes: true});
-    } catch (/** @type any */ err) {
-        if (err.code === 'ENOENT') {
-            // Nothing to remove? That's okay!
-            return;
-        } else {
-            throw err;
-        }
-    }
-
-    await Promise.all(files.map(dirent => deleteFile(dir, dirent)));
-
-    await rmdir(dir);
-}
-
-/**
- * @param {string} code
- * @param {object} options - See https://babeljs.io/docs/en/options
- * @returns {Promise<string>} Returns the transformed code string
- */
-function transform(code, options) {
-    return new Promise((resolve, reject) => {
-        // See https://babeljs.io/docs/en/babel-core
-        // result: {code, map, ast}
-        babel.transform(code, options, (/** @type {Error|null}*/ err, /** @type {any}*/ result) => {
-            if (err) {
-                return reject(err);
-            }
-
-            return resolve(result.code);
-        });
-    });
-}
-
-/**
- * @param {string} targetDir - Where to write the transpiled file to
- * @param {string} srcDir - Directory relative to PROJECT_ROOT
- * @param {string} file - The filename without path
- * @param {('nodejs'|'browser')} system - nodejs, browser, rn
- * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
- * @returns {Promise<void>}
- */
-async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget) {
-    if (!file.endsWith('.ts')) {
-        return;
-    }
-
-    const code = await readFile(join(__dirname, '..', srcDir, file), 'utf8');
-
-    if (!code) {
-        return console.warn(`WARNING: empty file ${file}`);
-    }
-
-    await mkdir(targetDir, {recursive: true});
-
-    const destination = join(targetDir, file.replace(/\.ts$/, ''));
-
-    if (file.endsWith('.d.ts')) {
-        if (targetDir === 'test') {
-            return;
-        }
-
-        console.log(`Copying file ${join(srcDir, file)} ⇒ ${destination}.ts`);
-        await writeFile(destination + '.ts', code, {flag: 'w'});
-    } else {
-        BABEL_OPTS.filename = file;
-
-        const fileExtension =
-            targetDir !== 'test' && system === 'nodejs' && moduleTarget === 'es2015'
-                ? '.mjs'
-                : '.js';
-
-        console.log(`Processing file ${join(srcDir, file)} ⇒ ${destination}${fileExtension}`);
-
-        const transformedCode = await transform(code, BABEL_OPTS);
-        await writeFile(destination + fileExtension, transformedCode, {flag: 'w'});
-
-        if (destination.endsWith(join('tools', file.replace(/\.ts$/, '')))) {
-            await chmod(destination + fileExtension, '755');
-        }
-    }
-}
-
-/**
- * @param {string} srcDir
- * @param {string} targetDir
- * @param {('nodejs'|'browser')} system - nodejs, browser, rn
- * @param {string} moduleTarget - One of commonjs, es2015, systemjs, umd
- * @returns {Promise<void>}
- */
-async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
-    console.log(`=> Processing directory ${srcDir}...`);
-
-    const files = await readdir(srcDir);
-
-    for (const file of files) {
-        const stats = fs.statSync(join(srcDir, file));
-
-        if (stats.isDirectory()) {
-            if (file.includes('system-' + system) || !file.startsWith('system')) {
-                await processAllFiles(
-                    join(srcDir, file),
-                    join(targetDir, file),
-                    system,
-                    moduleTarget
-                );
-            }
-        } else {
-            await transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget);
-        }
-    }
-}
-
-/**
- * @param {string} targetDir
- * @param {string} system
- * @returns {Promise<void>}
- */
-async function createDeclarationFiles(targetDir, system) {
-    for (const dir of ['src', 'test']) {
-        console.log(`Calling tsc for ${dir} to create declaration and map files...`);
-
-        // The incremental build files can lead to unpredictable build issues for the full-build
-        // run, possibly because the target directory is deleted first.
-        try {
-            await unlink(join('..', `tsconfig.${dir}.tsbuildinfo`));
-        } catch (/** @type any */ err) {
-            if (err.code !== 'ENOENT') {
-                throw err;
-            }
-        }
-
-        try {
-            execSync(
-                `npx --no-install tsc -p ${dir}/tsconfig.json --outDir ` +
-                    (dir === 'test' ? 'test' : targetDir),
-                {
-                    stdio: 'inherit'
-                }
-            );
-        } catch (/** @type any */ err) {
-            console.error(
-                '\ntsc failed with ' +
-                    err.message +
-                    '   ERRORS CAN BE IGNORED if the declaration files were creasted.\n'
-            );
-        }
-    }
-
-    await deleteDirectory(join(targetDir, 'system'));
-    await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
-
-    // Remove extraneous system folders
-    for (const p of ['nodejs', 'browser']) {
-        await deleteDirectory(join(targetDir, `system-${p}`));
-    }
-}
-
-/**
  * The target platform. This determines which src/system-* folder is used and becomes
  * targetDir/system/
  * @returns {Promise<'nodejs'|'browser'>}
@@ -318,25 +101,8 @@ async function getSystem() {
  */
 function setModuleTarget() {
     const mIndex = process.argv.findIndex(arg => arg.startsWith('-m'));
-
     const moduleTarget = mIndex >= 0 ? process.argv[mIndex + 1].toLocaleLowerCase() : 'commonjs';
-
-    switch (moduleTarget) {
-        case 'es2015':
-            break;
-
-        case 'commonjs':
-        case 'systemjs':
-        case 'umd':
-            BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[moduleTarget]);
-            break;
-
-        default:
-            throw new Error(
-                'Option -m detected but no valid module system string (see usage with -h)'
-            );
-    }
-
+    addBabelPlugin(moduleTarget);
     return moduleTarget;
 }
 
@@ -404,21 +170,33 @@ async function run() {
             destination = join(targetDir, 'system');
         }
 
-        return transformAndWriteJsFile(
+        await transformAndWriteJsFile(
             destination,
             dirname(singleFile),
             basename(singleFile),
             system,
             moduleTarget
         );
+
+        await rm(join(targetDir, `system-${system}`), {recursive: true, force: true});
+
+        return;
     }
 
     console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
 
-    await deleteDirectory(targetDir);
+    await rm(targetDir, {recursive: true, force: true});
     await processAllFiles('src', targetDir, system, moduleTarget);
-    await createDeclarationFiles(targetDir, system);
+    await createDeclarationFiles('src', targetDir);
+    await rm(join(targetDir, 'system'), {recursive: true, force: true});
+    await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
+
+    for (const p of ['nodejs', 'browser']) {
+        await rm(join(targetDir, `system-${p}`), {recursive: true, force: true});
+    }
+
     await processAllFiles('test', 'test', system, moduleTarget);
+    await createDeclarationFiles('test', 'test');
 
     console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
 }
