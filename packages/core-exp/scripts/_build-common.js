@@ -197,12 +197,11 @@ exports.processAllFiles = processAllFiles;
  * @returns {Promise<void>}
  */
 async function createDeclarationFiles(srcDir, targetDir) {
-    console.log(`Calling tsc for ${srcDir} to create declaration and map files...`);
-
     // The incremental build files can lead to unpredictable build issues for the full-build
     // run, possibly because the target directory is deleted first.
     try {
-        await unlink(join('..', `tsconfig.${srcDir}.tsbuildinfo`));
+        console.log(`=> Remove tsc build cache file tsconfig.${srcDir}.tsbuildinfo`);
+        await unlink(`tsconfig.${srcDir}.tsbuildinfo`);
     } catch (/** @type any */ err) {
         if (err.code !== 'ENOENT') {
             throw err;
@@ -210,6 +209,7 @@ async function createDeclarationFiles(srcDir, targetDir) {
     }
 
     try {
+        console.log(`=> Calling tsc for ${srcDir} => ${targetDir} to create declaration files...`);
         execSync(`npx --no-install tsc -p ${srcDir}/tsconfig.json --outDir ${targetDir}`, {
             stdio: 'inherit'
         });
