@@ -71,7 +71,11 @@ declare module '@OneObjectInterfaces' {
  * information. By default, everything remains a string.
  *
  * @global
- * @typedef {("string"|"boolean"|"number"|"integer"|'regexp'|"object"|"Map"|"Set")} ValueType
+ * @typedef {(
+ *   StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue |
+ *   ReferenceToObjValue | ReferenceToIdValue | ReferenceToClobValue | ReferenceToBlobValue |
+ *   MapValue | BagValue | ArrayValue | SetValue | ObjectValue
+ * )} ValueType
  */
 export type ValueType =
     | StringValue
@@ -91,7 +95,10 @@ export type ValueType =
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of a String.
- * @property {{regexp?: RegExp}} [string]
+ * @global
+ * @typedef {object} StringValue
+ * @property {'string'} type
+ * @property {RegExp} [regexp]
  */
 export interface StringValue {
     type: 'string';
@@ -100,7 +107,11 @@ export interface StringValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of an Integer.
- * @property {{max?: number, min?: number}} [integer]
+ * @global
+ * @typedef {object} IntegerValue
+ * @property {'integer'} type
+ * @property {number} [max]
+ * @property {number} [min]
  */
 export interface IntegerValue {
     type: 'integer';
@@ -110,7 +121,11 @@ export interface IntegerValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of a Number.
- * @property {{max?: number, min?: number}} [number]
+ * @global
+ * @typedef {object} NumberValue
+ * @property {'number'} type
+ * @property {number} [max]
+ * @property {number} [min]
  */
 export interface NumberValue {
     type: 'number';
@@ -120,7 +135,9 @@ export interface NumberValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of a Boolean.
- * @property {true} [boolean]
+ * @global
+ * @typedef {object} BooleanValue
+ * @property {'boolean'} type
  */
 export interface BooleanValue {
     type: 'boolean';
@@ -129,7 +146,10 @@ export interface BooleanValue {
 /**
  * This object is part of {@link ValueType} and describes the value-type of a {@link SHA256Hash} of
  * an object.
- * @property {Set<OneObjectTypeNames | '*'>} [referenceToObj] - Includes another recipe as a
+ * @global
+ * @typedef {object} ReferenceToObjValue
+ * @property {'referenceToObj'} type
+ * @property {Set<OneObjectTypeNames | '*'>} allowedTypes - Includes another recipe as a
  * sub-item. Create microdata span tag for complex data with attributes `itemscope` and
  * `itemtype="//refin.io/{THIS TYPE}"`. The actual values are placed in inner span tags
  * with an itemprop attributeSHA256IdHash. This is a list of acceptable types to include. The
@@ -144,7 +164,10 @@ export interface ReferenceToObjValue {
 /**
  * This object is part of {@link ValueType} and describes the value-type of a {@link
  * SHA256IdHash} of an object.
- * @property {Set<OneVersionedObjectTypeNames | '*'>} [referenceToId] - Same as `referenceToObj`
+ * @global
+ * @typedef {object} ReferenceToIdValue
+ * @property {'referenceToId'} type
+ * @property {Set<OneVersionedObjectTypeNames | '*'>} allowedTypes - Same as `referenceToObj`
  * but the hash link points to an ID hash.
  */
 export interface ReferenceToIdValue {
@@ -155,8 +178,10 @@ export interface ReferenceToIdValue {
 /**
  * This object is part of {@link ValueType} and describes the value-type of a {@link SHA256Hash} of
  * a {@link CLOB}.
- * @property {true} [referenceToClob] - Same as `referenceToObj` but the hash link
- *     points to a CLOB (UTF-8) hash. It also is just a boolean value.
+ * @global
+ * @typedef {object} ReferenceToClobValue
+ * @property {'referenceToClob'} type - Same as `referenceToObj` but the hash link points to a
+ * CLOB (UTF-8) hash. It also is just a boolean value.
  */
 export interface ReferenceToClobValue {
     type: 'referenceToClob';
@@ -165,8 +190,10 @@ export interface ReferenceToClobValue {
 /**
  * This object is part of {@link ValueType} and describes the value-type of a {@link SHA256Hash} of
  * a {@link BLOB}.
- * @property {true} [referenceToBlob] - Same as `referenceToObj` but the hash link
- *     points to a BLOB hash. It also is just a boolean value.
+ * @global
+ * @typedef {object} ReferenceToBlobValue
+ * @property {'referenceToBlob'} type - Same as `referenceToObj` but the hash link points to a
+ * BLOB hash. It also is just a boolean value.
  */
 export interface ReferenceToBlobValue {
     type: 'referenceToBlob';
@@ -174,7 +201,11 @@ export interface ReferenceToBlobValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of a Map Object.
- * @property {{key: PrimitiveValueTypes | ReferenceValueTypes, value: ValueType}} [map]
+ * @global
+ * @typedef {object} MapValue
+ * @property {'map'} type
+ * @property {PrimitiveValueTypes|ReferenceValueTypes} key
+ * @property {ValueType} value
  */
 export interface MapValue {
     type: 'map';
@@ -186,7 +217,10 @@ export interface MapValue {
  * This object is part of {@link ValueType} and describes the value-type of a Bag Object.
  * A "bag" is a data-structure that implements a multiset, which is a set
  * that allows multiple (duplicates). In the microdata the sequence of items is ordered by ONE.
- * @property {{item: ValueType}} [bag]
+ * @global
+ * @typedef {object} BagValue
+ * @property {'bag'} type
+ * @property {ValueType} item
  */
 export interface BagValue {
     type: 'bag';
@@ -195,7 +229,10 @@ export interface BagValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of an Array Object.
- * @property {{item: ValueType}} [map]
+ * @global
+ * @typedef {object} ArrayValue
+ * @property {'array'} type
+ * @property {ValueType} item
  */
 export interface ArrayValue {
     type: 'array';
@@ -204,7 +241,10 @@ export interface ArrayValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of a Set Object.
- * @property {{item: ValueType}} [set]
+ * @global
+ * @typedef {object} SetValue
+ * @property {'set'} type
+ * @property {ValueType} item
  */
 export interface SetValue {
     type: 'set';
@@ -213,17 +253,31 @@ export interface SetValue {
 
 /**
  * This object is part of {@link ValueType} and describes the value-type of an ONE Object.
- * @property {{item: ValueType}} [set]
+ * @global
+ * @typedef {object} ObjectValue
+ * @property {'object'} type
+ * @property {RecipeRule[]} rules
  */
 export interface ObjectValue {
     type: 'object';
     rules: RecipeRule[];
 }
 
+/**
+ * @global
+ * @typedef {object} StringifiableValue
+ * @property {'stringifiable'} type
+ */
 export interface StringifiableValue {
     type: 'stringifiable';
 }
 
+/**
+ * @global
+ * @typedef {(
+ *   StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue
+ * )} PrimitiveValueTypes
+ */
 export type PrimitiveValueTypes =
     | StringValue
     | IntegerValue
@@ -231,6 +285,12 @@ export type PrimitiveValueTypes =
     | BooleanValue
     | StringifiableValue;
 
+/**
+ * @global
+ * @typedef {(
+ *   ReferenceToObjValue | ReferenceToIdValue | ReferenceToClobValue | ReferenceToBlobValue
+ * )} PrimitiveValueTypes
+ */
 export type ReferenceValueTypes =
     | ReferenceToObjValue
     | ReferenceToIdValue
