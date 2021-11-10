@@ -11,7 +11,7 @@
  */
 
 import {createError} from './errors';
-import {convertMicrodataToObject} from './microdata-to-object';
+import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
 import type {
@@ -25,6 +25,7 @@ import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
+import {ID_OBJECT_ATTR} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
 import type {SHA256Hash} from './util/type-checks';
@@ -116,10 +117,14 @@ export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): 
     // trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
 
+    const isIdObj = microdata.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+
     // NO TYPE GUARANTEE: During runtime hashes have no type-tag so we cannot check if the type
     // given through the type annotation is correct. Only an additional parameter available at
     // runtime can achieve type safety: see getObjectWithType
-    return convertMicrodataToObject(microdata) as T;
+    return (
+        isIdObj ? convertIdMicrodataToObject(microdata) : convertMicrodataToObject(microdata)
+    ) as T;
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
@@ -164,11 +169,20 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
+
+    const isIdObj = microdata.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+
     // UNDOCUMENTED in the interface: "type" can also be '*' for any "type". This is a trick so
     // that this function can be called by getObjectByIdHash, where the "type" parameter is
     // optional, but where we want to benefit from the type checks if one is given. This
     // does not affect the JS behavior, this function was made extra in addition to getObject
     // instead of just having an optional "type" parameter there solely to benefit from type
     // checks, and this still works, when a type is given.
-    return convertMicrodataToObject(microdata, type);
+
+    // @todo find out why the cast is necessary...
+    return (
+        isIdObj
+            ? convertIdMicrodataToObject(microdata, type)
+            : convertMicrodataToObject(microdata, type)
+    ) as OneObjectTypes;
 }
