@@ -678,9 +678,6 @@ export function createWebsocketPromisifier(
         requestsReceivedInvalid: 0
     };
 
-    // Provided to the caller through the API
-    const pubStats = createReadonlyTrackingObj<WebsocketStatistics>(statistics);
-
     // The promise created here is for the entire websocket connection.
     const wsTracker = createTrackingPromise<WebsocketStatistics>();
 
@@ -736,6 +733,6 @@ export function createWebsocketPromisifier(
         clearServices,
         send,
         close,
-        stats: pubStats
+        stats: createReadonlyTrackingObj<WebsocketStatistics>(statistics)
     };
 }
