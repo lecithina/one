@@ -44,11 +44,11 @@ export const MICRODATA_START = '<div itemscope itemtype="//refin.io/';
  * the properties that also are ID properties, so that no (concrete) ONE object's SHA-256 is
  * the same as its ID hash.
  *
- * Normal object:
+ * A normal object:
  *
  *   `<span itemScope itemType="//refin.io/MyType">...</span>`
  *
- * ID object (purely virtual):
+ * An ID object (purely virtual):
  *
  *   `<span data-id-object="true" itemScope itemType="//refin.io/MyType">...</span>`
  *
@@ -63,6 +63,17 @@ export const ID_OBJECT_ATTR = 'data-id-object="true"';
  * @type {'<span itemscope itemtype="//refin.io/'}
  */
 export const ID_OBJ_MICRODATA_START = `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/`;
+
+/**
+ * A helper function that takes a ONE object microdata string and returns `true` if the
+ * microdata represents an ID object, `false` otherwise.
+ * @static
+ * @param {string} html
+ * @returns {boolean}
+ */
+export function isIdObjMicrodata(html: string): boolean {
+    return html.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+}
 
 /**
  * Given a ONE object in JS object notation, this function converts the object to microdata
@@ -136,7 +147,7 @@ export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
     );
 
     // This is not a core responsibility of this function, but if this happens then something is
-    // wrong with this microdata and we report it anyway even if it isn't our job.
+    // wrong with this microdata, and we report it anyway even if it isn't our job.
     if (type === '') {
         throw createError('UO-TFM1', {microdata});
     }
@@ -165,7 +176,7 @@ const BASIC_TYPES = new Set(['boolean', 'number', 'string', 'symbol']);
  * @param {object} obj - An object whose top-level enumerable properties will be made available
  * through a new read-only object
  * @param {boolean} [includeMutableReferences=false] - Only the basic types `number`, `boolean` and
- * `string` can be tracked read-only, because objects are reference values. By default we leave
+ * `string` can be tracked read-only, because objects are reference values. By default, we leave
  * them out of the tracking object because we cannot guarantee the read-only status.
  * @returns {object} A read-only object whose top-level properties track the values of the
  * top-level properties of the given object
