@@ -121,10 +121,13 @@ export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): 
     // given through the type annotation is correct. Only an additional parameter available at
     // runtime can achieve type safety: see getObjectWithType
     return (
-        isIdObjMicrodata(microdata)
-            ? convertIdMicrodataToObject(microdata)
-            : convertMicrodataToObject(microdata)
-    ) as T;
+        // TODO TEMPORARY HACK FOR LEUTE DEMO
+        (
+            isIdObjMicrodata(microdata)
+                ? convertIdMicrodataToObject(microdata)
+                : convertMicrodataToObject(microdata)
+        ) as T
+    );
 }
 
 // OVERLOADED DEFINITIONS for this functions different parameter options
@@ -178,6 +181,7 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // checks, and this still works, when a type is given.
 
     // @todo find out why the cast is necessary...
+    // TODO TEMPORARY HACK FOR LEUTE DEMO
     return (
         isIdObjMicrodata(microdata)
             ? convertIdMicrodataToObject(microdata, type)
