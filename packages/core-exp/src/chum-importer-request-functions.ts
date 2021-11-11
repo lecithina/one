@@ -50,7 +50,7 @@ export interface ImporterRequestFunctions {
 import type {AccessibleObjectsRequestOptions} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
-import {convertMicrodataToObject} from './microdata-to-object';
+import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
 import type {
     BLOB,
     CLOB,
@@ -72,6 +72,7 @@ import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
+import {isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import type {TrackingPromiseObj} from './util/promise';
 import {createTrackingPromise} from './util/promise';
@@ -283,7 +284,9 @@ export function createRequestFunctions(
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const obj = convertMicrodataToObject(microdata) as T;
+        const obj = isIdObjMicrodata(microdata)
+            ? (convertIdMicrodataToObject(microdata) as T)
+            : (convertMicrodataToObject(microdata) as T);
 
         // HACK
         // https://github.com/refinio/one.core/issues/86
@@ -340,7 +343,12 @@ export function createRequestFunctions(
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const metaObj = convertMicrodataToObject(microdataMetaObj);
+
+        const metaObj = (
+            isIdObjMicrodata(microdataMetaObj)
+                ? convertIdMicrodataToObject(microdataMetaObj)
+                : convertMicrodataToObject(microdataMetaObj)
+        ) as T;
 
         if (isCrdtMetaObjectForCrdtObjectTypeName(metaObj, crdtTypeName)) {
             // This 'as' cast is weird. It should in theory work to directly cast to
