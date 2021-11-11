@@ -309,10 +309,11 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         MessageBus.send('log', 'AWAIT EXPORTER PROMISE - DONE');
 
         [
-            MESSAGE_TYPES.RECIPE,
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
+            MESSAGE_TYPES.RECIPE,
             MESSAGE_TYPES.GET_OBJECT,
             MESSAGE_TYPES.GET_BLOB,
+            MESSAGE_TYPES.GET_CRDT_META_OBJECT,
             MESSAGE_TYPES.ACKNOWLEDGE
         ].forEach((id: number): void => WebsocketObj.removeService(0, id));
     }
