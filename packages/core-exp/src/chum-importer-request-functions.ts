@@ -72,7 +72,7 @@ import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
-import {ID_OBJECT_ATTR} from './util/object';
+import {ID_OBJECT_ATTR, isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import type {TrackingPromiseObj} from './util/promise';
 import {createTrackingPromise} from './util/promise';
@@ -284,8 +284,7 @@ export function createRequestFunctions(
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const isIdObj = microdata.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
-        const obj = isIdObj
+        const obj = isIdObjMicrodata(microdata)
             ? (convertIdMicrodataToObject(microdata) as T)
             : (convertMicrodataToObject(microdata) as T);
 
@@ -345,9 +344,8 @@ export function createRequestFunctions(
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
 
-        const isIdObj = microdataMetaObj.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
         const metaObj = (
-            isIdObj
+            isIdObjMicrodata(microdataMetaObj)
                 ? convertIdMicrodataToObject(microdataMetaObj)
                 : convertMicrodataToObject(microdataMetaObj)
         ) as T;
