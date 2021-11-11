@@ -72,7 +72,7 @@ import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
-import {ID_OBJECT_ATTR, isIdObjMicrodata} from './util/object';
+import {isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import type {TrackingPromiseObj} from './util/promise';
 import {createTrackingPromise} from './util/promise';
