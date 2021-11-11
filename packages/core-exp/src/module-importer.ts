@@ -62,6 +62,8 @@ export function translateRealToVirtualPath(name: string): string {
         // node_modules/one/. We don't use that path component, we only deal with our own relative
         // "directory space", i.e. "lib/".
         return name.replace(/^one\.core\/lib/, '@one');
+    } else if (name.startsWith('@refinio/one.core/lib/')) {
+        return name.replace(/^@refinio\/one\.core\/lib/, '@one');
     } else if (name.startsWith('./')) {
         // Used between interacting ONE storage modules during development, in the source code,
         // when they are all in directories and the IDE and static code analysis tools have to
