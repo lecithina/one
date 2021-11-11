@@ -99,10 +99,6 @@ export const MESSAGE_TYPES = {
     // Ask the exporter to send lists of accessible objects as events to the importer
     ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
 
-    // EVENT: Send errors occurring in the exporter outside of requests to the importer of the
-    // remote instance
-    ERROR_EVENT: 3,
-
     // EVENT: Chum exporter sends a list of accessible object hashes to the Chum importer one or
     // more times during a Chum exchange
     ACCESSIBLE_OBJECTS_EVENT: 4,
