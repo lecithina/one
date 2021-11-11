@@ -284,6 +284,7 @@ export function createRequestFunctions(
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
+        // TODO TEMPORARY HACK FOR LEUTE DEMO
         const obj = isIdObjMicrodata(microdata)
             ? (convertIdMicrodataToObject(microdata) as T)
             : (convertMicrodataToObject(microdata) as T);
@@ -344,6 +345,7 @@ export function createRequestFunctions(
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
 
+        // TODO TEMPORARY HACK FOR LEUTE DEMO
         const metaObj = (
             isIdObjMicrodata(microdataMetaObj)
                 ? convertIdMicrodataToObject(microdataMetaObj)
