@@ -30,6 +30,7 @@ const babel = require('@babel/core');
 /**
  * @type {{
  *   presets: string[],
+ *   sourceMap: boolean,
  *   plugins: any[],
  *   comments: boolean,
  *   filename: string
@@ -37,6 +38,7 @@ const babel = require('@babel/core');
  */
 const BABEL_OPTS = {
     presets: ['@babel/preset-typescript'],
+    sourceMap: true,
     plugins: [
         // https://babel.dev/docs/en/babel-plugin-transform-typescript
         ['@babel/plugin-transform-typescript', {strictMode: true}],
@@ -91,9 +93,21 @@ function addBabelPlugin(plugin) {
 exports.addBabelPlugin = addBabelPlugin;
 
 /**
+ * babel.transform returns
+ * `['metadata', 'options', 'ast', 'code', 'map', 'sourceType']`
+ * The "map" is an object of type `SourceMap`.
+ * @typedef {object} SourceMap
+ * @property {number} version
+ * @property {string[]} sources
+ * @property {string[]} names
+ * @property {string} mappings
+ * @property {string[]} sourcesContent
+ */
+
+/**
  * @param {string} code
  * @param {object} options - See https://babeljs.io/docs/en/options
- * @returns {Promise<string>} Returns the transformed code string
+ * @returns {Promise<{code:string, map:SourceMap}>} Returns the transformed code string
  */
 function transform(code, options) {
     return new Promise((resolve, reject) => {
@@ -104,7 +118,7 @@ function transform(code, options) {
                 return reject(err);
             }
 
-            return resolve(result.code);
+            return resolve({code: result.code, map: result.map});
         });
     });
 }
@@ -122,6 +136,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
         return;
     }
 
+    const fileBaseName = file.replace(/\.ts$/, '');
     const code = await readFile(join(__dirname, '..', srcDir, file), 'utf8');
 
     if (!code) {
@@ -130,7 +145,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
 
     await mkdir(targetDir, {recursive: true});
 
-    const destination = join(targetDir, file.replace(/\.ts$/, ''));
+    const destination = join(targetDir, fileBaseName);
 
     if (file.endsWith('.d.ts')) {
         if (targetDir === 'test') {
@@ -150,7 +165,14 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
         console.log(`Processing file ${join(srcDir, file)} ⇒ ${destination}${fileExtension}`);
 
         const transformedCode = await transform(code, BABEL_OPTS);
-        await writeFile(destination + fileExtension, transformedCode, {flag: 'w'});
+
+        transformedCode.code += `\n//# sourceMappingURL=${fileBaseName}.js.map`;
+        await writeFile(destination + fileExtension, transformedCode.code, {flag: 'w'});
+
+        transformedCode.map.sources[0] = `../${srcDir}/` + transformedCode.map.sources[0];
+        await writeFile(destination + fileExtension + '.map', JSON.stringify(transformedCode.map), {
+            flag: 'w'
+        });
     }
 }
 
