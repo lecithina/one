@@ -42,11 +42,11 @@
     ],
     "include": [
         "scripts/*.js",
-        "scripts/*.mjs"
+        "scripts/*.mjs",
+        "./lib/@OneObjectInterfaces.d.ts"
     ],
     "exclude": [
         ".*.js",
-        "lib",
         "src",
         "test",
         "doc"

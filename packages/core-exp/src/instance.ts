@@ -83,7 +83,7 @@ export interface InstanceOptions {
 // tsconfig.json, which only checks scripts/*.js but apparently it also checked lib even with
 // the references to src/ and test/ removed and explicitly told (via "exclude") to ignore that
 // folder. This line tells tsc to include this file so that there are no problems.
-import './@OneObjectInterfaces';
+// import './@OneObjectInterfaces';
 
 import {createError} from './errors';
 import {loadPersonAndInstanceKeys} from './instance-crypto';
