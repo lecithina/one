@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.2.26-RC4",
+    "version": "0.2.26-RC5",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
