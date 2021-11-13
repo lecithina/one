@@ -31,6 +31,12 @@
         "test": "npx --no-install mocha test/*-test.js",
         "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
     },
+    "mocha": {
+        "require" : [
+            "source-map-support/register"
+        ],
+	    "enable-source-maps": true
+    },
     "dependencies": {
         "base64-js": "*",
         "scrypt-js": "*",
@@ -64,6 +70,7 @@
         "mocha": "*",
         "prettier": "*",
         "sinon": "^11.1.0",
+        "source-map-support": "*",
         "systemjs": "^0.21.5",
         "typescript": "*",
         "ws": "*"
