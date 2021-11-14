@@ -23,19 +23,16 @@ import {generateCrdtMetaRecipe} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {
-    MapValue,
     OneCrdtMetaObjectTypeNames,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Recipe,
-    RecipeRule,
-    ValueType
+    RecipeRule
 } from './recipes';
 import {CORE_RECIPES} from './recipes';
 import {clone} from './util/clone-object';
-import type {AnyObject} from './util/object';
 import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
 
@@ -448,7 +445,7 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
                 throw createError('OR-RSRI2');
             }
 
-            const newRuleMapType = newRule.itemtype as MapValue;
+            const newRuleMapType = newRule.itemtype;
 
             newRule.itemtype = {
                 type: 'object',
