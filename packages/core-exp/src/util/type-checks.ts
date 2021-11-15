@@ -123,11 +123,11 @@ const FILE_CREATION_STATUS_VALUES = new Set(Object.values(CREATION_STATUS));
  * An alternative to `Object.keys(o).length` that is more efficient. Running a test loop
  * comparing the two showed less than half the time for the for-loop option. Also, `Object.keys`
  * creates a temporary array.
- * @private
+ * @static
  * @param {object} o
  * @returns {number}
  */
-function countProperties(o: AnyObject): number {
+export function countEnumerableProperties(o: AnyObject): number {
     let count = 0;
 
     for (const prop in o) {
@@ -269,7 +269,7 @@ export function isSimpleReadStream(thing: unknown): thing is SimpleReadStream {
 export function isFileCreationResult(thing: unknown): thing is FileCreation<any> {
     return (
         isObject(thing) &&
-        countProperties(thing) === 2 &&
+        countEnumerableProperties(thing) === 2 &&
         isHash(thing.hash) &&
         FILE_CREATION_STATUS_VALUES.has(thing.status)
     );

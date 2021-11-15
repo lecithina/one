@@ -281,12 +281,12 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             createSendObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
         ],
         [
-            MESSAGE_TYPES.GET_CRDT_META_OBJECT,
-            createSendCrdtMetaObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
-        ],
-        [
             MESSAGE_TYPES.GET_BLOB,
             createSendBlobFn(logSentBlob, getAccessibleHashStatus, addUnacknowledged)
+        ],
+        [
+            MESSAGE_TYPES.GET_CRDT_META_OBJECT,
+            createSendCrdtMetaObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
         ],
         [MESSAGE_TYPES.ACKNOWLEDGE, createAcknowledgeFn(onAcknowledgeMsg)]
     ];
