@@ -11,22 +11,9 @@ jobs:
         # select all the node versions you want to test
         strategy:
             matrix:
-                node-version: [14.x]
+                node-version: [16.x]
 
         steps:
-            - name: Get yarn cache directory path
-              id: yarn-cache-dir-path
-              run: echo "::set-output name=dir::$(yarn cache dir)"
-
-            - name: Populate yarn cache
-              uses: actions/cache@v2
-              id: yarn-cache # use this to check for `cache-hit` (`steps.yarn-cache.outputs.cache-hit != 'true'`)
-              with:
-                  path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
-                  key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-                  restore-keys: |
-                      ${{ runner.os }}-yarn-
-
             # Setup env
             - uses: actions/checkout@v2
             - uses: webfactory/ssh-agent@v0.4.1
@@ -36,8 +23,8 @@ jobs:
               with:
                   node-version: ${{ matrix.node-version }}
 
+            - name: Install
+              run: npm install
+
             - name: Run tests
-              run: |
-                  yarn install
-                  yarn build-node
-                  yarn test
+              run: npm run test
