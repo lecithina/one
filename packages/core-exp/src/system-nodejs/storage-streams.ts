@@ -36,7 +36,7 @@ import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
 import type {SHA256Hash} from '../util/type-checks';
-import {isObject, isString} from '../util/type-checks-basic';
+import {isString} from '../util/type-checks-basic';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
 
