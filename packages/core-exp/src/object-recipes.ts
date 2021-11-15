@@ -289,6 +289,10 @@ export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
         return false;
     }
 
+    if (type.includes('CrdtMeta')) {
+        return false;
+    }
+
     return recipes.delete(type);
 }
 
