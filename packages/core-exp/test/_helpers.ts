@@ -8,7 +8,7 @@
 
 import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
-import type {Instance, Module, OneObjectTypeNames} from '../lib/recipes';
+import type {Instance, Module, OneObjectTypeNames, Recipe} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import {platform} from '../lib/system/platform';
@@ -65,6 +65,7 @@ export interface StorageHelpersInitOpts {
     addTypes?: boolean;
     deleteDb?: boolean;
     encryptStorage?: boolean;
+    initialRecipes?: readonly Recipe[];
     initiallyEnabledReverseMapTypes?: Array<[OneObjectTypeNames, null | Set<string>]>;
 }
 
@@ -93,6 +94,7 @@ export async function deleteTestDB(): Promise<void> {
  * @param {Array} [options.initiallyEnabledReverseMapTypes]
  * @param {string|undefined} options.publicEncryptionKey
  * @param {string|undefined} options.publicSignKey
+ * @param {Recipe[]} options.initialRecipes
  * @returns {Promise<Instance>}
  */
 export async function init({
@@ -107,6 +109,7 @@ export async function init({
     addTypes = true,
     deleteDb = true,
     encryptStorage = isBrowser,
+    initialRecipes = [],
     initiallyEnabledReverseMapTypes = [
         ['OneTest$Email', null],
         ['OneTest$ReferenceTest', null],
@@ -128,6 +131,7 @@ export async function init({
         wipeStorage: deleteDb,
         encryptStorage,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
+        initialRecipes,
         initiallyEnabledReverseMapTypes: new Map(initiallyEnabledReverseMapTypes)
     });
 
