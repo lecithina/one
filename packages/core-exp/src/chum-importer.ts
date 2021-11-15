@@ -17,7 +17,7 @@
 type ProcessHashesFn = (data: unknown) => Promise<void>;
 
 import type {AccessibleObjectsEventData} from './chum-base';
-import {MESSAGE_TYPES} from './chum-base';
+import {isExporterEventObj, MESSAGE_TYPES} from './chum-base';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
@@ -135,6 +135,17 @@ function createProcessHashesFn(
             onTimestampReceived(timestamp);
         }
     };
+}
+
+/**
+ * TODO
+ * @param {*} data
+ * @returns {undefined}
+ */
+function exporterEventHandler(data: unknown): void {
+    if (isExporterEventObj(data)) {
+        // ...
+    }
 }
 
 /**
@@ -258,6 +269,8 @@ export async function createChumImporter({
             (): Promise<void> => processHashesDETACHED(data)
         );
     });
+
+    WebsocketObj.addService(0, MESSAGE_TYPES.EXPORTER_EVENT, exporterEventHandler);
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
