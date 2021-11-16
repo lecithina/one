@@ -73,7 +73,7 @@ import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
 import type {SHA256Hash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
-import {isInteger, isObject, isString} from './util/type-checks-basic';
+import {isFunction, isInteger, isObject, isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-importer');
@@ -180,14 +180,21 @@ function createProcessHashesFn(
 }
 
 /**
- * TODO
- * @param {*} data
+ * The remote chum-exporter may send several events. For example, there is an event when the
+ * initial full sync is complete for the remote side, it sent all accessible hashes it had at
+ * the time the chum started to this chum-importer.
+ * @private
+ * @param {function(*):void} eventNotifier
  * @returns {undefined}
  */
-function exporterEventHandler(data: unknown): void {
-    if (isExporterEventObj(data)) {
-        // ...
-    }
+function createExporterEventHandler(
+    eventNotifier: NonNullable<ChumSyncOptions['eventNotifier']>
+): ProcessExporterEventsFn {
+    return (data: unknown): void => {
+        if (isExporterEventObj(data)) {
+            eventNotifier(data);
+        }
+    };
 }
 
 /**
@@ -289,7 +296,13 @@ export async function createChumImporter({
         );
     });
 
-    WebsocketObj.addService(0, MESSAGE_TYPES.EXPORTER_EVENT, exporterEventHandler);
+    if (isFunction(eventNotifier)) {
+        WebsocketObj.addService(
+            0,
+            MESSAGE_TYPES.EXPORTER_EVENT,
+            createExporterEventHandler(eventNotifier)
+        );
+    }
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.

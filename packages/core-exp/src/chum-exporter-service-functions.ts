@@ -315,7 +315,7 @@ export function createSendObjectFn(
 }
 
 /**
- * Sends a crdt meta object belonging to a certain object.
+ * Sends a crdt meta-object belonging to a certain object.
  * @static
  * @function
  * @param {function(SHA256Hash):void} logSentObject
@@ -383,7 +383,7 @@ export function createSendCrdtMetaObjectFn(
 }
 
 /**
- * Returns a function bound to instance methods that expects an array of SHA-256 hashes indicating
+ * Returns an  instance-methods bound function that expects an array of SHA-256 hashes indicating
  * that the file was received and saved by the importer, and then removes them from the list of
  * un-acknowledged transfers (files we sent) as well as from the list of accessible hashes. It
  * returns `undefined` when there is no error.
