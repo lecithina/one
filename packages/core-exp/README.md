@@ -1,10 +1,10 @@
 # Installation
 
-Install the latest [node.js](https://nodejs.org/en/) at least **v10.0.0**
+Install the latest [node.js](https://nodejs.org/en/) at least **v16.x.x**
 
 ### To work on ONE itself
 
-Clone the ONE directory from GitHub and run `npm|yarn install` inside the installation  directory.
+Clone the ONE directory from GitHub and run `npm install` inside the installation  directory.
 All development dependencies such as _TypeScript_, _eslint_, _mocha_ or _Babel_ are installed
 locally.
 
@@ -27,13 +27,16 @@ Next, provided you have access to the thus far private REFINIO one.core reposito
 
 ```
 "dependencies": {
-    ...
-    "one.core": "refinio/one.core",
+    ...    
+    "@refinio/one.core": "0.2.26",    
     ...
 }
 ```
 
-and run `npm|yarn install`.
+and run `npm install`.
+
+You will also have to copy the .npmrc from one.core and add a `GITHUB_ACCESS_TOKEN` as an 
+environment variable.
 
 
 # TypeScript support
