@@ -33,7 +33,7 @@ jobs:
 
             - name: Build if cache hits
               if: steps.cache-node-modules.outputs.cache-hit == 'true'
-              run: npm build
+              run: npm run build
 
             - name: Build doc
               run: npm run make-docs
