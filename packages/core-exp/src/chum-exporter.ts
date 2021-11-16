@@ -20,6 +20,8 @@
  * @property {function(SHA256Hash):void} logSentBlob - Log BLOB transfers
  * @property {function(Error):void} logError - Log Errors
  * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
+ * @property {function(*):void} [options.eventNotifier=15] - A function can be supplied that is
+ * called to pass events from inside the running chum-sync to the caller.
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
@@ -27,6 +29,7 @@ export interface ChumExporterOptions {
     logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
+    eventNotifier?: ChumSyncOptions['eventNotifier'];
 }
 
 /**
@@ -57,6 +60,7 @@ import {
     createSendObjectFn,
     createSendRecipeFn
 } from './chum-exporter-service-functions';
+import type {ChumSyncOptions} from './chum-sync';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {BLOB, CLOB, HashTypes} from './recipes';
@@ -142,7 +146,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         exporterTracker.reject(err);
     });
 
-    // TWO IN ONE (multi-purpose data structure)
+    // TWO IN ONE (multipurpose data structure)
     // Declared in this module because it is used by several functions (services). Keys are
     // object hashes, values are boolean, i.e. true or false.
     // 1. The key alone is for the actual core function, to determine if a given hash is
@@ -294,7 +298,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     services.forEach(([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn)));
 
     // STEP #2
-    // This tracking promise lets us wait for one of the exporter's end conditions
+    // This tracking promise lets us wait for one of the exporter's end conditions.
     // End conditions #3 and #4 - Success: full sync. done, Failure: Error
     try {
         MessageBus.send('log', 'AWAIT EXPORTER PROMISE');

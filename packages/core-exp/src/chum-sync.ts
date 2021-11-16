@@ -85,6 +85,8 @@
  * period of periodic polling of the remote exporter to allow for the delta in chum-sync start
  * times.
  * @property {number} [options.nrOfInitialRequestRetries=15] - See `initialRequestRetryDelay`
+ * @property {function(*):void} [options.eventNotifier] - A function can be supplied that is
+ * called to pass events from inside the running chum-sync to the caller.
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -96,6 +98,7 @@ export interface ChumSyncOptions {
     idObjectsLatestOnly?: boolean;
     initialRequestRetryDelay?: number;
     nrOfInitialRequestRetries?: number;
+    eventNotifier?: (data: object) => void;
 }
 
 import {createChumExporter} from './chum-exporter';
@@ -177,7 +180,8 @@ export async function createObjects(
         maxNotificationDelay,
         idObjectsLatestOnly = false,
         initialRequestRetryDelay,
-        nrOfInitialRequestRetries
+        nrOfInitialRequestRetries,
+        eventNotifier
     }: ChumSyncOptions
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
@@ -242,7 +246,8 @@ export async function createObjects(
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
-        localKeepRunningSetting: keepRunning
+        localKeepRunningSetting: keepRunning,
+        eventNotifier
     });
 
     const importerPromise = createChumImporter({
@@ -256,7 +261,8 @@ export async function createObjects(
         idObjectsLatestOnly,
         maxNotificationDelay,
         initialRequestRetryDelay,
-        nrOfInitialRequestRetries
+        nrOfInitialRequestRetries,
+        eventNotifier
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
@@ -277,7 +283,7 @@ export async function createObjects(
         chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
     } catch (err) {
         // POLICY DECISION
-        // If nothing was transferred yet we don't bother writing a Chum object. As soon as
+        // If nothing was transferred, yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and
         // log the error inside instead of throwing the error. After all, _some_ exchange took
         // place, that is not a total error.
@@ -294,7 +300,7 @@ export async function createObjects(
         chumEnded = true;
 
         // If it is not closed yet, close it. We expect to need this for the case when
-        // keepRunning is false and we complete a full synchronization on both sides, i.e. both
+        // keepRunning is false, and we complete a full synchronization on both sides, i.e. both
         // exporter and importer are done (their promises resolved but the websocket connection
         // still is there). This function is synchronous, its possibly asynchronous effect is
         // reflected by the websocket connection's tracking promise.
