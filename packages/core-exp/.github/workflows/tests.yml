@@ -3,15 +3,13 @@ name: Test build
 on:
     pull_request:
         branches: [master]
+    push:
+      branches:
+        - GLBL-310/switch_workflows_to_npm
 
 jobs:
     tests:
         runs-on: ubuntu-20.04
-
-        # select all the node versions you want to test
-        strategy:
-            matrix:
-                node-version: [16.x]
 
         steps:
             # Setup env
@@ -19,12 +17,26 @@ jobs:
             - uses: webfactory/ssh-agent@v0.4.1
               with:
                   ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-            - uses: actions/setup-node@v1
-              with:
-                  node-version: ${{ matrix.node-version }}
 
-            - name: Install
+            - name: Setup Node
+              uses: actions/setup-node@v1
+              with:
+                node-version: 16.x
+
+            - name: Cache Node Modules
+              id: cache-node-modules
+              uses: actions/cache@v2
+              with:
+                path: node_modules
+                key: node-modules-${{ hashFiles('package-lock.json') }}
+
+            - name: Install Dependencies
+              if: steps.cache.outputs.cache-hit != 'true'
               run: npm install
 
-            - name: Run tests
-              run: npm run test
+            - name: Build if cache hits
+              if: steps.cache.outputs.cache-hit == 'true'
+              run: npm build
+
+            - name: Run Tests
+              run: npm test
