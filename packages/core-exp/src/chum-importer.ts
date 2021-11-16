@@ -11,15 +11,57 @@
  */
 
 /**
+ * The {@link chum-exporter.module:ts.create|Chum exporter module's create function} accepts a
+ * single options object parameter of this type
+ * @private
+ * @typedef {object} ChumImporterOptions
+ * @property {WriteStorageApi} WriteStorage
+ * @property {WebsocketPromisifierAPI} WebsocketObj
+ * @property {function(SHA256Hash):void} logSavedObject
+ * @property {function(SHA256Hash):void} logSavedBlob
+ * @property {function(SHA256Hash):void} logError
+ * @property {number} [highestRemoteTimestamp=0]
+ * @property {boolean} [keepRunning=false]
+ * @property {boolean} [idObjectsLatestOnly=false] - See
+ * {@link AccessibleObjectsRequestOptions} property of the same name
+ * @property {number} [maxNotificationDelay]
+ * @property {number} [initialRequestRetryDelay=300]
+ * @property {number} [nrOfInitialRequestRetries=15]
+ * @property {function(*):void} [eventNotifier] - A function can be supplied that is
+ * called to pass events from inside the running chum-sync to the caller.
+ */
+export interface ChumimporterOptions {
+    WriteStorage: WriteStorageApi;
+    WebsocketObj: WebsocketPromisifierAPI;
+    logSavedObject: (hash: SHA256Hash) => void;
+    logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
+    logError: (err: Error) => void;
+    highestRemoteTimestamp?: number;
+    keepRunning?: boolean;
+    idObjectsLatestOnly?: boolean;
+    maxNotificationDelay?: number;
+    initialRequestRetryDelay?: number;
+    nrOfInitialRequestRetries?: number;
+    eventNotifier?: ChumSyncOptions['eventNotifier'];
+}
+
+/**
  * Type of the function called for incoming websocket "AccessibleObject" event messages
- * @typedef {Function} ProcessHashesFn
+ * @typedef {function(*):Promise<undefined>} ProcessHashesFn
  */
 type ProcessHashesFn = (data: unknown) => Promise<void>;
+
+/**
+ * Type of the function called for incoming websocket "ExporterEvent" event messages
+ * @typedef {function(*):undefined} ProcessExporterEventsFn
+ */
+type ProcessExporterEventsFn = (data: unknown) => void;
 
 import type {AccessibleObjectsEventData} from './chum-base';
 import {isExporterEventObj, MESSAGE_TYPES} from './chum-base';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createRequestFunctions} from './chum-importer-request-functions';
+import type {ChumSyncOptions} from './chum-sync';
 import {createError} from './errors';
 import {registerRecipes} from './instance';
 import {createMessageBus} from './message-bus';
@@ -159,19 +201,7 @@ function exporterEventHandler(data: unknown): void {
  *
  * @static
  * @async
- * @param {object} options - An object with options
- * @param {WriteStorageApi} options.WriteStorage
- * @param {WebsocketPromisifierAPI} options.WebsocketObj
- * @param {function(SHA256Hash):void} options.logSavedObject
- * @param {function(SHA256Hash):void} options.logSavedBlob
- * @param {function(SHA256Hash):void} options.logError
- * @param {number} [options.highestRemoteTimestamp=0]
- * @param {boolean} [options.keepRunning=false]
- * @param {boolean} [options.idObjectsLatestOnly=false] - See
- * {@link AccessibleObjectsRequestOptions} property of the same name
- * @param {number} [options.maxNotificationDelay]
- * @param {number} [options.initialRequestRetryDelay=300]
- * @param {number} [options.nrOfInitialRequestRetries=15]
+ * @param {ChumImporterOptions} options - An object with options
  * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
@@ -186,20 +216,9 @@ export async function createChumImporter({
     idObjectsLatestOnly = false,
     maxNotificationDelay,
     initialRequestRetryDelay = 300,
-    nrOfInitialRequestRetries = 15
-}: {
-    WriteStorage: WriteStorageApi;
-    WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash) => void;
-    logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
-    logError: (err: Error) => void;
-    highestRemoteTimestamp?: number;
-    keepRunning?: boolean;
-    idObjectsLatestOnly?: boolean;
-    maxNotificationDelay?: number;
-    initialRequestRetryDelay?: number;
-    nrOfInitialRequestRetries?: number;
-}): Promise<number> {
+    nrOfInitialRequestRetries = 15,
+    eventNotifier
+}: ChumimporterOptions): Promise<number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
     // (promise based) importer main function.
