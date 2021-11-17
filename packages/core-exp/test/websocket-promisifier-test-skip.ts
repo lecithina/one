@@ -8,8 +8,8 @@
  *******************************************************************/
 
 import {expect} from 'chai';
-import {getInstanceIdHash} from '../lib/instance';
 
+import {getInstanceIdHash} from '../lib/instance';
 import {start} from '../lib/logger';
 import {PLATFORMS} from '../lib/platforms';
 import type {Instance} from '../lib/recipes';
@@ -22,10 +22,16 @@ import {
 import type {SimpleReadStream} from '../lib/storage-base-common';
 import {platform} from '../lib/system/platform';
 import * as StorageStreams from '../lib/system/storage-streams';
+import {createWebSocket} from '../lib/system/websocket';
 import * as PromiseUtils from '../lib/util/promise';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
+import type {
+    EncryptedConnectionInterface,
+    WebSocketPromiseBasedInterface,
+    WebsocketPromisifierAPI
+} from '../lib/websocket-promisifier';
 import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
+
 import * as StorageTestInit from './_helpers';
 import type {OneTest$ReferenceTest} from './_register-types';
 
@@ -35,7 +41,7 @@ declare var WorkerGlobalScope: any;
 // The SHA-256 of a zero-length file is this constant
 const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
-// Just requiring the module starts the server at it's default values so that it can run as a
+// Just requiring the module starts the server at its default values so that it can run as a
 // standalone script as well.
 // const isBrowser =
 //     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
@@ -46,13 +52,51 @@ const isBrowser = platform === PLATFORMS.BROWSER;
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to
 // be started manually on localhost:8000 when running this test on the browser.
-const commServerModule = './_communication-server.js';
+const commServerModule = '../lib/tools/communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
 start({types: ['error']});
 
+class TestConnection implements EncryptedConnectionInterface {
+    webSocket: WebSocket;
+    webSocketPB: WebSocketPromiseBasedInterface;
+    switchToEvents: boolean = false;
+    private textEncoder: TextEncoder;
+
+    constructor(webSocket: WebSocket) {
+        this.textEncoder = new TextEncoder();
+        this.webSocket = webSocket;
+        this.webSocketPB = {webSocket: this.webSocket};
+        this.webSocket.addEventListener('message', (messageEvent: MessageEvent) => {
+            if (!(messageEvent.data instanceof ArrayBuffer)) {
+                console.error('Received data must be binary.');
+            }
+            this.emit('message', messageEvent.data);
+        });
+    }
+
+    public close(_reason?: string) {
+        this.webSocket.close();
+    }
+
+    public async sendMessage(data: string): Promise<void> {
+        this.webSocket.send(this.textEncoder.encode(data));
+    }
+
+    public async sendBinaryMessage(data: Uint8Array) {
+        this.webSocket.send(data);
+    }
+}
+
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + new Date().getTime().toString(36);
+
+const MESSAGE_TYPES = {
+    GET_OBJECT: 2,
+    DO_MATH: 3,
+    DO_NOTHING: 4,
+    WAIT: 5
+} as const;
 
 // Produce text and binary files for the websocket-stream tests
 const moduleCodeForWsTestFileCreation =
@@ -132,12 +176,24 @@ function getHashFromResult(obj: any[] | undefined, idx = 0): SHA256Hash {
     return obj[idx];
 }
 
-const MESSAGE_TYPES = {
-    GET_OBJECT: 2,
-    DO_MATH: 3,
-    DO_NOTHING: 4,
-    WAIT: 5
-};
+function getObjectThroughStream(
+    hash: SHA256Hash,
+    encoding: undefined | 'base64' | 'utf8'
+): SimpleReadStream<typeof encoding> {
+    return createFileReadStream(hash, encoding);
+}
+
+function doMath(n: number) {
+    return n * n;
+}
+
+async function doNothing() {
+    await PromiseUtils.wait(10);
+}
+
+async function wait(t: number) {
+    await PromiseUtils.wait(t);
+}
 
 describe('WebSocket promisifier and Streams tests', () => {
     let WS1: WebsocketPromisifierAPI;
@@ -146,25 +202,6 @@ describe('WebSocket promisifier and Streams tests', () => {
     let fileCreationResult: UnversionedObjectResult<OneTest$ReferenceTest>;
 
     let instanceIdHash: SHA256IdHash<Instance>;
-
-    function getObjectThroughStream(
-        hash: SHA256Hash,
-        encoding: undefined | 'base64' | 'utf8'
-    ): SimpleReadStream<typeof encoding> {
-        return createFileReadStream(hash, encoding);
-    }
-
-    function doMath(n: number) {
-        return n * n;
-    }
-
-    async function doNothing() {
-        await PromiseUtils.wait(10);
-    }
-
-    async function wait(t: number) {
-        await PromiseUtils.wait(t);
-    }
 
     const commServerUrl = 'ws://127.0.0.1:8000/';
     const connectionPartnerPubKey = 'tests-' + UUID;
