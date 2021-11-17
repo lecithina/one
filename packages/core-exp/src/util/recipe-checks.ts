@@ -354,17 +354,17 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
         ['string', ensureStringFn()],
         ['integer', ensureIntegerFn()],
         ['number', ensureNumberFn()],
-        ['boolean', ensureFreeOptionTypeFn],
+        ['boolean', ensureOptionFreeTypeFn],
         ['referenceToObj', ensureReferenceToObjFn()],
         ['referenceToId', ensureReferenceToIdFn()],
-        ['referenceToClob', ensureFreeOptionTypeFn],
-        ['referenceToBlob', ensureFreeOptionTypeFn],
+        ['referenceToClob', ensureOptionFreeTypeFn],
+        ['referenceToBlob', ensureOptionFreeTypeFn],
         ['map', ensureMapFn()],
         ['bag', ensureBagFn()],
         ['array', ensureArrayFn()],
         ['set', ensureSetFn()],
         ['object', ensureObjectFn()],
-        ['stringifiable', ensureFreeOptionTypeFn]
+        ['stringifiable', ensureOptionFreeTypeFn]
     ]);
 
 /**
@@ -372,7 +372,7 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
  * @param {ValueType} typeObj
  * @param {number} index
  */
-function ensureFreeOptionTypeFn(typeObj: ValueType, index: number): void {
+function ensureOptionFreeTypeFn(typeObj: ValueType, index: number): void {
     if (
         Object.keys(typeObj).length !== 1 ||
         !Object.prototype.hasOwnProperty.call(typeObj, 'type')
@@ -509,7 +509,7 @@ function ensureRecipeRule(
 
     // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace and
     // ".". The dot is used in some pieces of code to express a path to an itemprop through a
-    // nested object, where it is used to separate the itemprops of each level.
+    // nested object, where it is used to separate the "itemprop"s of each level.
     if (/[<>.\s]+/.test(thing.itemprop)) {
         throw createError('URC-ERECI8', {index});
     }
@@ -652,7 +652,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
 
     // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace and
     // ".". The dot is used in some pieces of code to express a path to an itemprop through a
-    // nested object, where it is used to separate the itemprops of each level.
+    // nested object, where it is used to separate the "itemprop"s of each level.
     if (!isString(recipeName) || recipeName === '' || /[<>.\s]+/.test(recipeName)) {
         throw createError('URC-ERCP3', {recipeName});
     }
