@@ -26,8 +26,7 @@
  * definition files it will merge the declarations into one.
  *
  * To extend this structure have a look at file `one.core/@OneObjectInterfaces.d.ts` and do what
- * was
- * one there to add ONE object types defined for the one.core tests for your own application
+ * was one there to add ONE object types defined for the one.core tests for your own application
  * types.
  *
  * This interface contains the names (as keys) and TypeScript interface types (as values) of
@@ -2112,8 +2111,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                 optional: true
                             },
                             {
-                                // valueType?: ValueTypeStrings
-                                // <span itemprop="type">...</span>
                                 itemprop: 'itemtype',
                                 itemtype: {type: 'stringifiable'},
                                 optional: true
