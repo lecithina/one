@@ -346,6 +346,23 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
 })(); // IIFE
 
 /**
+ * Common ensurer for no option value types
+ * @param {ValueType} typeObj
+ * @param {number} index
+ */
+function ensureOptionFreeTypeFn(typeObj: ValueType, index: number): void {
+    if (
+        Object.keys(typeObj).length !== 1 ||
+        !Object.prototype.hasOwnProperty.call(typeObj, 'type')
+    ) {
+        throw createError('URC-ERECI33', {
+            index,
+            type: typeObj.type
+        });
+    }
+}
+
+/**
  * This map contains ensurer functions for every type in the {@link RecipeRule.itemtype}
  * @type {Map<string, function(ValueType):void>}
  */
@@ -366,23 +383,6 @@ const VALUE_TYPE_ENSURER: Map<ValueType['type'], (typeObj: ValueType, index: num
         ['object', ensureObjectFn()],
         ['stringifiable', ensureOptionFreeTypeFn]
     ]);
-
-/**
- * Common ensurer for no option value types
- * @param {ValueType} typeObj
- * @param {number} index
- */
-function ensureOptionFreeTypeFn(typeObj: ValueType, index: number): void {
-    if (
-        Object.keys(typeObj).length !== 1 ||
-        !Object.prototype.hasOwnProperty.call(typeObj, 'type')
-    ) {
-        throw createError('URC-ERECI33', {
-            index,
-            type: typeObj.type
-        });
-    }
-}
 
 /**
  * Types without any option
