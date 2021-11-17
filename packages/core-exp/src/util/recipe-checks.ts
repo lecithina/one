@@ -116,7 +116,7 @@ function ensureReferenceToObjFn() {
         // because type is now an object, set is transformed into an array when the
         // recipe is converted to microdata
         if (Array.isArray(obj.allowedTypes)) {
-            obj.allowedTypes = new Set(...obj.allowedTypes);
+            obj.allowedTypes = new Set(obj.allowedTypes);
         }
 
         if (
@@ -146,7 +146,7 @@ function ensureReferenceToIdFn() {
         // because type is now an object, set is transformed into an array when the
         // recipe is converted to microdata
         if (Array.isArray(obj.allowedTypes)) {
-            obj.allowedTypes = new Set(...obj.allowedTypes);
+            obj.allowedTypes = new Set(obj.allowedTypes);
         }
 
         if (
