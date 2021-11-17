@@ -20,6 +20,23 @@
 export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps' | 'private';
 
 /**
+ * The settings store is a key-value store used to store instance settings that cannot or should
+ * not be stored in the usual ONE storage places.
+ * The browser implementation uses `localStorage` and the node.js version stores a file with the
+ * settings ina JSON.stringified object in the "private" storage space.
+ * @global
+ * @typedef {object} SettingStoreApi
+ * @property {function(string):Promise<string|undefined>} setItem
+ * @property {function(string):Promise<undefined>} getItem
+ * @property {function(string):Promise<undefined>} removeItem
+ */
+export interface SettingStoreApi {
+    getItem: (key: string) => Promise<string | undefined>;
+    setItem: (key: string, value: string) => Promise<void>;
+    removeItem: (key: string) => Promise<void>;
+}
+
+/**
  * `SystemReadStream` objects are created by factory function
  * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}.
  *

@@ -283,7 +283,7 @@ export function initStorage({
             DB = request.result;
 
             // Firefox does not have indexedDB.databases implemented, so we must persist the
-            // instanceIdHash in the KeyValueStore. Reference
+            // instanceIdHash in the SettingsStore. Reference
             // (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
             const wipePromise = wipeStorage ? wipeStorageFn() : Promise.resolve();
             wipePromise
