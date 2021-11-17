@@ -79,7 +79,6 @@ import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
-import {KeyValueStore} from '../system/key-value-store';
 import {calculateIdHashOfObj, getTypeFromMicrodata} from '../util/object';
 import {stringify} from '../util/sorted-stringify';
 import {substrForceMemCopy} from '../util/string';
@@ -329,7 +328,7 @@ export function closeStorage(): void {
 }
 
 /**
- * Deletes the storage by the given instance name & email if it exist.
+ * Deletes the storage by the given instance name & email if it exists.
  * @param {string} instanceName
  * @param {string} email
  * @param {string} databaseName
@@ -371,7 +370,7 @@ export async function deleteStorage(
             dbInstance = indexedDB.open(dbName).result;
         }
 
-        // Give close() a little bit of time
+        // Give close() some time
         setTimeout(function innerDelIndexedDB() {
             const request = indexedDB.deleteDatabase(dbName);
 
@@ -914,7 +913,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
  * string.
  *
- * This function is safe to be used in multi-step asynchronous writing operations: It only
+ * This function is safe to be used in multistep asynchronous writing operations: It only
  * writes to files using their contents' SHA-256 as filename. That means even if, as part
  * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
  * possible to lose anything.
@@ -946,7 +945,7 @@ const INSTANCES_KEY_STORE = 'instances';
  * @returns {Array<SHA256IdHash<Instance>> | null}
  */
 function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
-    const content = KeyValueStore.getItem(INSTANCES_KEY_STORE);
+    const content = localStorage.getItem(INSTANCES_KEY_STORE);
 
     if (content === null) {
         return [];
@@ -956,7 +955,7 @@ function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
 }
 
 /**
- * Persist the given instance id hash into the {@link KeyValueStore} under the
+ * Persist the given instance id hash into the `localStorage` under the
  * {@link INSTANCES_STORE_KEY} key
  * @param {SHA256IdHash<Instance>} instanceIdHash
  */
@@ -967,12 +966,12 @@ function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): v
 
     if (foundInstance === undefined) {
         instances.push(instanceIdHash);
-        KeyValueStore.setItem(INSTANCES_KEY_STORE, stringify(instances));
+        localStorage.setItem(INSTANCES_KEY_STORE, stringify(instances));
     }
 }
 
 /**
- * Checks if the given instanceIdHash exists or not in the KeyValueStore under the
+ * Checks if the given instanceIdHash exists or not in `localStorage` under the
  * {@link INSTANCES_KEY_STORE} key
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {boolean}
@@ -1003,22 +1002,19 @@ export async function doesStorageExist(
         owner: await calculateIdHashOfObj({$type$: 'Person', email: personEmail})
     });
 
-    // Firefox does not have this call implemented, so we must check in KeyValueStore for the DB
+    // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
     // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
     if (indexedDB.databases === undefined) {
         return isInstanceIdHashInStore(instanceIdHash);
     }
 
-    const presentIdHashes = (await indexedDB.databases()).reduce(
-        (result: Array<SHA256IdHash<Instance>>, db) => {
-            if (db.name !== undefined) {
-                result.push(db.name.replace(dbName + '#', '') as SHA256IdHash<Instance>);
-            }
+    const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
+        if (db.name !== undefined) {
+            result.push(db.name.replace(dbName + '#', '') as SHA256IdHash<Instance>);
+        }
 
-            return result;
-        },
-        []
-    );
+        return result;
+    }, [] as Array<SHA256IdHash<Instance>>);
 
     const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
 
