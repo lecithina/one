@@ -34,7 +34,6 @@ import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import {flat} from '../util/function';
-import type {AnyObject} from '../util/object';
 import {calculateIdHashOfObj, getTypeFromMicrodata} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
@@ -46,18 +45,18 @@ const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, writeFile}
 export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
- * Points to the sub-directories used to store data. The initStorage() method sets the concrete
+ * Points to the subdirectories used to store data. The initStorage() method sets the concrete
  * values and prepends the parent directory received from the outside.
  * @private
  * @type {object}
  */
-const STORAGE_DIR: AnyObject = {
+const STORAGE_DIR = {
     objects: '',
     tmp: '',
     'reverse-maps': '',
     'version-maps': '',
     private: ''
-} as const;
+};
 
 /**
  * This is a somewhat arbitrary cutoff for the number of hash characters used to locate a
@@ -80,7 +79,7 @@ const MAX_LEVELS = 4;
  * In "object" storage, the first `n` characters of o files name - a hexadecimal SHA-256 hash
  * string - are used to locate the file in a subdirectory of that name. For example, if a file
  * name (hash) starts with "0fe123...." and n=2, then the file will be located not in directory
- * `objects/` but in directory objects/0f/`. This hierarchical storage option is only offered on
+ * `objects/` but in directory `objects/0f/`. This hierarchical storage option is only offered on
  * *some* platforms.
  * @see MAX_LEVELS
  * @private
@@ -138,7 +137,7 @@ async function createStorageDirs(levels: number): Promise<void> {
         )
     );
 
-    // On Windows only the write permission can be changed, and the distinction among the
+    // On Windows only the write-permission can be changed, and the distinction among the
     // permissions of group, owner or others is not implemented.
     // https://nodejs.org/dist/latest-v12.x/docs/api/fs.html#fs_file_modes
     await chmod(STORAGE_DIR.private, 0o700);
@@ -163,7 +162,7 @@ async function createStorageDirs(levels: number): Promise<void> {
 
 /**
  * This function is necessary because "objects" storage can be configured to have a variable
- * number of sub-directories to store hash-named object files in based on the first n characters
+ * number of subdirectories to store hash-named object files in based on the first n characters
  * of their hash (name). If this feature is not used then the path to the file is more simple.
  * @static
  * @async
@@ -241,13 +240,13 @@ export async function initStorage({
 
     const instanceDir = join(normalizedBaseDir, instanceIdHash);
 
-    // Prepend the given directory to the already chosen sub-directory names. The storage space
+    // Prepend the given directory to the already chosen subdirectory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
     // NOTE: We use the existing object already assigned to STORAGE_DIR instead of assigning a
     // new object deliberately to avoid problems with other modules' imports of that
     // object reference.
     for (const key of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key] = join(instanceDir, key);
+        STORAGE_DIR[key as keyof typeof STORAGE_DIR] = join(instanceDir, key);
     }
 
     // Assumption: If the instance directory exists then the entire directory structure exists.
@@ -270,7 +269,7 @@ export function closeStorage(): void {
 }
 
 /**
- * Deletes the storage folder by the given instance name & email if it exist.
+ * Deletes the storage folder by the given instance name & email if it exists.
  * @param {string} instanceName
  * @param {string} email
  * @param {string} directoryPath
@@ -697,9 +696,9 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * The string will be stored under the name resulting from calculation of a crypto-hash over the
  * string.
  *
- * This function is safe to be used in multi-step asynchronous writing operations: It only
- * writes to files using their contents' SHA-256 as filename. That means even if, as part
- * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
+ * This function is safe to be used in multistep asynchronous writing operations: It only
+ * writes files using their contents' SHA-256 as filename. That means even if, as part
+ * of a parent function, we have a pattern of 1) read, 2) process, 3) write a file it is not
  * possible to lose anything.
  * @static
  * @async
