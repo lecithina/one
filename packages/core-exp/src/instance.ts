@@ -102,12 +102,7 @@ import {VERSION_UPDATES} from './storage-base-common';
 import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
-import {
-    closeStorage,
-    DEFAULT_STORAGE_DIRECTORY,
-    deleteStorage,
-    initStorage
-} from './system/storage-base';
+import {closeStorage, deleteStorage, initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
@@ -401,13 +396,13 @@ export function closeInstance(): void {
  * Deletes the instance by the given instance name & email.
  * @param {string} instanceName
  * @param {string} email
- * @param {string} dbName
+ * @param {string} [dbName]
  * @returns {Promise<void>}
  */
 export async function deleteInstance(
     instanceName: string,
     email: string,
-    dbName: string = DEFAULT_STORAGE_DIRECTORY
+    dbName?: string
 ): Promise<void> {
     await deleteStorage(instanceName, email, dbName);
 }
