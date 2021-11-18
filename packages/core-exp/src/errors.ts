@@ -251,6 +251,7 @@ const ERRORS = {
         'fromHash: $fromHash, fromIdHash: $fromIdHash, toHash: $toHash',
     'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
+    'SB-SETDIR': 'Base directory already set to $dir',
     'SB-NO-INIT1': 'Storage not initialized',
     'SB-NO-INIT2': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
