@@ -14,15 +14,16 @@
  * @module
  */
 
+import {promises} from 'fs';
+import {join} from 'path';
+
 import {createError} from '../errors';
 import type {SettingStoreApi} from '../storage-base-common';
 import type {AnyObject} from '../util/object';
 import {stringify} from '../util/sorted-stringify';
-import {normalizeFilename, readUTF8TextFile} from './storage-base';
+import {getBaseDir} from './storage-base';
 
-import {promises} from 'fs';
-
-const {writeFile} = promises;
+const {readFile, writeFile} = promises;
 
 const SETTINGS_FILE = 'SettingsStore';
 
@@ -32,17 +33,17 @@ const SETTINGS_FILE = 'SettingsStore';
  * @returns {Promise<AnyObject>}
  */
 async function readSettings(): Promise<AnyObject> {
-    try {
-        const content = await readUTF8TextFile(SETTINGS_FILE, 'private');
-        return JSON.parse(content);
-    } catch (error) {
-        if (error.name === 'FileNotFoundError') {
-            return {};
-        }
+    const content = await readFile(join(getBaseDir(), SETTINGS_FILE), 'utf8').catch(
+        (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                return '{}';
+            }
 
-        // createError() is called from the calling functions
-        throw error;
-    }
+            throw createError('SET-READ', err);
+        }
+    );
+
+    return JSON.parse(content);
 }
 
 /**
@@ -55,7 +56,7 @@ async function getItem(key: string): Promise<string | undefined> {
         const entries = await readSettings();
         return entries[key];
     } catch (error) {
-        throw createError('SST-GET', {reason: error.message});
+        throw createError('SET-GET', {reason: error.message});
     }
 }
 
@@ -68,11 +69,11 @@ async function setItem(key: string, value: string): Promise<void> {
     try {
         const entries = await readSettings();
         entries[key] = value;
-        await writeFile(normalizeFilename(SETTINGS_FILE, 'private'), stringify(entries), {
+        await writeFile(join(getBaseDir(), SETTINGS_FILE), stringify(entries), {
             flag: 'w'
         });
     } catch (error) {
-        throw createError('SST-SET', {reason: error.message});
+        throw createError('SET-SET', {reason: error.message});
     }
 }
 
@@ -84,11 +85,11 @@ async function removeItem(key: string): Promise<void> {
     try {
         const entries = await readSettings();
         delete entries[key];
-        await writeFile(normalizeFilename(SETTINGS_FILE, 'private'), stringify(entries), {
+        await writeFile(join(getBaseDir(), SETTINGS_FILE), stringify(entries), {
             flag: 'w'
         });
     } catch (error) {
-        throw createError('SST-RMV', {reason: error.message});
+        throw createError('SET-RMV', {reason: error.message});
     }
 }
 

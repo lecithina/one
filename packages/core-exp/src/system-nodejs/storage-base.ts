@@ -59,6 +59,14 @@ const STORAGE_DIR = {
 };
 
 /**
+ * The directory given to initInstance() that holds all instance directories. The directory for
+ * the current instance named with its Instance ID hash is in this directory, and so are any
+ * other instances that were given the same directory in their instance options.
+ * @type {string}
+ */
+let BASE_DIR = '';
+
+/**
  * This is a somewhat arbitrary cutoff for the number of hash characters used to locate a
  * subdirectory for the given object file. The absolute maximum of course would be 64,
  * which would give every single file its own directory. Since we pre-create all subdirectories
@@ -88,9 +96,20 @@ const MAX_LEVELS = 4;
 let SUB_DIR_LVL = 0;
 
 /**
+ * Returns the directory given to initInstance() that holds all instance directories. The
+ * directory for the current instance named with its Instance ID hash is in this directory, and
+ * so are any other instances that were given the same directory in their instance options.
+ * @static
+ * @returns {string}
+ */
+export function getBaseDir(): string {
+    return BASE_DIR;
+}
+
+/**
  * @static
  * @param {StorageDirTypes} type
- * @returns {StorageDirTypes} Returns the storage directory for the given storage type
+ * @returns {string} Returns the storage directory for the given storage type
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
@@ -236,9 +255,9 @@ export async function initStorage({
     }
 
     // In case we get a slash-using path string, normalize for the current platform
-    const normalizedBaseDir = join(name.startsWith('/') ? '/' : '', ...name.split('/'));
+    BASE_DIR = join(name.startsWith('/') ? '/' : '', ...name.split('/'));
 
-    const instanceDir = join(normalizedBaseDir, instanceIdHash);
+    const instanceDir = join(BASE_DIR, instanceIdHash);
 
     // Prepend the given directory to the already chosen subdirectory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
@@ -264,12 +283,18 @@ export async function initStorage({
     }
 }
 
+/**
+ * @static
+ * @returns {undefined}
+ */
 export function closeStorage(): void {
     return;
 }
 
 /**
  * Deletes the storage folder by the given instance name & email if it exists.
+ * @static
+ * @async
  * @param {string} instanceName
  * @param {string} email
  * @param {string} directoryPath
