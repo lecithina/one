@@ -76,7 +76,7 @@ export async function deleteTestDB(): Promise<void> {
     try {
         return await closeAndDeleteCurrentInstance();
     } catch (err) {
-        if (!isString(err.message) || !err.message.startsWith('SB-NO-INIT1')) {
+        if (!isString(err.message) || !err.message.startsWith('SB-NO-INIT')) {
             throw err;
         }
     }
