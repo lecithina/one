@@ -500,10 +500,10 @@ const ERRORS = {
     'URC-ERCP3': 'Type "$recipeName" must not be empty or contain <, >, ., or whitespace',
     'URC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule',
 
-    'SST-READ': 'Could not SettingsStore Entries due to "$err"',
-    'SST-GET': 'Could not get SettingsStore Entry due to "$reason"',
-    'SST-SET': 'Could not write SettingsStore Entry due to "$reason"',
-    'SST-RMV': 'Could not remove SettingsStore Entry due to "$reason"'
+    'SET-READ': 'Could not read SettingsStore file due to "$err"',
+    'SET-GET': 'Could not get SettingsStore Entry due to "$reason"',
+    'SET-SET': 'Could not write SettingsStore Entry due to "$reason"',
+    'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"'
 } as const;
 
 /**
