@@ -96,19 +96,25 @@ const MAX_LEVELS = 4;
 let SUB_DIR_LVL = 0;
 
 /**
+ * **node.js only**
+ * Set the base directory, but it can only be set once. Calling this function again with a
+ * different value than the first time causes an error.
+ * This is to accommodate and aid users who wish to set a base directory before calling
+ * `instanceInit`, usually to use the {@link SettingsStore} before instance initialization.
  * @static
  * @param {string} dir
  * @returns {undefined}
  */
 export function setBaseDir(dir: string): void {
-    if (BASE_DIR === undefined) {
+    if (BASE_DIR === undefined || BASE_DIR === dir) {
         BASE_DIR = dir;
     }
 
-    throw createError('SB-NO-INIT0', {dir: BASE_DIR});
+    throw createError('SB-SETDIR', {dir: BASE_DIR});
 }
 
 /**
+ * **node.js only**
  * Returns the directory given to initInstance() that holds all instance directories. The
  * directory for the current instance named with its Instance ID hash is in this directory, and
  * so are any other instances that were given the same directory in their instance options.
