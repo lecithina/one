@@ -17,7 +17,7 @@ import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
-export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want
