@@ -62,9 +62,9 @@ const STORAGE_DIR = {
  * The directory given to initInstance() that holds all instance directories. The directory for
  * the current instance named with its Instance ID hash is in this directory, and so are any
  * other instances that were given the same directory in their instance options.
- * @type {string}
+ * @type {string|undefined}
  */
-let BASE_DIR = '';
+let BASE_DIR: string | undefined;
 
 /**
  * This is a somewhat arbitrary cutoff for the number of hash characters used to locate a
@@ -103,6 +103,10 @@ let SUB_DIR_LVL = 0;
  * @returns {string}
  */
 export function getBaseDir(): string {
+    if (BASE_DIR === undefined) {
+        throw createError('SB-NO-INIT1');
+    }
+
     return BASE_DIR;
 }
 
@@ -114,7 +118,7 @@ export function getBaseDir(): string {
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
     if (STORAGE_DIR.objects === '') {
-        throw createError('SB-NO-INIT1');
+        throw createError('SB-NO-INIT2');
     }
 
     return STORAGE_DIR[type];
