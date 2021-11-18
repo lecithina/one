@@ -31,7 +31,6 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
-import {CORE_RECIPES} from './recipes';
 import {clone} from './util/clone-object';
 import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
@@ -522,11 +521,4 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     }
 
     return resolveNestedRuleInheritanceInItemtype(source, 'inheritFrom');
-}
-
-// INITIALIZATION - Add the core ONE types to the runtime environment
-
-for (const recipe of CORE_RECIPES) {
-    addRecipeToRuntime(recipe);
-    coreTypes.add(recipe.name);
 }

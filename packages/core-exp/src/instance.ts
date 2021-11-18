@@ -111,6 +111,7 @@ import {
 import {calculateIdHashOfObj} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
+import {CORE_RECIPES} from './recipes';
 
 const MessageBus = createMessageBus('instance');
 
@@ -205,6 +206,11 @@ export async function initInstance({
     }
 
     MessageBus.send('log', `Initializing ${name}`);
+
+    // Catch-22.2 We need the CORE-Recipes for calculateIdHashOfObject
+    for (const recipe of CORE_RECIPES) {
+        addRecipeToRuntime(recipe);
+    }
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
