@@ -26,13 +26,13 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * settings ina JSON.stringified object in the "private" storage space.
  * @global
  * @typedef {object} SettingStoreApi
- * @property {function(string):Promise<string|undefined>} setItem
- * @property {function(string):Promise<undefined>} getItem
+ * @property {function(string):Promise<string|AnyObject|undefined>} getItem
+ * @property {function(string,string|AnyObject):Promise<undefined>} setItem
  * @property {function(string):Promise<undefined>} removeItem
  */
 export interface SettingStoreApi {
-    getItem: (key: string) => Promise<string | undefined>;
-    setItem: (key: string, value: string) => Promise<void>;
+    getItem: (key: string) => Promise<string | AnyObject | undefined>;
+    setItem: (key: string, value: string | AnyObject) => Promise<void>;
     removeItem: (key: string) => Promise<void>;
 }
 
@@ -159,6 +159,7 @@ export interface FileNotFoundError extends Error {
 
 import type {BLOB, CLOB} from './recipes';
 import type {FileCreation} from './storage';
+import type {AnyObject} from './util/object';
 import type {OneEventSourceConsumer} from './util/one-event-source';
 
 /**
@@ -176,8 +177,8 @@ import type {OneEventSourceConsumer} from './util/one-event-source';
  * use the names (keys) on this structure, never use the values themselves!**
  * @static
  * @type {object}
- * @property {"new"} NEW - There was not even a previous version of this object
- * @property {"exists"} EXISTS - This exact object (identified by SHA-256) already exists
+ * @property {'new'} NEW - There was not even a previous version of this object
+ * @property {'exists'} EXISTS - This exact object (identified by SHA-256) already exists
  */
 export const CREATION_STATUS = {
     NEW: 'new',

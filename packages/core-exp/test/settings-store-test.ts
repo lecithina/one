@@ -33,6 +33,13 @@ describe('Misc - KeyValueStorage', () => {
             '{"testStr":"test","testNum":2}'
         );
     });
+    it('Should write object as value', async () => {
+        await SettingsStore.setItem('test$second-key', {testStr: 'test', testNum: 2});
+        expect(await SettingsStore.getItem('test$second-key')).to.deep.equal({
+            testStr: 'test',
+            testNum: 2
+        });
+    });
     it('Should overwrite previous key and write list as value', async () => {
         await SettingsStore.setItem('test$second-key', JSON.stringify([1, 2, 3, 4, 5, 6]));
         expect(await SettingsStore.getItem('test$second-key')).to.equal('[1,2,3,4,5,6]');

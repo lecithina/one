@@ -47,11 +47,11 @@ async function readSettings(): Promise<AnyObject> {
 }
 
 /**
- * Retrieves Store item by key.
+ * Retrieves SettingsStore item by key.
  * @param {string} key
  * @returns {Promise<string|undefined>}
  */
-async function getItem(key: string): Promise<string | undefined> {
+async function getItem(key: string): Promise<string | AnyObject | undefined> {
     try {
         const entries = await readSettings();
         return entries[key];
@@ -65,7 +65,7 @@ async function getItem(key: string): Promise<string | undefined> {
  * @param {string} key
  * @param {string} value
  */
-async function setItem(key: string, value: string): Promise<void> {
+async function setItem(key: string, value: string | AnyObject): Promise<void> {
     try {
         const entries = await readSettings();
         entries[key] = value;
@@ -98,7 +98,7 @@ async function removeItem(key: string): Promise<void> {
  * @type {SettingStoreApi}
  */
 export const SettingsStore: SettingStoreApi = {
-    setItem,
     getItem,
+    setItem,
     removeItem
 };
