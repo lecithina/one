@@ -42,7 +42,7 @@ import {createCryptoHash} from './crypto-helpers';
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, writeFile} = promises;
 
-export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * Points to the subdirectories used to store data. The initStorage() method sets the concrete
@@ -94,6 +94,19 @@ const MAX_LEVELS = 4;
  * @type {number}
  */
 let SUB_DIR_LVL = 0;
+
+/**
+ * @static
+ * @param {string} dir
+ * @returns {undefined}
+ */
+export function setBaseDir(dir: string): void {
+    if (BASE_DIR === undefined) {
+        BASE_DIR = dir;
+    }
+
+    throw createError('SB-NO-INIT0', {dir: BASE_DIR});
+}
 
 /**
  * Returns the directory given to initInstance() that holds all instance directories. The

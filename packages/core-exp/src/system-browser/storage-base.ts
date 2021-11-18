@@ -101,7 +101,7 @@ let DB_NAME: null | string = null;
 // systems based on a filesystem simply use the
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
-export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * **BROWSER ONLY**
