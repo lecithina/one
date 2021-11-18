@@ -16,15 +16,16 @@
 
 import type {SettingStoreApi} from '../storage-base-common';
 import {createError} from '../errors';
+import type {AnyObject} from '../util/object';
 
 export const SettingsStore: SettingStoreApi = {
-    setItem: (_key: string, _value: string) => {
+    getItem: (_key: string): Promise<string | AnyObject | undefined> => {
         throw createError('DUMMY');
     },
-    getItem: (_key: string) => {
+    setItem: (_key: string, _value: string | AnyObject): Promise<void> => {
         throw createError('DUMMY');
     },
-    removeItem: (_key: string) => {
+    removeItem: (_key: string): Promise<void> => {
         throw createError('DUMMY');
     }
 };
