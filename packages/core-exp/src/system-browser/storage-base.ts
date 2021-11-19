@@ -113,21 +113,33 @@ const DEFAULT_DB_NAME = 'OneDB';
 let BASE_NAME: string | undefined;
 
 /**
- * Set the base DB name, but it can only be set once. Calling this function again with a
- * different value than the first time causes an error. This exists for compatibility with the
- * node.js storage-base, where this is the base directory, and it can be set before storageInti
- * (instanceInit) for the SettingsStore. The browser SettingsStore uses localStorage and does
- * not require this information.
- * @static
- * @param {string} [name=DEFAULT_DB_NAME]
+ * Internally this is synchronous for the browser since directory creation is not necessary.
+ * @private
+ * @param {string} name
  * @returns {undefined}
  */
-export function setBaseDirOrName(name: string = DEFAULT_DB_NAME): void {
+export function syncSetBaseDirOrName(name: string): void {
     if (BASE_NAME !== undefined && BASE_NAME !== name) {
         throw createError('SB-SETDIR', {dir: BASE_NAME});
     }
 
     BASE_NAME = name;
+}
+
+/**
+ * Set the base DB name, but it can only be set once. Calling this function again with a
+ * different value than the first time causes an error. This exists for compatibility with the
+ * node.js storage-base, where this is the base directory, and it can be set before storageInti
+ * (instanceInit) for the SettingsStore. The browser SettingsStore uses localStorage and does
+ * not require this information.
+ * It is asynchronous because the node.js version has to create the directory.
+ * @static
+ * @async
+ * @param {string} [name=DEFAULT_DB_NAME]
+ * @returns {Promise<undefined>}
+ */
+export async function setBaseDirOrName(name: string = DEFAULT_DB_NAME): Promise<void> {
+    syncSetBaseDirOrName(name);
 }
 
 /**
@@ -261,7 +273,7 @@ export function initStorage({
             DB = undefined;
         }
 
-        setBaseDirOrName(name);
+        syncSetBaseDirOrName(name);
 
         DB_NAME = `${BASE_NAME}#${instanceIdHash}`;
 
