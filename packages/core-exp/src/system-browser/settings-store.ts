@@ -19,13 +19,6 @@ import {wait} from '../util/promise';
 import {stringify} from '../util/sorted-stringify';
 
 export const SettingsStore: SettingStoreApi = {
-    // This is async because the node.js API is asynchronous. Also, localStorage gives no
-    // guarantee about the value having been written to disk, so we give it a minimum amount
-    // of time to be somewhat more sure (of course we cannot check from Javascript).
-    setItem: async (key: string, value: string | AnyObject) => {
-        localStorage.setItem(key, stringify(value));
-        await wait(1);
-    },
     // This is async because the node.js API is asynchronous
     getItem: async (key: string) => {
         const item = localStorage.getItem(key);
@@ -35,6 +28,13 @@ export const SettingsStore: SettingStoreApi = {
         }
 
         return JSON.parse(item);
+    },
+    // This is async because the node.js API is asynchronous. Also, localStorage gives no
+    // guarantee about the value having been written to disk, so we give it a minimum amount
+    // of time to be somewhat more sure (of course we cannot check from Javascript).
+    setItem: async (key: string, value: string | AnyObject) => {
+        localStorage.setItem(key, stringify(value));
+        await wait(1);
     },
     // This is async because the node.js API is asynchronous. Also, localStorage gives no
     // guarantee about the value having been written to disk, so we give it a minimum amount
