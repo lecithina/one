@@ -100,24 +100,19 @@ let SUB_DIR_LVL = 0;
  * different value than the first time causes an error.
  * This is to accommodate and aid users who wish to set a base directory before calling
  * `instanceInit`, usually to use the {@link SettingsStore} before instance initialization.
+ * The directory is not created. If {@link SettingsStore} is called before `instanceInit`, which
+ * would create all missing directories, and the directory does not exist, then it will throw an
+ * error.
  * @static
  * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
- * @returns {Promise<undefined>}
+ * @returns {undefined}
  */
-export async function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): Promise<void> {
+export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedDir = join(dir.startsWith('/') ? '/' : '', ...dir.split('/'));
 
     if (BASE_DIR !== undefined && BASE_DIR !== normalizedDir) {
         throw createError('SB-SETDIR', {oldDir: BASE_DIR, newDir: dir});
-    }
-
-    if (BASE_DIR === undefined) {
-        await mkdir(normalizedDir, {recursive: true}).catch((err: NodeJS.ErrnoException) => {
-            if (err.code !== 'EEXIST') {
-                throw createError('SB-MKDIRS', err);
-            }
-        });
     }
 
     BASE_DIR = normalizedDir;

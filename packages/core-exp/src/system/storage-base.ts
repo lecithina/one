@@ -85,12 +85,14 @@ export function closeStorage(): void {
  * This is for node.js storage-base mostly, to accommodate and aid users who wish to set a
  * base directory before calling `instanceInit`, usually to use the {@link SettingsStore} before
  * instance initialization.
- * It is asynchronous because the node.js version has to create the directory.
+ * The directory is not created. If {@link SettingsStore} is called before `instanceInit`, which
+ * would create all missing directories, and the directory does not exist, then it will throw an
+ * error.
  * @static
  * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
- * @returns {Promise<undefined>}
+ * @returns {undefined}
  */
-export async function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): Promise<void> {
+export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
     throw createError('DUMMY');
 }
 
