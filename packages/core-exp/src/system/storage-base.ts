@@ -86,10 +86,10 @@ export function closeStorage(): void {
  * base directory before calling `instanceInit`, usually to use the {@link SettingsStore} before
  * instance initialization.
  * @static
- * @param {string} dir
+ * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
  * @returns {undefined}
  */
-export function setBaseDirOrName(dir: string): void {
+export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
     throw createError('DUMMY');
 }
 
