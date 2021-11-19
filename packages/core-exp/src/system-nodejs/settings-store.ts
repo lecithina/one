@@ -21,7 +21,7 @@ import {createError} from '../errors';
 import type {SettingStoreApi} from '../storage-base-common';
 import type {AnyObject} from '../util/object';
 import {stringify} from '../util/sorted-stringify';
-import {getBaseDir} from './storage-base';
+import {getBaseDirOrName} from './storage-base';
 
 const {readFile, writeFile} = promises;
 
@@ -33,7 +33,7 @@ const SETTINGS_FILE = 'SettingsStore';
  * @returns {Promise<AnyObject>}
  */
 async function readSettings(): Promise<AnyObject> {
-    const content = await readFile(join(getBaseDir(), SETTINGS_FILE), 'utf8').catch(
+    const content = await readFile(join(getBaseDirOrName(), SETTINGS_FILE), 'utf8').catch(
         (err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
                 return '{}';
@@ -60,20 +60,35 @@ async function getItem(key: string): Promise<string | AnyObject | undefined> {
     }
 }
 
+// "setItem" and "removeItem" read, then modify, then save the file. This must be locked or two
+// simultaneous operations could lead to an operation getting overwritten.
+// DESIGN DECISION: We report an error instead of trying to serialize writes. This is a very
+// rare niche operation and callers should just make sure that there never is more than one in
+// progress.
+let G_LOCK = false;
+
 /**
  * Sets Store item by key & value.
  * @param {string} key
  * @param {string} value
  */
 async function setItem(key: string, value: string | AnyObject): Promise<void> {
+    if (G_LOCK) {
+        throw createError('SET-LOCK1', {key});
+    }
+
+    G_LOCK = true;
+
     try {
         const entries = await readSettings();
         entries[key] = value;
-        await writeFile(join(getBaseDir(), SETTINGS_FILE), stringify(entries), {
+        await writeFile(join(getBaseDirOrName(), SETTINGS_FILE), stringify(entries), {
             flag: 'w'
         });
     } catch (error) {
         throw createError('SET-SET', {reason: error.message});
+    } finally {
+        G_LOCK = false;
     }
 }
 
@@ -82,14 +97,22 @@ async function setItem(key: string, value: string | AnyObject): Promise<void> {
  * @param {string} key
  */
 async function removeItem(key: string): Promise<void> {
+    if (G_LOCK) {
+        throw createError('SET-LOCK1', {key});
+    }
+
+    G_LOCK = true;
+
     try {
         const entries = await readSettings();
         delete entries[key];
-        await writeFile(join(getBaseDir(), SETTINGS_FILE), stringify(entries), {
+        await writeFile(join(getBaseDirOrName(), SETTINGS_FILE), stringify(entries), {
             flag: 'w'
         });
     } catch (error) {
         throw createError('SET-RMV', {reason: error.message});
+    } finally {
+        G_LOCK = false;
     }
 }
 
