@@ -102,14 +102,22 @@ let SUB_DIR_LVL = 0;
  * `instanceInit`, usually to use the {@link SettingsStore} before instance initialization.
  * @static
  * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
- * @returns {undefined}
+ * @returns {Promise<undefined>}
  */
-export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
+export async function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): Promise<void> {
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedDir = join(dir.startsWith('/') ? '/' : '', ...dir.split('/'));
 
     if (BASE_DIR !== undefined && BASE_DIR !== normalizedDir) {
         throw createError('SB-SETDIR', {oldDir: BASE_DIR, newDir: dir});
+    }
+
+    if (BASE_DIR === undefined) {
+        await mkdir(normalizedDir, {recursive: true}).catch((err: NodeJS.ErrnoException) => {
+            if (err.code !== 'EEXIST') {
+                throw createError('SB-MKDIRS', err);
+            }
+        });
     }
 
     BASE_DIR = normalizedDir;
@@ -278,7 +286,7 @@ export async function initStorage({
         throw createError('SB-INIT5');
     }
 
-    setBaseDirOrName(name);
+    await setBaseDirOrName(name);
 
     const instanceDir = join(getBaseDirOrName(), instanceIdHash);
 
