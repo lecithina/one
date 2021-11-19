@@ -314,6 +314,7 @@ export async function initStorage({
  * @returns {undefined}
  */
 export function closeStorage(): void {
+    BASE_DIR = undefined;
     return;
 }
 

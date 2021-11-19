@@ -359,6 +359,10 @@ export function closeStorage(): void {
     } catch (_) {
         // ignored
     }
+
+    BASE_NAME = undefined;
+    DB = undefined;
+    DB_NAME = undefined;
 }
 
 /**
