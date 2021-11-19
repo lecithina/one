@@ -101,10 +101,10 @@ let SUB_DIR_LVL = 0;
  * This is to accommodate and aid users who wish to set a base directory before calling
  * `instanceInit`, usually to use the {@link SettingsStore} before instance initialization.
  * @static
- * @param {string} dir
+ * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
  * @returns {undefined}
  */
-export function setBaseDirOrName(dir: string): void {
+export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedDir = join(dir.startsWith('/') ? '/' : '', ...dir.split('/'));
 
