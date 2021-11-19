@@ -27,7 +27,7 @@ export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps
  * @global
  * @typedef {object} SettingStoreApi
  * @property {function(string):Promise<string|AnyObject|undefined>} getItem
- * @property {function(string,string|AnyObject):Promise<undefined>} setItem
+ * @property {function(string,(string|AnyObject)):Promise<undefined>} setItem
  * @property {function(string):Promise<undefined>} removeItem
  */
 export interface SettingStoreApi {
