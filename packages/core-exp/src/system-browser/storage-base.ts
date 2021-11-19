@@ -94,14 +94,41 @@ import {
     initEncryption
 } from './storage-crypto';
 
-let DB: null | IDBDatabase = null;
-let DB_NAME: null | string = null;
+let DB: undefined | IDBDatabase;
+let DB_NAME: undefined | string;
 
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
-const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+const DEFAULT_DB_NAME = 'OneDB';
+
+/**
+ * The directory given to initInstance() that holds all instance directories. The directory for
+ * the current instance named with its Instance ID hash is in this directory, and so are any
+ * other instances that were given the same directory in their instance options.
+ * This exists for compatibility with the node.js storage-base, where this is the base directory.
+ * @type {string|undefined}
+ */
+let BASE_NAME: string | undefined;
+
+/**
+ * Set the base DB name, but it can only be set once. Calling this function again with a
+ * different value than the first time causes an error. This exists for compatibility with the
+ * node.js storage-base, where this is the base directory, and it can be set before storageInti
+ * (instanceInit) for the SettingsStore. The browser SettingsStore uses localStorage and does
+ * not require this information.
+ * @static
+ * @param {string} name
+ * @returns {undefined}
+ */
+export function setBaseDirOrName(name: string): void {
+    if (BASE_NAME !== undefined && BASE_NAME !== name) {
+        throw createError('SB-SETDIR', {dir: BASE_NAME});
+    }
+
+    BASE_NAME = name;
+}
 
 /**
  * **BROWSER ONLY**
@@ -112,7 +139,7 @@ const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getDbInstance(): IDBDatabase {
-    if (DB === null) {
+    if (DB === undefined) {
         throw createError('SB-NO-INIT1');
     }
 
@@ -128,7 +155,7 @@ export function getDbInstance(): IDBDatabase {
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getDbName(): string {
-    if (DB_NAME === null) {
+    if (DB_NAME === undefined) {
         throw createError('SB-NO-INIT2');
     }
 
@@ -203,7 +230,7 @@ function wipeStorageFn(): Promise<void> {
 export function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = DEFAULT_STORAGE_DIRECTORY,
+    name = DEFAULT_DB_NAME,
     nHashCharsForSubDirs = 0,
     storageInitTimeout = 1000,
     encryptStorage = false,
@@ -229,12 +256,14 @@ export function initStorage({
         // This initStorage() call is a re-initialization of the instance: First close the old
         // database. SUCCESS NOT GUARANTEED: The function returns right away, but the actual
         // closing is done in a separate thread and waits until any remaining transactions finish.
-        if (DB !== null) {
+        if (DB !== undefined) {
             DB.close();
-            DB = null;
+            DB = undefined;
         }
 
-        DB_NAME = `${name}#${instanceIdHash}`;
+        setBaseDirOrName(name);
+
+        DB_NAME = `${BASE_NAME}#${instanceIdHash}`;
 
         // https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest
         const request = indexedDB.open(DB_NAME, 1);
@@ -290,6 +319,10 @@ export function initStorage({
                 .then(() => {
                     initEncryption(secretForStorageKey, encryptStorage)
                         .then(() => {
+                            // Firefox does not have this call implemented
+                            // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
+                            // We need to manually store each DB to be able to know which ones
+                            // we have.
                             if (indexedDB.databases === undefined) {
                                 persistInstanceIdHashToStore(instanceIdHash);
                             }
@@ -337,7 +370,7 @@ export function closeStorage(): void {
 export async function deleteStorage(
     instanceName: string,
     email: string,
-    databaseName: string = DEFAULT_STORAGE_DIRECTORY
+    databaseName: string = DEFAULT_DB_NAME
 ): Promise<void> {
     const storage = await doesStorageExist(instanceName, email, databaseName);
 
@@ -353,7 +386,7 @@ export async function deleteStorage(
     });
 
     await new Promise<void>((resolve, reject) => {
-        const dbName: null | string = `${databaseName}#${instanceIdHash}`;
+        const dbName = `${databaseName}#${instanceIdHash}`;
         let dbInstance: null | IDBDatabase = null;
 
         try {
@@ -978,9 +1011,7 @@ function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): v
  */
 function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
     const instances = retrieveInstanceIdHashesFromStore();
-
     const foundInstance = instances.find(idHash => idHash === instanceIdHash);
-
     return foundInstance !== undefined;
 }
 
@@ -988,13 +1019,13 @@ function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolea
  * Checks if the instance exists or not.
  * @param {string} instanceName
  * @param {string} personEmail
- * @param {string} dbName - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
+ * @param {string} dbName - default is set to {@link DEFAULT_DB_NAME}
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(
     instanceName: string,
     personEmail: string,
-    dbName: string = DEFAULT_STORAGE_DIRECTORY
+    dbName: string = DEFAULT_DB_NAME
 ): Promise<boolean> {
     const instanceIdHash = await calculateIdHashOfObj({
         $type$: 'Instance',

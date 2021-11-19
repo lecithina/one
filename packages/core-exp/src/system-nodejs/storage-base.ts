@@ -96,7 +96,6 @@ const MAX_LEVELS = 4;
 let SUB_DIR_LVL = 0;
 
 /**
- * **node.js only**
  * Set the base directory, but it can only be set once. Calling this function again with a
  * different value than the first time causes an error.
  * This is to accommodate and aid users who wish to set a base directory before calling
@@ -105,23 +104,25 @@ let SUB_DIR_LVL = 0;
  * @param {string} dir
  * @returns {undefined}
  */
-export function setBaseDir(dir: string): void {
-    if (BASE_DIR === undefined || BASE_DIR === dir) {
-        BASE_DIR = dir;
+export function setBaseDirOrName(dir: string): void {
+    // In case we get a slash-using path string, normalize for the current platform
+    const normalizedDir = join(dir.startsWith('/') ? '/' : '', ...dir.split('/'));
+
+    if (BASE_DIR !== undefined && BASE_DIR !== normalizedDir) {
+        throw createError('SB-SETDIR', {oldDir: BASE_DIR, newDir: dir});
     }
 
-    throw createError('SB-SETDIR', {dir: BASE_DIR});
+    BASE_DIR = normalizedDir;
 }
 
 /**
- * **node.js only**
  * Returns the directory given to initInstance() that holds all instance directories. The
  * directory for the current instance named with its Instance ID hash is in this directory, and
  * so are any other instances that were given the same directory in their instance options.
  * @static
  * @returns {string}
  */
-export function getBaseDir(): string {
+export function getBaseDirOrName(): string {
     if (BASE_DIR === undefined) {
         throw createError('SB-NO-INIT1');
     }
@@ -277,10 +278,9 @@ export async function initStorage({
         throw createError('SB-INIT5');
     }
 
-    // In case we get a slash-using path string, normalize for the current platform
-    BASE_DIR = join(name.startsWith('/') ? '/' : '', ...name.split('/'));
+    setBaseDirOrName(name);
 
-    const instanceDir = join(BASE_DIR, instanceIdHash);
+    const instanceDir = join(getBaseDirOrName(), instanceIdHash);
 
     // Prepend the given directory to the already chosen subdirectory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
