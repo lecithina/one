@@ -79,6 +79,28 @@ export function closeStorage(): void {
     throw createError('DUMMY');
 }
 
+/**
+ * Set the base directory, but it can only be set once. Calling this function again with a
+ * different value than the first time causes an error.
+ * This is for node.js storage-base mostly, to accommodate and aid users who wish to set a
+ * base directory before calling `instanceInit`, usually to use the {@link SettingsStore} before
+ * instance initialization.
+ * @static
+ * @param {string} dir
+ * @returns {undefined}
+ */
+export function setBaseDirOrName(dir: string): void {
+    throw createError('DUMMY');
+}
+
+/**
+ * @static
+ * @async
+ * @param {string} instanceName
+ * @param {string} email
+ * @param {string} directoryPath
+ * @returns {Promise<void>}
+ */
 export async function deleteStorage(
     instanceName: string,
     email: string,
