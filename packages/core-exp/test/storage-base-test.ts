@@ -1008,6 +1008,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
+        closeInstance();
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
@@ -1041,6 +1042,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-CSKL2' : 'IN-INIT2');
+        closeInstance();
     });
 
     it('should start instance if "secret" is correct', async () => {
@@ -1073,6 +1075,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(node.js) should start instance if "secret" is null (no auth or encryption)', async () => {
@@ -1110,6 +1113,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(browser) should NOT start instance if "secret" is null', async () => {
@@ -1171,6 +1175,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain('IC-AUTH');
+        closeInstance();
     });
 
     it('should start the instance if key pairs are provided', async () => {
@@ -1198,6 +1203,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {

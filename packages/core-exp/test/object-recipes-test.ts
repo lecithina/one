@@ -6,9 +6,12 @@ import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import {CORE_RECIPES} from '../lib/recipes';
 import {stringify} from '../lib/util/sorted-stringify';
 import {ensureRecipeObj} from '../lib/util/recipe-checks';
+import {addCoreRecipesToRuntime, removeCoreRecipesFromRuntime} from '../lib/object-recipes';
 import {RECIPES} from './_register-types';
 
 describe('Object Recipes tests', () => {
+    before(addCoreRecipesToRuntime);
+    after(removeCoreRecipesFromRuntime);
     it('should type-check the core recipes', () => {
         for (const recipe of CORE_RECIPES) {
             // Throws an error if the recipe has a problem
