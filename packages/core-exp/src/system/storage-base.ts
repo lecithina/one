@@ -17,7 +17,7 @@ import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
-export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want
@@ -79,6 +79,31 @@ export function closeStorage(): void {
     throw createError('DUMMY');
 }
 
+/**
+ * Set the base directory, but it can only be set once. Calling this function again with a
+ * different value than the first time causes an error.
+ * This is for node.js storage-base mostly, to accommodate and aid users who wish to set a
+ * base directory before calling `instanceInit`, usually to use the {@link SettingsStore} before
+ * instance initialization.
+ * The directory is not created. If {@link SettingsStore} is called before `instanceInit`, which
+ * would create all missing directories, and the directory does not exist, then it will throw an
+ * error.
+ * @static
+ * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
+ * @returns {undefined}
+ */
+export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
+    throw createError('DUMMY');
+}
+
+/**
+ * @static
+ * @async
+ * @param {string} instanceName
+ * @param {string} email
+ * @param {string} directoryPath
+ * @returns {Promise<void>}
+ */
 export async function deleteStorage(
     instanceName: string,
     email: string,

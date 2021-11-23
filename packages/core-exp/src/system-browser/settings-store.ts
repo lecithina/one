@@ -14,16 +14,12 @@
  */
 
 import type {SettingStoreApi} from '../storage-base-common';
+import type {AnyObject} from '../util/object';
 import {wait} from '../util/promise';
+import {stringify} from '../util/sorted-stringify';
 
 export const SettingsStore: SettingStoreApi = {
-    setItem: async (key: string, value: string) => {
-        localStorage.setItem(key, value);
-        // localStorage gives no guarantee about the value having been written to disk, so we
-        // give it a minimum amount of time to be somewhat more sure (of course we cannot check
-        // from Javascript).
-        await wait(1);
-    },
+    // This is async because the node.js API is asynchronous
     getItem: async (key: string) => {
         const item = localStorage.getItem(key);
 
@@ -31,13 +27,20 @@ export const SettingsStore: SettingStoreApi = {
             return undefined;
         }
 
-        return item;
+        return JSON.parse(item);
     },
+    // This is async because the node.js API is asynchronous. Also, localStorage gives no
+    // guarantee about the value having been written to disk, so we give it a minimum amount
+    // of time to be somewhat more sure (of course we cannot check from Javascript).
+    setItem: async (key: string, value: string | AnyObject) => {
+        localStorage.setItem(key, stringify(value));
+        await wait(1);
+    },
+    // This is async because the node.js API is asynchronous. Also, localStorage gives no
+    // guarantee about the value having been written to disk, so we give it a minimum amount
+    // of time to be somewhat more sure (of course we cannot check from Javascript).
     removeItem: async (key: string) => {
         localStorage.removeItem(key);
-        // localStorage gives no guarantee about the value having been written to disk, so we
-        // give it a minimum amount of time to be somewhat more sure (of course we cannot check
-        // from Javascript).
         await wait(1);
     }
 };
