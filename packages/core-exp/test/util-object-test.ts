@@ -15,6 +15,7 @@ import {
     createReadonlyTrackingObj
 } from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
+import {addCoreRecipesToRuntime, removeCoreRecipesFromRuntime} from '../lib/object-recipes';
 import type {OneTest$Email, OneTest$ImapAccount} from './_register-types';
 import {addTestTypes} from './_register-types';
 
@@ -79,6 +80,7 @@ describe('Object helpers tests', () => {
     // blindly delete it because the name is the crypto hash of content that won't
     // occur anywhere else and is therefore unique to this test.
     before(async () => {
+        addCoreRecipesToRuntime();
         sinon
             .stub(StorageUnversionedObjects, 'getObject')
             .callsFake(hash => Promise.resolve(convertMicrodataToObject(files[hash])));
@@ -100,6 +102,7 @@ describe('Object helpers tests', () => {
             'f89297e59016eeca650450ffa2bb4782cc54b2ca9398ae032e1829bd51b0808b'
         );
     });
+    after(removeCoreRecipesFromRuntime);
 
     it('calculateIdHashOfObj should create ID obj. different from one with only ID properties', async () => {
         const emailObj: OneTest$Email = {

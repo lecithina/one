@@ -89,9 +89,11 @@ import {createError} from './errors';
 import {loadPersonAndInstanceKeys} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {
+    addCoreRecipesToRuntime,
     addRecipeToRuntime,
     getKnownTypes,
     hasRecipe,
+    removeCoreRecipesFromRuntime,
     removeRecipeFromRuntime
 } from './object-recipes';
 import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
@@ -106,7 +108,6 @@ import {closeStorage, deleteStorage, initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
-import {CORE_RECIPES} from './recipes';
 
 const MessageBus = createMessageBus('instance');
 
@@ -203,9 +204,7 @@ export async function initInstance({
     MessageBus.send('log', `Initializing ${name}`);
 
     // Catch-22.2 We need the CORE-Recipes for calculateIdHashOfObject
-    for (const recipe of CORE_RECIPES) {
-        addRecipeToRuntime(recipe);
-    }
+    addCoreRecipesToRuntime();
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
@@ -388,9 +387,10 @@ export function closeInstance(): void {
     // close the storage first
     closeStorage();
 
-    // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
-    // false), return values (boolean, indicating recipe removal/failure) are ignored
+    // Remove all recipes but Core and CrdtMeta
     getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
+    removeCoreRecipesFromRuntime();
+
     InstanceName = undefined;
     InstanceIdHash = undefined;
     InstanceDirectory = undefined;
@@ -425,7 +425,10 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
     if (instanceName === undefined || ownerEmail === undefined) {
         return;
     }
-
     closeInstance();
+    // deleteStorage still needs the recipes to be present
+    addCoreRecipesToRuntime();
     await deleteStorage(instanceName, ownerEmail, instanceDirectory);
+    // now the recipes can be resetted as well
+    removeCoreRecipesFromRuntime();
 }

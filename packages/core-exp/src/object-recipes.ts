@@ -22,6 +22,7 @@
 import {generateCrdtMetaRecipe} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
+import {CORE_RECIPES} from './recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneObjectTypeNames,
@@ -293,6 +294,18 @@ export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
     }
 
     return recipes.delete(type);
+}
+
+export function addCoreRecipesToRuntime(): void {
+    for (const recipe of CORE_RECIPES) {
+        addRecipeToRuntime(recipe);
+    }
+}
+
+export function removeCoreRecipesFromRuntime(): void {
+    for (const recipe of CORE_RECIPES) {
+        recipes.delete(recipe.name);
+    }
 }
 
 /**

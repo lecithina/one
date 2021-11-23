@@ -13,6 +13,7 @@ import {
 } from '../lib/util/object-find-links';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash, ensureIdHash} from '../lib/util/type-checks';
+import {addCoreRecipesToRuntime, removeCoreRecipesFromRuntime} from '../lib/object-recipes';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
@@ -102,6 +103,7 @@ describe('Object find references tests', () => {
     // blindly delete it because the name is the crypto hash of content that won't
     // occur anywhere else and is therefore unique to this test.
     before(async () => {
+        addCoreRecipesToRuntime();
         sinon
             .stub(StorageUnversionedObjects, 'getObject')
             .callsFake(hash => Promise.resolve(convertMicrodataToObject(files[hash])));
@@ -112,6 +114,7 @@ describe('Object find references tests', () => {
 
         files[testMicrodataHash] = testMicrodata;
     });
+    after(removeCoreRecipesFromRuntime);
 
     // It has an ID reference
     it('should find all links in a OneTest$ReferenceTest object (hash)', () => {
