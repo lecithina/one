@@ -42,7 +42,7 @@ import {createCryptoHash} from './crypto-helpers';
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, writeFile} = promises;
 
-export const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * Points to the subdirectories used to store data. The initStorage() method sets the concrete
@@ -96,13 +96,36 @@ const MAX_LEVELS = 4;
 let SUB_DIR_LVL = 0;
 
 /**
+ * Set the base directory, but it can only be set once. Calling this function again with a
+ * different value than the first time causes an error.
+ * This is to accommodate and aid users who wish to set a base directory before calling
+ * `instanceInit`, usually to use the {@link SettingsStore} before instance initialization.
+ * The directory is not created. If {@link SettingsStore} is called before `instanceInit`, which
+ * would create all missing directories, and the directory does not exist, then it will throw an
+ * error.
+ * @static
+ * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
+ * @returns {undefined}
+ */
+export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
+    // In case we get a slash-using path string, normalize for the current platform
+    const normalizedDir = join(dir.startsWith('/') ? '/' : '', ...dir.split('/'));
+
+    if (BASE_DIR !== undefined && BASE_DIR !== normalizedDir) {
+        throw createError('SB-SETDIR', {oldDir: BASE_DIR, newDir: dir});
+    }
+
+    BASE_DIR = normalizedDir;
+}
+
+/**
  * Returns the directory given to initInstance() that holds all instance directories. The
  * directory for the current instance named with its Instance ID hash is in this directory, and
  * so are any other instances that were given the same directory in their instance options.
  * @static
  * @returns {string}
  */
-export function getBaseDir(): string {
+export function getBaseDirOrName(): string {
     if (BASE_DIR === undefined) {
         throw createError('SB-NO-INIT1');
     }
@@ -258,10 +281,9 @@ export async function initStorage({
         throw createError('SB-INIT5');
     }
 
-    // In case we get a slash-using path string, normalize for the current platform
-    BASE_DIR = join(name.startsWith('/') ? '/' : '', ...name.split('/'));
+    await setBaseDirOrName(name);
 
-    const instanceDir = join(BASE_DIR, instanceIdHash);
+    const instanceDir = join(getBaseDirOrName(), instanceIdHash);
 
     // Prepend the given directory to the already chosen subdirectory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
@@ -292,6 +314,7 @@ export async function initStorage({
  * @returns {undefined}
  */
 export function closeStorage(): void {
+    BASE_DIR = undefined;
     return;
 }
 

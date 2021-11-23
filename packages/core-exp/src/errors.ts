@@ -251,6 +251,7 @@ const ERRORS = {
         'fromHash: $fromHash, fromIdHash: $fromIdHash, toHash: $toHash',
     'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
 
+    'SB-SETDIR': 'Base directory already set to $oldDir, new attempted value: $newDir',
     'SB-NO-INIT1': 'Storage not initialized',
     'SB-NO-INIT2': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
@@ -502,7 +503,9 @@ const ERRORS = {
 
     'SET-READ': 'Could not read SettingsStore file due to "$err"',
     'SET-GET': 'Could not get SettingsStore Entry due to "$reason"',
+    'SET-LOCK1': 'Could not write SettingsStore key $key - Lock is active',
     'SET-SET': 'Could not write SettingsStore Entry due to "$reason"',
+    'SET-LOCK2': 'Could not remove SettingsStore key $key - Lock is active',
     'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"'
 } as const;
 
