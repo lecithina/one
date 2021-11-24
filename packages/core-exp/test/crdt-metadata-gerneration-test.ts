@@ -152,8 +152,9 @@ describe('CRDT check if the metadata generation works.', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
-    after(() => StorageTestInit.deleteTestDB());
-
+    after(async () => {
+        await StorageTestInit.deleteTestDB();
+    });
     it('should generate and register the right meta recipes', async () => {
         const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTGenerationRecipe,

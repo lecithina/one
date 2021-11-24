@@ -1,10 +1,8 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {Recipe} from '../lib/recipes';
-import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
-import {getObjectByIdObj} from '../lib/storage';
 import {registerRecipes} from '../lib/instance';
 /**
  *  These CRDT tests check that the CRDT recipe and metadata generation works as expected.
@@ -81,8 +79,9 @@ describe('CRDT ORSet test.', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
-    after(() => StorageTestInit.deleteTestDB());
-
+    after(async () => {
+        await StorageTestInit.deleteTestDB();
+    });
     it('Should store a recipe with itemtype set.', async () => {
         const crdtOrSetArray: OneTest$CRDTOrSetForArrays = {
             $type$: 'OneTest$CRDTOrSetForArrays',

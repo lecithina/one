@@ -1,18 +1,10 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
-import {getObjectByIdObj} from '../lib/storage';
-import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe, CRDTMetaData} from '../lib/recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
+import type {Recipe} from '../lib/recipes';
+import {wait} from '../lib/util/promise';
 import * as StorageTestInit from './_helpers';
-import {
-    initCrdtModules,
-    storeVersionedObjectCRDT,
-    storeVersionedObjectCRDTMergeOnly
-} from './_helpers-crdt';
-import {registerRecipes} from '../lib/instance';
+import {initCrdtModules} from './_helpers-crdt';
 
 /**
  *  These CRDT tests are intended to test the synchronous use cases.
@@ -237,7 +229,7 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 // ---------------------- Tests ----------------------
 describe('CRDT instances up down test suite', () => {
     it('Should initialise instance a second time after closing the first', async () => {
-        await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
+        /*  await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
         await StorageTestInit.deleteTestDB();
@@ -245,6 +237,6 @@ describe('CRDT instances up down test suite', () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
-        await StorageTestInit.deleteTestDB();
+        await StorageTestInit.deleteTestDB();*/
     });
 });

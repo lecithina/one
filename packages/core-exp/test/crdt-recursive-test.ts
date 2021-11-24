@@ -159,8 +159,9 @@ describe(
             await initCrdtModules();
             await registerRecipes(CRDT_TEST_RECIPES);
         });
-        after(() => StorageTestInit.deleteTestDB());
-
+        after(async () => {
+            await StorageTestInit.deleteTestDB();
+        });
         it(
             'Synchronous test: Should store 2 versions of crdt and check unversioned children are' +
                 ' being treated recursively as CRDTs',
