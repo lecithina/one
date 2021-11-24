@@ -91,10 +91,8 @@ import {createMessageBus} from './message-bus';
 import {
     addCoreRecipesToRuntime,
     addRecipeToRuntime,
-    getKnownTypes,
-    hasRecipe,
-    removeCoreRecipesFromRuntime,
-    removeRecipeFromRuntime
+    clearRuntimeRecipes,
+    hasRecipe
 } from './object-recipes';
 import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
 import type {PlanReturnTypeSingle} from './plan';
@@ -388,8 +386,7 @@ export function closeInstance(): void {
     closeStorage();
 
     // Remove all recipes but Core and CrdtMeta
-    getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
-    removeCoreRecipesFromRuntime();
+    clearRuntimeRecipes();
 
     InstanceName = undefined;
     InstanceIdHash = undefined;
@@ -426,9 +423,10 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
         return;
     }
     closeInstance();
+
     // deleteStorage still needs the recipes to be present
     addCoreRecipesToRuntime();
     await deleteStorage(instanceName, ownerEmail, instanceDirectory);
     // now the recipes can be resetted as well
-    removeCoreRecipesFromRuntime();
+    clearRuntimeRecipes();
 }

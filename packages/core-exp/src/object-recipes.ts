@@ -70,14 +70,6 @@ export const UTF8 = 'CLOB';
 const recipes: Map<string, Recipe> = new Map();
 
 /**
- * Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
- * from the runtime.
- * @private
- * @type {Set<string>}
- */
-const coreTypes: Set<OneObjectTypeNames> = new Set();
-
-/**
  * This Set contains the "type" strings of all recipes that have at least one ID property, which
  * shows that it is a recipe for a versioned object.
  * @private
@@ -277,23 +269,8 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
 }
 
-/**
- * Remove a recipe from memory. ONE core types are not removable.
- * @static
- * @param {string} type - ONE object type name of the recipe
- * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
- * recipe does not exist or if it is a core type that must not be removed.
- */
-export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
-    if (coreTypes.has(type)) {
-        return false;
-    }
-
-    if (type.includes('CrdtMeta')) {
-        return false;
-    }
-
-    return recipes.delete(type);
+export function clearRuntimeRecipes(): void {
+    recipes.clear();
 }
 
 export function addCoreRecipesToRuntime(): void {

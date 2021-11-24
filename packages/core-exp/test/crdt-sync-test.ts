@@ -241,7 +241,10 @@ describe('CRDT sychronous test suite', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
-    after(() => StorageTestInit.deleteTestDB());
+
+    after(async () => {
+        await StorageTestInit.deleteTestDB();
+    });
 
     it(
         'Should throw when generating meta-recipe for optional list fields. The optional list' +
