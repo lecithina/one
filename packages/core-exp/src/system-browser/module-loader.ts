@@ -37,5 +37,5 @@ export function systemLoader(name: string): unknown | Promise<unknown> {
 
     // If we run from within a webpack bundle webpack will add all files that
     // match the fixed part of the following "require" statement to the bundle.
-    return require('one.core/lib/' + fileNoJs + '.js'); // eslint-disable-line global-require
+    return require('@refinio/one.core/lib/' + fileNoJs + '.js'); // eslint-disable-line global-require
 }
