@@ -281,7 +281,7 @@ export async function initStorage({
         throw createError('SB-INIT5');
     }
 
-    await setBaseDirOrName(name);
+    setBaseDirOrName(name);
 
     const instanceDir = join(getBaseDirOrName(), instanceIdHash);
 
