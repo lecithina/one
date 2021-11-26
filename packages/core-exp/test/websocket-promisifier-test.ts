@@ -9,10 +9,8 @@
 
 import {expect} from 'chai';
 
-import {getInstanceIdHash} from '../lib/instance';
 import {start} from '../lib/logger';
 import {PLATFORMS} from '../lib/platforms';
-import type {Instance} from '../lib/recipes';
 import type {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {
     createFileReadStream,
@@ -24,13 +22,12 @@ import {platform} from '../lib/system/platform';
 import * as StorageStreams from '../lib/system/storage-streams';
 import {createWebSocket} from '../lib/system/websocket';
 import * as PromiseUtils from '../lib/util/promise';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import type {SHA256Hash} from '../lib/util/type-checks';
 import type {
     EncryptedConnectionInterface,
-    WebSocketPromiseBasedInterface,
     WebsocketPromisifierAPI
 } from '../lib/websocket-promisifier';
-import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
+import {CLOSE_CODES, createWebsocketPromisifier} from '../lib/websocket-promisifier';
 
 import * as StorageTestInit from './_helpers';
 import type {OneTest$ReferenceTest} from './_register-types';
@@ -52,40 +49,90 @@ const isBrowser = platform === PLATFORMS.BROWSER;
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to
 // be started manually on localhost:8000 when running this test on the browser.
-const commServerModule = '../lib/tools/communication-server.js';
+const commServerModule = './_communication-server.js';
 const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
 start({types: ['error']});
 
-class TestConnection implements EncryptedConnectionInterface {
-    webSocket: WebSocket;
-    webSocketPB: WebSocketPromiseBasedInterface;
-    switchToEvents: boolean = false;
-    private textEncoder: TextEncoder;
+export async function createTestConnection(
+    commServerUrl: string,
+    connectionPartner: string,
+    timeout: number = 120000
+): Promise<EncryptedConnectionInterface> {
+    let websocket: WebSocket | null = null;
+    const subscribers: Set<(data: unknown) => void> = new Set();
+    const enc = new TextEncoder();
 
-    constructor(webSocket: WebSocket) {
-        this.textEncoder = new TextEncoder();
-        this.webSocket = webSocket;
-        this.webSocketPB = {webSocket: this.webSocket};
-        this.webSocket.addEventListener('message', (messageEvent: MessageEvent) => {
-            if (!(messageEvent.data instanceof ArrayBuffer)) {
-                console.error('Received data must be binary.');
+    function on(id: 'message', cb: (data: unknown) => void) {
+        if (id !== 'message') {
+            throw new Error(`Expected id "message", got ${id}`);
+        }
+
+        subscribers.add(cb);
+    }
+
+    function close(_reason?: string) {
+        websocket?.close();
+    }
+
+    async function sendMessage(data: string): Promise<void> {
+        websocket?.send(enc.encode(data));
+    }
+
+    async function sendBinaryMessage(data: Uint8Array): Promise<void> {
+        websocket?.send(data);
+    }
+
+    const API = {
+        webSocketPB: {webSocket: null},
+        switchToEvents: true,
+        on,
+        close,
+        sendMessage,
+        sendBinaryMessage
+    } as EncryptedConnectionInterface;
+
+    return new Promise((resolve, reject) => {
+        websocket = createWebSocket(commServerUrl);
+
+        const timeoutId = setTimeout(() => {
+            websocket?.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
+            return reject(new Error('Timeout'));
+        }, timeout);
+
+        function wrappedReject(err: Error): void {
+            clearTimeout(timeoutId);
+            reject(err);
+        }
+
+        websocket.binaryType = 'arraybuffer';
+
+        websocket.onopen = () => {
+            websocket?.send(
+                JSON.stringify({
+                    self: 'self',
+                    other: connectionPartner
+                })
+            );
+        };
+
+        websocket.onerror = (_ev: Event): void => {
+            wrappedReject(new Error('Unspecified error'));
+            websocket?.close(CLOSE_CODES.ERROR, 'WebSocket Error');
+        };
+
+        websocket.onmessage = (ev: MessageEvent) => {
+            // Response to the registration message sent above
+            if (ev.data === '{"connected":true,"groupSize":2}') {
+                clearTimeout(timeoutId);
+                API.webSocketPB.webSocket = websocket;
+                resolve(API);
+                return;
             }
-            this.emit('message', messageEvent.data);
-        });
-    }
 
-    public close(_reason?: string) {
-        this.webSocket.close();
-    }
-
-    public async sendMessage(data: string): Promise<void> {
-        this.webSocket.send(this.textEncoder.encode(data));
-    }
-
-    public async sendBinaryMessage(data: Uint8Array) {
-        this.webSocket.send(data);
-    }
+            subscribers.forEach(cb => cb(ev.data));
+        };
+    });
 }
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
@@ -201,10 +248,8 @@ describe('WebSocket promisifier and Streams tests', () => {
 
     let fileCreationResult: UnversionedObjectResult<OneTest$ReferenceTest>;
 
-    let instanceIdHash: SHA256IdHash<Instance>;
-
     const commServerUrl = 'ws://127.0.0.1:8000/';
-    const connectionPartnerPubKey = 'tests-' + UUID;
+    const connectionPartner = 'tests-' + UUID;
 
     const fakeWritestorageApiObj = {
         createFileWriteStream: StorageStreams.createFileWriteStream
@@ -218,12 +263,6 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         await StorageTestInit.init();
 
-        const instance = getInstanceIdHash();
-
-        if (instance !== undefined) {
-            instanceIdHash = instance;
-        }
-
         await StorageTestInit.createCodeModule(
             'WebsocketPromisifierTestFileCreation',
             moduleCodeForWsTestFileCreation
@@ -236,22 +275,24 @@ describe('WebSocket promisifier and Streams tests', () => {
     });
 
     beforeEach(async () => {
-        WS1 = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
-        WS2 = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
+        console.log('\nMake sure the communication server is running at localhost:8000\n');
 
-        WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
-        WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
-        WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
-        WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
-
-        await Promise.all([
-            WS1.connect(commServerUrl, connectionPartnerPubKey, 3000),
-            WS2.connect(commServerUrl, connectionPartnerPubKey, 3000)
+        const [encryptedConnection1, encryptedConnection2] = await Promise.all([
+            createTestConnection(commServerUrl, connectionPartner, 3000),
+            createTestConnection(commServerUrl, connectionPartner, 3000)
         ]).catch(err => {
             console.log('\nMake sure the communication server is running at localhost:8000\n');
             console.log(err);
             throw err;
         });
+
+        WS1 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection1);
+        WS2 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection2);
+
+        WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
+        WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
+        WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
+        WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
 
         WS1.promise.catch(err => {
             console.log(
@@ -293,25 +334,6 @@ describe('WebSocket promisifier and Streams tests', () => {
         }
 
         return StorageTestInit.deleteTestDB();
-    });
-
-    it('should fail to register 3rd client', async () => {
-        let error = {
-            message: '',
-            code: 0
-        };
-
-        const wsObj = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
-
-        try {
-            await wsObj.connect(commServerUrl, connectionPartnerPubKey);
-        } catch (err) {
-            error = err;
-        }
-
-        expect(error.message).to.include('WSP-ONCL:');
-        expect(error.message).to.include('Group full');
-        expect(error.code).to.equal(4001);
     });
 
     it('should have created a WS object for clients 1 and 2', () => {
@@ -421,7 +443,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             });
         });
 
-        // Creates an array with n elements and ascending values ranging from 0..n
+        // Creates an array with n elements and ascending values ranging from 0 to n
         function range(n: number) {
             return Array.from({length: n}, (_value, key) => key);
         }
@@ -461,12 +483,22 @@ describe('WebSocket promisifier and Streams tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 
-        const extraWS = createWebsocketPromisifier(fakeWritestorageApiObj, instanceIdHash);
+        let extraWS;
 
         try {
-            await extraWS.connect('ws://127.0.0.1:8000/', 'connecion-timoeut-test-' + UUID, 500);
+            const encryptedConnection1 = await createTestConnection(
+                'ws://127.0.0.1:8000/',
+                'connecion-timoeut-test-' + UUID,
+                500
+            );
+
+            extraWS = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection1);
         } catch (err) {
             expect(err.code, err).to.equal(4012);
+        }
+
+        if (extraWS === undefined) {
+            throw new Error('extraWs is undefined');
         }
 
         try {
