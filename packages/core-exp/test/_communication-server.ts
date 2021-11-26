@@ -185,9 +185,6 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     }
 
     if (currentMembers.size === 2) {
-        // TODO long term security fixes
-        //  - Authenticate new clients through the group owner (the 1st client)
-        //  - Group opening client can set size restriction in its group-creating message
         log(`Group full: ${currentMembers.size}`);
         return ws.close(
             CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
