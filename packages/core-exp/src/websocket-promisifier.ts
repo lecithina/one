@@ -515,15 +515,6 @@ export function createWebsocketPromisifier(
                 );
             }
 
-            // Always >0 because "0" is the initial message sent by connect(), and there is no
-            // open websocket (ws) before that. So a collision of the initial value of
-            // requestsSentTotal of 0 with that hard-coded-as-request-ID-of-0 initial request
-            // with the first request here is impossible.
-            // Ideally that would follow from the code without having to laboriously follow the
-            // sequence of events at runtime, but either we would have to initialize the
-            // statistics to 1, which might raise eyebrows of anyone looking at that value
-            // before connect() was called, or we add a variable. I went with the "write a very
-            // long comment" solution :-)
             const requestId = statistics.requestsSentTotal;
 
             statistics.requestsSentTotal += 1;
@@ -668,7 +659,7 @@ export function createWebsocketPromisifier(
     const statistics: WebsocketStatistics = {
         // Counted in the wrapper for the original ws.send function
         sent: 0,
-        // Counted in the send function
+        // Counted in the send function.
         requestsSentTotal: 0,
         // Counted in ws.onmessage handler
         received: 0,
