@@ -63,13 +63,13 @@ export interface IteratorCbParam {
  * function.
  * @typedef {object} ObjectGraphIteratorOptions
  * @property {boolean} [topDown] - Invoke callback for root nodes first, or for leave nodes?
- * @property {boolean} [idObjectsLatestOnly] - ID object references: Follow latest version or all?
+ * @property {boolean} [idObjectsLatestOnly] - ID object references handling
  * @property {number} [rootCreationTimestamp] - If a creation timestamp is known it can be given
  * to the iterator, which will pass it through to the callback function. Any versioned object
  * has a creation timestamp in its version map. The iterator automatically uses those when it
  * iterates over ID references. The timestamp's purpose is **not** to accurately show the
  * creation time of each object, but to set an upper bound: No object in a graph linked by
- * hashes can be newer than the root object. ID references violate this rule, that is why the
+ * hashes can be newer than the root object. ID-references violate this rule, that is why the
  * iterator gets a new timestamp for each version when it iterates over those. All other
  * objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
  * **Note:** This parameter should **not** be set when using
@@ -140,7 +140,7 @@ export function createStopIteratorError(): StopIteratorError {
  * is highly discouraged. Since you need to have all the data at that point in any case it makes
  * no sense not to write the object right away, before you store the parent linking to it, since
  * you could end up with an inconsistent or broken object graph for no gain at all (again, you
- * already have all the data or you could not calculate the hash of the microdata string).
+ * already have all the data, or you could not calculate the hash of the microdata string).
  *
  * ID object links however make it possible to link to *future objects*, new versions belonging
  * to the ID object.
@@ -154,40 +154,50 @@ export function createStopIteratorError(): StopIteratorError {
  *
  * @private
  * @param {SHA256IdHash[]} idHashes
- * @param {boolean} idObjectsLatestOnly
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an object with hash, ID hash
  * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
  * true`, otherwise there may be many hashes for each ID hash.
  */
-async function getHashesForIdHashes(
-    idHashes: readonly SHA256IdHash[],
-    idObjectsLatestOnly: boolean = false
+async function getLatestHashesForIdHashes(
+    idHashes: readonly SHA256IdHash[]
 ): Promise<HashAndIdHashAndTimestamp[]> {
-    return idObjectsLatestOnly
-        ? // 1:1 mapping per ID Reference (only latest version is used)
-          await Promise.all(
-              idHashes.map(async idHash => {
-                  const entry = await getNthVersionMapEntry(idHash);
-                  return {
-                      hash: entry.hash,
-                      idHash,
-                      timestamp: entry.timestamp
-                  };
-              })
-          )
-        : // 1:n mapping per ID Reference (all versions are used)
-          flat(
-              await Promise.all(
-                  idHashes.map(async idHash => {
-                      const entries = await getAllVersionMapEntries(idHash);
-                      return entries.map(entry => ({
-                          hash: entry.hash,
-                          idHash,
-                          timestamp: entry.timestamp
-                      }));
-                  })
-              )
-          );
+    // 1:1 mapping per ID Reference (only latest version is used)
+    return await Promise.all(
+        idHashes.map(async idHash => {
+            const entry = await getNthVersionMapEntry(idHash);
+            return {
+                hash: entry.hash,
+                idHash,
+                timestamp: entry.timestamp
+            };
+        })
+    );
+}
+
+/**
+ * See {@link getLatestHashesForIdHashes}
+ * @private
+ * @param {SHA256IdHash[]} idHashes
+ * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an object with hash, ID hash
+ * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
+ * true`, otherwise there may be many hashes for each ID hash.
+ */
+async function getAllHashesForIdHashes(
+    idHashes: readonly SHA256IdHash[]
+): Promise<HashAndIdHashAndTimestamp[]> {
+    // 1:n mapping per ID Reference (all versions are used)
+    return flat(
+        await Promise.all(
+            idHashes.map(async idHash => {
+                const entries = await getAllVersionMapEntries(idHash);
+                return entries.map(entry => ({
+                    hash: entry.hash,
+                    idHash,
+                    timestamp: entry.timestamp
+                }));
+            })
+        )
+    );
 }
 
 /**
@@ -246,10 +256,9 @@ async function walk(
     // ID links need to be resolved into concrete object links before we begin and not just
     // when we iterate over those objects, because the `topDown` callback wants
     // to pass this information on.
-    const hashesForIdReferences = await getHashesForIdHashes(
-        links.idReferences,
-        idObjectsLatestOnly
-    );
+    const hashesForIdReferences = idObjectsLatestOnly
+        ? await getLatestHashesForIdHashes(links.idReferences)
+        : await getAllHashesForIdHashes(links.idReferences);
 
     // Optimization: Create a copy only once.
     // WARNING: This array could be mutated by the callback if it's called. If we want a
@@ -416,7 +425,9 @@ export async function iterateGraphFromAllVersionsOfIdObject(
     };
 
     try {
-        const hashesForIdReferences = await getHashesForIdHashes([idHash], idObjectsLatestOnly);
+        const hashesForIdReferences = idObjectsLatestOnly
+            ? await getLatestHashesForIdHashes([idHash])
+            : await getAllHashesForIdHashes([idHash]);
 
         // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
         // not in parallel, that's why we don't use Promise.all() combined with .map().
