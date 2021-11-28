@@ -59,7 +59,7 @@ export interface IteratorCbParam {
 }
 
 /**
- * This object provides human-readabvle names for constants used in {@link ObjectGraphIteratorOptions}.
+ * This object provides human-readable names for constants used in {@link ObjectGraphIteratorOptions}.
  * The object-graph-iterator has these three options how to treat ID hash links.
  * - It simply does not iterate over them.
  * - It can find the latest version for the ID hash and continue iteration with the object the
@@ -454,9 +454,14 @@ export async function iterateGraphFromAllVersionsOfIdObject(
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {idLinkIteration = ID_LINK_ITERATION.NONE, topDown = false}: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
-    // The destructuring was only done to set defaults when anything is missing. If a timestamp
-    // is provided we ignore it, we use the version map's object creation timestamp for each
-    // version. We already include the undefined timestamp property as we always do, for
+    // No ID hash link iteration
+    if (idLinkIteration === 0) {
+        return true;
+    }
+
+    // The 3rd param destructuring was only done to set defaults when anything is missing. If a
+    // timestamp is provided we ignore it. We use the version map's object creation timestamp
+    // for each version. We already include the undefined timestamp property as we always do, for
     // readability, consistency ("always"!), and - when this matters - JS runtime optimization.
     const options: ObjectGraphIteratorOptions = {
         idLinkIteration,
@@ -464,14 +469,12 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         rootCreationTimestamp: undefined
     };
 
-    try {
-        const hashesForIdReferences =
-            idLinkIteration === 0
-                ? undefined
-                : idLinkIteration === 1
-                ? await getLatestHashesForIdHashes([idHash])
-                : await getAllHashesForIdHashes([idHash]);
+    const hashesForIdReferences =
+        idLinkIteration === 1
+            ? await getLatestHashesForIdHashes([idHash])
+            : await getAllHashesForIdHashes([idHash]);
 
+    try {
         // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
         // not in parallel, that's why we don't use Promise.all() combined with .map().
         // The sequence of calls to the callback function should be more or less predictable
@@ -481,13 +484,11 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         // be called for objects in each sub-graph in more or less random order. By forcing
         // serialization we get a predictable order following the sequence of versions, from
         // oldest to newest.
-        if (Array.isArray(hashesForIdReferences)) {
-            for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-                options.rootCreationTimestamp = timestamp;
+        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
+            options.rootCreationTimestamp = timestamp;
 
-                // eslint-disable-next-line no-await-in-loop
-                await walk(childHash, [], cb, options);
-            }
+            // eslint-disable-next-line no-await-in-loop
+            await walk(childHash, [], cb, options);
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
