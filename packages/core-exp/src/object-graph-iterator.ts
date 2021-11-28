@@ -59,6 +59,13 @@ export interface IteratorCbParam {
 }
 
 /**
+ * This object provides human-readabvle names for constants used in {@link ObjectGraphIteratorOptions}.
+ * The object-graph-iterator has these three options how to treat ID hash links.
+ * - It simply does not iterate over them.
+ * - It can find the latest version for the ID hash and continue iteration with the object the
+ *   hash points to.
+ * - It can find _all_ versions for the ID hash and continue iteration with all the object the
+ *   hashes points to.
  * @global
  * @type {{NONE: 0, ALL_VERSIONS: 2, LATEST_VERSION: 1}}
  */
