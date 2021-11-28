@@ -29,7 +29,7 @@ export interface StorageMonitorOptions {
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean;
     processAccessObjData: ProcessAccessObjsDataFn;
     onIteratorObject: HashesCollectorFn;
-    idObjectsLatestOnly: boolean;
+    idLinkIteration: ObjectGraphIteratorOptions['idLinkIteration'];
 }
 
 /**
@@ -67,6 +67,7 @@ import type {
 } from './chum-exporter-find-objects';
 import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
+import type {ObjectGraphIteratorOptions} from './object-graph-iterator';
 import {iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
@@ -152,7 +153,7 @@ function createOnNewAccessObjectFn(
  * start with a concrete object, never with an ID object (IdAccess object).
  * @private
  * @param {HashesCollectorFn} collector
- * @param {boolean} idObjectsLatestOnly
+ * @param {(1|2|3)} idLinkIteration
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
@@ -160,7 +161,7 @@ function createOnNewAccessObjectFn(
  */
 function createIterateOverNewObjectVersionFn(
     collector: HashesCollectorFn,
-    idObjectsLatestOnly: boolean
+    idLinkIteration: ObjectGraphIteratorOptions['idLinkIteration']
 ): GraphIteratorFn {
     return async function GraphIteratorFunc({hash, timestamp}) {
         return await iterateGraphFromObject(hash, collector, {
@@ -175,7 +176,7 @@ function createIterateOverNewObjectVersionFn(
             // flat list and perform all transfers in parallel the partial sequentialization is
             // implemented per received object on the side of the importer.
             topDown: false,
-            idObjectsLatestOnly,
+            idLinkIteration,
             rootCreationTimestamp: timestamp
         });
     };
@@ -219,7 +220,6 @@ function createOnNewVersionedObjectFn(
                 break;
 
             case 'Access':
-            case 'AccessMutable':
             case 'IdAccess':
                 await onNewAccessObjFn(newObjectData as VersionedObjectResult<Access | IdAccess>);
                 break;
@@ -248,7 +248,7 @@ function createOnNewVersionedObjectFn(
  * @param {function(SHA256IdHash):boolean} options.isMonitoredIdHash
  * @param {ProcessAccessObjsDataFn} options.processAccessObjData
  * @param {HashesCollectorFn} options.onIteratorObject
- * @param {boolean} options.idObjectsLatestOnly
+ * @param {(1|2|3)} options.idLinkIteration
  * @returns {function():void} Returns a function that stops the storage monitoring
  */
 export function initStorageMonitor({
@@ -258,7 +258,7 @@ export function initStorageMonitor({
     isMonitoredIdHash,
     processAccessObjData,
     onIteratorObject,
-    idObjectsLatestOnly
+    idLinkIteration
 }: StorageMonitorOptions): () => void {
     if (!keepRunning) {
         // Nothing to do => nothing to undo
@@ -270,7 +270,7 @@ export function initStorageMonitor({
     const onNewAccessObject = createOnNewAccessObjectFn(remotePersonIdHash, processAccessObjData);
     const iterateOverAccessibleGraph = createIterateOverNewObjectVersionFn(
         onIteratorObject,
-        idObjectsLatestOnly
+        idLinkIteration
     );
 
     // While we are connected any new objects created by this instance that are accessible to
@@ -279,7 +279,7 @@ export function initStorageMonitor({
 
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
-    // hashes collection mixed with those coming from the iterator(s).
+    // hash collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up
     // in the wrong context and not in this one right here, hence the wrapper.
     const onNewObjectCb = errorWrapper(

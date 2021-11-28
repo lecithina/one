@@ -28,7 +28,7 @@
  */
 export type FindAccessibleObjectsFn = (
     createdAfter: number,
-    idObjectsLatestOnly: boolean,
+    idLinkIteration: ObjectGraphIteratorOptions['idLinkIteration'],
     keepRunning: boolean,
     maxNotificationDelay: number
 ) => Promise<void>;
@@ -105,8 +105,8 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
 /**
  * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
  * instance. Depending on many variables like the sizes of those graphs, the number of graphs
- * (i.e. the number of Access[Mutable] objects), how many objects total and per graph the remote
- * instance already has and how many it needs to download, how large the downloads are (small
+ * (i.e. the number of Access[Mutable] objects), how many objects the remote instance already
+ * has total and per graph, and how many it needs to download, how large the downloads are (small
  * text files, large BLOB files) it may be beneficial to run more than one iterator at once locally.
  *
  * Starting from an Access[Mutable] object the iterator walks along the ONE object graph created
@@ -203,7 +203,7 @@ function createCollectHashesCb(
  * @param {number} _createdAfter - TODO why is this here
  * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
- * @param {boolean} idObjectsLatestOnly
+ * @param {(1|2|3)} idLinkIteration
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
@@ -214,7 +214,7 @@ function createIterateOverAccessibleGraphFn(
     collector: HashesCollectorFn,
     _createdAfter: number,
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
-    idObjectsLatestOnly: boolean
+    idLinkIteration: ObjectGraphIteratorOptions['idLinkIteration']
 ): GraphIteratorFn {
     return async function iterateOverAccessibleGraph({hash, timestamp}) {
         // Reason for not loading the Access object:
@@ -224,7 +224,7 @@ function createIterateOverAccessibleGraphFn(
         // a valid use case for a ONE object to link to an Access[Mutable] object, but neither do I
         // want to create a restriction that would be unexpected. Taking the root Access[Mutable]
         // object out even before the iteration starts solves that problem.
-        const accessObj = await getObjectWithType(hash, ['Access', 'AccessMutable', 'IdAccess']);
+        const accessObj = await getObjectWithType(hash, ['Access', 'IdAccess']);
 
         // Access is given to an ID object (all versions - including future ones!). The ID hash will
         // be monitored for new objects during the lifetime of the Chum exchange.
@@ -244,7 +244,7 @@ function createIterateOverAccessibleGraphFn(
             // flat list and perform all transfers in parallel the partial sequentialization is
             // implemented per received object on the side of the importer.
             topDown: false,
-            idObjectsLatestOnly,
+            idLinkIteration,
             rootCreationTimestamp: timestamp // Ignored for ID object iteration ("IdAccess")
         };
 
@@ -260,7 +260,7 @@ function createIterateOverAccessibleGraphFn(
  * @param {number} createdAfter
  * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
- * @param {boolean} idObjectsLatestOnly
+ * @param {(1|2|3)} idLinkIteration
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
  * not, i.e. if all objects in the accessible graphs where visited
@@ -269,14 +269,14 @@ function createProcessAccessObjDataFn(
     onIteratorObject: HashesCollectorFn,
     createdAfter: number,
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
-    idObjectsLatestOnly: boolean
+    idLinkIteration: ObjectGraphIteratorOptions['idLinkIteration']
 ): ProcessAccessObjsDataFn {
     return async function processAccessObjData(accessObjectData) {
         const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
             createdAfter,
             addIdLinkHashes,
-            idObjectsLatestOnly
+            idLinkIteration
         );
 
         // If an iterator does not complete we want to stop altogether, because it means a
@@ -344,7 +344,7 @@ export function createFindAccessibleObjects(
 ): FindAccessibleObjectsFn {
     return async function findAccessibleObjects(
         createdAfter,
-        idObjectsLatestOnly,
+        idLinkIteration,
         keepRunning,
         maxNotificationDelay
     ) {
@@ -438,7 +438,7 @@ export function createFindAccessibleObjects(
             onIteratorObject,
             createdAfter,
             addIdLinkHashes,
-            idObjectsLatestOnly
+            idLinkIteration
         );
 
         const unsubscribeMonitorFunctions = initStorageMonitor({
@@ -448,7 +448,7 @@ export function createFindAccessibleObjects(
             isMonitoredIdHash,
             processAccessObjData,
             onIteratorObject,
-            idObjectsLatestOnly
+            idLinkIteration
         });
 
         // STEP #2
