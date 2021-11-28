@@ -37,8 +37,9 @@
  * read-only because this is not a copy of the internally kept path but the thing itself, to
  * conserve a bit of memory.** The next callback gets the path based on the contents of this
  * array.
- * @property {SHA256Hash[]} hashesForIdReferences - When called from walkIdReference() this
- * is the list of concrete object hashes used for the ID reference
+ * @property {SHA256Hash[]} [hashesForIdReferences] - When called from walkIdReference() this
+ * is the list of concrete object hashes used for the ID reference. If ID links are not iterated
+ * over this is set to `undefined`.
  * @property {number} [createdAtOrBefore] - Creation timestamp of either the object itself (only if
  * it is a version of an ID object link), or of a parent object that was either the root object
  * or an object that we got through following an ID object link. The exact creation time of an
@@ -53,9 +54,25 @@ export interface IteratorCbParam {
     obj: OneObjectTypes;
     links: LinkedObjectsHashList;
     path: readonly SHA256Hash[];
-    hashesForIdReferences: SHA256Hash[];
+    hashesForIdReferences?: SHA256Hash[];
     createdAtOrBefore?: number;
 }
+
+/**
+ * @global
+ * @type {{NONE: 0, ALL_VERSIONS: 2, LATEST_VERSION: 1}}
+ */
+export const ID_LINK_ITERATION = {
+    NONE: 0,
+    LATEST_VERSION: 1,
+    ALL_VERSIONS: 2
+} as const;
+
+/**
+ * @private
+ * @type {Set<0 | 1 | 2>}
+ */
+const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
 
 /**
  * The options object parameter of the
@@ -63,7 +80,8 @@ export interface IteratorCbParam {
  * function.
  * @typedef {object} ObjectGraphIteratorOptions
  * @property {boolean} [topDown] - Invoke callback for root nodes first, or for leave nodes?
- * @property {boolean} [idObjectsLatestOnly] - ID object references handling
+ * @property {(0|1|2)} [idLinkIteration] - How to handle ID hash links: Not at all, iterate to
+ * the latest version (hash), iterate over all versions (hashes)
  * @property {number} [rootCreationTimestamp] - If a creation timestamp is known it can be given
  * to the iterator, which will pass it through to the callback function. Any versioned object
  * has a creation timestamp in its version map. The iterator automatically uses those when it
@@ -78,7 +96,7 @@ export interface IteratorCbParam {
  */
 export interface ObjectGraphIteratorOptions {
     topDown?: boolean;
-    idObjectsLatestOnly?: boolean;
+    idLinkIteration?: typeof ID_LINK_ITERATION[keyof typeof ID_LINK_ITERATION];
     rootCreationTimestamp?: number;
 }
 
@@ -221,7 +239,7 @@ async function walk(
     path: readonly SHA256Hash[],
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
-        idObjectsLatestOnly = false,
+        idLinkIteration = ID_LINK_ITERATION.NONE,
         topDown = false,
         rootCreationTimestamp
     }: ObjectGraphIteratorOptions = {},
@@ -231,6 +249,10 @@ async function walk(
     // function just in case there is anything weird in the data.
     if (hash === undefined) {
         throw createError('OGI-WALK1');
+    }
+
+    if (!ID_LINK_ITERATION_VALUES.has(idLinkIteration)) {
+        throw createError('OGI-WALK2', {all: ID_LINK_ITERATION_VALUES, val: idLinkIteration});
     }
 
     // Every node is iterated over only once no matter how often it appears in the graph
@@ -244,7 +266,7 @@ async function walk(
     // readability, consistency ("always"!), and - when this matters - JS runtime optimization.
     const options: ObjectGraphIteratorOptions = {
         topDown,
-        idObjectsLatestOnly,
+        idLinkIteration,
         rootCreationTimestamp
     };
 
@@ -256,9 +278,12 @@ async function walk(
     // ID links need to be resolved into concrete object links before we begin and not just
     // when we iterate over those objects, because the `topDown` callback wants
     // to pass this information on.
-    const hashesForIdReferences = idObjectsLatestOnly
-        ? await getLatestHashesForIdHashes(links.idReferences)
-        : await getAllHashesForIdHashes(links.idReferences);
+    const hashesForIdReferences =
+        idLinkIteration === 0
+            ? undefined
+            : idLinkIteration === 1
+            ? await getLatestHashesForIdHashes(links.idReferences)
+            : await getAllHashesForIdHashes(links.idReferences);
 
     // Optimization: Create a copy only once.
     // WARNING: This array could be mutated by the callback if it's called. If we want a
@@ -273,7 +298,10 @@ async function walk(
             links,
             path: newPath,
             createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences: hashesForIdReferences.map(o => o.hash)
+            hashesForIdReferences:
+                hashesForIdReferences === undefined
+                    ? undefined
+                    : hashesForIdReferences.map(o => o.hash)
         });
     }
 
@@ -287,14 +315,16 @@ async function walk(
     }
 
     // If the object has any ID links:
-    for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-        // ID reference special: We have a timestamp for the current (sub-graph root-) object,
-        // since it can be newer than the "global" root object.
-        options.rootCreationTimestamp = timestamp;
+    if (Array.isArray(hashesForIdReferences)) {
+        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
+            // ID reference special: We have a timestamp for the current (sub-graph root-) object,
+            // since it can be newer than the "global" root object.
+            options.rootCreationTimestamp = timestamp;
 
-        // Sequentially - not in parallel
-        // eslint-disable-next-line no-await-in-loop
-        await walk(childHash, newPath, cb, options, seenHashes);
+            // Sequentially - not in parallel
+            // eslint-disable-next-line no-await-in-loop
+            await walk(childHash, newPath, cb, options, seenHashes);
+        }
     }
 
     // Parent after children (bottom up)
@@ -305,7 +335,10 @@ async function walk(
             links,
             path: newPath,
             createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences: hashesForIdReferences.map(o => o.hash)
+            hashesForIdReferences:
+                hashesForIdReferences === undefined
+                    ? undefined
+                    : hashesForIdReferences.map(o => o.hash)
         });
     }
 }
@@ -366,14 +399,14 @@ export async function iterateGraphFromObject(
     hash: SHA256Hash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
-        idObjectsLatestOnly = false,
+        idLinkIteration = ID_LINK_ITERATION.NONE,
         topDown = false,
         rootCreationTimestamp
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     // The destructuring was only done to set defaults when anything is missing
     const options: ObjectGraphIteratorOptions = {
-        idObjectsLatestOnly,
+        idLinkIteration,
         topDown,
         rootCreationTimestamp
     };
@@ -412,22 +445,25 @@ export async function iterateGraphFromObject(
 export async function iterateGraphFromAllVersionsOfIdObject(
     idHash: SHA256IdHash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
-    {idObjectsLatestOnly = false, topDown = false}: ObjectGraphIteratorOptions = {}
+    {idLinkIteration = ID_LINK_ITERATION.NONE, topDown = false}: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     // The destructuring was only done to set defaults when anything is missing. If a timestamp
     // is provided we ignore it, we use the version map's object creation timestamp for each
     // version. We already include the undefined timestamp property as we always do, for
     // readability, consistency ("always"!), and - when this matters - JS runtime optimization.
     const options: ObjectGraphIteratorOptions = {
-        idObjectsLatestOnly,
+        idLinkIteration,
         topDown,
         rootCreationTimestamp: undefined
     };
 
     try {
-        const hashesForIdReferences = idObjectsLatestOnly
-            ? await getLatestHashesForIdHashes([idHash])
-            : await getAllHashesForIdHashes([idHash]);
+        const hashesForIdReferences =
+            idLinkIteration === 0
+                ? undefined
+                : idLinkIteration === 1
+                ? await getLatestHashesForIdHashes([idHash])
+                : await getAllHashesForIdHashes([idHash]);
 
         // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
         // not in parallel, that's why we don't use Promise.all() combined with .map().
@@ -438,11 +474,13 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         // be called for objects in each sub-graph in more or less random order. By forcing
         // serialization we get a predictable order following the sequence of versions, from
         // oldest to newest.
-        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-            options.rootCreationTimestamp = timestamp;
+        if (Array.isArray(hashesForIdReferences)) {
+            for (const {hash: childHash, timestamp} of hashesForIdReferences) {
+                options.rootCreationTimestamp = timestamp;
 
-            // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, [], cb, options);
+                // eslint-disable-next-line no-await-in-loop
+                await walk(childHash, [], cb, options);
+            }
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
