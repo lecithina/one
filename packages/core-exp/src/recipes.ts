@@ -339,7 +339,6 @@ declare module '@OneObjectInterfaces' {
     // eslint-disable-next-line no-undef -- OneCrdtIdObjectInterfaces *is* defined
     export interface OneIdObjectInterfaces extends OneCrdtIdObjectInterfaces {
         Access: Pick<Access, '$type$' | 'object'>;
-        AccessMutable: Pick<Access, '$type$' | 'object'>;
         Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
         Group: Pick<Group, '$type$' | 'name'>;
         IdAccess: Pick<IdAccess, '$type$' | 'id'>;
@@ -376,7 +375,6 @@ declare module '@OneObjectInterfaces' {
 declare module '@OneObjectInterfaces' {
     export interface OneVersionedObjectInterfaces extends OneCrdtObjectInterfaces {
         Access: Access;
-        AccessMutable: Access;
         Chum: Chum;
         Group: Group;
         IdAccess: IdAccess;
@@ -549,7 +547,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * ```
  * @global
  * @typedef {object} Access
- * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
+ * @property {'Access'} type Fixed string 'Access'
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {SHA256Hash} object A versioned or unversioned object link to a concrete
  * versioned or unversioned object that the access rights are being set for.
@@ -558,7 +556,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * the latest version* of a group is granted access!
  */
 export interface Access {
-    $type$: 'Access' | 'AccessMutable';
+    $type$: 'Access';
     object: SHA256Hash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -1432,42 +1430,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 // References to ID hashes of groups
-                itemprop: 'group',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['Group'])
-                    }
-                }
-            }
-        ]
-    },
-
-    // EXACT SAME AS 'Access', only the name is different
-    {
-        $type$: 'Recipe',
-        name: 'AccessMutable',
-        rule: [
-            {
-                itemprop: 'object',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['*'])
-                },
-                isId: true
-            },
-            {
-                itemprop: 'person',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['Person'])
-                    }
-                }
-            },
-            {
                 itemprop: 'group',
                 itemtype: {
                     type: 'bag',

@@ -87,7 +87,6 @@ import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 // Chum: Reject incoming Access and Group objects
 const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
     'Access',
-    'AccessMutable',
     'IdAccess',
     'Group',
     'Module'
