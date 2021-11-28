@@ -3,7 +3,7 @@
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
-import {iterateGraphFromObject} from '../lib/object-graph-iterator';
+import {ID_LINK_ITERATION, iterateGraphFromObject} from '../lib/object-graph-iterator';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {createManyObjectsThroughPurePlan, getHashByIdHash, VERSION_UPDATES} from '../lib/storage';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
@@ -328,7 +328,12 @@ describe('Object graph iterator test', () => {
         const status1 = await iterateGraphFromObject(
             rootHash,
             ({hash, links, path, hashesForIdReferences}) => {
-                seqBottomUp.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
+                seqBottomUp.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    // Typecast: We know we won't get undefined because of value of idLinkIteration
+                    hashesForIdReferences as unknown as SHA256Hash[]
+                ]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
@@ -339,7 +344,7 @@ describe('Object graph iterator test', () => {
             },
             {
                 topDown: false,
-                idObjectsLatestOnly: false
+                idLinkIteration: ID_LINK_ITERATION.ALL_VERSIONS
             }
         );
 
@@ -350,11 +355,16 @@ describe('Object graph iterator test', () => {
         const status2 = await iterateGraphFromObject(
             rootHash,
             ({hash, path, hashesForIdReferences}) => {
-                seqTopDown.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
+                seqTopDown.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    // Typecast: We know we won't get undefined because of value of idLinkIteration
+                    hashesForIdReferences as unknown as SHA256Hash[]
+                ]);
             },
             {
                 topDown: true,
-                idObjectsLatestOnly: false
+                idLinkIteration: ID_LINK_ITERATION.ALL_VERSIONS
             }
         );
 
@@ -453,7 +463,7 @@ describe('Object graph iterator test', () => {
             },
             {
                 topDown: false,
-                idObjectsLatestOnly: true
+                idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
             }
         );
 
@@ -468,7 +478,7 @@ describe('Object graph iterator test', () => {
             },
             {
                 topDown: true,
-                idObjectsLatestOnly: true
+                idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
             }
         );
 
@@ -567,7 +577,7 @@ describe('Object graph iterator test', () => {
                 },
                 {
                     topDown: false,
-                    idObjectsLatestOnly: true
+                    idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
                 }
             );
         } catch (err) {
@@ -627,7 +637,7 @@ describe('Object graph iterator test', () => {
                 },
                 {
                     topDown: false,
-                    idObjectsLatestOnly: true
+                    idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
                 }
             );
         } catch (err) {
