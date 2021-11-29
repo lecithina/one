@@ -5,7 +5,7 @@ import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversio
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe, CRDTMetaData} from '../lib/recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
+import {storeVersionedObjectOmitVersionMap} from '../lib/storage-versioned-objects';
 import * as StorageTestInit from './_helpers';
 import {
     initCrdtModules,

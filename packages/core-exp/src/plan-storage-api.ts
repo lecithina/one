@@ -63,7 +63,7 @@ import type {
     IdFileCreation,
     PlanOptions,
     UnversionedObjectResult,
-    VersionedObjectOmitVersionmapResult,
+    VersionedObjectOmitVersionMapResult,
     VersionedObjectResult,
     VersionMapUpdatePolicy,
     WriteStorageApi
@@ -73,7 +73,7 @@ import {storeUnversionedObject as internalStoreUnversionedObjectFn} from './stor
 import {
     storeIdObject as internalStoreIdObjectFn,
     storeVersionedObject as internalStoreVersionedObjectFn,
-    storeVersionedObjectOmitVersionmap as internalStoreVersionedObjectOmitVersionmapFn
+    storeVersionedObjectOmitVersionMap as internalStoreVersionedObjectOmitVersionMapFn
 } from './storage-versioned-objects';
 import {storeUTF8Clob} from './system/storage-base';
 import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
@@ -168,10 +168,10 @@ export function createPlanStorageAPI(
         return await writerPromise;
     }
 
-    async function storeVersionedObjectOmitVersionmap<T extends OneVersionedObjectTypes>(
+    async function storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
         obj: T
-    ): Promise<VersionedObjectOmitVersionmapResult<T>> {
-        const writerPromise = internalStoreVersionedObjectOmitVersionmapFn(obj);
+    ): Promise<VersionedObjectOmitVersionMapResult<T>> {
+        const writerPromise = internalStoreVersionedObjectOmitVersionMapFn(obj);
 
         writers.objects.push(writerPromise);
 
@@ -270,7 +270,7 @@ export function createPlanStorageAPI(
         storeUnversionedObject,
         storeIdObject,
         storeVersionedObject,
-        storeVersionedObjectOmitVersionmap,
+        storeVersionedObjectOmitVersionMap,
         storeVersionedObjectCRDT,
         storeVersionedObjectCRDTMergeOnly,
 
