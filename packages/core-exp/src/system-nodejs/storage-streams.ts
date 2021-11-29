@@ -43,15 +43,6 @@ import {deleteFile} from './storage-base-delete-file';
 const {rename, stat, unlink} = promises;
 
 /**
- * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
- * function. When it exists and is true requests can are made for base64 streams when BLOBs are
- * requested. Unlike React Native node.js can handle binary data so this flag is unused here.
- * @static
- * @type {boolean|undefined}
- */
-export const USE_BASE64 = undefined;
-
-/**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an
  * already existing file - which is to support higher level code in recognizing that an object
  * already exists. That prevents "new object" events, which usually lead to actions like adding

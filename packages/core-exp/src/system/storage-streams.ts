@@ -16,16 +16,6 @@ import type {HashTypes} from '../recipes';
 import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
 import type {SHA256Hash} from '../util/type-checks';
 
-/**
- * Platform feature detection: This flag can is queried by chum-importers sendGetBlobRequest
- * function. When it exists and is true requests can are made for base64 streams when BLOBs are
- * requested. This flag is `true` on React Native and not set (i.e. undefined) on all other
- * platforms.
- * @static
- * @type {boolean|undefined}
- */
-export const USE_BASE64 = undefined;
-
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"
 export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;

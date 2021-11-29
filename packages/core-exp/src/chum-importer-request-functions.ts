@@ -70,7 +70,6 @@ import type {
 } from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
-import {USE_BASE64} from './system/storage-streams';
 import {concatArrays} from './util/function';
 import {isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
@@ -385,12 +384,6 @@ export function createRequestFunctions(
         // Default: undefined, which leads to real binary streams (ArrayBuffer chunks)
         let encoding;
 
-        // Requests for BLOBs: undefined (normal case) or base64 (React Native - on our side)
-        if (!clob && USE_BASE64) {
-            encoding = 'base64';
-        }
-
-        // Requests for CLOBs: utf8
         if (clob) {
             encoding = 'utf8';
         }
