@@ -638,9 +638,9 @@ export interface WebsocketStatistics {
  * the root node of an accessible directed graph, which by necessity (hash links!) has to be
  * created after all others, we get older objects linked from such a root node in any case.
  * This timestamp is only used to filter root nodes.
- * @property {SHA256Hash[]} AtoBObjects - Record of all transfers from A to B
+ * @property {Array<SHA256Hash|SHA256IdHash>} AtoBObjects - Record of all transfers from A to B
  * @property {Array<SHA256Hash>} AtoBOther - Record of all transfers from A to B
- * @property {SHA256Hash[]} BtoAObjects - Record of all transfers from B to A
+ * @property {Array<SHA256Hash|SHA256IdHash>} BtoAObjects - Record of all transfers from B to A
  * @property {Array<SHA256Hash>} BtoAOther - Record of all transfers from B to A
  * @property {Error[]} errors - Record of exceptions encountered while running
  * @property {Set<SHA256Hash>} [unacknowledged] - List of hashes of files sent for which we did
@@ -656,12 +656,12 @@ export interface Chum {
     instance: [string, string];
     person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
     highestRemoteTimestamp: number;
-    AtoBObjects: SHA256Hash[];
-    BtoAObjects: SHA256Hash[];
+    AtoBObjects: Array<SHA256Hash | SHA256IdHash>;
+    BtoAObjects: Array<SHA256Hash | SHA256IdHash>;
     AtoBOther: Array<SHA256Hash<BLOB | CLOB>>;
     BtoAOther: Array<SHA256Hash<BLOB | CLOB>>;
     errors: Error[];
-    unacknowledged?: Set<SHA256Hash<HashTypes>>;
+    unacknowledged?: Set<SHA256Hash<HashTypes> | SHA256IdHash>;
     statistics?: WebsocketStatistics;
 }
 
@@ -1502,6 +1502,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // Person hash of the two persons who can exchange data via this Chum.
                 // Also used to authenticate the remote user.
+                // TODO Make it a referenceToIdObj
                 // <span itemprop="person">personHash</span>
                 itemprop: 'person',
                 isId: true,
@@ -1573,6 +1574,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // For logging purposes: List of hashes of files sent for which we did not
                 // receive an acknowledgement
+                // This is saved as string and not as reference because it is not meant to be a
+                // graph-creating reference.
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
                 optional: true,
