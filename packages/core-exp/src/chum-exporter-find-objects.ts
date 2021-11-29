@@ -311,7 +311,7 @@ function createProcessAccessObjDataFn(
 export function createFindAccessibleObjects(
     WebsocketObj: WebsocketPromisifierAPI,
     remotePersonIdHash: SHA256IdHash<Person>,
-    addAccessibleHashToCache: (hash: SHA256Hash<HashTypes>) => boolean,
+    addAccessibleHashToCache: (hash: SHA256Hash<HashTypes> | SHA256IdHash) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,

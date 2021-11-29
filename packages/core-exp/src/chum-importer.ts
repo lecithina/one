@@ -32,7 +32,7 @@
 export interface ChumimporterOptions {
     WriteStorage: WriteStorageApi;
     WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash) => void;
+    logSavedObject: (hash: SHA256Hash | SHA256IdHash) => void;
     logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (err: Error) => void;
     highestRemoteTimestamp?: number;
@@ -69,7 +69,7 @@ import type {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
-import type {SHA256Hash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
 import {isFunction, isInteger, isObject, isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -120,7 +120,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
 function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
-    onObjectSaved: (hash: SHA256Hash) => void,
+    onObjectSaved: (hash: SHA256Hash | SHA256IdHash) => void,
     onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void
 ): ProcessHashesFn {
     return async function processHashes(data) {
@@ -132,6 +132,12 @@ function createProcessHashesFn(
         await Promise.all(
             list.map(async ([objHash, type]) => {
                 if (await exists(objHash)) {
+                    return;
+                }
+
+                if (type === 'ID') {
+                    const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
+                    onObjectSaved(idHash);
                     return;
                 }
 
