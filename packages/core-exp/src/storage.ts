@@ -631,7 +631,7 @@ import {CREATION_STATUS, SET_ACCESS_MODE, VERSION_UPDATES} from './storage-base-
 import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
 import {
-    getIdObjectByIdHash,
+    getIdObject,
     getObjectByIdHash,
     getObjectByIdObj,
     onVersionedObj
@@ -899,7 +899,7 @@ export {getObjectByIdHash};
  * @returns {Promise<OneIdObjectTypes>} The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export {getIdObjectByIdHash};
+export {getIdObject};
 
 /**
  * Frontend for `getObjectByIdHash()` that accepts an ID object and calculates its crypto hash
