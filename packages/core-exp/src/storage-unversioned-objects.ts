@@ -11,7 +11,7 @@
  */
 
 import {createError} from './errors';
-import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
+import {convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
 import {convertObjToMicrodata} from './object-to-microdata';
 import type {
@@ -25,7 +25,6 @@ import {setIdHash} from './storage-id-hash-cache';
 import {referenceObjectsHandler} from './storage-references-handler';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
-import {isIdObjMicrodata} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
 import type {SHA256Hash} from './util/type-checks';
@@ -117,20 +116,13 @@ export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): 
     // trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
 
-    // NO TYPE GUARANTEE: During runtime hashes have no type-tag so we cannot check if the type
+    // NO TYPE GUARANTEE: During runtime hashes have no type-tag, so we cannot check if the type
     // given through the type annotation is correct. Only an additional parameter available at
     // runtime can achieve type safety: see getObjectWithType
-    return (
-        // TODO TEMPORARY HACK FOR LEUTE DEMO
-        (
-            isIdObjMicrodata(microdata)
-                ? convertIdMicrodataToObject(microdata)
-                : convertMicrodataToObject(microdata)
-        ) as T
-    );
+    return convertMicrodataToObject(microdata) as T;
 }
 
-// OVERLOADED DEFINITIONS for this functions different parameter options
+// OVERLOADED DEFINITIONS for this function's different parameter options
 export function getObjectWithType<T extends OneObjectTypes>(hash: SHA256Hash<T>): Promise<T>;
 export function getObjectWithType<T extends OneObjectTypes>(
     hash: SHA256Hash<T>,
@@ -150,7 +142,7 @@ export function getObjectWithType<T extends OneObjectTypeNames>(
  * the microdata-to-object converter checks the type. This is especially useful when
  * programming with a type checker. Unlike not statically checking types or using type-casts and
  * assuming the loaded object has the correct type using this function provides both static
- * development-time type checks (if the type checker "TypeScript" is used) as well as runtime type
+ * development-time type checks (if the type checker "TypeScript" is used) and runtime type
  * checks, which catches errors when the code is wrong about what kind of ONE object it expects
  * from a given hash.
  * @see {@link storage-unversioned-objects.module:ts.getObject|getObject}
@@ -168,7 +160,7 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     hash: SHA256Hash<OneObjectInterfaces[T]>,
     type: T | T[] | '*' = '*'
 ): Promise<OneObjectTypes> {
-    // Only the asynchronous function is inside the try block, microdata-to-object.js's
+    // Only the asynchronous function is inside the try block, microdata-to-object.js
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.
     const microdata = await readUTF8TextFile(hash);
@@ -180,11 +172,5 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // instead of just having an optional "type" parameter there solely to benefit from type
     // checks, and this still works, when a type is given.
 
-    // @todo find out why the cast is necessary...
-    // TODO TEMPORARY HACK FOR LEUTE DEMO
-    return (
-        isIdObjMicrodata(microdata)
-            ? convertIdMicrodataToObject(microdata, type)
-            : convertMicrodataToObject(microdata, type)
-    ) as OneObjectTypes;
+    return convertMicrodataToObject(microdata, type);
 }
