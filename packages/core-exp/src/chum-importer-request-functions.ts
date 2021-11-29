@@ -321,7 +321,7 @@ export function createRequestFunctions(
      */
     async function sendGetIdObjectRequest<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
-    ): Promise<AnyObjectCreation<T>> {
+    ): Promise<IdFileCreation<T>> {
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, idHash);
 
         if (!isString(microdata)) {
@@ -356,7 +356,7 @@ export function createRequestFunctions(
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
-        return await WriteStorage.storeObject(obj);
+        return await WriteStorage.storeIdObject(obj);
     }
 
     async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
