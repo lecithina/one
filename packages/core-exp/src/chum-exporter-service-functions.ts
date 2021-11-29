@@ -47,7 +47,7 @@ import {createFileReadStream} from './system/storage-streams';
 import type {NeverFailAsyncErrorWrappedFn} from './util/function';
 import {calculateIdHashOfObj, ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash, isEncoding} from './util/type-checks';
+import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash} from './util/type-checks';
 import {isObject, isString, isInteger} from './util/type-checks-basic';
 import {getNthVersionMapHash} from './version-map-query';
 
@@ -187,9 +187,9 @@ export function createSendBlobFn(
         // RECEIVES NETWORK DATA
         const hash = ensureHash<BLOB>(data);
 
-        // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
+        // Requests for BLOBs: undefined (normal case)
         // Requests for CLOBs and ONE objects: utf8
-        if (!isEncoding(encoding)) {
+        if (encoding !== undefined && encoding !== 'utf8') {
             throw createError('CES-SENDB1', {encoding});
         }
 
