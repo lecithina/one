@@ -62,11 +62,11 @@ import {createError} from './errors';
 import type {IteratorCbParam} from './object-graph-iterator';
 import {BINARY, UTF8} from './object-recipes';
 import type {HashTypes} from './recipes';
-import {throttleWithFixedDelay} from './util/function';
 import type {ThrottledFunction} from './util/function';
-import {createTrackingPromise} from './util/promise';
+import {throttleWithFixedDelay} from './util/function';
 import type {TrackingPromiseObj} from './util/promise';
-import type {SHA256Hash} from './util/type-checks';
+import {createTrackingPromise} from './util/promise';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
@@ -203,7 +203,7 @@ function createWaitForRemoteToCatchUpFn(
 export function createChumExporterCollector(
     wsSend: WebsocketPromisifierAPI['send'],
     onSendError: (err: Error) => void,
-    addAccessibleHashToCache: (hash: SHA256Hash<HashTypes>) => boolean,
+    addAccessibleHashToCache: (hash: SHA256Hash<HashTypes> | SHA256IdHash) => boolean,
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
     maxNotificationDelay: number
 ): HashesCollectionApi {
@@ -278,11 +278,15 @@ export function createChumExporterCollector(
             return;
         }
 
+        // The object being iterated over
         collectedHashes.push([data.hash, data.obj.$type$]);
 
-        // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
-        // only yield the object itself. That means BLOB links, i.e. everything that is not a
-        // Reference object link to another ONE object, have to be added here too.
+        // The iterator does not (cannot) descend into BLOB/CLOB or into ID links.
+
+        data.links.idReferences.forEach(idHash => {
+            addAccessibleHashToCache(idHash);
+            collectedHashes.push([idHash, 'ID']);
+        });
 
         data.links.blobs.forEach(blobHash => {
             addAccessibleHashToCache(blobHash);

@@ -49,7 +49,10 @@ export interface AccessibleObjectsRequestOptions {
  * names for every single item wastes space needlessly.
  * @typedef {Array<SHA256Hash,HashTypes>} AccessibleObjectsList
  */
-export type AccessibleObjectsList = [SHA256Hash<HashTypes>, OneObjectTypeNames | 'BLOB' | 'CLOB'];
+export type AccessibleObjectsList = [
+    SHA256Hash<HashTypes> | SHA256IdHash,
+    OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID'
+];
 
 /**
  * @typedef {object} AccessibleObjectsEventData
@@ -107,7 +110,7 @@ export interface ExporterEventError {
 export type ExporterEvent = ExporterEventFullSync | ExporterEventError;
 
 import type {HashTypes, OneObjectTypeNames} from './recipes';
-import type {SHA256Hash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {countEnumerableProperties} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
 

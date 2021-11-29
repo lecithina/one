@@ -39,7 +39,7 @@ export interface ImporterRequestFunctions {
     sendAccessibleObjectsEventsRequest: (
         options?: AccessibleObjectsRequestOptions
     ) => Promise<void>;
-    sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes>>) => Promise<void>;
+    sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes> | SHA256IdHash>) => Promise<void>;
     getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
     getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
     getObject: <T extends OneObjectTypes>(hash: SHA256Hash<T>) => Promise<AnyObjectCreation<T>>;
@@ -106,7 +106,7 @@ export function createRequestFunctions(
     // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
     // Entries are removed for all hashes for which "acknowledge" messages where sent.
     const objectTransfers: Map<
-        SHA256Hash<HashTypes>,
+        SHA256Hash<HashTypes> | SHA256IdHash,
         Promise<AnyObjectCreation | FileCreation<any>>
     > = new Map();
 
@@ -452,7 +452,9 @@ export function createRequestFunctions(
      * @param {SHA256Hash[]} list
      * @returns {Promise<undefined>}
      */
-    async function sendAcknowledgement(list: Array<SHA256Hash<HashTypes>>): Promise<void> {
+    async function sendAcknowledgement(
+        list: Array<SHA256Hash<HashTypes> | SHA256IdHash>
+    ): Promise<void> {
         // No need to remember transfers for completed hashes - the exporter does not send any
         // hash more than once.
         list.forEach(hash => objectTransfers.delete(hash));
