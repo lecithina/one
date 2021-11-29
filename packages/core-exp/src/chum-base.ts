@@ -18,8 +18,6 @@
  * @typedef {object} AccessibleObjectsRequestOptions
  * @property {number} [createdAfter] - Numeric millisecond timestamp (since 1/1/1970) to only list
  * accessible objects created later than this
- * @property {boolean} [idObjectsLatestOnly=false] - How to treat ID object links: If `true`
- * only the latest version of the linked object is visited, if `false` all versions are visited.
  * @property {boolean} [keepRunning=false] - Triggers the sending of update events while the
  * websocket connection and the Chum exchange remain active, informing the Chum importer of any
  * newly created objects that it has access to (may overlap with the initial list of accessible
@@ -36,30 +34,22 @@
  */
 export interface AccessibleObjectsRequestOptions {
     createdAfter?: number;
-    idObjectsLatestOnly?: boolean;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
 }
 
 /**
  * An array of these objects is the "list" property of AccessibleObjectsEventData.
- * A triplet `[SHA256Hash, HashTypes, SHA256Hash[]]` of object
- * hash, object type and a list of hashes from the resolution of ID links - if the object has
- * any. Those hashes are direct dependencies of the object which the importer could not
- * determine on its own because it has no way to know how ID references resolve into versioned
- * object hashes on the exporter's side. If the object has no ID references the third item is
- * an empty array. If the object is of type CLOB or BLOB it is `null`.
+ * A pair `[SHA256Hash, HashTypes]` of object hash and object type. Those hashes are direct
+ * dependencies of the object which the importer could not determine on its own because it has
+ * no way to know how ID references resolve into versioned object hashes on the exporter's side.
  *
  * The data is stored using an array instead of an object with named properties because the data
  * will be JSON.stringified and sent over a network, and repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array<SHA256Hash,HashTypes,null|SHA256Hash[]>} AccessibleObjectsList
+ * @typedef {Array<SHA256Hash,HashTypes>} AccessibleObjectsList
  */
-export type AccessibleObjectsList = [
-    SHA256Hash<HashTypes>,
-    OneObjectTypeNames | 'BLOB' | 'CLOB',
-    null | Array<SHA256Hash<HashTypes>>
-];
+export type AccessibleObjectsList = [SHA256Hash<HashTypes>, OneObjectTypeNames | 'BLOB' | 'CLOB'];
 
 /**
  * @typedef {object} AccessibleObjectsEventData
@@ -168,8 +158,10 @@ export function isExporterEventObj(thing: unknown): thing is ExporterEvent {
  * @property {4} ACCESSIBLE_OBJECTS_EVENT - 4
  * @property {5} RECIPE - 5
  * @property {6} GET_OBJECT - 6
- * @property {7} GET_BLOB - 7
- * @property {8} ACKNOWLEDGE - 8
+ * @property {7} GET_ID_OBJECT -7
+ * @property {8} GET_BLOB - 8
+ * @property {9} ACKNOWLEDGE - 9
+ * @property {10} GET_CRDT_META_OBJECT - 10
  */
 export const MESSAGE_TYPES = {
     // Ask the exporter to send lists of accessible objects as events to the importer
@@ -197,15 +189,20 @@ export const MESSAGE_TYPES = {
     // EXPORTER handles this event
     GET_OBJECT: 6,
 
+    // Get ONE microdata (UTF-8 string) object with hash, path (path needed for the server to check
+    // if the access is legit)
+    // EXPORTER handles this event
+    GET_ID_OBJECT: 7,
+
     // Get BLOB with hash, path (path needed for the server to check if the access is legit)
     // EXPORTER handles this event
-    GET_BLOB: 7,
+    GET_BLOB: 8,
 
     // Acknowledge reception of objects (after they have been saved locally)
     // EXPORTER handles this event
-    ACKNOWLEDGE: 8,
+    ACKNOWLEDGE: 9,
 
     // Get ONE microdata (UTF-8 string) for metadata object of a crdt object.
     // EXPORTER handles this event
-    GET_CRDT_META_OBJECT: 9
+    GET_CRDT_META_OBJECT: 10
 } as const;

@@ -33,6 +33,7 @@ type MemoizedTransferFn = (
  * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
+ * @property {function(SHA256IdHash):Promise<IdFileCreation>} getIdObject
  */
 export interface ImporterRequestFunctions {
     sendAccessibleObjectsEventsRequest: (
@@ -41,10 +42,10 @@ export interface ImporterRequestFunctions {
     sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes>>) => Promise<void>;
     getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
     getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
-    getObject: <T extends OneObjectTypes>(
-        hash: SHA256Hash<T>,
-        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
-    ) => Promise<AnyObjectCreation<T>>;
+    getObject: <T extends OneObjectTypes>(hash: SHA256Hash<T>) => Promise<AnyObjectCreation<T>>;
+    getIdObject: <T extends OneVersionedObjectTypes>(
+        idHash: SHA256IdHash<T>
+    ) => Promise<IdFileCreation<T>>;
 }
 
 import type {AccessibleObjectsRequestOptions} from './chum-base';
@@ -65,6 +66,7 @@ import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipe
 import type {
     AnyObjectCreation,
     FileCreation,
+    IdFileCreation,
     VersionedObjectResult,
     WriteStorageApi
 } from './storage';
@@ -75,7 +77,7 @@ import {isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import type {TrackingPromiseObj} from './util/promise';
 import {createTrackingPromise} from './util/promise';
-import type {SHA256Hash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -202,13 +204,9 @@ export function createRequestFunctions(
      * the object in storage.
      * @private
      * @param {OneObjectTypes} obj
-     * @param {SHA256Hash[]} hashesForIdReferences
      * @returns {Promise<undefined>}
      */
-    async function waitForDependencies(
-        obj: Readonly<OneObjectTypes>,
-        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
-    ): Promise<void> {
+    async function waitForDependencies(obj: Readonly<OneObjectTypes>): Promise<void> {
         // Find all hash links in the object. We will wait until they have been stored before we
         // store the current object, in order to guarantee that the tree below this object
         // exists locally. ID references get special treatment though, since we cannot determine
@@ -216,14 +214,9 @@ export function createRequestFunctions(
         const links = findLinkedHashesInObject(obj);
 
         await Promise.all(
-            concatArrays(
-                links.references,
-                links.clobs,
-                links.blobs,
-                // Sent by the remote exporter: the concrete object hashes that ID references in
-                // the object let us access (if any, empty array if there are no ID references)
-                hashesForIdReferences
-            ).map(hash => getOrCreateTransferPromise(hash))
+            concatArrays(links.references, links.clobs, links.blobs).map(hash =>
+                getOrCreateTransferPromise(hash)
+            )
         );
     }
 
@@ -250,16 +243,10 @@ export function createRequestFunctions(
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256Hash} hash
-     * @param {SHA256Hash[]} hashesForIdReferences - Hashes of versioned objects accessible
-     * through ID references in the object this function downloads. They were sent by the
-     * remote exporter, on the importer side we only see the ID reference (ID hash) in the
-     * object, but we have no way of knowing what the concrete object hashes are of the accessible
-     * objects behind that ID hash.
      * @returns {Promise<AnyObjectCreation>}
      */
     async function sendGetObjectRequest<T extends OneObjectTypes>(
-        hash: SHA256Hash<T>,
-        hashesForIdReferences: null | Array<SHA256Hash<OneVersionedObjectTypes>>
+        hash: SHA256Hash<T>
     ): Promise<AnyObjectCreation<T>> {
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
@@ -282,10 +269,7 @@ export function createRequestFunctions(
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        // TODO TEMPORARY HACK FOR LEUTE DEMO
-        const obj = isIdObjMicrodata(microdata)
-            ? (convertIdMicrodataToObject(microdata) as T)
-            : (convertMicrodataToObject(microdata) as T);
+        const obj = convertMicrodataToObject(microdata) as T;
 
         // HACK
         // https://github.com/refinio/one.core/issues/86
@@ -294,7 +278,7 @@ export function createRequestFunctions(
             throw createError('CIRF-GOR3', {obj});
         }
 
-        await waitForDependencies(obj, hashesForIdReferences);
+        await waitForDependencies(obj);
 
         // CRDT Case
         if (isCrdtObject(obj)) {
@@ -326,6 +310,55 @@ export function createRequestFunctions(
         }
     }
 
+    /**
+     * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
+     * objects linked by the current object have been saved before saving it too. This avoids
+     * broken links to non-existing objects should the transfers be interrupted before all have
+     * been received and saved, and apps waiting for certain objects to be saved can be sure
+     * that the complete subtree for which the current object is the root is available.
+     * @param {SHA256IdHash} idHash
+     * @returns {Promise<AnyObjectCreation>}
+     */
+    async function sendGetIdObjectRequest<T extends OneVersionedObjectTypes>(
+        idHash: SHA256IdHash<T>
+    ): Promise<AnyObjectCreation<T>> {
+        const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, idHash);
+
+        if (!isString(microdata)) {
+            throw createError('CIRF-GOR1', {type: typeof microdata});
+        }
+
+        // We check that we were told the correct hash. We don't use the hash that we could get back
+        // from the save-to-storage function because if the hash doesn't match we don't want to
+        // write the object in the first place!
+        const calculatedHash = (await createCryptoHash(microdata)) as unknown as SHA256IdHash<T>;
+
+        if (calculatedHash !== idHash) {
+            throw createError('CIRF-GOR2', {idHash, calculatedHash});
+        }
+
+        // Instead of storing the string directly we convert the microdata to Javascript object
+        // form. This step ensures that the microdata really is a syntactically correct ONE
+        // object.
+        // This operation throws an Error (object) if it cannot completely parse the
+        // microdata to the last character, which leads to a rejected promise - so we don't
+        // need to add any additional "if"-checks.
+        const obj = convertIdMicrodataToObject(microdata) as T;
+
+        // HACK
+        // https://github.com/refinio/one.core/issues/86
+        // Chum: Reject incoming Access and Group objects
+        if (REJECTED_TYPES.has(obj.$type$)) {
+            throw createError('CIRF-GOR3', {obj});
+        }
+
+        await waitForDependencies(obj);
+
+        // Once all referenced/linked sub-objects have been stored it is finally okay to store
+        // the object.
+        return await WriteStorage.storeObject(obj);
+    }
+
     async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
         hash: SHA256Hash<T>,
         crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
@@ -343,7 +376,6 @@ export function createRequestFunctions(
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
 
-        // TODO TEMPORARY HACK FOR LEUTE DEMO
         const metaObj = (
             isIdObjMicrodata(microdataMetaObj)
                 ? convertIdMicrodataToObject(microdataMetaObj)
@@ -381,7 +413,7 @@ export function createRequestFunctions(
         hash: SHA256Hash<BLOB | CLOB>,
         clob: boolean = false
     ): Promise<FileCreation<BLOB | CLOB>> {
-        // Default: undefined, which leads to real binary streams (ArrayBuffer chunks)
+        // Default: undefined, which leads to binary streams (ArrayBuffer chunks)
         let encoding;
 
         if (clob) {
@@ -395,7 +427,8 @@ export function createRequestFunctions(
         }
 
         if (blobResult.hash !== hash) {
-            // TODO: remove file?
+            // TODO: Remove file? Probably better only do so after user confirmation in case
+            //  they want to look at what exactly is wrong. Quietly removing the evidence - bad.
             throw createError('CIRF-GBR2', {hash, resultHash: blobResult.hash});
         }
 
@@ -438,6 +471,10 @@ export function createRequestFunctions(
         sendAcknowledgement,
         getBLOB: memoizeTransfer(sendGetBlobRequest),
         getCLOB: memoizeTransfer(sendGetClobRequest),
-        getObject: memoizeTransfer(sendGetObjectRequest)
+        getObject: memoizeTransfer(sendGetObjectRequest),
+        // Typecast "<any>": The return type for this function has no hash property, and it is
+        // about SHA256IdHash instead of SHA256Hash. Making the memoize function type work for
+        // this special case is a lto of work.
+        getIdObject: memoizeTransfer<any>(sendGetIdObjectRequest)
     };
 }

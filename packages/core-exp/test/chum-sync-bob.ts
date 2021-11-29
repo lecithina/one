@@ -116,7 +116,6 @@ async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
                 'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
             getStopFunction: (ignore: any) => undefined,
             keepRunning: true,
-            idObjectsLatestOnly: false,
             maxNotificationDelay: 20
         }
     );

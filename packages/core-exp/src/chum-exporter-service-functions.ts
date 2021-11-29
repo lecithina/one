@@ -45,7 +45,7 @@ import type {SimpleReadStream} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import type {NeverFailAsyncErrorWrappedFn} from './util/function';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import {calculateIdHashOfObj, ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash, isEncoding} from './util/type-checks';
 import {isObject, isString, isInteger} from './util/type-checks-basic';
@@ -90,9 +90,6 @@ export function createRunFindAccessibleObjectsFn(
 
         const createdAfter = isInteger(options.createdAfter) ? options.createdAfter : 0;
 
-        const idObjectsLatestOnly =
-            typeof options.idObjectsLatestOnly === 'boolean' ? options.idObjectsLatestOnly : false;
-
         const keepRunning = typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
 
         const maxNotificationDelay = isInteger(options.maxNotificationDelay)
@@ -109,7 +106,6 @@ export function createRunFindAccessibleObjectsFn(
             findAccessibleObjectsDETACHED,
             0,
             createdAfter,
-            idObjectsLatestOnly,
             keepRunning,
             maxNotificationDelay
         );
@@ -278,6 +274,57 @@ export function createSendObjectFn(
         logSentObject(hash);
 
         addToUnacknowledgedList(hash);
+
+        return microdata;
+    };
+}
+
+/**
+ * Similar to {@link createSendObjectFn} but for ID objects.
+ * @static
+ * @function
+ * @param {function(SHA256IdHash):void} logSentObject
+ * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
+ * means the hash is accessible and the boolean value shows whether the remote instance already
+ * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
+ * hash in the map of accessible objects.
+ * @param {function(SHA256IdHash):void} addToUnacknowledgedList
+ * @returns {function(SHA256IdHash):Promise<string>} Returns a function returns an asynchronous
+ * function that accepts a SHA-256 ID hash and returns a promise that resolves with the ONE ID
+ * object microdata string of the ONE object identified by the given SHA-256 ID hash
+ */
+export function createSendIdObjectFn(
+    logSentObject: (idHash: SHA256IdHash) => void,
+    getAccessibleHashStatus: (idHash: SHA256IdHash) => void | boolean,
+    addToUnacknowledgedList: (idHash: SHA256IdHash) => void
+): SendObjectFn {
+    return async function SendObject(data) {
+        MessageBus.send('log', 'SEND-ID-OBJECT: ' + JSON.stringify(data));
+
+        // RECEIVES NETWORK DATA (type enforced below)
+        const idHash = ensureIdHash(data);
+
+        const status = getAccessibleHashStatus(idHash);
+
+        // NOTE: The remote instance will not receive the concrete error message(s)
+
+        if (status === undefined) {
+            throw createError('CES-SENDIDO1', {idHash});
+        }
+
+        if (status) {
+            throw createError('CES-SENDIDO2', {idHash});
+        }
+
+        const microdata = await readUTF8TextFile(idHash);
+
+        if (!microdata.startsWith(ID_OBJ_MICRODATA_START)) {
+            throw createError('CES-SENDIDO3');
+        }
+
+        logSentObject(idHash);
+
+        addToUnacknowledgedList(idHash);
 
         return microdata;
     };

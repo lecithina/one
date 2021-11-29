@@ -278,22 +278,18 @@ export function createChumExporterCollector(
             return;
         }
 
-        if (Array.isArray(data.hashesForIdReferences)) {
-            collectedHashes.push([data.hash, data.obj.$type$, data.hashesForIdReferences]);
-        }
-
         // The iterator does not (cannot) descend into BLOB/CLOB links and the version map updates
         // only yield the object itself. That means BLOB links, i.e. everything that is not a
         // Reference object link to another ONE object, have to be added here too.
 
         data.links.blobs.forEach(blobHash => {
             addAccessibleHashToCache(blobHash);
-            collectedHashes.push([blobHash, BINARY, null]);
+            collectedHashes.push([blobHash, BINARY]);
         });
 
         data.links.clobs.forEach(clobHash => {
             addAccessibleHashToCache(clobHash);
-            collectedHashes.push([clobHash, UTF8, null]);
+            collectedHashes.push([clobHash, UTF8]);
         });
 
         sendThrottled();
