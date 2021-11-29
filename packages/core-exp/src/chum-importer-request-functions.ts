@@ -283,7 +283,7 @@ export function createRequestFunctions(
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Write the versioned object without updating the version map
-            const objResult = await WriteStorage.storeVersionedObjectOmitVersionmap(obj);
+            const objResult = await WriteStorage.storeVersionedObjectOmitVersionMap(obj);
 
             // Request the CRDT meta-object and write the merged result in the version map
             const metaObjResult = await sendGetCrdtMetaObjectRequest(

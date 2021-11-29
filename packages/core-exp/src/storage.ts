@@ -160,7 +160,7 @@ export interface VersionedObjectResult<
 /**
  * Result value for storing versioned objects without altering the version map.
  */
-export interface VersionedObjectOmitVersionmapResult<
+export interface VersionedObjectOmitVersionMapResult<
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 > {
     readonly obj: T;
@@ -568,9 +568,9 @@ export interface WriteStorageApi {
         obj: T
     ): Promise<VersionedObjectResult<T>>;
 
-    storeVersionedObjectOmitVersionmap<T extends OneVersionedObjectTypes>(
+    storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
         obj: T
-    ): Promise<VersionedObjectOmitVersionmapResult<T>>;
+    ): Promise<VersionedObjectOmitVersionMapResult<T>>;
 
     storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
         obj: T,
