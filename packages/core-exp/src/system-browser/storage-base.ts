@@ -366,29 +366,24 @@ export function closeStorage(): void {
 }
 
 /**
- * Deletes the storage by the given instance name & email if it exists.
- * @param {string} instanceName
- * @param {string} email
+ * Deletes the storage by the given instanceIdHash if it exists.
+ /**
+ * @static
+ * @async
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @param {string} databaseName
  * @returns {Promise<void>}
  */
 export async function deleteStorage(
-    instanceName: string,
-    email: string,
+    instanceIdHash: SHA256IdHash<Instance>,
     databaseName: string = DEFAULT_DB_NAME
 ): Promise<void> {
-    const storage = await doesStorageExist(instanceName, email, databaseName);
+    const storage = await doesStorageExist(instanceIdHash, databaseName);
 
     if (!storage) {
         // if the storage does not exist, do nothing
         return;
     }
-
-    const instanceIdHash = await calculateIdHashOfObj({
-        $type$: 'Instance',
-        name: instanceName,
-        owner: await calculateIdHashOfObj({$type$: 'Person', email: email})
-    });
 
     await new Promise<void>((resolve, reject) => {
         const dbName = `${databaseName}#${instanceIdHash}`;
@@ -425,6 +420,35 @@ export async function deleteStorage(
             };
         }, 10);
     });
+}
+
+/**
+ * Checks if the instance exists or not.
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string} dbName - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
+ * @returns {Promise<boolean>}
+ */
+export async function doesStorageExist(
+    instanceIdHash: SHA256IdHash<Instance>,
+    dbName: string = DEFAULT_DB_NAME
+): Promise<boolean> {
+    // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
+    // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
+    if (indexedDB.databases === undefined) {
+        return isInstanceIdHashInStore(instanceIdHash);
+    }
+
+    const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
+        if (db.name !== undefined) {
+            result.push(db.name.replace(dbName + '#', '') as SHA256IdHash<Instance>);
+        }
+
+        return result;
+    }, [] as Array<SHA256IdHash<Instance>>);
+
+    const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
+
+    return foundInstance !== undefined;
 }
 
 /**
@@ -1017,42 +1041,5 @@ function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): v
 function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
     const instances = retrieveInstanceIdHashesFromStore();
     const foundInstance = instances.find(idHash => idHash === instanceIdHash);
-    return foundInstance !== undefined;
-}
-
-/**
- * Checks if the instance exists or not.
- * @param {string} instanceName
- * @param {string} personEmail
- * @param {string} dbName - default is set to {@link DEFAULT_DB_NAME}
- * @returns {Promise<boolean>}
- */
-export async function doesStorageExist(
-    instanceName: string,
-    personEmail: string,
-    dbName: string = DEFAULT_DB_NAME
-): Promise<boolean> {
-    const instanceIdHash = await calculateIdHashOfObj({
-        $type$: 'Instance',
-        name: instanceName,
-        owner: await calculateIdHashOfObj({$type$: 'Person', email: personEmail})
-    });
-
-    // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
-    // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
-    if (indexedDB.databases === undefined) {
-        return isInstanceIdHashInStore(instanceIdHash);
-    }
-
-    const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
-        if (db.name !== undefined) {
-            result.push(db.name.replace(dbName + '#', '') as SHA256IdHash<Instance>);
-        }
-
-        return result;
-    }, [] as Array<SHA256IdHash<Instance>>);
-
-    const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
-
     return foundInstance !== undefined;
 }

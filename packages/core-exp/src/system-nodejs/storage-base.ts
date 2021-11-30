@@ -319,31 +319,24 @@ export function closeStorage(): void {
 }
 
 /**
- * Deletes the storage folder by the given instance name & email if it exists.
+ * Deletes the storage folder by the given instanceIdHash if it exists.
+ /**
  * @static
  * @async
- * @param {string} instanceName
- * @param {string} email
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @param {string} directoryPath
  * @returns {Promise<void>}
  */
 export async function deleteStorage(
-    instanceName: string,
-    email: string,
+    instanceIdHash: SHA256IdHash<Instance>,
     directoryPath: string = DEFAULT_STORAGE_DIRECTORY
 ): Promise<void> {
-    const storage = await doesStorageExist(instanceName, email, directoryPath);
+    const storage = await doesStorageExist(instanceIdHash, directoryPath);
 
     if (!storage) {
         // if the storage does not exist, do nothing
         return;
     }
-
-    const instanceIdHash = await calculateIdHashOfObj({
-        $type$: 'Instance',
-        name: instanceName,
-        owner: await calculateIdHashOfObj({$type$: 'Person', email: email})
-    });
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
@@ -361,6 +354,32 @@ export async function deleteStorage(
             throw err;
         }
     });
+}
+
+/**
+ * Checks if the instance exists or not.
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
+ * @returns {Promise<boolean>}
+ */
+export async function doesStorageExist(
+    instanceIdHash: SHA256IdHash<Instance>,
+    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
+): Promise<boolean> {
+    // In case we get a slash-using path string, normalize for the current platform
+    const normalizedBaseDir = join(
+        directoryPath.startsWith(sep) ? sep : '',
+        ...directoryPath.split(sep)
+    );
+
+    const instanceDir = join(normalizedBaseDir, instanceIdHash);
+
+    try {
+        await access(instanceDir);
+        return true;
+    } catch (_) {
+        return false;
+    }
 }
 
 /**
@@ -771,38 +790,4 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
         hash,
         status
     };
-}
-
-/**
- * Checks if the instance exists or not.
- * @param {string} instanceName
- * @param {string} personEmail
- * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
- * @returns {Promise<boolean>}
- */
-export async function doesStorageExist(
-    instanceName: string,
-    personEmail: string,
-    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
-): Promise<boolean> {
-    const instanceIdHash = await calculateIdHashOfObj({
-        $type$: 'Instance',
-        name: instanceName,
-        owner: await calculateIdHashOfObj({$type$: 'Person', email: personEmail})
-    });
-
-    // In case we get a slash-using path string, normalize for the current platform
-    const normalizedBaseDir = join(
-        directoryPath.startsWith(sep) ? sep : '',
-        ...directoryPath.split(sep)
-    );
-
-    const instanceDir = join(normalizedBaseDir, instanceIdHash);
-
-    try {
-        await access(instanceDir);
-        return true;
-    } catch (_) {
-        return false;
-    }
 }

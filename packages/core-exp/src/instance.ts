@@ -397,17 +397,15 @@ export function closeInstance(): void {
 
 /**
  * Deletes the instance by the given instance name & email.
- * @param {string} instanceName
- * @param {string} email
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @param {string} [dbName]
  * @returns {Promise<void>}
  */
 export async function deleteInstance(
-    instanceName: string,
-    email: string,
+    instanceIdHash: SHA256IdHash<Instance>,
     dbName?: string
 ): Promise<void> {
-    await deleteStorage(instanceName, email, dbName);
+    await deleteStorage(instanceIdHash, dbName);
 }
 
 /**
@@ -415,18 +413,13 @@ export async function deleteInstance(
  * @returns {Promise<void>}
  */
 export async function closeAndDeleteCurrentInstance(): Promise<void> {
-    const instanceName = getInstanceName();
-    const ownerEmail = getInstanceOwnerEmail();
     const instanceDirectory = getInstanceDirectory();
+    const instanceIdHash = getInstanceIdHash();
 
-    if (instanceName === undefined || ownerEmail === undefined) {
+    if (instanceIdHash === undefined) {
         return;
     }
     closeInstance();
 
-    // deleteStorage still needs the recipes to be present
-    addCoreRecipesToRuntime();
-    await deleteStorage(instanceName, ownerEmail, instanceDirectory);
-    // now the recipes can be resetted as well
-    clearRuntimeRecipes();
+    await deleteStorage(instanceIdHash, instanceDirectory);
 }
