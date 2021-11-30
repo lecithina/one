@@ -400,13 +400,11 @@ export function closeInstance(): void {
  * @returns {Promise<void>}
  */
 export async function closeAndDeleteCurrentInstance(): Promise<void> {
-    const instanceDirectory = getInstanceDirectory();
     const instanceIdHash = getInstanceIdHash();
 
     if (instanceIdHash === undefined) {
         return;
     }
     closeInstance();
-
-    await deleteStorage(instanceIdHash, instanceDirectory);
+    await deleteStorage(instanceIdHash);
 }
