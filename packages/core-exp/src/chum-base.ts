@@ -40,12 +40,9 @@ export interface AccessibleObjectsRequestOptions {
 
 /**
  * An array of these objects is the "list" property of AccessibleObjectsEventData.
- * A pair `[SHA256Hash, HashTypes]` of object hash and object type. Those hashes are direct
- * dependencies of the object which the importer could not determine on its own because it has
- * no way to know how ID references resolve into versioned object hashes on the exporter's side.
  *
  * The data is stored using an array instead of an object with named properties because the data
- * will be JSON.stringified and sent over a network, and repeating string literals for the property
+ * will be JSON.stringified and sent over a websocket. Repeating string literals for the property
  * names for every single item wastes space needlessly.
  * @typedef {Array<SHA256Hash,HashTypes>} AccessibleObjectsList
  */
