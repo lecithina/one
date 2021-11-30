@@ -396,19 +396,6 @@ export function closeInstance(): void {
 }
 
 /**
- * Deletes the instance by the given instance name & email.
- * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string} [dbName]
- * @returns {Promise<void>}
- */
-export async function deleteInstance(
-    instanceIdHash: SHA256IdHash<Instance>,
-    dbName?: string
-): Promise<void> {
-    await deleteStorage(instanceIdHash, dbName);
-}
-
-/**
  * Closes & deletes the current instance.
  * @returns {Promise<void>}
  */
