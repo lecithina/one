@@ -79,7 +79,7 @@ import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
-import {calculateIdHashOfObj, getTypeFromMicrodata} from '../util/object';
+import {getTypeFromMicrodata} from '../util/object';
 import {stringify} from '../util/sorted-stringify';
 import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
@@ -371,14 +371,12 @@ export function closeStorage(): void {
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string} databaseName
  * @returns {Promise<void>}
  */
-export async function deleteStorage(
-    instanceIdHash: SHA256IdHash<Instance>,
-    databaseName: string = DEFAULT_DB_NAME
-): Promise<void> {
-    const storage = await doesStorageExist(instanceIdHash, databaseName);
+export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+    const databaseName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
+
+    const storage = await doesStorageExist(instanceIdHash);
 
     if (!storage) {
         // if the storage does not exist, do nothing
@@ -425,13 +423,11 @@ export async function deleteStorage(
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string} dbName - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
  * @returns {Promise<boolean>}
  */
-export async function doesStorageExist(
-    instanceIdHash: SHA256IdHash<Instance>,
-    dbName: string = DEFAULT_DB_NAME
-): Promise<boolean> {
+export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
+    const dbName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
+
     // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
     // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
     if (indexedDB.databases === undefined) {

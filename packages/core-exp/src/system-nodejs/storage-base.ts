@@ -34,7 +34,7 @@ import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import {flat} from '../util/function';
-import {calculateIdHashOfObj, getTypeFromMicrodata} from '../util/object';
+import {getTypeFromMicrodata} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
@@ -281,7 +281,7 @@ export async function initStorage({
         throw createError('SB-INIT5');
     }
 
-    await setBaseDirOrName(name);
+    setBaseDirOrName(name);
 
     const instanceDir = join(getBaseDirOrName(), instanceIdHash);
 
@@ -320,21 +320,17 @@ export function closeStorage(): void {
 
 /**
  * Deletes the storage folder by the given instanceIdHash if it exists.
- /**
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string} directoryPath
  * @returns {Promise<void>}
  */
-export async function deleteStorage(
-    instanceIdHash: SHA256IdHash<Instance>,
-    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
-): Promise<void> {
-    const storage = await doesStorageExist(instanceIdHash, directoryPath);
+export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
+
+    const storage = await doesStorageExist(instanceIdHash);
 
     if (!storage) {
-        // if the storage does not exist, do nothing
         return;
     }
 
@@ -359,13 +355,11 @@ export async function deleteStorage(
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
  * @returns {Promise<boolean>}
  */
-export async function doesStorageExist(
-    instanceIdHash: SHA256IdHash<Instance>,
-    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
-): Promise<boolean> {
+export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
+    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
+
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
         directoryPath.startsWith(sep) ? sep : '',
