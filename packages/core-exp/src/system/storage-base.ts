@@ -99,14 +99,12 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
 /**
  * @static
  * @async
- * @param {string} instanceName
- * @param {string} email
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @param {string} directoryPath
  * @returns {Promise<void>}
  */
 export async function deleteStorage(
-    instanceName: string,
-    email: string,
+    instanceIdHash: SHA256IdHash<Instance>,
     directoryPath: string = DEFAULT_STORAGE_DIRECTORY
 ): Promise<void> {
     throw createError('DUMMY');
@@ -338,14 +336,12 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
 
 /**
  * Checks if the instance exists or not.
- * @param {string} instanceName
- * @param {string} personEmail
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(
-    instanceName: string,
-    personEmail: string,
+    instanceIdHash: SHA256IdHash<Instance>,
     directoryPath: string = DEFAULT_STORAGE_DIRECTORY
 ): Promise<boolean> {
     throw createError('DUMMY');
