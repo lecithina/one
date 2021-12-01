@@ -349,6 +349,22 @@ export function initStorage({
 }
 
 /**
+ * Persist the given instance id hash into the `localStorage` under the
+ * {@link INSTANCES_STORE_KEY} key
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ */
+function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): void {
+    const instances = retrieveInstanceIdHashesFromStore();
+
+    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
+
+    if (foundInstance === undefined) {
+        instances.push(instanceIdHash);
+        localStorage.setItem(INSTANCES_KEY_STORE, stringify(instances));
+    }
+}
+
+/**
  * Closes the IndexedDB once all running transactions have finished.
  */
 export function closeStorage(): void {
@@ -443,6 +459,18 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 
     const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
 
+    return foundInstance !== undefined;
+}
+
+/**
+ * Checks if the given instanceIdHash exists or not in `localStorage` under the
+ * {@link INSTANCES_KEY_STORE} key
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @returns {boolean}
+ */
+function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
+    const instances = retrieveInstanceIdHashesFromStore();
+    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
     return foundInstance !== undefined;
 }
 
@@ -1009,32 +1037,4 @@ function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
     }
 
     return JSON.parse(content);
-}
-
-/**
- * Persist the given instance id hash into the `localStorage` under the
- * {@link INSTANCES_STORE_KEY} key
- * @param {SHA256IdHash<Instance>} instanceIdHash
- */
-function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): void {
-    const instances = retrieveInstanceIdHashesFromStore();
-
-    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
-
-    if (foundInstance === undefined) {
-        instances.push(instanceIdHash);
-        localStorage.setItem(INSTANCES_KEY_STORE, stringify(instances));
-    }
-}
-
-/**
- * Checks if the given instanceIdHash exists or not in `localStorage` under the
- * {@link INSTANCES_KEY_STORE} key
- * @param {SHA256IdHash<Instance>} instanceIdHash
- * @returns {boolean}
- */
-function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
-    const instances = retrieveInstanceIdHashesFromStore();
-    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
-    return foundInstance !== undefined;
 }
