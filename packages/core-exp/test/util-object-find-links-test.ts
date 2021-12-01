@@ -13,7 +13,7 @@ import {
 } from '../lib/util/object-find-links';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash, ensureIdHash} from '../lib/util/type-checks';
-import {addCoreRecipesToRuntime, removeCoreRecipesFromRuntime} from '../lib/object-recipes';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
@@ -114,7 +114,7 @@ describe('Object find references tests', () => {
 
         files[testMicrodataHash] = testMicrodata;
     });
-    after(removeCoreRecipesFromRuntime);
+    after(clearRuntimeRecipes);
 
     // It has an ID reference
     it('should find all links in a OneTest$ReferenceTest object (hash)', () => {

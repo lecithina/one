@@ -286,15 +286,6 @@ export function addCoreRecipesToRuntime(): void {
 }
 
 /**
- *
- */
-export function removeCoreRecipesFromRuntime(): void {
-    for (const recipe of CORE_RECIPES) {
-        recipes.delete(recipe.name);
-    }
-}
-
-/**
  * Any ONE object with a recipe where there is a property `isId: true` is a *versioned object*
  * with an idHash common to all versions, a version map (stored using
  * the idHash) pointing to all versions.

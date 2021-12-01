@@ -5,7 +5,7 @@ import {expect} from 'chai';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object';
 import type {OneObjectTypes} from '../lib/recipes';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
-import {addCoreRecipesToRuntime, removeCoreRecipesFromRuntime} from '../lib/object-recipes';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 
 import {addTestTypes} from './_register-types';
 
@@ -14,7 +14,7 @@ describe('Microdata to Object conversion tests', () => {
         addCoreRecipesToRuntime();
         addTestTypes();
     });
-    after(removeCoreRecipesFromRuntime);
+    after(clearRuntimeRecipes);
 
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
         const obj = convertMicrodataToObject(
