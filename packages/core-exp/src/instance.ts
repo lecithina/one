@@ -201,7 +201,7 @@ export async function initInstance({
 
     MessageBus.send('log', `Initializing ${name}`);
 
-    // Catch-22.2 We need the CORE-Recipes for calculateIdHashOfObject
+    // We need the CORE-Recipes for calculateIdHashOfObj
     addCoreRecipesToRuntime();
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the

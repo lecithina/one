@@ -269,16 +269,25 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
 }
 
+/**
+ * When then instance is closed is called all runtime recipes need to be removed
+ */
 export function clearRuntimeRecipes(): void {
     recipes.clear();
 }
 
+/**
+ * Adds the core recipes to the Runtime needed for basic functionality.
+ */
 export function addCoreRecipesToRuntime(): void {
     for (const recipe of CORE_RECIPES) {
         addRecipeToRuntime(recipe);
     }
 }
 
+/**
+ *
+ */
 export function removeCoreRecipesFromRuntime(): void {
     for (const recipe of CORE_RECIPES) {
         recipes.delete(recipe.name);

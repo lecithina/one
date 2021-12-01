@@ -367,7 +367,6 @@ export function closeStorage(): void {
 
 /**
  * Deletes the storage by the given instanceIdHash if it exists.
- /**
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
