@@ -123,7 +123,7 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
 
     const contentsBuf = isString(contents) ? ENCODER.encode(contents) : new Uint8Array(contents);
 
-    // MINOR TRICK: Use the the one byte reserved to store the padding length completely. Since
+    // MINOR TRICK: Use the one byte reserved to store the padding length completely. Since
     // padding length always is at the same position in the source buffer, if it is not
     // completely random it would take away a tiny bit from the encryption strength. So we use
     // all possible values for the byte, but we don't want to have to have the actual padding be
@@ -216,7 +216,7 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
                       createError('SC-READ3', {
                           name: 'FileNotFoundError',
                           filename,
-                          type: 'private'
+                          type: PRIVATE
                       })
                   )
                 : resolve(request.result);
