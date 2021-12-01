@@ -5,7 +5,7 @@ import {stringify} from '../lib/util/sorted-stringify';
 import * as MicrodataToJSON from '../lib/microdata-to-json';
 import * as ObjectUtils from '../lib/util/object';
 import {convertMicrodataToJSON} from '../lib/microdata-to-json';
-import {addCoreRecipesToRuntime, removeCoreRecipesFromRuntime} from '../lib/object-recipes';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import * as TestTypes from './_register-types';
 
 describe('Microdata to JSON conversion tests', () => {
@@ -13,7 +13,7 @@ describe('Microdata to JSON conversion tests', () => {
         addCoreRecipesToRuntime();
         TestTypes.addTestTypes();
     });
-    after(removeCoreRecipesFromRuntime);
+    after(clearRuntimeRecipes);
 
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
         const json = convertMicrodataToJSON(
