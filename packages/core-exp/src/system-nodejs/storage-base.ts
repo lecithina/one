@@ -368,12 +368,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 
     const instanceDir = join(normalizedBaseDir, instanceIdHash);
 
-    try {
-        await access(instanceDir);
-        return true;
-    } catch (_) {
-        return false;
-    }
+    return await fileExists(instanceDir);
 }
 
 /**
