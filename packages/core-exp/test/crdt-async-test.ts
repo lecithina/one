@@ -151,9 +151,7 @@ describe('CRDT async test suite', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
-    after(async () => {
-        await StorageTestInit.deleteTestDB();
-    });
+    after(StorageTestInit.deleteTestDB);
 
     it(
         'Should store 3rd version of CRDT with base hash of first version and check data has not' +
