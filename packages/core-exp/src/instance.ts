@@ -397,14 +397,14 @@ export function closeInstance(): void {
 
 /**
  * Closes & deletes the current instance.
+ *
+ * When there is no InstanceIdHash the function will remain silent and do nothing
  * @returns {Promise<void>}
  */
 export async function closeAndDeleteCurrentInstance(): Promise<void> {
-    const instanceIdHash = getInstanceIdHash();
-
-    if (instanceIdHash === undefined) {
+    if (InstanceIdHash === undefined) {
         return;
     }
     closeInstance();
-    await deleteStorage(instanceIdHash);
+    await deleteStorage(InstanceIdHash);
 }
