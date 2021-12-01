@@ -32,41 +32,20 @@ import {parse} from 'url';
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
-import type {MsgResponseObject} from '../lib/websocket-promisifier';
 import {CLOSE_CODES} from '../lib/websocket-promisifier';
-import {isInteger, isObject, isString} from '../lib/util/type-checks-basic';
+import {isObject, isString} from '../lib/util/type-checks-basic';
 
 /**
  * @private
  * @typedef {object} RegistrationRequestMsg
- * @property {0} channel - Always 0
- * @property {number} requestId
- * @property {0} type - Always 0
- * @property {object[]} args
+ * @property {string} self - ID string for this side of the connection. The other side asks for
+ * us as partner by using this string as "other".
+ * @property {string} other - ID string of the desired communication partner. The other side
+ * has to set this string as "self"
  */
 interface RegistrationRequestMsg {
-    channel: 0;
-    requestId: number;
-    type: 0;
-    args: [
-        {
-            connectionPartnerKey: string;
-            publicKey: string;
-        }
-    ];
-}
-
-/**
- * A shortcut for JSON.stringify with a type overlay that replaces and restricts the built-in
- * type for JSON.stringify. This lets us enforce the types of values allowed to be stringified
- * for Websocket transmission.
- * @private
- * @static
- * @param {MsgResponseObject} msg
- * @returns {Function}
- */
-function stringifyResponseMsg(msg: MsgResponseObject): string {
-    return JSON.stringify(msg);
+    self: string;
+    other: string;
 }
 
 /**
@@ -89,7 +68,6 @@ function log(...args: unknown[]): void {
 }
 
 /**
- * TODO Use createError() so that such errors can be caught by the error reporting infrastructure
  * @private
  * @param {string} msg
  * @returns {Error}
@@ -112,28 +90,12 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
         throw createRegistrationError('Received data is not an object');
     }
 
-    if (thing.channel !== 0) {
-        throw createRegistrationError('Expected channel to be 0');
+    if (!isString(thing.self)) {
+        throw createRegistrationError('Expected "self" to be a string"');
     }
 
-    if (!isInteger(thing.requestId)) {
-        throw createRegistrationError('Expected requestId to be a number');
-    }
-
-    if (thing.type !== 0) {
-        throw createRegistrationError('Expected type to be 0 (registration request)');
-    }
-
-    if (
-        !Array.isArray(thing.args) ||
-        thing.args.length !== 1 ||
-        // Comm.server group name
-        !isObject(thing.args[0]) ||
-        // Optional public encryption key for this connection, base 64 encoded
-        (thing.args[1] !== undefined &&
-            (!isString(thing.args[1]) || !/^[A-Za-z0-9+/]{43}=$/.test(thing.args[1])))
-    ) {
-        throw createRegistrationError('Expected args to be a one-string array with the group name');
+    if (!isString(thing.other)) {
+        throw createRegistrationError('Expected "other" to be a string"');
     }
 
     return thing as unknown as RegistrationRequestMsg;
@@ -172,9 +134,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
         return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, 'Registration failed');
     }
 
-    // Saved in a const for static type analysis to accept that it is immutable
-    const [{connectionPartnerKey, publicKey}] = msgObj.args;
-    const groupName = [connectionPartnerKey, publicKey].sort().toString();
+    const groupName = [msgObj.other, msgObj.self].sort().toString();
 
     const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
@@ -185,9 +145,6 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     }
 
     if (currentMembers.size === 2) {
-        // TODO long term security fixes
-        //  - Authenticate new clients through the group owner (the 1st client)
-        //  - Group opening client can set size restriction in its group-creating message
         log(`Group full: ${currentMembers.size}`);
         return ws.close(
             CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
@@ -200,18 +157,11 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
 
     currentMembers.add(ws);
 
-    // For ONE WebsocketPromisifierAPI that wraps websocket request/response type of
-    // websocket traffic in promises:
-    // Send a message back - to the group! - when the second client connects. Setting the
-    // responseId to the requestId causes the promise opened by the request to resolve.
     broadcastMessageToGroup(
         groupName,
-        stringifyResponseMsg({
-            channel: 0,
-            responseId: msgObj.requestId,
-            data: {
-                groupSize: currentMembers.size
-            }
+        JSON.stringify({
+            connected: true,
+            groupSize: currentMembers.size
         })
     );
 
@@ -237,6 +187,8 @@ function broadcastMessageToGroup(
         throw new Error(`No member Set object for group ${groupName}`);
     }
 
+    log('Broadcast: ' + message);
+
     for (const memberWs of allMemberWs.values()) {
         // Don't send the message to the client that sent it in the first place - unless
         // "excludeWs" is false, in which case the broadcast goes to all group members.
@@ -246,46 +198,8 @@ function broadcastMessageToGroup(
     }
 }
 
-/**
- * @private
- * @param {WebSocket.Data} message
- * @returns {boolean}
- * Returns true if the incoming message contains the property command
- */
-function isCommandMessage(message: WebSocket.Data): boolean {
-    if (isString(message)) {
-        const objMessage = JSON.parse(message);
-        // TODO no "!!"
-        //   Be specific.
-        //   Say what you check: hasOwnProperty()? Or isString() or isInteger()?
-        return !!objMessage.command;
-    }
-
-    return false;
-}
-
-/**
- * @private
- * @param {WebSocket.Data} message
- * @returns {boolean}
- * Returns true if the incoming message contains the property payload
- */
-function isResponseMessage(message: WebSocket.Data): boolean {
-    if (isString(message)) {
-        const objMessage = JSON.parse(message);
-        // TODO no "!!"
-        //   Be specific.
-        //   Say what you check: hasOwnProperty()? Or isString() or isInteger()?
-        return !!objMessage.payload;
-    }
-
-    return false;
-}
-
 let wss: undefined | WebSocket.Server = undefined;
 let suppressLogs = false;
-let server: WebSocket;
-let client: WebSocket;
 
 /**
  * @private
@@ -295,7 +209,7 @@ let client: WebSocket;
 function onConnection(ws: WebSocket): void {
     log('A client connected.');
 
-    // This variable is also used as "isConnected?" flag
+    // This variable is also used as "isConnected?" (to another party) flag
     let groupName: void | string;
 
     let isAlive = true;
@@ -345,14 +259,7 @@ function onConnection(ws: WebSocket): void {
 
         log(message);
 
-        if (message === 'server') {
-            server = ws;
-        } else if (isResponseMessage(message)) {
-            client.send(message);
-        } else if (isCommandMessage(message)) {
-            client = ws;
-            server.send(message);
-        } else if (isString(groupName)) {
+        if (isString(groupName)) {
             broadcastMessageToGroup(groupName, message, ws);
         } else {
             groupName = registerNewClient(ws, message);
