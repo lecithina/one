@@ -403,9 +403,7 @@ export function closeInstance(): void {
  */
 export async function closeAndDeleteCurrentInstance(): Promise<void> {
     if (InstanceIdHash === undefined) {
-        throw createError('IN-CADCI1', {
-            message: 'Tried to call close and delete without an active instance'
-        });
+        throw createError('IN-CADCI1');
     }
 
     // Remember the instanceIdHash because closeInstance will set InstanceIdHash to undefined
