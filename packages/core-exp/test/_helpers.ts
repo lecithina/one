@@ -6,7 +6,7 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {initInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
 import type {Instance, Module, OneObjectTypeNames, Recipe} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
@@ -15,7 +15,7 @@ import {platform} from '../lib/system/platform';
 import * as StorageBase from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import {isNumber, isString} from '../lib/util/type-checks-basic';
+import {isNumber} from '../lib/util/type-checks-basic';
 import * as TestTypes from './_register-types';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
@@ -70,19 +70,6 @@ export interface StorageHelpersInitOpts {
 }
 
 /**
- * @returns {Promise<void>}
- */
-export async function deleteTestDB(): Promise<void> {
-    try {
-        return await closeAndDeleteCurrentInstance();
-    } catch (err) {
-        if (!isString(err.message) || !err.message.startsWith('SB-NO-INIT')) {
-            throw err;
-        }
-    }
-}
-
-/**
  * @param {object} [options={}]
  * @param {string} [options.email]
  * @param {string|null} [options.secret]
@@ -116,10 +103,6 @@ export async function init({
         ['Plan', null]
     ]
 }: StorageHelpersInitOpts = {}): Promise<Instance> {
-    if (deleteDb) {
-        await deleteTestDB();
-    }
-
     const instanceObj = await initInstance({
         name,
         email,

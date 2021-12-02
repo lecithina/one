@@ -1,6 +1,5 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {closeInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
@@ -17,6 +16,7 @@ import {calculateIdHashOfObj} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import {
     checkExistence,
@@ -137,8 +137,7 @@ process.on('message', (msg: {type: string; id: number; data: any}) => {
             }
 
             case FUNCTION.deleteTestDB: {
-                closeInstance();
-                StorageHelpers.deleteTestDB()
+                closeAndDeleteCurrentInstance()
                     .then(result => send({id: msg.id, data: result}))
                     .catch((err: any) => {
                         MessageBus.send('error', err);

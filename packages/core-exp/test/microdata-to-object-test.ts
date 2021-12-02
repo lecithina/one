@@ -5,12 +5,16 @@ import {expect} from 'chai';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object';
 import type {OneObjectTypes} from '../lib/recipes';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
+
 import {addTestTypes} from './_register-types';
 
 describe('Microdata to Object conversion tests', () => {
     before(() => {
+        addCoreRecipesToRuntime();
         addTestTypes();
     });
+    after(clearRuntimeRecipes);
 
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
         const obj = convertMicrodataToObject(

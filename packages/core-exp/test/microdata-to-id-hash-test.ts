@@ -9,6 +9,7 @@ import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage'
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import type {
     OneTest$Email,
@@ -155,6 +156,8 @@ describe('Microdata to ID-hash tests', () => {
         });
     });
 
+    after(closeAndDeleteCurrentInstance);
+
     it('should convert object microdata to ID representation and calculate the ID hash', async () => {
         const idHashOrig = [];
         const idHashToTest = [];
@@ -208,6 +211,4 @@ describe('Microdata to ID-hash tests', () => {
             expect(error.message).to.include('M2IH-XID1: Did not find ID property "id1"');
         }
     });
-
-    after(() => StorageTestInit.deleteTestDB());
 });

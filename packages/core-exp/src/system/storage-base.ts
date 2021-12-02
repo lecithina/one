@@ -99,16 +99,19 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
 /**
  * @static
  * @async
- * @param {string} instanceName
- * @param {string} email
- * @param {string} directoryPath
+ * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {Promise<void>}
  */
-export async function deleteStorage(
-    instanceName: string,
-    email: string,
-    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
-): Promise<void> {
+export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+    throw createError('DUMMY');
+}
+
+/**
+ * Checks if the instance exists or not.
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @returns {Promise<boolean>}
+ */
+export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
     throw createError('DUMMY');
 }
 
@@ -333,20 +336,5 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
 export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
-    throw createError('DUMMY');
-}
-
-/**
- * Checks if the instance exists or not.
- * @param {string} instanceName
- * @param {string} personEmail
- * @param {string} directoryPath - default is set to {@link DEFAULT_STORAGE_DIRECTORY}
- * @returns {Promise<boolean>}
- */
-export async function doesStorageExist(
-    instanceName: string,
-    personEmail: string,
-    directoryPath: string = DEFAULT_STORAGE_DIRECTORY
-): Promise<boolean> {
     throw createError('DUMMY');
 }

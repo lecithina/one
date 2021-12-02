@@ -25,6 +25,7 @@ import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
 import type {SHA256Hash} from '../lib/util/type-checks';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
 
@@ -366,6 +367,8 @@ describe('Microdata Exploder tests', () => {
         );
     });
 
+    after(closeAndDeleteCurrentInstance);
+
     it('should explode a OneTest$Email microdata ONE object', async () => {
         const planResults = (await createSingleObjectThroughPurePlan(
             {
@@ -437,6 +440,4 @@ describe('Microdata Exploder tests', () => {
 
         // console.log(JSON.stringify(planEnd, null, 4));
     });
-
-    after(() => StorageTestInit.deleteTestDB());
 });

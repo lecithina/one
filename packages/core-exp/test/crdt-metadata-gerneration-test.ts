@@ -5,6 +5,7 @@ import type {Recipe} from '../lib/recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
+import {closeAndDeleteCurrentInstance, registerRecipes} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {
     checkLWWSetRecipeRules,
@@ -13,7 +14,6 @@ import {
     storeVersionedObjectCRDT
 } from './_helpers-crdt';
 import {getObjectByIdObj} from '../lib/storage';
-import {registerRecipes} from '../lib/instance';
 /**
  *  These CRDT tests check that the CRDT recipe and metadata generation works as expected.
  */
@@ -152,8 +152,7 @@ describe('CRDT check if the metadata generation works.', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
-    after(() => StorageTestInit.deleteTestDB());
-
+    after(closeAndDeleteCurrentInstance);
     it('should generate and register the right meta recipes', async () => {
         const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
             OneTest$CRDTGenerationRecipe,

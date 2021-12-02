@@ -89,10 +89,10 @@ import {createError} from './errors';
 import {loadPersonAndInstanceKeys} from './instance-crypto';
 import {createMessageBus} from './message-bus';
 import {
+    addCoreRecipesToRuntime,
     addRecipeToRuntime,
-    getKnownTypes,
-    hasRecipe,
-    removeRecipeFromRuntime
+    clearRuntimeRecipes,
+    hasRecipe
 } from './object-recipes';
 import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
 import type {PlanReturnTypeSingle} from './plan';
@@ -200,6 +200,9 @@ export async function initInstance({
     }
 
     MessageBus.send('log', `Initializing ${name}`);
+
+    // Add the CORE-Recipes. Needs to happen before any function using them is called.
+    addCoreRecipesToRuntime();
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
@@ -379,47 +382,30 @@ export async function registerRecipes(
  * @returns {undefined}
  */
 export function closeInstance(): void {
-    // close the storage first
     closeStorage();
+    clearRuntimeRecipes();
+    clearRvMapTypes();
 
-    // Core recipes that must not be deleted are skipped (removeRecipeFromRuntime() returns
-    // false), return values (boolean, indicating recipe removal/failure) are ignored
-    getKnownTypes().forEach(type => removeRecipeFromRuntime(type));
     InstanceName = undefined;
     InstanceIdHash = undefined;
     InstanceDirectory = undefined;
     InstaceOwnerEmail = undefined;
-    clearRvMapTypes();
-}
-
-/**
- * Deletes the instance by the given instance name & email.
- * @param {string} instanceName
- * @param {string} email
- * @param {string} [dbName]
- * @returns {Promise<void>}
- */
-export async function deleteInstance(
-    instanceName: string,
-    email: string,
-    dbName?: string
-): Promise<void> {
-    await deleteStorage(instanceName, email, dbName);
 }
 
 /**
  * Closes & deletes the current instance.
+ *
+ * When the InstanceIdHash is undefined the instance was not initialized or is already closed.
  * @returns {Promise<void>}
  */
 export async function closeAndDeleteCurrentInstance(): Promise<void> {
-    const instanceName = getInstanceName();
-    const ownerEmail = getInstanceOwnerEmail();
-    const instanceDirectory = getInstanceDirectory();
-
-    if (instanceName === undefined || ownerEmail === undefined) {
-        return;
+    if (InstanceIdHash === undefined) {
+        throw createError('IN-CADCI1');
     }
 
+    // Remember the instanceIdHash because closeInstance will set InstanceIdHash to undefined
+    const instanceIdHash = InstanceIdHash;
     closeInstance();
-    await deleteStorage(instanceName, ownerEmail, instanceDirectory);
+
+    await deleteStorage(instanceIdHash);
 }
