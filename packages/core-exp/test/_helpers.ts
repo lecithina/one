@@ -71,14 +71,6 @@ export interface StorageHelpersInitOpts {
 }
 
 /**
- * @returns {Promise<void>}
- */
-export async function deleteTestDB(): Promise<void> {
-    const instanceHash = getInstanceIdHash();
-    return await deleteStorage(instanceHash);
-}
-
-/**
  * @param {object} [options={}]
  * @param {string} [options.email]
  * @param {string|null} [options.secret]
