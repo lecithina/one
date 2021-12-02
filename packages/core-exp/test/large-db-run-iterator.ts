@@ -6,7 +6,7 @@
  */
 
 import {start as startLogger} from '../lib/logger';
-import {iterateGraphFromObject} from '../lib/object-graph-iterator';
+import {ID_LINK_ITERATION, iterateGraphFromObject} from '../lib/object-graph-iterator';
 import {getAllValues} from '../lib/reverse-map-query';
 import {CONFIGURATION} from './_chum-sync-common';
 import {init, humanReadablyByteCount, objWithNumberValuesToReadableStr} from './_helpers';
@@ -30,11 +30,7 @@ async function iteratorTest(dir: string): Promise<void> {
     });
 
     const bobId = await calculateIdHashOfObj(CONFIGURATION.bob.person);
-
-    const accessObjHashes = [
-        ...(await getAllValues(bobId, true, 'Access')),
-        ...(await getAllValues(bobId, true, 'AccessMutable'))
-    ].map(entry => entry.toHash);
+    const accessObjHashes = (await getAllValues(bobId, true, 'Access')).map(entry => entry.toHash);
 
     // const idAccessObjs = await getAllValues(bobId, true, 'IdAccess');
 
@@ -72,7 +68,7 @@ async function iteratorTest(dir: string): Promise<void> {
             },
             {
                 topDown: false,
-                idObjectsLatestOnly: false
+                idLinkIteration: ID_LINK_ITERATION.NONE
             }
         );
     }
@@ -111,7 +107,7 @@ async function iteratorTest(dir: string): Promise<void> {
             },
             {
                 topDown: true,
-                idObjectsLatestOnly: false
+                idLinkIteration: ID_LINK_ITERATION.NONE
             }
         );
     }

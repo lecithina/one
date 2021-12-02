@@ -16,7 +16,7 @@
  * @private
  * @typedef {object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API-object
- * @property {function(SHA256Hash):void} logSentObject - Log ONE object transfers
+ * @property {function(SHA256Hash|SHA256IdHash):void} logSentObject - Log ONE object transfers
  * @property {function(SHA256Hash):void} logSentBlob - Log BLOB transfers
  * @property {function(Error):void} logError - Log Errors
  * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
@@ -25,7 +25,7 @@
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logSentObject: (hash: SHA256Hash) => void;
+    logSentObject: (hash: SHA256Hash | SHA256IdHash) => void;
     logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
@@ -35,7 +35,7 @@ export interface ChumExporterOptions {
 /**
  * @private
  * @typedef {object} ExporterStats
- * @property {Set<SHA256Hash>} sentWaitingForImporterAck - Collect hashes for files we sent and
+ * @property {Set<SHA256Hash|SHA256IdHash>} sentWaitingForImporterAck - Collect hashes for files we sent and
  * when we get the importer's acknowledgement that they were successfully stored on the remote
  * instance remove them. This Set only contains hashes of objects actually requested by and sent
  * to the remote instance.
@@ -45,7 +45,7 @@ export interface ChumExporterOptions {
  * the remote instance. This should be the same as `nrOfAccessible` at the end of the exchange.
  */
 export interface ExporterStats {
-    sentWaitingForImporterAck: Set<SHA256Hash<HashTypes>>;
+    sentWaitingForImporterAck: Set<SHA256Hash<HashTypes> | SHA256IdHash>;
     nrOfAccessible: number;
     nrOfAcknowledged: number;
 }
@@ -57,6 +57,7 @@ import {
     createRunFindAccessibleObjectsFn,
     createSendBlobFn,
     createSendCrdtMetaObjectFn,
+    createSendIdObjectFn,
     createSendObjectFn,
     createSendRecipeFn
 } from './chum-exporter-service-functions';
@@ -67,7 +68,7 @@ import type {BLOB, CLOB, HashTypes} from './recipes';
 import type {AnyFunction} from './util/function';
 import {createNeverFailAsyncErrorWrapper, createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
-import type {SHA256Hash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-exporter');
@@ -153,10 +154,10 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // accessible (Map's map.has(hash) function is used).
     // 2. The boolean value is set to false initially and indicates whether the remote
     // instance acknowledged processing this hash.
-    const accessibleHashes: Map<SHA256Hash<HashTypes>, boolean> = new Map();
+    const accessibleHashes: Map<SHA256Hash<HashTypes> | SHA256IdHash, boolean> = new Map();
 
     // Returns a boolean indicating whether the hash was added
-    function addAccessible(hash: SHA256Hash<HashTypes>): boolean {
+    function addAccessible(hash: SHA256Hash<HashTypes> | SHA256IdHash): boolean {
         // Duplicates are possible because the object graph iterator only prevents duplicates
         // within each graph, but a new iterator is created for each Access[Mutable] object, and
         // the object graphs they point to may overlap
@@ -169,11 +170,11 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         return true; // Hash was added
     }
 
-    function getAccessibleHashStatus(hash: SHA256Hash<HashTypes>): void | boolean {
+    function getAccessibleHashStatus(hash: SHA256Hash<HashTypes> | SHA256IdHash): void | boolean {
         return accessibleHashes.get(hash);
     }
 
-    function addUnacknowledged(hash: SHA256Hash<HashTypes>): void {
+    function addUnacknowledged(hash: SHA256Hash<HashTypes> | SHA256IdHash): void {
         exporterStats.sentWaitingForImporterAck.add(hash);
     }
 
@@ -283,6 +284,10 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [
             MESSAGE_TYPES.GET_OBJECT,
             createSendObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
+        ],
+        [
+            MESSAGE_TYPES.GET_ID_OBJECT,
+            createSendIdObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
         ],
         [
             MESSAGE_TYPES.GET_BLOB,

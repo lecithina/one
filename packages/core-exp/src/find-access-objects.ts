@@ -62,7 +62,6 @@ export async function findForGroup(
 ): Promise<Array<HashAndIdHashAndTimestamp<Access | IdAccess>>> {
     return concatArrays(
         await getAllValuesLinkingMostCurrent(groupIdHash, true, 'Access'),
-        await getAllValuesLinkingMostCurrent(groupIdHash, true, 'AccessMutable'),
         await getAllValuesLinkingMostCurrent(groupIdHash, true, 'IdAccess')
     );
 }
@@ -114,7 +113,6 @@ export async function findForPerson(
             // "Access" points to an immutable graph (without ID hash links) so we can use
             // the Access object's timestamp as upper limit creation date of the whole graph
             await getAllValuesLinkingMostCurrent(personIdHash, true, 'Access', createdAfter),
-            await getAllValuesLinkingMostCurrent(personIdHash, true, 'AccessMutable'),
             await getAllValuesLinkingMostCurrent(personIdHash, true, 'IdAccess')
         )
     );

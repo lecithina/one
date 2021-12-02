@@ -69,7 +69,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
         planHashes.map(planHash => exists(planHash, 'tmp'))
     );
 
-    // Find all Plan hashes for which there is no Plan object TODO
+    // TODO Find all Plan hashes for which there is no Plan object
     const unfinishedPlans = planEndObjectExists.reduce(
         (arr, current, index) => {
             if (!current) {
