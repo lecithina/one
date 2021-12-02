@@ -376,7 +376,6 @@ export function closeStorage(): void {
         // ignored
     }
 
-    BASE_NAME = undefined;
     DB = undefined;
     DB_NAME = undefined;
 }
