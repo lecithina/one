@@ -1,154 +1,68 @@
 import {dbKey, importModules, removeDir} from './utils/TestModel';
-import {closeInstance} from '@refinio/one.core/lib/instance';
+import {closeInstance, getInstanceOwnerIdHash} from '@refinio/one.core/lib/instance';
 import * as StorageTestInit from './_helpers';
-import {InstancesModel, LeuteModel} from '../lib/models';
-import {
-    createSingleObjectThroughPurePlan,
-    getObject,
-    VERSION_UPDATES
-} from '@refinio/one.core/lib/storage';
-import {createCertificate} from '../lib/misc/Certificate';
-import {validateCertificate} from '../lib/misc/Certificate';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks';
-import type {Keys, OneUnversionedObjectTypes, Person} from '@refinio/one.core/lib/recipes';
 import {expect} from 'chai';
-import {initLicenses} from '../lib/misc/License';
-import {revokeCertificate} from '../lib/misc/Certificate';
-import {CertificateManager} from '../lib/models';
+import {getMetaObjectHashesOfType, getMetaObjectsOfType, storeMetaObject} from "../lib/misc/MetaObjectMap";
 
 describe('Certificate test', () => {
-    const instancesModel = new InstancesModel();
-    const leuteModel = new LeuteModel(instancesModel, 'localhost');
 
-    let issuer: SHA256IdHash<Person>;
-    let issuerPublicSingKey: string;
-    let subject: SHA256Hash<OneUnversionedObjectTypes>;
-    let target: SHA256IdHash<Person>;
+    beforeEach(async () => {
+        await StorageTestInit.init({
+            dbKey: dbKey,
+            deleteDb: false
+        });
+        await importModules();
+    });
 
     afterEach(async () => {
         try {
-            await leuteModel.shutdown();
-            await instancesModel.shutdown();
             closeInstance();
         } finally {
             await removeDir(`./test/${dbKey}`);
         }
     });
 
-    beforeEach(async () => {
-        // Initialise Test Storage
-        await StorageTestInit.init({
-            dbKey: dbKey,
-            deleteDb: false,
-            initiallyEnabledReverseMapTypes: [
-                ['License', null],
-                ['Person', null],
-                ['Certificate', null]
-            ]
+
+    it('Create and retrieve metamap objects', async () => {
+        const me = await getInstanceOwnerIdHash();
+        if (me === undefined) {
+            throw new Error('Instance not initialized');
+        }
+
+        const result1 = await storeMetaObject(me, {
+            $type$: 'Keys',
+            owner: me,
+            publicKey: '0000000000000000000000000000000000000000000='
         });
-        await importModules();
 
-        // Initialise needed models
-        await instancesModel.init('abc');
-        await leuteModel.init();
-        await initLicenses();
-        // Extract personID and profile
-        const personId = await (await leuteModel.me()).mainIdentity();
-        const {communicationEndpoints} = await leuteModel.getMainProfile(personId);
+        const result2 = await storeMetaObject(me, {
+            $type$: 'Keys',
+            owner: me,
+            publicKey: '0000000000000000000000000000000000000000001='
+        });
 
-        if (communicationEndpoints[0] === undefined) {
-            throw new Error('Person profile is undefined.');
-        }
-        if (!('personKeys' in communicationEndpoints[0])) {
-            throw new Error('Person profile does not contain personKeys.');
-        }
+        const result3 = await storeMetaObject(me, {
+            $type$: 'Plan',
+            parameters: 'dummy3',
+            moduleName: 'dummy4'
+        });
 
-        const {publicSignKey} = await getObject(
-            communicationEndpoints[0].personKeys as SHA256Hash<Keys>
-        );
+        const keys = await getMetaObjectsOfType(me, 'Keys');
+        const keyHashes = await getMetaObjectHashesOfType(me, 'Keys');
+        const plans = await getMetaObjectsOfType(me, 'Plan');
+        const planHashes = await getMetaObjectHashesOfType(me, 'Plan');
 
-        if (publicSignKey === undefined) {
-            throw new Error('Personkeys.publicSignKey got undefined.');
-        }
+        expect(keys.length).to.be.equal(2);
+        expect(keyHashes.length).to.be.equal(2);
+        expect(plans.length).to.be.equal(1);
+        expect(planHashes.length).to.be.equal(1);
 
-        const savedSubject = await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.ALWAYS}
-            },
-            {
-                $type$: 'Person',
-                email: 'subjectPerson$Test'
-            }
-        );
-
-        const savedTarget = await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.ALWAYS}
-            },
-            {
-                $type$: 'Person',
-                email: 'targetPerson$Test'
-            }
-        );
-
-        target = savedTarget.idHash;
-        subject = savedSubject.hash;
-        issuer = personId;
-        issuerPublicSingKey = publicSignKey;
-    });
-
-    it('Should create a certificate and validate it successfully', async () => {
-        const cert = await createCertificate('access', subject, issuer, target);
-        await validateCertificate(cert.hash, issuerPublicSingKey);
-    });
-    it('Should revoke a certificate successfully', async () => {
-        const cert = await createCertificate('access', subject, issuer, target);
-        let error = false;
-        await revokeCertificate('access', subject, issuer);
-
-        try {
-            await validateCertificate(cert.hash, issuerPublicSingKey);
-        } catch (e) {
-            error = true;
-            expect(e.message).to.be.equal('The certificate has been revoked.');
-        }
-
-        expect(error).to.be.equal(true);
-    });
-    it(
-        'Should throw error if the license for the subject does not exist when creating a' +
-            ' certificate',
-        done => {
-            // @ts-ignore
-            createCertificate('wrong', subject, issuer, target)
-                .then(_ => done(new Error('Should have' + ' thrown' + ' error')))
-                .catch(err => {
-                    if (err.message === 'The License for wrong does not exist.') {
-                        done();
-                    } else {
-                        done(new Error('Expected a different kind of error message: ' + err));
-                    }
-                });
-        }
-    );
-    it('Should find certificates for a specific object', async () => {
-        const certificateManager = new CertificateManager(leuteModel);
-        await certificateManager.init();
-
-        const cert = await createCertificate('access', subject, issuer, target);
-        const targets = await certificateManager.findPersonsWhoSignedThisObject(subject);
-        expect(targets).to.deep.equal([issuer]);
-    });
-    it('Should find shared objects with a person', async () => {
-        const certificateManager = new CertificateManager(leuteModel);
-        await certificateManager.init();
-
-        const cert = await createCertificate('access', subject, issuer, target);
-        const subjects = await certificateManager.findWhatObjectsPersonHasThoughValidCertificate(
-            target
-        );
-        expect(subjects).to.deep.equal([subject]);
+        expect(keys[0].publicKey).to.be.equal('0000000000000000000000000000000000000000000=');
+        expect(keys[1].publicKey).to.be.equal('0000000000000000000000000000000000000000001=');
+        expect(keyHashes[0]).to.be.equal(result1.hash);
+        expect(keyHashes[1]).to.be.equal(result2.hash);
+        expect(plans[0].parameters).to.be.equal('dummy3');
+        expect(plans[0].moduleName).to.be.equal('dummy4');
+        expect(planHashes[0]).to.be.equal(result3.hash);
     });
 });
