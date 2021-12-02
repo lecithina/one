@@ -95,7 +95,6 @@ export interface ChumSyncOptions {
     remoteInstanceName: string;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
-    idObjectsLatestOnly?: boolean;
     initialRequestRetryDelay?: number;
     nrOfInitialRequestRetries?: number;
     eventNotifier?: (data: object) => void;
@@ -109,7 +108,7 @@ import type {BLOB, Chum, CLOB} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import type {AnyObject} from './util/object';
-import type {SHA256Hash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-sync');
@@ -121,11 +120,13 @@ const MessageBus = createMessageBus('chum-sync');
  * added as hash links in order to get reverse maps written from the linked objects back to
  * the Chum object.
  * @private
- * @param {SHA256Hash[]} hashes
+ * @param {(SHA256Hash[]|SHA256IdHash[])} hashes
  * @returns {function(SHA256Hash):void}
  */
-function createLogSentObjectFn(hashes: SHA256Hash[]): (hash: SHA256Hash) => void {
-    return (hash: SHA256Hash): void => {
+function createLogSentObjectFn(
+    hashes: Array<SHA256Hash | SHA256IdHash>
+): (hash: SHA256Hash | SHA256IdHash) => void {
+    return (hash: SHA256Hash | SHA256IdHash): void => {
         hashes.push(hash);
     };
 }
@@ -178,7 +179,6 @@ export async function createObjects(
         remoteInstanceName,
         keepRunning = false,
         maxNotificationDelay,
-        idObjectsLatestOnly = false,
         initialRequestRetryDelay,
         nrOfInitialRequestRetries,
         eventNotifier
@@ -258,7 +258,6 @@ export async function createObjects(
         logError,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
-        idObjectsLatestOnly,
         maxNotificationDelay,
         initialRequestRetryDelay,
         nrOfInitialRequestRetries,

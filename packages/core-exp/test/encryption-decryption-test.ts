@@ -134,36 +134,44 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         expect(decrypted).to.deep.equal(stringToUint8Array(JSON.stringify(obj)));
     });
 
-    it('should sign, transfer and validate a message', async function test27() {
+    it('should create signed message and open it (crateSignedMessage)', async function test27() {
         const message = {hello: 'world'};
         const messageUint8 = stringToUint8Array(JSON.stringify(message));
 
         await initInstance(instanceAOptions);
 
         const personAPublicSignKey = toByteArray(instanceACrypto.getPublicSignKeyAsBase64());
-        const signedMessage = instanceACrypto.createSignature(messageUint8);
+        const signature = instanceACrypto.createSignature(messageUint8);
 
         closeInstance();
 
-        const encryptedMessage = sign.open(signedMessage, personAPublicSignKey);
-        expect(encryptedMessage).to.be.not.null;
-        expect(encryptedMessage).to.deep.equal(messageUint8);
+        const verifiedTrue = sign.detached.verify(messageUint8, signature, personAPublicSignKey);
+        expect(verifiedTrue).to.be.true;
+        messageUint8[messageUint8.length - 1] = 41; // Replace } by )
+        const verifiedFalse = sign.detached.verify(messageUint8, signature, personAPublicSignKey);
+        expect(verifiedFalse).to.be.false;
     });
 
-    it('should sign, transfer and validate an encrypted message', async function test28() {
+    it('should sign mesage and verify signature (crateSignature)', async function test28() {
         const message = {hello: 'world'};
-        const encrypted = encryptWithSymmetricKey(symmetricKeyB, message);
+        const messageUint8 = stringToUint8Array(JSON.stringify(message));
 
         await initInstance(instanceAOptions);
 
         const personAPublicSignKey = toByteArray(instanceACrypto.getPublicSignKeyAsBase64());
-        const signedMessage = instanceACrypto.createSignature(encrypted);
+        const signedMessage = instanceACrypto.createSignedMessage(messageUint8);
 
         closeInstance();
 
-        const encryptedMessage = sign.open(signedMessage, personAPublicSignKey);
-        expect(encryptedMessage).to.be.not.null;
-        expect(encryptedMessage).to.deep.equal(encrypted);
+        // Test valid signed message
+        const openedMessage = sign.open(signedMessage, personAPublicSignKey);
+        expect(openedMessage).to.be.not.null;
+        expect(openedMessage).to.deep.equal(messageUint8);
+
+        // Test invalid signed message
+        signedMessage[0] = signedMessage[0] + 1;
+        const failedMessage = sign.open(signedMessage, personAPublicSignKey);
+        expect(failedMessage).to.be.null;
     });
 
     it('should send an encrypted message with insce key and decrypt it at destination', async function test29() {

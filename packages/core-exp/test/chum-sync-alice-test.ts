@@ -350,7 +350,6 @@ describe('ChumSync Alice tests', () => {
                 getStopFunction: (closeFn: AnyFunction) => {
                     stopChum = closeFn;
                 },
-                idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
             })
         );
@@ -749,7 +748,6 @@ describe('ChumSync Alice tests', () => {
                 getStopFunction: (closeFn: AnyFunction) => {
                     stopChum = closeFn;
                 },
-                idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
             })
         );

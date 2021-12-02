@@ -339,7 +339,6 @@ declare module '@OneObjectInterfaces' {
     // eslint-disable-next-line no-undef -- OneCrdtIdObjectInterfaces *is* defined
     export interface OneIdObjectInterfaces extends OneCrdtIdObjectInterfaces {
         Access: Pick<Access, '$type$' | 'object'>;
-        AccessMutable: Pick<Access, '$type$' | 'object'>;
         Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
         Group: Pick<Group, '$type$' | 'name'>;
         IdAccess: Pick<IdAccess, '$type$' | 'id'>;
@@ -376,7 +375,6 @@ declare module '@OneObjectInterfaces' {
 declare module '@OneObjectInterfaces' {
     export interface OneVersionedObjectInterfaces extends OneCrdtObjectInterfaces {
         Access: Access;
-        AccessMutable: Access;
         Chum: Chum;
         Group: Group;
         IdAccess: IdAccess;
@@ -549,7 +547,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * ```
  * @global
  * @typedef {object} Access
- * @property {('Access'|'AccessMutable')} type Fixed string 'Access' or 'AccessMutable'
+ * @property {'Access'} type Fixed string 'Access'
  * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {SHA256Hash} object A versioned or unversioned object link to a concrete
  * versioned or unversioned object that the access rights are being set for.
@@ -558,7 +556,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * the latest version* of a group is granted access!
  */
 export interface Access {
-    $type$: 'Access' | 'AccessMutable';
+    $type$: 'Access';
     object: SHA256Hash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -640,9 +638,9 @@ export interface WebsocketStatistics {
  * the root node of an accessible directed graph, which by necessity (hash links!) has to be
  * created after all others, we get older objects linked from such a root node in any case.
  * This timestamp is only used to filter root nodes.
- * @property {SHA256Hash[]} AtoBObjects - Record of all transfers from A to B
+ * @property {Array<SHA256Hash|SHA256IdHash>} AtoBObjects - Record of all transfers from A to B
  * @property {Array<SHA256Hash>} AtoBOther - Record of all transfers from A to B
- * @property {SHA256Hash[]} BtoAObjects - Record of all transfers from B to A
+ * @property {Array<SHA256Hash|SHA256IdHash>} BtoAObjects - Record of all transfers from B to A
  * @property {Array<SHA256Hash>} BtoAOther - Record of all transfers from B to A
  * @property {Error[]} errors - Record of exceptions encountered while running
  * @property {Set<SHA256Hash>} [unacknowledged] - List of hashes of files sent for which we did
@@ -658,12 +656,12 @@ export interface Chum {
     instance: [string, string];
     person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
     highestRemoteTimestamp: number;
-    AtoBObjects: SHA256Hash[];
-    BtoAObjects: SHA256Hash[];
+    AtoBObjects: Array<SHA256Hash | SHA256IdHash>;
+    BtoAObjects: Array<SHA256Hash | SHA256IdHash>;
     AtoBOther: Array<SHA256Hash<BLOB | CLOB>>;
     BtoAOther: Array<SHA256Hash<BLOB | CLOB>>;
     errors: Error[];
-    unacknowledged?: Set<SHA256Hash<HashTypes>>;
+    unacknowledged?: Set<SHA256Hash<HashTypes> | SHA256IdHash>;
     statistics?: WebsocketStatistics;
 }
 
@@ -1444,42 +1442,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
         ]
     },
 
-    // EXACT SAME AS 'Access', only the name is different
-    {
-        $type$: 'Recipe',
-        name: 'AccessMutable',
-        rule: [
-            {
-                itemprop: 'object',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['*'])
-                },
-                isId: true
-            },
-            {
-                itemprop: 'person',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['Person'])
-                    }
-                }
-            },
-            {
-                itemprop: 'group',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['Group'])
-                    }
-                }
-            }
-        ]
-    },
-
     {
         $type$: 'Recipe',
         name: 'IdAccess',
@@ -1540,6 +1502,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // Person hash of the two persons who can exchange data via this Chum.
                 // Also used to authenticate the remote user.
+                // TODO Make it a referenceToIdObj
                 // <span itemprop="person">personHash</span>
                 itemprop: 'person',
                 isId: true,
@@ -1611,6 +1574,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 // For logging purposes: List of hashes of files sent for which we did not
                 // receive an acknowledgement
+                // This is saved as string and not as reference because it is not meant to be a
+                // graph-creating reference.
                 // <span itemprop="unacknowledged">["hash1","hash2"]</span>
                 itemprop: 'unacknowledged',
                 optional: true,

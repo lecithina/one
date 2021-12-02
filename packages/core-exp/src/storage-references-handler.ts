@@ -28,7 +28,6 @@ import type {SHA256IdHash} from './util/type-checks';
  */
 const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, null]> = [
     ['Access', null],
-    ['AccessMutable', null],
     ['Group', null],
     ['IdAccess', null],
     ['Keys', null]

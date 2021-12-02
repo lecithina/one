@@ -149,7 +149,8 @@ export function getStorageDirForFileType(type: StorageDirTypes): string {
 
 /**
  * @private
- * @param {string} file - The file with the full path
+ * @param {string} file - The file or directory with the full path or a path relative to
+ * whatever the current base directory is.
  * @returns {Promise<boolean>}
  */
 async function fileExists(file: string): Promise<boolean> {

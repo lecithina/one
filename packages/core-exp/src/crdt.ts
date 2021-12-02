@@ -32,7 +32,7 @@ import {getObject, getObjectByIdHash, getObjectByIdObj, getObjectWithType} from 
 import {storeUnversionedObject} from './storage-unversioned-objects';
 import {
     storeVersionedObject,
-    storeVersionedObjectOmitVersionmap
+    storeVersionedObjectOmitVersionMap
 } from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
@@ -78,7 +78,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     const metaData = await generateCrdtMetaData(obj, objBase);
 
     // Now write the versioned object without updating the version map
-    const objHash: SHA256Hash<T> = (await storeVersionedObjectOmitVersionmap(obj)).hash;
+    const objHash: SHA256Hash<T> = (await storeVersionedObjectOmitVersionMap(obj)).hash;
 
     // Create the metadata object
     const wholeMetaData: CRDTMetaData<T> = {
@@ -325,7 +325,7 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
         (mergedData.data as T).$type$ = obj.$type$;
 
         // Create the object for the hash on disk
-        const objResult = await storeVersionedObjectOmitVersionmap(mergedData.data as T);
+        const objResult = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
 
         // Store the new version
         return storeCrdtAndMetaObject(
@@ -615,7 +615,7 @@ export async function getCrdtMetaObjectAsMicrodata(
  *
  * The data is not part of the interface because we expect the data object already be written to
  * disk - but without being recorded in the version map. This can be achieved with the call
- * storeVersionedObjectOmitVersionmap.
+ * storeVersionedObjectOmitVersionMap.
  *
  * @param {CRDTMetaData<T.$type$>} metadata
  * @param {SHA256Hash<Plan>} planHash

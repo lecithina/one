@@ -39,8 +39,11 @@
  * Uint8Array buffer with the instance owner's secret key. The message was a string (or so we
  * presume) encrypted by others using the public key of the owner. Returns a Uint8Array buffer
  * with the decrypted message, or `null` if the message could not be decrypted
- * @property {function(Uint8Array):Uint8Array} createSignature - Wrapper around nacl.sign
- * because we don't export the secret keys
+ * @property {function(Uint8Array):Uint8Array} createSignature - Creates a signature with
+ * tweetnacl.detached.verify.
+ * @property {function(Uint8Array):Uint8Array} createSignature - Creates a signed message
+ * (signature + message) with tweetnacl.sign. Use tweetnacl.sign.open to get the original signed
+ * message.
  */
 export interface CryptoAPI {
     getPublicEncryptionKeyAsBase64: () => string;
@@ -66,6 +69,7 @@ export interface CryptoAPI {
     encryptStringWithOwnerKey: (msg: string) => Uint8Array;
     decryptStringWithOwnerKey: (encryptedBox: Uint8Array) => string | null;
     createSignature: (msg: Uint8Array) => Uint8Array;
+    createSignedMessage: (msg: Uint8Array) => Uint8Array;
 }
 
 /*
@@ -610,11 +614,16 @@ export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoA
     }
 
     function createSignature(msg: Uint8Array): Uint8Array {
+        return sign.detached(msg, keys.secretSignKey);
+    }
+
+    function createSignedMessage(msg: Uint8Array): Uint8Array {
         return sign(msg, keys.secretSignKey);
     }
 
     return {
         createSignature,
+        createSignedMessage,
         getPublicEncryptionKeyAsBase64,
         getPublicSignKeyAsBase64,
         getPublicInstanceEncryptionKeyAsBase64,
