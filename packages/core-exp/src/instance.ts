@@ -201,7 +201,7 @@ export async function initInstance({
 
     MessageBus.send('log', `Initializing ${name}`);
 
-    // We need the CORE-Recipes for calculateIdHashOfObj
+    // Add the CORE-Recipes. Needs to happen before any function using them is called.
     addCoreRecipesToRuntime();
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
@@ -385,7 +385,7 @@ export function closeInstance(): void {
     // close the storage first
     closeStorage();
 
-    // Remove all recipes but Core and CrdtMeta
+    // Then remove all recipes from the runtime
     clearRuntimeRecipes();
 
     InstanceName = undefined;
@@ -398,12 +398,14 @@ export function closeInstance(): void {
 /**
  * Closes & deletes the current instance.
  *
- * When there is no InstanceIdHash the function will remain silent and do nothing
+ * When the InstanceIdHash is undefined the instance was not initialized or is already closed.
  * @returns {Promise<void>}
  */
 export async function closeAndDeleteCurrentInstance(): Promise<void> {
     if (InstanceIdHash === undefined) {
-        return;
+        throw createError('IN-CADCI1', {
+            message: 'Tried to call close and delete without an active instance'
+        });
     }
     closeInstance();
     await deleteStorage(InstanceIdHash);
