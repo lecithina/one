@@ -210,7 +210,7 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 
 // ---------------------- Tests ----------------------
 describe('CRDT instances up down test suite', () => {
-    it.skip('Should initialise instance a second time after closing the first', async () => {
+    it('Should initialise instance a second time after closing the first', async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
