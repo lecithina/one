@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
-import {wait} from '../lib/util/promise';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules} from './_helpers-crdt';
 
@@ -229,14 +229,16 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 // ---------------------- Tests ----------------------
 describe('CRDT instances up down test suite', () => {
     it('Should initialise instance a second time after closing the first', async () => {
-        /*  await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
+        /*
+        await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
-        await StorageTestInit.deleteTestDB();
+        await closeAndDeleteCurrentInstance();
 
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
-        await StorageTestInit.deleteTestDB();*/
+        await closeAndDeleteCurrentInstance();
+        */
     });
 });

@@ -4,7 +4,7 @@ import {getObjectByIdObj} from '../lib/storage';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
-import {registerRecipes} from '../lib/instance';
+import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -159,7 +159,8 @@ describe(
             await initCrdtModules();
             await registerRecipes(CRDT_TEST_RECIPES);
         });
-        after(StorageTestInit.deleteTestDB);
+        after(closeAndDeleteCurrentInstance);
+
         it(
             'Synchronous test: Should store 2 versions of crdt and check unversioned children are' +
                 ' being treated recursively as CRDTs',

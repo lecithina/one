@@ -5,7 +5,13 @@
 import {fromByteArray, toByteArray} from 'base64-js';
 import {expect} from 'chai';
 
-import {closeInstance, getInstanceIdHash, initInstance, registerRecipes} from '../lib/instance';
+import {
+    closeInstance,
+    getInstanceIdHash,
+    initInstance,
+    registerRecipes,
+    closeAndDeleteCurrentInstance
+} from '../lib/instance';
 import {createCryptoAPI} from '../lib/instance-crypto';
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
@@ -87,7 +93,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    after(() => StorageTestInit.deleteTestDB());
+    after(closeAndDeleteCurrentInstance);
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {

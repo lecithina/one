@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import {getObjectByIdObj} from '../lib/storage';
 import type {Recipe} from '../lib/recipes';
-import {registerRecipes} from '../lib/instance';
+import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -151,7 +151,7 @@ describe('CRDT async test suite', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
-    after(StorageTestInit.deleteTestDB);
+    after(closeAndDeleteCurrentInstance);
 
     it(
         'Should store 3rd version of CRDT with base hash of first version and check data has not' +

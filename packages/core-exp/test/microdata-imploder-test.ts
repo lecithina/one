@@ -8,7 +8,8 @@ import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
 import type {UnversionedObjectResult, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {createManyObjectsThroughPurePlan, getTextFile, VERSION_UPDATES} from '../lib/storage';
 import {readBlobAsBase64} from '../lib/storage-blob';
-import {createCodeModule, deleteTestDB, init} from './_helpers';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {createCodeModule, init} from './_helpers';
 import type {
     OneTest$Email,
     OneTest$ImploderRecipe,
@@ -242,6 +243,8 @@ describe('Microdata Imploder tests', () => {
             ]
         });
     });
+
+    after(closeAndDeleteCurrentInstance);
 
     it('should find all Reference objects in a nested ONE object', async () => {
         const microdata1 = await getTextFile(email.hash);
@@ -572,6 +575,4 @@ describe('Microdata Imploder tests', () => {
 
         expect(implodedObject);
     });
-
-    after(() => deleteTestDB());
 });

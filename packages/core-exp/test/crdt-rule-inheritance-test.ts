@@ -5,7 +5,7 @@ import type {Recipe, RecipeRule} from '../lib/recipes';
 import {resolveRuleInheritance} from '../lib/object-recipes';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules} from './_helpers-crdt';
-import {registerRecipes} from '../lib/instance';
+import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
 /**
  *  These CRDT tests check that the CRDT recipe and metadata CRDTRuleInheritance works as expected.
  */
@@ -95,7 +95,7 @@ describe('CRDTs check recipe rule inheritance', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
-    after(StorageTestInit.deleteTestDB);
+    after(closeAndDeleteCurrentInstance);
     it('resolveRuleInheritance should extract a collectionItemType if configured to do so', async () => {
         const objWithoutExtract: RecipeRule = {
             itemprop: 'something',

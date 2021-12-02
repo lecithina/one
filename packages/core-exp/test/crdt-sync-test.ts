@@ -12,7 +12,7 @@ import {
     storeVersionedObjectCRDT,
     storeVersionedObjectCRDTMergeOnly
 } from './_helpers-crdt';
-import {registerRecipes} from '../lib/instance';
+import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
 
 /**
  *  These CRDT tests are intended to test the synchronous use cases.
@@ -242,7 +242,7 @@ describe('CRDT sychronous test suite', () => {
         await registerRecipes(CRDT_TEST_RECIPES);
     });
 
-    after(StorageTestInit.deleteTestDB);
+    after(closeAndDeleteCurrentInstance);
 
     it(
         'Should throw when generating meta-recipe for optional list fields. The optional list' +
