@@ -6,7 +6,7 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import {initInstance, getInstanceIdHash} from '../lib/instance';
+import {initInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
 import type {Instance, Module, OneObjectTypeNames, Recipe} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
@@ -16,7 +16,6 @@ import * as StorageBase from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber} from '../lib/util/type-checks-basic';
-import {deleteStorage} from '../lib/system/storage-base';
 import * as TestTypes from './_register-types';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
