@@ -382,17 +382,14 @@ export async function registerRecipes(
  * @returns {undefined}
  */
 export function closeInstance(): void {
-    // close the storage first
     closeStorage();
-
-    // Then remove all recipes from the runtime
     clearRuntimeRecipes();
+    clearRvMapTypes();
 
     InstanceName = undefined;
     InstanceIdHash = undefined;
     InstanceDirectory = undefined;
     InstaceOwnerEmail = undefined;
-    clearRvMapTypes();
 }
 
 /**
