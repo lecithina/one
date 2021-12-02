@@ -92,6 +92,7 @@ const ERRORS = {
     'IN-INIT2':
         'Instance "$iName" initialization aborted: "secret" is not a string but storage ' +
         'encryption is requested',
+    'IN-CADCI1': 'Tried to call close and delete without an active instance',
 
     'INCR-WPK1': 'Instance "$iName" initialization aborted: "secret" is undefined',
     'INCR-WPK2':

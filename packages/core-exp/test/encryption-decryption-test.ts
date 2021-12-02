@@ -1,7 +1,12 @@
 import {toByteArray} from 'base64-js';
 import {expect} from 'chai';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
-import {closeInstance, getInstanceIdHash, initInstance} from '../lib/instance';
+import {
+    closeInstance,
+    getInstanceIdHash,
+    initInstance,
+    closeAndDeleteCurrentInstance
+} from '../lib/instance';
 import type {CryptoAPI} from '../lib/instance-crypto';
 import {
     createCryptoAPI,
@@ -10,7 +15,6 @@ import {
     stringToUint8Array
 } from '../lib/instance-crypto';
 import * as Logger from '../lib/logger';
-import {deleteTestDB} from './_helpers';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
@@ -84,9 +88,9 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
     after(async () => {
         await initInstance(instanceAOptions);
-        await deleteTestDB();
+        await closeAndDeleteCurrentInstance();
         await initInstance(instanceBOptions);
-        await deleteTestDB();
+        await closeAndDeleteCurrentInstance();
     });
 
     it('should transfer symmetric keys using public key encryption', async function test25() {

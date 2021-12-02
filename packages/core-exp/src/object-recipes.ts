@@ -22,6 +22,7 @@
 import {generateCrdtMetaRecipe} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
+import {CORE_RECIPES} from './recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneObjectTypeNames,
@@ -31,7 +32,6 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
-import {CORE_RECIPES} from './recipes';
 import {clone} from './util/clone-object';
 import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
@@ -68,14 +68,6 @@ export const UTF8 = 'CLOB';
  * @type {Map<string,Recipe>}
  */
 const recipes: Map<string, Recipe> = new Map();
-
-/**
- * Make a note of which recipes belong to the core of ONE. Those are not allowed to be removed
- * from the runtime.
- * @private
- * @type {Set<string>}
- */
-const coreTypes: Set<OneObjectTypeNames> = new Set();
 
 /**
  * This Set contains the "type" strings of all recipes that have at least one ID property, which
@@ -278,22 +270,19 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
 }
 
 /**
- * Remove a recipe from memory. ONE core types are not removable.
- * @static
- * @param {string} type - ONE object type name of the recipe
- * @returns {boolean} Returns true if the recipe existed and has been removed, or false if the
- * recipe does not exist or if it is a core type that must not be removed.
+ * When then instance is closed is called all runtime recipes need to be removed
  */
-export function removeRecipeFromRuntime(type: OneObjectTypeNames): boolean {
-    if (coreTypes.has(type)) {
-        return false;
-    }
+export function clearRuntimeRecipes(): void {
+    recipes.clear();
+}
 
-    if (type.includes('CrdtMeta')) {
-        return false;
+/**
+ * Adds the core recipes to the Runtime needed for basic functionality.
+ */
+export function addCoreRecipesToRuntime(): void {
+    for (const recipe of CORE_RECIPES) {
+        addRecipeToRuntime(recipe);
     }
-
-    return recipes.delete(type);
 }
 
 /**
@@ -522,11 +511,4 @@ export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
     }
 
     return resolveNestedRuleInheritanceInItemtype(source, 'inheritFrom');
-}
-
-// INITIALIZATION - Add the core ONE types to the runtime environment
-
-for (const recipe of CORE_RECIPES) {
-    addRecipeToRuntime(recipe);
-    coreTypes.add(recipe.name);
 }

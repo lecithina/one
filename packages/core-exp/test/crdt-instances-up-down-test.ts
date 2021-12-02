@@ -1,18 +1,10 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
-import {getObjectByIdObj} from '../lib/storage';
-import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe, CRDTMetaData} from '../lib/recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {storeVersionedObjectOmitVersionMap} from '../lib/storage-versioned-objects';
+import type {Recipe} from '../lib/recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
-import {
-    initCrdtModules,
-    storeVersionedObjectCRDT,
-    storeVersionedObjectCRDTMergeOnly
-} from './_helpers-crdt';
-import {registerRecipes} from '../lib/instance';
+import {initCrdtModules} from './_helpers-crdt';
 
 /**
  *  These CRDT tests are intended to test the synchronous use cases.
@@ -90,24 +82,6 @@ interface OneSyncTest$OptionalUnversionedLvl2 {
     $type$: 'OneSyncTest$OptionalUnversionedLvl2';
     listNumApp: number[];
 }
-
-const OneSyncTest$CRDTThrowRecipe: Recipe = {
-    $type$: 'Recipe',
-    name: 'OneSyncTest$CRDTThrow',
-    crdtConfig: new Map(),
-    rule: [
-        {
-            itemprop: 'id',
-            itemtype: {type: 'string'},
-            isId: true
-        },
-        {
-            itemprop: 'listStrApp',
-            itemtype: {type: 'bag', item: {type: 'string'}},
-            optional: true
-        }
-    ]
-};
 
 const OneSyncTest$CRDTListRecipe: Recipe = {
     $type$: 'Recipe',
@@ -236,18 +210,15 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 
 // ---------------------- Tests ----------------------
 describe('CRDT instances up down test suite', () => {
-    it('Should initialise instance a second time after closing the first', async () => {
-        console.log(1);
+    it.skip('Should initialise instance a second time after closing the first', async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
-        console.log(2);
-        await StorageTestInit.deleteTestDB();
+        await closeAndDeleteCurrentInstance();
 
-        console.log(3);
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
-        console.log(4);
+        await closeAndDeleteCurrentInstance();
     });
 });

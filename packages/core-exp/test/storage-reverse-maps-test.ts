@@ -22,6 +22,7 @@ import * as StorageBase from '../lib/system/storage-base';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {ensureHash} from '../lib/util/type-checks';
 import {isString} from '../lib/util/type-checks-basic';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email} from './_register-types';
@@ -135,7 +136,7 @@ receptive fields are required.</p>
 
 describe('Storage reverse map test', () => {
     before(() => StorageTestInit.init());
-    after(() => StorageTestInit.deleteTestDB());
+    after(closeAndDeleteCurrentInstance);
 
     it('should create cross-referencing versioned and unversioned objects and reverse maps"', async () => {
         const moduleCodeForReferenceTestPlan = `'use strict;'

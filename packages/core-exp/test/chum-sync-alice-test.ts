@@ -22,9 +22,9 @@ import {
     VERSION_UPDATES
 } from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
-// import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as CommunicationServer from './_communication-server';
 import type {AnyFunction} from '../lib/util/function';
 
@@ -39,7 +39,7 @@ import {
     errObjConverter,
     FUNCTION
 } from './_chum-sync-common';
-import {createCodeModule, deleteTestDB, init} from './_helpers';
+import {createCodeModule, init} from './_helpers';
 import type {
     OneTest$BlobAttachment,
     OneTest$ClobAttachment,
@@ -968,7 +968,7 @@ describe('ChumSync Alice tests', () => {
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
         await sendToBob(FUNCTION.deleteTestDB);
-        await deleteTestDB();
+        await closeAndDeleteCurrentInstance();
         BobsProcess.disconnect();
         CommunicationServer.stop();
     });

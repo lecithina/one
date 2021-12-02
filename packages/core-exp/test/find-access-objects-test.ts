@@ -16,6 +16,7 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
 
@@ -185,6 +186,8 @@ describe('Find accessible objects test', () => {
             throw err;
         }
     });
+
+    after(closeAndDeleteCurrentInstance);
 
     // it('should find nothing when no rights exist', async () => {
     //     const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
@@ -595,6 +598,4 @@ describe('Find accessible objects test', () => {
                 .false;
         }
     });
-
-    after(() => StorageTestInit.deleteTestDB());
 });

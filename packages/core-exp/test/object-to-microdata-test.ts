@@ -5,13 +5,16 @@ import {expect} from 'chai';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata';
 import type {BLOB, CLOB, Person} from '../lib/recipes';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneTest$TypeTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
 describe('Object to Microdata conversion tests', () => {
     before(() => {
+        addCoreRecipesToRuntime();
         addTestTypes();
     });
+    after(clearRuntimeRecipes);
 
     it('should convert JS "OneTest$Email" object to microdata', () => {
         const microdata = convertObjToMicrodata({

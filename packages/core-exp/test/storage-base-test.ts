@@ -5,7 +5,13 @@
 import {fromByteArray, toByteArray} from 'base64-js';
 import {expect} from 'chai';
 
-import {closeInstance, getInstanceIdHash, initInstance, registerRecipes} from '../lib/instance';
+import {
+    closeInstance,
+    getInstanceIdHash,
+    initInstance,
+    registerRecipes,
+    closeAndDeleteCurrentInstance
+} from '../lib/instance';
 import {createCryptoAPI} from '../lib/instance-crypto';
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
@@ -87,7 +93,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    after(() => StorageTestInit.deleteTestDB());
+    after(closeAndDeleteCurrentInstance);
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {
@@ -974,6 +980,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     });
 
     it('should refuse to start instance if "secret" is wrong', async () => {
+        closeInstance();
+
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
             secret: 'ONE KEY',
@@ -1008,6 +1016,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
+        closeInstance();
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
@@ -1041,6 +1050,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-CSKL2' : 'IN-INIT2');
+        closeInstance();
     });
 
     it('should start instance if "secret" is correct', async () => {
@@ -1073,6 +1083,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(node.js) should start instance if "secret" is null (no auth or encryption)', async () => {
@@ -1110,6 +1121,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(browser) should NOT start instance if "secret" is null', async () => {
@@ -1171,6 +1183,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain('IC-AUTH');
+        closeInstance();
     });
 
     it('should start the instance if key pairs are provided', async () => {
@@ -1198,6 +1211,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {
@@ -1231,6 +1245,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
@@ -1278,6 +1293,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             encryptedSomething
         );
         expect(something).to.deep.equal(testSomething);
+        closeInstance();
     });
 
     it('should load types stored with an instance', async () => {
