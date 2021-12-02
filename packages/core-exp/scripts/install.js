@@ -32,8 +32,8 @@ const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
  * @returns {Promise<void>}
  */
 async function prepareSourceRepo() {
-    console.log('=> Calling scripts/build.ks');
-    execSync('npx --no-install node scripts/build.js', {stdio: 'inherit'});
+    console.log('=> Calling scripts/build.js');
+    execSync('node scripts/build.js', {stdio: 'inherit'});
 }
 
 /**
