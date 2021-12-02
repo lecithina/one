@@ -12,7 +12,7 @@ import {initCrdtModules} from './_helpers-crdt';
  */
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-start({types: ['error']});
+start({types: ['error', 'warning']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {

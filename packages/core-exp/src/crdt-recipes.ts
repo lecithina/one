@@ -23,6 +23,14 @@ const crdtTypesToMetaTypes = new Map<OneObjectTypeNames, OneCrdtMetaObjectTypeNa
 const crdtMetaTypes = new Set<OneCrdtMetaObjectTypeNames>();
 
 /**
+ * The runtime collections need to be cleared when the instance is closed
+ */
+export function clearCrdtRuntimeCollections(): void {
+    crdtMetaTypes.clear();
+    crdtTypesToMetaTypes.clear();
+}
+
+/**
  * Get the metadata recipe name based on the data crdt recipe name.
  *
  * @param {T} crdtObjectName
