@@ -28,6 +28,7 @@ import type {
     WebsocketPromisifierAPI
 } from '../lib/websocket-promisifier';
 import {CLOSE_CODES, createWebsocketPromisifier} from '../lib/websocket-promisifier';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import * as StorageTestInit from './_helpers';
 import type {OneTest$ReferenceTest} from './_register-types';
@@ -333,7 +334,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             CommunicationServer.stop();
         }
 
-        return StorageTestInit.deleteTestDB();
+        return closeAndDeleteCurrentInstance();
     });
 
     it('should have created a WS object for clients 1 and 2', () => {
