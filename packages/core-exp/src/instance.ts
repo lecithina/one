@@ -407,6 +407,10 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
             message: 'Tried to call close and delete without an active instance'
         });
     }
+
+    // Remember the instanceIdHash because closeInstance will set it to undefined
+    const instanceIdHash = InstanceIdHash;
     closeInstance();
-    await deleteStorage(InstanceIdHash);
+
+    await deleteStorage(instanceIdHash);
 }
