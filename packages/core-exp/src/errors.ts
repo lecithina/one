@@ -176,6 +176,7 @@ const ERRORS = {
         'Object-Graph-Iterator: StopIteratorError stops the iteraton and by itself is not ' +
         'a "real" error',
     'OGI-WALK1': '"hash" must not be undefined',
+    'OGI-WALK2': 'Value for idLinkIteration option must be one of $all but it is $val',
 
     'O2M-INCLOB':
         'Expected "$refType", got "$type": $objects\n' +

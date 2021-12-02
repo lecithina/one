@@ -11,27 +11,11 @@
  */
 
 import {createError} from './errors';
-import type {IteratorCbParam} from './object-graph-iterator';
-import {createStopIteratorError, iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, IdAccess} from './recipes';
 import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {SET_ACCESS_MODE} from './storage-base-common';
 import {getObjectByIdObj} from './storage-versioned-objects';
-import type {SHA256Hash} from './util/type-checks';
 import {isHash} from './util/type-checks';
-
-/**
- * @private
- * @param {IteratorCbParam} object - Data of the current ONE object from the iterator
- * @returns {undefined} Returns nothing
- * @throws {Error} If the object has any ID object links  the function throws an error whose name
- * is set to "StopIteratorError"
- */
-function stopIteratorIfIdLinkFound({links}: IteratorCbParam): void {
-    if (links.idReferences.length > 0) {
-        throw createStopIteratorError();
-    }
-}
 
 /**
  * @private
@@ -89,24 +73,6 @@ function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAc
 }
 
 /**
- * Helper for non-ID references which checks if the object tree whose root is the referenced
- * object contains any ID links. Such links include *future* versions of objects, making the
- * tree mutable compared to its current state.
- * @private
- * @param {SHA256Hash} hash - Hash pointing to a concrete object
- * @returns {Promise<boolean>}
- */
-async function graphHasIdLinks(hash: SHA256Hash): Promise<boolean> {
-    // The callback stops the iterator if it encounters any ID link, which causes it to
-    // stop the iteration and return `false`. If there is no ID link in any object in the
-    // graph the iterator will finish and return `true`.
-    return !(await iterateGraphFromObject(hash, stopIteratorIfIdLinkFound, {
-        topDown: false,
-        idObjectsLatestOnly: false
-    }));
-}
-
-/**
  * The function creates an Access object or an IdAccess object
  * @private
  * @param {WriteStorageApi} WriteStorage
@@ -125,9 +91,7 @@ async function setAccessForOneObject(
     const accessObj =
         accessRequest.id === undefined
             ? ({
-                  $type$: (await graphHasIdLinks(accessRequest.object as SHA256Hash))
-                      ? 'AccessMutable'
-                      : 'Access',
+                  $type$: 'Access',
                   object: accessRequest.object,
                   person: accessRequest.person || [],
                   group: accessRequest.group || []

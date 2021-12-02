@@ -160,7 +160,7 @@ export interface VersionedObjectResult<
 /**
  * Result value for storing versioned objects without altering the version map.
  */
-export interface VersionedObjectOmitVersionmapResult<
+export interface VersionedObjectOmitVersionMapResult<
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 > {
     readonly obj: T;
@@ -568,9 +568,9 @@ export interface WriteStorageApi {
         obj: T
     ): Promise<VersionedObjectResult<T>>;
 
-    storeVersionedObjectOmitVersionmap<T extends OneVersionedObjectTypes>(
+    storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
         obj: T
-    ): Promise<VersionedObjectOmitVersionmapResult<T>>;
+    ): Promise<VersionedObjectOmitVersionMapResult<T>>;
 
     storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
         obj: T,
@@ -631,7 +631,7 @@ import {CREATION_STATUS, SET_ACCESS_MODE, VERSION_UPDATES} from './storage-base-
 import {concatenateArrayBuffers, readBlobAsArrayBuffer, readBlobAsBase64} from './storage-blob';
 import {getObject, getObjectWithType, onUnversionedObj} from './storage-unversioned-objects';
 import {
-    getIdObjectByIdHash,
+    getIdObject,
     getObjectByIdHash,
     getObjectByIdObj,
     onVersionedObj
@@ -899,7 +899,7 @@ export {getObjectByIdHash};
  * @returns {Promise<OneIdObjectTypes>} The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export {getIdObjectByIdHash};
+export {getIdObject};
 
 /**
  * Frontend for `getObjectByIdHash()` that accepts an ID object and calculates its crypto hash

@@ -24,7 +24,7 @@ import type {
 } from './recipes';
 import type {
     IdFileCreation,
-    VersionedObjectOmitVersionmapResult,
+    VersionedObjectOmitVersionMapResult,
     VersionedObjectResult,
     VersionUpdatePolicyValues
 } from './storage';
@@ -88,7 +88,7 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
  * @returns {Promise<OneIdObjectTypes>} The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getIdObjectByIdHash<T extends OneVersionedObjectTypeNames>(
+export async function getIdObject<T extends OneVersionedObjectTypeNames>(
     idHash: SHA256IdHash<OneIdObjectInterfaces[T]>
 ): Promise<OneIdObjectInterfaces[T]> {
     const idObjMicrodata = await readUTF8TextFile(idHash);
@@ -104,7 +104,7 @@ export async function getIdObjectByIdHash<T extends OneVersionedObjectTypeNames>
  *    accompanying Object-map.
  * In any case, always return both hashes for the object and the id-object.
  *
- * 1 Calculate object-ID (hash) from object (obj => objID)
+ * 1 Calculate object-ID (hash) from the object (obj => objID)
  *   The object's id hash also is the name of the version map hash
  * 2 Store object (obj => hash)
  * 3 Attempt to update the version map. Its filename is fixed based on the empty version map and
@@ -124,9 +124,8 @@ export async function getIdObjectByIdHash<T extends OneVersionedObjectTypeNames>
  * @param {SHA256Hash} planHash - The hash of the Plan this object was created with.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
- * and of the accompanying (virtual) ID- and (real) Object object. The "status" is
- * CREATION_STATUS.NEW if this particular object is new, CREATION_STATUS.EXISTS if it
- * already exists.
+ * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
+ * if this particular object is new, CREATION_STATUS.EXISTS if it already exists.
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
@@ -149,7 +148,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
     const objId = (await createCryptoHash(
-        // This is a string: We know we have a versioned object so we will not get undefined
+        // This is a string: We know we have a versioned object, so we will not get undefined
         extractIdObject(objMicrodata) as string
     )) as unknown as SHA256IdHash<T>;
     // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
@@ -200,11 +199,11 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
  * Stores the passed versioned object without appending it to the version map.
  *
  * @param {T} obj
- * @returns {Promise<VersionedObjectOmitVersionmapResult<T>>}
+ * @returns {Promise<VersionedObjectOmitVersionMapResult<T>>}
  */
-export async function storeVersionedObjectOmitVersionmap<T extends OneVersionedObjectTypes>(
+export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
     obj: T
-): Promise<VersionedObjectOmitVersionmapResult<T>> {
+): Promise<VersionedObjectOmitVersionMapResult<T>> {
     if (!isObject(obj)) {
         throw createError('SVOOV-SO1', {type: obj === null ? 'null' : typeof obj, obj});
     }

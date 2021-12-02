@@ -27,7 +27,6 @@
 // NOTE: ALL PARAMETERS ARE OF TYPE "unknown" - the data comes from the network and needs to be
 // checked!
 
-export type AuthenticateFn = (data: unknown, secret: unknown) => Promise<void>;
 export type RunFindAccessibleObjectsFn = (options: unknown) => void;
 export type SendRecipeFn = (type: unknown) => Promise<string>;
 export type SendBlobFn = (data: unknown, encoding?: unknown) => SimpleReadStream;
@@ -41,48 +40,18 @@ import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {parseHeader} from './microdata-to-object';
 import {ensureValidTypeName} from './object-recipes';
-import type {BLOB, CLOB, HashTypes, OneCrdtObjectTypes, OneObjectTypes, Person} from './recipes';
+import type {BLOB, CLOB, HashTypes, OneCrdtObjectTypes, OneObjectTypes} from './recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import type {NeverFailAsyncErrorWrappedFn} from './util/function';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import {calculateIdHashOfObj, ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash, isEncoding} from './util/type-checks';
+import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash} from './util/type-checks';
 import {isObject, isString, isInteger} from './util/type-checks-basic';
 import {getNthVersionMapHash} from './version-map-query';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
-
-/**
- * This function handles the authentication request of the remote Chum importer instance. If it
- * cannot successfully complete the authentication it returns a rejected promise. Note that as
- * for all exceptions the error message actually sent to the other instance is replaced by a
- * generic one, but on our side we log the real error (message-bus "log" service).
- * @static
- * @function
- * @param {function(SHA256IdHash):void} onAuthenticated - Can be callback or a
- * {@link util/promise.module:ts.createTrackingPromise|tracking-promise's} `resolve` function
- * @returns {function(SHA256Hash,SHA256Hash):Promise<undefined>} Returns a function to handle
- * authentication of the remote Chum importer
- */
-export function createAuthenticateFn(
-    onAuthenticated: (personIdHash: SHA256IdHash<Person>) => void
-): AuthenticateFn {
-    // Expecting SHA256IdHash (Person ID hash), Base64 encoded TweetNaCl box
-    // eslint-disable-next-line @typescript-eslint/require-await
-    return async function Authenticate(data, secret) {
-        // RECEIVES NETWORK DATA
-        // No need to check "passwordHash" because we compare it to the secret
-        const personIdHash = ensureIdHash<Person>(data);
-
-        MessageBus.send('log', `'AUTHENTICATE: ${personIdHash} with ${String(secret)}`);
-
-        // The callback removes the authentication service and enables the services used for the
-        // actual synchronization
-        onAuthenticated(personIdHash);
-    };
-}
 
 // The default for AccessibleObjectsRequestOptions property "maxNotificationDelay" if the other
 // side does not specify one in their Chum request
@@ -121,9 +90,6 @@ export function createRunFindAccessibleObjectsFn(
 
         const createdAfter = isInteger(options.createdAfter) ? options.createdAfter : 0;
 
-        const idObjectsLatestOnly =
-            typeof options.idObjectsLatestOnly === 'boolean' ? options.idObjectsLatestOnly : false;
-
         const keepRunning = typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
 
         const maxNotificationDelay = isInteger(options.maxNotificationDelay)
@@ -140,7 +106,6 @@ export function createRunFindAccessibleObjectsFn(
             findAccessibleObjectsDETACHED,
             0,
             createdAfter,
-            idObjectsLatestOnly,
             keepRunning,
             maxNotificationDelay
         );
@@ -222,9 +187,9 @@ export function createSendBlobFn(
         // RECEIVES NETWORK DATA
         const hash = ensureHash<BLOB>(data);
 
-        // Requests for BLOBs: undefined (normal case) or base64 (React Native client)
+        // Requests for BLOBs: undefined (normal case)
         // Requests for CLOBs and ONE objects: utf8
-        if (!isEncoding(encoding)) {
+        if (encoding !== undefined && encoding !== 'utf8') {
             throw createError('CES-SENDB1', {encoding});
         }
 
@@ -309,6 +274,57 @@ export function createSendObjectFn(
         logSentObject(hash);
 
         addToUnacknowledgedList(hash);
+
+        return microdata;
+    };
+}
+
+/**
+ * Similar to {@link createSendObjectFn} but for ID objects.
+ * @static
+ * @function
+ * @param {function(SHA256IdHash):void} logSentObject
+ * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
+ * means the hash is accessible and the boolean value shows whether the remote instance already
+ * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
+ * hash in the map of accessible objects.
+ * @param {function(SHA256IdHash):void} addToUnacknowledgedList
+ * @returns {function(SHA256IdHash):Promise<string>} Returns a function returns an asynchronous
+ * function that accepts a SHA-256 ID hash and returns a promise that resolves with the ONE ID
+ * object microdata string of the ONE object identified by the given SHA-256 ID hash
+ */
+export function createSendIdObjectFn(
+    logSentObject: (idHash: SHA256IdHash) => void,
+    getAccessibleHashStatus: (idHash: SHA256IdHash) => void | boolean,
+    addToUnacknowledgedList: (idHash: SHA256IdHash) => void
+): SendObjectFn {
+    return async function SendObject(data) {
+        MessageBus.send('log', 'SEND-ID-OBJECT: ' + JSON.stringify(data));
+
+        // RECEIVES NETWORK DATA (type enforced below)
+        const idHash = ensureIdHash(data);
+
+        const status = getAccessibleHashStatus(idHash);
+
+        // NOTE: The remote instance will not receive the concrete error message(s)
+
+        if (status === undefined) {
+            throw createError('CES-SENDIDO1', {idHash});
+        }
+
+        if (status) {
+            throw createError('CES-SENDIDO2', {idHash});
+        }
+
+        const microdata = await readUTF8TextFile(idHash);
+
+        if (!microdata.startsWith(ID_OBJ_MICRODATA_START)) {
+            throw createError('CES-SENDIDO3');
+        }
+
+        logSentObject(idHash);
+
+        addToUnacknowledgedList(idHash);
 
         return microdata;
     };

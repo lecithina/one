@@ -5,7 +5,7 @@ import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversio
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe, CRDTMetaData} from '../lib/recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {storeVersionedObjectOmitVersionmap} from '../lib/storage-versioned-objects';
+import {storeVersionedObjectOmitVersionMap} from '../lib/storage-versioned-objects';
 import * as StorageTestInit from './_helpers';
 import {
     initCrdtModules,
@@ -601,7 +601,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
+            const objHash = (await storeVersionedObjectOmitVersionMap(crdt)).hash;
 
             const now = Date.now();
             const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
@@ -630,7 +630,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
+            const objHashV2 = (await storeVersionedObjectOmitVersionMap(crdtV2)).hash;
 
             const nowV2 = Date.now() + 1;
             const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
@@ -669,7 +669,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHash = (await storeVersionedObjectOmitVersionmap(crdt)).hash;
+            const objHash = (await storeVersionedObjectOmitVersionMap(crdt)).hash;
 
             const now = Date.now();
             const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
@@ -713,7 +713,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHashV2 = (await storeVersionedObjectOmitVersionmap(crdtV2)).hash;
+            const objHashV2 = (await storeVersionedObjectOmitVersionMap(crdtV2)).hash;
 
             const nowV2 = Date.now() + 1;
             const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
