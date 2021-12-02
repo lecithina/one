@@ -20,7 +20,6 @@
  * @property {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @property {ProcessAccessObjsDataFn} processAccessObjData
  * @property {HashesCollectorFn} onIteratorObject
- * @property {boolean} idObjectsLatestOnly
  */
 export interface StorageMonitorOptions {
     keepRunning: boolean;
@@ -29,7 +28,6 @@ export interface StorageMonitorOptions {
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean;
     processAccessObjData: ProcessAccessObjsDataFn;
     onIteratorObject: HashesCollectorFn;
-    idObjectsLatestOnly: boolean;
 }
 
 /**
@@ -67,7 +65,7 @@ import type {
 } from './chum-exporter-find-objects';
 import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
-import {iterateGraphFromObject} from './object-graph-iterator';
+import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
 import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {VersionedObjectResult} from './storage';
@@ -152,16 +150,12 @@ function createOnNewAccessObjectFn(
  * start with a concrete object, never with an ID object (IdAccess object).
  * @private
  * @param {HashesCollectorFn} collector
- * @param {boolean} idObjectsLatestOnly
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using a `StopIteratorError`.
  */
-function createIterateOverNewObjectVersionFn(
-    collector: HashesCollectorFn,
-    idObjectsLatestOnly: boolean
-): GraphIteratorFn {
+function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): GraphIteratorFn {
     return async function GraphIteratorFunc({hash, timestamp}) {
         return await iterateGraphFromObject(hash, collector, {
             // IMPORTANT - leave nodes first. This means that the remote importer that asks for
@@ -175,7 +169,7 @@ function createIterateOverNewObjectVersionFn(
             // flat list and perform all transfers in parallel the partial sequentialization is
             // implemented per received object on the side of the importer.
             topDown: false,
-            idObjectsLatestOnly,
+            idLinkIteration: ID_LINK_ITERATION.NONE,
             rootCreationTimestamp: timestamp
         });
     };
@@ -219,7 +213,6 @@ function createOnNewVersionedObjectFn(
                 break;
 
             case 'Access':
-            case 'AccessMutable':
             case 'IdAccess':
                 await onNewAccessObjFn(newObjectData as VersionedObjectResult<Access | IdAccess>);
                 break;
@@ -248,7 +241,6 @@ function createOnNewVersionedObjectFn(
  * @param {function(SHA256IdHash):boolean} options.isMonitoredIdHash
  * @param {ProcessAccessObjsDataFn} options.processAccessObjData
  * @param {HashesCollectorFn} options.onIteratorObject
- * @param {boolean} options.idObjectsLatestOnly
  * @returns {function():void} Returns a function that stops the storage monitoring
  */
 export function initStorageMonitor({
@@ -257,8 +249,7 @@ export function initStorageMonitor({
     remotePersonIdHash,
     isMonitoredIdHash,
     processAccessObjData,
-    onIteratorObject,
-    idObjectsLatestOnly
+    onIteratorObject
 }: StorageMonitorOptions): () => void {
     if (!keepRunning) {
         // Nothing to do => nothing to undo
@@ -268,10 +259,7 @@ export function initStorageMonitor({
     const errorWrapper = createNeverFailAsyncErrorWrapper(onError);
     const onNewGroupObject = createOnNewGroupObjectFn(remotePersonIdHash, processAccessObjData);
     const onNewAccessObject = createOnNewAccessObjectFn(remotePersonIdHash, processAccessObjData);
-    const iterateOverAccessibleGraph = createIterateOverNewObjectVersionFn(
-        onIteratorObject,
-        idObjectsLatestOnly
-    );
+    const iterateOverAccessibleGraph = createIterateOverNewObjectVersionFn(onIteratorObject);
 
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then
@@ -279,7 +267,7 @@ export function initStorageMonitor({
 
     // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
     // objects are still running we may already receive updates. They will just be added to the
-    // hashes collection mixed with those coming from the iterator(s).
+    // hash collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up
     // in the wrong context and not in this one right here, hence the wrapper.
     const onNewObjectCb = errorWrapper(

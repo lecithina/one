@@ -3,7 +3,7 @@
 import {expect} from 'chai';
 
 import {start} from '../lib/logger';
-import {iterateGraphFromObject} from '../lib/object-graph-iterator';
+import {ID_LINK_ITERATION, iterateGraphFromObject} from '../lib/object-graph-iterator';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {createManyObjectsThroughPurePlan, getHashByIdHash, VERSION_UPDATES} from '../lib/storage';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
@@ -316,6 +316,122 @@ describe('Object graph iterator test', () => {
         });
     });
 
+    it('Should ignore duplicates and not iterate past ID links', async () => {
+        const rootIdHash = await ObjectUtils.calculateIdHashOfObj({
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        });
+        const rootHash = await getHashByIdHash(rootIdHash);
+
+        const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>, undefined]> = [];
+
+        const status1 = await iterateGraphFromObject(
+            rootHash,
+            ({hash, links, path, hashesForIdReferences}) => {
+                seqBottomUp.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    // Typecast: We know we WILL get undefined because of value of idLinkIteration
+                    hashesForIdReferences as undefined
+                ]);
+
+                // Test that all dependencies - excl. ID reference dependencies - have already
+                // been seen. We can make no such guarantee for ID references since they may
+                // create loops back to a higher level object.
+                for (const h of links.references) {
+                    expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
+                }
+            },
+            {
+                topDown: false,
+                idLinkIteration: ID_LINK_ITERATION.NONE
+            }
+        );
+
+        expect(status1).to.be.true;
+
+        const seqTopDown: Array<[SHA256Hash, Array<undefined | string>, undefined]> = [];
+
+        const status2 = await iterateGraphFromObject(
+            rootHash,
+            ({hash, path, hashesForIdReferences}) => {
+                seqTopDown.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    // Typecast: We know we WILL get undefined because of value of idLinkIteration
+                    hashesForIdReferences as undefined
+                ]);
+            },
+            {
+                topDown: true,
+                idLinkIteration: ID_LINK_ITERATION.NONE
+            }
+        );
+
+        expect(status2).to.be.true;
+
+        // console.log(
+        //     seqBottomUp.map(
+        //         ([hash, path, hashesForIdRefs]) =>
+        //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
+        //     ).join(',\n')
+        // );
+
+        // Parent: First object referencing it, see createTestObjects()
+        expect(seqBottomUp.length).to.equal(16);
+
+        expect(
+            seqBottomUp.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
+        ).to.deep.equal([
+            [['root', 'o1', 'o11', 'o111'], undefined],
+            [['root', 'o1', 'o11'], undefined],
+            [['root', 'o1', 'o12'], undefined],
+            [['root', 'o1'], undefined],
+            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], undefined],
+            [['root', 'o2', 'o21', 'o211', 'o2111'], undefined],
+            [['root', 'o2', 'o21', 'o211'], undefined],
+            [['root', 'o2', 'o21'], undefined],
+            [['root', 'o2', 'o22'], undefined],
+            [['root', 'o2', 'o23'], undefined],
+            [['root', 'o2', 'o24'], undefined],
+            [['root', 'o2'], undefined],
+            [['root', 'o3', 'o31', 'o312'], undefined],
+            [['root', 'o3', 'o31'], undefined],
+            [['root', 'o3'], undefined],
+            [['root'], undefined]
+        ]);
+
+        // console.log(
+        //     seqTopDown.map(
+        //         ([hash, path, hashesForIdRefs]) =>
+        //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
+        //     ).join(',\n')
+        // );
+
+        expect(seqTopDown.length).to.equal(16);
+
+        expect(
+            seqTopDown.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
+        ).to.deep.equal([
+            [['root'], undefined],
+            [['root', 'o1'], undefined],
+            [['root', 'o1', 'o11'], undefined],
+            [['root', 'o1', 'o11', 'o111'], undefined],
+            [['root', 'o1', 'o12'], undefined],
+            [['root', 'o2'], undefined],
+            [['root', 'o2', 'o21'], undefined],
+            [['root', 'o2', 'o21', 'o211'], undefined],
+            [['root', 'o2', 'o21', 'o211', 'o2111'], undefined],
+            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], undefined],
+            [['root', 'o2', 'o22'], undefined],
+            [['root', 'o2', 'o23'], undefined],
+            [['root', 'o2', 'o24'], undefined],
+            [['root', 'o3'], undefined],
+            [['root', 'o3', 'o31'], undefined],
+            [['root', 'o3', 'o31', 'o312'], undefined]
+        ]);
+    });
+
     it('Should ignore duplicates and use all versions of versioned objects', async () => {
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj({
             $type$: 'OneTest$VersionedReferenceTest',
@@ -328,7 +444,12 @@ describe('Object graph iterator test', () => {
         const status1 = await iterateGraphFromObject(
             rootHash,
             ({hash, links, path, hashesForIdReferences}) => {
-                seqBottomUp.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
+                seqBottomUp.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    // Typecast: We know we won't get undefined because of value of idLinkIteration
+                    hashesForIdReferences as unknown as SHA256Hash[]
+                ]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
@@ -339,7 +460,7 @@ describe('Object graph iterator test', () => {
             },
             {
                 topDown: false,
-                idObjectsLatestOnly: false
+                idLinkIteration: ID_LINK_ITERATION.ALL_VERSIONS
             }
         );
 
@@ -350,11 +471,16 @@ describe('Object graph iterator test', () => {
         const status2 = await iterateGraphFromObject(
             rootHash,
             ({hash, path, hashesForIdReferences}) => {
-                seqTopDown.push([hash, path.map(h => getName(h)), hashesForIdReferences]);
+                seqTopDown.push([
+                    hash,
+                    path.map(h => getName(h)),
+                    // Typecast: We know we won't get undefined because of value of idLinkIteration
+                    hashesForIdReferences as unknown as SHA256Hash[]
+                ]);
             },
             {
                 topDown: true,
-                idObjectsLatestOnly: false
+                idLinkIteration: ID_LINK_ITERATION.ALL_VERSIONS
             }
         );
 
@@ -453,7 +579,7 @@ describe('Object graph iterator test', () => {
             },
             {
                 topDown: false,
-                idObjectsLatestOnly: true
+                idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
             }
         );
 
@@ -468,7 +594,7 @@ describe('Object graph iterator test', () => {
             },
             {
                 topDown: true,
-                idObjectsLatestOnly: true
+                idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
             }
         );
 
@@ -567,7 +693,7 @@ describe('Object graph iterator test', () => {
                 },
                 {
                     topDown: false,
-                    idObjectsLatestOnly: true
+                    idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
                 }
             );
         } catch (err) {
@@ -627,7 +753,7 @@ describe('Object graph iterator test', () => {
                 },
                 {
                     topDown: false,
-                    idObjectsLatestOnly: true
+                    idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
                 }
             );
         } catch (err) {

@@ -22,7 +22,6 @@
  * @property {function(SHA256Hash):void} logError
  * @property {number} [highestRemoteTimestamp=0]
  * @property {boolean} [keepRunning=false]
- * @property {boolean} [idObjectsLatestOnly=false] - See
  * {@link AccessibleObjectsRequestOptions} property of the same name
  * @property {number} [maxNotificationDelay]
  * @property {number} [initialRequestRetryDelay=300]
@@ -33,12 +32,11 @@
 export interface ChumimporterOptions {
     WriteStorage: WriteStorageApi;
     WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash) => void;
+    logSavedObject: (hash: SHA256Hash | SHA256IdHash) => void;
     logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (err: Error) => void;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;
-    idObjectsLatestOnly?: boolean;
     maxNotificationDelay?: number;
     initialRequestRetryDelay?: number;
     nrOfInitialRequestRetries?: number;
@@ -66,12 +64,12 @@ import {createError} from './errors';
 import {registerRecipes} from './instance';
 import {createMessageBus} from './message-bus';
 import {BINARY, hasRecipe, UTF8} from './object-recipes';
-import type {BLOB, CLOB, OneVersionedObjectTypes, Recipe} from './recipes';
+import type {BLOB, CLOB, Recipe} from './recipes';
 import type {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
-import type {SHA256Hash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
 import {isFunction, isInteger, isObject, isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
@@ -122,7 +120,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
 function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
-    onObjectSaved: (hash: SHA256Hash) => void,
+    onObjectSaved: (hash: SHA256Hash | SHA256IdHash) => void,
     onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void
 ): ProcessHashesFn {
     return async function processHashes(data) {
@@ -132,8 +130,14 @@ function createProcessHashesFn(
 
         // Results not needed because they are logged a) into the Chum object, b) by the Plan
         await Promise.all(
-            list.map(async ([objHash, type, idRefDependencies]) => {
+            list.map(async ([objHash, type]) => {
                 if (await exists(objHash)) {
+                    return;
+                }
+
+                if (type === 'ID') {
+                    const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
+                    onObjectSaved(idHash);
                     return;
                 }
 
@@ -153,12 +157,7 @@ function createProcessHashesFn(
                     throw createError('CI-PHFN1', {name: 'UnknownRecipeError', type});
                 }
 
-                // "idRefDependencies" cannot be null, ensureAccessibleObjectsEventData()
-                // ensures null is only allowed when type is BINARY or UTF8
-                const {hash} = await RequestFunctions.getObject(
-                    objHash as SHA256Hash,
-                    idRefDependencies as Array<SHA256Hash<OneVersionedObjectTypes>>
-                );
+                const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
 
                 onObjectSaved(hash);
             })
@@ -220,7 +219,6 @@ export async function createChumImporter({
     logError,
     highestRemoteTimestamp = 0,
     keepRunning = false,
-    idObjectsLatestOnly = false,
     maxNotificationDelay,
     initialRequestRetryDelay = 300,
     nrOfInitialRequestRetries = 15,
@@ -311,7 +309,6 @@ export async function createChumImporter({
         () =>
             RequestFunctions.sendAccessibleObjectsEventsRequest({
                 createdAfter: highestRemoteTimestamp,
-                idObjectsLatestOnly,
                 keepRunning,
                 maxNotificationDelay
             }),
