@@ -83,24 +83,6 @@ interface OneSyncTest$OptionalUnversionedLvl2 {
     listNumApp: number[];
 }
 
-const OneSyncTest$CRDTThrowRecipe: Recipe = {
-    $type$: 'Recipe',
-    name: 'OneSyncTest$CRDTThrow',
-    crdtConfig: new Map(),
-    rule: [
-        {
-            itemprop: 'id',
-            itemtype: {type: 'string'},
-            isId: true
-        },
-        {
-            itemprop: 'listStrApp',
-            itemtype: {type: 'bag', item: {type: 'string'}},
-            optional: true
-        }
-    ]
-};
-
 const OneSyncTest$CRDTListRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTList',
@@ -228,8 +210,7 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 
 // ---------------------- Tests ----------------------
 describe('CRDT instances up down test suite', () => {
-    it('Should initialise instance a second time after closing the first', async () => {
-        /*
+    it.skip('Should initialise instance a second time after closing the first', async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
 
@@ -239,6 +220,5 @@ describe('CRDT instances up down test suite', () => {
         await initCrdtModules();
 
         await closeAndDeleteCurrentInstance();
-        */
     });
 });
