@@ -408,7 +408,7 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
         });
     }
 
-    // Remember the instanceIdHash because closeInstance will set it to undefined
+    // Remember the instanceIdHash because closeInstance will set InstanceIdHash to undefined
     const instanceIdHash = InstanceIdHash;
     closeInstance();
 
