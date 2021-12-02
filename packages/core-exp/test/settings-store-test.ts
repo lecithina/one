@@ -1,12 +1,13 @@
 /* eslint-disable no-await-in-loop */
 import {expect} from 'chai';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import * as StorageTestInit from './_helpers';
 import {SettingsStore} from '../lib/system/settings-store';
 
 describe('Misc - KeyValueStorage', () => {
-    before(() => StorageTestInit.init());
-    after(() => StorageTestInit.deleteTestDB());
+    before(StorageTestInit.init);
+    after(closeAndDeleteCurrentInstance);
 
     it('Should setItem() & getItem()', async () => {
         await SettingsStore.setItem('test$first-key', 'test$first-value');

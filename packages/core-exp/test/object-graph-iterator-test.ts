@@ -11,7 +11,8 @@ import {createCryptoHash} from '../lib/system/crypto-helpers';
 // to access the functions
 import * as ObjectUtils from '../lib/util/object';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {createCodeModule, deleteTestDB, init} from './_helpers';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {createCodeModule, init} from './_helpers';
 import type {OneTest$VersionedReferenceTest} from './_register-types';
 
 start({types: ['error']});
@@ -271,8 +272,9 @@ describe('Object graph iterator test', () => {
         return testObjsByHash.get(hash) as string;
     }
 
-    // eslint-disable-next-line no-console
     before(() => init());
+
+    after(closeAndDeleteCurrentInstance);
 
     it('Should create test object graph', async () => {
         const moduleCode =
@@ -656,6 +658,4 @@ describe('Object graph iterator test', () => {
             ['root', 'o2', 'o23']
         ]);
     });
-
-    after(() => deleteTestDB());
 });
