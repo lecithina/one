@@ -980,6 +980,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     });
 
     it('should refuse to start instance if "secret" is wrong', async () => {
+        closeInstance();
+
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
             secret: 'ONE KEY',
@@ -1243,6 +1245,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
+        closeInstance();
     });
 
     it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
@@ -1290,6 +1293,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             encryptedSomething
         );
         expect(something).to.deep.equal(testSomething);
+        closeInstance();
     });
 
     it('should load types stored with an instance', async () => {
