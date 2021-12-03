@@ -19,7 +19,8 @@ const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
 // ######## Recipe Implementation ########
 
-const crdtTypesToMetaTypes = new Map<OneObjectTypeNames, OneCrdtMetaObjectTypeNames>();
+// todo finish this
+const crdtTypes = new Set<OneCrdtObjectTypeNames>();
 const crdtMetaTypes = new Set<OneCrdtMetaObjectTypeNames>();
 
 /**
@@ -27,7 +28,6 @@ const crdtMetaTypes = new Set<OneCrdtMetaObjectTypeNames>();
  */
 export function clearCrdtRuntimeCollections(): void {
     crdtMetaTypes.clear();
-    crdtTypesToMetaTypes.clear();
 }
 
 /**
@@ -39,17 +39,7 @@ export function clearCrdtRuntimeCollections(): void {
 export function getCrdtMetaRecipeName<T extends OneCrdtObjectTypeNames>(
     crdtObjectName: T
 ): `${T}CrdtMeta` {
-    const crdtMetaObjectName = crdtTypesToMetaTypes.get(crdtObjectName);
-
-    if (crdtMetaObjectName === undefined) {
-        throw new Error(
-            `No CRDT Metatype found for the passed CRDT managed object ${crdtObjectName}`
-        );
-    }
-
-    // TODO after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
-    //  return `${crdtMetaObjectName}CrdtMeta`
-    return crdtMetaObjectName as `${T}CrdtMeta`;
+    return `${crdtObjectName}CrdtMeta`;
 }
 
 /**
@@ -62,8 +52,19 @@ export function isCrdtObject(arg: OneObjectTypes): arg is OneCrdtObjectTypes {
     return isCrdtTypeName(arg.$type$);
 }
 
+/**
+ * Check if the passed versioned object is a crdt type.
+ *
+ * @param {T} arg
+ * @returns {boolean}
+ */
+export function isCrdtObjectRecipe(arg: Recipe): boolean {
+    // todo this should return a CrdtObjectRecipe type. Use omit and expand or something
+    return arg.crdtConfig !== undefined;
+}
+
 export function isCrdtTypeName(arg: OneObjectTypeNames): arg is OneCrdtObjectTypeNames {
-    return crdtTypesToMetaTypes.get(arg) !== undefined;
+    return crdtMetaTypes.has(`${arg}CrdtMeta`);
 }
 
 /**
@@ -115,18 +116,16 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
  * return true.
  *
  * @param {RecipeT} recipe
- * @param {MetaT} crdtRecipeName
  * @returns {Recipe}
  */
-export function generateCrdtMetaRecipe(
-    recipe: Recipe,
-    crdtRecipeName: OneCrdtMetaObjectTypeNames
-): Recipe {
-    if (crdtTypesToMetaTypes.has(recipe.name)) {
-        MessageBus.send('warning', `Type ${recipe.name} is already registered as crdt type.`);
-
-        return getRecipe(crdtRecipeName);
+export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
+    if (!isCrdtObjectRecipe(recipe)) {
+        throw new Error(
+            'Tried to generate CrdtMetaRecipe for non CrdtObject recipe: ' + JSON.stringify(recipe)
+        );
     }
+
+    const crdtRecipeName = `${recipe.name}CrdtMeta` as OneCrdtMetaObjectTypeNames;
 
     if (crdtMetaTypes.has(crdtRecipeName)) {
         MessageBus.send(
@@ -138,8 +137,8 @@ export function generateCrdtMetaRecipe(
     }
 
     // Build the runtime map for determining crdt meta type string based on
-    // the crdt object type
-    crdtTypesToMetaTypes.set(recipe.name, crdtRecipeName);
+    // the crdt object typ
+    crdtTypes.add(recipe.name);
     crdtMetaTypes.add(crdtRecipeName);
 
     const objectCRDT = getCrdtImplementation('object');

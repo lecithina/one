@@ -258,7 +258,8 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
         // TODO remove after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
         // @ts-ignore
         const metaRecipeName: OneCrdtMetaObjectTypeNames = `${recipe.name}CrdtMeta`;
-        const metaRecipe = generateCrdtMetaRecipe(recipe, metaRecipeName);
+        const metaRecipe = generateCrdtMetaRecipe(recipe);
+
         recipes.set(metaRecipeName, metaRecipe);
         MessageBus.send(
             'log',

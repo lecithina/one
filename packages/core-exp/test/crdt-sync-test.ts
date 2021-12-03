@@ -251,10 +251,7 @@ describe('CRDT sychronous test suite', () => {
             let receivedExpectedError = false;
 
             try {
-                generateCrdtMetaRecipe(
-                    OneSyncTest$CRDTThrowRecipe,
-                    'OneSyncTest$CRDTThrowCrdtMeta'
-                );
+                generateCrdtMetaRecipe(OneSyncTest$CRDTThrowRecipe);
             } catch (e) {
                 expect(e.message).contains('Optional lists for CRDTs are not supported');
                 receivedExpectedError = true;
