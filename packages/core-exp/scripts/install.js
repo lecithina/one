@@ -48,11 +48,7 @@ async function preparePublishedPkg() {
 
     console.log(`=> Moving lib/system-${system} => lib/system`);
 
-    try {
-        await rename(join('lib', `system-${system}`), join('lib', 'system'));
-    } catch (err) {
-        console.log(`RENAMING OF system-${system} => lib/system FAILED: ${err}`);
-    }
+    await rename(join('lib', `system-${system}`), join('lib', 'system'));
 
     console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
 
@@ -65,7 +61,7 @@ async function preparePublishedPkg() {
 
 /**
  * Two options: package.json pointed to
- * - the Github source repository and this is a clone of the full repo
+ * - the GitHub source repository and this is a clone of the full repo
  * - the published package, which does not incldue source and development files
  * @returns {Promise<void>}
  */
