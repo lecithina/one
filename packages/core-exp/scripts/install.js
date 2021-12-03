@@ -48,7 +48,11 @@ async function preparePublishedPkg() {
 
     console.log(`=> Moving lib/system-${system} => lib/system`);
 
-    await rename(join('lib', `system-${system}`), join('lib', 'system'));
+    try {
+        await rename(join('lib', `system-${system}`), join('lib', 'system'));
+    } catch (err) {
+        console.log(`RENAMING OF system-${system} => lib/system FAILED: ${err}`);
+    }
 
     console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
 
