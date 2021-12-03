@@ -155,8 +155,7 @@ describe('CRDT check if the metadata generation works.', () => {
     after(closeAndDeleteCurrentInstance);
     it('should generate and register the right meta recipes', async () => {
         const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTGenerationRecipe,
-            'OneTest$CRDTGenerationCrdtMeta'
+            OneTest$CRDTGenerationRecipe
         );
 
         const listStrOne_rules =
@@ -168,8 +167,7 @@ describe('CRDT check if the metadata generation works.', () => {
 
     it('should generate and register the right meta recipes for children', async () => {
         const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
-            OneTest$CRDTGenerationRecursiveRecipe,
-            'OneTest$CRDTGenerationRecursiveCrdtMeta'
+            OneTest$CRDTGenerationRecursiveRecipe
         );
 
         // check if the crdtConfig did not apply to the first level.
