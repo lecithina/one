@@ -1,4 +1,3 @@
-import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
@@ -12,7 +11,7 @@ import {initCrdtModules} from './_helpers-crdt';
  */
 
 // Load the logger module - it will listen on the MessageBus and log certain events
-start({types: ['error', 'warning']});
+start({types: ['error', 'alert']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
