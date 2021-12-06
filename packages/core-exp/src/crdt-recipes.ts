@@ -30,7 +30,7 @@ const crdtMetaTypes = new Set<OneCrdtMetaObjectTypeNames>();
 /**
  * The runtime collections need to be cleared when the instance is closed
  */
-export function clearCrdtRuntimeCollections(): void {
+export function clearCrdtRuntimeSets(): void {
     crdtTypes.clear();
     crdtMetaTypes.clear();
 }

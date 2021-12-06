@@ -85,7 +85,7 @@ export interface InstanceOptions {
 // folder. This line tells tsc to include this file so that there are no problems.
 // import './@OneObjectInterfaces';
 
-import {clearCrdtRuntimeCollections} from './crdt-recipes';
+import {clearCrdtRuntimeSets} from './crdt-recipes';
 import {createError} from './errors';
 import {loadPersonAndInstanceKeys} from './instance-crypto';
 import {createMessageBus} from './message-bus';
@@ -386,7 +386,7 @@ export function closeInstance(): void {
     closeStorage();
     clearRuntimeRecipes();
     clearRvMapTypes();
-    clearCrdtRuntimeCollections();
+    clearCrdtRuntimeSets();
 
     InstanceName = undefined;
     InstanceIdHash = undefined;
