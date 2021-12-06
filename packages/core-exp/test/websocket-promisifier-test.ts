@@ -11,7 +11,7 @@ import {expect} from 'chai';
 
 import {start} from '../lib/logger';
 import {PLATFORMS} from '../lib/platforms';
-import type {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
+import type {FileCreation, UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {
     createFileReadStream,
     createSingleObjectThroughPurePlan,
@@ -32,6 +32,8 @@ import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import * as StorageTestInit from './_helpers';
 import type {OneTest$ReferenceTest} from './_register-types';
+import type {BLOB} from '../lib/recipes';
+import {createFileWriteStream} from '../lib/system/storage-streams';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
@@ -72,8 +74,8 @@ export async function createTestConnection(
         subscribers.add(cb);
     }
 
-    function close(_reason?: string) {
-        websocket?.close();
+    function close(reason?: string) {
+        websocket?.close(CLOSE_CODES.NORMAL, reason);
     }
 
     async function sendMessage(data: string): Promise<void> {
@@ -98,7 +100,12 @@ export async function createTestConnection(
 
         const timeoutId = setTimeout(() => {
             websocket?.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
-            return reject(new Error('Timeout'));
+
+            const err = new Error('WSP-CTO Connection timeout') as Error & {code: number};
+            err.name = 'WebsocketError';
+            err.code = CLOSE_CODES.CONNECT_TIMEOUT;
+
+            return reject(err);
         }, timeout);
 
         function wrappedReject(err: Error): void {
@@ -131,7 +138,7 @@ export async function createTestConnection(
                 return;
             }
 
-            subscribers.forEach(cb => cb(ev.data));
+            subscribers.forEach(cb => cb(new Uint8Array(ev.data)));
         };
     });
 }
@@ -253,7 +260,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     const connectionPartner = 'tests-' + UUID;
 
     const fakeWritestorageApiObj = {
-        createFileWriteStream: StorageStreams.createFileWriteStream
+        createFileWriteStream: StorageStreams.createFileWriteStream,
+        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
+            const stream = createFileWriteStream();
+            stream.write(arrayBuffer);
+            return stream.end();
+        }
     } as WriteStorageApi;
 
     before(async () => {
@@ -276,13 +288,10 @@ describe('WebSocket promisifier and Streams tests', () => {
     });
 
     beforeEach(async () => {
-        console.log('\nMake sure the communication server is running at localhost:8000\n');
-
         const [encryptedConnection1, encryptedConnection2] = await Promise.all([
             createTestConnection(commServerUrl, connectionPartner, 3000),
             createTestConnection(commServerUrl, connectionPartner, 3000)
         ]).catch(err => {
-            console.log('\nMake sure the communication server is running at localhost:8000\n');
             console.log(err);
             throw err;
         });
@@ -296,37 +305,17 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
 
         WS1.promise.catch(err => {
-            console.log(
-                'Client #1 unexpected early close event:',
-                err.code,
-                '"' + err.message + '"'
-            );
+            console.log('Client #1 close event:', err.code, '"' + err.message + '"');
         });
 
         WS2.promise.catch(err => {
-            console.log(
-                'Client #2 unexpected early close event:',
-                err.code,
-                '"' + err.message + '"'
-            );
+            console.log('Client #2 close event:', err.code, '"' + err.message + '"');
         });
     });
 
     afterEach(async () => {
         WS1.close();
         WS2.close();
-
-        try {
-            // const [WS1stats, WS2stats] =
-            await Promise.all([WS1.promise, WS2.promise]);
-            // console.log(
-            //     JSON.stringify(WS1stats, null, 4),
-            //     JSON.stringify(WS2stats, null, 4),
-            //     '\n'
-            // );
-        } catch (err) {
-            console.log(err);
-        }
     });
 
     after(() => {
@@ -484,30 +473,14 @@ describe('WebSocket promisifier and Streams tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(4000);
 
-        let extraWS;
-
         try {
-            const encryptedConnection1 = await createTestConnection(
+            await createTestConnection(
                 'ws://127.0.0.1:8000/',
                 'connecion-timoeut-test-' + UUID,
-                500
+                50
             );
-
-            extraWS = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection1);
         } catch (err) {
             expect(err.code, err).to.equal(4012);
         }
-
-        if (extraWS === undefined) {
-            throw new Error('extraWs is undefined');
-        }
-
-        try {
-            await extraWS.promise;
-        } catch (err) {
-            expect(err.code, err).to.equal(4012);
-        }
-
-        extraWS.close();
     });
 });
