@@ -18,6 +18,7 @@ const MessageBus = createMessageBus('crdt-recipes');
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
 // ######## Recipe Implementation ########
+
 // CrdtRecipes have crdtConfig as a mandatory property
 export interface CrdtRecipes extends Omit<Recipe, 'crdtConfig'> {
     crdtConfig: Recipe['crdtConfig'];
@@ -49,7 +50,7 @@ export function getCrdtMetaRecipeName<T extends OneCrdtObjectTypeNames>(
 /**
  * Check if the passed versioned object is a crdt type.
  *
- * @param {T} arg
+ * @param {OneObjectTypes} arg
  * @returns {boolean}
  */
 export function isCrdtObject(arg: OneObjectTypes): arg is OneCrdtObjectTypes {
@@ -59,13 +60,19 @@ export function isCrdtObject(arg: OneObjectTypes): arg is OneCrdtObjectTypes {
 /**
  * Check if the passed versioned object is a crdt type.
  *
- * @param {T} arg
+ * @param {Recipe} arg
  * @returns {boolean}
  */
 export function isCrdtObjectRecipe(arg: Recipe): arg is CrdtRecipes {
     return arg.crdtConfig !== undefined;
 }
 
+/**
+ * Checks if the passed object type name is a crdt object type name.
+ *
+ * @param {OneObjectTypeNames} arg
+ * @returns {boolean}
+ */
 export function isCrdtTypeName(arg: OneObjectTypeNames): arg is OneCrdtObjectTypeNames {
     return crdtTypes.has(arg as OneCrdtObjectTypeNames);
 }
@@ -73,13 +80,19 @@ export function isCrdtTypeName(arg: OneObjectTypeNames): arg is OneCrdtObjectTyp
 /**
  * Check if the passed versioned object is a crdt type.
  *
- * @param {T} arg
+ * @param {OneObjectTypes} arg
  * @returns {boolean}
  */
 export function isCrdtMetaObject(arg: OneObjectTypes): arg is OneCrdtMetaObjectTypes {
     return isCrdtMetaTypeName(arg.$type$);
 }
 
+/**
+ * Check if the object type name is a crdt meta object type name
+ *
+ * @param {OneObjectTypeNames} arg
+ * @returns {boolean}
+ */
 export function isCrdtMetaTypeName(arg: OneObjectTypeNames): arg is OneCrdtMetaObjectTypeNames {
     return crdtMetaTypes.has(arg as OneCrdtMetaObjectTypeNames);
 }
