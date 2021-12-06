@@ -1,5 +1,5 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import {CRDTImplementationNames, getCrdtImplementation} from './crdt/CRDTRegistry';
+import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {getRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
@@ -23,7 +23,6 @@ export interface CrdtRecipes extends Omit<Recipe, 'crdtConfig'> {
     crdtConfig: Recipe['crdtConfig'];
 }
 
-// todo finish this
 const crdtTypes = new Set<OneCrdtObjectTypeNames>();
 const crdtMetaTypes = new Set<OneCrdtMetaObjectTypeNames>();
 
@@ -31,6 +30,7 @@ const crdtMetaTypes = new Set<OneCrdtMetaObjectTypeNames>();
  * The runtime collections need to be cleared when the instance is closed
  */
 export function clearCrdtRuntimeCollections(): void {
+    crdtTypes.clear();
     crdtMetaTypes.clear();
 }
 
@@ -67,7 +67,7 @@ export function isCrdtObjectRecipe(arg: Recipe): arg is CrdtRecipes {
 }
 
 export function isCrdtTypeName(arg: OneObjectTypeNames): arg is OneCrdtObjectTypeNames {
-    return crdtMetaTypes.has(`${arg}CrdtMeta`);
+    return crdtTypes.has(arg as OneCrdtObjectTypeNames);
 }
 
 /**
@@ -128,21 +128,21 @@ export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
         );
     }
 
-    const crdtRecipeName = `${recipe.name}CrdtMeta` as OneCrdtMetaObjectTypeNames;
+    const crdtTypeName = recipe.name as OneCrdtObjectTypeNames;
+    const crdtMetaRecipeName: OneCrdtMetaObjectTypeNames = `${crdtTypeName}CrdtMeta`;
 
-    if (crdtMetaTypes.has(crdtRecipeName)) {
+    if (crdtMetaTypes.has(crdtMetaRecipeName)) {
         MessageBus.send(
-            'warning',
-            `Type ${crdtRecipeName} is already registered as crdt meta type.`
+            'alert',
+            `Type ${crdtMetaRecipeName} is already registered as crdt meta type.`
         );
 
-        return getRecipe(crdtRecipeName);
+        return getRecipe(crdtMetaRecipeName);
     }
 
-    // Build the runtime map for determining crdt meta type string based on
-    // the crdt object typ
-    crdtTypes.add(recipe.name);
-    crdtMetaTypes.add(crdtRecipeName);
+    // Build the runtime maps for crdt- and crdt-meta types
+    crdtTypes.add(crdtTypeName);
+    crdtMetaTypes.add(crdtMetaRecipeName);
 
     const objectCRDT = getCrdtImplementation('object');
 
@@ -153,7 +153,7 @@ export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
     // Build the recipe and return it.
     return {
         $type$: 'Recipe',
-        name: crdtRecipeName,
+        name: crdtMetaRecipeName,
         rule: [
             {
                 itemprop: 'data',
