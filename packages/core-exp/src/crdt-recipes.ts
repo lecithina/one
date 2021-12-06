@@ -1,5 +1,5 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import {getCrdtImplementation} from './crdt/CRDTRegistry';
+import {CRDTImplementationNames, getCrdtImplementation} from './crdt/CRDTRegistry';
 import {getRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
@@ -18,6 +18,10 @@ const MessageBus = createMessageBus('crdt-recipes');
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
 // ######## Recipe Implementation ########
+// CrdtRecipes have crdtConfig as a mandatory property
+export interface CrdtRecipes extends Omit<Recipe, 'crdtConfig'> {
+    crdtConfig: Recipe['crdtConfig'];
+}
 
 // todo finish this
 const crdtTypes = new Set<OneCrdtObjectTypeNames>();
@@ -58,7 +62,7 @@ export function isCrdtObject(arg: OneObjectTypes): arg is OneCrdtObjectTypes {
  * @param {T} arg
  * @returns {boolean}
  */
-export function isCrdtObjectRecipe(arg: Recipe): boolean {
+export function isCrdtObjectRecipe(arg: Recipe): arg is CrdtRecipes {
     // todo this should return a CrdtObjectRecipe type. Use omit and expand or something
     return arg.crdtConfig !== undefined;
 }
