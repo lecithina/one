@@ -89,7 +89,7 @@ export function isCrdtMetaObject(arg: OneObjectTypes): arg is OneCrdtMetaObjectT
 }
 
 /**
- * Check if the object type name is a crdt meta object type name
+ * Check if the object type name is a crdt meta-object type name
  *
  * @param {OneObjectTypeNames} arg
  * @returns {boolean}
@@ -132,10 +132,12 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
  * This also registers the passed recipe as CRDT recipe, so that the is* functions in this module
  * return true.
  *
+ * Silently returns the existing meta recipe if it was already added.
+ *
  * @param {RecipeT} recipe
  * @returns {Recipe}
  */
-export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
+export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
     if (!isCrdtObjectRecipe(recipe)) {
         throw createError('CRDTR-GCMR1', recipe);
     }
@@ -144,11 +146,6 @@ export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
     const crdtMetaRecipeName: OneCrdtMetaObjectTypeNames = `${crdtTypeName}CrdtMeta`;
 
     if (crdtMetaTypes.has(crdtMetaRecipeName)) {
-        MessageBus.send(
-            'alert',
-            `Type ${crdtMetaRecipeName} is already registered as crdt meta type.`
-        );
-
         return getRecipe(crdtMetaRecipeName);
     }
 
@@ -197,7 +194,7 @@ export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
 }
 
 /**
- * When a crdt has reference to object children which are not CRDTs themself.
+ * When a crdt has reference to object children which are not CRDTs themselves.
  * The crdtConfig still allows to configure the algorithm to use on these children.
  *
  * This is done via <itemprop>'.'<itemprop> notation when the path to the child is specified.
