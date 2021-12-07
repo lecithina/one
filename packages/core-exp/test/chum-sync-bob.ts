@@ -1,5 +1,7 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
+import type {ChumSyncOptions} from '../lib/chum-sync';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
@@ -16,7 +18,6 @@ import {calculateIdHashOfObj} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import {
     checkExistence,
@@ -26,6 +27,7 @@ import {
     FUNCTION
 } from './_chum-sync-common';
 import * as StorageHelpers from './_helpers';
+import {createWsPromiObj} from './chum-sync-alice-test';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 start({includeInstanceName: true, types: ['error']});
@@ -81,18 +83,18 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
         waitedForInit = true;
     }
 
+    const [aliceId, bobId] = await Promise.all([
+        calculateIdHashOfObj(CONFIGURATION.alice.person),
+        calculateIdHashOfObj(CONFIGURATION.bob.person)
+    ]);
+
     const initialChumObj = {
-        commServerUrl: `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
-        commServerGroupName: `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
+        connection: await createWsPromiObj(bobId, aliceId),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.bob.instance.name,
         remoteInstanceName: CONFIGURATION.alice.instance.name,
-        personForAuthAtRemote: await calculateIdHashOfObj(CONFIGURATION.bob.person),
-        secretForAuthAtRemote:
-            'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
-        getStopFunction: (ignore: any) => undefined,
         keepRunning: false
-    };
+    } as ChumSyncOptions;
 
     return createSingleObjectThroughImpurePlan({module: '@one/chum-sync'}, initialChumObj);
 }

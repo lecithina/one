@@ -11,11 +11,13 @@ import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
 import {promises} from 'fs';
 
+import type {ChumSyncOptions} from '../lib/chum-sync';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
-import type {Chum, CLOB, Person} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage';
+import type {BLOB, Chum, CLOB, Person} from '../lib/recipes';
+import type {FileCreation, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
@@ -24,14 +26,15 @@ import {
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import * as CommunicationServer from './_communication-server';
 import type {AnyFunction} from '../lib/util/function';
 
 import type {AnyObject} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
+import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
+
 import {
     checkExistence,
     CONFIGURATION,
@@ -39,12 +42,41 @@ import {
     errObjConverter,
     FUNCTION
 } from './_chum-sync-common';
+import * as CommunicationServer from './_communication-server';
 import {createCodeModule, init} from './_helpers';
 import type {
     OneTest$BlobAttachment,
     OneTest$ClobAttachment,
     OneTest$Email
 } from './_register-types';
+import {createTestConnection} from './_websocket-connection';
+
+/**
+ * Create the "connection" property for the chum-sync modules {@link ChumSyncOptions} object.
+ * @param {SHA256IdHash} localId
+ * @param {SHA256IdHash} remoteId
+ * @returns {Promise<WebsocketPromisifierAPI>}
+ */
+export async function createWsPromiObj(
+    localId: SHA256IdHash<Person>,
+    remoteId: SHA256IdHash<Person>
+): Promise<WebsocketPromisifierAPI> {
+    const encryptedConnection = await createTestConnection(
+        `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
+        `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
+        3000
+    ).catch(err => {
+        console.log(err);
+        throw err;
+    });
+
+    const ws = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection);
+
+    ws.remotePersonIdHash = remoteId;
+    ws.localPersonIdHash = localId;
+
+    return ws;
+}
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 start({includeInstanceName: true, types: ['error']});
@@ -53,16 +85,21 @@ const MessageBus = createMessageBus('test:chum-sync-alice');
 
 const readFile = promises.readFile;
 
-describe('ChumSync Alice tests', () => {
-    // FUNNY HAck - I don't want "unreachable code" warnings...
-    if (Math.random() < 10) {
-        return;
+const fakeWritestorageApiObj = {
+    createFileWriteStream: createFileWriteStream,
+    storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
+        const stream = createFileWriteStream();
+        stream.write(arrayBuffer);
+        return stream.end();
     }
+} as WriteStorageApi;
 
+describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj: AnyObject;
     let BobsProcess: ChildProcess;
     let bobIdRef: SHA256IdHash<Person>;
     let aliceIdRef: SHA256IdHash<Person>;
+
     // let instance;
 
     const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
@@ -85,54 +122,6 @@ describe('ChumSync Alice tests', () => {
             requestId += 1;
         });
     }
-
-    beforeEach(async () => {
-        MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
-
-        CommunicationServer.stop();
-        CommunicationServer.start({silent: true});
-
-        try {
-            await sendToBob(FUNCTION.init);
-        } catch (err) {
-            MessageBus.send('error', err);
-        }
-
-        // instance =
-        await init({
-            email: CONFIGURATION.alice.initialDataObj.email,
-            name: CONFIGURATION.alice.initialDataObj.instanceName,
-            dbKey: CONFIGURATION.alice.initialDataObj.directory
-        });
-
-        // need to store both users for the authentication to work
-        const [alice, bob] = await createManyObjectsThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            CONFIGURATION.alice.person,
-            CONFIGURATION.bob.person
-        );
-
-        defaultInitialChumObj = {
-            commServerUrl: `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
-            commServerGroupName: `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
-            chumName: 'MochaTest',
-            localInstanceName: CONFIGURATION.alice.instance.name,
-            remoteInstanceName: CONFIGURATION.bob.instance.name,
-            personForAuthAtRemote: alice.idHash,
-            secretForAuthAtRemote:
-                'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
-            getStopFunction: (wsClose: any) => wsClose,
-            keepRunning: false,
-            idObjectLatestOnly: false,
-            maxNotificationDelay: 20
-        } as const;
-
-        bobIdRef = bob.idHash;
-        aliceIdRef = alice.idHash;
-    });
 
     before(() => {
         MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
@@ -175,7 +164,52 @@ describe('ChumSync Alice tests', () => {
         });
     });
 
-    it('should run a full sync of no accessible objects', async function test12() {
+    beforeEach(async () => {
+        MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
+
+        CommunicationServer.stop();
+        CommunicationServer.start({silent: true});
+
+        try {
+            await sendToBob(FUNCTION.init);
+        } catch (err) {
+            MessageBus.send('error', err);
+        }
+
+        // instance =
+        await init({
+            email: CONFIGURATION.alice.initialDataObj.email,
+            name: CONFIGURATION.alice.initialDataObj.instanceName,
+            dbKey: CONFIGURATION.alice.initialDataObj.directory
+        });
+
+        // need to store both users for the authentication to work
+        const [alice, bob] = await createManyObjectsThroughPurePlan(
+            {
+                module: '@one/identity',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            CONFIGURATION.alice.person,
+            CONFIGURATION.bob.person
+        );
+
+        defaultInitialChumObj = {
+            connection: await createWsPromiObj(alice.idHash, bob.idHash),
+            chumName: 'MochaTest',
+            localInstanceName: CONFIGURATION.alice.instance.name,
+            remoteInstanceName: CONFIGURATION.bob.instance.name,
+            keepRunning: false,
+            maxNotificationDelay: 20
+            // initialRequestRetryDelay?: number;
+            // nrOfInitialRequestRetries?: number;
+            // eventNotifier?: (data: object) => void;
+        } as ChumSyncOptions;
+
+        bobIdRef = bob.idHash;
+        aliceIdRef = alice.idHash;
+    });
+
+    it.only('should run a full sync of no accessible objects', async function test12() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -347,9 +381,6 @@ describe('ChumSync Alice tests', () => {
             {module: '@one/chum-sync'},
             Object.assign({}, defaultInitialChumObj, {
                 keepRunning: true,
-                getStopFunction: (closeFn: AnyFunction) => {
-                    stopChum = closeFn;
-                },
                 maxNotificationDelay: 20
             })
         );
@@ -560,10 +591,6 @@ describe('ChumSync Alice tests', () => {
             {module: '@one/chum-sync'},
             Object.assign({}, defaultInitialChumObj, {
                 keepRunning: true,
-                getStopFunction: (closeFn: AnyFunction) => {
-                    stopChum = closeFn;
-                },
-                idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
             })
         );
@@ -745,9 +772,6 @@ describe('ChumSync Alice tests', () => {
             {module: '@one/chum-sync'},
             Object.assign({}, defaultInitialChumObj, {
                 keepRunning: true,
-                getStopFunction: (closeFn: AnyFunction) => {
-                    stopChum = closeFn;
-                },
                 maxNotificationDelay: 20
             })
         );
@@ -822,10 +846,6 @@ describe('ChumSync Alice tests', () => {
             {module: '@one/chum-sync'},
             Object.assign({}, defaultInitialChumObj, {
                 keepRunning: true,
-                getStopFunction: (closeFn: AnyFunction) => {
-                    stopChum = closeFn;
-                },
-                idObjectsLatestOnly: false,
                 maxNotificationDelay: 20
             })
         );
@@ -948,7 +968,8 @@ describe('ChumSync Alice tests', () => {
         const result = await sendToBob(FUNCTION.checkExistence, moduleRes.hash);
         expect(result).to.equal(true);
 
-        // Bob will try to load the module and test if it has the same function as the one we sent
+        // Bob will try to load the module and test if it has the same function as the one we
+        // sent
         const hasSameFunction = await sendToBob(FUNCTION.moduleTest, {
             moduleName: moduleRef,
             fnName
