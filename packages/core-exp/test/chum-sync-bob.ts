@@ -15,7 +15,6 @@ import {
 } from '../lib/storage';
 import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
-import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
 
@@ -105,18 +104,18 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
 async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "onGoingChum"');
 
+    const [aliceId, bobId] = await Promise.all([
+        calculateIdHashOfObj(CONFIGURATION.alice.person),
+        calculateIdHashOfObj(CONFIGURATION.bob.person)
+    ]);
+
     return createSingleObjectThroughImpurePlan(
         {module: '@one/chum-sync'},
         {
-            commServerUrl: `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
-            commServerGroupName: `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
+            connection: await createWsPromiObj(bobId, aliceId),
             chumName: 'MochaTest',
             localInstanceName: CONFIGURATION.bob.instance.name,
             remoteInstanceName: CONFIGURATION.alice.instance.name,
-            personForAuthAtRemote: await calculateIdHashOfObj(CONFIGURATION.bob.person),
-            secretForAuthAtRemote:
-                'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
-            getStopFunction: (ignore: any) => undefined,
             keepRunning: true,
             maxNotificationDelay: 20
         }
