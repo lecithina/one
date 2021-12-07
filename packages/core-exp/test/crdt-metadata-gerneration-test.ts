@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
@@ -45,7 +46,7 @@ interface OneTest$CRDTGeneration {
     listStrOne: string[];
 }
 
-const OneTest$CRDTGenerationRecipe: Recipe = {
+const OneTest$CRDTGenerationRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTGeneration',
     crdtConfig: new Map([['listStrOne', 'LWWSet']]),
@@ -68,7 +69,7 @@ interface OneTest$CRDTGenerationRecursive {
     unversionedLvl1: SHA256Hash<OneTest$GenerationUnversionedLevel1>;
 }
 
-const OneTest$CRDTGenerationRecursiveRecipe: Recipe = {
+const OneTest$CRDTGenerationRecursiveRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTGenerationRecursive',
     crdtConfig: new Map([['unversionedLvl1.unversionedLvl2.listStrOne', 'LWWSet']]),
