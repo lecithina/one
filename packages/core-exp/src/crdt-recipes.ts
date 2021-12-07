@@ -20,7 +20,7 @@ const DUMMY_RULE_ITEMPROP = 'DUMMY';
 // ######## Recipe Implementation ########
 
 // CrdtRecipes have crdtConfig as a mandatory property
-export interface CrdtRecipes extends Omit<Recipe, 'crdtConfig'> {
+export interface CrdtRecipe extends Omit<Recipe, 'crdtConfig'> {
     crdtConfig: Recipe['crdtConfig'];
 }
 
@@ -63,7 +63,7 @@ export function isCrdtObject(arg: OneObjectTypes): arg is OneCrdtObjectTypes {
  * @param {Recipe} arg
  * @returns {boolean}
  */
-export function isCrdtObjectRecipe(arg: Recipe): arg is CrdtRecipes {
+export function isCrdtObjectRecipe(arg: Recipe): arg is CrdtRecipe {
     return arg.crdtConfig !== undefined;
 }
 

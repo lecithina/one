@@ -1,6 +1,7 @@
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules} from './_helpers-crdt';
@@ -82,7 +83,7 @@ interface OneSyncTest$OptionalUnversionedLvl2 {
     listNumApp: number[];
 }
 
-const OneSyncTest$CRDTListRecipe: Recipe = {
+const OneSyncTest$CRDTListRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTList',
     crdtConfig: new Map(),
@@ -99,7 +100,7 @@ const OneSyncTest$CRDTListRecipe: Recipe = {
     ]
 };
 
-const OneSyncTest$CRDTSimpleRecipe: Recipe = {
+const OneSyncTest$CRDTSimpleRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTSimple',
     crdtConfig: new Map(),
@@ -131,7 +132,7 @@ const OneSyncTest$CRDTSimpleRecipe: Recipe = {
         }
     ]
 };
-const OneSyncTest$CRDTOptionalRecipe: Recipe = {
+const OneSyncTest$CRDTOptionalRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTOptional',
     crdtConfig: new Map(),
@@ -152,7 +153,7 @@ const OneSyncTest$CRDTOptionalRecipe: Recipe = {
     ]
 };
 
-const OneSyncTest$CRDTStringRecipe: Recipe = {
+const OneSyncTest$CRDTStringRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTString',
     crdtConfig: new Map(),
