@@ -1,5 +1,6 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
+import {createError} from './errors';
 import {getRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
@@ -136,9 +137,7 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
  */
 export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
     if (!isCrdtObjectRecipe(recipe)) {
-        throw new Error(
-            'Tried to generate CrdtMetaRecipe for non CrdtObject recipe: ' + JSON.stringify(recipe)
-        );
+        throw createError('CRDTR-GCMR1', recipe);
     }
 
     const crdtTypeName = recipe.name as OneCrdtObjectTypeNames;
@@ -160,7 +159,7 @@ export function generateCrdtMetaRecipe(recipe: Recipe): Recipe {
     const objectCRDT = getCrdtImplementation('object');
 
     if (objectCRDT === undefined) {
-        throw new Error('Object CRDT implementation not found.');
+        throw createError('CRDTR-GCMR2');
     }
 
     // Build the recipe and return it.
@@ -267,7 +266,7 @@ export function generateMetaRecipeForRule(
     const ACCEPTED_RECORD_TYPE = new Set(['array', 'bag']);
 
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type) && rule.optional) {
-        throw new Error(`Optional lists for CRDTs are not supported: ${rule}`);
+        throw createError('CRDTR-GMRFR1', rule);
     }
 
     // Here we have three classes of data:
@@ -349,13 +348,13 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     }
 
     if (rule.itemtype.type !== 'referenceToObj') {
-        throw new Error(`referenceToObj is undefined for rule ${rule}`);
+        throw createError('CRDTR-GMRFRFRWRTO1', rule);
     }
 
     const references = rule.itemtype.allowedTypes;
 
     if (references === undefined) {
-        throw new Error(`referenceToObj is undefined for rule ${rule}`);
+        throw createError('CRDTR-GMRFRFRWRTO1', rule);
     }
 
     // Extract the first object reference from the set
