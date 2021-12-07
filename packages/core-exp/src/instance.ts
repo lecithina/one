@@ -102,6 +102,7 @@ import {VERSION_UPDATES} from './storage-base-common';
 import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
+import {createCryptoHash} from './system/crypto-helpers';
 import {closeStorage, deleteStorage, initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
