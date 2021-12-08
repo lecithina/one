@@ -12,6 +12,7 @@
  */
 
 import {createError} from '../errors';
+import type {InstanceOptions} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
@@ -97,21 +98,32 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
 }
 
 /**
+ *
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string | undefined} directory - Allows deleting inactive instances
+ * e.g. in case of a forgotten password
  * @returns {Promise<void>}
  */
-export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+export async function deleteStorage(
+    instanceIdHash: SHA256IdHash<Instance>,
+    directory?: InstanceOptions['directory']
+): Promise<void> {
     throw createError('DUMMY');
 }
 
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string | undefined} directory  - Allows test for inactive instances
+ * e.g. in case to check if an instance exists before initializing it
  * @returns {Promise<boolean>}
  */
-export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
+export async function doesStorageExist(
+    instanceIdHash: SHA256IdHash<Instance>,
+    directory?: InstanceOptions['directory']
+): Promise<boolean> {
     throw createError('DUMMY');
 }
 

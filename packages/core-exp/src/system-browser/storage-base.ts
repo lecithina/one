@@ -74,6 +74,7 @@
  */
 
 import {createError} from '../errors';
+import type {InstanceOptions} from '../instance';
 import {closeInstance} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
@@ -385,10 +386,16 @@ export function closeStorage(): void {
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string | undefined} directory - Allows deleting inactive instances
+ * e.g. in case of a forgotten password
  * @returns {Promise<void>}
  */
-export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
-    const databaseName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
+export async function deleteStorage(
+    instanceIdHash: SHA256IdHash<Instance>,
+    directory?: InstanceOptions['directory']
+): Promise<void> {
+    const databaseName =
+        directory === undefined ? (DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME) : directory;
 
     const storage = await doesStorageExist(instanceIdHash);
 
@@ -437,10 +444,16 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string | undefined} directory  - Allows test for inactive instances
+ * e.g. in case to check if an instance exists before initializing it
  * @returns {Promise<boolean>}
  */
-export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    const dbName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
+export async function doesStorageExist(
+    instanceIdHash: SHA256IdHash<Instance>,
+    directory?: InstanceOptions['directory']
+): Promise<boolean> {
+    const databaseName =
+        directory === undefined ? (DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME) : directory;
 
     // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
     // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
@@ -450,7 +463,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 
     const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
         if (db.name !== undefined) {
-            result.push(db.name.replace(dbName + '#', '') as SHA256IdHash<Instance>);
+            result.push(db.name.replace(databaseName + '#', '') as SHA256IdHash<Instance>);
         }
 
         return result;
