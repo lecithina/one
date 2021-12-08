@@ -439,6 +439,7 @@ export async function deleteStorage(
             };
         }, 10);
     });
+    DB_NAME = undefined;
 }
 
 /**
