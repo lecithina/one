@@ -59,10 +59,11 @@ const ERRORS = {
 
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
 
-    'CRDTR-GCMR1': 'Tried to generate CrdtMetaRecipe for non CrdtObject recipe: $recipe',
-    'CRDTR-GCMR2': 'Object CRDT implementation not found.',
-    'CRDTR-GMRFR1': 'Optional lists for CRDTs are not supported: $rule',
-    'CRDTR-GMRFRFRWRTO1': 'referenceToObj is undefined for rule: $rule',
+    'CRDTR-G1': 'Tried to generate CrdtMetaRecipe for non CrdtObject recipe: $recipe',
+    'CRDTR-G2': 'Object CRDT implementation not found.',
+    'CRDTR-GM1': 'Optional lists for CRDTs are not supported: $rule',
+    'CRDTR-GMR1': 'referenceToObj is undefined for rule: $rule',
+    'CRDTR-GMR2': 'referenceToObj is undefined for rule: $rule',
 
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
