@@ -4,6 +4,7 @@ import {getObjectByIdObj} from '../lib/storage';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
@@ -63,7 +64,7 @@ interface OneTest$RecursiveUnversionedLvl2 {
     listNumApp: number[];
 }
 
-const OneTest$CRDTRecursiveRecipe: Recipe = {
+const OneTest$CRDTRecursiveRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTRecursive',
     crdtConfig: new Map(),

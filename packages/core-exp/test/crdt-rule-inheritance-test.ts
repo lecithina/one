@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe, RecipeRule} from '../lib/recipes';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {resolveRuleInheritance} from '../lib/object-recipes';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules} from './_helpers-crdt';
@@ -38,7 +39,7 @@ interface OneTest$CRDTRuleInheritanceRecursive {
     unversionedLvl1: SHA256Hash<OneTest$CRDTRuleInheritanceUnversionedLevel1>;
 }
 
-const OneTest$CRDTRuleInheritanceRecursiveRecipe: Recipe = {
+const OneTest$CRDTRuleInheritanceRecursiveRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTRuleInheritanceRecursive',
     crdtConfig: new Map([['unversionedLvl1.listStrOne', 'LWWSet']]),
