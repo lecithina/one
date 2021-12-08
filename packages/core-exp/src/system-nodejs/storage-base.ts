@@ -29,6 +29,7 @@
 import {constants, createReadStream, promises} from 'fs';
 import {join, sep} from 'path';
 import {createError} from '../errors';
+import type {InstanceOptions} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
@@ -323,10 +324,20 @@ export function closeStorage(): void {
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string | undefined} directory - Allows deleting inactive instances
+ * e.g. in case of a forgotten password
  * @returns {Promise<void>}
  */
-export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
-    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
+export async function deleteStorage(
+    instanceIdHash: SHA256IdHash<Instance>,
+    directory?: InstanceOptions['directory']
+): Promise<void> {
+    const directoryPath =
+        directory === undefined
+            ? BASE_DIR === undefined
+                ? DEFAULT_STORAGE_DIRECTORY
+                : BASE_DIR
+            : directory;
 
     const storage = await doesStorageExist(instanceIdHash);
 
@@ -355,10 +366,20 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @param {string | undefined} directory  - Allows test for inactive instances
+ * e.g. in case to check if an instance exists before initializing it
  * @returns {Promise<boolean>}
  */
-export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
+export async function doesStorageExist(
+    instanceIdHash: SHA256IdHash<Instance>,
+    directory?: InstanceOptions['directory']
+): Promise<boolean> {
+    const directoryPath =
+        directory === undefined
+            ? BASE_DIR === undefined
+                ? DEFAULT_STORAGE_DIRECTORY
+                : BASE_DIR
+            : directory;
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
