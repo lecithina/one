@@ -28,7 +28,7 @@
         "prepublishOnly": "node ./scripts/prepublishOnly.js",
         "install": "node ./scripts/install.js",
         "build": "node ./scripts/build.js",
-        "test": "npx --no-install mocha test/*-test.js",
+        "test": "npx --no-install mocha test/*-test.js --exit",
         "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
     },
     "mocha": {
