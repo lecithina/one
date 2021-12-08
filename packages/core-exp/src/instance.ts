@@ -437,11 +437,13 @@ export async function deleteInstance(
 ): Promise<void> {
     const instanceIdHash = await calculateInstanceIdHash(instanceName, email);
 
-    if (await instanceExists(instanceName, email)) {
-        await deleteStorage(instanceIdHash);
-    } else {
+    if (!(await instanceExists(instanceName, email))) {
+        // We want to throw an error is if someone tries to delete an instance that
+        // doesn't exist deleteStorage would silently ignore it.
         throw createError('IN-DI1', {instanceName, email});
     }
+
+    await deleteStorage(instanceIdHash);
 }
 
 /**
