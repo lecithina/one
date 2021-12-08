@@ -33,7 +33,7 @@ describe('ONE instance setup tests', async () => {
 
         const exists2 = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists2).to.be.false;
-        closeInstance();
+        await closeAndDeleteCurrentInstance();
     });
     it('should fail to delete the instance', async () => {
         try {
@@ -42,6 +42,23 @@ describe('ONE instance setup tests', async () => {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-call
             expect(err.toString().includes('IN-DI1')).to.be.true;
         }
+    });
+
+    it('should check somewhere else for existing instance', async () => {
+        const directory = 'instance-test-folder';
+        await initInstance({...instanceOptions, directory});
+
+        const exists = await instanceExists(instanceOptions.name, instanceOptions.email, directory);
+        expect(exists).to.be.true;
+
+        await closeAndDeleteCurrentInstance();
+
+        const exists2 = await instanceExists(
+            instanceOptions.name,
+            instanceOptions.email,
+            directory
+        );
+        expect(exists2).to.be.false;
     });
     it('should delete the instance', async () => {
         await initInstance(instanceOptions);
