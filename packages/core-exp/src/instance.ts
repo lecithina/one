@@ -412,16 +412,14 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
  * Allows checking if an instance exists without an active instance.
  * @param {InstanceOptions.name} instanceName
  * @param {InstanceOptions.email} email
- * @param {InstanceOptions.directory} directory
  * @returns {Promise<boolean>}
  */
 export async function instanceExists(
     instanceName: InstanceOptions['name'],
-    email: InstanceOptions['email'],
-    directory?: InstanceOptions['directory']
+    email: InstanceOptions['email']
 ): Promise<boolean> {
     const instanceIdHash = await calculateInstanceIdHash(instanceName, email);
-    return await doesStorageExist(instanceIdHash, directory);
+    return await doesStorageExist(instanceIdHash);
 }
 
 /**
@@ -430,21 +428,19 @@ export async function instanceExists(
  *
  * @param {InstanceOptions.name} instanceName
  * @param {InstanceOptions.email} email
- * @param {InstanceOptions.directory} directory - Allows deleting inactive instances
  * e.g. in case of a forgotten password
  * @returns {Promise<boolean>}
  */
 export async function deleteInstance(
     instanceName: InstanceOptions['name'],
-    email: InstanceOptions['email'],
-    directory?: InstanceOptions['directory']
+    email: InstanceOptions['email']
 ): Promise<void> {
     const instanceIdHash = await calculateInstanceIdHash(instanceName, email);
 
-    if (await instanceExists(instanceName, email, directory)) {
-        await deleteStorage(instanceIdHash, directory);
+    if (await instanceExists(instanceName, email)) {
+        await deleteStorage(instanceIdHash);
     } else {
-        throw createError('IN-DI1', {instanceName, email, directory});
+        throw createError('IN-DI1', {instanceName, email});
     }
 }
 
