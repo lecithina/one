@@ -139,7 +139,7 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
  */
 export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
     if (!isCrdtObjectRecipe(recipe)) {
-        throw createError('CRDTR-GCMR1', recipe);
+        throw createError('CRDTR-G1', recipe);
     }
 
     const crdtTypeName = recipe.name as OneCrdtObjectTypeNames;
@@ -156,7 +156,7 @@ export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
     const objectCRDT = getCrdtImplementation('object');
 
     if (objectCRDT === undefined) {
-        throw createError('CRDTR-GCMR2');
+        throw createError('CRDTR-G2');
     }
 
     // Build the recipe and return it.
@@ -263,7 +263,7 @@ export function generateMetaRecipeForRule(
     const ACCEPTED_RECORD_TYPE = new Set(['array', 'bag']);
 
     if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type) && rule.optional) {
-        throw createError('CRDTR-GMRFR1', rule);
+        throw createError('CRDTR-GM1', rule);
     }
 
     // Here we have three classes of data:
@@ -345,13 +345,13 @@ function generateMetaRecipeRuleFromRuleWithReferenceToObj(
     }
 
     if (rule.itemtype.type !== 'referenceToObj') {
-        throw createError('CRDTR-GMRFRFRWRTO1', rule);
+        throw createError('CRDTR-GMR1', rule);
     }
 
     const references = rule.itemtype.allowedTypes;
 
     if (references === undefined) {
-        throw createError('CRDTR-GMRFRFRWRTO1', rule);
+        throw createError('CRDTR-GMR2', rule);
     }
 
     // Extract the first object reference from the set
