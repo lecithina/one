@@ -479,78 +479,6 @@ export const OneTest$NESTED_CRDTRecipe: Recipe = {
     ]
 };
 
-export const OneTest$CRDTRecipe: Recipe = {
-    $type$: 'Recipe',
-    name: 'OneTest$CRDT',
-    rule: [
-        {
-            itemprop: 'id',
-            itemtype: {type: 'string'},
-            isId: true
-        },
-        {
-            itemprop: 'ref',
-            itemtype: {
-                type: 'referenceToObj',
-                allowedTypes: new Set(['OneTest$UnversionedReferenceTest'])
-            }
-        },
-        {
-            itemprop: 'str',
-            itemtype: {type: 'string'}
-        },
-        {
-            itemprop: 'num',
-            itemtype: {type: 'number'}
-        },
-        {
-            itemprop: 'listStrOne',
-            itemtype: {
-                type: 'bag',
-                item: {
-                    type: 'string'
-                }
-            }
-        },
-        {
-            itemprop: 'listStrApp',
-            itemtype: {
-                type: 'array',
-                item: {
-                    type: 'string'
-                }
-            }
-        },
-        {
-            itemprop: 'listNumOne',
-            itemtype: {type: 'bag', item: {type: 'number'}}
-            // @todo Optional fields does not work for CRDTs - see src/crdt/LWWSet.ts
-            // optional: true
-        },
-        {
-            itemprop: 'rule',
-            itemtype: {
-                type: 'object',
-                rules: [
-                    {
-                        itemprop: 'rstr',
-                        itemtype: {type: 'string'}
-                    },
-                    {
-                        itemprop: 'rlistStrOne',
-                        itemtype: {
-                            type: 'bag',
-                            item: {
-                                type: 'string'
-                            }
-                        }
-                    }
-                ]
-            }
-        }
-    ]
-};
-
 export const RECIPES: Recipe[] = [
     {
         $type$: 'Recipe',
@@ -1373,7 +1301,6 @@ export const RECIPES: Recipe[] = [
             SharedNamedRuleRef2
         ]
     },
-    OneTest$CRDTRecipe,
     OneTest$NESTED_CRDTRecipe
 ];
 
@@ -1395,22 +1322,4 @@ export function addTestTypes(): void {
             addRecipeToRuntime(recipe);
         }
     });
-
-    // todo delete after the addRecipeToRuntime
-
-    // The meta-recipes must be generated after the other recipes have been added to the runtime
-    // because the recursive mechanism from the meta-recipe generation will try to load them.
-    const crdtRecipes: [{recipe: Recipe; metaRecipeName: OneCrdtMetaObjectTypeNames}] = [
-        {recipe: OneTest$CRDTRecipe, metaRecipeName: 'OneTest$CRDTCrdtMeta'}
-    ];
-
-    for (const crdtRecipe of crdtRecipes) {
-        if (!isCrdtMetaTypeName(crdtRecipe.metaRecipeName)) {
-            const recipe = generateCrdtMetaRecipe(OneTest$CRDTRecipe, 'OneTest$CRDTCrdtMeta');
-
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
-        }
-    }
 }

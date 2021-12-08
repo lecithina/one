@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import {getObjectByIdObj} from '../lib/storage';
 import type {Recipe} from '../lib/recipes';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
@@ -56,7 +57,7 @@ interface OneTest$CRDTSimple {
     listNumApp: number[];
 }
 
-const OneTest$CRDTObjectListRecipe: Recipe = {
+const OneTest$CRDTObjectListRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTObjectList',
     crdtConfig: new Map(),
@@ -83,7 +84,7 @@ const OneTest$CRDTObjectListRecipe: Recipe = {
     ]
 };
 
-const OneTest$CRDTListRecipe: Recipe = {
+const OneTest$CRDTListRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTList',
     crdtConfig: new Map(),
@@ -105,7 +106,7 @@ const OneTest$CRDTListRecipe: Recipe = {
     ]
 };
 
-const OneTest$CRDTSimpleRecipe: Recipe = {
+const OneTest$CRDTSimpleRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTSimple',
     crdtConfig: new Map(),
