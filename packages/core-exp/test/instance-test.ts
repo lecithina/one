@@ -27,49 +27,57 @@ describe('ONE instance setup tests', async () => {
     it('should fail to find the instance', async () => {
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.false;
-
-        // test if an instance exists in runtime what happens
-        await initInstance({...instanceOptions, name: 'random'});
-
-        const exists2 = await instanceExists(instanceOptions.name, instanceOptions.email);
-        expect(exists2).to.be.false;
-        await closeAndDeleteCurrentInstance();
     });
     it('should fail to delete the instance', async () => {
         try {
             await deleteInstance(instanceOptions.name, instanceOptions.email);
         } catch (err) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-            expect(err.toString().includes('IN-DI1')).to.be.true;
+            const expectedError = err.toString().includes('IN-DI1');
+
+            if (!expectedError) {
+                throw err;
+            }
         }
     });
 
-    it('should check somewhere else for existing instance', async () => {
-        const directory = 'instance-test-folder';
-        await initInstance({...instanceOptions, directory});
-
-        const exists = await instanceExists(instanceOptions.name, instanceOptions.email, directory);
-        expect(exists).to.be.true;
-
+    it('should throw SB-SETDIR if the same app/test-run tries to set a different Base directory', async () => {
+        await initInstance(instanceOptions);
         await closeAndDeleteCurrentInstance();
 
-        const exists2 = await instanceExists(
-            instanceOptions.name,
-            instanceOptions.email,
-            directory
-        );
-        expect(exists2).to.be.false;
+        try {
+            const directory = 'instance-test-folder';
+            await initInstance({...instanceOptions, directory});
+        } catch (err) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+            const expectedError = err.toString().includes('SB-SETDIR');
+
+            if (!expectedError) {
+                throw err;
+            }
+        }
+        await closeAndDeleteCurrentInstance();
     });
-    it('should delete the instance', async () => {
+
+    it('should check if the instance exists', async () => {
         await initInstance(instanceOptions);
 
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.true;
+        await closeAndDeleteCurrentInstance();
+    });
+    it('should delete the instance', async () => {
+        const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
+        expect(exists).to.be.false;
+        await initInstance(instanceOptions);
+
+        const exists2 = await instanceExists(instanceOptions.name, instanceOptions.email);
+        expect(exists2).to.be.true;
 
         await deleteInstance(instanceOptions.name, instanceOptions.email);
 
-        const exists2 = await instanceExists(instanceOptions.name, instanceOptions.email);
-        expect(exists2).to.be.false;
+        const exists3 = await instanceExists(instanceOptions.name, instanceOptions.email);
+        expect(exists3).to.be.false;
 
         closeInstance();
     });
