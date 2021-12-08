@@ -378,7 +378,6 @@ export function closeStorage(): void {
     }
 
     DB = undefined;
-    DB_NAME = undefined;
 }
 
 /**
@@ -386,16 +385,11 @@ export function closeStorage(): void {
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string | undefined} directory - Allows deleting inactive instances
  * e.g. in case of a forgotten password
  * @returns {Promise<void>}
  */
-export async function deleteStorage(
-    instanceIdHash: SHA256IdHash<Instance>,
-    directory?: InstanceOptions['directory']
-): Promise<void> {
-    const databaseName =
-        directory === undefined ? (DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME) : directory;
+export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+    const databaseName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
 
     const storage = await doesStorageExist(instanceIdHash);
 
@@ -445,16 +439,11 @@ export async function deleteStorage(
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string | undefined} directory  - Allows test for inactive instances
  * e.g. in case to check if an instance exists before initializing it
  * @returns {Promise<boolean>}
  */
-export async function doesStorageExist(
-    instanceIdHash: SHA256IdHash<Instance>,
-    directory?: InstanceOptions['directory']
-): Promise<boolean> {
-    const databaseName =
-        directory === undefined ? (DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME) : directory;
+export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
+    const databaseName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
 
     // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
     // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)

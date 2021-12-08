@@ -316,7 +316,6 @@ export async function initStorage({
  * @returns {undefined}
  */
 export function closeStorage(): void {
-    BASE_DIR = undefined;
     return;
 }
 
@@ -325,20 +324,10 @@ export function closeStorage(): void {
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string | undefined} directory - Allows deleting inactive instances
- * e.g. in case of a forgotten password
  * @returns {Promise<void>}
  */
-export async function deleteStorage(
-    instanceIdHash: SHA256IdHash<Instance>,
-    directory?: InstanceOptions['directory']
-): Promise<void> {
-    const directoryPath =
-        directory === undefined
-            ? BASE_DIR === undefined
-                ? DEFAULT_STORAGE_DIRECTORY
-                : BASE_DIR
-            : directory;
+export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
 
     const storage = await doesStorageExist(instanceIdHash);
 
@@ -367,20 +356,10 @@ export async function deleteStorage(
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * @param {string | undefined} directory  - Allows test for inactive instances
- * e.g. in case to check if an instance exists before initializing it
  * @returns {Promise<boolean>}
  */
-export async function doesStorageExist(
-    instanceIdHash: SHA256IdHash<Instance>,
-    directory?: InstanceOptions['directory']
-): Promise<boolean> {
-    const directoryPath =
-        directory === undefined
-            ? BASE_DIR === undefined
-                ? DEFAULT_STORAGE_DIRECTORY
-                : BASE_DIR
-            : directory;
+export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
+    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
