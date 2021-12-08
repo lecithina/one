@@ -404,11 +404,8 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
         throw createError('IN-CADCI1');
     }
 
-    // Remember the instanceIdHash because closeInstance will set InstanceIdHash to undefined
-    const instanceIdHash = InstanceIdHash;
+    await deleteStorage(InstanceIdHash);
     closeInstance();
-
-    await deleteStorage(instanceIdHash);
 }
 
 /**
