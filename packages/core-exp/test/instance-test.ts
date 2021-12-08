@@ -13,13 +13,9 @@ const instanceOptions = {
     name: 'instance-function-tests',
     email: 'ownerEmail',
     secret: 'ownerSecret',
-    /* secretEncryptionKey,
-    publicEncryptionKey,
-    secretSignKey,
-    publicSignKey, */
     wipeStorage: false,
     encryptStorage: false,
-    // directory: 'test/testDb',
+    directory: 'test/testDb',
     initialRecipes: []
 };
 
