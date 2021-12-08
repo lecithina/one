@@ -94,8 +94,8 @@ import {
     clearRuntimeRecipes,
     hasRecipe
 } from './object-recipes';
-import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
 import type {PlanReturnTypeSingle} from './plan';
+import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
 import type {Instance, OneObjectTypeNames, Person, Recipe} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
@@ -103,7 +103,7 @@ import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
-import {closeStorage, deleteStorage, initStorage} from './system/storage-base';
+import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './system/storage-base';
 import {calculateIdHashOfObj} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
@@ -411,19 +411,63 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
     await deleteStorage(instanceIdHash);
 }
 
-export function instanceExists(
-    instaneName: InstanceOptions['name'],
-    email: InstanceOptions['email']
-): boolean {
-    return true;
+/**
+ * Allows checking if an instance exists without an active instance.
+ * @param {InstanceOptions.name} instanceName
+ * @param {InstanceOptions.email} email
+ * @param {InstanceOptions.directory} directory
+ * @returns {Promise<boolean>}
+ */
+export async function instanceExists(
+    instanceName: InstanceOptions['name'],
+    email: InstanceOptions['email'],
+    directory?: InstanceOptions['directory']
+): Promise<boolean> {
+    const instanceIdHash = await calculateInstanceIdHash(instanceName, email);
+    return await doesStorageExist(instanceIdHash, directory);
 }
 
+/**
+ * Allows deleting an instance without an active instance.
+ * This is important e.g. in case of a forgotten password.
+ *
+ * @param {InstanceOptions.name} instanceName
+ * @param {InstanceOptions.email} email
+ * @param {InstanceOptions.directory} directory - Allows deleting inactive instances
+ * e.g. in case of a forgotten password
+ * @returns {Promise<boolean>}
+ */
+export async function deleteInstance(
+    instanceName: InstanceOptions['name'],
+    email: InstanceOptions['email'],
+    directory?: InstanceOptions['directory']
+): Promise<void> {
+    const instanceIdHash = await calculateInstanceIdHash(instanceName, email);
+
+    if (await instanceExists(instanceName, email, directory)) {
+        await deleteStorage(instanceIdHash, directory);
+    } else {
+        throw createError('IN-DI1', {instanceName, email, directory});
+    }
+}
+
+/**
+ * Allows to calculate an instanceIdHash without an active instance needed to
+ * 1. check if an inactive instance exists
+ * 2. delete an inactive instance
+ *
+ * IMPORTANT: Needs to be adjusted by microdata changes
+ *
+ * @param {InstanceOptions.name} instanceName
+ * @param {InstanceOptions.email} email
+ * @returns {Promise<SHA256IdHash<Instance>>}
+ */
 export async function calculateInstanceIdHash(
-    instaneName: InstanceOptions['name'],
+    instanceName: InstanceOptions['name'],
     email: InstanceOptions['email']
 ): Promise<SHA256IdHash<Instance>> {
     const idPersonObjectMicrodata = `<div data-id-object="true" itemscope itemtype="//refin.io/Person"><span itemprop="email">${email}</span></div>`;
     const ownerIdHash = await createCryptoHash(idPersonObjectMicrodata);
-    const idInstanceObjectMicrodata = `<div data-id-object="true" itemscope itemtype="//refin.io/Instance"><span itemprop="name">${instaneName}</span><a itemprop="owner" data-type="id">${ownerIdHash}</a></div>`;
-    return await createCryptoHash(idInstanceObjectMicrodata);
+    const idInstanceObjectMicrodata: string = `<div data-id-object="true" itemscope itemtype="//refin.io/Instance"><span itemprop="name">${instanceName}</span><a itemprop="owner" data-type="id">${ownerIdHash}</a></div>`;
+    return (await createCryptoHash(idInstanceObjectMicrodata)) as unknown as SHA256IdHash<Instance>;
 }
