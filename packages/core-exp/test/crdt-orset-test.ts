@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {Recipe} from '../lib/recipes';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
@@ -30,7 +31,7 @@ interface OneTest$CRDTOrSet {
     setStrOne: Set<string>;
 }
 
-const OneTest$CRDTOrSetRecipe: Recipe = {
+const OneTest$CRDTOrSetRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTOrSet',
     crdtConfig: new Map([['setStrOne', 'ORSet']]),
@@ -53,7 +54,7 @@ interface OneTest$CRDTOrSetForArrays {
     arrayStrOne: string[];
 }
 
-const OneTest$CRDTOrSetForArraysRecipe: Recipe = {
+const OneTest$CRDTOrSetForArraysRecipe: CrdtRecipe = {
     $type$: 'Recipe',
     name: 'OneTest$CRDTOrSetForArrays',
     crdtConfig: new Map(),
