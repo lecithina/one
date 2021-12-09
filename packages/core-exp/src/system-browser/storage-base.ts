@@ -428,6 +428,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
             };
 
             request.onsuccess = _event => {
+                DB_NAME = undefined;
                 resolve();
             };
         }, 10);
@@ -440,7 +441,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    const dbName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
+    const databaseName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
 
     // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
     // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
@@ -450,7 +451,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 
     const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
         if (db.name !== undefined) {
-            result.push(db.name.replace(dbName + '#', '') as SHA256IdHash<Instance>);
+            result.push(db.name.replace(databaseName + '#', '') as SHA256IdHash<Instance>);
         }
 
         return result;

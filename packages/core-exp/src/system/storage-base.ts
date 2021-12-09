@@ -12,6 +12,7 @@
  */
 
 import {createError} from '../errors';
+import type {InstanceOptions} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
@@ -97,6 +98,7 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
 }
 
 /**
+ *
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash

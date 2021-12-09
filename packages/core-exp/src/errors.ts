@@ -94,6 +94,11 @@ const ERRORS = {
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
 
+    'IN-DI1':
+        'Tried to delete a non existing instance with:\n' +
+        'instanceName: $instanceName\n' +
+        'email: $email\n' +
+        'directory: $directory',
     'IN-INIT1': 'Instance "$iName" is already active',
     'IN-INIT2':
         'Instance "$iName" initialization aborted: "secret" is not a string but storage ' +

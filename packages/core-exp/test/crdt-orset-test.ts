@@ -80,7 +80,9 @@ describe('CRDT ORSet test.', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
+
     after(closeAndDeleteCurrentInstance);
+
     it('Should store a recipe with itemtype set.', async () => {
         const crdtOrSetArray: OneTest$CRDTOrSetForArrays = {
             $type$: 'OneTest$CRDTOrSetForArrays',

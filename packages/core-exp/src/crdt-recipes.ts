@@ -13,9 +13,7 @@ import type {
     RecipeRule
 } from './recipes';
 import {hasTypeInRule} from './util/type-checks';
-import {createMessageBus} from './message-bus';
 
-const MessageBus = createMessageBus('crdt-recipes');
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
 // ######## Recipe Implementation ########
