@@ -326,7 +326,7 @@ export async function initInstance({
  * fore readability, not present in the actual microdata):
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Mailbox">
+ * <div itemscope itemtype="//refin.io/Mailbox">
  *   <span itemprop="account">8296cf598c1af767b5287....2bd96eae03448da3066aa</span>
  *   <span itemprop="name">INBOX</span>
  *   <span itemprop="uidValidity">1455785767</span>

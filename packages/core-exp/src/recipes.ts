@@ -539,7 +539,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Access">
+ * <div itemscope itemtype="//refin.io/Access">
  *   <a itemprop="object" href="${hash}">${hash}</a>
  *   <a itemprop="grant" href="${grantHash}">${grantHash}</a>
  *   <a itemprop="grant" href="${grantHash}">${grantHash}</a>
@@ -613,7 +613,7 @@ export interface WebsocketStatistics {
  * ### Example
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Chum">
+ * <div itemscope itemtype="//refin.io/Chum">
  *   <span itemprop="name">ThisChumsName</span>
  *   <span itemprop="instance">${name1}</span>
  *   <span itemprop="instance">${name2}</span>
@@ -733,8 +733,8 @@ export interface Group {
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Instance">
- *   <span itemscope="name">InstanceName</span>
+ * <div itemscope itemtype="//refin.io/Instance">
+ *   <div itemscope="name">InstanceName</span>
  *   <span itemprop="owner">${personIdHash}</span>
  *   <span itemprop="publicKey">${publicKey}</span>
  *   <a itemprop="module" href="${moduleHash}">${module1-hash}</a>
@@ -801,7 +801,7 @@ export interface Keys {
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Module">
+ * <div itemscope itemtype="//refin.io/Module">
  *   <span itemprop="name">@module/imap-mailbox-handler</span>
  *   <span itemprop="version">1.0</span>
  *   <span itemprop="requires">@module/imap-promisifier.js</span>
@@ -845,7 +845,7 @@ export interface Module {
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Person">
+ * <div itemscope itemtype="//refin.io/Person">
  *   <span itemprop="email">members@gmx.net</span>
  * </span>
  * ```
@@ -915,7 +915,7 @@ export interface ClobCreationResult {
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Plan">
+ * <div itemscope itemtype="//refin.io/Plan">
  *   <span itemprop="parameters">["214bc57....585644c949233e"]</span>
  *   <span itemprop="moduleName">@module/email-blob-parser</span>
  *   <a itemprop="moduleHash" href="${hash}">${hash}</a>
@@ -934,7 +934,7 @@ export interface ClobCreationResult {
  * completed:
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Plan">
+ * <div itemscope itemtype="//refin.io/Plan">
  *   <span itemprop="parameters">["214bc57....585644c949233e"]</span>
  *   <span itemprop="moduleName">@module/email-blob-parser</span>
  *   <a itemprop="moduleHash" href="${hash}">${hash}</a>
@@ -1120,7 +1120,7 @@ export interface ObjectCreationResult<T extends OneObjectTypes = OneObjectTypes>
  * HTML microdata representation:
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Recipe">
+ * <div itemscope itemtype="//refin.io/Recipe">
  *   <span itemprop="name">${ONE-object-type-name}</span>
  *   <span itemprop="rule">
  *     <span itemprop="itemprop">${property1-name}</span>
