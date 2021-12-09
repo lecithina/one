@@ -33,7 +33,7 @@ import type {SHA256Hash} from './util/type-checks';
  */
 export async function calculatePlanHash(plan: Plan): Promise<SHA256Hash<Plan>> {
     return await createCryptoHash<Plan>(
-        '<span itemscope itemtype="//refin.io/Plan">' +
+        '<div itemscope itemtype="//refin.io/Plan">' +
             // INPUT PARAMETERS
             `<span itemprop="parameters">${plan.parameters}</span>` +
             (plan.impureParam === undefined
@@ -60,6 +60,6 @@ export async function calculatePlanHash(plan: Plan): Promise<SHA256Hash<Plan>> {
                 : plan.namedDependency
                       .map(dep => `<span itemprop="namedDependency">${dep}</span>`)
                       .join('')) +
-            '</span>'
+            '</div>'
     );
 }

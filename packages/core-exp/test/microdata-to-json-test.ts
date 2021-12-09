@@ -122,7 +122,7 @@ describe('Microdata to JSON conversion tests', () => {
     // (microdata) string to (JSON) string.
     // it('should FAIL to convert microdata with invalid JSON to a JS object', () => {
     //     const jsonFn = () => MicrodataToJSON.convertMicrodataToJSON([
-    //         '<span itemscope itemtype="//refin.io/OneTest$ImapAccount">',
+    //         '<div itemscope itemtype="//refin.io/OneTest$ImapAccount">',
     //             '<span itemprop="email">winfried@mail.com</span>',
     //             '<span itemprop="host">www.mail.com</span>',
     //             '<span itemprop="user">mail</span>',

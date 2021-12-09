@@ -23,7 +23,7 @@
  *
  * console.log(
  *   convertMicrodataToObject(
- *     '<span itemscope itemtype="//refin.io/Person">' +
+ *     '<div itemscope itemtype="//refin.io/Person">' +
  *       '<span itemprop="email">foo@bar.com</span>' +
  *       '<span itemprop="name">Foo Bar</span>' +
  *     '</span>'
@@ -120,7 +120,7 @@
  * };
  *
  * const microdata =
- * '<span itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
+ * '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">',
  *   '<span itemprop="name">MyKey =&gt; RandomText</span>' +
  *   '<span itemprop="keyJsType">number</span>' +
  *   '<span itemprop="valueJsType">string</span>' +
@@ -1011,7 +1011,7 @@ export function parseData<K extends OneObjectTypeNames>(
  *
  * Example
  * ```html
- * <span itemscope itemtype="//refin.io/Person">
+ * <div itemscope itemtype="//refin.io/Person">
  * ```
  * leads to a return value of
  * ```javascript

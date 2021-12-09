@@ -779,7 +779,7 @@ function parseHeaderType(
 }
 
 // The type is the last word in the URL value of attribute "itemtype":
-// <span itemscope itemtype="//refin.io/[TYPE]">...</span>
+// <div itemscope itemtype="//refin.io/[TYPE]">...</span>
 const OUTER_HEADER_TYPE_START = '<div itemscope itemtype="//refin.io/';
 const INNER_HEADER_TYPE_START = 'itemscope itemtype="//refin.io/';
 const DATA_HASH_START = 'data-hash="';
@@ -905,7 +905,7 @@ function parseInnerHeader(
  * ### Example
  *
  * ```html
- * <span itemscope itemtype="//refin.io/Person">
+ * <div itemscope itemtype="//refin.io/Person">
  * ```
  *
  * leads to a return value of
