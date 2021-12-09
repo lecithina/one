@@ -24,6 +24,7 @@ describe('ONE instance setup tests', async () => {
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.false;
     });
+
     it('should fail to delete the instance', async () => {
         try {
             await deleteInstance(instanceOptions.name, instanceOptions.email);
@@ -62,6 +63,7 @@ describe('ONE instance setup tests', async () => {
         expect(exists).to.be.true;
         await closeAndDeleteCurrentInstance();
     });
+
     it('should delete the instance', async () => {
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.false;
@@ -77,6 +79,7 @@ describe('ONE instance setup tests', async () => {
 
         closeInstance();
     });
+
     it('should calculate the same instanceId hash as initInstance', async () => {
         // -------------------- Important -------------------
         // - if this test fails maybe the microdata changed -
