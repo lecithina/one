@@ -74,7 +74,6 @@
  */
 
 import {createError} from '../errors';
-import type {InstanceOptions} from '../instance';
 import {closeInstance} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
@@ -385,7 +384,6 @@ export function closeStorage(): void {
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * e.g. in case of a forgotten password
  * @returns {Promise<void>}
  */
 export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
@@ -429,17 +427,16 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
             };
 
             request.onsuccess = _event => {
+                DB_NAME = undefined;
                 resolve();
             };
         }, 10);
     });
-    DB_NAME = undefined;
 }
 
 /**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
- * e.g. in case to check if an instance exists before initializing it
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
