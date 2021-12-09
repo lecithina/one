@@ -19,6 +19,7 @@
  * @module
  */
 
+import type {CrdtRecipe} from './crdt-recipes';
 import {generateCrdtMetaRecipe} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
@@ -258,7 +259,7 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
         // TODO remove after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
         // @ts-ignore
         const metaRecipeName: OneCrdtMetaObjectTypeNames = `${recipe.name}CrdtMeta`;
-        const metaRecipe = generateCrdtMetaRecipe(recipe);
+        const metaRecipe = generateCrdtMetaRecipe(recipe as CrdtRecipe);
 
         recipes.set(metaRecipeName, metaRecipe);
         MessageBus.send(
