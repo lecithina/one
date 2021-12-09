@@ -32,7 +32,7 @@ export type AnyObject = Record<string, any>;
 /**
  * A string constant containing the string any ONE microdata object would start with.
  * @static
- * @type {'<span itemscope itemtype="//refin.io/'}
+ * @type {'<div itemscope itemtype="//refin.io/'}
  */
 export const MICRODATA_START = '<div itemscope itemtype="//refin.io/';
 
@@ -50,7 +50,7 @@ export const MICRODATA_START = '<div itemscope itemtype="//refin.io/';
  *
  * An ID object (purely virtual):
  *
- *   `<span data-id-object="true" itemScope itemType="//refin.io/MyType">...</span>`
+ *   `<div data-id-object="true" itemScope itemType="//refin.io/MyType">...</span>`
  *
  * @static
  * @type {'data-id-object="true"'}
@@ -60,7 +60,7 @@ export const ID_OBJECT_ATTR = 'data-id-object="true"';
 /**
  * A string constant containing the string any ONE microdata object would start with.
  * @static
- * @type {'<span itemscope itemtype="//refin.io/'}
+ * @type {'<div itemscope itemtype="//refin.io/'}
  */
 export const ID_OBJ_MICRODATA_START = `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/`;
 
@@ -72,7 +72,7 @@ export const ID_OBJ_MICRODATA_START = `<div ${ID_OBJECT_ATTR} itemscope itemtype
  * @returns {boolean}
  */
 export function isIdObjMicrodata(html: string): boolean {
-    return html.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+    return html.substr(5, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
 }
 
 /**
@@ -139,7 +139,7 @@ export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
     }
 
     // Extracts the TYPE string from the opening span tag:
-    // <span itemscope itemtype="//refin.io/TYPE">
+    // <div itemscope itemtype="//refin.io/TYPE">
     const type = substrForceMemCopy(
         microdata,
         MatchStr.length,
