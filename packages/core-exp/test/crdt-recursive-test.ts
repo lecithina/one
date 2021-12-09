@@ -160,6 +160,7 @@ describe(
             await initCrdtModules();
             await registerRecipes(CRDT_TEST_RECIPES);
         });
+
         after(closeAndDeleteCurrentInstance);
 
         it(
