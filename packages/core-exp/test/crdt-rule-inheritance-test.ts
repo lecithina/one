@@ -96,7 +96,9 @@ describe('CRDTs check recipe rule inheritance', () => {
         await initCrdtModules();
         await registerRecipes(CRDT_TEST_RECIPES);
     });
+
     after(closeAndDeleteCurrentInstance);
+
     it('resolveRuleInheritance should extract a collectionItemType if configured to do so', async () => {
         const objWithoutExtract: RecipeRule = {
             itemprop: 'something',
