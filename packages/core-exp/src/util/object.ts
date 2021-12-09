@@ -131,7 +131,7 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
  * object microdata
  */
 export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
-    const isIdObj = microdata.substr(6, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+    const isIdObj = isIdObjMicrodata(microdata);
     const MatchStr = isIdObj ? ID_OBJ_MICRODATA_START : MICRODATA_START;
 
     if (!microdata.startsWith(MatchStr)) {
