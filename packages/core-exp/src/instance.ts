@@ -440,7 +440,7 @@ export async function deleteInstance(
     const instanceIdHash = await calculateInstanceIdHash(instanceName, email);
 
     if (!(await instanceExists(instanceName, email))) {
-        // We want to throw an error is if someone tries to delete an instance that
+        // We want to throw an error if someone tries to delete an instance that
         // doesn't exist deleteStorage would silently ignore it.
         throw createError('IN-DI1', {instanceName, email});
     }
