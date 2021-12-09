@@ -465,6 +465,6 @@ export async function calculateInstanceIdHash(
 ): Promise<SHA256IdHash<Instance>> {
     const idPersonObjectMicrodata = `<div data-id-object="true" itemscope itemtype="//refin.io/Person"><span itemprop="email">${email}</span></div>`;
     const ownerIdHash = await createCryptoHash(idPersonObjectMicrodata);
-    const idInstanceObjectMicrodata: string = `<div data-id-object="true" itemscope itemtype="//refin.io/Instance"><span itemprop="name">${instanceName}</span><a itemprop="owner" data-type="id">${ownerIdHash}</a></div>`;
+    const idInstanceObjectMicrodata = `<div data-id-object="true" itemscope itemtype="//refin.io/Instance"><span itemprop="name">${instanceName}</span><a itemprop="owner" data-type="id">${ownerIdHash}</a></div>`;
     return (await createCryptoHash(idInstanceObjectMicrodata)) as unknown as SHA256IdHash<Instance>;
 }
