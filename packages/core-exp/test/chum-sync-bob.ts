@@ -26,12 +26,12 @@ import {
     FUNCTION
 } from './_chum-sync-common';
 import * as StorageHelpers from './_helpers';
-import {createWsPromiObj} from './chum-sync-alice-test';
-
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-start({includeInstanceName: true, types: ['error']});
+import {createWsPromiObj} from './_chum-test-create-ws';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
+
+start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+// start({includeInstanceName: true, types: ['error']});
 
 let waitedForInit = false;
 
@@ -248,3 +248,5 @@ process.on('message', (msg: {type: string; id: number; data: any}) => {
         MessageBus.send('error', err);
     }
 });
+
+send({spawned: true});
