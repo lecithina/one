@@ -220,7 +220,7 @@ describe('Storage base test', () => {
         const files = await listAllObjectHashes();
         const types = await Promise.all(files.map(getFileType));
         expect(types.sort()).to.deep.equal(
-            ['BLOB', 'BLOB', 'Instance', 'Keys', 'Keys', 'Person', 'Plan'].sort()
+            ['Instance [ID]', 'Person [ID]', 'Instance', 'Keys', 'Keys', 'Person', 'Plan'].sort()
         );
     });
 
@@ -611,7 +611,7 @@ describe('Storage base test', () => {
             expect(err.name).to.equal('Error');
             expect(err.message).to.include(
                 'PL-NP1: Previous tmp. Plan' +
-                    ' 53095bf54db2aa9088df11fcd5aad72cafb67ae5d519775808748c359df14104 module ' +
+                    ' e3608367096537533f663dd0a591fde1b52fbf7d95c68b8910454ba679c5ad84 module ' +
                     '@one/identity already exists'
             );
         }
