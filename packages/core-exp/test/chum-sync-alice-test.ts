@@ -16,8 +16,8 @@ import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
-import type {BLOB, Chum, CLOB, Person} from '../lib/recipes';
-import type {FileCreation, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
+import type {Chum, CLOB, Person} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
@@ -27,14 +27,10 @@ import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import type {AnyFunction} from '../lib/util/function';
-
 import type {AnyObject} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
-
 import {
     checkExistence,
     CONFIGURATION,
@@ -42,6 +38,7 @@ import {
     errObjConverter,
     FUNCTION
 } from './_chum-sync-common';
+import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
 import {createCodeModule, init} from './_helpers';
 import type {
@@ -49,50 +46,13 @@ import type {
     OneTest$ClobAttachment,
     OneTest$Email
 } from './_register-types';
-import {createTestConnection} from './_websocket-connection';
 
-/**
- * Create the "connection" property for the chum-sync modules {@link ChumSyncOptions} object.
- * @param {SHA256IdHash} localId
- * @param {SHA256IdHash} remoteId
- * @returns {Promise<WebsocketPromisifierAPI>}
- */
-export async function createWsPromiObj(
-    localId: SHA256IdHash<Person>,
-    remoteId: SHA256IdHash<Person>
-): Promise<WebsocketPromisifierAPI> {
-    const encryptedConnection = await createTestConnection(
-        `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
-        `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
-        3000
-    ).catch(err => {
-        console.log(err);
-        throw err;
-    });
-
-    const ws = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection);
-
-    ws.remotePersonIdHash = remoteId;
-    ws.localPersonIdHash = localId;
-
-    return ws;
-}
-
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-start({includeInstanceName: true, types: ['error']});
+start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+// start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
 const readFile = promises.readFile;
-
-const fakeWritestorageApiObj = {
-    createFileWriteStream: createFileWriteStream,
-    storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
-        const stream = createFileWriteStream();
-        stream.write(arrayBuffer);
-        return stream.end();
-    }
-} as WriteStorageApi;
 
 describe('ChumSync Alice tests', () => {
     let defaultInitialChumObj: AnyObject;
@@ -107,6 +67,10 @@ describe('ChumSync Alice tests', () => {
 
     function sendToBob(type: string, data?: any): any {
         return new Promise((resolve, reject) => {
+            if (!BobsProcess.connected) {
+                throw new Error('Bob is not connected');
+            }
+
             MessageBus.send(
                 'log',
                 'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
@@ -124,43 +88,78 @@ describe('ChumSync Alice tests', () => {
     }
 
     before(() => {
-        MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
+        return new Promise<void>((resolve, reject) => {
+            MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
 
-        BobsProcess = fork('./test/chum-sync-bob', undefined, {
-            stdio: ['pipe', 'pipe', 'pipe', 'ipc']
-        });
+            BobsProcess = fork('./test/chum-sync-bob.js', undefined, {
+                stdio: ['pipe', 'pipe', 'pipe', 'ipc']
+            });
 
-        if (!isObject(BobsProcess.stdout)) {
-            throw new Error('No stdout on Bob');
-        }
-
-        // get Bobs logs
-        BobsProcess.stdout.on('data', data => {
-            const buff = Buffer.from(data);
-            // It already is console.log() output when we receive it, so just dump it to stdout
-            process.stdout.write(buff.toString('utf8'));
-            // If we used yet another console.log we'd have to remove the trailing newline.
-            // console.log(buff.toString('utf8').replace(/\n$/, ''));
-        });
-
-        BobsProcess.on('message', (json: string): void => {
-            const msg = JSON.parse(json);
-
-            // MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
-
-            const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
-
-            if (!resolve || !reject) {
-                throw new Error('No resolve or reject (undefined), id: ' + msg.id);
+            if (!isObject(BobsProcess.stdout) || !isObject(BobsProcess.stderr)) {
+                throw new Error('No stdout and/or stderr on Bob');
             }
 
-            if (isObject(msg.error)) {
-                reject(msg.error);
-            } else {
-                resolve(msg.data);
-            }
+            BobsProcess.stderr.on('data', data => {
+                const buff = Buffer.from(data);
+                process.stdout.write('BOB ERROR: ' + buff.toString('utf8'));
+            });
 
-            requests.delete(msg.id);
+            BobsProcess.stdout.on('data', data => {
+                const buff = Buffer.from(data);
+                // It already is console.log() output when we receive it, so just dump it to stdout
+                process.stdout.write('BOB: ' + buff.toString('utf8'));
+                // If we used yet another console.log we'd have to remove the trailing newline.
+                // console.log(buff.toString('utf8').replace(/\n$/, ''));
+            });
+
+            BobsProcess.on('message', (json: string): void => {
+                const msg = JSON.parse(json);
+
+                if (msg.spawned) {
+                    MessageBus.send('log', 'BOB IS READY');
+                    return resolve();
+                }
+
+                MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
+
+                const [msgResolve, msgReject] = requests.get(msg.id) || [undefined, undefined];
+
+                if (!msgResolve || !msgReject) {
+                    throw new Error('No resolve or reject (undefined), id: ' + msg.id);
+                }
+
+                if (isObject(msg.error)) {
+                    msgReject(msg.error);
+                } else {
+                    msgResolve(msg.data);
+                }
+
+                requests.delete(msg.id);
+            });
+
+            BobsProcess.on('spawn', () => {
+                MessageBus.send('log', 'BOB SPAWNED');
+            });
+
+            BobsProcess.on('error', err => {
+                MessageBus.send('error', err);
+            });
+
+            BobsProcess.on('disconnect', () => {
+                MessageBus.send('log', 'BOB DISCONNECTED');
+            });
+
+            BobsProcess.on('exit', (code: number, signal: string) => {
+                MessageBus.send('log', `BOB EXITED, code: ${code}, signal: ${signal}`);
+            });
+
+            BobsProcess.on('close', (code: number, signal: string) => {
+                MessageBus.send('log', `BOB CLOSED, code: ${code}, signal: ${signal}`);
+            });
+
+            wait(500)
+                .then(() => reject(new Error('Spawining Bob: Timeout exceeded')))
+                .catch(() => null);
         });
     });
 
@@ -173,7 +172,7 @@ describe('ChumSync Alice tests', () => {
         try {
             await sendToBob(FUNCTION.init);
         } catch (err) {
-            MessageBus.send('error', err);
+            return MessageBus.send('error', err);
         }
 
         // instance =
@@ -283,7 +282,7 @@ describe('ChumSync Alice tests', () => {
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
-        bobPromise.catch(e => console.log('BOB:', e));
+        bobPromise.catch(e => console.log('BOB ERROR:', e));
 
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
@@ -393,7 +392,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
-        bobPromise.catch((e: any) => console.log('BOB:', e));
+        bobPromise.catch((e: any) => console.log('BOB ERROR:', e));
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj
@@ -957,7 +956,7 @@ describe('ChumSync Alice tests', () => {
         // Run a chum sync
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
-        bobPromise.catch((e: any) => console.log('BOB:', e));
+        bobPromise.catch((e: any) => console.log('BOB ERROR:', e));
 
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
