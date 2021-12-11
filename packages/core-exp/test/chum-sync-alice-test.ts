@@ -47,8 +47,8 @@ import type {
     OneTest$Email
 } from './_register-types';
 
-start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-// start({includeInstanceName: true, types: ['error']});
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+start({includeInstanceName: true, types: ['error', 'debug']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -65,7 +65,7 @@ describe('ChumSync Alice tests', () => {
     const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
     let requestId = 0;
 
-    function sendToBob(type: string, data?: any): any {
+    function sendToBob(type: string, data?: any): Promise<any> {
         return new Promise((resolve, reject) => {
             if (!BobsProcess.connected) {
                 throw new Error('Bob is not connected');
@@ -107,7 +107,7 @@ describe('ChumSync Alice tests', () => {
             BobsProcess.stdout.on('data', data => {
                 const buff = Buffer.from(data);
                 // It already is console.log() output when we receive it, so just dump it to stdout
-                process.stdout.write('BOB: ' + buff.toString('utf8'));
+                process.stdout.write(buff.toString('utf8'));
                 // If we used yet another console.log we'd have to remove the trailing newline.
                 // console.log(buff.toString('utf8').replace(/\n$/, ''));
             });
@@ -170,19 +170,18 @@ describe('ChumSync Alice tests', () => {
         CommunicationServer.start({silent: true});
 
         try {
-            await sendToBob(FUNCTION.init);
+            await Promise.all([
+                sendToBob(FUNCTION.init),
+                init({
+                    email: CONFIGURATION.alice.initialDataObj.email,
+                    name: CONFIGURATION.alice.initialDataObj.instanceName,
+                    dbKey: CONFIGURATION.alice.initialDataObj.directory
+                })
+            ]);
         } catch (err) {
             return MessageBus.send('error', err);
         }
 
-        // instance =
-        await init({
-            email: CONFIGURATION.alice.initialDataObj.email,
-            name: CONFIGURATION.alice.initialDataObj.instanceName,
-            dbKey: CONFIGURATION.alice.initialDataObj.directory
-        });
-
-        // need to store both users for the authentication to work
         const [alice, bob] = await createManyObjectsThroughPurePlan(
             {
                 module: '@one/identity',
@@ -193,7 +192,7 @@ describe('ChumSync Alice tests', () => {
         );
 
         defaultInitialChumObj = {
-            connection: await createWsPromiObj(alice.idHash, bob.idHash),
+            connection: undefined as any, // TO BE FILLED AT POINT OF USE
             chumName: 'MochaTest',
             localInstanceName: CONFIGURATION.alice.instance.name,
             remoteInstanceName: CONFIGURATION.bob.instance.name,
@@ -208,7 +207,7 @@ describe('ChumSync Alice tests', () => {
         aliceIdRef = alice.idHash;
     });
 
-    it.only('should run a full sync of no accessible objects', async function test12() {
+    it('should run a full sync of no accessible objects', async function test12() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -217,10 +216,13 @@ describe('ChumSync Alice tests', () => {
         try {
             await createSingleObjectThroughImpurePlan(
                 {module: '@one/chum-sync'},
-                defaultInitialChumObj
+                Object.assign(defaultInitialChumObj, {
+                    connection: await createWsPromiObj(aliceIdRef, bobIdRef)
+                })
             );
         } catch (err) {
             MessageBus.send('error', err);
+            console.log(4);
             expect(false, err).to.be.true;
         }
 
@@ -229,6 +231,7 @@ describe('ChumSync Alice tests', () => {
             await bobPromise;
             // , ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
+            console.log(2);
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
         }

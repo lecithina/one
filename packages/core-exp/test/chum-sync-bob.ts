@@ -30,10 +30,8 @@ import {createWsPromiObj} from './_chum-test-create-ws';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
-start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-// start({includeInstanceName: true, types: ['error']});
-
-let waitedForInit = false;
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+start({includeInstanceName: true, types: ['error', 'debug']});
 
 /**
  * @param {ProcessComResponse} obj
@@ -76,11 +74,6 @@ async function init(dir: string = CONFIGURATION.bob.initialDataObj.directory): P
  */
 async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "emptyChum"');
-
-    if (!waitedForInit) {
-        await init();
-        waitedForInit = true;
-    }
 
     const [aliceId, bobId] = await Promise.all([
         calculateIdHashOfObj(CONFIGURATION.alice.person),
