@@ -29,14 +29,36 @@ const {rename, rm, stat} = fs.promises;
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
 
 /**
+ * This function handles source installations from the Github repository.
  * @returns {Promise<void>}
  */
 async function prepareSourceRepo() {
-    console.log('=> Calling scripts/build.js');
-    execSync('node scripts/build.js', {stdio: 'inherit'});
+    // TRICKY/HACK: "npm install" of a Guthub repo URL first installs the repo into a temporary
+    // directory and runs the installation script(s) there. Then it copies everything in
+    // package.json "files" section over into node_modules and runs the installation scripts
+    // *again*.
+    // When installing from the Guthub repo - this function - we want to run the build script
+    // only during that first phase inside the temporary directory.
+
+    try {
+        await stat('lib');
+    } catch (err) {
+        if (err.code !== 'ENOENT') {
+            throw err;
+        }
+
+        // 1st phase: lib/ Folder does not exist
+        console.log('=> Calling scripts/build.js');
+        execSync('node scripts/build.js', {stdio: 'inherit'});
+    }
+
+    // No error: stat() worked, the lib/ directory exists, so the 1st phase and the build have
+    // already been done and we are in the 2nd phase where there is nothing to do.
 }
 
 /**
+ * This function handles "binary" installations from the package. The package only has the files
+ * listed in the "files" section of package.json
  * @returns {Promise<void>}
  */
 async function preparePublishedPkg() {
