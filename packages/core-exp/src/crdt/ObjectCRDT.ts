@@ -15,7 +15,7 @@
 import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt';
 import {generateMetaRecipeForRule} from '../crdt-recipes';
 import {resolveRuleInheritance} from '../object-recipes';
-import {hasTypeInRule} from '../util/type-checks';
+import {ruleHasItemType} from '../util/type-checks';
 import {isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {Recipe, RecipeRule} from '../recipes';
@@ -37,7 +37,7 @@ export class ObjectCRDT implements CRDTImplementation {
     ): RecipeRule[] {
         const crdtRules: RecipeRule[] = [];
 
-        if (!(hasTypeInRule(rule) && rule.itemtype.type === 'object')) {
+        if (!(ruleHasItemType(rule) && rule.itemtype.type === 'object')) {
             throw new Error(
                 `Object parameter in type.object CRDT implementation is not an object ${JSON.stringify(
                     rule
@@ -82,7 +82,7 @@ export class ObjectCRDT implements CRDTImplementation {
             throw new Error(`Old metadata is neither undefined or an object: ${metadataOld}`);
         }
 
-        if (!(hasTypeInRule(rule) && rule.itemtype.type === 'object')) {
+        if (!(ruleHasItemType(rule) && rule.itemtype.type === 'object')) {
             throw new Error(
                 `Object parameter in type.object CRDT implementation is not an object ${JSON.stringify(
                     rule
@@ -142,7 +142,7 @@ export class ObjectCRDT implements CRDTImplementation {
             throw new Error(`The metadata to merge is not an object: ${metadataToMerge}`);
         }
 
-        if (!(hasTypeInRule(rule) && rule.itemtype.type === 'object')) {
+        if (!(ruleHasItemType(rule) && rule.itemtype.type === 'object')) {
             throw new Error(
                 `Object parameter in type.object CRDT implementation is not an object ${JSON.stringify(
                     rule
