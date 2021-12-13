@@ -49,19 +49,19 @@ async function preparePublishedPkg() {
     try {
         await stat(join('lib', 'system'));
     } catch (err) {
-        if (err.code === 'ENOENT') {
-            console.log(`=> Moving lib/system-${system} => lib/system`);
-
-            await rename(join('lib', `system-${system}`), join('lib', 'system'));
-
-            console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
-
-            for (const p of ['nodejs', 'browser']) {
-                await rm(join('lib', `system-${p}`), {recursive: true, force: true});
-            }
+        if (err.code !== 'ENOENT') {
+            throw err;
         }
 
-        throw err;
+        console.log(`=> Moving lib/system-${system} => lib/system`);
+
+        await rename(join('lib', `system-${system}`), join('lib', 'system'));
+
+        console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
+
+        for (const p of ['nodejs', 'browser']) {
+            await rm(join('lib', `system-${p}`), {recursive: true, force: true});
+        }
     }
 
     console.log(`========== Done setting up one.core for platform "${system}" ==========`);
