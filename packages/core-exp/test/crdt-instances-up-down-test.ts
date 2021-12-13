@@ -202,11 +202,14 @@ const OneSyncTest$OptionalUnversionedLvl2Recipe: Recipe = {
     ]
 };
 
-const CRDT_TEST_RECIPES: Recipe[] = [
+const CRDT_TEST_RECIPES: CrdtRecipe[] = [
     OneSyncTest$CRDTListRecipe,
     OneSyncTest$CRDTStringRecipe,
     OneSyncTest$CRDTSimpleRecipe,
-    OneSyncTest$CRDTOptionalRecipe,
+    OneSyncTest$CRDTOptionalRecipe
+];
+
+const TEST_RECIPES: Recipe[] = [
     OneSyncTest$OptionalUnversionedLvl1Recipe,
     OneSyncTest$OptionalUnversionedLvl2Recipe
 ];
@@ -225,15 +228,19 @@ describe('CRDT instances up down test suite', () => {
         await closeAndDeleteCurrentInstance();
     });
 
-    it('should write the CRDT recipes to objects', async () => {
-        const instance = await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
+    it('should write the CRDT META recipes to disk', async () => {
+        const instance = await StorageTestInit.init({
+            initialRecipes: [...CRDT_TEST_RECIPES, ...TEST_RECIPES]
+        });
 
         const recipes = await Promise.all(
             instance.recipe.map(async recipeHash => ensureRecipeObj(await getObject(recipeHash)))
         );
 
-        expect(recipes.length).to.equal(CRDT_TEST_RECIPES.length);
-        expect(recipes).to.deep.equal(CRDT_TEST_RECIPES);
+        const CRDT_META_RECIPES_COUNT = CRDT_TEST_RECIPES.length;
+        expect(recipes.length).to.equal(
+            CRDT_TEST_RECIPES.length + CRDT_META_RECIPES_COUNT + TEST_RECIPES.length
+        );
 
         await closeAndDeleteCurrentInstance();
     });
