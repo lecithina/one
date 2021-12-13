@@ -45,7 +45,7 @@ import type {
 } from '../recipes';
 import {CORE_RECIPES} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
-import {ruleHasItemType, isListType} from './type-checks';
+import {ruleHasItemType, isListItemType} from './type-checks';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
 
 /**
@@ -715,7 +715,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  * @returns {RecipeRule}
  */
 export function constructItemRuleFromListRule(rule: RecipeRule): RecipeRule {
-    if (!ruleHasItemType(rule) || !isListType(rule.itemtype)) {
+    if (!ruleHasItemType(rule) || !isListItemType(rule.itemtype)) {
         throw new Error(`You cannot extract an item rule from a no list rule: ${rule}`);
     }
 
