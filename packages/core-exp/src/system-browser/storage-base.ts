@@ -411,10 +411,6 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
             // ignore
         }
 
-        if (dbInstance === null) {
-            dbInstance = indexedDB.open(dbName).result;
-        }
-
         // Give close() some time
         setTimeout(function innerDelIndexedDB() {
             const request = indexedDB.deleteDatabase(dbName);
