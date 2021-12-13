@@ -58,6 +58,9 @@ async function run() {
 
         console.log('=> Github repo installation: Removing "files" section from package.json');
 
+        // Remove "files" section from package.json because if present npm will copy over into
+        // node_modules only those files and directories listed in the section. If asbent,
+        // everything will be used.
         const packageJson = JSON.parse(await readFile('./package.json', 'utf8'));
         delete packageJson.files;
         await writeFile('./package.json', JSON.stringify(packageJson, null, 4) + '\n');
