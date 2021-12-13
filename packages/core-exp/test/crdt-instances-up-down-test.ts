@@ -1,8 +1,11 @@
+import {expect} from 'chai';
 import {start} from '../lib/logger';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
 import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {getObject} from '../lib/storage';
+import {ensureRecipeObj} from '../lib/util/recipe-checks';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules} from './_helpers-crdt';
 
@@ -218,6 +221,19 @@ describe('CRDT instances up down test suite', () => {
 
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
+
+        await closeAndDeleteCurrentInstance();
+    });
+
+    it('should write the CRDT recipes to objects', async () => {
+        const instance = await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
+
+        const recipes = await Promise.all(
+            instance.recipe.map(async recipeHash => ensureRecipeObj(await getObject(recipeHash)))
+        );
+
+        expect(recipes.length).to.equal(CRDT_TEST_RECIPES.length);
+        expect(recipes).to.deep.equal(CRDT_TEST_RECIPES);
 
         await closeAndDeleteCurrentInstance();
     });

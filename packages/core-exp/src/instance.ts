@@ -430,7 +430,6 @@ export async function instanceExists(
  *
  * @param {InstanceOptions.name} instanceName
  * @param {InstanceOptions.email} email
- * e.g. in case of a forgotten password
  * @returns {Promise<boolean>}
  */
 export async function deleteInstance(
