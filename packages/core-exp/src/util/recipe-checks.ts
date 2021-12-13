@@ -191,6 +191,15 @@ function ensureReferenceToId(typeObj: ValueType, index: number): void {
 }
 
 /**
+ * Map object keys are not allowed to be complex (i.e. an object type). In Javascript those
+ * would be based on being pointers to objects in memory, but - if we used them - they would be
+ * saved as JSON string, making them content-based. That would make it impossible to reliably
+ * reproduce the original situation in memory.
+ * @type {Set<string>}
+ */
+const BANNED_MAP_KEY_TYPES = new Set(['array', 'bag', 'map', 'object', 'set', 'stringifiable']);
+
+/**
  * @private
  * @param {ValueType} typeObj
  * @param {number} index
@@ -340,15 +349,6 @@ const ITEM_TYPE_CHECKER = new Map([
     ['object', ensureObject],
     ['stringifiable', ensureOptionFreeType]
 ]);
-
-/**
- * Map object keys are not allowed to be complex (i.e. an object type). In Javascript those
- * would be based on being pointers to objects in memory, but - if we used them - they would be
- * saved as JSON string, making them content-based. That would make it impossible to reliably
- * reproduce the original situation in memory.
- * @type {Set<string>}
- */
-const BANNED_MAP_KEY_TYPES = new Set(['array', 'bag', 'map', 'object', 'set', 'stringifiable']);
 
 /**
  * Runs checks on the {@link RecipeRule.itemtype} field
