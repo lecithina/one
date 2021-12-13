@@ -45,7 +45,7 @@ import type {
 } from '../recipes';
 import {CORE_RECIPES} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
-import {hasTypeInRule, isListType} from './type-checks';
+import {ruleHasItemType, isListType} from './type-checks';
 import {getObjTypeName, isObject, isString} from './type-checks-basic';
 
 /**
@@ -329,6 +329,60 @@ const ITEM_TYPE_CHECKER = new Map([
 const BANNED_MAP_KEY_TYPES = new Set(['array', 'bag', 'map', 'object', 'set', 'stringifiable']);
 
 /**
+ * Runs checks on the {@link RecipeRule.itemtype} field
+ * @param {ValueType} typeObj
+ * @param {number} index
+ */
+function checkItemTypeField(typeObj: ValueType, index: number): void {
+    const itemTypeChecker = ITEM_TYPE_CHECKER.get(typeObj.type);
+
+    if (itemTypeChecker === undefined) {
+        throw createError('URC-ERECI19', {
+            index,
+            jsTypeString: Array.from(ITEM_TYPE_CHECKER.keys()),
+            valueType: typeObj.type
+        });
+    }
+
+    itemTypeChecker(typeObj, index);
+}
+
+/**
+ *
+ * @param {Record<string, unknown>} thing
+ * @param {string} originalKey
+ * @param {unknown[]} matches
+ * @returns {unknown[]}
+ */
+function collectRulesInItemtype(
+    thing: Record<string, unknown>,
+    originalKey: string,
+    matches: unknown[] = []
+): unknown[] {
+    if (thing !== null) {
+        if (Array.isArray(thing)) {
+            for (const arrayItem of thing) {
+                collectRulesInItemtype(arrayItem, originalKey, matches);
+            }
+        } else if (typeof thing === 'object') {
+            for (const key of Object.keys(thing)) {
+                if (key === originalKey) {
+                    matches.push(thing);
+                } else {
+                    collectRulesInItemtype(
+                        thing[key] as Record<string, unknown>,
+                        originalKey,
+                        matches
+                    );
+                }
+            }
+        }
+    }
+
+    return matches;
+}
+
+/**
  * A dual-use map of all property names that can be used in a RecipeRule object.
  * 1. Existence of the key is used to determine whether a given new RecipeRule only uses
  *    valid properties
@@ -401,57 +455,61 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
 })(); // IIFE
 
 /**
- * Runs checks on the {@link RecipeRule.itemtype} field
- * @param {ValueType} typeObj
- * @param {number} index
+ * @param {*} thing - An argument that can be of any type
+ * @returns {boolean} True if the argument is a `RuleInheritanceWithOptions` object, false if not
  */
-function checkItemTypeField(typeObj: ValueType, index: number): void {
-    const itemTypeChecker = ITEM_TYPE_CHECKER.get(typeObj.type);
-
-    if (itemTypeChecker === undefined) {
-        throw createError('URC-ERECI19', {
-            index,
-            jsTypeString: Array.from(ITEM_TYPE_CHECKER.keys()),
-            valueType: typeObj.type
-        });
+export function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceWithOptions {
+    if (!isObject(thing)) {
+        return false;
     }
 
-    itemTypeChecker(typeObj, index);
+    if (!isString(thing.rule)) {
+        return false;
+    }
+
+    if (thing.rule.split('.').length < 2) {
+        return false;
+    }
+
+    if (!isString(thing.extract)) {
+        return false;
+    }
+
+    // noinspection RedundantIfStatementJS
+    if (!['MapItemType', 'CollectionItemType'].includes(thing.extract)) {
+        return false;
+    }
+
+    return true;
 }
 
 /**
+ * This is a check of rules that cannot be done in ensureRecipeRule() because it requires
+ * knowledge of all rules simultaneously.
  *
- * @param {Record<string, unknown>} thing
- * @param {string} originalKey
- * @param {unknown[]} matches
- * @returns {unknown[]}
+ * ONE object property names are stored in microdata attribute "itemprop" and set in the
+ * {@link RecipeRule} property with the same name. On the same level there may be no duplication
+ * of "itemprop" names, but duplication between different nested objects and different nesting
+ * levels is allowed. An example is the itemprop "name", which is a top level property in
+ * {@link Recipe} objects but {@RecipeRule} objects nested inside may have a "name" property
+ * too (the top level name is for the recipe, the ones inside rule objects are for the rule they
+ * are in).
+ * @private
+ * @param {RecipeRule[]} rules
+ * @returns {undefined}
  */
-function collectRulesInItemtype(
-    thing: Record<string, unknown>,
-    originalKey: string,
-    matches: unknown[] = []
-): unknown[] {
-    if (thing !== null) {
-        if (Array.isArray(thing)) {
-            for (const arrayItem of thing) {
-                collectRulesInItemtype(arrayItem, originalKey, matches);
-            }
-        } else if (typeof thing === 'object') {
-            for (const key of Object.keys(thing)) {
-                if (key === originalKey) {
-                    matches.push(thing);
-                } else {
-                    collectRulesInItemtype(
-                        thing[key] as Record<string, unknown>,
-                        originalKey,
-                        matches
-                    );
-                }
-            }
-        }
-    }
+function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
+    // Only within the same level, no recursion, because object property name duplication in
+    // nested objects is not an issue
+    const seen: Set<string> = new Set();
 
-    return matches;
+    for (const rule of rules) {
+        if (seen.has(rule.itemprop)) {
+            throw createError('URC-CIT1', {itemprop: rule.itemprop});
+        }
+
+        seen.add(rule.itemprop);
+    }
 }
 
 /**
@@ -604,35 +662,6 @@ function ensureRecipeRule(
 }
 
 /**
- * This is a check of rules that cannot be done in ensureRecipeRule() because it requires
- * knowledge of all rules simultaneously.
- *
- * ONE object property names are stored in microdata attribute "itemprop" and set in the
- * {@link RecipeRule} property with the same name. On the same level there may be no duplication
- * of "itemprop" names, but duplication between different nested objects and different nesting
- * levels is allowed. An example is the itemprop "name", which is a top level property in
- * {@link Recipe} objects but {@RecipeRule} objects nested inside may have a "name" property
- * too (the top level name is for the recipe, the ones inside rule objects are for the rule they
- * are in).
- * @private
- * @param {RecipeRule[]} rules
- * @returns {undefined}
- */
-function checkItempropsForDuplicates(rules: readonly RecipeRule[]): void {
-    // Only within the same level, no recursion, because object property name duplication in
-    // nested objects is not an issue
-    const seen: Set<string> = new Set();
-
-    for (const rule of rules) {
-        if (seen.has(rule.itemprop)) {
-            throw createError('URC-CIT1', {itemprop: rule.itemprop});
-        }
-
-        seen.add(rule.itemprop);
-    }
-}
-
-/**
  * A test performed internally before adding new recipes for ONE objects.
  * @static
  * @param {*} thing
@@ -680,43 +709,18 @@ export function ensureRecipeObj(thing: unknown): Recipe {
 }
 
 /**
- * Construct a recipeRule based on the `itemtype.item` from the list rule.
+ * Construct a recipeRule based on the `itemtype.item` from the list rule. This is used for
+ * constructing CRDT types.
  * @param {RecipeRule} rule
  * @returns {RecipeRule}
  */
 export function constructItemRuleFromListRule(rule: RecipeRule): RecipeRule {
-    if (!hasTypeInRule(rule) || !isListType(rule.itemtype)) {
+    if (!ruleHasItemType(rule) || !isListType(rule.itemtype)) {
         throw new Error(`You cannot extract an item rule from a no list rule: ${rule}`);
     }
 
-    return {itemprop: rule.itemprop, itemtype: rule.itemtype.item};
-}
-
-/**
- * @param {*} thing - An argument that can be of any type
- * @returns {boolean} True if the argument is a `RuleInheritanceWithOptions` object, false if not
- */
-export function isRuleInheritanceWithOptions(thing: unknown): thing is RuleInheritanceWithOptions {
-    if (!isObject(thing)) {
-        return false;
-    }
-
-    if (!isString(thing.rule)) {
-        return false;
-    }
-
-    if (thing.rule.split('.').length < 2) {
-        return false;
-    }
-
-    if (!isString(thing.extract)) {
-        return false;
-    }
-
-    // noinspection RedundantIfStatementJS
-    if (!['MapItemType', 'CollectionItemType'].includes(thing.extract)) {
-        return false;
-    }
-
-    return true;
+    return {
+        itemprop: rule.itemprop,
+        itemtype: rule.itemtype.item
+    };
 }
