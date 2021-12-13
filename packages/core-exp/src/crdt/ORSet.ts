@@ -13,7 +13,7 @@
 import {convertValue} from '../object-to-microdata';
 import {createRandomString} from '../system/crypto-helpers';
 import {constructItemRuleFromListRule} from '../util/recipe-checks';
-import {ruleHasItemType, isListType} from '../util/type-checks';
+import {ruleHasItemType, isListItemType} from '../util/type-checks';
 import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
@@ -88,7 +88,7 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
  */
 export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (ruleHasItemType(rule) && !isListType(rule.itemtype)) {
+        if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
                     ' is not a set: ${rule}`
@@ -144,7 +144,7 @@ export class ORSet implements CRDTImplementation {
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
-        if (ruleHasItemType(rule) && !isListType(rule.itemtype)) {
+        if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
                 `generateMetaData: You cannot use the ORSet implementation if the data type is' +
                     ' not a set: ${rule}`
@@ -240,7 +240,7 @@ export class ORSet implements CRDTImplementation {
     ): Promise<{metadata: ORSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (ruleHasItemType(rule) && !isListType(rule.itemtype)) {
+        if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
                 `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
                     ' a set: ${rule}`

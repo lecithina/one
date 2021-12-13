@@ -13,7 +13,7 @@ import type {
     OneObjectTypes
 } from './recipes';
 import {iterateArrayFromEnd} from './util/function';
-import {ensureHash, ruleHasItemType, isListType} from './util/type-checks';
+import {ensureHash, ruleHasItemType, isListItemType} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
@@ -206,7 +206,7 @@ export async function generateCrdtMetadataForRule(
 
     if (ruleHasItemType(actualRule)) {
         // Handle lists by choosing the default list crdt
-        if (isListType(actualRule.itemtype)) {
+        if (isListItemType(actualRule.itemtype)) {
             return await generateMetadataForListRule(
                 actualRule,
                 objBaseChild,
@@ -387,7 +387,7 @@ export async function mergeCRDTDataForRule(
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (ruleHasItemType(rule) && isListType(rule.itemtype)) {
+    if (ruleHasItemType(rule) && isListItemType(rule.itemtype)) {
         return await mergeCRDTDataForListRule(
             actualRule,
             objLatestVersionChild,

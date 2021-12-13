@@ -306,6 +306,6 @@ export function ruleHasItemType(obj: RecipeRule): obj is RecipeRule & {itemtype:
  * @param {ValueType} arg
  * @returns {boolean}
  */
-export function isListType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
+export function isListItemType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
     return arg.type === 'array' || arg.type === 'bag' || arg.type === 'set';
 }

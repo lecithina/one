@@ -14,7 +14,7 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
 import {constructItemRuleFromListRule} from '../util/recipe-checks';
-import {ruleHasItemType, isListType} from '../util/type-checks';
+import {ruleHasItemType, isListItemType} from '../util/type-checks';
 import {isInteger, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
@@ -197,7 +197,7 @@ export class LWWSet implements CRDTImplementation {
     }
 
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (ruleHasItemType(rule) && !isListType(rule.itemtype)) {
+        if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the LWWSet implementation if the data type is
                 not a set: ${rule}`
