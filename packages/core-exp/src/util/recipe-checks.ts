@@ -46,7 +46,7 @@ import type {
 import {CORE_RECIPES} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
 import {ruleHasItemType, isListItemType} from './type-checks';
-import {getObjTypeName, isObject, isString} from './type-checks-basic';
+import {getObjTypeName, isInteger, isNumber, isObject, isString} from './type-checks-basic';
 
 /**
  * @private
@@ -59,8 +59,11 @@ function ensureString(typeObj: ValueType, index: number): void {
     const castedStringValue = typeObj as StringValue;
 
     // Revive the RegExp (if this was loaded from microdata it as stringified)
-    if (getObjTypeName(castedStringValue.regexp) !== 'RegExp') {
-        castedStringValue.regexp = new RegExp(castedStringValue.regexp as RegExp);
+    if (
+        castedStringValue.regexp !== undefined &&
+        getObjTypeName(castedStringValue.regexp) !== 'RegExp'
+    ) {
+        castedStringValue.regexp = new RegExp(castedStringValue.regexp);
     }
 
     if (
@@ -82,11 +85,18 @@ function ensureInteger(typeObj: ValueType, index: number): void {
     const castedIntengerValue = typeObj as IntegerValue;
 
     if (
-        castedIntengerValue.max &&
-        castedIntengerValue.min &&
+        castedIntengerValue.max !== undefined &&
+        castedIntengerValue.min !== undefined &&
         !(castedIntengerValue.max > castedIntengerValue.min)
     ) {
-        throw createError('URC-ERECI30', {index, thing: castedIntengerValue});
+        throw createError('URC-ERECI30-A', {index, thing: castedIntengerValue});
+    }
+
+    if (
+        !(castedIntengerValue.max === undefined || isInteger(castedIntengerValue.max)) ||
+        !(castedIntengerValue.min === undefined || isInteger(castedIntengerValue.min))
+    ) {
+        throw createError('URC-ERECI30-B', {index, thing: castedIntengerValue});
     }
 }
 
@@ -101,11 +111,18 @@ function ensureNumber(typeObj: ValueType, index: number): void {
     const castedNumberValue = typeObj as NumberValue;
 
     if (
-        castedNumberValue.max &&
-        castedNumberValue.min &&
+        castedNumberValue.max !== undefined &&
+        castedNumberValue.min !== undefined &&
         !(castedNumberValue.max > castedNumberValue.min)
     ) {
-        throw createError('URC-ERECI30', {index, thing: castedNumberValue});
+        throw createError('URC-ERECI30-C', {index, thing: castedNumberValue});
+    }
+
+    if (
+        !(castedNumberValue.max === undefined || isNumber(castedNumberValue.max)) ||
+        !(castedNumberValue.min === undefined || isNumber(castedNumberValue.min))
+    ) {
+        throw createError('URC-ERECI30-D', {index, thing: castedNumberValue});
     }
 }
 
@@ -119,6 +136,7 @@ function ensureReferenceToObj(typeObj: ValueType, index: number): void {
     // This function is called when type is "referenceToObj"
     const obj = typeObj as ReferenceToObjValue;
 
+    // REVIVER HACK
     // because type is now an object, set is transformed into an array when the
     // recipe is converted to microdata
     if (Array.isArray(obj.allowedTypes)) {
@@ -150,6 +168,7 @@ function ensureReferenceToId(typeObj: ValueType, index: number): void {
     // This function is called when type is "referenceToId"
     const obj = typeObj as ReferenceToIdValue;
 
+    // REVIVER HACK
     // because type is now an object, set is transformed into an array when the
     // recipe is converted to microdata
     if (Array.isArray(obj.allowedTypes)) {
@@ -222,6 +241,7 @@ function ensureBag(typeObj: ValueType, index: number): void {
             list: castedBagValue
         });
     }
+
     checkItemTypeField(castedBagValue.item, index);
 }
 
@@ -241,6 +261,7 @@ function ensureArray(typeObj: ValueType, index: number): void {
             list: castedArrayValue
         });
     }
+
     checkItemTypeField(castedArrayValue.item, index);
 }
 
@@ -260,6 +281,7 @@ function ensureSet(typeObj: ValueType, index: number): void {
             list: castedSetValue
         });
     }
+
     checkItemTypeField(castedSetValue.item, index);
 }
 
