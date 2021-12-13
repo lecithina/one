@@ -50,9 +50,11 @@ export interface InstanceCreatorOptions {
 
 import {fromByteArray, toByteArray} from 'base64-js';
 import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+import {generateCrdtMetaRecipe, isCrdtObjectRecipe} from './crdt-recipes';
 
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
+import {addRecipeToRuntime} from './object-recipes';
 import type {Instance} from './recipes';
 import {getAllValues} from './reverse-map-query';
 import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
@@ -199,9 +201,25 @@ export async function createObjects(
     // INSTANCE
     // ----------------------------------------------------
 
-    const recipeResults = await Promise.all(
-        initialRecipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
-    );
+    const recipeResultPromises = [];
+
+    // When CRDT recipes are added on instance creation we
+    for (const recipe of initialRecipes) {
+        if (isCrdtObjectRecipe(recipe)) {
+            addRecipeToRuntime(recipe);
+
+            const metaRecipe = generateCrdtMetaRecipe(recipe);
+
+            recipeResultPromises.push(
+                WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)),
+                WriteStorage.storeVersionedObject(ensureRecipeObj(metaRecipe))
+            );
+        } else {
+            recipeResultPromises.push(WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)));
+        }
+    }
+
+    const recipeResults = await Promise.all(recipeResultPromises);
 
     const instance = await WriteStorage.storeVersionedObject({
         $type$: 'Instance',
