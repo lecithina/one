@@ -399,12 +399,10 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
 
     await new Promise<void>((resolve, reject) => {
         const dbName = `${databaseName}#${instanceIdHash}`;
-        let dbInstance: null | IDBDatabase = null;
 
         try {
             // If it's the current instance
             if (dbName === getDbName()) {
-                dbInstance = getDbInstance();
                 closeInstance();
             }
         } catch (_ignore) {
