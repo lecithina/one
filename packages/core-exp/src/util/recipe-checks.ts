@@ -181,8 +181,6 @@ function ensureMap(typeObj: ValueType, index: number): void {
     // This function is called when type is "map"
     const castedMapValue = typeObj as MapValue;
 
-    const BANNED_MAP_KEY_TYPES = new Set(['bag', 'array', 'set', 'map', 'stringifiable', 'object']);
-
     if (castedMapValue.key === undefined) {
         throw createError('URC-ERECI31', {
             index: index,
@@ -204,8 +202,8 @@ function ensureMap(typeObj: ValueType, index: number): void {
         });
     }
 
-    checkRecipeTypeField(castedMapValue.key, index);
-    checkRecipeTypeField(castedMapValue.value, index);
+    checkItemTypeField(castedMapValue.key, index);
+    checkItemTypeField(castedMapValue.value, index);
 }
 
 /**
@@ -224,7 +222,7 @@ function ensureBag(typeObj: ValueType, index: number): void {
             list: castedBagValue
         });
     }
-    checkRecipeTypeField(castedBagValue.item, index);
+    checkItemTypeField(castedBagValue.item, index);
 }
 
 /**
@@ -243,7 +241,7 @@ function ensureArray(typeObj: ValueType, index: number): void {
             list: castedArrayValue
         });
     }
-    checkRecipeTypeField(castedArrayValue.item, index);
+    checkItemTypeField(castedArrayValue.item, index);
 }
 
 /**
@@ -262,7 +260,7 @@ function ensureSet(typeObj: ValueType, index: number): void {
             list: castedSetValue
         });
     }
-    checkRecipeTypeField(castedSetValue.item, index);
+    checkItemTypeField(castedSetValue.item, index);
 }
 
 /**
@@ -304,7 +302,7 @@ function ensureOptionFreeType(typeObj: ValueType, index: number): void {
  * This map contains ensurer functions for every type in the {@link RecipeRule.itemtype}
  * @type {Map<string, function(ValueType):void>}
  */
-const VALUE_TYPE_ENSURER = new Map([
+const ITEM_TYPE_CHECKER = new Map([
     ['string', ensureString],
     ['integer', ensureInteger],
     ['number', ensureNumber],
@@ -320,6 +318,15 @@ const VALUE_TYPE_ENSURER = new Map([
     ['object', ensureObject],
     ['stringifiable', ensureOptionFreeType]
 ]);
+
+/**
+ * Map object keys are not allowed to be complex (i.e. an object type). In Javascript those
+ * would be based on being pointers to objects in memory, but - if we used them - they would be
+ * saved as JSON string, making them content-based. That would make it impossible to reliably
+ * reproduce the original situation in memory.
+ * @type {Set<string>}
+ */
+const BANNED_MAP_KEY_TYPES = new Set(['array', 'bag', 'map', 'object', 'set', 'stringifiable']);
 
 /**
  * A dual-use map of all property names that can be used in a RecipeRule object.
@@ -394,37 +401,22 @@ const RECIPE_RULE_PROPERTIES: Map<string, CachedRuleProperties> = (() => {
 })(); // IIFE
 
 /**
- * Types without any option
- * @type {Set<string>}
- */
-const OPTION_FREE_TYPE = new Set([
-    'referenceToClob',
-    'referenceToBlob',
-    'boolean',
-    'stringifiable'
-]);
-
-/**
  * Runs checks on the {@link RecipeRule.itemtype} field
  * @param {ValueType} typeObj
  * @param {number} index
  */
-function checkRecipeTypeField(typeObj: ValueType, index: number): void {
-    const isOptionFreeType = OPTION_FREE_TYPE.has(typeObj.type);
+function checkItemTypeField(typeObj: ValueType, index: number): void {
+    const itemTypeChecker = ITEM_TYPE_CHECKER.get(typeObj.type);
 
-    const ensurer = VALUE_TYPE_ENSURER.get(typeObj.type);
-
-    if (ensurer === undefined) {
+    if (itemTypeChecker === undefined) {
         throw createError('URC-ERECI19', {
             index,
-            jsTypeString: Array.from(VALUE_TYPE_ENSURER.keys()),
+            jsTypeString: Array.from(ITEM_TYPE_CHECKER.keys()),
             valueType: typeObj.type
         });
     }
 
-    if (!isOptionFreeType) {
-        ensurer(typeObj, index);
-    }
+    itemTypeChecker(typeObj, index);
 }
 
 /**
@@ -528,7 +520,7 @@ function ensureRecipeRule(
     }
 
     if (thing.itemtype) {
-        checkRecipeTypeField(thing.itemtype, index);
+        checkItemTypeField(thing.itemtype, index);
     }
 
     // While this could be intentional, since it could also be an error we make the choice to
