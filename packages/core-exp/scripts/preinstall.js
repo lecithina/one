@@ -63,9 +63,6 @@ async function run() {
         await writeFile('./package.json', JSON.stringify(packageJson, null, 4) + '\n');
     }
 
-    const packageJson = JSON.parse(await readFile('./package.json', 'utf8'));
-    delete packageJson.files;
-    await writeFile('./package.json', JSON.stringify(packageJson, null, 4) + '\n');
     // Second phase run of the installation scripts: lib/ exists, it has been copied over from
     // the temproary installation directory.
     // Do nothing.
