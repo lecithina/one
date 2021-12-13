@@ -16,7 +16,7 @@
  * @private
  * @typedef {object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API-object
- * @property {function(SHA256Hash|SHA256IdHash):void} logSentObject - Log ONE object transfers
+ * @property {function((SHA256Hash|SHA256IdHash)):void} logSentObject - Log ONE object transfers
  * @property {function(SHA256Hash):void} logSentBlob - Log BLOB transfers
  * @property {function(Error):void} logError - Log Errors
  * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
