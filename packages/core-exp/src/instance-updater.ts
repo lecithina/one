@@ -78,6 +78,7 @@ export async function createObjects(
             }
 
             const metaRecipe = generateCrdtMetaRecipe(recipe);
+            addRecipeToRuntime(metaRecipe);
 
             recipeResultPromises.push(
                 WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)),
