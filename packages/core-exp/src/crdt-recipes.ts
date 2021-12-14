@@ -193,6 +193,19 @@ export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
     };
 }
 
+/**
+ * This function is called by instance-creator and updater and adds recipes to runtime and storage.
+ *
+ * Since CRDT object recipes we implicitly want to generate and add CRDT meta recipes as well as the
+ * base recipe. This function takes care supplied recipes are in the right order before adding
+ * them to the runtime and storage.
+ *
+ * If recipes already exist at runtime they aren't added again.
+ *
+ * @param {Readonly<Recipe[]>} recipes
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {Promise<Array<VersionedObjectResult<Recipe>>>}
+ */
 export async function addRecipesToRuntimeAndStorage(
     recipes: Readonly<Recipe[]>,
     WriteStorage: WriteStorageApi
@@ -202,7 +215,6 @@ export async function addRecipesToRuntimeAndStorage(
     const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (isCrdtObjectRecipe(recipe) ? 1 : -1));
     const recipeResultPromises = [];
 
-    // When CRDT recipes are added on instance creation we
     for (const recipe of crdtRecipesAtTheEnd) {
         if (!hasRecipe(recipe.name)) {
             addRecipeToRuntime(recipe);

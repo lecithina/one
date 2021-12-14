@@ -5,7 +5,7 @@ import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversio
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
 import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
