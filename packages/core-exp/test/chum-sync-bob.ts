@@ -30,8 +30,8 @@ import {createWsPromiObj} from './_chum-test-create-ws';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-start({includeInstanceName: true, types: ['error', 'debug']});
+// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
+start({includeInstanceName: true, types: ['error']});
 
 /**
  * @param {ProcessComResponse} obj
