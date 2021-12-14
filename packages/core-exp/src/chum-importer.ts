@@ -70,7 +70,7 @@ import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureArrayOfSHA256Hash, isHash} from './util/type-checks';
+import {isHash} from './util/type-checks';
 import {isFunction, isInteger, isObject, isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
@@ -89,14 +89,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
         (data.timestamp === undefined || isInteger(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every(
-            item =>
-                Array.isArray(item) &&
-                item.length === 3 &&
-                isHash(item[0]) &&
-                isString(item[1]) &&
-                ((item[1] === BINARY && item[2] === null) ||
-                    (item[1] === UTF8 && item[2] === null) ||
-                    Array.isArray(ensureArrayOfSHA256Hash(item[2])))
+            item => Array.isArray(item) && item.length === 2 && isHash(item[0]) && isString(item[1])
         )
     ) {
         return data as unknown as AccessibleObjectsEventData;
