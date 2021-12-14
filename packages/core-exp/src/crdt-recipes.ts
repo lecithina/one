@@ -1,7 +1,7 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
-import {getRecipe, isVersionedObjectType} from './object-recipes';
+import {addRecipeToRuntime, getRecipe, hasRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneCrdtMetaObjectTypes,
@@ -12,6 +12,8 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
+import {ensureRecipeObj} from './util/recipe-checks';
 import {ruleHasItemType} from './util/type-checks';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
@@ -189,6 +191,34 @@ export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
             }
         ]
     };
+}
+
+export async function addRecipesToRuntimeAndStorage(
+    recipes: Readonly<Recipe[]>,
+    WriteStorage: WriteStorageApi
+): Promise<Array<VersionedObjectResult<Recipe>>> {
+    const recipeResultPromises = [];
+
+    // When CRDT recipes are added on instance creation we
+    for (const recipe of recipes) {
+        if (!hasRecipe(recipe.name)) {
+            addRecipeToRuntime(recipe);
+        }
+
+        if (isCrdtObjectRecipe(recipe)) {
+            const metaRecipe = generateCrdtMetaRecipe(recipe);
+            addRecipeToRuntime(metaRecipe);
+
+            recipeResultPromises.push(
+                WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)),
+                WriteStorage.storeVersionedObject(ensureRecipeObj(metaRecipe))
+            );
+        } else {
+            recipeResultPromises.push(WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)));
+        }
+    }
+
+    return await Promise.all(recipeResultPromises);
 }
 
 /**
