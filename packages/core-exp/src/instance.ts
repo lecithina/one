@@ -203,9 +203,6 @@ export async function initInstance({
 
     MessageBus.send('log', `Initializing ${name}`);
 
-    // Add the CORE-Recipes. Needs to happen before any function using them is called.
-    addCoreRecipesToRuntime();
-
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
     // has been initialized. To escape this contradiction we have to do the hash calculation
@@ -214,11 +211,7 @@ export async function initInstance({
     // especially given that instance-updater doesn't do the calculation itself, but it happens
     // implicitly further down the call stack when it tries to load an already existing owner and
     // instance objects.
-    InstanceIdHash = await calculateIdHashOfObj({
-        $type$: 'Instance',
-        name,
-        owner: await calculateIdHashOfObj({$type$: 'Person', email})
-    });
+    InstanceIdHash = await calculateInstanceIdHash(name, email);
 
     await initStorage({
         instanceIdHash: InstanceIdHash,
@@ -231,6 +224,9 @@ export async function initInstance({
     });
 
     let instance: undefined | VersionedObjectResult<Instance>;
+
+    // Add the CORE-Recipes. Needs to happen before any function using them is called.
+    addCoreRecipesToRuntime();
 
     try {
         instance = await getObjectByIdHash(InstanceIdHash, 'Instance');
@@ -264,6 +260,8 @@ export async function initInstance({
 
     await loadPersonAndInstanceKeys(secret, instance.obj.owner, instance.idHash);
 
+    // add all recipes to runtime which weren't supplied by initialRecipes but added to the
+    // instance at one point
     const recipes = (
         await Promise.all(
             (instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))
@@ -348,14 +346,6 @@ export async function registerRecipes(
     recipes: Recipe[],
     WriteAPI?: WriteStorageApi
 ): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
-    // Sort recipes so that CRDT recipes are at the end of the array.
-    // Prevents errors due to crdt recipes linking to recipes not jet registered.
-    const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (recipe.crdtConfig ? 1 : -1));
-
-    // Add the recipes (if any) to the runtime so that they are available in this runtime.
-    // This will throw an error if there is a problem with a Recipe object.
-    crdtRecipesAtTheEnd.filter(recipe => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
-
     // If we are given a storage write API-object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
     // appears as sub-Plan in the results of the calling Plan.
@@ -372,7 +362,7 @@ export async function registerRecipes(
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
         },
-        {recipes: crdtRecipesAtTheEnd}
+        {recipes}
     );
 }
 
@@ -430,7 +420,6 @@ export async function instanceExists(
  *
  * @param {InstanceOptions.name} instanceName
  * @param {InstanceOptions.email} email
- * e.g. in case of a forgotten password
  * @returns {Promise<boolean>}
  */
 export async function deleteInstance(

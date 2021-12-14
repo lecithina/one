@@ -4,7 +4,7 @@ import type {Recipe} from '../lib/recipes';
 import type {CrdtRecipe} from '../lib/crdt-recipes';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
-import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 /**
  *  These CRDT tests check that the CRDT recipe and metadata generation works as expected.
  */
@@ -76,9 +76,8 @@ const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTOrSetRecipe, OneTest$CRDTOrSetF
 // ---------------------- Tests ----------------------
 describe('CRDT ORSet test.', () => {
     before(async () => {
-        await StorageTestInit.init();
+        await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
-        await registerRecipes(CRDT_TEST_RECIPES);
     });
 
     after(closeAndDeleteCurrentInstance);

@@ -6,7 +6,7 @@ import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
-import {closeAndDeleteCurrentInstance, registerRecipes} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {
     checkLWWSetRecipeRules,
@@ -149,9 +149,8 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 // ---------------------- Tests ----------------------
 describe('CRDT check if the metadata generation works.', () => {
     before(async () => {
-        await StorageTestInit.init();
+        await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
-        await registerRecipes(CRDT_TEST_RECIPES);
     });
 
     after(closeAndDeleteCurrentInstance);
