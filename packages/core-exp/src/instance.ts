@@ -203,9 +203,6 @@ export async function initInstance({
 
     MessageBus.send('log', `Initializing ${name}`);
 
-    // Add the CORE-Recipes. Needs to happen before any function using them is called.
-    addCoreRecipesToRuntime();
-
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
     // has been initialized. To escape this contradiction we have to do the hash calculation
@@ -214,11 +211,7 @@ export async function initInstance({
     // especially given that instance-updater doesn't do the calculation itself, but it happens
     // implicitly further down the call stack when it tries to load an already existing owner and
     // instance objects.
-    InstanceIdHash = await calculateIdHashOfObj({
-        $type$: 'Instance',
-        name,
-        owner: await calculateIdHashOfObj({$type$: 'Person', email})
-    });
+    InstanceIdHash = await calculateInstanceIdHash(name, email);
 
     await initStorage({
         instanceIdHash: InstanceIdHash,
@@ -231,6 +224,9 @@ export async function initInstance({
     });
 
     let instance: undefined | VersionedObjectResult<Instance>;
+
+    // Add the CORE-Recipes. Needs to happen before any function using them is called.
+    addCoreRecipesToRuntime();
 
     try {
         instance = await getObjectByIdHash(InstanceIdHash, 'Instance');
