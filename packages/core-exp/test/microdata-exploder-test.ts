@@ -30,6 +30,7 @@ import {
     getInstanceOwnerIdHash,
     registerRecipes
 } from '../lib/instance';
+import {implode} from '../lib/microdata-imploder';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
 
@@ -487,5 +488,9 @@ describe('Microdata Exploder tests', () => {
         };
         const res = await createSingleObjectThroughPurePlan({module: '@one/identity'}, miniProfile);
         console.log(res);
+
+        const res2 = await implode(res.hash);
+
+        console.log(res2);
     });
 });
