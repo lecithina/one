@@ -253,8 +253,6 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     }
 
     recipes.set(recipe.name, recipe);
-
-    MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
 }
 
 /**
