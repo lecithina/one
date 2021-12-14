@@ -3,7 +3,7 @@ import {start} from '../lib/logger';
 import {getObjectByIdObj} from '../lib/storage';
 import type {Recipe} from '../lib/recipes';
 import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -148,9 +148,8 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 // ---------------------- Tests ----------------------
 describe('CRDT async test suite', () => {
     before(async () => {
-        await StorageTestInit.init();
+        await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
-        await registerRecipes(CRDT_TEST_RECIPES);
     });
     after(closeAndDeleteCurrentInstance);
 
