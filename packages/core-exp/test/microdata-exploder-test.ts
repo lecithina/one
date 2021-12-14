@@ -7,7 +7,7 @@ import * as MicrodataExploder from '../lib/microdata-exploder';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {escapeForHtml} from '../lib/object-to-microdata';
 import {calculatePlanHash} from '../lib/plan-hash';
-import type {BLOB, Module, Plan} from '../lib/recipes';
+import type {BLOB, Module, Plan, Recipe, Person} from '../lib/recipes';
 import type {
     AnyObjectCreation,
     UnversionedObjectResult,
@@ -24,8 +24,12 @@ import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {
+    closeAndDeleteCurrentInstance,
+    getInstanceOwnerIdHash,
+    registerRecipes
+} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
 
@@ -210,6 +214,39 @@ function createNaschaImploded(
         '</div>'
     );
 }
+declare module '@OneObjectInterfaces' {
+    export interface OneIdObjectInterfaces {
+        MiniProfile: Pick<MiniProfile, '$type$' | 'profileId' | 'owner'>;
+    }
+
+    export interface OneVersionedObjectInterfaces {
+        MiniProfile: MiniProfile;
+    }
+}
+
+export interface MiniProfile {
+    $type$: 'MiniProfile';
+    profileId: SHA256IdHash<Person>;
+    owner: SHA256IdHash<Person>;
+}
+
+const MiniProfileRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'MiniProfile',
+    rule: [
+        {
+            itemprop: 'profileId',
+            itemtype: {type: 'string'},
+            isId: true
+        },
+
+        {
+            itemprop: 'owner',
+            itemtype: {type: 'referenceToId', allowedTypes: new Set(['Person'])},
+            isId: true
+        }
+    ]
+};
 
 describe('Microdata Exploder tests', () => {
     let person1,
@@ -439,5 +476,16 @@ describe('Microdata Exploder tests', () => {
         expect(planObj.blob).to.be.empty;
 
         // console.log(JSON.stringify(planEnd, null, 4));
+    });
+
+    it('should explode the following object', async () => {
+        await registerRecipes([MiniProfileRecipe]);
+        const miniProfile: MiniProfile = {
+            $type$: 'MiniProfile',
+            owner: getInstanceOwnerIdHash(),
+            profileId: getInstanceOwnerIdHash()
+        };
+        const res = await createSingleObjectThroughPurePlan({module: '@one/identity'}, miniProfile);
+        console.log(res);
     });
 });
