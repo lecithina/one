@@ -254,19 +254,6 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
 
     recipes.set(recipe.name, recipe);
 
-    if (isCrdtObjectRecipe(recipe)) {
-        // TODO remove after https://refinio-corandus.myjetbrains.com/youtrack/issue/CORE-66
-        // @ts-ignore
-        const metaRecipeName: OneCrdtMetaObjectTypeNames = `${recipe.name}CrdtMeta`;
-        const metaRecipe = generateCrdtMetaRecipe(recipe);
-
-        recipes.set(metaRecipeName, metaRecipe);
-        MessageBus.send(
-            'log',
-            `Added meta recipe for "${metaRecipe.name}" to the runtime environment`
-        );
-    }
-
     MessageBus.send('log', `Added recipe for "${recipe.name}" to the runtime environment`);
 }
 
