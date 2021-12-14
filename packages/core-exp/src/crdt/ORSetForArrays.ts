@@ -13,7 +13,7 @@
 import {convertValue} from '../object-to-microdata';
 import {createRandomString} from '../system/crypto-helpers';
 import {constructItemRuleFromListRule} from '../util/recipe-checks';
-import {hasTypeInRule, isListType} from '../util/type-checks';
+import {ruleHasItemType, isListItemType} from '../util/type-checks';
 import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 import type {RecipeRule} from '../recipes';
@@ -88,7 +88,7 @@ function isORSetMetadata(data: unknown): data is ORSetMetaData {
  */
 export class ORSetForArrays implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
-        if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
+        if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
                 `generateRecipeRules: You cannot use the ORSetForArrays implementation if the data type' +
                     ' is not a set: ${rule}`
@@ -144,7 +144,7 @@ export class ORSetForArrays implements CRDTImplementation {
         rule: RecipeRule
     ): Promise<ORSetMetaData> {
         // #### STEP 1: Sanity checks and rule adaption ####
-        if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
+        if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
                 `generateMetaData: You cannot use the ORSetForArrays implementation if the data type is' +
                     ' not a set: ${rule}`
@@ -236,7 +236,7 @@ export class ORSetForArrays implements CRDTImplementation {
     ): Promise<{metadata: ORSetMetaData; data: unknown}> {
         // #### STEP 1: Sanity checks and rule adaption ####
 
-        if (hasTypeInRule(rule) && !isListType(rule.itemtype)) {
+        if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
                 `mergeMetaData: You cannot use the ORSetForArrays implementation if the data type is not' +
                     ' a set: ${rule}`

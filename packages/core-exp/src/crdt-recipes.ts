@@ -12,7 +12,7 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
-import {hasTypeInRule} from './util/type-checks';
+import {ruleHasItemType} from './util/type-checks';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
@@ -260,7 +260,7 @@ export function generateMetaRecipeForRule(
 
     const ACCEPTED_RECORD_TYPE = new Set(['array', 'bag']);
 
-    if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type) && rule.optional) {
+    if (ruleHasItemType(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type) && rule.optional) {
         throw createError('CRDTR-GM1', rule);
     }
 
@@ -278,18 +278,18 @@ export function generateMetaRecipeForRule(
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (hasTypeInRule(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
+    if (ruleHasItemType(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {
         return generateMetaRecipeRuleFromListRule(rule, currPath, adjustedCrdtConfig);
     }
 
-    if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
+    if (ruleHasItemType(rule) && rule.itemtype.type === 'object') {
         const objectCRDT = getCrdtImplementation('object');
 
         // Handle child rules by handling members individually
         return objectCRDT.generateRecipeRules(rule, currPath, adjustedCrdtConfig);
     }
 
-    if (hasTypeInRule(rule) && rule.itemtype.type === 'referenceToObj') {
+    if (ruleHasItemType(rule) && rule.itemtype.type === 'referenceToObj') {
         return generateMetaRecipeRuleFromRuleWithReferenceToObj(rule, currPath, adjustedCrdtConfig);
     }
 

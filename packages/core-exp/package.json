@@ -26,16 +26,17 @@
     "types": "./lib/@OneObjectInterfaces.d.ts",
     "scripts": {
         "prepublishOnly": "node ./scripts/prepublishOnly.js",
-        "install": "node ./scripts/install.js",
+        "preinstall": "node ./scripts/preinstall.js",
+        "postinstall": "node ./scripts/install.js",
         "build": "node ./scripts/build.js",
         "test": "npx --no-install mocha test/*-test.js --exit",
         "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
     },
     "mocha": {
-        "require" : [
+        "require": [
             "source-map-support/register"
         ],
-	    "enable-source-maps": true
+        "enable-source-maps": true
     },
     "dependencies": {
         "base64-js": "*",

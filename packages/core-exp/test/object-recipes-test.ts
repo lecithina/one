@@ -42,7 +42,7 @@ describe('Object Recipes tests', () => {
         for (const recipe of RECIPES) {
             const microdata = convertObjToMicrodata(recipe);
             const obj = convertMicrodataToObject(microdata);
-            expect(stringify(obj)).to.equal(stringify(recipe));
+            expect(ensureRecipeObj(obj)).to.deep.equal(recipe);
         }
     });
 });
