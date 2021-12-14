@@ -350,14 +350,6 @@ export async function registerRecipes(
     recipes: Recipe[],
     WriteAPI?: WriteStorageApi
 ): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
-    // Sort recipes so that CRDT recipes are at the end of the array.
-    // Prevents errors due to crdt recipes linking to recipes not jet registered.
-    const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (recipe.crdtConfig ? 1 : -1));
-
-    // Add the recipes (if any) to the runtime so that they are available in this runtime.
-    // This will throw an error if there is a problem with a Recipe object.
-    crdtRecipesAtTheEnd.filter(recipe => !hasRecipe(recipe.name)).forEach(addRecipeToRuntime);
-
     // If we are given a storage write API-object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
     // appears as sub-Plan in the results of the calling Plan.
@@ -374,7 +366,7 @@ export async function registerRecipes(
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
         },
-        {recipes: crdtRecipesAtTheEnd}
+        {recipes}
     );
 }
 
