@@ -145,9 +145,9 @@ const OneTest$RecursiveUnversionedLvl1Recipe: Recipe = {
 };
 
 const CRDT_TEST_RECIPES: Recipe[] = [
+    OneTest$CRDTRecursiveRecipe,
     OneTest$RecursiveUnversionedLvl2Recipe,
-    OneTest$RecursiveUnversionedLvl1Recipe,
-    OneTest$CRDTRecursiveRecipe
+    OneTest$RecursiveUnversionedLvl1Recipe
 ];
 
 // ---------------------- Tests ----------------------
@@ -156,9 +156,8 @@ describe(
         ' implementation works recursively in the desired use-cases.',
     () => {
         before(async () => {
-            await StorageTestInit.init();
+            await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
             await initCrdtModules();
-            await registerRecipes(CRDT_TEST_RECIPES);
         });
 
         after(closeAndDeleteCurrentInstance);
