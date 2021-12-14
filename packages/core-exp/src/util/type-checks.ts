@@ -140,6 +140,7 @@ export function countEnumerableProperties(o: AnyObject): number {
 }
 
 /**
+ * Valid encodings for file streams are binary (undefined or null), "base64" and "utf8".
  * @static
  * @param {*} thing
  * @returns {boolean}
@@ -291,19 +292,20 @@ export function ensureArrayOfSHA256Hash(thing: unknown): Array<SHA256Hash<HashTy
 }
 
 /**
- *
+ * @static
  * @param {RecipeRule} obj
  * @returns {RecipeRule}
  */
-export function hasTypeInRule(obj: RecipeRule): obj is RecipeRule & Record<'itemtype', ValueType> {
+export function ruleHasItemType(obj: RecipeRule): obj is RecipeRule & {itemtype: ValueType} {
     return Object.prototype.hasOwnProperty.call(obj, 'itemtype');
 }
 
 /**
- * Check if the valueType is a list type: array, bag or set.
+ * Check if the valueType is a list type: array, bag, or set.
+ * @static
  * @param {ValueType} arg
  * @returns {boolean}
  */
-export function isListType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
+export function isListItemType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
     return arg.type === 'array' || arg.type === 'bag' || arg.type === 'set';
 }

@@ -13,7 +13,7 @@ import type {
     OneObjectTypes
 } from './recipes';
 import {iterateArrayFromEnd} from './util/function';
-import {ensureHash, hasTypeInRule, isListType} from './util/type-checks';
+import {ensureHash, ruleHasItemType, isListItemType} from './util/type-checks';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
@@ -204,9 +204,9 @@ export async function generateCrdtMetadataForRule(
     //    -> valueType can be constrained by a regular expression (rule.regex)
     // 3) Reference to another type
 
-    if (hasTypeInRule(actualRule)) {
+    if (ruleHasItemType(actualRule)) {
         // Handle lists by choosing the default list crdt
-        if (isListType(actualRule.itemtype)) {
+        if (isListItemType(actualRule.itemtype)) {
             return await generateMetadataForListRule(
                 actualRule,
                 objBaseChild,
@@ -387,7 +387,7 @@ export async function mergeCRDTDataForRule(
     // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
-    if (hasTypeInRule(rule) && isListType(rule.itemtype)) {
+    if (ruleHasItemType(rule) && isListItemType(rule.itemtype)) {
         return await mergeCRDTDataForListRule(
             actualRule,
             objLatestVersionChild,
@@ -396,7 +396,7 @@ export async function mergeCRDTDataForRule(
             metadataToMergeChild,
             adjustedCrdtConfig
         );
-    } else if (hasTypeInRule(rule) && rule.itemtype.type === 'object') {
+    } else if (ruleHasItemType(rule) && rule.itemtype.type === 'object') {
         // Handle child rules by handling members individually
         const objectCRDT = getCrdtImplementation('object');
 
@@ -417,7 +417,7 @@ export async function mergeCRDTDataForRule(
 
         // eslint-disable-next-line no-negated-condition
     } else if (
-        hasTypeInRule(actualRule) &&
+        ruleHasItemType(actualRule) &&
         'allowedTypes' in actualRule.itemtype &&
         actualRule.itemtype.allowedTypes !== undefined &&
         actualRule.itemtype.type === 'referenceToObj'
