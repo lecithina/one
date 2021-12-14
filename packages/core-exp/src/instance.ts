@@ -264,6 +264,8 @@ export async function initInstance({
 
     await loadPersonAndInstanceKeys(secret, instance.obj.owner, instance.idHash);
 
+    // add all recipes to runtime which weren't supplied by initialRecipes but added to the
+    // instance at one point
     const recipes = (
         await Promise.all(
             (instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))
