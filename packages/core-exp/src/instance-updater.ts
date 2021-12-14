@@ -24,9 +24,11 @@ export interface InstanceUpdaterOptions {
     modules: readonly Module[];
 }
 
+import {generateCrdtMetaRecipe, isCrdtObjectRecipe} from './crdt-recipes';
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import {getInstanceIdHash} from './instance';
+import {addRecipeToRuntime, hasRecipe} from './object-recipes';
 import type {Instance, Module} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash} from './storage-versioned-objects';
@@ -66,9 +68,27 @@ export async function createObjects(
     const existingRecipeObjHashes = new Set(instanceObj.recipe);
     const existingModuleObjHashes = new Set(instanceObj.module);
 
-    const recipeCreation = await Promise.all(
-        recipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
-    );
+    const recipeResultPromises = [];
+
+    // When CRDT recipes are added on instance creation we
+    for (const recipe of recipes) {
+        if (isCrdtObjectRecipe(recipe)) {
+            if (!hasRecipe(recipe.name)) {
+                addRecipeToRuntime(recipe);
+            }
+
+            const metaRecipe = generateCrdtMetaRecipe(recipe);
+
+            recipeResultPromises.push(
+                WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)),
+                WriteStorage.storeVersionedObject(ensureRecipeObj(metaRecipe))
+            );
+        } else {
+            recipeResultPromises.push(WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)));
+        }
+    }
+
+    const recipeResults = await Promise.all(recipeResultPromises);
 
     const moduleCreation = await Promise.all(
         modules.map(module => {
@@ -85,7 +105,7 @@ export async function createObjects(
     );
 
     instanceObj.recipe.push(
-        ...recipeCreation
+        ...recipeResults
             .filter(result => !existingRecipeObjHashes.has(result.hash))
             .map(result => result.hash)
     );
