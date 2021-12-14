@@ -72,11 +72,11 @@ export async function createObjects(
 
     // When CRDT recipes are added on instance creation we
     for (const recipe of recipes) {
-        if (isCrdtObjectRecipe(recipe)) {
-            if (!hasRecipe(recipe.name)) {
-                addRecipeToRuntime(recipe);
-            }
+        if (!hasRecipe(recipe.name)) {
+            addRecipeToRuntime(recipe);
+        }
 
+        if (isCrdtObjectRecipe(recipe)) {
             const metaRecipe = generateCrdtMetaRecipe(recipe);
             addRecipeToRuntime(metaRecipe);
 

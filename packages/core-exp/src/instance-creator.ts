@@ -54,7 +54,7 @@ import {generateCrdtMetaRecipe, isCrdtObjectRecipe} from './crdt-recipes';
 
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
-import {addRecipeToRuntime} from './object-recipes';
+import {addRecipeToRuntime, hasRecipe} from './object-recipes';
 import type {Instance} from './recipes';
 import {getAllValues} from './reverse-map-query';
 import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
@@ -205,9 +205,11 @@ export async function createObjects(
 
     // When CRDT recipes are added on instance creation we
     for (const recipe of initialRecipes) {
-        if (isCrdtObjectRecipe(recipe)) {
+        if (!hasRecipe(recipe.name)) {
             addRecipeToRuntime(recipe);
+        }
 
+        if (isCrdtObjectRecipe(recipe)) {
             const metaRecipe = generateCrdtMetaRecipe(recipe);
             addRecipeToRuntime(metaRecipe);
 
