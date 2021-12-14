@@ -77,6 +77,16 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 const MessageBus = createMessageBus('chum-importer');
 
 /**
+ * Expected data format:
+ * ```
+ * {
+ *   list: [
+ *     [hash | idHash, OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID'],
+ *     ...
+ *   ],
+ *   timestamp: integer | undefined
+ * }
+ * ```
  * @private
  * @param {*} data - Network data
  * @returns {AccessibleObjectsEventData} Returns the data but now checked and as type
