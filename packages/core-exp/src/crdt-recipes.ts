@@ -197,17 +197,23 @@ export async function addRecipesToRuntimeAndStorage(
     recipes: Readonly<Recipe[]>,
     WriteStorage: WriteStorageApi
 ): Promise<Array<VersionedObjectResult<Recipe>>> {
+    // Sort recipes so that CRDT recipes are at the end of the array.
+    // Prevents errors due to crdt recipes linking to recipes not jet registered.
+    const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (isCrdtObjectRecipe(recipe) ? 1 : -1));
     const recipeResultPromises = [];
 
     // When CRDT recipes are added on instance creation we
-    for (const recipe of recipes) {
+    for (const recipe of crdtRecipesAtTheEnd) {
         if (!hasRecipe(recipe.name)) {
             addRecipeToRuntime(recipe);
         }
 
         if (isCrdtObjectRecipe(recipe)) {
             const metaRecipe = generateCrdtMetaRecipe(recipe);
-            addRecipeToRuntime(metaRecipe);
+
+            if (!hasRecipe(metaRecipe.name)) {
+                addRecipeToRuntime(metaRecipe);
+            }
 
             recipeResultPromises.push(
                 WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)),
