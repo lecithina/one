@@ -78,6 +78,7 @@ const MessageBus = createMessageBus('chum-importer');
 
 /**
  * Expected data format:
+ *
  * ```
  * {
  *   list: [
@@ -87,6 +88,10 @@ const MessageBus = createMessageBus('chum-importer');
  *   timestamp: integer | undefined
  * }
  * ```
+ *
+ * NOTE: This function only checks that the type is a string. It does not check if we have a
+ * recipe for the given type. Checking the type string further is up to the caller.
+ *
  * @private
  * @param {*} data - Network data
  * @returns {AccessibleObjectsEventData} Returns the data but now checked and as type
