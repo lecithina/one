@@ -490,16 +490,15 @@ describe('Microdata Exploder tests', () => {
         await StorageTestInit.createCodeModule('explodeObjectModule', explodeObjectModule);
         await registerRecipes([MiniProfileRecipe]);
 
-        const owner = getInstanceOwnerIdHash();
-
-        if (owner === undefined) {
-            throw new Error('shutup TS');
-        }
+        const testPersonResult = await createSingleObjectThroughPurePlan(
+            {module: '@one/identity'},
+            {$type$: 'Person', email: 'randomEmail'}
+        );
 
         const miniProfile: MiniProfile = {
             $type$: 'MiniProfile',
             /* profileId: getInstanceOwnerIdHash(), */
-            owner
+            owner: testPersonResult.idHash
         };
         const miniProfileResult = await createSingleObjectThroughPurePlan(
             {module: '@one/identity'},
