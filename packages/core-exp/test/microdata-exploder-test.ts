@@ -480,14 +480,6 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode the following object', async () => {
-        const explodeObjectModule = `
-            const {explode} = require('../lib/microdata-exploder');
-
-            module.exports.createObjects = (WriteStorage, microdata) => {
-                return explode(WriteStorage, microdata);
-            };`;
-
-        await StorageTestInit.createCodeModule('explodeObjectModule', explodeObjectModule);
         await registerRecipes([MiniProfileRecipe]);
 
         const testPersonResult = await createSingleObjectThroughPurePlan(
@@ -511,11 +503,13 @@ describe('Microdata Exploder tests', () => {
 
         const explodedMiniProfile = await createSingleObjectThroughPurePlan(
             {
-                module: '@module/explodeObjectModule',
+                module: '@module/ExploderExplodeObj',
                 versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
             },
             implodedMiniProfileMicrodata
         );
         console.log(explodedMiniProfile);
+
+        expect(explodedMiniProfile).to.be.equal(miniProfileResult);
     });
 });
