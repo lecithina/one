@@ -1,3 +1,21 @@
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @author Sebastian Șandru <sebastian@refinio.net>
+ * @author Maximilian Kallert <max@refinio.net>
+ * @copyright REFINIO GmbH 2021
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * The main module for CRDTs:
+ * * Read and write CRDT objects
+ * * Generate CRDT metadata
+ * * merge CRDTs
+ * * how to resolve references
+ *
+ * @module
+ */
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import type {
     Recipe,
