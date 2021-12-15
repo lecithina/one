@@ -6,7 +6,7 @@ import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {resolveRuleInheritance} from '../lib/object-recipes';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules} from './_helpers-crdt';
-import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 /**
  *  These CRDT tests check that the CRDT recipe and metadata CRDTRuleInheritance works as expected.
  */
@@ -92,9 +92,8 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 // ---------------------- Tests ----------------------
 describe('CRDTs check recipe rule inheritance', () => {
     before(async () => {
-        await StorageTestInit.init();
+        await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
-        await registerRecipes(CRDT_TEST_RECIPES);
     });
 
     after(closeAndDeleteCurrentInstance);

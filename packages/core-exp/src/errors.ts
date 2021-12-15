@@ -44,7 +44,7 @@ const ERRORS = {
     'CES-SENDB3': 'This object was already sent previously, BLOB $hash',
     'CES-SENDO1': 'Unauthorized, obj $hash',
     'CES-SENDO2': 'This object was already sent previously, $hash',
-    'CES-SENDO3': 'Requested file is not a ONE microdata object',
+    'CES-SENDO3': 'Requested file $hash is not a ONE microdata object',
 
     'CI-EAOED1': 'Bad request: Invalid data: $data',
     'CI-PHFN1': 'Chum import: No recipe for $type',

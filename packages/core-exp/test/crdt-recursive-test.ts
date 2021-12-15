@@ -5,7 +5,7 @@ import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversio
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {Recipe} from '../lib/recipes';
 import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as StorageTestInit from './_helpers';
 import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
 
@@ -145,9 +145,9 @@ const OneTest$RecursiveUnversionedLvl1Recipe: Recipe = {
 };
 
 const CRDT_TEST_RECIPES: Recipe[] = [
+    OneTest$CRDTRecursiveRecipe,
     OneTest$RecursiveUnversionedLvl2Recipe,
-    OneTest$RecursiveUnversionedLvl1Recipe,
-    OneTest$CRDTRecursiveRecipe
+    OneTest$RecursiveUnversionedLvl1Recipe
 ];
 
 // ---------------------- Tests ----------------------
@@ -156,9 +156,8 @@ describe(
         ' implementation works recursively in the desired use-cases.',
     () => {
         before(async () => {
-            await StorageTestInit.init();
+            await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
             await initCrdtModules();
-            await registerRecipes(CRDT_TEST_RECIPES);
         });
 
         after(closeAndDeleteCurrentInstance);

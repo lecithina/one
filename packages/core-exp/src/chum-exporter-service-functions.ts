@@ -268,7 +268,7 @@ export function createSendObjectFn(
         const microdata = await readUTF8TextFile(hash);
 
         if (!microdata.startsWith(MICRODATA_START)) {
-            throw createError('CES-SENDO3');
+            throw createError('CES-SENDO3', {hash});
         }
 
         logSentObject(hash);

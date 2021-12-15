@@ -50,6 +50,7 @@ export interface InstanceCreatorOptions {
 
 import {fromByteArray, toByteArray} from 'base64-js';
 import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
 
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
@@ -58,7 +59,6 @@ import {getAllValues} from './reverse-map-query';
 import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
-import {ensureRecipeObj} from './util/recipe-checks';
 
 /**
  * @private
@@ -198,10 +198,7 @@ export async function createObjects(
     // ----------------------------------------------------
     // INSTANCE
     // ----------------------------------------------------
-
-    const recipeResults = await Promise.all(
-        initialRecipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
-    );
+    const recipeResults = await addRecipesToRuntimeAndStorage(initialRecipes, WriteStorage);
 
     const instance = await WriteStorage.storeVersionedObject({
         $type$: 'Instance',
