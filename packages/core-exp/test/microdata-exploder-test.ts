@@ -217,7 +217,7 @@ function createNaschaImploded(
 }
 declare module '@OneObjectInterfaces' {
     export interface OneIdObjectInterfaces {
-        MiniProfile: Pick<MiniProfile, '$type$' | 'profileId' | 'owner'>;
+        MiniProfile: Pick<MiniProfile, '$type$' /*| 'profileId'*/ | 'owner'>;
     }
 
     export interface OneVersionedObjectInterfaces {
@@ -227,7 +227,7 @@ declare module '@OneObjectInterfaces' {
 
 export interface MiniProfile {
     $type$: 'MiniProfile';
-    profileId: SHA256IdHash<Person>;
+    /* profileId: SHA256IdHash<Person>; */
     owner: SHA256IdHash<Person>;
 }
 
@@ -235,11 +235,11 @@ const MiniProfileRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'MiniProfile',
     rule: [
-        {
+        /* {
             itemprop: 'profileId',
             itemtype: {type: 'string'},
             isId: true
-        },
+        },*/
 
         {
             itemprop: 'owner',
@@ -480,17 +480,43 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode the following object', async () => {
+        const explodeObjectModule = `
+            const {explode} = require('../lib/microdata-exploder');
+
+            module.exports.createObjects = (WriteStorage, microdata) => {
+                return explode(WriteStorage, microdata);
+            };`;
+
+        await StorageTestInit.createCodeModule('explodeObjectModule', explodeObjectModule);
         await registerRecipes([MiniProfileRecipe]);
+
+        const owner = getInstanceOwnerIdHash();
+
+        if (owner === undefined) {
+            throw new Error('shutup TS');
+        }
+
         const miniProfile: MiniProfile = {
             $type$: 'MiniProfile',
-            owner: getInstanceOwnerIdHash(),
-            profileId: getInstanceOwnerIdHash()
+            /* profileId: getInstanceOwnerIdHash(), */
+            owner
         };
-        const res = await createSingleObjectThroughPurePlan({module: '@one/identity'}, miniProfile);
-        console.log(res);
+        const miniProfileResult = await createSingleObjectThroughPurePlan(
+            {module: '@one/identity'},
+            miniProfile
+        );
+        console.log(miniProfileResult);
 
-        const res2 = await implode(res.hash);
+        const implodedMiniProfileMicrodata = await implode(miniProfileResult.hash);
+        console.log(implodedMiniProfileMicrodata);
 
-        console.log(res2);
+        const explodedMiniProfile = await createSingleObjectThroughPurePlan(
+            {
+                module: '@module/explodeObjectModule',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
+            },
+            implodedMiniProfileMicrodata
+        );
+        console.log(explodedMiniProfile);
     });
 });
