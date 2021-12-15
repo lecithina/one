@@ -24,13 +24,13 @@ export interface InstanceUpdaterOptions {
     modules: readonly Module[];
 }
 
+import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import {getInstanceIdHash} from './instance';
 import type {Instance, Module} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdHash} from './storage-versioned-objects';
-import {ensureRecipeObj} from './util/recipe-checks';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -66,9 +66,7 @@ export async function createObjects(
     const existingRecipeObjHashes = new Set(instanceObj.recipe);
     const existingModuleObjHashes = new Set(instanceObj.module);
 
-    const recipeCreation = await Promise.all(
-        recipes.map(recipe => WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)))
-    );
+    const recipeResults = await addRecipesToRuntimeAndStorage(recipes, WriteStorage);
 
     const moduleCreation = await Promise.all(
         modules.map(module => {
@@ -85,7 +83,7 @@ export async function createObjects(
     );
 
     instanceObj.recipe.push(
-        ...recipeCreation
+        ...recipeResults
             .filter(result => !existingRecipeObjHashes.has(result.hash))
             .map(result => result.hash)
     );

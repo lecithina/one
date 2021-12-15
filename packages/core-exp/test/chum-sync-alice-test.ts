@@ -47,8 +47,8 @@ import type {
     OneTest$Email
 } from './_register-types';
 
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-start({includeInstanceName: true, types: ['error', 'debug']});
+// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
+start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -166,7 +166,6 @@ describe('ChumSync Alice tests', () => {
     beforeEach(async () => {
         MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
 
-        CommunicationServer.stop();
         CommunicationServer.start({silent: true});
 
         try {
@@ -317,8 +316,6 @@ describe('ChumSync Alice tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        let stopChum: AnyFunction | undefined;
-
         // ##################################################################################
         // Create initial objects on Alice (for the full sync. part)
         // ##################################################################################
@@ -383,12 +380,20 @@ describe('ChumSync Alice tests', () => {
         // START CHUMS on both Alice and Bob
         // ##################################################################################
 
+        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.onGoingChum);
+
+        // In case there is a process-stopping error between bob-promise creation and the
+        // "await" of that promise further down below
+        bobPromise.catch((e: any) => console.log('BOB ERROR:', e));
+
+        const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
+
         const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
-                    connection: await createWsPromiObj(aliceIdRef, bobIdRef)
+                    connection
                 }),
                 {
                     keepRunning: true,
@@ -400,12 +405,6 @@ describe('ChumSync Alice tests', () => {
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
         alicePromise.catch(e => console.log('ALICE:', e));
-
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.onGoingChum);
-
-        // In case there is a process-stopping error between bob-promise creation and the
-        // "await" of that promise further down below
-        bobPromise.catch((e: any) => console.log('BOB ERROR:', e));
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj
@@ -473,10 +472,13 @@ describe('ChumSync Alice tests', () => {
 
         // CHECK ON ALICE
 
-        const result3: boolean = await checkExistence(person2Result.hash);
+        const result3_1 = await checkExistence(person1Result.idHash);
+        expect(result3_1).to.equal(false);
+
+        const result3 = await checkExistence(person2Result.idHash);
         expect(result3).to.equal(false);
 
-        const result4: boolean = await checkExistence(email2Result.hash);
+        const result4 = await checkExistence(email2Result.hash);
         expect(result4).to.equal(false);
 
         // ##################################################################################
@@ -498,10 +500,13 @@ describe('ChumSync Alice tests', () => {
 
         // CHECK ON ALICE
 
-        const result5: boolean = await checkExistence(person2Result.hash);
+        const result5_1 = await checkExistence(person1Result.idHash);
+        expect(result5_1).to.equal(true);
+
+        const result5 = await checkExistence(person2Result.idHash);
         expect(result5).to.equal(true);
 
-        const result6: boolean = await checkExistence(email2Result.hash);
+        const result6 = await checkExistence(email2Result.hash);
         expect(result6).to.equal(true);
 
         // ##################################################################################
@@ -526,11 +531,7 @@ describe('ChumSync Alice tests', () => {
         // THE END - Stop the synchronization
         // ##################################################################################
 
-        if (stopChum === undefined) {
-            throw new Error('No stopChum function');
-        }
-
-        stopChum();
+        connection.close();
 
         try {
             const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
@@ -559,8 +560,6 @@ describe('ChumSync Alice tests', () => {
     it('should transfer blobs and clobs', async function test30() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
-
-        let stopChum: AnyFunction | undefined;
 
         // ##################################################################################
         // Create initial objects on Alice (for the full sync. part)
@@ -599,12 +598,20 @@ describe('ChumSync Alice tests', () => {
         // START CHUMS on both Alice and Bob
         // ##################################################################################
 
+        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.onGoingChum);
+
+        // In case there is a process-stopping error between bob-promise creation and the
+        // "await" of that promise further down below
+        bobPromise.catch(console.log);
+
+        const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
+
         const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
-                    connection: await createWsPromiObj(aliceIdRef, bobIdRef)
+                    connection
                 }),
                 {
                     keepRunning: true,
@@ -616,12 +623,6 @@ describe('ChumSync Alice tests', () => {
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
         alicePromise.catch(console.log);
-
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.onGoingChum);
-
-        // In case there is a process-stopping error between bob-promise creation and the
-        // "await" of that promise further down below
-        bobPromise.catch(console.log);
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj
@@ -739,11 +740,7 @@ describe('ChumSync Alice tests', () => {
         // THE END - Stop the synchronization
         // ##################################################################################
 
-        if (stopChum === undefined) {
-            throw new Error('No stopChum function');
-        }
-
-        stopChum();
+        connection.close();
 
         let bob, alice;
 
@@ -784,14 +781,14 @@ describe('ChumSync Alice tests', () => {
         // "await" of that promise further down below
         bobPromise.catch(console.log);
 
-        let stopChum: AnyFunction | undefined;
+        const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
 
         const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
-                    connection: await createWsPromiObj(aliceIdRef, bobIdRef)
+                    connection
                 }),
                 {
                     keepRunning: true,
@@ -827,12 +824,7 @@ describe('ChumSync Alice tests', () => {
         // THE END - Stop the synchronization
         // ##################################################################################
 
-        if (stopChum === undefined) {
-            throw new Error('No stopChum function');
-        }
-
-        // noinspection JSUnusedAssignment
-        stopChum();
+        connection.close();
 
         try {
             const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
@@ -864,14 +856,14 @@ describe('ChumSync Alice tests', () => {
         // Start full sync
         // ##################################################################################
 
-        let stopChum: AnyFunction | undefined;
+        const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
 
         const alicePromise = createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
-                    connection: await createWsPromiObj(aliceIdRef, bobIdRef)
+                    connection
                 }),
                 {
                     keepRunning: true,
@@ -912,11 +904,7 @@ describe('ChumSync Alice tests', () => {
         // Do NOT allow any time to pass before closing the connection!
         // ##################################################################################
 
-        if (stopChum === undefined) {
-            throw new Error('No stopChum function');
-        }
-
-        stopChum();
+        connection.close();
 
         // Assign something default for Flow
         let bob: any = {obj: {errors: ['WRONG TURN']}};
@@ -989,12 +977,16 @@ describe('ChumSync Alice tests', () => {
 
         bobPromise.catch((e: any) => console.log('BOB ERROR:', e));
 
+        const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
+
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign(defaultInitialChumObj, {
-                connection: await createWsPromiObj(aliceIdRef, bobIdRef)
+                connection
             })
         );
+
+        await wait(500);
 
         // Tell bob to check for the module hash
         const result = await sendToBob(FUNCTION.checkExistence, moduleRes.hash);

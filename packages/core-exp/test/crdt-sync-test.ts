@@ -13,7 +13,7 @@ import {
     storeVersionedObjectCRDT,
     storeVersionedObjectCRDTMergeOnly
 } from './_helpers-crdt';
-import {registerRecipes, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 /**
  *  These CRDT tests are intended to test the synchronous use cases.
@@ -238,9 +238,8 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 // ---------------------- Tests ----------------------
 describe('CRDT sychronous test suite', () => {
     before(async () => {
-        await StorageTestInit.init();
+        await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
-        await registerRecipes(CRDT_TEST_RECIPES);
     });
 
     after(closeAndDeleteCurrentInstance);
@@ -254,7 +253,7 @@ describe('CRDT sychronous test suite', () => {
             try {
                 generateCrdtMetaRecipe(OneSyncTest$CRDTThrowRecipe);
             } catch (e) {
-                expect(e.message).contains('Optional lists for CRDTs are not supported');
+                expect(e.message).contains('CRDTR-GM1');
                 receivedExpectedError = true;
             }
             expect(receivedExpectedError).to.be.true;

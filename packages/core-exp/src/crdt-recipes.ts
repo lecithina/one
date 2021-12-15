@@ -1,7 +1,7 @@
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
-import {getRecipe, isVersionedObjectType} from './object-recipes';
+import {addRecipeToRuntime, getRecipe, hasRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneCrdtMetaObjectTypes,
@@ -12,6 +12,8 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
+import {ensureRecipeObj} from './util/recipe-checks';
 import {ruleHasItemType} from './util/type-checks';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
@@ -189,6 +191,52 @@ export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
             }
         ]
     };
+}
+
+/**
+ * This function is called by instance-creator and updater and adds recipes to runtime and storage.
+ *
+ * Since CRDT object recipes we implicitly want to generate and add CRDT meta recipes as well as the
+ * base recipe. This function takes care supplied recipes are in the right order before adding
+ * them to the runtime and storage.
+ *
+ * If recipes already exist at runtime they aren't added again.
+ *
+ * @param {Readonly<Recipe[]>} recipes
+ * @param {WriteStorageApi} WriteStorage
+ * @returns {Promise<Array<VersionedObjectResult<Recipe>>>}
+ */
+export async function addRecipesToRuntimeAndStorage(
+    recipes: Readonly<Recipe[]>,
+    WriteStorage: WriteStorageApi
+): Promise<Array<VersionedObjectResult<Recipe>>> {
+    // Sort recipes so that CRDT recipes are at the end of the array.
+    // Prevents errors due to crdt recipes linking to recipes not jet registered.
+    const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (isCrdtObjectRecipe(recipe) ? 1 : -1));
+    const recipeResultPromises = [];
+
+    for (const recipe of crdtRecipesAtTheEnd) {
+        if (!hasRecipe(recipe.name)) {
+            addRecipeToRuntime(recipe);
+        }
+
+        if (isCrdtObjectRecipe(recipe)) {
+            const metaRecipe = generateCrdtMetaRecipe(recipe);
+
+            if (!hasRecipe(metaRecipe.name)) {
+                addRecipeToRuntime(metaRecipe);
+            }
+
+            recipeResultPromises.push(
+                WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)),
+                WriteStorage.storeVersionedObject(ensureRecipeObj(metaRecipe))
+            );
+        } else {
+            recipeResultPromises.push(WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)));
+        }
+    }
+
+    return await Promise.all(recipeResultPromises);
 }
 
 /**

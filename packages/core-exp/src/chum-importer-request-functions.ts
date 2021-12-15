@@ -322,7 +322,7 @@ export function createRequestFunctions(
     async function sendGetIdObjectRequest<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ): Promise<IdFileCreation<T>> {
-        const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, idHash);
+        const microdata = await wsSend(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
 
         if (!isString(microdata)) {
             throw createError('CIRF-GOR1', {type: typeof microdata});
