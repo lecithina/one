@@ -687,11 +687,11 @@ async function parseMicrodataByTheExpectedType(
 }
 
 /**
- * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span
- * tag has already been parsed and the HTML starting at the given position in  only contains
- * span tags with actual data. This function continues until all rules are exhausted and the last
- * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
- * expected itemprop name).
+ * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening div
+ * tag has already been parsed and the HTML starting at the given position only contains tags
+ * with actual data.
+ * This function continues until all rules are exhausted and the last rule ended up finding no
+ * matching string (i.e. no matching data value in a data tag with the expected itemprop name).
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {OneObjectTypeNames} type - The type was already found by the caller. This function
