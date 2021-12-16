@@ -21,7 +21,6 @@ import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
         OneTest$KeyValueMap: OneTest$KeyValueMap;
-        OneTest$NestedKeyValueMap: OneTest$NestedKeyValueMap;
         OneTest$NestedReferenceTest: OneTest$NestedReferenceTest;
         OneTest$UnversionedReferenceListTest: OneTest$UnversionedReferenceListTest;
         OneTest$UnversionedReferenceTest: OneTest$UnversionedReferenceTest;
@@ -203,10 +202,6 @@ export interface OneTest$KeyValueMap {
     keyJsType?: string;
     valueJsType?: string;
     item: Array<{key: string; value: any[]}>;
-}
-
-export interface OneTest$NestedKeyValueMap {
-    $type$: 'OneTest$NestedKeyValueMap';
 }
 
 export interface OneTest$NestedReferenceTest {
