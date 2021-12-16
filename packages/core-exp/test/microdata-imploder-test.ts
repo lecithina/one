@@ -2,7 +2,7 @@
 
 import {expect} from 'chai';
 import {start} from '../lib/logger';
-import type {Person} from '../lib/recipes';
+import type {Group, Person} from '../lib/recipes';
 import * as MicrodataImploder from '../lib/microdata-imploder';
 import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
 import type {UnversionedObjectResult, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
@@ -14,9 +14,10 @@ import type {
     OneTest$Email,
     OneTest$ImploderRecipe,
     OneTest$Matryoschka,
-    OneTest$NestedReferenceTest
+    OneTest$NestedReferenceTest,
+    OneTest$UnversionedReferenceTest
 } from './_register-types';
-import type {SHA256Hash} from '../lib/util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 
 start({includeInstanceName: true, types: ['error']});
 
@@ -129,6 +130,22 @@ receptive fields are required.</p>
             })
         );
 
+        objCreationResults.push(
+            await WriteStorage.storeVersionedObject({
+                $type$: 'Group',
+                name: 'TestGroup',
+                person: [objCreationResults[0].idHash as SHA256IdHash<Person>]
+            })
+        );
+
+        objCreationResults.push(
+            await WriteStorage.storeUnversionedObject({
+                $type$: 'OneTest$UnversionedReferenceTest',
+                ref: objCreationResults[0].hash,
+                str: 'Some String'
+            })
+        );
+
         return objCreationResults;
     }.toString();
 
@@ -174,6 +191,8 @@ describe('Microdata Imploder tests', () => {
         person3: VersionedObjectResult<Person>,
         email: VersionedObjectResult<OneTest$Email>,
         imploder: UnversionedObjectResult<OneTest$ImploderRecipe>,
+        group: VersionedObjectResult<Group>,
+        ref: UnversionedObjectResult<OneTest$UnversionedReferenceTest>,
         nascha: UnversionedObjectResult<OneTest$Matryoschka>,
         mascha: UnversionedObjectResult<OneTest$Matryoschka>,
         wascha: UnversionedObjectResult<OneTest$Matryoschka>,
@@ -189,10 +208,11 @@ describe('Microdata Imploder tests', () => {
 
         await createCodeModule('ImploderTestFileCreation', moduleCodeForImploderTestFileCreation);
 
-        [person1, person2, person3, email, imploder] = await createManyObjectsThroughPurePlan({
-            module: '@module/ImploderTestFileCreation',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        });
+        [person1, person2, person3, email, imploder, group, ref] =
+            await createManyObjectsThroughPurePlan({
+                module: '@module/ImploderTestFileCreation',
+                versionMapPolicy: {'*': VERSION_UPDATES.NONE}
+            });
 
         [mascha, wascha] = await createManyObjectsThroughPurePlan(identity, maschaObj, waschaObj);
 
@@ -446,7 +466,7 @@ describe('Microdata Imploder tests', () => {
     //     );
     // });
 
-    it('should implode an OneTest$Email microdata ONE object', async () => {
+    it('should implode a OneTest$Email microdata ONE object', async () => {
         if (email.obj.attachment === undefined) {
             throw new Error('no attachment');
         }
@@ -459,94 +479,133 @@ describe('Microdata Imploder tests', () => {
 
         const result = await MicrodataImploder.implode(email.hash);
         expect(result).to.equal(
+            // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$Email">' +
                 '<span itemprop="messageID">dummy-123.123@dummy.com</span>' +
                 '<ul itemprop="from">' +
-                '<li>' +
-                '<span itemprop="from" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
-                '<div itemscope itemtype="//refin.io/Person">' +
-                '<span itemprop="email">Asomeone@somewhere.org</span>' +
-                '</div>' +
-                '</span>' +
-                '</li>' +
+                    '<li>' +
+                        '<span itemprop="from" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                            '<div itemscope itemtype="//refin.io/Person">' +
+                                '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                            '</div>' +
+                        '</span>' +
+                    '</li>' +
                 '</ul>' +
                 '<ul itemprop="to">' +
-                '<li>' +
-                '<span itemprop="to" data-hash="bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4" data-id-hash="334eac40a8f45896420216136a53ccdbc31ec89fbde58d6a36376c2c4e7b2acd">' +
-                '<div itemscope itemtype="//refin.io/Person">' +
-                '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
-                '</div>' +
-                '</span>' +
-                '</li>' +
-                '<li>' +
-                '<span itemprop="to" data-hash="6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a" data-id-hash="41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2">' +
-                '<div itemscope itemtype="//refin.io/Person">' +
-                '<span itemprop="email">Bsomeother@someother.com</span>' +
-                '</div>' +
-                '</span>' +
-                '</li>' +
+                    '<li>' +
+                        '<span itemprop="to" data-hash="bc037bb3e677f950bad50ce2a09b40887b8cd0629b986468d6ca5973f23c75d4" data-id-hash="334eac40a8f45896420216136a53ccdbc31ec89fbde58d6a36376c2c4e7b2acd">' +
+                            '<div itemscope itemtype="//refin.io/Person">' +
+                                '<span itemprop="email">Cyetanother@somewhereelse.com</span>' +
+                            '</div>' +
+                        '</span>' +
+                    '</li>' +
+                    '<li>' +
+                        '<span itemprop="to" data-hash="6f68602adb950472d8240bd3472d537a11a99aa038716f790dfabde66f75599a" data-id-hash="41239e75cac3c286c562f0bbbfd7b469d4c723d8f4de3d85eabcc1b97b64a0d2">' +
+                            '<div itemscope itemtype="//refin.io/Person">' +
+                                '<span itemprop="email">Bsomeother@someother.com</span>' +
+                            '</div>' +
+                        '</span>' +
+                    '</li>' +
                 '</ul>' +
                 '<span itemprop="date">1438418318011</span>' +
-                '<span itemprop="subject">UNIQUE SUBJECT MAKES THIS FILE UNIQUE' +
-                ' 455a95dae395c5ac4350c587197774fa77046f</span>' +
+                '<span itemprop="subject">' +
+                    'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
+                '</span>' +
                 `<span itemprop="html" data-hash="${email.obj.html}">` +
-                escapeForHtml(await getTextFile(email.obj.html)) +
+                    escapeForHtml(await getTextFile(email.obj.html)) +
                 '</span>' +
                 '<ul itemprop="attachment">' +
-                '<li>' +
-                `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
-                (await readBlobAsBase64(email.obj.attachment[idx1])) +
-                '</span>' +
-                '</li>' +
-                '<li>' +
-                `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` +
-                (await readBlobAsBase64(email.obj.attachment[idx2])) +
-                '</span>' +
-                '</li>' +
+                    '<li>' +
+                        `<span itemprop="attachment" data-hash="${email.obj.attachment[idx1]}">` +
+                            (await readBlobAsBase64(email.obj.attachment[idx1])) +
+                        '</span>' +
+                    '</li>' +
+                    '<li>' +
+                        `<span itemprop="attachment" data-hash="${email.obj.attachment[idx2]}">` +
+                            (await readBlobAsBase64(email.obj.attachment[idx2])) +
+                        '</span>' +
+                    '</li>' +
                 '</ul>' +
-                '</div>'
+            '</div>'
+        );
+    });
+
+    it('should implode a Group microdata ONE object', async () => {
+        const result = await MicrodataImploder.implode(group.hash);
+        expect(result).to.equal(
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/Group">' +
+                '<span itemprop="name">TestGroup</span>' +
+                '<ul itemprop="person">' +
+                    '<li>' +
+                        '<span itemprop="person" ' +
+                            'data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" ' +
+                            'data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                            '<div itemscope itemtype="//refin.io/Person">' +
+                                '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                            '</div>' +
+                        '</span>' +
+                    '</li>' +
+                '</ul>' +
+            '</div>'
+        );
+    });
+
+    it('should implode a OneTest$UnversionedReferenceTest microdata ONE object', async () => {
+        const result = await MicrodataImploder.implode(ref.hash);
+        expect(result).to.equal(
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/OneTest$UnversionedReferenceTest">' +
+                '<span itemprop="ref" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6">' +
+                    '<div itemscope itemtype="//refin.io/Person">' +
+                        '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                    '</div>' +
+                '</span>' +
+                '<span itemprop="str">Some String</span>' +
+            '</div>'
         );
     });
 
     it('should implode an object AND recurse to include an object referenced by an included object', async () => {
         expect(await MicrodataImploder.implode(nascha.hash)).to.equal(
+            // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
                 '<span itemprop="name">Nascha</span>' +
                 '<ul itemprop="child">' +
-                '<li>' +
-                '<span itemprop="child" data-hash="e45c163c7ff34eada7821faa336b045e5f937e4495dc8e911cc7ed2eb2e03712">' +
-                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
-                '<span itemprop="name">Tascha</span>' +
-                '<ul itemprop="child">' +
-                '<li>' +
-                '<span itemprop="child" data-hash="5dd4976fa08359b06405c260a54fc703fa0d51bb68b1ffef79c6e4a3a5e213c6">' +
-                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
-                '<span itemprop="name">Sascha</span>' +
-                '<ul itemprop="child">' +
-                '<li>' +
-                '<span itemprop="child" data-hash="610e584b3e1e85bbeeb480d2b4a35ed6fedb374a96b7cd398948dc435fd13ab6">' +
-                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
-                '<span itemprop="name">Wascha</span>' +
-                '</div>' +
-                '</span>' +
-                '</li>' +
-                '<li>' +
-                '<span itemprop="child" data-hash="840a6f7b04ffdeee92a9eec2b66de4684b4a905bc80485754bd0ba78a9396779">' +
-                '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
-                '<span itemprop="name">Mascha</span>' +
-                '</div>' +
-                '</span>' +
-                '</li>' +
+                    '<li>' +
+                        '<span itemprop="child" data-hash="e45c163c7ff34eada7821faa336b045e5f937e4495dc8e911cc7ed2eb2e03712">' +
+                            '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                                '<span itemprop="name">Tascha</span>' +
+                                '<ul itemprop="child">' +
+                                    '<li>' +
+                                        '<span itemprop="child" data-hash="5dd4976fa08359b06405c260a54fc703fa0d51bb68b1ffef79c6e4a3a5e213c6">' +
+                                            '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                                                '<span itemprop="name">Sascha</span>' +
+                                                '<ul itemprop="child">' +
+                                                    '<li>' +
+                                                        '<span itemprop="child" data-hash="610e584b3e1e85bbeeb480d2b4a35ed6fedb374a96b7cd398948dc435fd13ab6">' +
+                                                            '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                                                                '<span itemprop="name">Wascha</span>' +
+                                                            '</div>' +
+                                                        '</span>' +
+                                                    '</li>' +
+                                                    '<li>' +
+                                                        '<span itemprop="child" data-hash="840a6f7b04ffdeee92a9eec2b66de4684b4a905bc80485754bd0ba78a9396779">' +
+                                                            '<div itemscope itemtype="//refin.io/OneTest$Matryoschka">' +
+                                                                '<span itemprop="name">Mascha</span>' +
+                                                            '</div>' +
+                                                        '</span>' +
+                                                    '</li>' +
+                                                '</ul>' +
+                                            '</div>' +
+                                        '</span>' +
+                                    '</li>' +
+                                '</ul>' +
+                            '</div>' +
+                        '</span>' +
+                    '</li>' +
                 '</ul>' +
-                '</div>' +
-                '</span>' +
-                '</li>' +
-                '</ul>' +
-                '</div>' +
-                '</span>' +
-                '</li>' +
-                '</ul>' +
-                '</div>'
+            '</div>'
         );
     });
 

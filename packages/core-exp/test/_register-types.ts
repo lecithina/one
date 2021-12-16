@@ -2,6 +2,7 @@ import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import type {
     BLOB,
     CLOB,
+    Group,
     Instance,
     OneCrdtObjectTypes,
     OneUnversionedObjectTypes,
@@ -89,7 +90,9 @@ declare module '@OneObjectInterfaces' {
                 VersionedObjectResult<Person>,
                 VersionedObjectResult<Person>,
                 VersionedObjectResult<OneTest$Email>,
-                UnversionedObjectResult<OneTest$ImploderRecipe>
+                UnversionedObjectResult<OneTest$ImploderRecipe>,
+                VersionedObjectResult<Group>,
+                UnversionedObjectResult<OneTest$UnversionedReferenceTest>
             ];
         };
         '@module/LargeTestFileCreation': {
@@ -225,9 +228,7 @@ export interface OneTest$UnversionedReferenceListTest {
 
 export interface OneTest$UnversionedReferenceTest {
     $type$: 'OneTest$UnversionedReferenceTest';
-    ref?: SHA256Hash<OneTest$UnversionedReferenceTest>;
-    arr: string[];
-    str: string;
+    ref: SHA256Hash;
 }
 
 export interface OneTest$VersionedReferenceListTest {
@@ -592,20 +593,13 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'ref',
                 itemtype: {
                     type: 'referenceToObj',
-                    allowedTypes: new Set(['OneTest$UnversionedReferenceTest'])
-                },
-                optional: true
-            },
-            {
-                itemprop: 'arr',
-                itemtype: {
-                    type: 'bag',
-                    item: {type: 'string'}
+                    allowedTypes: new Set(['*'])
                 }
             },
             {
                 itemprop: 'str',
-                itemtype: {type: 'string'}
+                itemtype: {type: 'string'},
+                optional: true
             }
         ]
     },
