@@ -24,20 +24,6 @@
  *
  * ********************************************************************************************* */
 
-/**
- * This type is used in the ONE microdata parsing modules. It is used to return the value that a
- * particular parser sub-function successfully parsed (if any) and up to what position in the
- * microdata string it advanced.
- * @private
- * @typedef {object} ValueAndPosition
- * @property {*} value - Any value, this is the result of parsing a ONE microdata string.
- * @property {number} position - The position in the microdata string up to which parsing got so far
- */
-interface ValueAndPosition<T> {
-    readonly value: T;
-    readonly position: number;
-}
-
 import {createError} from './errors';
 import type {ParseContext} from './microdata-to-object';
 import {parseData, parseHeader} from './microdata-to-object';
@@ -63,24 +49,13 @@ import {isString} from './util/type-checks-basic';
  *   working on.
  *
  * @private
- * @param {string} html - The full original HTML string
- * @param {number} position - The position within the HTML where this function should start
+ * @param {ParseContext} CONTEXT
  * @param {string} [itemprop] - This property is set for included objects assigned to a property
  * of a higher-level object.
  * @returns {ValueAndPosition}
  * @throws {Error}
  */
-function parseObject(
-    html: string,
-    position: number,
-    itemprop?: string
-): ValueAndPosition<undefined | string> {
-    const CONTEXT: ParseContext = {
-        html,
-        isIdObj: false,
-        position
-    };
-
+function parseObject(CONTEXT: ParseContext, itemprop?: string): undefined | string {
     // The type is the last word in the URL value of attribute "itemtype":
     // <div itemscope itemtype="//refin.io/[TYPE]">...</span>
     const startStr = `<div${
@@ -91,7 +66,7 @@ function parseObject(
 
     // Example: <div itemscope itemtype="//refin.io/OneTest$Email">...inner html...</span>
     // returns {$type$:'OneTest$Email', html:[inner html]}
-    if (!html.startsWith(startStr, position)) {
+    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         // Only at the very beginning of an object do we make this distinction: If we expect an
         // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
         // once we found the start of the expected object any further error truly is an exception.
@@ -99,17 +74,14 @@ function parseObject(
             throw createError('M2J-PO1');
         }
 
-        return {
-            value: undefined,
-            position
-        };
+        return undefined;
     }
 
     // Find the type string: between the end of startStr and "> completing the tag
     const expectedType = ensureValidTypeName(
-        html.slice(
-            position + startStr.length, // from
-            html.indexOf('">', position + startStr.length) // to
+        CONTEXT.html.slice(
+            CONTEXT.position + startStr.length, // from
+            CONTEXT.html.indexOf('">', CONTEXT.position + startStr.length) // to
         )
     );
     const type = parseHeader(
@@ -129,12 +101,11 @@ function parseObject(
         CONTEXT
     );
 
-    return {
-        value: stringify(obj),
-        // New position: Immediately after the closing </span> of the (sub?-)object we just
-        // finished parsing.
-        position: html.lastIndexOf('</div>') + '</div>'.length
-    };
+    // New position: Immediately after the closing </span> of the (sub?-)object we just
+    // finished parsing.
+    CONTEXT.position = CONTEXT.html.lastIndexOf('</div>') + '</div>'.length;
+
+    return stringify(obj);
 }
 
 /**
@@ -162,14 +133,20 @@ export function convertMicrodataToJSON(html: string): string {
         throw createError('M2J-CONV1');
     }
 
-    const {value, position} = parseObject(html, 0);
+    const CONTEXT: ParseContext = {
+        html,
+        isIdObj: false,
+        position: 0
+    };
+
+    const value = parseObject(CONTEXT);
 
     // The final step: If there is even a single character left that was not visited thus far
     // the string is not valid ONE microdata. This might be a newline added by an editor
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
     if (value === undefined) {
-        throw createError('M2J-CONV2', {nr: html.length - position});
+        throw createError('M2J-CONV2', {nr: html.length - CONTEXT.position});
     }
 
     return value;
