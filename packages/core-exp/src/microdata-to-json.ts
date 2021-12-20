@@ -52,7 +52,7 @@ import {isString} from './util/type-checks-basic';
  * @param {ParseContext} CONTEXT
  * @param {string} [itemprop] - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @returns {ValueAndPosition}
+ * @returns {(undefined|string)}
  * @throws {Error}
  */
 function parseObject(CONTEXT: ParseContext, itemprop?: string): undefined | string {
