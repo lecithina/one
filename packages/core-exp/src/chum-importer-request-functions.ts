@@ -73,6 +73,7 @@ import type {
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {concatArrays} from './util/function';
+import {createMessageBus} from './message-bus';
 import {isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import type {TrackingPromiseObj} from './util/promise';
@@ -82,6 +83,8 @@ import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
+
+const MessageBus = createMessageBus('chum-importer-request-functions');
 
 // HACK
 // https://github.com/refinio/one.core/issues/86
@@ -248,6 +251,8 @@ export function createRequestFunctions(
     async function sendGetObjectRequest<T extends OneObjectTypes>(
         hash: SHA256Hash<T>
     ): Promise<AnyObjectCreation<T>> {
+        MessageBus.send('log', `sendGetObjectRequest for ${hash}`);
+
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
         if (!isString(microdata)) {
@@ -322,6 +327,8 @@ export function createRequestFunctions(
     async function sendGetIdObjectRequest<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ): Promise<IdFileCreation<T>> {
+        MessageBus.send('log', `sendGetObIdjectRequest for ${idHash}`);
+
         const microdata = await wsSend(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
 
         if (!isString(microdata)) {
@@ -363,6 +370,8 @@ export function createRequestFunctions(
         hash: SHA256Hash<T>,
         crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
     ): Promise<VersionedObjectResult<T>> {
+        MessageBus.send('log', `sendGetCrdtMetaObjectRequest for ${hash}`);
+
         const microdataMetaObj = await wsSend(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
 
         if (!isString(microdataMetaObj)) {
@@ -413,6 +422,8 @@ export function createRequestFunctions(
         hash: SHA256Hash<BLOB | CLOB>,
         clob: boolean = false
     ): Promise<FileCreation<BLOB | CLOB>> {
+        MessageBus.send('log', `sendGet[C|B]lobRequest for ${hash} (CLOB flag: ${clob})`);
+
         // Default: undefined, which leads to binary streams (ArrayBuffer chunks)
         let encoding;
 
