@@ -13,13 +13,13 @@
  * care of how to generate the recipes for them. As well as supplying some checking functions.
  * @module
  */
+
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
 import {addRecipeToRuntime, getRecipe, hasRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     OneCrdtMetaObjectTypeNames,
-    OneCrdtMetaObjectTypes,
     OneCrdtObjectTypeNames,
     OneCrdtObjectTypes,
     OneObjectTypeNames,
@@ -216,7 +216,7 @@ export async function addRecipesToRuntimeAndStorage(
     WriteStorage: WriteStorageApi
 ): Promise<Array<VersionedObjectResult<Recipe>>> {
     // Sort recipes so that CRDT recipes are at the end of the array.
-    // Prevents errors due to crdt recipes linking to recipes not jet registered.
+    // Prevents errors due to crdt recipes linking to recipes not yet registered.
     const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (isCrdtObjectRecipe(recipe) ? 1 : -1));
     const recipeResultPromises = [];
 
@@ -258,9 +258,9 @@ export async function addRecipesToRuntimeAndStorage(
  * in the example a parent object hast a property called 'unversionedLvl1' which references an
  * unversionedLevel1 object, 'unversionedLvl1' in turn has a property 'unversionedLvl2' property
  * which references an unversionedL2 object. The 'unversionedLvl2' then has a property 'listStrOne'
- * where we want to use the LWWSet as merge algorithm.
+ * where we want to use the LWWSet as merge-algorithm.
  * In the generateMetaRecipeForRule we need to strip one level from the crdtConfig when the current
- * rule.itemprop is the topmost of the "pathToChildren"
+ * rule.itemprop is the top-most of the "pathToChildren"
  * ('unversionedLvl1.unversionedLvl2.listStrOne') except if we only have one level left.
  *
  * @param {RecipeRule} rule

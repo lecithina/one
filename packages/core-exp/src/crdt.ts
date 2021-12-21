@@ -15,6 +15,7 @@
  * * how to resolve references
  * @module
  */
+
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import type {
     Recipe,
@@ -668,7 +669,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     }
 
     // Create a new version for the metadata and after that for the data.
-    // The order is important, because if the code is interrupted and you
+    // The order is important, because if the code is interrupted, and you
     // wrote the metadata after the data itself, then we might have a version
     // without metadata which will corrupt the CRDTs.
     await storeVersionedObject(newMetaObjectList, planHash);
