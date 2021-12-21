@@ -69,6 +69,8 @@ export interface InstanceOptions {
     publicEncryptionKey?: string;
     secretSignKey?: string;
     publicSignKey?: string;
+    secretInstanceEncryptionKey?: string,
+    publicInstanceEncryptionKey?: string,
     wipeStorage?: boolean;
     encryptStorage?: boolean;
     directory?: string;
@@ -182,6 +184,8 @@ export async function initInstance({
     publicEncryptionKey,
     secretSignKey,
     publicSignKey,
+   secretInstanceEncryptionKey,
+   publicInstanceEncryptionKey,
     wipeStorage = false,
     encryptStorage = false,
     directory,
@@ -251,6 +255,8 @@ export async function initInstance({
                 publicEncryptionKey,
                 secretSignKey,
                 publicSignKey,
+                secretInstanceEncryptionKey,
+                publicInstanceEncryptionKey,
                 secret,
                 initialRecipes,
                 initiallyEnabledReverseMapTypes

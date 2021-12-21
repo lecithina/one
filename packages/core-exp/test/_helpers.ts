@@ -60,6 +60,8 @@ export interface StorageHelpersInitOpts {
     publicEncryptionKey?: string;
     secretSignKey?: string;
     publicSignKey?: string;
+    secretInstanceEncryptionKey?: string;
+    publicInstanceEncryptionKey?: string;
     name?: string;
     dbKey?: string;
     addTypes?: boolean;
@@ -91,6 +93,8 @@ export async function init({
     publicEncryptionKey,
     secretSignKey,
     publicSignKey,
+    secretInstanceEncryptionKey,
+    publicInstanceEncryptionKey,
     name = 'test',
     dbKey = defaultDbName,
     addTypes = true,
@@ -111,6 +115,8 @@ export async function init({
         publicEncryptionKey,
         secretSignKey,
         publicSignKey,
+        secretInstanceEncryptionKey,
+        publicInstanceEncryptionKey,
         wipeStorage: deleteDb,
         encryptStorage,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
