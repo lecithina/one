@@ -114,6 +114,12 @@ const ERRORS = {
         'Type of publicEncryptionKey is $pekType\n' +
         'Type of secretSignKey is $sskType\n' +
         'Type of publicSignKey is $pskTypen',
+    'INCR-WPK3':
+        'Instance "$iName" initialization aborted.' +
+        'When one of secretInstanceEncryptionKey, publicInstanceEncryptionKey ' +
+        'is provided *all* must be provided, but one or more are undefined:\n' +
+        'Type of secretInstanceEncryptionKey is $sekType\n' +
+        'Type of publicInstanceEncryptionKey is $pekType\n',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
