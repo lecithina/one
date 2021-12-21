@@ -1,3 +1,18 @@
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @author Sebastian Șandru <sebastian@refinio.net>
+ * @author Maximilian Kallert <max@refinio.net>
+ * @copyright REFINIO GmbH 2021
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * A module for CRDT recipes:
+ * For each CRDT object metadata is needed and this module takes
+ * care of how to generate the recipes for them. As well as supplying some checking functions.
+ * @module
+ */
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
 import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
