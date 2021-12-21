@@ -11,7 +11,6 @@
  * A module for CRDT recipes:
  * For each CRDT object metadata is needed and this module takes
  * care of how to generate the recipes for them. As well as supplying some checking functions.
- *
  * @module
  */
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';

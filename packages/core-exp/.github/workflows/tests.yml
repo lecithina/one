@@ -38,5 +38,5 @@ jobs:
             - name: Run Tests
               run: npm run test
 
-            - name: Test if Make docs still runs
+            - name: Test if "make-docs" still runs
               run: npm run make-docs
