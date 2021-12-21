@@ -13,7 +13,6 @@
  * * Generate CRDT metadata
  * * merge CRDTs
  * * how to resolve references
- *
  * @module
  */
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
