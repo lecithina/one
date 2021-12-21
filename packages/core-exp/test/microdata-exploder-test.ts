@@ -25,11 +25,7 @@ import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {
-    closeAndDeleteCurrentInstance,
-    getInstanceOwnerIdHash,
-    registerRecipes
-} from '../lib/instance';
+import {closeAndDeleteCurrentInstance, registerRecipes} from '../lib/instance';
 import {implode} from '../lib/microdata-imploder';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
@@ -218,7 +214,7 @@ function createNaschaImploded(
 }
 declare module '@OneObjectInterfaces' {
     export interface OneIdObjectInterfaces {
-        MiniProfile: Pick<MiniProfile, '$type$' /*| 'profileId'*/ | 'owner'>;
+        MiniProfile: Pick<MiniProfile, '$type$' | 'owner'>;
     }
 
     export interface OneVersionedObjectInterfaces {
@@ -228,7 +224,6 @@ declare module '@OneObjectInterfaces' {
 
 export interface MiniProfile {
     $type$: 'MiniProfile';
-    /* profileId: SHA256IdHash<Person>; */
     owner: SHA256IdHash<Person>;
 }
 
@@ -236,12 +231,6 @@ const MiniProfileRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'MiniProfile',
     rule: [
-        /* {
-            itemprop: 'profileId',
-            itemtype: {type: 'string'},
-            isId: true
-        },*/
-
         {
             itemprop: 'owner',
             itemtype: {type: 'referenceToId', allowedTypes: new Set(['Person'])},
@@ -269,7 +258,7 @@ describe('Microdata Exploder tests', () => {
     // to storage. Replace the replacement with the original in after().
     // eslint-disable-next-line no-console
     before(async () => {
-        await StorageTestInit.init();
+        await StorageTestInit.init({initialRecipes: [MiniProfileRecipe]});
 
         await StorageTestInit.createCodeModule(
             'ExploderTestFileCreation',
@@ -482,21 +471,7 @@ describe('Microdata Exploder tests', () => {
         // console.log(JSON.stringify(planEnd, null, 4));
     });
 
-    const MiniProfileRecipe = {
-        $type$: 'Recipe',
-        name: 'MiniProfile',
-        rule: [
-            {
-                itemprop: 'owner',
-                itemtype: {type: 'referenceToId', allowedTypes: new Set(['Person'])},
-                isId: true
-            }
-        ]
-    };
-
-    it('should explode the following object', async () => {
-        await registerRecipes([MiniProfileRecipe as any]);
-
+    it('should explode the MiniProfile object from microdata', async () => {
         const implodedMiniProfileMicrodata =
             // prettier-ignore
             '<div itemscope itemtype="//refin.io/MiniProfile">' +
@@ -521,7 +496,7 @@ describe('Microdata Exploder tests', () => {
         expect(explodedMiniProfile).to.be.equal(null);
     });
 
-    it('should explode the following object', async () => {
+    it('should explode the OneTest$UnversionedReferenceTest object from microdata', async () => {
         const microdata =
             // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$UnversionedReferenceTest">' +
@@ -545,9 +520,7 @@ describe('Microdata Exploder tests', () => {
         expect(exploded).to.be.equal(null);
     });
 
-    it('should explode the following object', async () => {
-        await registerRecipes([MiniProfileRecipe]);
-
+    it('should store, implode and explode a MiniProfile object', async () => {
         const testPersonResult = await createSingleObjectThroughPurePlan(
             {module: '@one/identity'},
             {$type$: 'Person', email: 'randomEmail'}
@@ -555,7 +528,6 @@ describe('Microdata Exploder tests', () => {
 
         const miniProfile: MiniProfile = {
             $type$: 'MiniProfile',
-            /* profileId: getInstanceOwnerIdHash(), */
             owner: testPersonResult.idHash
         };
         const miniProfileResult = await createSingleObjectThroughPurePlan(
