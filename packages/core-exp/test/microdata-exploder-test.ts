@@ -25,7 +25,7 @@ import * as StorageBase from '../lib/system/storage-base';
 import {createFileReadStream} from '../lib/system/storage-streams';
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {closeAndDeleteCurrentInstance, registerRecipes} from '../lib/instance';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {implode} from '../lib/microdata-imploder';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
