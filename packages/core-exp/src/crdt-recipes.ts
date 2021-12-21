@@ -79,16 +79,6 @@ export function isCrdtTypeName(arg: OneObjectTypeNames): arg is OneCrdtObjectTyp
 }
 
 /**
- * Check if the passed versioned object is a crdt type.
- *
- * @param {OneObjectTypes} arg
- * @returns {boolean}
- */
-export function isCrdtMetaObject(arg: OneObjectTypes): arg is OneCrdtMetaObjectTypes {
-    return isCrdtMetaTypeName(arg.$type$);
-}
-
-/**
  * Check if the object type name is a crdt meta-object type name
  *
  * @param {OneObjectTypeNames} arg

@@ -48,20 +48,6 @@
 /* eslint-disable no-await-in-loop */
 
 /**
- * This type is used in the ONE microdata parsing modules. It is used to return the value that a
- * particular parser sub-function successfully parsed (if any) and up to what position in the
- * microdata string it advanced.
- * @private
- * @typedef {object} ValueAndPosition
- * @property {*} value - Any value, this is the result of parsing a ONE microdata string.
- * @property {number} position - The position in the microdata string up to which parsing got so far
- */
-interface ValueAndPosition<T> {
-    readonly value: T;
-    readonly position: number;
-}
-
-/**
  * @private
  * @typedef {Array<OneObjectTypeNames|SHA256IdHash>} TypeAndHashAndIdHash
  */
@@ -494,7 +480,7 @@ const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
  * @param {WriteStorageApi} WriteStorage
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
- * @returns {Promise<ValueAndPosition>}
+ * @returns {Promise<*>}
  */
 async function parseInnerBlob(
     WriteStorage: WriteStorageApi,
@@ -529,7 +515,7 @@ async function parseInnerBlob(
  * @param {WriteStorageApi} WriteStorage
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
- * @returns {Promise<ValueAndPosition>}
+ * @returns {Promise<*>}
  */
 async function parseInnerClob(
     WriteStorage: WriteStorageApi,
@@ -568,11 +554,8 @@ export async function parseValue(
     rule: RecipeRule,
     CONTEXT: ParseContext,
     WriteStorage: WriteStorageApi
-): Promise<ValueAndPosition<unknown>> {
-    return {
-        value: await parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT, WriteStorage),
-        position: CONTEXT.position
-    };
+): Promise<unknown> {
+    return await parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT, WriteStorage);
 }
 
 /**
@@ -687,11 +670,11 @@ async function parseMicrodataByTheExpectedType(
 }
 
 /**
- * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span
- * tag has already been parsed and the HTML starting at the given position in  only contains
- * span tags with actual data. This function continues until all rules are exhausted and the last
- * rule ended up finding no matching string (i.e. no matching data value in a span tag with the
- * expected itemprop name).
+ * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening div
+ * tag has already been parsed and the HTML starting at the given position only contains tags
+ * with actual data.
+ * This function continues until all rules are exhausted and the last rule ended up finding no
+ * matching string (i.e. no matching data value in a data tag with the expected itemprop name).
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {OneObjectTypeNames} type - The type was already found by the caller. This function
@@ -699,31 +682,27 @@ async function parseMicrodataByTheExpectedType(
  * that in the iteration order of Javascript objects implicitly set (for non-numerical
  * properties) through insertion order it gets the first spot. This is for human readers of raw
  * data output, the code does not care.
- * @param {string} html - The full original HTML string
- * @param {number} position - The position within the HTML where this function should start
+ * @param {ParseContext} CONTEXT
  * @param {RecipeRule[]} rules - An array of rules corresponding to all rules for a given ONE
  * object type from ONE object recipes
- * @returns {ValueAndPosition}
+ * @returns {Promise<OneObjectTypes>}
  * @throws {Error}
  */
 async function parseData(
     WriteStorage: WriteStorageApi,
     type: OneObjectTypeNames,
-    html: string,
-    position: number,
+    CONTEXT: ParseContext,
     rules: readonly RecipeRule[]
-): Promise<ValueAndPosition<OneObjectTypes>> {
+): Promise<OneObjectTypes> {
     // The ONE object to add the parsed data to, pre-filled with the "type" property.
     // Type cast because this still needs to be filled with data properties
     const obj: Record<string, any> = {$type$: type};
-    let newPosition = position;
     let value;
-    const CONTEXT = {html, position, isIdObj: false};
 
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
-        ({value, position: newPosition} = await parseValue(actualRule, CONTEXT, WriteStorage));
+        value = await parseValue(actualRule, CONTEXT, WriteStorage);
 
         if (value === undefined && actualRule.optional !== true) {
             throw createError('MEX-PD1', {itemprop: actualRule.itemprop});
@@ -734,33 +713,28 @@ async function parseData(
         }
     }
 
-    return {
-        value: obj as OneObjectTypes,
-        position: newPosition
-    };
+    return obj as OneObjectTypes;
 }
 
 /**
  * @private
- * @param {string} html - The full original HTML string
+ * @param {ParseContext} CONTEXT
  * @param {undefined|Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or
  * '*' if we should accept any ONE object type that we have a recipe for. For included
  * sub-objects this is set to the Set object of the recipe rule, for top-level objects this is
  * set by the caller.
- * @param {number} position - The position within the HTML where this function should start
- * @returns {ValueAndPosition}
+ * @returns {OneObjectTypeNames}
  * @throws {Error}
  */
 function parseHeaderType(
-    html: string,
-    expectedType: undefined | Set<OneObjectTypeNames | '*'>,
-    position: number
-): ValueAndPosition<OneObjectTypeNames> {
+    CONTEXT: ParseContext,
+    expectedType: undefined | Set<OneObjectTypeNames | '*'>
+): OneObjectTypeNames {
     // Find the type string: between the end of startStr and "> completing the tag
     const type = ensureValidTypeName(
-        html.slice(
-            position, // from
-            html.indexOf('">', position) // to
+        CONTEXT.html.slice(
+            CONTEXT.position, // from
+            CONTEXT.html.indexOf('">', CONTEXT.position) // to
         )
     );
 
@@ -769,13 +743,16 @@ function parseHeaderType(
     // 2) For top-level objects only when the caller of the module-export convert function
     //    included a type string
     if (expectedType && !(expectedType.has(type) || expectedType.has('*'))) {
-        throw createError('MEX-PHD1', {expected: Array.from(expectedType), type, html});
+        throw createError('MEX-PHD1', {
+            expected: Array.from(expectedType),
+            type,
+            html: CONTEXT.html
+        });
     }
 
-    return {
-        value: type,
-        position: position + type.length + 2 // ">
-    };
+    CONTEXT.position += type.length + 2; // ">
+
+    return type;
 }
 
 // The type is the last word in the URL value of attribute "itemtype":
@@ -787,48 +764,44 @@ const DATA_ID_HASH_START = ' data-id-hash="';
 
 /**
  * @private
- * @param {string} html
- * @param {number} position
- * @returns {ValueAndPosition}
+ * @param {ParseContext} CONTEXT
+ * @returns {SHA256Hash}
  */
-function parseHashAttribute(html: string, position: number): ValueAndPosition<SHA256Hash> {
-    const hashStart = position + DATA_HASH_START.length;
+function parseHashAttribute(CONTEXT: ParseContext): SHA256Hash {
+    const hashStart = CONTEXT.position + DATA_HASH_START.length;
     const hashEnd = hashStart + 64;
 
-    if (!html.startsWith(DATA_HASH_START, position) || html.charAt(hashEnd) !== '"') {
-        throw createError('MEX-PHA1', {position, html});
+    if (
+        !CONTEXT.html.startsWith(DATA_HASH_START, CONTEXT.position) ||
+        CONTEXT.html.charAt(hashEnd) !== '"'
+    ) {
+        throw createError('MEX-PHA1', {position: CONTEXT.position, html: CONTEXT.html});
     }
 
-    return {
-        value: ensureHash(html.slice(hashStart, hashEnd)),
-        position: hashEnd + 1 // '"'
-    };
+    CONTEXT.position = hashEnd + 1; // '"'
+
+    return ensureHash(CONTEXT.html.slice(hashStart, hashEnd));
 }
 
 /**
  * @private
- * @param {string} html
- * @param {number} position
- * @returns {ValueAndPosition}
+ * @param {ParseContext} CONTEXT
+ * @returns {(undefined | SHA256IdHash)}
  */
-function parseIdHashAttribute(
-    html: string,
-    position: number
-): ValueAndPosition<undefined | SHA256IdHash> {
-    const hashStart = position + DATA_ID_HASH_START.length;
+function parseIdHashAttribute(CONTEXT: ParseContext): undefined | SHA256IdHash {
+    const hashStart = CONTEXT.position + DATA_ID_HASH_START.length;
     const hashEnd = hashStart + 64;
 
-    if (!html.startsWith(DATA_ID_HASH_START, position) || html.charAt(hashEnd) !== '"') {
-        return {
-            value: undefined,
-            position
-        };
+    if (
+        !CONTEXT.html.startsWith(DATA_ID_HASH_START, CONTEXT.position) ||
+        CONTEXT.html.charAt(hashEnd) !== '"'
+    ) {
+        return undefined;
     }
 
-    return {
-        value: ensureIdHash(html.slice(hashStart, hashEnd)),
-        position: hashEnd + 1 // '"'
-    };
+    CONTEXT.position = hashEnd + 1; // '"'
+
+    return ensureIdHash(CONTEXT.html.slice(hashStart, hashEnd));
 }
 
 /**
@@ -839,14 +812,14 @@ function parseIdHashAttribute(
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {string} itemprop - This property is set for included objects assigned to a property
  * of a higher-level object.
- * @returns {ValueAndPosition}
+ * @returns {(undefined | TypeAndHashAndIdHash)}
  * @throws {Error}
  */
 function parseInnerHeader(
     CONTEXT: ParseContext,
     expectedType: undefined | Set<OneObjectTypeNames | '*'>,
     itemprop: string
-): ValueAndPosition<undefined | TypeAndHashAndIdHash> {
+): undefined | TypeAndHashAndIdHash {
     if (itemprop === undefined) {
         throw createError('MEX-PIH1');
     }
@@ -862,39 +835,32 @@ function parseInnerHeader(
         // optional (we don't check the mandatory ID-properties because a) we assume such an
         // object can't be written, and b) we return what we find and leave judgment to the
         // caller; be strict when writing data but be lenient when reading).
-        return {
-            value: undefined,
-            position: CONTEXT.position
-        };
+        return undefined;
     }
 
-    const itempropEnd = CONTEXT.position + startStr.length;
+    CONTEXT.position += startStr.length;
 
     // Parse <span> tag attributes data-hash, data-id-hash only found in included objects. Those
     // are the values from the original Reference or ReferenceToId object, respectively.
     // However, even if there originally was a ReferenceToId object, which only has an ID hash
     // but no hash, there will be a concrete hash for the (one) actual object inserted for the
     // ID reference.
-    const {value: hash, position: hashEnd} = parseHashAttribute(CONTEXT.html, itempropEnd);
-    const {value: idHash, position: idHashEnd} = parseIdHashAttribute(CONTEXT.html, hashEnd);
+    const hash = parseHashAttribute(CONTEXT);
+    const idHash = parseIdHashAttribute(CONTEXT);
 
-    if (!CONTEXT.html.startsWith(OUTER_HEADER_TYPE_START, idHashEnd + 1)) {
+    if (!CONTEXT.html.startsWith(OUTER_HEADER_TYPE_START, CONTEXT.position + 1)) {
         throw createError('MEX-PIH2', {
             expected: INNER_HEADER_TYPE_START,
-            idHashEnd,
+            idHashEnd: CONTEXT.position,
             html: CONTEXT.html
         });
     }
 
-    const typeStart = idHashEnd + OUTER_HEADER_TYPE_START.length + 1;
+    CONTEXT.position += OUTER_HEADER_TYPE_START.length + 1;
 
-    const {value: type, position: endPos} = parseHeaderType(CONTEXT.html, expectedType, typeStart);
-    CONTEXT.position = endPos;
+    const type = parseHeaderType(CONTEXT, expectedType);
 
-    return {
-        value: [type, hash, idHash],
-        position: endPos
-    };
+    return [type, hash, idHash];
 }
 
 /**
@@ -918,23 +884,25 @@ function parseInnerHeader(
  * `Set` object to make it more flexible to accommodate `parseObject`, which also uses a `Set`
  * that it in turn receives from the recipe used to parse a *sub-*object.
  * @private
- * @param {string} html - The full original HTML string
+ * @param {ParseContext} CONTEXT
  * @param {Set<OneObjectTypeNames|"*">} [expectedType] - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @returns {ValueAndPosition}
+ * @returns {OneObjectTypeNames}
  * @throws {Error}
  */
 function parseHeader(
-    html: string,
+    CONTEXT: ParseContext,
     expectedType: undefined | Set<OneObjectTypeNames | '*'>
-): ValueAndPosition<OneObjectTypeNames> {
-    if (!html.startsWith(OUTER_HEADER_TYPE_START, 0)) {
+): OneObjectTypeNames {
+    if (!CONTEXT.html.startsWith(OUTER_HEADER_TYPE_START, 0)) {
         // This is the outermost span tag, no excuses...
-        throw createError('MEX-PH1', {html});
+        throw createError('MEX-PH1', {html: CONTEXT.html});
     }
 
-    return parseHeaderType(html, expectedType, OUTER_HEADER_TYPE_START.length);
+    CONTEXT.position += OUTER_HEADER_TYPE_START.length;
+
+    return parseHeaderType(CONTEXT, expectedType);
 }
 
 /**
@@ -955,7 +923,7 @@ function parseHeader(
  * calling function parseValue() which has passes its `rule` parameter through, which has the
  * same restriction/expectation.
  * @param {'obj' | 'id'} referenceTo
- * @returns {ValueAndPosition}
+ * @returns {Promise<unknown>}
  */
 async function parseInnerObject(
     WriteStorage: WriteStorageApi,
@@ -964,7 +932,7 @@ async function parseInnerObject(
     rule: RecipeRule,
     referenceTo: 'obj' | 'id'
 ): Promise<unknown> {
-    const {value, position: dataBegin} = parseInnerHeader(CONTEXT, expectedType, rule.itemprop);
+    const value = parseInnerHeader(CONTEXT, expectedType, rule.itemprop);
 
     // This happens when there is an array of included objects and the array ends, and a new
     // itemprop starts. Returning undefined and the original starting position tells the caller
@@ -977,23 +945,22 @@ async function parseInnerObject(
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
-    const {value: obj, position: dataEnd} = await parseData(
+    const obj = await parseData(
         WriteStorage,
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.
         type,
-        CONTEXT.html,
+        CONTEXT,
         // New position: Immediately after the end of the outer span tag with the type, which
         // surrounds the actual data span tags.
-        dataBegin,
         getRecipe(type).rule
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.
     const endStr = '</div>';
 
-    if (!CONTEXT.html.startsWith(endStr, dataEnd)) {
-        throw createError('MEX-PIO1', {endStr, dataEnd, html: CONTEXT.html});
+    if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
+        throw createError('MEX-PIO1', {endStr, dataEnd: CONTEXT.position, html: CONTEXT.html});
     }
 
     // All inner objects are stored and then replaced by a reference object pointing to their
@@ -1022,7 +989,9 @@ async function parseInnerObject(
 
         ref = result.idHash;
     }
-    CONTEXT.position = dataEnd + endStr.length;
+
+    CONTEXT.position += endStr.length;
+
     return ref;
 }
 
@@ -1048,45 +1017,44 @@ async function parseInnerObject(
  * which is a `Set` object.
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {string} html - The full original HTML string
+ * @param {ParseContext} CONTEXT
  * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
  * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
- * @returns {ValueAndPosition}
+ * @returns {Promise<AnyObjectCreation>}
  * @throws {Error}
  */
 async function parseObject(
     WriteStorage: WriteStorageApi,
-    html: string,
+    CONTEXT: ParseContext,
     expectedType: Set<OneObjectTypeNames | '*'>
 ): Promise<AnyObjectCreation> {
-    const {value: type, position: dataBegin} = parseHeader(html, expectedType);
+    const type = parseHeader(CONTEXT, expectedType);
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
-    const {value: obj, position: dataEnd} = await parseData(
+    const obj = await parseData(
         WriteStorage,
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.
         type,
-        html,
-        dataBegin,
+        CONTEXT,
         getRecipe(type).rule
     );
 
     // When the data parsing is done we should find the end-tag next and nothing else.
     const endStr = '</div>';
 
-    if (!html.startsWith(endStr, dataEnd)) {
-        throw createError('MEX-PO1', {endStr, dataEnd, html});
+    if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
+        throw createError('MEX-PO1', {endStr, dataEnd: CONTEXT.position, html: CONTEXT.html});
     }
 
     // The final step: If there is even a single character left that was not visited thus far
     // the string is not valid ONE microdata. This might be a newline added by an editor
     // automatically for whatever reason, but this would make the SHA-256 hash that the given
     // type and data are expected to have invalid.
-    if (dataEnd + endStr.length < html.length) {
-        throw createError('MEX-PO2', {nr: html.length - dataEnd + endStr.length});
+    if (CONTEXT.position + endStr.length < CONTEXT.html.length) {
+        throw createError('MEX-PO2', {nr: CONTEXT.html.length - CONTEXT.position + endStr.length});
     }
 
     return await WriteStorage.storeObject(obj);
@@ -1140,9 +1108,15 @@ export async function explode(
         throw createError('MEX-PEXPL1');
     }
 
+    const CONTEXT: ParseContext = {
+        html,
+        isIdObj: false,
+        position: 0
+    };
+
     return await parseObject(
         WriteStorage,
-        html,
+        CONTEXT,
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
     );
 }
