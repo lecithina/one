@@ -43,6 +43,8 @@ export interface InstanceCreatorOptions {
     publicEncryptionKey?: string;
     secretSignKey?: string;
     publicSignKey?: string;
+    secretInstanceEncryptionKey?: string;
+    publicInstanceEncryptionKey?: string;
     secret: string | null;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
@@ -112,6 +114,8 @@ export async function createObjects(
         publicEncryptionKey,
         secretSignKey,
         publicSignKey,
+        secretInstanceEncryptionKey,
+        publicInstanceEncryptionKey,
         secret,
         initialRecipes = [],
         initiallyEnabledReverseMapTypes = new Map()
@@ -139,6 +143,19 @@ export async function createObjects(
             pekType: typeof publicEncryptionKey,
             sskType: typeof secretSignKey,
             pskType: typeof publicSignKey
+        });
+    }
+
+    if (
+        // If any one key is provided...
+        (secretInstanceEncryptionKey !== undefined || publicInstanceEncryptionKey !== undefined) &&
+        // ... then *all* must be provided.
+        (secretInstanceEncryptionKey === undefined || publicInstanceEncryptionKey === undefined)
+    ) {
+        throw createError('INCR-WPK3', {
+            iName: name,
+            sekType: typeof secretInstanceEncryptionKey,
+            pekType: typeof publicInstanceEncryptionKey
         });
     }
 
@@ -209,7 +226,13 @@ export async function createObjects(
         enabledReverseMapTypes: initiallyEnabledReverseMapTypes
     } as Instance);
 
-    const instanceEncryptionKeys = box.keyPair();
+    const instanceEncryptionKeys =
+        publicInstanceEncryptionKey !== undefined && secretInstanceEncryptionKey !== undefined
+            ? {
+                  publicKey: toByteArray(publicInstanceEncryptionKey),
+                  secretKey: toByteArray(secretInstanceEncryptionKey)
+              }
+            : box.keyPair();
 
     // ----------------------------------------------------
     // PUBLIC AND PRIVATE INSTANCE KEYS
