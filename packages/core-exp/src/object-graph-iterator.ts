@@ -469,6 +469,8 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         rootCreationTimestamp: undefined
     };
 
+    // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
+    // does not apply for what root objects we start from.
     const hashesForIdReferences = await getAllHashesForIdHashes([idHash]);
 
     try {
