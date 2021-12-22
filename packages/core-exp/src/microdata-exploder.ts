@@ -923,7 +923,7 @@ function parseHeader(
  * calling function parseValue() which has passes its `rule` parameter through, which has the
  * same restriction/expectation.
  * @param {'obj' | 'id'} referenceTo
- * @returns {Promise<unknown>}
+ * @returns {Promise<SHA256Hash | SHA256IdHash | undefined>}
  */
 async function parseInnerObject(
     WriteStorage: WriteStorageApi,
@@ -931,7 +931,7 @@ async function parseInnerObject(
     expectedType: Set<OneObjectTypeNames | '*'>,
     rule: RecipeRule,
     referenceTo: 'obj' | 'id'
-): Promise<unknown> {
+): Promise<SHA256Hash | SHA256IdHash | undefined> {
     const value = parseInnerHeader(CONTEXT, expectedType, rule.itemprop);
 
     // This happens when there is an array of included objects and the array ends, and a new
