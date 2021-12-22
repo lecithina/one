@@ -454,11 +454,6 @@ export async function iterateGraphFromAllVersionsOfIdObject(
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {idLinkIteration = ID_LINK_ITERATION.NONE, topDown = false}: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
-    // No ID hash link iteration
-    if (idLinkIteration === 0) {
-        return true;
-    }
-
     // The 3rd param destructuring was only done to set defaults when anything is missing. If a
     // timestamp is provided we ignore it. We use the version map's object creation timestamp
     // for each version. We already include the undefined timestamp property as we always do, for
