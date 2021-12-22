@@ -312,6 +312,67 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
+    it('should run a full sync with ID object access', async function test14() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
+        const testRes1 = await createObj({
+            $type$: 'Person',
+            email: 'testperson@mail.com'
+        } as Person);
+
+        const testRes2 = await createObj({
+            $type$: 'Person',
+            email: 'testperson@mail.com',
+            name: 'Franz'
+        } as Person);
+
+        const testRes3 = await createObj({
+            $type$: 'Person',
+            email: 'testperson@mail.com',
+            name: 'Franz Müller'
+        } as Person);
+
+        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+            {
+                id: testRes1.idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
+
+        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+
+        bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
+
+        const alice = await createSingleObjectThroughImpurePlan(
+            {module: '@one/chum-sync'},
+            Object.assign(defaultInitialChumObj, {
+                connection: await createWsPromiObj(aliceIdRef, bobIdRef)
+            })
+        );
+
+        const result = await Promise.all([
+            sendToBob(FUNCTION.checkExistence, testRes1.hash),
+            sendToBob(FUNCTION.checkExistence, testRes2.hash),
+            sendToBob(FUNCTION.checkExistence, testRes3.hash)
+        ]);
+
+        expect(result).to.deep.equal([true, true, true]);
+
+        try {
+            const bob = await bobPromise;
+            expect(alice.obj.errors.length).to.equal(0);
+            expect(bob.obj.errors.length).to.equal(0);
+            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+        } catch (err) {
+            MessageBus.send('error', err);
+            expect(false, err).to.be.true;
+        }
+    });
+
     it('should run a full sync and then remain connected and send new accessible objects', async function test15() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
