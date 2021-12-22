@@ -469,10 +469,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         rootCreationTimestamp: undefined
     };
 
-    const hashesForIdReferences =
-        idLinkIteration === 1
-            ? await getLatestHashesForIdHashes([idHash])
-            : await getAllHashesForIdHashes([idHash]);
+    const hashesForIdReferences = await getAllHashesForIdHashes([idHash]);
 
     try {
         // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
