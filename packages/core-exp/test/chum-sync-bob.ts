@@ -10,6 +10,7 @@ import type {VersionedObjectResult} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
+    exists,
     getAllVersionMapEntries,
     VERSION_UPDATES
 } from '../lib/storage';
@@ -18,15 +19,9 @@ import {calculateIdHashOfObj} from '../lib/util/object';
 import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
 
-import {
-    checkExistence,
-    CONFIGURATION,
-    createObj,
-    errObjConverter,
-    FUNCTION
-} from './_chum-sync-common';
-import * as StorageHelpers from './_helpers';
+import {CONFIGURATION, createObj, errObjConverter, FUNCTION} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
+import * as StorageHelpers from './_helpers';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
@@ -149,9 +144,11 @@ process.on('message', (msg: {type: string; id: number; data: any}) => {
             }
 
             case FUNCTION.checkExistence: {
-                MessageBus.send('log', 'Running "checkExistence"');
+                const hash = ensureHash(msg.data);
 
-                checkExistence(ensureHash(msg.data))
+                MessageBus.send('log', `Running "checkExistence" for ${hash}`);
+
+                exists(hash)
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
