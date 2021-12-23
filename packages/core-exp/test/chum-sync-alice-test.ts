@@ -173,8 +173,7 @@ describe('ChumSync Alice tests', () => {
                 sendToBob(FUNCTION.init),
                 init({
                     email: CONFIGURATION.alice.initialDataObj.email,
-                    name: CONFIGURATION.alice.initialDataObj.instanceName,
-                    dbKey: CONFIGURATION.alice.initialDataObj.directory
+                    name: CONFIGURATION.alice.initialDataObj.instanceName
                 })
             ]);
         } catch (err) {

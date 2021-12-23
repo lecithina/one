@@ -23,7 +23,6 @@ import {createFileWriteStream} from '../lib/system/storage-streams';
 import * as CommunicationServer from './_communication-server';
 import type {AnyFunction} from '../lib/util/function';
 import type {AnyObject} from '../lib/util/object';
-import {calculateIdHashOfObj} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
@@ -120,7 +119,7 @@ function forkBob(): void {
     });
 }
 
-async function chumTest(dir: string): Promise<void> {
+async function chumTest(name: string): Promise<void> {
     CommunicationServer.stop();
     CommunicationServer.start({silent: true});
 
@@ -128,8 +127,7 @@ async function chumTest(dir: string): Promise<void> {
         sendToBob(FUNCTION.init),
         init({
             email: CONFIGURATION.alice.initialDataObj.email,
-            name: CONFIGURATION.alice.initialDataObj.instanceName,
-            dbKey: dir,
+            name: CONFIGURATION.alice.initialDataObj.instanceName + name,
             deleteDb: false,
             initiallyEnabledReverseMapTypes: []
         })
@@ -139,7 +137,7 @@ async function chumTest(dir: string): Promise<void> {
 
     const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
-    bobPromise.catch(e => console.log('BOB:', e));
+    bobPromise.catch(e => console.log('BOB ERROR:', e));
 
     console.log('\n\nALICE [START]: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
 
@@ -154,12 +152,7 @@ async function chumTest(dir: string): Promise<void> {
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
-        personForAuthAtRemote: await calculateIdHashOfObj(CONFIGURATION.alice.person),
-        secretForAuthAtRemote:
-            'fcfbfb1301e2cd426744d8d8f81794547f9225371b8c4e122ecea1596b441d81' as SHA256Hash,
-        getStopFunction: (wsClose: any) => wsClose,
         keepRunning: false,
-        idObjectLatestOnly: false,
         maxNotificationDelay: 20
     } as ChumSyncOptions);
 
@@ -221,8 +214,8 @@ async function chumTest(dir: string): Promise<void> {
 async function run(): Promise<void> {
     forkBob();
 
-    // await chumTest(CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
-    await chumTest(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
+    // await chumTest('-large-deep');
+    await chumTest('-large-shallow');
 
     bobsProcess.disconnect();
 }
