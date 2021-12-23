@@ -69,8 +69,8 @@ export interface InstanceOptions {
     publicEncryptionKey?: string;
     secretSignKey?: string;
     publicSignKey?: string;
-    secretInstanceEncryptionKey?: string,
-    publicInstanceEncryptionKey?: string,
+    secretInstanceEncryptionKey?: string;
+    publicInstanceEncryptionKey?: string;
     wipeStorage?: boolean;
     encryptStorage?: boolean;
     directory?: string;
@@ -107,7 +107,6 @@ import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './system/storage-base';
-import {calculateIdHashOfObj} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
 
@@ -184,8 +183,8 @@ export async function initInstance({
     publicEncryptionKey,
     secretSignKey,
     publicSignKey,
-   secretInstanceEncryptionKey,
-   publicInstanceEncryptionKey,
+    secretInstanceEncryptionKey,
+    publicInstanceEncryptionKey,
     wipeStorage = false,
     encryptStorage = false,
     directory,
