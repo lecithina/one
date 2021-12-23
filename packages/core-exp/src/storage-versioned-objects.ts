@@ -20,6 +20,7 @@ import type {
     OneIdObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
+    Person,
     Plan
 } from './recipes';
 import type {
@@ -88,11 +89,11 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
  * @returns {Promise<OneIdObjectTypes>} The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getIdObject<T extends OneVersionedObjectTypeNames>(
-    idHash: SHA256IdHash<OneIdObjectInterfaces[T]>
-): Promise<OneIdObjectInterfaces[T]> {
+export async function getIdObject<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>
+): Promise<OneIdObjectInterfaces[T['$type$']]> {
     const idObjMicrodata = await readUTF8TextFile(idHash);
-    return convertIdMicrodataToObject<T>(idObjMicrodata);
+    return convertIdMicrodataToObject<T['$type$']>(idObjMicrodata);
 }
 
 /**
