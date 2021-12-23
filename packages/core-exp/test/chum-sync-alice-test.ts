@@ -21,6 +21,7 @@ import type {VersionedObjectResult} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
     createSingleObjectThroughImpurePlan,
+    exists,
     VERSION_UPDATES
 } from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
@@ -31,13 +32,7 @@ import type {AnyObject} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
-import {
-    checkExistence,
-    CONFIGURATION,
-    createObj,
-    errObjConverter,
-    FUNCTION
-} from './_chum-sync-common';
+import {CONFIGURATION, createObj, errObjConverter, FUNCTION} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
 import {createCodeModule, init} from './_helpers';
@@ -285,7 +280,7 @@ describe('ChumSync Alice tests', () => {
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
-        bobPromise.catch(e => console.log('BOB ERROR:', e));
+        bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
@@ -444,7 +439,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
-        bobPromise.catch((e: any) => console.log('BOB ERROR:', e));
+        bobPromise.catch((e: any) => MessageBus.send('error', 'BOB ERROR:', e));
 
         const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
 
@@ -464,7 +459,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
-        alicePromise.catch(e => console.log('ALICE:', e));
+        alicePromise.catch(e => MessageBus.send('error', 'ALICE:', e));
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj
@@ -532,14 +527,12 @@ describe('ChumSync Alice tests', () => {
 
         // CHECK ON ALICE
 
-        const result3_1 = await checkExistence(person1Result.idHash);
-        expect(result3_1).to.equal(false);
-
-        const result3 = await checkExistence(person2Result.idHash);
-        expect(result3).to.equal(false);
-
-        const result4 = await checkExistence(email2Result.hash);
-        expect(result4).to.equal(false);
+        expect(await exists(person1Result.idHash)).to.equal(true);
+        expect(await exists(person1Result.hash)).to.equal(false);
+        expect(await exists(person2Result.idHash)).to.equal(false);
+        expect(await exists(person2Result.hash)).to.equal(false);
+        expect(await exists(email2Result.idHash)).to.equal(false);
+        expect(await exists(email2Result.hash)).to.equal(false);
 
         // ##################################################################################
         // Give access to the Email and through it *indirectly* tp person2
@@ -560,13 +553,13 @@ describe('ChumSync Alice tests', () => {
 
         // CHECK ON ALICE
 
-        const result5_1 = await checkExistence(person1Result.idHash);
+        const result5_1 = await exists(person1Result.idHash);
         expect(result5_1).to.equal(true);
 
-        const result5 = await checkExistence(person2Result.idHash);
+        const result5 = await exists(person2Result.idHash);
         expect(result5).to.equal(true);
 
-        const result6 = await checkExistence(email2Result.hash);
+        const result6 = await exists(email2Result.hash);
         expect(result6).to.equal(true);
 
         // ##################################################################################
@@ -597,13 +590,13 @@ describe('ChumSync Alice tests', () => {
             const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
 
             if (alice.obj.errors.length > 0) {
-                console.log('ALICE ERRORS:');
-                alice.obj.errors.forEach((err: any) => console.log(err));
+                MessageBus.send('error', 'ALICE ERRORS:');
+                alice.obj.errors.forEach((err: any) => MessageBus.send('error', err));
             }
 
             if (bob.obj.errors.length > 0) {
-                console.log('BOB ERRORS:');
-                bob.obj.errors.forEach((err: any) => console.log(err));
+                MessageBus.send('error', 'BOB ERRORS:');
+                bob.obj.errors.forEach((err: any) => MessageBus.send('error', err));
             }
 
             // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
@@ -662,7 +655,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
-        bobPromise.catch(console.log);
+        bobPromise.catch(err => MessageBus.send('error', err));
 
         const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
 
@@ -682,7 +675,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
-        alicePromise.catch(console.log);
+        alicePromise.catch(err => MessageBus.send('error', err));
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj
@@ -839,7 +832,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
-        bobPromise.catch(console.log);
+        bobPromise.catch(err => MessageBus.send('error', err));
 
         const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
 
@@ -859,7 +852,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
-        alicePromise.catch(console.log);
+        alicePromise.catch(err => MessageBus.send('error', err));
 
         // ##################################################################################
         // Give the chum sync some time to finish the initial full sync
@@ -910,7 +903,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
-        bobPromise.catch(console.log);
+        bobPromise.catch(err => MessageBus.send('error', err));
 
         // ##################################################################################
         // Start full sync
@@ -934,7 +927,7 @@ describe('ChumSync Alice tests', () => {
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
-        alicePromise.catch(console.log);
+        alicePromise.catch(err => MessageBus.send('error', err));
 
         // ##################################################################################
         // Give the chum sync some time to finish the initial full sync
@@ -978,11 +971,11 @@ describe('ChumSync Alice tests', () => {
         }
 
         if (alice.obj.errors.length > 0) {
-            console.log('ALICE', JSON.stringify(alice.obj.errors, errObjConverter, 4));
+            MessageBus.send('error', 'ALICE', JSON.stringify(alice.obj.errors, errObjConverter, 4));
         }
 
         if (bob.obj.errors.length > 0) {
-            console.log('BOB', JSON.stringify(bob.obj.errors, errObjConverter, 4));
+            MessageBus.send('error', 'BOB', JSON.stringify(bob.obj.errors, errObjConverter, 4));
         }
 
         expect(alice.obj.errors.length, alice.obj.errors).to.equal(0);
@@ -1005,7 +998,7 @@ describe('ChumSync Alice tests', () => {
         expect(errors.length, errors.join('\n')).to.equal(0);
     });
 
-    it('should send the module to bob, load it there and check some of the content', async function test34() {
+    it.skip('should send the module to bob, load it there and check some of the content', async function test34() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
@@ -1035,22 +1028,20 @@ describe('ChumSync Alice tests', () => {
         // Run a chum sync
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
-        bobPromise.catch((e: any) => console.log('BOB ERROR:', e));
-
-        const connection = await createWsPromiObj(aliceIdRef, bobIdRef);
+        bobPromise.catch((e: any) => MessageBus.send('error', 'BOB ERROR:', e));
 
         const alice = await createSingleObjectThroughImpurePlan(
             {module: '@one/chum-sync'},
             Object.assign(defaultInitialChumObj, {
-                connection
+                connection: await createWsPromiObj(aliceIdRef, bobIdRef)
             })
         );
 
         await wait(500);
 
         // Tell bob to check for the module hash
-        const result = await sendToBob(FUNCTION.checkExistence, moduleRes.hash);
-        expect(result).to.equal(true);
+        const existenceCheckResult = await sendToBob(FUNCTION.checkExistence, moduleRes.hash);
+        expect(existenceCheckResult).to.equal(true);
 
         // Bob will try to load the module and test if it has the same function as the one we
         // sent

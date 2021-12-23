@@ -2,9 +2,8 @@
 
 import type {Instance, OneObjectTypes, Person} from '../lib/recipes';
 import type {AnyObjectCreation, VersionUpdatePolicyValues} from '../lib/storage';
-import {createSingleObjectThroughPurePlan, exists, VERSION_UPDATES} from '../lib/storage';
+import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import type {AnyObject} from '../lib/util/object';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {isString} from '../lib/util/type-checks-basic';
 
 // string values because the debug output is much easier to read
@@ -74,14 +73,6 @@ export function errObjConverter(_key: string, value: any): AnyObject {
     }
 
     return value;
-}
-
-/**
- * @param {(SHA256Hash|SHA256IdHash)} hash
- * @returns {Promise<boolean>}
- */
-export async function checkExistence(hash: SHA256Hash | SHA256IdHash): Promise<boolean> {
-    return await exists(hash);
 }
 
 /**
