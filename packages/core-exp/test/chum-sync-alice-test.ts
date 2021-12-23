@@ -215,7 +215,6 @@ describe('ChumSync Alice tests', () => {
             );
         } catch (err) {
             MessageBus.send('error', err);
-            console.log(4);
             expect(false, err).to.be.true;
         }
 
@@ -224,7 +223,6 @@ describe('ChumSync Alice tests', () => {
             await bobPromise;
             // , ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
-            console.log(2);
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
         }
