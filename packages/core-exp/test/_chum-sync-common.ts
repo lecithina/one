@@ -37,8 +37,7 @@ export const CONFIGURATION = {
         } as Instance,
         initialDataObj: {
             email: 'alice@mail.com',
-            instanceName: 'MainAlice',
-            directory: 'Alice'
+            instanceName: 'MainAlice'
         }
     },
     bob: {
@@ -52,8 +51,7 @@ export const CONFIGURATION = {
         } as Instance,
         initialDataObj: {
             email: 'bob@mail.com',
-            instanceName: 'MainBob',
-            directory: 'Bob'
+            instanceName: 'MainBob'
         }
     }
 } as const;

@@ -46,16 +46,14 @@ function send(obj: AnyObject): void {
 }
 
 /**
- * @param {string} [dir]
  * @returns {Promise<void>}
  */
-async function init(dir: string = CONFIGURATION.bob.initialDataObj.directory): Promise<void> {
+async function init(): Promise<void> {
     MessageBus.send('log', 'init');
 
     await StorageHelpers.init({
         email: CONFIGURATION.bob.initialDataObj.email,
-        name: CONFIGURATION.bob.initialDataObj.instanceName,
-        dbKey: dir
+        name: CONFIGURATION.bob.initialDataObj.instanceName
     });
 
     // need to store both users for the authentication to work

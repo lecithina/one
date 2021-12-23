@@ -986,7 +986,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             email: 'test@test.com',
             secret: 'ONE KEY',
             name: 'test',
-            dbKey: 'testDb',
             addTypes: false,
             deleteDb: true
         });
@@ -1002,7 +1001,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 email: 'test@test.com',
                 secret: 'OTHER KEY',
                 name: 'test',
-                dbKey: 'testDb',
                 addTypes: false,
                 deleteDb: false
             });
@@ -1024,7 +1022,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             email: 'test@test.com',
             secret: 'ONE KEY',
             name: 'test',
-            dbKey: 'testDb',
             addTypes: false,
             deleteDb: true
         });
@@ -1040,7 +1037,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 email: 'test@test.com',
                 secret: null,
                 name: 'test',
-                dbKey: 'testDb',
                 addTypes: false,
                 deleteDb: false
             });
@@ -1058,7 +1054,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             email: 'test@test.com',
             secret: 'ONE KEY',
             name: 'test',
-            dbKey: 'testDb',
             addTypes: false,
             deleteDb: true
         });
@@ -1074,7 +1069,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 email: 'test@test.com',
                 secret: 'ONE KEY',
                 name: 'test',
-                dbKey: 'testDb',
                 addTypes: false,
                 deleteDb: false
             });
@@ -1096,7 +1090,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             email: 'test@test.com',
             secret: null,
             name: 'test',
-            dbKey: 'testDb',
             addTypes: false,
             deleteDb: true
         });
@@ -1112,7 +1105,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 email: 'test@test.com',
                 secret: null,
                 name: 'test',
-                dbKey: 'testDb',
                 addTypes: false,
                 deleteDb: false
             });
@@ -1135,7 +1127,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 email: 'test@test.com',
                 secret: null,
                 name: 'test',
-                dbKey: 'testDb',
                 addTypes: false,
                 deleteDb: true
             });
@@ -1157,7 +1148,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             email: 'test@test.com',
             secret: null,
             name: 'test',
-            dbKey: 'testDb',
             addTypes: false,
             deleteDb: true
         });
@@ -1173,7 +1163,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 email: 'test@test.com',
                 secret: 'SECRET',
                 name: 'test',
-                dbKey: 'testDb',
                 addTypes: false,
                 deleteDb: false
             });
@@ -1300,7 +1289,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
             name: 'test',
-            dbKey: 'testDb',
             addTypes: false,
             deleteDb: true
         });
@@ -1321,7 +1309,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const instanceObjReloaded = await StorageTestInit.init({
             email: 'test@test.com',
             name: 'test',
-            dbKey: 'testDb',
             addTypes: false,
             deleteDb: false
         });

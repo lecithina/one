@@ -20,11 +20,10 @@ startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 let reportInterval: undefined | NodeJS.Timeout;
 
-async function iteratorTest(dir: string): Promise<void> {
+async function iteratorTest(name: string): Promise<void> {
     await init({
         email: CONFIGURATION.alice.initialDataObj.email,
-        name: CONFIGURATION.alice.initialDataObj.instanceName,
-        dbKey: dir,
+        name: CONFIGURATION.alice.initialDataObj.instanceName + name,
         deleteDb: false,
         initiallyEnabledReverseMapTypes: []
     });
@@ -123,8 +122,8 @@ async function iteratorTest(dir: string): Promise<void> {
 }
 
 async function run(): Promise<void> {
-    await iteratorTest(CONFIGURATION.alice.initialDataObj.directory + '-large-deep');
-    // await iteratorTest(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow');
+    await iteratorTest('-large-deep');
+    // await iteratorTest('-large-shallow');
 }
 
 run()

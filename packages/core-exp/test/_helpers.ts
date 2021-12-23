@@ -21,15 +21,13 @@ import * as TestTypes from './_register-types';
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
 
-// Just requiring the module starts the server at it's default values so that it can run as a
+// Just requiring the module starts the server at its default values so that it can run as a
 // standalone script as well.
 // const isBrowser =
 //     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
 //     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
 // @ts-ignore - To TS this will always be either true or false when it checks the values
 const isBrowser = platform === PLATFORMS.BROWSER;
-
-const defaultDbName = 'testDb';
 
 /**
  * @param {string} name
@@ -81,9 +79,11 @@ export interface StorageHelpersInitOpts {
  * @param {boolean} [options.deleteDb=true]
  * @param {boolean} [options.encryptStorage=false]
  * @param {Array} [options.initiallyEnabledReverseMapTypes]
- * @param {string|undefined} options.publicEncryptionKey
- * @param {string|undefined} options.publicSignKey
- * @param {Recipe[]} options.initialRecipes
+ * @param {string|undefined} [options.publicEncryptionKey]
+ * @param {string|undefined} [options.publicSignKey]
+ * @param {string|undefined} [options.secretInstanceEncryptionKey]
+ * @param {string|undefined} [options.publicInstanceEncryptionKey]
+ * @param {Recipe[]} [options.initialRecipes]
  * @returns {Promise<Instance>}
  */
 export async function init({
@@ -96,7 +96,7 @@ export async function init({
     secretInstanceEncryptionKey,
     publicInstanceEncryptionKey,
     name = 'test',
-    dbKey = defaultDbName,
+    dbKey = 'testDb',
     addTypes = true,
     deleteDb = true,
     encryptStorage = isBrowser,
@@ -142,7 +142,7 @@ export async function getAllFileHashesOfType(type: string): Promise<SHA256Hash[]
 }
 
 /**
- * Converts a raw byte count number to an easily human readable string.
+ * Converts a raw byte count number to an easily human-readable string.
  * Thanks to {@link https://stackoverflow.com/a/20732091/544779}
  * @param {number} size
  * @returns {string}
@@ -154,7 +154,7 @@ export function humanReadablyByteCount(size: number): string {
 
 /**
  * Convert an object one level deep and with numeric values to a string for debugging output
- * with human readable numbers.
+ * with human-readable numbers.
  * @param {AnyObject} obj
  * @returns {string}
  */

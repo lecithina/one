@@ -148,15 +148,14 @@ startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 let reportInterval: undefined | NodeJS.Timeout;
 
-async function setupStorage(dir: string, nrOfTrees: number, depthOfTrees: number): Promise<void> {
-    if (!isString(dir) || !isInteger(nrOfTrees) || !isInteger(depthOfTrees)) {
+async function setupStorage(name: string, nrOfTrees: number, depthOfTrees: number): Promise<void> {
+    if (!isString(name) || !isInteger(nrOfTrees) || !isInteger(depthOfTrees)) {
         throw new Error('Function requires a string and two numeric parameters');
     }
 
     await init({
         email: CONFIGURATION.alice.initialDataObj.email,
-        name: CONFIGURATION.alice.initialDataObj.instanceName,
-        dbKey: dir,
+        name: CONFIGURATION.alice.initialDataObj.instanceName + name,
         deleteDb: false,
         initiallyEnabledReverseMapTypes: []
     });
@@ -248,8 +247,8 @@ async function setupStorage(dir: string, nrOfTrees: number, depthOfTrees: number
 }
 
 async function run(): Promise<void> {
-    await setupStorage(CONFIGURATION.alice.initialDataObj.directory + '-large-deep', 10, 2500);
-    await setupStorage(CONFIGURATION.alice.initialDataObj.directory + '-large-shallow', 2500, 10);
+    await setupStorage('-large-deep', 10, 2500);
+    await setupStorage('-large-shallow', 2500, 10);
 }
 
 run()
