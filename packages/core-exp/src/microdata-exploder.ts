@@ -92,6 +92,7 @@ const EXTRACT_FUNCTIONS = {
 
 /**
  * Extracts any primitive type from the given microdata. {@link PrimitiveValueTypes}
+ * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule.itemprop} rule
  * @param {boolean} isNested
@@ -126,6 +127,7 @@ function extractPrimitiveTypeFromMicrodata(
 
 /**
  * Extracts a SHA256 from the given microdata
+ * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule.itemprop} rule
  * @param {ReferenceValueTypes.type} referenceType
@@ -162,6 +164,7 @@ function extractReferenceTypeFromMicrodata(
 
 /**
  * Extracts an ordered list from the given microdata.
+ * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @param {StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue |
@@ -229,6 +232,7 @@ async function extractOrderedListTypeFromMicrodata(
 
 /**
  * Extracts map object from the given microdata.
+ * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule.itemprop} rule
  * @param {MapValue} valueType
@@ -315,6 +319,7 @@ async function extractMapTypeFromMicrodata(
 
 /**
  * Extracts an unordered list from the given microdata.
+ * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @param {StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue |
@@ -382,6 +387,7 @@ async function extractUnorderedListTypeFromMicrodata(
 
 /**
  * Extracts an object from the given microdata.
+ * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @param {ObjectValue} valueType
@@ -542,24 +548,7 @@ async function parseInnerClob(
 }
 
 /**
- * @static
- * @param {RecipeRule} rule - A rule object from ONE object recipes
- * @param {ParseContext} CONTEXT
- * @param {WriteStorageApi} WriteStorage
- * @returns {undefined|*} The type of the value depends on the value of the optional
- * rule.valueType property. If undefined it is assumed to be "string".
- * @throws {Error}
- */
-export async function parseValue(
-    rule: RecipeRule,
-    CONTEXT: ParseContext,
-    WriteStorage: WriteStorageApi
-): Promise<unknown> {
-    return await parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT, WriteStorage);
-}
-
-/**
- *
+ * @private
  * @param {ValueType} valueType
  * @param {RecipeRule} rule
  * @param {ParseContext} CONTEXT
@@ -702,7 +691,12 @@ async function parseData(
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
-        value = await parseValue(actualRule, CONTEXT, WriteStorage);
+        value = await parseMicrodataByTheExpectedType(
+            actualRule.itemtype,
+            rule,
+            CONTEXT,
+            WriteStorage
+        );
 
         if (value === undefined && actualRule.optional !== true) {
             throw createError('MEX-PD1', {itemprop: actualRule.itemprop});
@@ -923,7 +917,9 @@ function parseHeader(
  * calling function parseValue() which has passes its `rule` parameter through, which has the
  * same restriction/expectation.
  * @param {'obj' | 'id'} referenceTo
- * @returns {Promise<SHA256Hash | SHA256IdHash | undefined>}
+ * @returns {Promise<SHA256Hash | SHA256IdHash | undefined>} Returns a hash for an included
+ * object (the rule has `referenceToObj`), an ID hash for an included ID object (the rule has
+ * `referenceToId`), or undefined if it does not find an included object.
  */
 async function parseInnerObject(
     WriteStorage: WriteStorageApi,
