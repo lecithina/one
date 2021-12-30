@@ -63,7 +63,6 @@ import {
     unescapeFromHtml
 } from './microdata-to-object';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {
     BagValue,
     MapValue,
@@ -71,7 +70,6 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
-    ReferenceValueTypes,
     SetValue,
     ValueType
 } from './recipes';
@@ -79,20 +77,21 @@ import type {
 import type {AnyObjectCreation, WriteStorageApi} from './storage';
 import {substrForceMemCopy} from './util/string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureHash, ensureIdHash, isHash} from './util/type-checks';
+import {ensureHash, ensureIdHash} from './util/type-checks';
 
 const EXTRACT_FUNCTIONS = {
     primitive: extractPrimitiveTypeFromMicrodata,
-    reference: extractReferenceTypeFromMicrodata,
     unorderedCollection: extractUnorderedListTypeFromMicrodata,
     orderedCollection: extractOrderedListTypeFromMicrodata,
     map: extractMapTypeFromMicrodata,
     obj: extracObjectTypeFromMicrodata
 } as const;
 
+const SPAN_END = '</span>';
+const DIV_END = '</div>';
+
 /**
  * Extracts any primitive type from the given microdata. {@link PrimitiveValueTypes}
- * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule.itemprop} rule
  * @param {boolean} isNested
@@ -109,7 +108,6 @@ function extractPrimitiveTypeFromMicrodata(
     }
 
     const startStr = `<span itemprop="${rule.itemprop}">`;
-    const endStr = '</span>';
     const startStrLen = startStr.length;
 
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
@@ -120,51 +118,13 @@ function extractPrimitiveTypeFromMicrodata(
     const valueEnd = CONTEXT.html.indexOf('<', valueStart);
 
     const valueStr = substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
-    CONTEXT.position += startStrLen + valueStr.length + endStr.length;
+    CONTEXT.position += startStrLen + valueStr.length + SPAN_END.length;
 
-    return valueStr;
-}
-
-/**
- * Extracts a SHA256 from the given microdata
- * @private
- * @param {ParseContext} CONTEXT
- * @param {RecipeRule.itemprop} rule
- * @param {ReferenceValueTypes.type} referenceType
- * @param {boolean} isNested
- * @returns {unknown}
- */
-function extractReferenceTypeFromMicrodata(
-    CONTEXT: ParseContext,
-    rule: RecipeRule,
-    referenceType: ReferenceValueTypes['type'],
-    isNested: boolean = false
-): unknown {
-    const startStr = isNested
-        ? `<a data-type="${getHashLinkTypeFromRule(referenceType)}">`
-        : `<a itemprop="${rule.itemprop}" data-type="${getHashLinkTypeFromRule(referenceType)}">`;
-    const endStr = '</a>';
-    const startStrLen = startStr.length; // + {hash}"> = 64 + 2
-
-    const valueStart = CONTEXT.position + startStrLen;
-    const valueEnd = CONTEXT.html.indexOf('<', valueStart);
-
-    const valueStr = substrForceMemCopy(CONTEXT.html, valueStart, valueEnd - valueStart);
-
-    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
-        return undefined;
-    }
-
-    if (!isHash(valueStr)) {
-        return undefined;
-    }
-    CONTEXT.position += startStrLen + valueStr.length + endStr.length;
     return valueStr;
 }
 
 /**
  * Extracts an ordered list from the given microdata.
- * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @param {StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue |
@@ -232,7 +192,6 @@ async function extractOrderedListTypeFromMicrodata(
 
 /**
  * Extracts map object from the given microdata.
- * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule.itemprop} rule
  * @param {MapValue} valueType
@@ -319,7 +278,6 @@ async function extractMapTypeFromMicrodata(
 
 /**
  * Extracts an unordered list from the given microdata.
- * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @param {StringValue | IntegerValue | NumberValue | BooleanValue | StringifiableValue |
@@ -387,7 +345,6 @@ async function extractUnorderedListTypeFromMicrodata(
 
 /**
  * Extracts an object from the given microdata.
- * @private
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @param {ObjectValue} valueType
@@ -416,6 +373,7 @@ async function extracObjectTypeFromMicrodata(
 
     if (
         CONTEXT.html.startsWith(
+            // TODO DIdn't I ask not to use ul for nested objects?
             `<span itemprop="${rule.itemprop}"><ul></ul></span>`,
             CONTEXT.position
         )
@@ -548,7 +506,7 @@ async function parseInnerClob(
 }
 
 /**
- * @private
+ * @async
  * @param {ValueType} valueType
  * @param {RecipeRule} rule
  * @param {ParseContext} CONTEXT
@@ -693,7 +651,7 @@ async function parseData(
 
         value = await parseMicrodataByTheExpectedType(
             actualRule.itemtype,
-            rule,
+            actualRule,
             CONTEXT,
             WriteStorage
         );
@@ -914,12 +872,10 @@ function parseHeader(
  * @param {RecipeRule} [rule] - Included objects have a rule associated with the `itemprop`
  * property they are assigned to. The rule **should have inheritance already resolved** (property
  * `inheritFrom`), which should be the case because this parameter is only used by the
- * calling function parseValue() which has passes its `rule` parameter through, which has the
- * same restriction/expectation.
+ * calling function parseMicrodataByTheExpectedType() which has passes its `rule` parameter through,
+ * which has the same restriction/expectation.
  * @param {'obj' | 'id'} referenceTo
- * @returns {Promise<SHA256Hash | SHA256IdHash | undefined>} Returns a hash for an included
- * object (the rule has `referenceToObj`), an ID hash for an included ID object (the rule has
- * `referenceToId`), or undefined if it does not find an included object.
+ * @returns {Promise<SHA256Hash | SHA256IdHash | undefined>}
  */
 async function parseInnerObject(
     WriteStorage: WriteStorageApi,
@@ -952,11 +908,12 @@ async function parseInnerObject(
         getRecipe(type).rule
     );
 
-    // When the data parsing is done we should find the end-tag next and nothing else.
-    const endStr = '</div>';
-
-    if (!CONTEXT.html.startsWith(endStr, CONTEXT.position)) {
-        throw createError('MEX-PIO1', {endStr, dataEnd: CONTEXT.position, html: CONTEXT.html});
+    if (!CONTEXT.html.startsWith(DIV_END, CONTEXT.position)) {
+        throw createError('MEX-PIO1', {
+            endStr: DIV_END,
+            dataEnd: CONTEXT.position,
+            html: CONTEXT.html
+        });
     }
 
     // All inner objects are stored and then replaced by a reference object pointing to their
@@ -986,7 +943,13 @@ async function parseInnerObject(
         ref = result.idHash;
     }
 
-    CONTEXT.position += endStr.length;
+    CONTEXT.position += DIV_END.length;
+
+    if (CONTEXT.html.substr(CONTEXT.position, SPAN_END.length) !== SPAN_END) {
+        throw createError('MEX-PIO4', {html: CONTEXT.html, position: CONTEXT.position});
+    }
+
+    CONTEXT.position += SPAN_END.length;
 
     return ref;
 }
@@ -1003,10 +966,6 @@ async function parseInnerObject(
  *   and creating the object that is going to be returned.
  * - parseData() is the next-level function, parsing all the actual data of an object. It yields
  *   the object on the "data" property of the returned object.
- * - parseValue() is the third-level function, parsing individual values, which can also be
- *   arrays. It tries to apply a rule from ObjectRecipes.getRecipe(type).rule to the HTML until
- *   there either is no more HTML left or the remaining HTML does not fit the rule it is
- *   working on.
  *
  * **Note** that while `convertMicrodataToObject` takes a single string this function expects a
  * `Set` object because it needs to be more flexible: It uses the recipe rule's `type` property
