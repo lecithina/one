@@ -167,6 +167,7 @@ const ERRORS = {
     'MEX-PIO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PIO2': 'Hash mismatch, expected hash/idHash $hash/$idHash, got $rHash/$rIdHash',
     'MEX-PIO3': 'Expected a versioned object, got $type',
+    'MEX-PIO4': 'Expected end-tag "</span>" for imploded pbject at position $position in $html',
     'MEX-PO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PO2': 'Failed to parse $nr characters',
     'MEX-PEXPL1': 'Mandatory string parameter (HTML) missing',
