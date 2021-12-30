@@ -471,32 +471,7 @@ describe('Microdata Exploder tests', () => {
         // console.log(JSON.stringify(planEnd, null, 4));
     });
 
-    it('should explode the MiniProfile object from microdata', async () => {
-        const implodedMiniProfileMicrodata =
-            // prettier-ignore
-            '<div itemscope itemtype="//refin.io/MiniProfile">' +
-                '<span itemprop="owner" ' +
-                    'data-hash="24f58c5584b90bdfa234a3e4f9a509eb9e15b466ea086fbaa088002edadf4afc" ' +
-                    'data-id-hash="69b02c4d915a5902f39fb5584168bfdc0b9b0f5d7a2cb3e0269556d1ed708fcd">' +
-                    '<div itemscope itemtype="//refin.io/Person">' +
-                        '<span itemprop="email">randomEmail</span>' +
-                    '</div>' +
-                '</span>' +
-            '</div>';
-
-        const explodedMiniProfile = await createSingleObjectThroughPurePlan(
-            {
-                module: '@module/ExploderExplodeObj',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            implodedMiniProfileMicrodata
-        );
-        console.log(explodedMiniProfile);
-
-        expect(explodedMiniProfile).to.be.equal(null);
-    });
-
-    it('should explode the OneTest$UnversionedReferenceTest object from microdata', async () => {
+    it('should explode the included object from microdata', async () => {
         const microdata =
             // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$UnversionedReferenceTest">' +
@@ -504,8 +479,8 @@ describe('Microdata Exploder tests', () => {
                     '<div itemscope itemtype="//refin.io/Person">' +
                         '<span itemprop="email">Asomeone@somewhere.org</span>' +
                     '</div>' +
-                    '<span itemprop="str">Some String</span>' +
                 '</span>' +
+                '<span itemprop="str">Some String</span>' +
             '</div>';
 
         const exploded = await createSingleObjectThroughPurePlan(
@@ -515,29 +490,45 @@ describe('Microdata Exploder tests', () => {
             },
             microdata
         );
-        console.log(exploded);
 
-        expect(exploded).to.be.equal(null);
+        expect(exploded).to.deep.equal({
+            obj: {
+                $type$: 'OneTest$UnversionedReferenceTest',
+                ref: '450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6',
+                str: 'Some String'
+            },
+            hash: '28a174e7113655aed7e41c5ca19c0a8b2da7c6bda03a19c49f3c5413612acb21',
+            status: 'new'
+        });
     });
 
-    it('should store, implode and explode a MiniProfile object', async () => {
-        const testPersonResult = await createSingleObjectThroughPurePlan(
-            {module: '@one/identity'},
-            {$type$: 'Person', email: 'randomEmail'}
-        );
+    it('should explode the included ID object from microdata', async () => {
+        // const testPersonResult = await createSingleObjectThroughPurePlan(
+        //     {module: '@one/identity'},
+        //     {$type$: 'Person', email: 'randomEmail'}
+        // );
+        //
+        // const miniProfile: MiniProfile = {
+        //     $type$: 'MiniProfile',
+        //     owner: testPersonResult.idHash
+        // };
+        // const miniProfileResult = await createSingleObjectThroughPurePlan(
+        //     {module: '@one/identity'},
+        //     miniProfile
+        // );
+        // const implodedMiniProfileMicrodata = await implode(miniProfileResult.hash);
 
-        const miniProfile: MiniProfile = {
-            $type$: 'MiniProfile',
-            owner: testPersonResult.idHash
-        };
-        const miniProfileResult = await createSingleObjectThroughPurePlan(
-            {module: '@one/identity'},
-            miniProfile
-        );
-        console.log(miniProfileResult);
-
-        const implodedMiniProfileMicrodata = await implode(miniProfileResult.hash);
-        console.log(implodedMiniProfileMicrodata);
+        const implodedMiniProfileMicrodata =
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/MiniProfile">' +
+                '<span itemprop="owner" ' +
+                'data-hash="24f58c5584b90bdfa234a3e4f9a509eb9e15b466ea086fbaa088002edadf4afc" ' +
+                'data-id-hash="69b02c4d915a5902f39fb5584168bfdc0b9b0f5d7a2cb3e0269556d1ed708fcd">' +
+                    '<div itemscope itemtype="//refin.io/Person">' +
+                    '<span itemprop="email">randomEmail</span>' +
+                    '</div>' +
+                '</span>' +
+            '</div>';
 
         const explodedMiniProfile = await createSingleObjectThroughPurePlan(
             {
@@ -546,8 +537,16 @@ describe('Microdata Exploder tests', () => {
             },
             implodedMiniProfileMicrodata
         );
-        console.log(explodedMiniProfile);
 
-        expect(explodedMiniProfile).to.be.equal(miniProfileResult);
+        expect(explodedMiniProfile).to.deep.equal({
+            obj: {
+                $type$: 'MiniProfile',
+                owner: '69b02c4d915a5902f39fb5584168bfdc0b9b0f5d7a2cb3e0269556d1ed708fcd'
+            },
+            hash: '0c5a14d1db83ff863c0f3379062b94f6adfa06aca60c8d63a39a8bd894c1932d',
+            idHash: '17ac0b38ebfd501910721a054d02cacf16df5468ceb08c80fd97f93e0f026ec2',
+            status: 'new',
+            timestamp: explodedMiniProfile.timestamp // This varies and is not important
+        });
     });
 });
