@@ -43,10 +43,6 @@ import {isString} from './util/type-checks-basic';
  *   and creating the object that is going to be returned.
  * - parseData() is the next-level function, parsing all the actual data of an object. It yields
  *   the object on the "data" property of the returned object.
- * - parseValue() is the third-level function, parsing individual values, which can also be
- *   arrays. It tries to apply a rule from ObjectRecipes.getRecipe(type) to the HTML until
- *   there either is no more HTML left or the remaining HTML does not fit the rule it is
- *   working on.
  *
  * @private
  * @param {ParseContext} CONTEXT

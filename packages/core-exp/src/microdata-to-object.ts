@@ -77,11 +77,11 @@
  *
  * Each component function is always given the full microdata string *plus a position
  * (number)*. Each function expects to find what it is told to look for at the exact position
- * that it was given! That means any outside function calling, for example, `parseValue` must
- * first find the correct position on its own and only then call `parseValue`. This is not a
- * disadvantage for performance, there is no way around searching through the microdata to find
- * that location in any case, and you still bypass the full microdata-to-object converter which
- * would parse every item up to that point.
+ * that it was given! That means any outside function calling, for example,
+ * `parseValueByTheExpectedType` must first find the correct position on its own and only then
+ * call `parseValueByTheExpectedType`. This is not a disadvantage for performance, there is no way
+ * around searching through the microdata to find that location in any case, and you still
+ * bypass the full microdata-to-object converter which would parse every item up to that point.
  *
  * For example, this is how you could extract a single value in a long microdata object:
  *
@@ -146,7 +146,9 @@
  * // <span itemprop="value">
  * const position = microdata.indexOf(searchString) + searchString.length;
  *
- * const {value} = MicrodataToObject.parseValue(microdata, position, ValueRule);
+ * TODO fix example code
+ * const {value} = MicrodataToObject.parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT)
+ * //microdata, position, ValueRule);
  *
  * console.log(value);
  * ```
@@ -945,18 +947,6 @@ function parseMicrodataByTheExpectedType(
 }
 
 /**
- * @static
- * @param {RecipeRule} rule - A rule object from ONE object recipes
- * @param {ParseContext} CONTEXT
- * @returns {undefined|*} The type of the value depends on the value of the optional
- * rule.valueType property, which if not present is assumed to be "string".
- * @throws {Error}
- */
-export function parseValue(rule: RecipeRule, CONTEXT: ParseContext): unknown {
-    return parseMicrodataByTheExpectedType(rule.itemtype, rule, CONTEXT);
-}
-
-/**
  * Parses only the inner data part of a ONE microdata object, i.e. the outer frame opening span
  * tag has already been parsed and the HTML starting at the given position in  only contains
  * span tags with actual data. This function continues until all rules are exhausted and the last
@@ -986,7 +976,7 @@ export function parseData<K extends OneObjectTypeNames>(
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
-        const value = parseValue(actualRule, CONTEXT);
+        const value = parseMicrodataByTheExpectedType(actualRule.itemtype, actualRule, CONTEXT);
 
         if (
             value === undefined &&
@@ -1077,10 +1067,10 @@ export function parseHeader<K extends OneObjectTypeNames>(
  *   and creating the object that is going to be returned.
  * - parseData() is the next-level function, parsing all the actual data of an object. It yields
  *   the object on the "data" property of the returned object.
- * - parseValue() is the third-level function, parsing individual values, which can also be
- *   arrays. It tries to apply a rule from ObjectRecipes.getRecipe(type).rule to the HTML until
- *   there either is no more HTML left or the remaining HTML does not fit the rule it is
- *   working on.
+ * - parseMicrodataByTheExpectedType() is the third-level function, parsing individual values,
+ *   which can also be arrays. It tries to apply a rule from ObjectRecipes.getRecipe(type).rule
+ *   to the HTML until there either is no more HTML left or the remaining HTML does not fit the
+ *   rule it is working on.
  *
  * **Note** that while `convert` takes a single string this function expects a `Set` object
  * because it needs to be more flexible: It uses the recipe rule's `type` property which is a
