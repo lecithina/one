@@ -863,6 +863,11 @@ function parseHeader(
  * because while parsing an array of values we always eventually and expectedly run out of more
  * values (here: included ONE objects) to parse, this function may return `undefined` as value
  * when it does not find the expected object instead of throwing an error.
+ *
+ * Expected HTML:
+ * ```
+ * <span itemprop="..."...><div itemscope itemtype="//refin.io/...>...</div></span>
+ * ```
  * @private
  * @param {WriteStorageApi} WriteStorage
  * @param {ParseContext} CONTEXT
@@ -916,6 +921,9 @@ async function parseInnerObject(
         });
     }
 
+    // Advance to just after the </div> closing tag of the imploded object
+    CONTEXT.position += DIV_END.length;
+
     // All inner objects are stored and then replaced by a reference object pointing to their
     // representation in storage.
     const result = await WriteStorage.storeObject(obj);
@@ -930,21 +938,15 @@ async function parseInnerObject(
         throw createError('MEX-PIO2', {hash, idHash, rHash: result.hash, rIdHash: result.idHash});
     }
 
-    let ref: undefined | SHA256Hash | SHA256IdHash;
-
-    if (referenceTo === 'obj') {
-        ref = result.hash;
-    } else if (referenceTo === 'id') {
-        if (result.idHash === undefined) {
-            // Doing a rollback of saving the object is up to the Plan
-            throw createError('MEX-PIO3', {type: obj.$type$});
-        }
-
-        ref = result.idHash;
+    if (referenceTo === 'id' && idHash === undefined) {
+        // Doing a rollback of saving the object is up to the Plan
+        throw createError('MEX-PIO3', {type: obj.$type$});
     }
 
-    CONTEXT.position += DIV_END.length;
+    const ref = referenceTo === 'id' ? idHash : hash;
 
+    // Advance to the end of the </span> closing tag of the reference object property where the
+    // referenced object was included (and just parsed), where normally there is just a hash
     if (CONTEXT.html.substr(CONTEXT.position, SPAN_END.length) !== SPAN_END) {
         throw createError('MEX-PIO4', {html: CONTEXT.html, position: CONTEXT.position});
     }
