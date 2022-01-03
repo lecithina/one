@@ -217,6 +217,7 @@ import {substrForceMemCopy} from './util/string';
 import {isHash} from './util/type-checks';
 
 /**
+ * TODO This function should not be necessary but use findClosingTag/() instead
  * @static
  * @param {string} html
  * @param {number} position
@@ -226,8 +227,10 @@ export function extractMicrodataWithTag(
     html: string,
     position: number
 ): {start: number; end: number} {
-    let newPos = html.indexOf('>', position) + 1;
+    // Place the staring position just after the "<" of the first tag - our current position
+    let newPos = position + 1;
 
+    // The tag we start from is already counted
     let openTagsCount = 1;
 
     while (openTagsCount > 0) {
@@ -763,7 +766,6 @@ function extractObjectTypeFromMicrodata(
     while (newStartPos < unWrappedMicrodata.length) {
         const newPositions = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
         extractedValues.push(unWrappedMicrodata.slice(newPositions.start, newPositions.end));
-
         newStartPos = newPositions.end;
     }
 
