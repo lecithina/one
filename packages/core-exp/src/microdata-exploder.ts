@@ -235,7 +235,6 @@ async function extractMapTypeFromMicrodata(
 
     while (newStartPos < unWrappedMicrodata.length) {
         const newEndPosition = findClosingTag(unWrappedMicrodata, newStartPos + '<dt>'.length);
-
         extractedValues.push(unWrappedMicrodata.slice(newStartPos + '<dt>'.length, newEndPosition));
         newStartPos = newEndPosition + '</dt>'.length;
     }
@@ -393,10 +392,9 @@ async function extracObjectTypeFromMicrodata(
     let newStartPos = 0;
 
     while (newStartPos < unWrappedMicrodata.length) {
-        const newE = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
-        extractedValues.push(unWrappedMicrodata.slice(newE.start, newE.end));
-
-        newStartPos = newE.end;
+        const newEndPosition = extractMicrodataWithTag(unWrappedMicrodata, newStartPos);
+        extractedValues.push(unWrappedMicrodata.slice(newEndPosition.start, newEndPosition.end));
+        newStartPos = newEndPosition.end;
     }
 
     const obj: {[key: string]: unknown} = {};
