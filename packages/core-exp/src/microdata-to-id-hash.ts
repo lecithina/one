@@ -15,7 +15,7 @@ import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 
 import {createError} from './errors';
 import type {ParseContext} from './microdata-to-object';
-import {parseHeader} from './microdata-to-object';
+import {findClosingTag, parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
 import {getHashLinkTypeFromRule} from './object-to-microdata';
 import type {OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
@@ -38,66 +38,6 @@ const UNORDERED_ARRAY_ITEMPROP_END = '</ul>';
 
 const MAP_ITEMPROP_START = '<dl itemprop="';
 const MAP_ITEMPROP_END = '</dl>';
-
-/**
- * Find the end tag for a given opening span tag, skipping over any nested tags. It finds the
- * position just after the last character ">" of the closing tag.
- *
- * ## Assumptions
- *
- * - This function does not check the names of the tags, it only blindly counts "<" (in
- *   combination with a "/" for a closing tag) and ">" characters. This means that any opening
- *   tag should have a corresponding closing tag, which is the case for our microdata (plus, we
- *   only have span tags but that does not matter to this function).
- * - The only tag name assumption is that we are looking for a span tag, and it only matters
- *   because we assume a constant length of the closing tag that we found when returning the final
- *   position.
- * - This function relies on the starting position already being advanced past the initial "<"
- *   character of the opening tag
- * @private
- * @param {string} html - The HTML string to search
- * @param {number} position - Start searching at this position
- * @param {number} endTagLen
- * @returns {number} The position of the character just after the final ">" of the closing tag
- * @throws {Error} Throws an error if no closing tag could be found
- */
-function findEndTag(html: string, position: number, endTagLen: number): number {
-    // Our policy: Keep the function parameters immutable, even if it does not matter for simple
-    // value parameters. One should be able to rely on the function parameters having the same
-    // value anywhere in the function.
-    let newPos = position;
-
-    // We start after the <span> at position 0 which we already know to be there
-    let openTagsCount = 1;
-
-    // Stop when the matching closing span tag has been found that together with the opening one
-    // encloses other tags inside it; alternatively, stop if we get to the end of the string
-    // without having found such a tag, meaning this is an invalid microdata object.
-    while (openTagsCount > 0) {
-        // Look for the next HTML tag - opening or closing, starting from the last position.
-        // indexOf() returns -1 if it cannot find "<" after the last position.
-        // Add 1 to advance to the character after the "<"
-        newPos = html.indexOf('<', newPos) + 1;
-
-        if (newPos === 0) {
-            throw createError('M2IH-FET1', {position, html});
-        }
-
-        // Opening or closing?
-        if (html.charAt(newPos) === '/') {
-            // This is a closing tag </span>
-            openTagsCount -= 1;
-        } else {
-            // This is an opening tag <span...>. The more open tags we encounter the more
-            // closing ones we need to find - plus one to close the opening tag.
-            openTagsCount += 1;
-        }
-    }
-
-    // The NEXT position after the matched end tag string's final ">" character.
-    // -1 because we want /a>, /span>, /ol> or /ul>
-    return newPos + (endTagLen - 1);
-}
 
 /**
  * This function takes a ONE object in microdata format, parses the type, and if it is a versioned
@@ -212,20 +152,17 @@ export function extractIdObject<T extends OneObjectTypeNames>(
                 throw createError('M2IH-XID1', {itemprop: actualRule.itemprop, microdata});
             }
 
+            // About 2nd parameter:
             // We have to advance the starting position past the "<" of the current <span ...> tag
-            // because that is what findEndTag() searches for. How far we go (without going past
+            // because that is what findClosingTag() searches for. How far we go (without going past
             // the end of the current tag!) is a matter of "nano-optimization", +1 is the minimum.
             // We skip the match string which still is safe.
-            const tagEndPosition = findEndTag(
-                microdata,
-                firstTagStart + matchStr.length,
-                itempropEnd.length
-            );
+            const endTagPosition = findClosingTag(microdata, firstTagStart + matchStr.length);
 
             // <span itemprop="idPropertyA"...>.....</span> (one or many concatenated)
             // substring()'s second parameter is the index of the first character to EXCLUDE from
             // the returned substring.
-            idMicrodata += microdata.substring(firstTagStart, tagEndPosition);
+            idMicrodata += microdata.substring(firstTagStart, endTagPosition + itempropEnd.length);
         }
     }
 
