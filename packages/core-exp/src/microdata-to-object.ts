@@ -310,7 +310,7 @@ export function findClosingTag(html: string, position: number): number {
 
 /**
  *
- * The only concern here is that your microdata must have the same tag that describes the item. E.g
+ * The only concern here is that your microdata must have the same tag that describes the item. E.g.
  * only <span> ... </span> or <li> ... </li> etc
  *
  * Breaks the given array microdata into an array. Parsed by the given params (startStr, endStr).
@@ -370,7 +370,7 @@ export function breakMicrodataIntoArray(
 }
 
 /**
- * Strings saved inside microdata had to have some special characters replaced (see
+ * Strings saved inside microdata had to have some special characters replaced. See
  * {@link https://stackoverflow.com/a/7279035/544779}.
  * This is the reverse of what we did when creating microdata strings in function
  * `escapeHtml()` of module {@link object-to-microdata.module:ts|object-to-microdata}
