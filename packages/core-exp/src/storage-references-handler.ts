@@ -24,7 +24,7 @@ import type {SHA256IdHash} from './util/type-checks';
  * For these ONE core parent object types that reference other (core or non-core) objects
  * reverse maps must always be written.
  * @private
- * @type {Array<Array<OneObjectTypeNames,null>>}
+ * @type {Array<Array<OneObjectTypeNames,Set<string>>>}
  */
 const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
     ['Access', new Set(['*'])],
@@ -36,13 +36,13 @@ const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
 /**
  * Reverse maps are written only for types listed here.
  * @private
- * @type {Map<OneObjectTypeNames,null|Set<string>>}
+ * @type {Map<OneObjectTypeNames,Set<string>>}
  */
 const enabledRvMapTypes: Map<OneObjectTypeNames, Set<string>> = new Map(CORE_RVMAPS);
 
 /**
  * Add a ONE object type name for which reverse maps should be written. Adding a type more than
- * once is considered an error. This initialization should be done at startup exactly once and
+ * once is considered an error. This initialization should be done at start-up exactly once and
  * completely. It would be too hard to tell here if receiving the same type twice is just bad
  * coding or an error, and to just do "magic" silently, like overriding the existing entry or
  * adding to the Set in the value part could just lead to hard-to-debug problems because
@@ -111,10 +111,7 @@ export async function referenceObjectsHandler(
     const rvMapEnabledProps = enabledRvMapTypes.get(obj.$type$);
 
     if (rvMapEnabledProps === undefined) {
-        // No entry => No reverse map. That is why we use null as the value for "all properties"
-        // instead of undefined, so that we can use get() and still differentiate between no
-        // entry and the empty value entry. If we used undefined as the value we would have to
-        // use an additional has() check to see if an entry exists.
+        // Reverse maps are not enabled for this ONE object type
         return;
     }
 
@@ -134,7 +131,7 @@ export async function referenceObjectsHandler(
     // other hand requires the opposite approach: The more general the better! If the referenced
     // object is versioned there is an ID hash, and all versions of the object use the same map.
     // - The referenced object is versioned? Use the ID hash for the map name.
-    //   - If the reference is "ReferenceToId" we have the ID hash right aways
+    //   - If the reference is "ReferenceToId" we have the ID hash right always
     //   - If the reference is "Reference" to a concrete version we have to get an ID hash for
     //     the given hash from the global ID hash cache
 
