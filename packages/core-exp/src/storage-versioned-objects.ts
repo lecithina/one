@@ -66,13 +66,17 @@ export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
  * This event triggers on newly stored id-objects.
  * @type {OneEventSource<VersionedObjectResult<OneVersionedObjectTypes>>}
  */
-export const idObjEvent: OneEventSource<OneIdObjectTypes> = createEventSource();
+export const idObjEvent: OneEventSource<
+    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
+> = createEventSource();
 
 /**
  * @static
  * @type {OneEventSourceConsumer<VersionedObjectResult>}
  */
-export const onIdObj: OneEventSourceConsumer<OneIdObjectTypes> = idObjEvent.consumer;
+export const onIdObj: OneEventSourceConsumer<
+    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
+> = idObjEvent.consumer;
 
 /**
  * @static
@@ -81,14 +85,14 @@ export const onIdObj: OneEventSourceConsumer<OneIdObjectTypes> = idObjEvent.cons
  * ID properties (`isId` is `true` for the property in the recipe)
  * @returns {Promise<FileCreationStatus>} Returns a file creation status string constant
  */
-export async function storeIdObject<T extends OneVersionedObjectTypes>(
+export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
 ): Promise<IdFileCreation<T>> {
     const idObjMicrodata = convertObjToIdMicrodata(obj);
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
 
-    idObjEvent.dispatch(obj);
+    idObjEvent.dispatch(result);
 
     return result;
 }
