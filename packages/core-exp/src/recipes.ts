@@ -759,7 +759,7 @@ export interface Instance {
     owner: SHA256IdHash<Person>;
     recipe: Array<SHA256Hash<Recipe>>;
     module: Array<SHA256Hash<Module>>;
-    enabledReverseMapTypes: Map<OneObjectTypeNames, null | Set<string>>;
+    enabledReverseMapTypes: Map<OneObjectTypeNames, Set<string>>;
 }
 
 /**
@@ -1673,7 +1673,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         type: 'string'
                     },
                     value: {
-                        type: 'stringifiable'
+                        type: 'set',
+                        item: {
+                            type: 'string'
+                        }
                     }
                 }
             }
