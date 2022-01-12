@@ -634,7 +634,8 @@ import {
     getIdObject,
     getObjectByIdHash,
     getObjectByIdObj,
-    onVersionedObj
+    onVersionedObj,
+    onIdObj
 } from './storage-versioned-objects';
 import {
     exists,
@@ -737,6 +738,15 @@ export {onUnversionedObj};
  * @type {EventSourceConsumer<VersionedObjectResult>}
  */
 export {onVersionedObj};
+
+/**
+ * Consumers of the "new id-object" event can subscribe and unsubscribe their event
+ * handler functions using the methods available on this property.
+ * @static
+ * @name onIdObj
+ * @type {EventSourceConsumer<OneIdObjectTypes>}
+ */
+export {onIdObj};
 
 // Get an unversioned object
 
