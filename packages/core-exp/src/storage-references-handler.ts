@@ -57,7 +57,7 @@ export function addEnabledRvMapType(type: OneObjectTypeNames, props: Set<string>
         throw createError('SRH-AEMAP1', {type, props});
     }
 
-    enabledRvMapTypes.set(type, props === null ? new Set(['*']) : props);
+    enabledRvMapTypes.set(type, props);
 }
 
 /**
