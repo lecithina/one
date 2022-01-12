@@ -1673,7 +1673,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         type: 'string'
                     },
                     value: {
-                        type: 'stringifiable'
+                        type: 'set',
+                        item: {
+                            type: 'string'
+                        }
                     }
                 }
             }
