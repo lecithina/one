@@ -66,7 +66,7 @@ export interface StorageHelpersInitOpts {
     deleteDb?: boolean;
     encryptStorage?: boolean;
     initialRecipes?: readonly Recipe[];
-    initiallyEnabledReverseMapTypes?: Array<[OneObjectTypeNames, null | Set<string>]>;
+    initiallyEnabledReverseMapTypes?: Array<[OneObjectTypeNames, Set<string>]>;
 }
 
 /**
@@ -102,9 +102,9 @@ export async function init({
     encryptStorage = isBrowser,
     initialRecipes = [],
     initiallyEnabledReverseMapTypes = [
-        ['OneTest$Email', null],
-        ['OneTest$ReferenceTest', null],
-        ['Plan', null]
+        ['OneTest$Email', new Set(['*'])],
+        ['OneTest$ReferenceTest', new Set(['*'])],
+        ['Plan', new Set(['*'])]
     ]
 }: StorageHelpersInitOpts = {}): Promise<Instance> {
     const instanceObj = await initInstance({

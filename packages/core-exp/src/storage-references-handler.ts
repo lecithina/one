@@ -26,11 +26,11 @@ import type {SHA256IdHash} from './util/type-checks';
  * @private
  * @type {Array<Array<OneObjectTypeNames,null>>}
  */
-const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, null]> = [
-    ['Access', null],
-    ['Group', null],
-    ['IdAccess', null],
-    ['Keys', null]
+const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
+    ['Access', new Set(['*'])],
+    ['Group', new Set(['*'])],
+    ['IdAccess', new Set(['*'])],
+    ['Keys', new Set(['*'])]
 ];
 
 /**
@@ -38,7 +38,7 @@ const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, null]> = [
  * @private
  * @type {Map<OneObjectTypeNames,null|Set<string>>}
  */
-const enabledRvMapTypes: Map<OneObjectTypeNames, null | Set<string>> = new Map(CORE_RVMAPS);
+const enabledRvMapTypes: Map<OneObjectTypeNames, Set<string>> = new Map(CORE_RVMAPS);
 
 /**
  * Add a ONE object type name for which reverse maps should be written. Adding a type more than
@@ -52,7 +52,7 @@ const enabledRvMapTypes: Map<OneObjectTypeNames, null | Set<string>> = new Map(C
  * @param {undefined | string[]} props
  * @returns {undefined}
  */
-export function addEnabledRvMapType(type: OneObjectTypeNames, props: null | Set<string>): void {
+export function addEnabledRvMapType(type: OneObjectTypeNames, props: Set<string>): void {
     if (enabledRvMapTypes.has(type)) {
         throw createError('SRH-AEMAP1', {type, props});
     }
@@ -146,7 +146,7 @@ export async function referenceObjectsHandler(
 
     const reverseIndexReferenceWriterPromises = allLinks.references.map(
         async ({itemprop, hash}) => {
-            if (rvMapEnabledProps !== null && !rvMapEnabledProps.has(itemprop)) {
+            if (!rvMapEnabledProps.has('*') && !rvMapEnabledProps.has(itemprop)) {
                 return;
             }
 
@@ -174,7 +174,7 @@ export async function referenceObjectsHandler(
 
     const reverseIndexIdReferenceWriterPromises = allLinks.idReferences.map(
         async ({itemprop, hash: idHash}) => {
-            if (rvMapEnabledProps !== null && !rvMapEnabledProps.has(itemprop)) {
+            if (!rvMapEnabledProps.has('*') && !rvMapEnabledProps.has(itemprop)) {
                 return;
             }
 
@@ -201,7 +201,7 @@ export async function referenceObjectsHandler(
         allLinks.blobs,
         allLinks.clobs
     ).map(async ({itemprop, hash}) => {
-        if (rvMapEnabledProps !== null && !rvMapEnabledProps.has(itemprop)) {
+        if (!rvMapEnabledProps.has('*') && !rvMapEnabledProps.has(itemprop)) {
             return;
         }
 

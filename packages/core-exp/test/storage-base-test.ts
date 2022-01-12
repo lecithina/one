@@ -150,9 +150,9 @@ describe('Storage base test', () => {
                 recipe: [],
                 module: [],
                 enabledReverseMapTypes: new Map([
-                    ['OneTest$Email', null],
-                    ['OneTest$ReferenceTest', null],
-                    ['Plan', null]
+                    ['OneTest$Email', new Set(['*'])],
+                    ['OneTest$ReferenceTest', new Set(['*'])],
+                    ['Plan', new Set(['*'])]
                 ])
             })
         );
