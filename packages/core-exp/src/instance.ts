@@ -77,7 +77,7 @@ export interface InstanceOptions {
     nHashCharsForSubDirs?: number;
     storageInitTimeout?: number;
     initialRecipes?: readonly Recipe[];
-    initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, null | Set<string>>;
+    initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, Set<string>>;
 }
 
 // NOOP TS-only import - that is a .d.ts file - so that when tsc checks declaration files in
