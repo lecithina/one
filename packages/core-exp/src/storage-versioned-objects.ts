@@ -63,18 +63,34 @@ export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
     versionedObjEvent.consumer;
 
 /**
+ * This event triggers on newly stored id-objects.
+ * @type {OneEventSource<VersionedObjectResult<OneVersionedObjectTypes>>}
+ */
+export const idObjEvent: OneEventSource<OneIdObjectTypes> = createEventSource();
+
+/**
+ * @static
+ * @type {OneEventSourceConsumer<VersionedObjectResult>}
+ */
+export const onIdObj: OneEventSourceConsumer<OneIdObjectTypes> = idObjEvent.consumer;
+
+/**
  * @static
  * @async
  * @param {OneIdObjectTypes} obj - An ID object of a versioned object type, i.e. it has only
  * ID properties (`isId` is `true` for the property in the recipe)
  * @returns {Promise<FileCreationStatus>} Returns a file creation status string constant
  */
-export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
+export async function storeIdObject<T extends OneVersionedObjectTypes>(
     obj: T
 ): Promise<IdFileCreation<T>> {
     const idObjMicrodata = convertObjToIdMicrodata(obj);
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
-    return {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
+    const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
+
+    idObjEvent.dispatch(obj);
+
+    return result;
 }
 
 /**
