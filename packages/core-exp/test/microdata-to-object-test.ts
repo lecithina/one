@@ -874,6 +874,7 @@ describe('Microdata to Object conversion tests', () => {
             // prettier-ignore
             [
                 '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    // Nested objects
                     '<div itemprop="namedRuleProp1">' +
                         '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
                     '</div>' +
