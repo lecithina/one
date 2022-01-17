@@ -46,30 +46,30 @@ export function isHexString(input: string): input is HexString {
  */
 export function ensureHexString(input: string): HexString {
     if (!isHexString(input)) {
-        throw new Error(`Not a hex string: ${input}`);
+        throw new Error('Passed string is not a hex string.');
     }
 
     return input;
 }
 
 /**
- * Converts contents of Uint8Array to a hexadecimal string.
- * @param {Uint8Array} buffer - The Uint8Array to convert to a hex string.
+ * Converts contents of ArrayBuffer to a hexadecimal string.
+ * @param {ArrayBuffer} buffer - The ArrayBuffer to convert to a hex string.
  * @returns {HexString}
  */
-export function uint8arrayToHexString(buffer: Uint8Array): HexString {
+export function arrayBufferToHex(buffer: ArrayBuffer): HexString {
     return [...new Uint8Array(buffer)]
         .map(x => x.toString(16).padStart(2, '0'))
         .join('') as HexString;
 }
 
 /**
- * Converts a hexadecimal string to an Uint8Array.
+ * Converts a hexadecimal string to an ArrayBuffer.
  * @param {HexString} input - The string that shall be converted. It must consist of an even
  * number of the characters 0-9, a-f, A-F.
- * @returns {Uint8Array}
+ * @returns {ArrayBuffer}
  */
-export function hexToUint8Array(input: HexString): Uint8Array {
+export function hexToArrayBuffer(input: HexString): ArrayBuffer {
     if (input.length % 2 !== 0) {
         throw new RangeError('Expected string to be an even number of characters');
     }
@@ -80,15 +80,15 @@ export function hexToUint8Array(input: HexString): Uint8Array {
         view[i / 2] = parseInt(input.substring(i, i + 2), 16);
     }
 
-    return view;
+    return view.buffer;
 }
 
 /**
- * Converts a hexadecimal string to an Uint8Array with an additional regex test.
+ * Converts a hexadecimal string to an ArrayBuffer with an additional regex test.
  * @param {string} input - The string that shall be converted. It must consist of an even number of
  * the characters 0-9, a-f, A-F.
- * @returns {Uint8Array}
+ * @returns {ArrayBuffer}
  */
-export function hexToUint8ArrayWithCheck(input: string): Uint8Array {
-    return hexToUint8Array(ensureHexString(input));
+export function hexToArrayBufferWithCheck(input: string): ArrayBuffer {
+    return hexToArrayBuffer(ensureHexString(input));
 }

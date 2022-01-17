@@ -17,17 +17,17 @@
  * @property {string} name - The name given to the instance is part of the instance ID
  * @property {string} email - The uniquely identifying email address of the instance owner
  * @property {string} [ownerName] - The name of the owner (optional)
- * @property {string} [secretEncryptionKey] - Hex string format secret encryption key of the
+ * @property {string} [secretEncryptionKey] - Base64 format secret encryption key of the
  * instance owner. If provided, **all four keys** must be provided together. In that case no new
  * keys will be created upon instance creation, instead these keys will be used. The keys are
  * only used for a new instance. If they are provided but an instance already exists nothing
  * will happen.
- * @property {string} [publicEncryptionKey] - Hex string format public encryption key of the
+ * @property {string} [publicEncryptionKey] - Base64 format public encryption key of the
  * instance owner. Also see the description for `secretEncryptionKey`.
- * @property {string} [secretSignKey] - Hex string format secret sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
- * @property {string} [publicSignKey] - Hex string format public sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
+ * @property {string} [secretSignKey] - Base64 format secret sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
+ * @property {string} [publicSignKey] - Base64 format public sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
  * @property {string|null} secret - A secret known to the owner. It is used to derive a key to
  * encrypt the private keys created (only!) during initial instance creation. If `null` the
  * private keys of the instance owner (sign and encryption keys) and the instance (encryption
@@ -50,6 +50,7 @@ export interface InstanceCreatorOptions {
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
 
+import {fromByteArray, toByteArray} from 'base64-js';
 import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
 
@@ -60,10 +61,6 @@ import {getAllValues} from './reverse-map-query';
 import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
-import {
-    uint8arrayToHexString,
-    hexToUint8ArrayWithCheck
-} from './util/arraybuffer-to-and-from-hex-string';
 
 /**
  * @private
@@ -78,7 +75,7 @@ async function writePrivateKey(
     filename: string
 ): Promise<FileCreationStatus> {
     if (secret === null) {
-        return await writeUTF8TextFile(uint8arrayToHexString(key), filename, 'private');
+        return await writeUTF8TextFile(fromByteArray(key), filename, 'private');
     }
 
     const nonce = randomBytes(secretbox.nonceLength);
@@ -87,7 +84,7 @@ async function writePrivateKey(
     const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
     encryptedKey.set(nonce, 0);
     encryptedKey.set(encrypted, nonce.byteLength);
-    return await writeUTF8TextFile(uint8arrayToHexString(encryptedKey), filename, 'private');
+    return await writeUTF8TextFile(fromByteArray(encryptedKey), filename, 'private');
 }
 
 /**
@@ -104,7 +101,7 @@ async function writePrivateKey(
  * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
  * if provided Recipe and Module objects. The Instance object creation result always is in the
  * first position and always exists. The {@link Person} object creation result is in second
- * place, but it only exists if the Person object had to be created. {@link Recipe} and
+ * place, but it only exist if the Person object had to be created. {@link Recipe} and
  * {@link Module} creation results only exist if any recipes or modules were provided.
  */
 export async function createObjects(
@@ -129,7 +126,7 @@ export async function createObjects(
     }
 
     if (
-        // If any key is provided...
+        // If any one key is provided...
         (secretEncryptionKey !== undefined ||
             publicEncryptionKey !== undefined ||
             secretSignKey !== undefined ||
@@ -150,7 +147,7 @@ export async function createObjects(
     }
 
     if (
-        // If any key is provided...
+        // If any one key is provided...
         (secretInstanceEncryptionKey !== undefined || publicInstanceEncryptionKey !== undefined) &&
         // ... then *all* must be provided.
         (secretInstanceEncryptionKey === undefined || publicInstanceEncryptionKey === undefined)
@@ -183,24 +180,21 @@ export async function createObjects(
         const ownerEncryptionKeys =
             publicEncryptionKey !== undefined && secretEncryptionKey !== undefined
                 ? {
-                      publicKey: hexToUint8ArrayWithCheck(publicEncryptionKey),
-                      secretKey: hexToUint8ArrayWithCheck(secretEncryptionKey)
+                      publicKey: toByteArray(publicEncryptionKey),
+                      secretKey: toByteArray(secretEncryptionKey)
                   }
                 : box.keyPair();
 
         const ownerSignKeys =
             publicSignKey !== undefined && secretSignKey !== undefined
-                ? {
-                      publicKey: hexToUint8ArrayWithCheck(publicSignKey),
-                      secretKey: hexToUint8ArrayWithCheck(secretSignKey)
-                  }
+                ? {publicKey: toByteArray(publicSignKey), secretKey: toByteArray(secretSignKey)}
                 : sign.keyPair();
 
         const personKeys = await WriteStorage.storeUnversionedObject({
             $type$: 'Keys',
             owner: owner.idHash,
-            publicKey: uint8arrayToHexString(ownerEncryptionKeys.publicKey),
-            publicSignKey: uint8arrayToHexString(ownerSignKeys.publicKey)
+            publicKey: fromByteArray(ownerEncryptionKeys.publicKey),
+            publicSignKey: fromByteArray(ownerSignKeys.publicKey)
         });
 
         // NOTE: File names *must* end in .encrypt or .sign. Module instance-crypto uses these
@@ -235,8 +229,8 @@ export async function createObjects(
     const instanceEncryptionKeys =
         publicInstanceEncryptionKey !== undefined && secretInstanceEncryptionKey !== undefined
             ? {
-                  publicKey: hexToUint8ArrayWithCheck(publicInstanceEncryptionKey),
-                  secretKey: hexToUint8ArrayWithCheck(secretInstanceEncryptionKey)
+                  publicKey: toByteArray(publicInstanceEncryptionKey),
+                  secretKey: toByteArray(secretInstanceEncryptionKey)
               }
             : box.keyPair();
 
@@ -247,7 +241,7 @@ export async function createObjects(
     const instanceKeys = await WriteStorage.storeUnversionedObject({
         $type$: 'Keys',
         owner: instance.idHash,
-        publicKey: uint8arrayToHexString(instanceEncryptionKeys.publicKey)
+        publicKey: fromByteArray(instanceEncryptionKeys.publicKey)
     });
 
     await writePrivateKey(

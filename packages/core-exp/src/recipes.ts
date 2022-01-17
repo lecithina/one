@@ -1700,9 +1700,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
                 // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
                 itemtype: {
                     type: 'string',
-                    regexp: /^[A-Za-z0-9+/]{64}$/
+                    regexp: /^[A-Za-z0-9+/]{43}=$/
                 }
             },
             {
@@ -1711,9 +1712,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
                 // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
+                // Base 64 encoded length: Math.ceil(4 * n/3) => 43
                 itemtype: {
                     type: 'string',
-                    regexp: /^[A-Za-z0-9+/]{64}$/
+                    regexp: /^[A-Za-z0-9+/]{43}=$/
                 },
                 optional: true
             }

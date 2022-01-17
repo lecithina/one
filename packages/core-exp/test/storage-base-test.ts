@@ -2,14 +2,15 @@
  @typescript-eslint/no-var-requires,@typescript-eslint/no-non-null-assertion,
  @typescript-eslint/no-unsafe-return,@typescript-eslint/ban-ts-comment */
 
+import {fromByteArray, toByteArray} from 'base64-js';
 import {expect} from 'chai';
 
 import {
-    closeAndDeleteCurrentInstance,
     closeInstance,
     getInstanceIdHash,
     initInstance,
-    registerRecipes
+    registerRecipes,
+    closeAndDeleteCurrentInstance
 } from '../lib/instance';
 import {createCryptoAPI} from '../lib/instance-crypto';
 // Load the logger module - it will listen on the MessageBus and log certain events
@@ -48,10 +49,6 @@ import {
     listAllReverseMapNames,
     writeUTF8TextFile
 } from '../lib/system/storage-base';
-import {
-    hexToUint8ArrayWithCheck,
-    uint8arrayToHexString
-} from '../lib/util/arraybuffer-to-and-from-hex-string';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {serializeWithType} from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
@@ -96,7 +93,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    // after(() => closeAndDeleteCurrentInstance());
+    after(closeAndDeleteCurrentInstance);
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {
@@ -1017,8 +1014,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
-
-        await closeAndDeleteCurrentInstance();
+        closeInstance();
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
@@ -1050,8 +1046,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-CSKL2' : 'IN-INIT2');
-
-        await closeAndDeleteCurrentInstance();
+        closeInstance();
     });
 
     it('should start instance if "secret" is correct', async () => {
@@ -1082,8 +1077,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
-
-        await closeAndDeleteCurrentInstance();
+        closeInstance();
     });
 
     it('(node.js) should start instance if "secret" is null (no auth or encryption)', async () => {
@@ -1119,8 +1113,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
-
-        await closeAndDeleteCurrentInstance();
+        closeInstance();
     });
 
     it('(browser) should NOT start instance if "secret" is null', async () => {
@@ -1143,8 +1136,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.code).to.equal('IN-INIT2');
-
-        await closeAndDeleteCurrentInstance();
     });
 
     it('(node.js) should NOT start instance if "secret" is not null 2nd time', async () => {
@@ -1181,18 +1172,17 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain('IC-AUTH');
-
-        await closeAndDeleteCurrentInstance();
+        closeInstance();
     });
 
     it('should start the instance if key pairs are provided', async () => {
         const instanceKeyOptions = {
             email: 'aqOshJ8q',
-            secretEncryptionKey: 'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d',
+            secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
             secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
-            publicEncryptionKey: '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418',
-            publicSignKey: 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+            publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw='
         };
 
         const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
@@ -1210,8 +1200,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
-
-        await closeAndDeleteCurrentInstance();
+        closeInstance();
     });
 
     it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {
@@ -1222,11 +1211,11 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         const instanceKeyOptions = {
             email: 'aqOshJ8q',
-            secretEncryptionKey: 'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d',
+            secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
             secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
-            publicEncryptionKey: '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418',
-            publicSignKey: 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
+                '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+            publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw=',
             secret: null
         };
 
@@ -1245,8 +1234,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const result = await fn().catch(err => err);
 
         expect(result).to.be.undefined;
-
-        await closeAndDeleteCurrentInstance();
+        closeInstance();
     });
 
     it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
@@ -1257,11 +1245,11 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         const instanceKeyOptions = {
             email: 'aqOshJ8q',
-            secretEncryptionKey: 'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d',
+            secretEncryptionKey: '5R40+8zV2BBx9nmgHz90OS3PpPi8MGaK3FKltu9vjZ0=',
             secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
-            publicEncryptionKey: '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418',
-            publicSignKey: 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
+                '56hgkT11WMviwE09+f5STtHNfNTQhsQ0SmfwHfayBi3hS9zH77xB1q/BNvyDlzGVdyiGNiCa4GVzZyZ6sA4uvA==',
+            publicEncryptionKey: 'n/2bk5lYZ/iJFFLho5IHvjZDP8updIrhUU1Z3s0eJBg=',
+            publicSignKey: '4Uvcx++8QdavwTb8g5cxlXcohjYgmuBlc2cmerAOLrw=',
             secret: null
         };
 
@@ -1279,10 +1267,10 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // get the Person public key
         const personPublicEncKey = instanceCrypto.getPublicEncryptionKeyAsUint8Array();
 
-        const publicEncryptionKey = uint8arrayToHexString(personPublicEncKey);
+        const publicEncryptionKey = fromByteArray(personPublicEncKey);
         expect(publicEncryptionKey).to.equal(instanceKeyOptions.publicEncryptionKey);
 
-        const something = hexToUint8ArrayWithCheck('aabb01452cf78a');
+        const something = toByteArray('NfNTQhsQ0Smf');
 
         const encryptedSomething = instanceCrypto.encryptWithPersonPublicKey(
             personPublicEncKey,
@@ -1294,7 +1282,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             encryptedSomething
         );
         expect(something).to.deep.equal(testSomething);
-
         closeInstance();
     });
 
@@ -1334,8 +1321,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             expect(ObjectRecipes.hasRecipe(recipeObj.name), 'Type not installed: ' + recipeObj.name)
                 .to.be.true;
         }
-
-        await closeAndDeleteCurrentInstance();
     });
 
     const instanceOptions = {

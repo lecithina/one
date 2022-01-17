@@ -19,12 +19,12 @@
  * {@link instance-crypto.createCryptoAPI}
  * @global
  * @typedef {object} CryptoAPI
- * @property {function():string} getPublicEncryptionKeyAsHex - Returns the instance's owner's
- * public encryption key in hex string format.
- * @property {function():string} getPublicSignKeyAsHex - Returns the instance's owner's public
- * signature key in hex string format.
- * @property {function():string} getPublicInstanceEncryptionKeyAsHex - Returns the instance's
- * public encryption key in hex string format.
+ * @property {function():string} getPublicEncryptionKeyAsBase64 - Returns the instance's owner's
+ * public encryption key in Base64 string format.
+ * @property {function():string} getPublicSignKeyAsBase64 - Returns the instance's owner's public
+ * signature key in Base64 string format.
+ * @property {function():string} getPublicInstanceEncryptionKeyAsBase64 - Returns the instance's
+ * public encryption key in Base64 string format.
  * @property {function():Uint8Array} getPublicEncryptionKeyAsUint8Array - Returns the instance's
  * owner's public encryption key as Uint8Array.
  * @property {function(Uint8Array,Uint8Array):Uint8Array} encryptWithPersonPublicKey
@@ -46,9 +46,9 @@
  * message.
  */
 export interface CryptoAPI {
-    getPublicEncryptionKeyAsHex: () => string;
-    getPublicSignKeyAsHex: () => string;
-    getPublicInstanceEncryptionKeyAsHex: () => string;
+    getPublicEncryptionKeyAsBase64: () => string;
+    getPublicSignKeyAsBase64: () => string;
+    getPublicInstanceEncryptionKeyAsBase64: () => string;
     getPublicEncryptionKeyAsUint8Array: () => Uint8Array;
     encryptWithPersonPublicKey: (
         receiverPublicKey: Uint8Array,
@@ -121,6 +121,7 @@ interface AvailableKeys {
     publicInstanceEncryptionKey: null | Uint8Array;
 }
 
+import {fromByteArray, toByteArray} from 'base64-js';
 import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 
 import {createError} from './errors';
@@ -130,10 +131,6 @@ import {getAllValues} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile} from './system/storage-base';
-import {
-    uint8arrayToHexString,
-    hexToUint8ArrayWithCheck
-} from './util/arraybuffer-to-and-from-hex-string';
 import type {SHA256IdHash} from './util/type-checks';
 
 const MessageBus = createMessageBus('instance-crypto');
@@ -169,7 +166,7 @@ export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
  * Not a complete test for checking if this is a valid TweetNaCl key. It catches when the
  * instance is created with an encrypted key and is attempted to be started without secret, which
  * would bypass the crypto-check of the key since the file would then be loaded as-is.
- * This would lead to problems when the file is attempted to be used as key, but we want
+ * This would lead to problems when the file is attempted to be used as key but we want
  * an error to be thrown as early as possible.
  * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
  * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
@@ -215,8 +212,8 @@ export async function decryptSecretKey(
     secret: string | null,
     filename: string
 ): Promise<Uint8Array | null> {
-    const encryptedHexKey = await readUTF8TextFile(filename, 'private');
-    const fileContents = hexToUint8ArrayWithCheck(encryptedHexKey);
+    const encryptedBase64Key = await readUTF8TextFile(filename, 'private');
+    const fileContents = toByteArray(encryptedBase64Key);
 
     if (secret === null) {
         // If the file's contents was encrypted the length will not match (with/without nonce)
@@ -251,7 +248,7 @@ export async function decryptSecretKey(
  * We attempt to decrypt this file using the secret given to us. We don't actually use any of
  * the public or secret keys of the owner - merely decrypting the secret key *is* the
  * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
- * That means we don't need to check the decrypted result for validity anymore.
+ * That means we don't need to check the decrypted result for validity any more.
  *
  * Next, look for the InstanceKey object for the given Instance ID. We only need
  * the hash and not the object itself. The hash leads to the file in the "private" storage
@@ -260,12 +257,12 @@ export async function decryptSecretKey(
  * We attempt to decrypt this file using the secret given to us. We don't actually use any of
  * the public or secret keys of the owner - merely decrypting the secret key *is* the
  * authentication. That works because TweetNaCl's  encrypted box format includes authentication.
- * That means we don't need to check the decrypted result for validity anymore.
+ * That means we don't need to check the decrypted result for validity any more.
  * @static
  * @async
  * @param {string|null} secret - The secret used to encrypt the secret encryption as well as the
  * secret signature keys of the owner to be able to decrypt those files. A `null` secret skips
- * en- and decryption but can only be used if the instance was created with a `null` secret to
+ * en- and decryption but can only be used if the instance was create with a `null` secret to
  * disable storing the cryptographic keys in encrypted form.
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
  * @param {SHA256IdHash<Instance>} instance - The ID of the instance
@@ -310,8 +307,8 @@ export async function loadPersonAndInstanceKeys(
         throw createError('IC-KEYS2', {owner, keys: personPubKeys});
     }
 
-    keys.publicEncryptionKey = hexToUint8ArrayWithCheck(personPubKeys.publicKey);
-    keys.publicSignKey = hexToUint8ArrayWithCheck(personPubKeys.publicSignKey);
+    keys.publicEncryptionKey = toByteArray(personPubKeys.publicKey);
+    keys.publicSignKey = toByteArray(personPubKeys.publicSignKey);
 
     [keys.secretEncryptionKey, keys.secretSignKey] = await Promise.all([
         decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
@@ -339,7 +336,7 @@ export async function loadPersonAndInstanceKeys(
         'Keys'
     );
 
-    keys.publicInstanceEncryptionKey = hexToUint8ArrayWithCheck(instancePubKeys.publicKey);
+    keys.publicInstanceEncryptionKey = toByteArray(instancePubKeys.publicKey);
 
     keys.secretInstanceEncryptionKey = await decryptSecretKey(
         secret,
@@ -383,10 +380,10 @@ export async function reloadPersonKeys(
     const personKeyLink = await getAllValues(owner, true, 'Keys');
     const pubKeys = await getObjectWithType(personKeyLink[personKeyLink.length - 1].toHash, 'Keys');
 
-    keys.publicEncryptionKey = hexToUint8ArrayWithCheck(pubKeys.publicKey);
+    keys.publicEncryptionKey = toByteArray(pubKeys.publicKey);
 
     if (pubKeys.publicSignKey) {
-        keys.publicSignKey = hexToUint8ArrayWithCheck(pubKeys.publicSignKey);
+        keys.publicSignKey = toByteArray(pubKeys.publicSignKey);
     }
 
     [keys.secretEncryptionKey, keys.secretSignKey] = await Promise.all([
@@ -530,16 +527,16 @@ function getCryptoKeysForInstance(
 export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoAPI {
     const keys = getCryptoKeysForInstance(instanceIdHash);
 
-    function getPublicEncryptionKeyAsHex(): string {
-        return uint8arrayToHexString(keys.publicEncryptionKey);
+    function getPublicEncryptionKeyAsBase64(): string {
+        return fromByteArray(keys.publicEncryptionKey);
     }
 
-    function getPublicSignKeyAsHex(): string {
-        return uint8arrayToHexString(keys.publicSignKey);
+    function getPublicSignKeyAsBase64(): string {
+        return fromByteArray(keys.publicSignKey);
     }
 
-    function getPublicInstanceEncryptionKeyAsHex(): string {
-        return uint8arrayToHexString(keys.publicInstanceEncryptionKey);
+    function getPublicInstanceEncryptionKeyAsBase64(): string {
+        return fromByteArray(keys.publicInstanceEncryptionKey);
     }
 
     function getPublicEncryptionKeyAsUint8Array(): Uint8Array {
@@ -627,9 +624,9 @@ export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoA
     return {
         createSignature,
         createSignedMessage,
-        getPublicEncryptionKeyAsHex,
-        getPublicSignKeyAsHex,
-        getPublicInstanceEncryptionKeyAsHex,
+        getPublicEncryptionKeyAsBase64,
+        getPublicSignKeyAsBase64,
+        getPublicInstanceEncryptionKeyAsBase64,
         getPublicEncryptionKeyAsUint8Array,
         encryptWithPersonPublicKey,
         decryptWithPersonPublicKey,
