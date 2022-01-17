@@ -18,17 +18,17 @@
  * instance
  * @property {string|null} secret - A secret used to authenticate the given email ID.
  * @property {string} [ownerName] - The name of the owner (optional)
- * @property {string} [secretEncryptionKey] - Hex string format secret encryption key of the
+ * @property {string} [secretEncryptionKey] - Base64 format secret encryption key of the
  * instance owner. If provided, **all four keys** must be provided together. In that case no new
  * keys will be created upon instance creation, instead these keys will be used. The keys are
  * only used for a new instance. If they are provided but an instance already exists nothing
  * will happen.
- * @property {string} [publicEncryptionKey] - Hex string format public encryption key of the
+ * @property {string} [publicEncryptionKey] - Base64 format public encryption key of the
  * instance owner. Also see the description for `secretEncryptionKey`.
- * @property {string} [secretSignKey] - Hex string format secret sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
- * @property {string} [publicSignKey] - Hex string format public sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
+ * @property {string} [secretSignKey] - Base64 format secret sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
+ * @property {string} [publicSignKey] - Base64 format public sign key of the instance owner. Also
+ * see the description for `secretEncryptionKey`.
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @property {boolean} [encryptStorage] - On supporting platforms (browser) filenames and
