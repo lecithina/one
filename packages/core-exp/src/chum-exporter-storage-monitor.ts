@@ -145,9 +145,9 @@ function createOnNewAccessObjectFn(
  * is called whenever a new version of the accessible ID object is created while the ONE
  * instances remain connected. The new object may have links to other objects that by definition
  * also are accessible to the remote instance, so we have to call the object-graph-iterator.
- * Unlike the initial synchronization, where the root object always is an Access (or IdAccess
- * or AccessMutable) object here we may get any kind of object. Also different is that we always
- * start with a concrete object, never with an ID object (IdAccess object).
+ * Unlike the initial synchronization, where the root object always is an Access (or IdAccess)
+ * object here we may get any kind of object. Another difference is that we always start with a
+ * concrete object, never with an ID object (IdAccess object).
  * @private
  * @param {HashesCollectorFn} collector
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
@@ -265,7 +265,7 @@ export function initStorageMonitor({
     // the remote instance trigger a notification sent to the other instance, which can then
     // decide to download the new object(s).
 
-    // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
+    // NOTE that while the step #2 object graph iterators for the originally found Access
     // objects are still running we may already receive updates. They will just be added to the
     // hash collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up

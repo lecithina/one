@@ -39,7 +39,7 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 /**
  * Chum exporter callback function for the
  * {@link object-graph-iterator.module:ts|object graph iterator} iterating over all accessible
- * objects starting from reference object links in {@link Access|Access[Mutable]} objects.
+ * objects starting from reference object links in {@link Access} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
  * @typedef {Function} HashesCollectorFn
@@ -101,13 +101,13 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 const MessageBus = createMessageBus('chum-exporter-find-objects');
 
 /**
- * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
+ * Each Access object is the root of a graph of objects accessible to the remote
  * instance. Depending on many variables like the sizes of those graphs, the number of graphs
- * (i.e. the number of Access[Mutable] objects), how many objects the remote instance already
- * has total and per graph, and how many it needs to download, how large the downloads are (small
+ * (i.e. the number of Access objects), how many objects the remote instance already
+ * has in total and per graph, and how many it needs to download, how large the downloads are (small
  * text files, large BLOB files) it may be beneficial to run more than one iterator at once locally.
  *
- * Starting from an Access[Mutable] object the iterator walks along the ONE object graph created
+ * Starting from an Access object the iterator walks along the ONE object graph created
  * by {@link Reference|Reference object} links inside ONE objects. A callback function
  * collects those hashes and when a certain number of them is reached sends a message to the
  * importer with those hashes. The importer than proceeds to process those hashes. This number
@@ -175,7 +175,7 @@ function createCollectHashesCb(
 }
 
 /**
- * Gets one Access[Mutable] object and then calls the object-graph-iterator to collect the
+ * Gets one Access object and then calls the object-graph-iterator to collect the
  * hashes of the objects made accessible by being reachable from the Access object.
  * The creation timestamp of the Access object sets the upper bound creation timestamp for all
  * reachable objects, unless the iterator encounters ID object references. If a cutoff
@@ -201,9 +201,9 @@ function createIterateOverAccessibleGraphFn(
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
         // remote instance, 2) if we filtered in the iterator callback function we might catch
-        // Access[Mutable] objects further down the graph. I cannot think of a reason why it may be
-        // a valid use case for a ONE object to link to an Access[Mutable] object, but neither do I
-        // want to create a restriction that would be unexpected. Taking the root Access[Mutable]
+        // Access objects further down the graph. I cannot think of a reason why it may be
+        // a valid use case for a ONE object to link to an Access object, but neither do I
+        // want to create a restriction that would be unexpected. Taking the root Access
         // object out even before the iteration starts solves that problem.
         const accessObj = await getObjectWithType(hash, ['Access', 'IdAccess']);
 
@@ -320,7 +320,7 @@ export function createFindAccessibleObjects(
     return async function findAccessibleObjects(createdAfter, keepRunning, maxNotificationDelay) {
         // Mark the time when we start looking for all currently accessible objects. If we manage
         // to finish this task and manage to iterate over all accessible graphs pointed to by
-        // Access[Mutable] objects as root nodes, and also send all collected hashes to the remote
+        // Access objects as root nodes, and also send all collected hashes to the remote
         // importer, we can send them this hash to tell them that they now have all hashes created
         // before this time.
         const timestamp = Date.now();
@@ -371,8 +371,7 @@ export function createFindAccessibleObjects(
         // STEP #1
         // Access objects are root objects pointing to graphs of linked ONE objects accessible to
         // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
-        // is used to filter "Access" graph roots, but not "AccessMutable" roots. They may contain
-        // ID hash links which may link to objects newer than the root.
+        // is used to filter "Access" graph roots.
         const accessObjectData = await findAccessObjsForPerson(remotePersonIdHash, createdAfter);
 
         // Used when keepRunning is true, then we need to monitor IdAccess links for updates

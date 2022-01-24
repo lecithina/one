@@ -461,7 +461,7 @@ export interface PlanOptions<M extends string = string> {
 
 /**
  * An `enum` to be used when calling the {@link access.module:ts} `access` Plan module to set
- * access rights and create {@link IdAccess} or {@link Access|Access[Mutable]} ONE objects.
+ * access rights and create {@link IdAccess} or {@link Access} ONE objects.
  * @global
  * @typedef {('replace'|'add')} SetAccessMode
  */
