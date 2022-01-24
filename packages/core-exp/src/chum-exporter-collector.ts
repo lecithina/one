@@ -74,7 +74,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
  * the speed with which the remote importer is able to process them, including downloading objects
  * from us.
  *
- * The iterator(s) iterating over the accessible object graphs linked from Access[Mutable]
+ * The iterator(s) iterating over the accessible object graphs linked from Access
  * objects are stopped by waiting for the asynchronous collector callback functions that they
  * call for each visited node (ONE object) in the graph. They are resumed when the size of the
  * Map<SHA256Hash, boolean> storing the hashes and status of collected accessible hashes falls
@@ -186,7 +186,7 @@ function createWaitForRemoteToCatchUpFn(
 
 /**
  * Creates an environment that manages the collection of hashes collected first by the object graph
- * iterator that starts from all {@link Access|Access[Mutable] objects} granting access to
+ * iterator that starts from all {@link Access} objects granting access to
  * the remote instance, and second, if `keepRunning` is `true` for any objects created while the
  * remote instance remains connected that it should have access to, or that it gains access to
  * because new rights are created. Hashes are removed from the collection when they are sent to
@@ -259,12 +259,11 @@ export function createChumExporterCollector(
     /**
      * Hashes can be added from:
      * - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
-     *   Access[Mutable] objects
+     *   Access objects
      * The following may occur both before and after a full sync. from the initial request is done:
      * - Version map update events
-     * - New Access[Mutable] object triggers object hash iterator
-     * - New Group membership triggers finding of Access[Mutable] objects and then the object hash
-     *   iterator
+     * - New Access object triggers object hash iterator
+     * - New Group membership triggers finding of Access objects and then the object hash iterator
      * Messages for "accessible objects" are sent through a throttled function after a maximum
      * delay of maxNotificationDelay.
      * @param {IteratorCbParam} data

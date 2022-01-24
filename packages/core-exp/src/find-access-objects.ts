@@ -17,7 +17,7 @@ import {concatArrays, flat} from './util/function';
 import type {SHA256IdHash} from './util/type-checks';
 
 /**
- * This function checks if an Access[Mutable] object grants access to a given Person ID object
+ * This function checks if an Access object grants access to a given Person ID object
  * - directly, if the Person ID hash is included (easy)
  * - indirectly, if a Person ID hash is included in a group whose ID hash is included in the
  * Access object.
@@ -49,7 +49,7 @@ export async function isAccessObjectForPerson(
 
 /**
  * This function takes a group ID hash and returns an array of all
- * {@link Access|Access[Mutable] objects} granting access to that group (and through it to
+ * {@link Access} objects} granting access to that group (and through it to
  * its members). It only uses the most current version of the group object.
  * @static
  * @async
@@ -77,9 +77,7 @@ export async function findForGroup(
  * @param {SHA256IdHash} personIdHash - The ID hash of a Person object
  * @param {number} [createdAfter] - Optional numeric timestamp to only list Access objects created
  * later than this if they are of type `Access`, i.e. they point to an immutable graph without
- * ID object links. The timestamp is not used for access objects of type 'AccessMutable', since
- * we don't know if a new version was created later than `timestamp` for any ID object link in
- * the graph.
+ * ID object links.
  * @returns {Promise<HashAndIdHashAndTimestamp[]>} Array of `{hash, idHash, timestamp}`
  * objects
  */
