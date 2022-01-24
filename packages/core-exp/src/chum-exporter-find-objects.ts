@@ -238,7 +238,7 @@ function createIterateOverAccessibleGraphFn(
 /**
  * @private
  * @param {HashesCollectorFn} onIteratorObject
- * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
+ * @param {function(SHA256Hash[]):void} addMonitoredIdHashes - The cache used to subscribe to version
  * map update events
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
@@ -246,12 +246,12 @@ function createIterateOverAccessibleGraphFn(
  */
 function createProcessAccessObjDataFn(
     onIteratorObject: HashesCollectorFn,
-    addIdLinkHashes: (hashes: SHA256IdHash[]) => void
+    addMonitoredIdHashes: (hashes: SHA256IdHash[]) => void
 ): ProcessAccessObjsDataFn {
     return async function processAccessObjData(accessObjectData) {
         const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
-            addIdLinkHashes
+            addMonitoredIdHashes
         );
 
         // If an iterator does not complete we want to stop altogether, because it means a
@@ -375,15 +375,15 @@ export function createFindAccessibleObjects(
         const accessObjectData = await findAccessObjsForPerson(remotePersonIdHash, createdAfter);
 
         // Used when keepRunning is true, then we need to monitor IdAccess links for updates
-        const idLinkHashes: Set<SHA256IdHash> = new Set();
+        const monitoredIdHashes: Set<SHA256IdHash> = new Set();
 
         /**
          * For IdAccess objects
          * @param {SHA256IdHash[]} idHashes
          * @returns {undefined}
          */
-        function addIdLinkHashes(idHashes: SHA256IdHash[]): void {
-            idHashes.forEach(idHash => idLinkHashes.add(idHash));
+        function addMonitoredIdHashes(idHashes: SHA256IdHash[]): void {
+            idHashes.forEach(idHash => monitoredIdHashes.add(idHash));
         }
 
         /**
@@ -391,7 +391,7 @@ export function createFindAccessibleObjects(
          * @returns {boolean}
          */
         function isMonitoredIdHash(idHash: SHA256IdHash): boolean {
-            return idLinkHashes.has(idHash);
+            return monitoredIdHashes.has(idHash);
         }
 
         // STEP #3
@@ -405,7 +405,7 @@ export function createFindAccessibleObjects(
 
         const processAccessObjData = createProcessAccessObjDataFn(
             onIteratorObject,
-            addIdLinkHashes
+            addMonitoredIdHashes
         );
 
         const unsubscribeMonitorFunctions = initStorageMonitor({
