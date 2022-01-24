@@ -47,7 +47,7 @@ function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAc
         return false;
     }
 
-    // NOTE: An empty array is allowed! This creates an Access objects without any grants, which
+    // NOTE: An empty array is allowed! This creates an Access object without any grants, which
     // revokes any grants set in the previous version of the Access object. We place no
     // restriction on the `mode`, so it is possible to use mode="add" and an empty array to
     // create a new Access object that is exactly the same as the last one. Whether this writes
