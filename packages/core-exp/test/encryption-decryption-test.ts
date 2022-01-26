@@ -1,4 +1,3 @@
-import {toByteArray} from 'base64-js';
 import {expect} from 'chai';
 import {randomBytes, secretbox, sign} from 'tweetnacl';
 import {
@@ -15,6 +14,7 @@ import {
     stringToUint8Array
 } from '../lib/instance-crypto';
 import * as Logger from '../lib/logger';
+import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
@@ -59,8 +59,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         // get the PersonA public key
         personAPublicEncKey = instanceACrypto.getPublicEncryptionKeyAsUint8Array();
         // get InstanceA public key
-        instanceAPublicEncKey = toByteArray(
-            instanceACrypto.getPublicInstanceEncryptionKeyAsBase64()
+        instanceAPublicEncKey = hexToUint8ArrayWithCheck(
+            instanceACrypto.getPublicInstanceEncryptionKeyAsHex()
         );
         // close PersonA instance
         closeInstance();
@@ -79,8 +79,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         // get the PersonB public key
         personBPublicEncKey = instanceBCrypto.getPublicEncryptionKeyAsUint8Array();
         // get InstanceB public key
-        instanceBPublicEncKey = toByteArray(
-            instanceBCrypto.getPublicInstanceEncryptionKeyAsBase64()
+        instanceBPublicEncKey = hexToUint8ArrayWithCheck(
+            instanceBCrypto.getPublicInstanceEncryptionKeyAsHex()
         );
         // close PersonB instance
         closeInstance();
@@ -140,7 +140,9 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
         await initInstance(instanceAOptions);
 
-        const personAPublicSignKey = toByteArray(instanceACrypto.getPublicSignKeyAsBase64());
+        const personAPublicSignKey = hexToUint8ArrayWithCheck(
+            instanceACrypto.getPublicSignKeyAsHex()
+        );
         const signature = instanceACrypto.createSignature(messageUint8);
 
         closeInstance();
@@ -148,6 +150,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         const verifiedTrue = sign.detached.verify(messageUint8, signature, personAPublicSignKey);
         expect(verifiedTrue).to.be.true;
         messageUint8[messageUint8.length - 1] = 41; // Replace } by )
+
         const verifiedFalse = sign.detached.verify(messageUint8, signature, personAPublicSignKey);
         expect(verifiedFalse).to.be.false;
     });
@@ -158,7 +161,9 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
         await initInstance(instanceAOptions);
 
-        const personAPublicSignKey = toByteArray(instanceACrypto.getPublicSignKeyAsBase64());
+        const personAPublicSignKey = hexToUint8ArrayWithCheck(
+            instanceACrypto.getPublicSignKeyAsHex()
+        );
         const signedMessage = instanceACrypto.createSignedMessage(messageUint8);
 
         closeInstance();
@@ -169,7 +174,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         expect(openedMessage).to.deep.equal(messageUint8);
 
         // Test invalid signed message
-        signedMessage[0] = signedMessage[0] + 1;
+        signedMessage[0] += 1;
+
         const failedMessage = sign.open(signedMessage, personAPublicSignKey);
         expect(failedMessage).to.be.null;
     });
