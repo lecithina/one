@@ -63,7 +63,7 @@ import type {
     HashesCollectorFn,
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
-import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
+import {findAccessObjsForGroupsWithPerson, isAccessObjectForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
@@ -92,7 +92,7 @@ function createOnNewGroupObjectFn(
             return;
         }
 
-        const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessForGroup(
+        const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessObjsForGroup(
             newGroupObjectData.idHash
         );
 

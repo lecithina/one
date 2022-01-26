@@ -81,7 +81,7 @@ export type ProcessAccessObjsDataFn = (o: readonly HashAndIdHashAndTimestamp[]) 
 import type {AddHashToCollectionAndWait} from './chum-exporter-collector';
 import {createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
-import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
+import {findAccessObjsForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {
     createStopIteratorError,
