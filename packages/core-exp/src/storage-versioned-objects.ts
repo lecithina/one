@@ -63,6 +63,22 @@ export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
     versionedObjEvent.consumer;
 
 /**
+ * This event triggers on newly stored id-objects.
+ * @type {OneEventSource<VersionedObjectResult<OneVersionedObjectTypes>>}
+ */
+export const idObjEvent: OneEventSource<
+    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
+> = createEventSource();
+
+/**
+ * @static
+ * @type {OneEventSourceConsumer<VersionedObjectResult>}
+ */
+export const onIdObj: OneEventSourceConsumer<
+    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
+> = idObjEvent.consumer;
+
+/**
  * @static
  * @async
  * @param {OneIdObjectTypes} obj - An ID object of a versioned object type, i.e. it has only
@@ -74,7 +90,11 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
 ): Promise<IdFileCreation<T>> {
     const idObjMicrodata = convertObjToIdMicrodata(obj);
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
-    return {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
+    const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
+
+    idObjEvent.dispatch(result);
+
+    return result;
 }
 
 /**
