@@ -744,7 +744,7 @@ export {onVersionedObj};
  * handler functions using the methods available on this property.
  * @static
  * @name onIdObj
- * @type {EventSourceConsumer<<OneVersionedObjectTypes | OneIdObjectTypes>>}
+ * @type {EventSourceConsumer<OneVersionedObjectTypes | OneIdObjectTypes>}
  */
 export {onIdObj};
 
