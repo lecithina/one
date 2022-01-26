@@ -1,7 +1,14 @@
 /* eslint-disable no-await-in-loop, no-console, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-import * as FindAccessObjects from '../lib/find-access-objects';
+
+import {
+    findAccessObjsForGroup,
+    findIdAccessObjsForGroup,
+    findAccessObjsForPerson,
+    findIdAccessObjsForPerson,
+    isAccessObjectForPerson
+} from '../lib/find-access-objects';
 import type {Access, BLOB, CLOB, Group, Person, PersonId, Recipe} from '../lib/recipes';
 import type {UnversionedObjectResult, VersionedObjectResult} from '../lib/storage';
 import {
@@ -11,7 +18,6 @@ import {
     SET_ACCESS_MODE,
     VERSION_UPDATES
 } from '../lib/storage';
-
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
 import * as ObjectUtils from '../lib/util/object';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
@@ -190,8 +196,8 @@ describe('Find accessible objects test', () => {
     after(closeAndDeleteCurrentInstance);
 
     // it('should find nothing when no rights exist', async () => {
-    //     const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
-    //     const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
+    //     const accessibleHashes1 = await FindAccessObjects.findAccessObjsForPerson(person1IdHash);
+    //     const accessibleHashes2 = await FindAccessObjects.findAccessObjsForPerson(person2IdHash);
     //
     //     expect(accessibleHashes1).to.deep.equal([]);
     //     expect(accessibleHashes2).to.deep.equal([]);
@@ -298,8 +304,8 @@ describe('Find accessible objects test', () => {
     });
 
     it('should find all accessible Access object hashes (no group)', async () => {
-        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
-        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
+        const accessibleHashes1 = await findAccessObjsForPerson(person1IdHash);
+        const accessibleHashes2 = await findAccessObjsForPerson(person2IdHash);
 
         const email1Access: Access = {
             $type$: 'Access',
@@ -448,7 +454,7 @@ describe('Find accessible objects test', () => {
     });
 
     it('should find all accessible Access object hashes (with group)', async () => {
-        const accessibleHashes = await FindAccessObjects.findForPerson(person2IdHash);
+        const accessibleHashes = await findAccessObjsForPerson(person2IdHash);
 
         const email1Access: Access = {
             $type$: 'Access',
@@ -548,7 +554,7 @@ describe('Find accessible objects test', () => {
             ]
         );
 
-        const accessibleHashes = await FindAccessObjects.findForPerson(personResult.idHash);
+        const accessibleHashes = await findAccessObjsForPerson(personResult.idHash);
 
         expect(accessibleHashes).to.be.empty;
 
@@ -564,7 +570,7 @@ describe('Find accessible objects test', () => {
             }
         );
 
-        const accessibleHashesAfter = await FindAccessObjects.findForPerson(personResult.idHash);
+        const accessibleHashesAfter = await findAccessObjsForPerson(personResult.idHash);
 
         expect(accessibleHashesAfter.length).to.equal(1);
 
@@ -574,28 +580,25 @@ describe('Find accessible objects test', () => {
     });
 
     it('should find if a given Access object is for a given Person ID', async () => {
-        const accessibleHashes1 = await FindAccessObjects.findForPerson(person1IdHash);
-        const accessibleHashes2 = await FindAccessObjects.findForPerson(person2IdHash);
-        const accessibleHashes3 = await FindAccessObjects.findForPerson(person3IdHash);
+        const accessibleHashes1 = await findAccessObjsForPerson(person1IdHash);
+        const accessibleHashes2 = await findAccessObjsForPerson(person2IdHash);
+        const accessibleHashes3 = await findAccessObjsForPerson(person3IdHash);
 
         // INCOMPLETE TEST, only the most obvious cases
 
         for (const {hash} of accessibleHashes1) {
             const accessObj = await getObjectWithType(hash, ['Access', 'Access']);
-            expect(await FindAccessObjects.isAccessObjectForPerson(person1IdHash, accessObj)).to.be
-                .true;
+            expect(await isAccessObjectForPerson(person1IdHash, accessObj)).to.be.true;
         }
 
         for (const {hash} of accessibleHashes2) {
             const accessObj: Access = await getObjectWithType(hash, ['Access', 'Access']);
-            expect(await FindAccessObjects.isAccessObjectForPerson(person2IdHash, accessObj)).to.be
-                .true;
+            expect(await isAccessObjectForPerson(person2IdHash, accessObj)).to.be.true;
         }
 
         for (const {hash} of [...accessibleHashes1, ...accessibleHashes2, ...accessibleHashes3]) {
             const accessObj: Access = await getObjectWithType(hash, ['Access', 'Access']);
-            expect(await FindAccessObjects.isAccessObjectForPerson(person3IdHash, accessObj)).to.be
-                .false;
+            expect(await isAccessObjectForPerson(person3IdHash, accessObj)).to.be.false;
         }
     });
 });

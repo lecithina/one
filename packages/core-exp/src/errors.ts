@@ -491,8 +491,7 @@ const ERRORS = {
     'URC-ERECI23':
         'Rule #$index: optional "rule" must be non-empty array of RecipeRule objects; ' +
         'Property "rule": $rule',
-    'URC-ERECI24':
-        'Rule #$index: "rule" cannot be combined with [$notAllowed]; All keys: [$thingKeys]',
+    'URC-ERECI24': 'Rule #$index: "rule" cannot be combined with "isId"; All keys: [$thingKeys]',
     'URC-ERECI25':
         'Rule #$index, itemprop "$itemprop": Property "rule" exists but its value is "undefined"' +
         ' - While this could be intentional it could also be a signe of a mistake, for example' +
