@@ -271,18 +271,18 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
  * current version of that object. It returns only those concrete object hashes for which this
  * is the case.
  *
- * The original use case for this function is checking access rights: Both
- * {@link Access|Access} and {@link Group|Group} objects are versioned, and both only
- * grant access through the latest version. If a {@link Person|Person} once was member of a
- * group but is not a member in the latest version of the group they should not get access.
- * Similar for Access objects which revoke a previously granted right.
+ * The original use case for this function is checking access rights: Both {@link Access} and
+ * {@link Group} objects are versioned, and both only grant access through the latest version.
+ * If a {@link Person} once was member of a group but is not a member in the latest version of
+ * the group they should not get access. Similar for Access objects which revoke previously
+ * granted access to a ONE object.
  * @static
  * @async
  * @param {SHA256Hash|SHA256IdHash} fromHash - Object owning the reverse map to query. **For
  * versioned objects this must be an ID hash.**
  * @param {boolean} fromHashIsIdHash - The name of the reverse map file includes an identifier
  * letter depending on if the reverse map belongs to a versioned object ("I") or not ("H").
- * @param {OneVersionedObjectTypeNames} toType - The specific reverse map from `idHash` back to
+ * @param {OneVersionedObjectTypeNames} toType - The specific reverse map from `fromHash` back to
  * any object of this type with a hash link to `idHash` or one of the concrete versions
  * @param {number} [createdAfter] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time

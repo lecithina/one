@@ -24,7 +24,7 @@
  * ```
  * d66c19e188b919a....,661e8515225d427....,401320556e19c4....
  * f1c9d7ac0738a8d....,c1b2a79e188b919....,582768952ae09f....
- * f1c9d7ac0738a8d....,,76c3dcb3d114dc....
+ * f1c9d7ac0738a8d....,76c3dcb3d114dc....
  * ```
  *
  * The naming of reverse maps is handled by the module that calls them, but our convention is to
@@ -105,9 +105,9 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
  * which is useful to check if this reference comes from the most current version of the object.
  * This in turn is needed for access checks, for example, where the versioned object types
  * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise<FileCreationStatus>} The returned status is
- * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
- * write (the key/value pair to be added is already present in the map).
+ * @returns {Promise<FileCreationStatus>} The returned status is `CREATION_STATUS.NEW` when
+ * there was a write and `CREATION_STATUS.EXISTS` when there was no write (the key/value pair to
+ * be added is already present in the map).
  */
 export async function createReverseMapOrAppendEntry(
     // FROM - This is the target of the reference
