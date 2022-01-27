@@ -439,11 +439,6 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
     // This rule property cannot be inherited and is ignored should we encounter one
     if (source.isId === undefined && newRule.isId) {
         newRule.isId = false;
-
-        MessageBus.send(
-            'debug',
-            `Rule ${source} inherits from an ID property rule (ignored and set to "false")`
-        );
     }
 
     ruleInheritanceCache.set(source, newRule);
