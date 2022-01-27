@@ -94,9 +94,6 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             ? getHashLinkTypeFromRule(actualRule.itemtype.type) !== undefined
             : false;
 
-        // ID rules _must_ be present and their order is determined by the order in the rules
-        // array. That means we can count on the search to always work if the microdata is a
-        // valid ONE object.
         // Not "actualRule" but "rule" - inherited isId is ignored, ID properties must be
         // defined in the actual recipe and cannot be inherited.
         if (rule.isId) {
@@ -126,11 +123,6 @@ export function extractIdObject<T extends OneObjectTypeNames>(
                 itempropEnd = ITEMPROP_END;
             }
 
-            if (itempropStart === '') {
-                // ID properties are "must have" and never optional.
-                throw createError('M2IH-XID1', {itemprop: actualRule.itemprop, microdata});
-            }
-
             const matchStr = itempropStart + actualRule.itemprop + '"';
 
             // Two cases: The current itemprop holds...
@@ -145,12 +137,18 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             // algorithm does not need special treatment to find either one since findEndTag()
             // counts opening and closing tags (presuming correct ONE object microdata).
 
-            firstTagStart = microdata.indexOf(matchStr, firstTagStart);
+            const foundPos = microdata.indexOf(matchStr, firstTagStart);
 
-            if (firstTagStart === -1) {
+            if (foundPos === -1) {
+                if (rule.optional === true) {
+                    break;
+                }
+
                 // ID properties are "must have" and never optional.
                 throw createError('M2IH-XID1', {itemprop: actualRule.itemprop, microdata});
             }
+
+            firstTagStart = foundPos;
 
             // About 2nd parameter:
             // We have to advance the starting position past the "<" of the current <span ...> tag
