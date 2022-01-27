@@ -595,10 +595,6 @@ function ensureRecipeRule(
         throw createError('URC-ERECI8', {index});
     }
 
-    if (thing.isId && thing.optional) {
-        throw createError('URC-ERECI10');
-    }
-
     if (thing.itemtype) {
         checkItemTypeField(thing.itemtype, index);
     }
