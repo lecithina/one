@@ -980,11 +980,7 @@ export function parseData<K extends OneObjectTypeNames>(
 
         const value = parseMicrodataByTheExpectedType(actualRule.itemtype, actualRule, CONTEXT);
 
-        if (
-            value === undefined &&
-            ((!CONTEXT.isIdObj && (actualRule.optional !== true || rule.isId)) ||
-                (CONTEXT.isIdObj && rule.isId))
-        ) {
+        if (value === undefined && actualRule.optional !== true) {
             throw createError('M2O-PD1', {itemprop: actualRule.itemprop, html: CONTEXT.html});
         }
 
