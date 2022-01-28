@@ -638,8 +638,6 @@ function ensureRecipeRule(
             throw createError('URC-ERECI23', {index, rule: ruleThing.rules});
         }
 
-        // Still nested objects, but a different check to be able to give a more specific error
-        // isId can be undefined or boolean and only "true" makes it an ID prop
         if (Array.isArray(ruleThing.rules) && ruleThing.isId) {
             throw createError('URC-ERECI24', {
                 index,
