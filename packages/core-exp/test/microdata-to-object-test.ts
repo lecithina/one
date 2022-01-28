@@ -84,6 +84,34 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
+    it('should convert microdata of type "OneTest$TestVersioned" to a JS object', () => {
+        // Tests an id property that *is* missing (recipe says it's optional)
+        const obj1 = convertMicrodataToObject(
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/OneTest$TestVersioned">' +
+            '<ul itemprop="id"><li>"id item 1"</li><li>"id item 2"</li><li>"id item 3"</li></ul>' +
+            '<ul itemprop="data"><li>"item 1"</li><li>"item 2"</li><li>"item 3"</li></ul>' +
+            '</div>'
+        );
+        expect(obj1).to.deep.equal({
+            $type$: 'OneTest$TestVersioned',
+            id: ['id item 1', 'id item 2', 'id item 3'],
+            data: ['item 1', 'item 2', 'item 3']
+        });
+
+        // Tests an id property that *is* missing (recipe says it's optional)
+        const obj2 = convertMicrodataToObject(
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/OneTest$TestVersioned">' +
+            '<ul itemprop="data"><li>"item 1"</li><li>"item 2"</li><li>"item 3"</li></ul>' +
+            '</div>'
+        );
+        expect(obj2).to.deep.equal({
+            $type$: 'OneTest$TestVersioned',
+            data: ['item 1', 'item 2', 'item 3']
+        });
+    });
+
     it('should NOT convert imploded microdata', () => {
         // prettier-ignore
         const microdata = [

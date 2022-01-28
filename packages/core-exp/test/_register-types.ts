@@ -110,6 +110,7 @@ declare module '@OneObjectInterfaces' {
                 VersionedObjectResult<OneTest$TestMapId>,
                 VersionedObjectResult<OneTest$TestVersioned>,
                 VersionedObjectResult<OneTest$VersionedReferenceTest>,
+                VersionedObjectResult<OneTest$VersionedReferenceTest>,
                 VersionedObjectResult<OneTest$IdPropNestedNames>,
                 VersionedObjectResult<OneTest$IdPropNestedNames>,
                 UnversionedObjectResult<OneTest$TestUnversioned>
@@ -318,7 +319,7 @@ export interface OneTest$TestMapId {
 
 export interface OneTest$TestVersioned {
     $type$: 'OneTest$TestVersioned';
-    id: string[];
+    id?: string[];
     data: string[];
 }
 
@@ -1129,7 +1130,9 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'id',
                 isId: true,
                 // To be able to test a versioned type where an ID property is an array
-                itemtype: {type: 'bag', item: {type: 'stringifiable'}}
+                itemtype: {type: 'bag', item: {type: 'stringifiable'}},
+                // To test optional (missing) ID props
+                optional: true
             },
             {
                 itemprop: 'data',
