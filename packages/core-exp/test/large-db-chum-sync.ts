@@ -154,7 +154,7 @@ async function chumTest(name: string): Promise<void> {
         remoteInstanceName: CONFIGURATION.bob.instance.name,
         keepRunning: false,
         maxNotificationDelay: 20
-    } as ChumSyncOptions);
+    } as unknown as ChumSyncOptions);
 
     reportInterval = setInterval(() => {
         console.log('ALICE: ', objWithNumberValuesToReadableStr(process.memoryUsage()));

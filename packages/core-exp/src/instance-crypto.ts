@@ -19,11 +19,11 @@
  * {@link instance-crypto.createCryptoAPI}
  * @global
  * @typedef {object} CryptoAPI
- * @property {function():string} getPublicEncryptionKeyAsHex - Returns the instance's owner's
+ * @property {function():HexString} getPublicEncryptionKeyAsHex - Returns the instance's owner's
  * public encryption key in hex string format.
- * @property {function():string} getPublicSignKeyAsHex - Returns the instance's owner's public
+ * @property {function():HexString} getPublicSignKeyAsHex - Returns the instance's owner's public
  * signature key in hex string format.
- * @property {function():string} getPublicInstanceEncryptionKeyAsHex - Returns the instance's
+ * @property {function():HexString} getPublicInstanceEncryptionKeyAsHex - Returns the instance's
  * public encryption key in hex string format.
  * @property {function():Uint8Array} getPublicEncryptionKeyAsUint8Array - Returns the instance's
  * owner's public encryption key as Uint8Array.
@@ -46,9 +46,9 @@
  * message.
  */
 export interface CryptoAPI {
-    getPublicEncryptionKeyAsHex: () => string;
-    getPublicSignKeyAsHex: () => string;
-    getPublicInstanceEncryptionKeyAsHex: () => string;
+    getPublicEncryptionKeyAsHex: () => HexString;
+    getPublicSignKeyAsHex: () => HexString;
+    getPublicInstanceEncryptionKeyAsHex: () => HexString;
     getPublicEncryptionKeyAsUint8Array: () => Uint8Array;
     encryptWithPersonPublicKey: (
         receiverPublicKey: Uint8Array,
@@ -132,7 +132,8 @@ import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile} from './system/storage-base';
 import {
     uint8arrayToHexString,
-    hexToUint8ArrayWithCheck
+    hexToUint8ArrayWithCheck,
+    HexString
 } from './util/arraybuffer-to-and-from-hex-string';
 import type {SHA256IdHash} from './util/type-checks';
 
@@ -530,15 +531,15 @@ function getCryptoKeysForInstance(
 export function createCryptoAPI(instanceIdHash: SHA256IdHash<Instance>): CryptoAPI {
     const keys = getCryptoKeysForInstance(instanceIdHash);
 
-    function getPublicEncryptionKeyAsHex(): string {
+    function getPublicEncryptionKeyAsHex(): HexString {
         return uint8arrayToHexString(keys.publicEncryptionKey);
     }
 
-    function getPublicSignKeyAsHex(): string {
+    function getPublicSignKeyAsHex(): HexString {
         return uint8arrayToHexString(keys.publicSignKey);
     }
 
-    function getPublicInstanceEncryptionKeyAsHex(): string {
+    function getPublicInstanceEncryptionKeyAsHex(): HexString {
         return uint8arrayToHexString(keys.publicInstanceEncryptionKey);
     }
 
