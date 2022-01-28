@@ -16,6 +16,7 @@ import * as StorageBase from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber} from '../lib/util/type-checks-basic';
+import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string';
 import * as TestTypes from './_register-types';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
@@ -54,12 +55,12 @@ export function createCodeModule(
 export interface StorageHelpersInitOpts {
     email?: string;
     secret?: string | null;
-    secretEncryptionKey?: string;
-    publicEncryptionKey?: string;
-    secretSignKey?: string;
-    publicSignKey?: string;
-    secretInstanceEncryptionKey?: string;
-    publicInstanceEncryptionKey?: string;
+    secretEncryptionKey?: HexString;
+    publicEncryptionKey?: HexString;
+    secretSignKey?: HexString;
+    publicSignKey?: HexString;
+    secretInstanceEncryptionKey?: HexString;
+    publicInstanceEncryptionKey?: HexString;
     name?: string;
     dbKey?: string;
     addTypes?: boolean;
