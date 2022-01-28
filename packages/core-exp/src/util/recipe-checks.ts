@@ -639,14 +639,10 @@ function ensureRecipeRule(
         }
 
         // Still nested objects, but a different check to be able to give a more specific error
-        // message compared to combining this with the other check
-        if (
-            Array.isArray(ruleThing.rules) &&
-            !Object.keys(ruleThing).every(prop => (prop as keyof RecipeRule) !== 'isId')
-        ) {
+        // isId can be undefined or boolean and only "true" makes it an ID prop
+        if (Array.isArray(ruleThing.rules) && ruleThing.isId) {
             throw createError('URC-ERECI24', {
                 index,
-                $notAllowed: new Set(['isId']),
                 thingKeys: Object.keys(ruleThing)
             });
         }
