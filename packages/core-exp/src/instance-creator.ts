@@ -17,16 +17,16 @@
  * @property {string} name - The name given to the instance is part of the instance ID
  * @property {string} email - The uniquely identifying email address of the instance owner
  * @property {string} [ownerName] - The name of the owner (optional)
- * @property {string} [secretEncryptionKey] - Hex string format secret encryption key of the
+ * @property {HexString} [secretEncryptionKey] - Hex string format secret encryption key of the
  * instance owner. If provided, **all four keys** must be provided together. In that case no new
  * keys will be created upon instance creation, instead these keys will be used. The keys are
  * only used for a new instance. If they are provided but an instance already exists nothing
  * will happen.
- * @property {string} [publicEncryptionKey] - Hex string format public encryption key of the
+ * @property {HexString} [publicEncryptionKey] - Hex string format public encryption key of the
  * instance owner. Also see the description for `secretEncryptionKey`.
- * @property {string} [secretSignKey] - Hex string format secret sign key of the instance owner.
+ * @property {HexString} [secretSignKey] - Hex string format secret sign key of the instance owner.
  * Also see the description for `secretEncryptionKey`.
- * @property {string} [publicSignKey] - Hex string format public sign key of the instance owner.
+ * @property {HexString} [publicSignKey] - Hex string format public sign key of the instance owner.
  * Also see the description for `secretEncryptionKey`.
  * @property {string|null} secret - A secret known to the owner. It is used to derive a key to
  * encrypt the private keys created (only!) during initial instance creation. If `null` the
@@ -39,12 +39,12 @@ export interface InstanceCreatorOptions {
     name: InstanceOptions['name'];
     email: string;
     ownerName?: string;
-    secretEncryptionKey?: string;
-    publicEncryptionKey?: string;
-    secretSignKey?: string;
-    publicSignKey?: string;
-    secretInstanceEncryptionKey?: string;
-    publicInstanceEncryptionKey?: string;
+    secretEncryptionKey?: HexString;
+    publicEncryptionKey?: HexString;
+    secretSignKey?: HexString;
+    publicSignKey?: HexString;
+    secretInstanceEncryptionKey?: HexString;
+    publicInstanceEncryptionKey?: HexString;
     secret: string | null;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
@@ -62,7 +62,8 @@ import {deriveBinaryKey} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
 import {
     uint8arrayToHexString,
-    hexToUint8ArrayWithCheck
+    hexToUint8ArrayWithCheck,
+    HexString
 } from './util/arraybuffer-to-and-from-hex-string';
 
 /**
