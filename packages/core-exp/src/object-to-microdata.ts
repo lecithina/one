@@ -347,7 +347,7 @@ function convertStringType(newVal: unknown, itemProp: string, valueType: StringV
 
 /**
  * Converts the given integer into microdata.
- * E.g the following integer 1 will be transformed into this:
+ * E.g. the following integer 1 will be transformed into this:
  * ```html
  * <span itemprop="some-item-prop">
  *     1
@@ -372,7 +372,7 @@ function convertIntegerType(newVal: unknown, itemProp: string, valueType: Intege
 
 /**
  * Converts the given number into microdata.
- * E.g the following number 2 will be transformed into this:
+ * E.g. the following number 2 will be transformed into this:
  * ```html
  * <span itemprop="some-item-prop">
  *     2
@@ -397,7 +397,7 @@ function convertNumberType(newVal: unknown, itemProp: string, valueType: NumberV
 
 /**
  * Converts the given boolean into microdata.
- * E.g the following boolean 'true' will be transformed into this:
+ * E.g. the following boolean 'true' will be transformed into this:
  * ```html
  * <span itemprop="some-item-prop">
  *     true
@@ -422,7 +422,7 @@ function convertBooleanType(newVal: unknown, itemProp: string, valueType: Boolea
 
 /**
  * Converts the given reference into microdata.
- * E.g the following reference 'dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3'
+ * E.g. the following reference 'dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3'
  * will be transformed into this:
  * ```html
  * <a itemprop="some-item-prop" href ="dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3">
