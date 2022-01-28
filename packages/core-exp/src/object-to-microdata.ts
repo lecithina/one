@@ -555,7 +555,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     // rule. If this is an ID or a non-optional property a missing value is an error.
     if (val === undefined || val === null) {
         // Using an explicit check for clarity, the variable is "boolean | undefined".
-        if (rule.isId || rule.optional !== true) {
+        if (rule.optional !== true) {
             throw createError('O2M-RTYC2', {itemprop: rule.itemprop, rule, val});
         }
 
