@@ -57,6 +57,8 @@ import {serializeWithType} from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
+import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string';
+import type {StorageHelpersInitOpts} from './_helpers';
 import * as StorageTestInit from './_helpers';
 import type {
     OneTest$Email,
@@ -1186,13 +1188,17 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     });
 
     it('should start the instance if key pairs are provided', async () => {
-        const instanceKeyOptions = {
+        // Required cast since they are hardcoded
+        const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
-            secretEncryptionKey: 'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d',
+            secretEncryptionKey:
+                'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d' as HexString,
             secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
-            publicEncryptionKey: '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418',
-            publicSignKey: 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
+            publicEncryptionKey:
+                '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
+            publicSignKey:
+                'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString
         };
 
         const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
@@ -1220,13 +1226,17 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             return;
         }
 
-        const instanceKeyOptions = {
+        // Required cast since they are hardcoded
+        const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
-            secretEncryptionKey: 'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d',
+            secretEncryptionKey:
+                'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d' as HexString,
             secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
-            publicEncryptionKey: '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418',
-            publicSignKey: 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
+                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
+            publicEncryptionKey:
+                '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
+            publicSignKey:
+                'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
             secret: null
         };
 
@@ -1255,13 +1265,17 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             return;
         }
 
-        const instanceKeyOptions = {
+        // Required cast since they are hardcoded
+        const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
-            secretEncryptionKey: 'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d',
+            secretEncryptionKey:
+                'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d' as HexString,
             secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
-            publicEncryptionKey: '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418',
-            publicSignKey: 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc',
+                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
+            publicEncryptionKey:
+                '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
+            publicSignKey:
+                'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
             secret: null
         };
 
