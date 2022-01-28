@@ -764,14 +764,14 @@ export interface Instance {
  * @typedef {object} Keys
  * @property {'Keys'} $type$
  * @property {SHA256IdHash} owner
- * @property {string} publicKey
- * @property {string} publicSignKey
+ * @property {HexString} publicKey
+ * @property {HexString} publicSignKey
  */
 export interface Keys {
     $type$: 'Keys';
     owner: SHA256IdHash<Instance | Person>;
-    publicKey: string;
-    publicSignKey?: string;
+    publicKey: HexString;
+    publicSignKey?: HexString;
 }
 
 /**
@@ -1361,6 +1361,7 @@ import type {
     OneCrdtMetaObjectInterfaces
 } from '@OneObjectInterfaces';
 import type {CRDTImplementationNames} from './crdt/CRDTRegistry';
+import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {FileCreationStatus} from './storage';
 
