@@ -68,10 +68,16 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         data: ['item 1', 'item 2', 'item 3']
     });
 
-    // Tests an id property that is an array
+    // Tests an id property that is an array (bag of values actually)
     const v4 = await WriteStorage.storeVersionedObject({
         $type$: 'OneTest$TestVersioned',
         id: ['id item 1', 'id item 2', 'id item 3'],
+        data: ['item 1', 'item 2', 'item 3']
+    });
+
+    // Tests an id property that is missing (recipe says it's optional)
+    const v5 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersioned',
         data: ['item 1', 'item 2', 'item 3']
     });
 
@@ -113,7 +119,7 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         data: ['Lorem ipsum...']
     });
 
-    return [p1, p2, p3, v1, v2, v3, v4, r1, nestedIdPropName1, nestedIdPropName2, u1];
+    return [p1, p2, p3, v1, v2, v3, v4, v5, r1, nestedIdPropName1, nestedIdPropName2, u1];
 }
 
 describe('Microdata to ID-hash tests', () => {
@@ -125,6 +131,7 @@ describe('Microdata to ID-hash tests', () => {
         VersionedObjectResult<Instance>,
         VersionedObjectResult<OneTest$TestMapId>,
         VersionedObjectResult<OneTest$TestVersioned>,
+        VersionedObjectResult<OneTest$VersionedReferenceTest>,
         VersionedObjectResult<OneTest$VersionedReferenceTest>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,

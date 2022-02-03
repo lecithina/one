@@ -976,15 +976,18 @@ export function parseData<K extends OneObjectTypeNames>(
     const obj: Record<string, any> = {$type$: type};
 
     for (const rule of rules) {
+        // No rules.filter() because this module should use low-level style to avoid any
+        // unnecessary overhead caused by runtimes that don't optimize perfectly (filter() calls
+        // another function and returns a new array too).
+        if (CONTEXT.isIdObj && !rule.isId) {
+            continue;
+        }
+
         const actualRule = resolveRuleInheritance(rule);
 
         const value = parseMicrodataByTheExpectedType(actualRule.itemtype, actualRule, CONTEXT);
 
-        if (
-            value === undefined &&
-            ((!CONTEXT.isIdObj && (actualRule.optional !== true || rule.isId)) ||
-                (CONTEXT.isIdObj && rule.isId))
-        ) {
+        if (value === undefined && actualRule.optional !== true) {
             throw createError('M2O-PD1', {itemprop: actualRule.itemprop, html: CONTEXT.html});
         }
 

@@ -595,10 +595,6 @@ function ensureRecipeRule(
         throw createError('URC-ERECI8', {index});
     }
 
-    if (thing.isId && thing.optional) {
-        throw createError('URC-ERECI10');
-    }
-
     if (thing.itemtype) {
         checkItemTypeField(thing.itemtype, index);
     }
@@ -642,15 +638,9 @@ function ensureRecipeRule(
             throw createError('URC-ERECI23', {index, rule: ruleThing.rules});
         }
 
-        // Still nested objects, but a different check to be able to give a more specific error
-        // message compared to combining this with the other check
-        if (
-            Array.isArray(ruleThing.rules) &&
-            !Object.keys(ruleThing).every(prop => (prop as keyof RecipeRule) !== 'isId')
-        ) {
+        if (Array.isArray(ruleThing.rules) && ruleThing.isId) {
             throw createError('URC-ERECI24', {
                 index,
-                $notAllowed: new Set(['isId']),
                 thingKeys: Object.keys(ruleThing)
             });
         }
