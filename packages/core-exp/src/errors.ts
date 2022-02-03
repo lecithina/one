@@ -461,7 +461,6 @@ const ERRORS = {
     'URC-ERECI7': 'Rule #$index: "$prop" must be a Set but is $oName',
     'URC-ERECI8': 'Rule #$index: mandatory "itemprop" must not contain <, >, ., or whitespace',
     'URC-ERECI9': '"list" must be one of undefined, $optVals but is $thingList',
-    'URC-ERECI10': '"isId" and "optional" cannot both be true since ID properties are mandatory',
     'URC-ERECI12':
         'Only one of "referenceToObj", "referenceToId", "referenceToBlob" or "referenceToClob" ' +
         'can be used in one rule. Rule: $rule',
@@ -489,10 +488,9 @@ const ERRORS = {
         'Rule #$index: "regexp" can only be used on properties with string values; Rule: $thing',
     'URC-ERECI22': 'Rule #$index: "regexp" is not a RegExp object $thing',
     'URC-ERECI23':
-        'Rule #$index: optional "rule" must be non-empty array of RecipeRule objects; ' +
-        'Property "rule": $rule',
-    'URC-ERECI24':
-        'Rule #$index: "rule" cannot be combined with [$notAllowed]; All keys: [$thingKeys]',
+        'Rule #$index: optional "rules" must be non-empty array of RecipeRule objects; ' +
+        'Property "rules": $rule',
+    'URC-ERECI24': 'Rule #$index: "rules" cannot be combined with "isId"; All keys: [$thingKeys]',
     'URC-ERECI25':
         'Rule #$index, itemprop "$itemprop": Property "rule" exists but its value is "undefined"' +
         ' - While this could be intentional it could also be a signe of a mistake, for example' +
