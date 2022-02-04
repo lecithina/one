@@ -108,7 +108,7 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
  * @returns {Promise<OneIdObjectTypes>} The promise is rejected with an Error whose name
  * property is set to "FileNotFoundError" if the object does not exist.
  */
-export async function getIdObject<T extends OneVersionedObjectTypes>(
+export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     idHash: SHA256IdHash<T>
 ): Promise<OneIdObjectInterfaces[T['$type$']]> {
     const idObjMicrodata = await readUTF8TextFile(idHash);
