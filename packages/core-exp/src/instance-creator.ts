@@ -60,10 +60,10 @@ import {getAllValues} from './reverse-map-query';
 import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
+import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import {
     uint8arrayToHexString,
-    hexToUint8ArrayWithCheck,
-    HexString
+    hexToUint8ArrayWithCheck
 } from './util/arraybuffer-to-and-from-hex-string';
 
 /**

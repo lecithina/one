@@ -20,7 +20,6 @@ import type {
     OneIdObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    Person,
     Plan
 } from './recipes';
 import type {
