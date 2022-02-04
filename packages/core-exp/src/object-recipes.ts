@@ -19,12 +19,9 @@
  * @module
  */
 
-import {generateCrdtMetaRecipe, isCrdtObjectRecipe} from './crdt-recipes';
 import {createError} from './errors';
-import {createMessageBus} from './message-bus';
 import {CORE_RECIPES} from './recipes';
 import type {
-    OneCrdtMetaObjectTypeNames,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
@@ -35,8 +32,6 @@ import type {
 import {clone} from './util/clone-object';
 import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
-
-const MessageBus = createMessageBus('object-recipes');
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
