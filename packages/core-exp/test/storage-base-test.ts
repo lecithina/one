@@ -18,7 +18,7 @@ import * as ObjectRecipes from '../lib/object-recipes';
 import {convertObjToMicrodata} from '../lib/object-to-microdata';
 import type {PlanReturnType} from '../lib/plan';
 import {PLATFORMS} from '../lib/platforms';
-import type {BLOB, PersonId, Plan, Recipe} from '../lib/recipes';
+import type {BLOB, IdAccess, PersonId, Plan, Recipe} from '../lib/recipes';
 import type {
     UnversionedObjectResult,
     VersionedObjectResult,
@@ -68,6 +68,7 @@ import type {
 } from './_register-types';
 import {RECIPES as TEST_RECIPES} from './_register-types';
 import {getIdObject, storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
+import type {OneIdObjectInterfaces} from '@OneObjectInterfaces';
 
 start({types: ['error']});
 
@@ -396,8 +397,7 @@ describe('Storage base test', () => {
             id: personObject.idHash
         });
 
-        // TODO Probem in IdFileCreation
-        const desiredObject = await getIdObject(idObject.idHash as any);
+        const desiredObject = await getIdObject(idObject.idHash);
 
         expect(desiredObject).to.deep.equal({
             $type$: 'IdAccess',
