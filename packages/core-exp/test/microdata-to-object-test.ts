@@ -6,9 +6,6 @@ import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/micro
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneObjectTypes} from '../lib/recipes';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
-import type {Plan} from '../lib/recipes';
-import {getIdObject, storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
-import type {SHA256Hash} from '../lib/util/type-checks';
 
 import {addTestTypes} from './_register-types';
 
@@ -991,29 +988,6 @@ describe('Microdata to Object conversion tests', () => {
         expect(obj).to.deep.equal({
             $type$: 'Person',
             email: 'winfried@mail.com'
-        });
-    });
-
-    it('should convert ID microdata of type "IdAccess" to a JS object', async () => {
-        const DUMMY_PLAN_HASH: SHA256Hash<Plan> =
-            '0000000000000000000000000000000000000000000000000000000000000000' as SHA256Hash<Plan>;
-
-        const personObject = await storeVersionedObject(
-            {$type$: 'Person', email: '123'},
-            DUMMY_PLAN_HASH
-        );
-
-        const idObject = await storeIdObject({
-            $type$: 'IdAccess',
-            id: personObject.idHash
-        });
-
-        //@ts-ignore
-        const desiredObject = await getIdObject(idObject.idHash);
-
-        expect(desiredObject).to.deep.equal({
-            $type$: 'IdAccess',
-            id: personObject.idHash
         });
     });
 });
