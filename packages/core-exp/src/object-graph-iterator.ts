@@ -286,9 +286,9 @@ async function walk(
     // when we iterate over those objects, because the `topDown` callback wants
     // to pass this information on.
     const hashesForIdReferences =
-        idLinkIteration === 0
+        idLinkIteration === ID_LINK_ITERATION.NONE
             ? undefined
-            : idLinkIteration === 1
+            : idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION
             ? await getLatestHashesForIdHashes(links.idReferences)
             : await getAllHashesForIdHashes(links.idReferences);
 
