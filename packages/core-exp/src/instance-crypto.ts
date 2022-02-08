@@ -130,10 +130,10 @@ import {getAllValues} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile} from './system/storage-base';
+import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import {
     uint8arrayToHexString,
-    hexToUint8ArrayWithCheck,
-    HexString
+    hexToUint8ArrayWithCheck
 } from './util/arraybuffer-to-and-from-hex-string';
 import type {SHA256IdHash} from './util/type-checks';
 

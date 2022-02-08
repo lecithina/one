@@ -29,7 +29,6 @@
 import {constants, createReadStream, promises} from 'fs';
 import {join, sep} from 'path';
 import {createError} from '../errors';
-import type {InstanceOptions} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';

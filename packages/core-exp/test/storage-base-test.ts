@@ -67,6 +67,7 @@ import type {
     OneTest$TestUnversioned
 } from './_register-types';
 import {RECIPES as TEST_RECIPES} from './_register-types';
+import {getIdObject, storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
 
 start({types: ['error']});
 
@@ -380,6 +381,27 @@ describe('Storage base test', () => {
 
         expect(areArrayBuffersEqual(origArrBuffer.buffer, await readBlobAsArrayBuffer(bBase64))).to
             .be.true;
+    });
+
+    it('should store and then get ID "IdAccess" object ', async () => {
+        const DUMMY_PLAN_HASH = '0'.repeat(64) as SHA256Hash<Plan>;
+
+        const personObject = await storeVersionedObject(
+            {$type$: 'Person', email: '123'},
+            DUMMY_PLAN_HASH
+        );
+
+        const idObject = await storeIdObject({
+            $type$: 'IdAccess',
+            id: personObject.idHash
+        });
+
+        const desiredObject = await getIdObject(idObject.idHash);
+
+        expect(desiredObject).to.deep.equal({
+            $type$: 'IdAccess',
+            id: personObject.idHash
+        });
     });
 
     it('should FAIL to store a versioned object unversioned', async () => {
