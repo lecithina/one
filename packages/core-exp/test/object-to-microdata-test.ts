@@ -89,6 +89,34 @@ describe('Object to Microdata conversion tests', () => {
         );
     });
 
+    it('should convert "OneTest$TestVersioned" object to microdata', () => {
+        // Tests an optional id property that is *not* missing (recipe says it's optional)
+        const microdata1 = convertObjToMicrodata({
+            $type$: 'OneTest$TestVersioned',
+            id: ['id item 1', 'id item 2', 'id item 3'],
+            data: ['item 1', 'item 2', 'item 3']
+        });
+
+        expect(microdata1).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$TestVersioned">' +
+                '<ul itemprop="id"><li>"id item 1"</li><li>"id item 2"</li><li>"id item 3"</li></ul>' +
+                '<ul itemprop="data"><li>"item 1"</li><li>"item 2"</li><li>"item 3"</li></ul>' +
+                '</div>'
+        );
+
+        // Tests an id property that *is* missing (recipe says it's optional)
+        const microdata2 = convertObjToMicrodata({
+            $type$: 'OneTest$TestVersioned',
+            data: ['item 1', 'item 2', 'item 3']
+        });
+
+        expect(microdata2).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$TestVersioned">' +
+                '<ul itemprop="data"><li>"item 1"</li><li>"item 2"</li><li>"item 3"</li></ul>' +
+                '</div>'
+        );
+    });
+
     it('should refuse to convert object with integer prop set to non-integer', () => {
         function createMicrodataFn(): () => string {
             return () =>
