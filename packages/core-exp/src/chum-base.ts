@@ -156,7 +156,6 @@ export function isExporterEventObj(thing: unknown): thing is ExporterEvent {
  * @property {2} ACCESSIBLE_OBJECTS_EVENTS_REQUEST - 2
  * @property {2} EXPORTER_EVENT - 3
  * @property {4} ACCESSIBLE_OBJECTS_EVENT - 4
- * @property {5} RECIPE - 5
  * @property {6} GET_OBJECT - 6
  * @property {7} GET_ID_OBJECT -7
  * @property {8} GET_BLOB - 8
@@ -178,11 +177,6 @@ export const MESSAGE_TYPES = {
     // more times during a Chum exchange
     // IMPORTER handles this event
     ACCESSIBLE_OBJECTS_EVENT: 4,
-
-    // Allows the remote instance to request a Recipe object for a ONE object type it has
-    // received but for which it does not already have a recipe.
-    // EXPORTER handles this event
-    RECIPE: 5,
 
     // Get ONE microdata (UTF-8 string) object with hash, path (path needed for the server to check
     // if the access is legit)
