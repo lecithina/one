@@ -78,7 +78,7 @@ const ERRORS = {
         'This can happen when secret is null but should be string or vice versa.\n' +
         'The type of the secret is $typeOfSecret\n',
     'IC-AUTH': 'Authentication failed for owner with ID $owner',
-    'IC-KEYS1': 'Expected exactly one "Keys" object for owner $owner, but found $l',
+    'IC-KEYS1': 'Expected at least one "Keys" object for owner $owner, but found none',
     'IC-KEYS2': '"Keys" object for owner $owner has no publicSignKey (this should be impossible)',
     'IC-KEYS3': 'Expected exactly one "Keys" object for instance $instance, but found $l',
     'IC-KEYS4': 'Failed to decrypt secret instance encryption key for instance $instance',
