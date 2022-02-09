@@ -292,18 +292,11 @@ export async function loadPersonAndInstanceKeys(
 
     const personKeyLink = await getAllValues(owner, true, 'Keys');
 
-    // RIGHT NOW there should only ever be a single key (encryption and sign key pair)
-    // To make this clear I added this explicit test, because otherwise having more than one
-    // "Keys" object would work, but the infrastructure is not really ready for that.
-    // This if() added to force action when adding functionality to support more keys.
-    if (personKeyLink.length !== 1) {
-        throw createError('IC-KEYS1', {owner, l: personKeyLink.length});
+    if (personKeyLink.length === 0) {
+        throw createError('IC-KEYS1', {owner});
     }
 
-    const personPubKeys = await getObjectWithType(
-        personKeyLink[personKeyLink.length - 1].toHash,
-        'Keys'
-    );
+    const personPubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
 
     // Recipe for "Keys" has this property as optional, so the TypeScript interface is the same
     // Should be an impossible error.
@@ -315,8 +308,8 @@ export async function loadPersonAndInstanceKeys(
     keys.publicSignKey = hexToUint8ArrayWithCheck(personPubKeys.publicSignKey);
 
     [keys.secretEncryptionKey, keys.secretSignKey] = await Promise.all([
-        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
-        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
+        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.sign`)
     ]);
 
     if (keys.secretEncryptionKey === null || keys.secretSignKey === null) {
