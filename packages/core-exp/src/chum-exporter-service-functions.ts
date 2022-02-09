@@ -113,50 +113,6 @@ export function createRunFindAccessibleObjectsFn(
 }
 
 /**
- * This function returns a Recipe for objects transferred to another ONE instance via Chum-sync
- * if that instance does not have the recipe for that type of object yet. In this case it first
- * has to get (and locally register) the recipe before it can proceed with the processing of the
- * transferred ONE object.
- * @static
- * @function
- * @param {function(SHA256Hash):void} logSentObject
- * @returns {function(string):string} Returns a function that takes a ONE object type string
- * and returns a ONE Recipe object in microdata form
- */
-export function createSendRecipeFn(logSentObject: (hash: SHA256Hash) => void): SendRecipeFn {
-    return async function SendRecipe(type) {
-        MessageBus.send('log', 'SEND-RECIPE: ' + JSON.stringify(type));
-
-        // RECEIVES NETWORK DATA
-        if (!isString(type)) {
-            throw createError('CES-SENDR1', {type});
-        }
-
-        // NO ACCESS CHECK: Policy decision - all recipes are accessible to a logged-in user
-
-        // RESTRICT TO LOADED RECIPES (ensureValidTypeName): Policy decision - while it would be
-        // no problem at all to not have that check we think a client asking for a recipe that
-        // is not in our runtime, but maybe on disk, means there is something weird going on
-        // somewhere. If the recipe is available in storage, shouldn't it have been loaded into
-        // the current instance too? How would the remote client be told about the recipe if it
-        // is not part of the current instance? Therefore, this check is meant to enforce or
-        // hint at a clean and logical application that does not do weird things.
-
-        const recipeIdHash = await calculateIdHashOfObj({
-            $type$: 'Recipe',
-            name: ensureValidTypeName(type)
-        });
-
-        const recipeHash = await getNthVersionMapHash(recipeIdHash);
-        const microdata = await readUTF8TextFile(recipeHash);
-
-        logSentObject(recipeHash);
-
-        return microdata;
-    };
-}
-
-/**
  * This function may return *any* object, including ONE microdata objects, through a read
  * stream. Unlike in sendObjectAsString where we make sure it can only be used to return ONE
  * object microdata, here we don't check that the file really is a BLOB. There is no technical
