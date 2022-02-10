@@ -24,7 +24,7 @@
  * ```
  * d66c19e188b919a....,661e8515225d427....,401320556e19c4....
  * f1c9d7ac0738a8d....,c1b2a79e188b919....,582768952ae09f....
- * f1c9d7ac0738a8d....,76c3dcb3d114dc....
+ * f1c9d7ac0738a8d....,,76c3dcb3d114dc....
  * ```
  *
  * The naming of reverse maps is handled by the module that calls them, but our convention is to
@@ -112,12 +112,13 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 export async function createReverseMapOrAppendEntry(
     // FROM - This is the target of the reference
     // fromHash is undefined for ID references
-    // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
     fromHash: SHA256Hash<HashTypes> | undefined,
+    // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
     fromIdHash: SHA256IdHash | undefined,
     // TO - This is the object that has the reference
     toType: OneObjectTypeNames,
     toHash: SHA256Hash,
+    // toIdHash is undefined if the referencing object is an unversioned one
     toIdHash: SHA256IdHash | '' = ''
 ): Promise<FileCreationStatus> {
     async function createEntry(): Promise<FileCreationStatus> {
