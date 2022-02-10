@@ -532,7 +532,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * const obj = {
  *     $type$: 'Access',
  *     object: hash,
- *     grant: [grantHash1, grantHash2]
+ *     person: [personIdHash]
  * };
  * ```
  *
@@ -541,8 +541,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * ```html
  * <div itemscope itemtype="//refin.io/Access">
  *   <a itemprop="object" href="${hash}">${hash}</a>
- *   <a itemprop="grant" href="${grantHash}">${grantHash}</a>
- *   <a itemprop="grant" href="${grantHash}">${grantHash}</a>
+ *   <a itemprop="person" href="${personIdHash}">${personIdHash}</a>
  * </span>
  * ```
  * @global
