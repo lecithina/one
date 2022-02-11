@@ -77,11 +77,7 @@ import type {
 } from './recipes';
 import type {FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
-import {
-    appendUTF8SystemMapFile,
-    readUTF8TextFile,
-    writeUTF8SystemMapFile
-} from './system/storage-base';
+import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
@@ -168,78 +164,5 @@ export async function createReverseMapOrAppendEntry(
         // to operations on one and the same map file.
         'ReverseMap ' + mapName,
         createEntry
-    );
-}
-
-/**
- * FOR PLAN ROLLBACK
- *
- * Remove all entries in the given map pointing to the given hash.
- *
- * When a versioned object is removed all entries in ReverseMaps pointing to it must be removed.
- * It is the "value" part of the ReverseMap, the hash back to the referencing object, that we
- * look for. The key does not matter, entries for _any_ key should be removed if they point to
- * the object that is about to be removed.
- * @static
- * @async
- * @param {SHA256Hash|undefined} fromHash - Object that is being referenced and is the source of the
- * *reverse link* back up the tree. If the reference is to an ID hash this will be undefined.
- * @param {SHA256IdHash|undefined} fromIdHash - For versioned objects this should be an ID hash,
- * otherwise it is `undefined`
- * @param {OneObjectTypeNames} toType - The specific reverse map from `idHash` back to any
- * object of this type with a hash link to `idHash` or one of the concrete versions
- * @param {SHA256Hash} toHash - **To** the object that contains the reference
- * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
- * removed and with `false` if it could not be found and therefore not be removed.
- */
-export async function removeReverseMapEntryAtomic(
-    // FROM - This is the target of the reference
-    // fromHash is undefined for ID references
-    // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
-    fromHash: SHA256Hash<HashTypes> | undefined,
-    fromIdHash: SHA256IdHash | undefined,
-    // TO - This is the object that has the reference
-    toType: OneObjectTypeNames,
-    toHash: SHA256Hash
-): Promise<boolean> {
-    async function removeEntry(): Promise<boolean> {
-        const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-        const newMapContents = mapContents.replace(
-            // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to"
-            // hash, plus line separator \n "global" flag: If there is more than one entry it
-            // means the same (versioned) object has "Reference" objects pointing to different
-            // versions of the same ID object. Probably exceedingly rare but certainly not
-            // impossible.
-            new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
-            // remove the match(es)
-            ''
-        );
-
-        if (mapContents.length !== newMapContents.length) {
-            await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
-            return true;
-        }
-
-        return false;
-    }
-
-    if (
-        (fromHash === undefined && fromIdHash === undefined) ||
-        toHash === undefined ||
-        toType === undefined
-    ) {
-        throw createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash});
-    }
-
-    const mapName = (fromIdHash === undefined ? fromHash + '.H.' : fromIdHash + '.I.') + toType;
-
-    return await serializeWithType(
-        // It is sufficient to serialize only this operation, interference with versioned-object
-        // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
-        // other, then one writes the new file, then the other. We can also limit serialization to
-        // operations on one and the same map file.
-        'ReverseMap ' + mapName,
-        removeEntry
     );
 }
