@@ -58,8 +58,7 @@ import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {
     appendUTF8SystemMapFile,
     readASCIITextFileSection,
-    readUTF8TextFile,
-    writeUTF8SystemMapFile
+    readUTF8TextFile
 } from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
@@ -228,65 +227,5 @@ export function createVersionMapOrAppendEntry(
         // serialization to operations on one and the same map file.
         'VersionMap ' + idHash,
         addEntry
-    );
-}
-
-/**
- * FOR PLAN ROLLBACK
- *
- * Remove all entries in the given map pointing to the given hash.
- *
- * When a versioned object is removed all entries in ReverseMaps pointing to it must be removed.
- * It is the "value" part of the ReverseMap, the hash back to the referencing object, that we
- * look for. The key does not matter, entries for _any_ key should be removed if they point to
- * the object that is about to be removed.
- * @static
- * @async
- * @param {SHA256IdHash} idHash - The filename of the version map to remove the entry from, which
- * should be an ID hash.
- * @param {SHA256Hash} planHash - A key already converted to a string.
- * @param {SHA256Hash} objectHash - A value already converted to a string.
- * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
- * removed and with `false` if it could not be found and therefore not be removed.
- * @throws {Error} Throws an `Error` if any of the three required parameters are missing
- * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
- * exist
- */
-export function removeVersionMapEntry(
-    idHash: SHA256IdHash,
-    planHash: SHA256Hash<Plan>,
-    objectHash: SHA256Hash
-): Promise<boolean> {
-    async function removeEntry(): Promise<boolean> {
-        checkHashParameters(idHash, planHash, objectHash);
-
-        const mapData = await readUTF8TextFile(idHash, 'version-maps');
-
-        const newMapData = mapData.replace(
-            // Match the TIMESTAMP_LENGTH character timestamp plus the given Plan hash + ','
-            // separator plus the given object hash, plus the entry separator \n "global" flag:
-            // Duplicates (but ignoring the value of the timestamp) are possible depending on
-            // the version map strategy option of the Plan.
-            new RegExp(`\\d{${TIMESTAMP_LENGTH},` + planHash + ',' + objectHash + '\n', 'g'),
-            // remove the match(es)
-            ''
-        );
-
-        if (mapData.length !== newMapData.length) {
-            await writeUTF8SystemMapFile(newMapData, idHash, 'version-maps');
-            return true;
-        }
-
-        return false;
-    }
-
-    return serializeWithType(
-        // It is sufficient to serialize only this operation, interference with versioned-object
-        // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createVersionMapOrAppendEntry() calls one might load the file, then
-        // the other, then one writes the new file, then the other. We can also limit
-        // serialization to operations on one and the same map file.
-        'VersionMap ' + idHash,
-        removeEntry
     );
 }
