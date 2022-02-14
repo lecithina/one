@@ -84,7 +84,7 @@ type CollectorFn = (
     obj: AnyObject
 ) => void;
 
-import type {BLOB, CLOB, OneObjectTypes, RecipeRule} from '../recipes';
+import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
 import type {SHA256Hash, SHA256IdHash} from './type-checks';
 import type {AnyObject} from './object';
@@ -310,12 +310,12 @@ function getListNameFromRule(
  * where the actual array elements are determined by the callback function and are therefore
  * flexible.
  * @private
- * @param {OneObjectTypes} obj
+ * @param {(OneObjectTypes|OneIdObjectTypes)} obj
  * @param {Function} listEntryCreatorFn
  * @returns {{references:Array,idReferences:Array,blobs:Array,clobs:Array}}
  */
 function findInObject(
-    obj: Readonly<OneObjectTypes>,
+    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
     listEntryCreatorFn: (itemprop: string, hash: SHA256Hash | SHA256IdHash) => any
 ): {
     references: any[];
@@ -354,11 +354,13 @@ function findInObject(
  * i.e. it is deterministic and independent of things like insertion order of the properties,
  * which is usually used when iterating over a Javascript object.
  * @static
- * @param {OneObjectTypes} obj - A ONE object
+ * @param {(OneObjectTypes|OneIdObjectTypes)} obj - A ONE object
  * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
  * references, ID references, and all CLOB and BLOB links found in the object
  */
-export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedObjectsHashList {
+export function findLinkedHashesInObject(
+    obj: Readonly<OneObjectTypes | OneIdObjectTypes>
+): LinkedObjectsHashList {
     return findInObject(obj, (_, hash) => hash);
 }
 
@@ -369,12 +371,12 @@ export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedO
  * i.e. it is deterministic and independent of things like insertion order of the properties,
  * which is usually used when iterating over a Javascript object.
  * @static
- * @param {OneObjectTypes} obj - A ONE object
+ * @param {(OneObjectTypes|OneIdObjectTypes)} obj - A ONE object
  * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
  * references, ID references, and all CLOB and BLOB links found in the object
  */
 export function findLinkedHashesAndItempropsInObject(
-    obj: Readonly<OneObjectTypes>
+    obj: Readonly<OneObjectTypes | OneIdObjectTypes>
 ): LinkedObjectsHashAndItempropList {
     return findInObject(obj, (itemprop, hash) => ({
         itemprop,
