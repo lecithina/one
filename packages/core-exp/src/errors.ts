@@ -263,13 +263,9 @@ const ERRORS = {
     'RMQ-FL1': 'This reverse map is not for a versioned object',
     'RMQ-AE1': 'The given map filename "$mapName" is an invalid reverse map name',
 
-    'RMU-CE1':
-        'Missing (one or more of the) required parameters, fromHash: $fromHash, fromIdHash: ' +
-        '$fromIdHash, toHash: $toHash ($toType)',
-    'RMU-CE2':
-        'Type "$toType" is a versioned object but (5th param) toIdHash is undefined ' +
-        'fromHash: $fromHash, fromIdHash: $fromIdHash, toHash: $toHash',
-    'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
+    'RMU-CE1': 'Param targetHash does not look like a hash: $targetHash',
+    'RMU-CE2': 'Param typeOfReferencingObj is not a known ONE object type: $typeOfReferencingObj',
+    'RMU-CE3': 'Param hashOfReferencingObj does not look like a hash: $hashOfReferencingObj',
 
     'SB-SETDIR': 'Base directory already set to $oldDir, new attempted value: $newDir',
     'SB-NO-INIT1': 'Storage not initialized',
