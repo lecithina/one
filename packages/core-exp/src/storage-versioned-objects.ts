@@ -82,7 +82,7 @@ export const onIdObj: OneEventSourceConsumer<
  * @async
  * @param {OneIdObjectTypes} obj - An ID object of a versioned object type, i.e. it has only
  * ID properties (`isId` is `true` for the property in the recipe)
- * @returns {Promise<FileCreationStatus>} Returns a file creation status string constant
+ * @returns {Promise<IdFileCreation>} Returns an {@link IdFileCreation} object
  */
 export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
@@ -90,6 +90,8 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
     const idObjMicrodata = convertObjToIdMicrodata(obj);
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
+
+    await referenceObjectsHandler(obj, result);
 
     idObjEvent.dispatch(result);
 
@@ -188,7 +190,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     // The reverse and version map updates are independent and can be run in parallel.
     const [, {status, timestamp}] = await Promise.all([
-        referenceObjectsHandler(clonedObj, objFileWriteResult, objId),
+        referenceObjectsHandler(clonedObj, objFileWriteResult),
         createVersionMapOrAppendEntry(
             objId, // map filename
             planHash, // key
