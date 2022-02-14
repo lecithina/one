@@ -47,12 +47,14 @@ export interface ReverseMapEntry<T extends OneObjectTypes> {
 }
 
 import {createError} from './errors';
+import {hasRecipe} from './object-recipes';
 import type {HashTypes, OneObjectTypeNames, OneObjectTypes} from './recipes';
 import type {FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {looksLikeHash} from './util/type-checks';
 
 /**
  * This function adds the given new entry to the given reverse map only if this entry does not
@@ -112,6 +114,18 @@ export async function createReverseMapOrAppendEntry(
     typeOfReferencingObj: OneObjectTypeNames,
     hashOfReferencingObj: SHA256Hash | SHA256IdHash
 ): Promise<FileCreationStatus> {
+    if (!looksLikeHash(targetHash)) {
+        throw createError('RMU-CE1', {targetHash});
+    }
+
+    if (!hasRecipe(typeOfReferencingObj)) {
+        throw createError('RMU-CE2', {typeOfReferencingObj});
+    }
+
+    if (!looksLikeHash(hashOfReferencingObj)) {
+        throw createError('RMU-CE3', {hashOfReferencingObj});
+    }
+
     const mapName = targetHash + '.' + typeOfReferencingObj;
 
     return await serializeWithType(
