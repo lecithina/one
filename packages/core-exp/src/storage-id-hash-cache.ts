@@ -75,11 +75,6 @@ export function setIdHash(hash: SHA256Hash<any>, idHash: null | SHA256IdHash): v
  * returning it also store it in the ID hash cache. If the ID hash has to be calculated the
  * microdata of the given object is loaded, the ID properties are extracted directly from this
  * string, and the SHA-256 of the ID object microdata is calculated.
- *
- * This function is called by storage-references-handler's function referenceObjectsHandler() for
- * every "Reference" (hash). Since references point to unversioned as well as to (concrete versions
- * of) versioned objects we have to deal with "no ID hash" (unversioned object hash) too
- * (represented by `null` as value).
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash of a ONE object
