@@ -28,24 +28,6 @@
  * @module
  */
 
-/**
- * A target-hash, and a hash and an ID hash of the object linking to the object owning the
- * reverse map. The hash is the concrete object containing the reference linking to the object
- * the reverse map containing this entry belongs to. The second value is undefined if that first
- * hash is of an unversioned object, but if it is of a versioned object it is the ID hash of
- * that object.
- * @global
- * @typedef {object} ReverseMapEntry
- * @property {SHA256Hash} targetHash - The object owning the reverse map, i.e. the target of hash
- * links from other objects
- * @property {SHA256Hash} hashOfReferencingObj - The object that has a hash link to the
- * `targetHash` object that we point back to ("reverse")
- */
-export interface ReverseMapEntry<T extends OneObjectTypes> {
-    targetHash: SHA256Hash<HashTypes>;
-    hashOfReferencingObj: SHA256Hash<T>;
-}
-
 import {createError} from './errors';
 import {hasRecipe} from './object-recipes';
 import type {HashTypes, OneObjectTypeNames, OneObjectTypes} from './recipes';
@@ -102,9 +84,8 @@ async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreati
  * @param {(SHA256Hash|SHA256IdHash)} targetHash - Object or ID object that is being referenced
  * @param {OneObjectTypeNames} typeOfReferencingObj - The type of the referencing object. Each
  * hash-link target object has a reverse map for each type of referencing object.
- * @param {(SHA256Hash|SHA256IdHash)} hashOfReferencingObj - The hash or ID hash of the
- * referencing object (ID properties can be hash links too, so the reference can come from an ID
- * object or a real object)
+ * @param {SHA256Hash} hashOfReferencingObj - The hash or ID hash of the referencing object (ID
+ * properties can be hash links too, so the reference can come from an ID object or a real object)
  * @returns {Promise<FileCreationStatus>} The returned status is `CREATION_STATUS.NEW` when the
  * entry was added, and `CREATION_STATUS.EXISTS` when the entry already existed and the new one
  * would have been a duplicate.
@@ -112,7 +93,7 @@ async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreati
 export async function createReverseMapOrAppendEntry(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: OneObjectTypeNames,
-    hashOfReferencingObj: SHA256Hash | SHA256IdHash
+    hashOfReferencingObj: SHA256Hash<OneObjectTypes>
 ): Promise<FileCreationStatus> {
     if (!looksLikeHash(targetHash)) {
         throw createError('RMU-CE1', {targetHash});
