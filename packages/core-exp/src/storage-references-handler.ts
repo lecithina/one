@@ -13,7 +13,7 @@
 import {createError} from './errors';
 import type {OneIdObjectTypes, OneObjectTypeNames, OneObjectTypes} from './recipes';
 import {createReverseMapOrAppendEntry} from './reverse-map-updater';
-import type {FileCreation, IdFileCreation} from './storage';
+import type {FileCreation} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {concatArrays} from './util/function';
 import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
@@ -93,7 +93,7 @@ export function clearRvMapTypes(): void {
  */
 export async function referenceObjectsHandler(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    writeResult: FileCreation<OneObjectTypes> | IdFileCreation<any>
+    writeResult: FileCreation<OneObjectTypes>
 ): Promise<void> {
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // If the object already exists then so do the reverse map entries
@@ -107,9 +107,6 @@ export async function referenceObjectsHandler(
         return;
     }
 
-    // The referencing object can be an ID object or a regular one
-    const referencingObjHash = 'idHash' in writeResult ? writeResult.idHash : writeResult.hash;
-
     const allLinks = findLinkedHashesAndItempropsInObject(obj);
 
     await Promise.all(
@@ -120,7 +117,7 @@ export async function referenceObjectsHandler(
             allLinks.clobs
         ).map(async ({itemprop, hash}) => {
             if (rvMapEnabledProps.has('*') || rvMapEnabledProps.has(itemprop)) {
-                await createReverseMapOrAppendEntry(hash, obj.$type$, referencingObjHash);
+                await createReverseMapOrAppendEntry(hash, obj.$type$, writeResult.hash);
             }
         })
     );

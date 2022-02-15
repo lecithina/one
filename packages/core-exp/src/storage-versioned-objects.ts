@@ -91,8 +91,6 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
 
-    await referenceObjectsHandler(obj, result);
-
     idObjEvent.dispatch(result);
 
     return result;
