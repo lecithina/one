@@ -7,7 +7,7 @@
 
 import {start as startLogger} from '../lib/logger';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from '../lib/object-graph-iterator';
-import {getAllValues} from '../lib/reverse-map-query';
+import {getAllEntries} from '../lib/reverse-map-query';
 import {CONFIGURATION} from './_chum-sync-common';
 import {init, humanReadablyByteCount, objWithNumberValuesToReadableStr} from './_helpers';
 import {calculateIdHashOfObj} from '../lib/util/object';
@@ -29,7 +29,7 @@ async function iteratorTest(name: string): Promise<void> {
     });
 
     const bobId = await calculateIdHashOfObj(CONFIGURATION.bob.person);
-    const accessObjHashes = (await getAllValues(bobId, true, 'Access')).map(entry => entry.toHash);
+    const accessObjHashes = await getAllEntries(bobId, 'Access');
 
     // const idAccessObjs = await getAllValues(bobId, true, 'IdAccess');
 

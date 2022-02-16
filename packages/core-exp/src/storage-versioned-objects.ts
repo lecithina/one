@@ -22,6 +22,7 @@ import type {
     OneVersionedObjectTypes,
     Plan
 } from './recipes';
+import {reverseMapUpdater} from './reverse-map-updater';
 import type {
     IdFileCreation,
     VersionedObjectOmitVersionMapResult,
@@ -30,7 +31,6 @@ import type {
 } from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
 import {setIdHash} from './storage-id-hash-cache';
-import {referenceObjectsHandler} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile, storeUTF8Clob, writeUTF8TextFile} from './system/storage-base';
@@ -188,7 +188,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     // The reverse and version map updates are independent and can be run in parallel.
     const [, {status, timestamp}] = await Promise.all([
-        referenceObjectsHandler(clonedObj, objFileWriteResult),
+        reverseMapUpdater(clonedObj, objFileWriteResult),
         createVersionMapOrAppendEntry(
             objId, // map filename
             planHash, // key

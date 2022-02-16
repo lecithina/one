@@ -7,9 +7,9 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import {extractIdObject} from '../lib/microdata-to-id-hash';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import {isVersionedObjectType} from '../lib/object-recipes';
+import {ensureValidTypeName, isVersionedObjectType} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
-import type {BLOB, OneObjectTypeNames} from '../lib/recipes';
+import type {BLOB} from '../lib/recipes';
 import * as ReverseMapQuery from '../lib/reverse-map-query';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {
@@ -169,7 +169,7 @@ describe('Storage reverse map test', () => {
         // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => OneTest$ReferenceTest
         // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => Plan
         // - 1 Plan object (final version in object storage)
-        const [kvMap, , refParent] = await createManyObjectsThroughPurePlan({
+        const [_kvMap, , refParent] = await createManyObjectsThroughPurePlan({
             module: '@module/StorageReverseMapReferenceTestPlan',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
@@ -242,7 +242,7 @@ describe('Storage reverse map test', () => {
 
         // The sequence of the two BLOB references in the ReferenceTest object depends on
         // their actual string values.
-        const [idx1, idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
+        const [_idx1, _idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
 
         // =============================================================================
         // Checking the results
@@ -421,11 +421,11 @@ describe('Storage reverse map test', () => {
 
         const expectedReverseMap1Obj =
             expectedEmailIdHash +
-            ',,' +
+            ',' +
             expectedReferenceTestObjHash +
             '\n' +
             expectedEmailObjHash +
-            ',,' +
+            ',' +
             expectedReferenceTestObjHash +
             '\n';
 
@@ -440,7 +440,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap2Obj =
-            expectedKeyValueMapObjHash + ',,' + expectedReferenceTestObjHash + '\n';
+            expectedKeyValueMapObjHash + ',' + expectedReferenceTestObjHash + '\n';
 
         const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.OneTest$ReferenceTest';
 
@@ -539,7 +539,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap3Obj =
-            expectedReferenceTestObjHash + ',,' + expectedPlanObjHash + '\n';
+            expectedReferenceTestObjHash + ',' + expectedPlanObjHash + '\n';
 
         const expectedReverseMap3ObjHash = expectedReferenceTestObjHash + '.H.Plan';
 
@@ -554,7 +554,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap4Obj =
-            expectedKeyValueMapObjHash + ',,' + expectedPlanObjHash + '\n';
+            expectedKeyValueMapObjHash + ',' + expectedPlanObjHash + '\n';
 
         const expectedReverseMap4ObjHash = expectedKeyValueMapObjHash + '.H.Plan';
 
@@ -566,7 +566,7 @@ describe('Storage reverse map test', () => {
         // 11 Reverse map (OneTest$Email => Plan)
         // =============================================================================
 
-        const expectedReverseMap5Obj = expectedEmailObjHash + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap5Obj = expectedEmailObjHash + ',' + expectedPlanObjHash + '\n';
 
         const expectedReverseMap5ObjHash = expectedEmailIdHash + '.I.Plan';
 
@@ -578,7 +578,7 @@ describe('Storage reverse map test', () => {
         // 12 Reverse map (CLOB => Plan)
         // =============================================================================
 
-        const expectedReverseMap6Obj = refParent.obj.clob[0] + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap6Obj = refParent.obj.clob[0] + ',' + expectedPlanObjHash + '\n';
 
         const expectedReverseMap6ObjHash = refParent.obj.clob[0] + '.H.Plan';
 
@@ -590,7 +590,7 @@ describe('Storage reverse map test', () => {
         // 13 Reverse map (BLOB-0 => Plan)
         // =============================================================================
 
-        const expectedReverseMap7Obj = refParent.obj.blob[0] + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap7Obj = refParent.obj.blob[0] + ',' + expectedPlanObjHash + '\n';
 
         const expectedReverseMap7ObjHash = refParent.obj.blob[0] + '.H.Plan';
 
@@ -602,7 +602,7 @@ describe('Storage reverse map test', () => {
         // 14 Reverse map (BLOB-1 => Plan)
         // =============================================================================
 
-        const expectedReverseMap8Obj = refParent.obj.blob[1] + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap8Obj = refParent.obj.blob[1] + ',' + expectedPlanObjHash + '\n';
 
         const expectedReverseMap8ObjHash = refParent.obj.blob[1] + '.H.Plan';
 
@@ -615,7 +615,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap9Obj =
-            refParent.obj.clob[0] + ',,' + expectedReferenceTestObjHash + '\n';
+            refParent.obj.clob[0] + ',' + expectedReferenceTestObjHash + '\n';
 
         const expectedReverseMap9ObjHash = refParent.obj.clob[0] + '.H.OneTest$ReferenceTest';
 
@@ -628,7 +628,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap10Obj =
-            refParent.obj.blob[0] + ',,' + expectedReferenceTestObjHash + '\n';
+            refParent.obj.blob[0] + ',' + expectedReferenceTestObjHash + '\n';
 
         const expectedReverseMap10ObjHash = refParent.obj.blob[0] + '.H.OneTest$ReferenceTest';
 
@@ -643,7 +643,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReverseMap11Obj =
-            refParent.obj.blob[1] + ',,' + expectedReferenceTestObjHash + '\n';
+            refParent.obj.blob[1] + ',' + expectedReferenceTestObjHash + '\n';
 
         const expectedReverseMap11ObjHash = refParent.obj.blob[1] + '.H.OneTest$ReferenceTest';
 
@@ -677,14 +677,13 @@ describe('Storage reverse map test', () => {
     it('should read all values of reverse maps"', async () => {
         const reverseMapFiles = new Set(await StorageBase.listAllReverseMapNames());
 
-        // name: `${fromHash}.${toType}`
+        // name: `${targetHash}.${typeOfReferencingObj}`
         for (const name of reverseMapFiles.keys()) {
-            const [fromHash, , toType] = name.split('.');
+            const [targetHash, typeOfReferencingObj] = name.split('.');
             // eslint-disable-next-line no-await-in-loop
-            const allValues = await ReverseMapQuery.getAllValues(
-                ensureHash(fromHash),
-                true,
-                toType as OneObjectTypeNames
+            const allValues = await ReverseMapQuery.getAllEntries(
+                ensureHash(targetHash),
+                ensureValidTypeName(typeOfReferencingObj)
             );
             // TODO well, no error is a good start
             // console.log('allValues', allValues);
@@ -696,12 +695,11 @@ describe('Storage reverse map test', () => {
         const reverseMapFiles = new Set(await StorageBase.listAllReverseMapNames());
 
         for (const name of reverseMapFiles.keys()) {
-            const [fromHash, , toType] = name.split('.');
+            const [targetHash, typeOfReferencingObj] = name.split('.');
             // eslint-disable-next-line no-await-in-loop
             const allEntries = await ReverseMapQuery.getAllEntries(
-                ensureHash(fromHash),
-                true,
-                toType as OneObjectTypeNames
+                ensureHash(targetHash),
+                ensureValidTypeName(typeOfReferencingObj)
             );
             // TODO well, no error is a good start
             // console.log('allEntries', allEntries);
@@ -743,12 +741,11 @@ describe('Storage reverse map test', () => {
         expect(reverseMapFiles.length).to.be.greaterThan(0);
 
         for (const name of reverseMapFiles) {
-            const [fromHash, t, type] = name.split('.');
+            const [targetHash, type] = name.split('.');
 
             if (isVersionedObjectType(type)) {
                 const onlyToLatest = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
-                    ensureHash(fromHash),
-                    t === 'I',
+                    ensureHash(targetHash),
                     type
                 );
 

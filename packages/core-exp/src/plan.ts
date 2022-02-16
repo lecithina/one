@@ -12,8 +12,8 @@
  */
 
 /**
- * This interface is a helper type is defined in `@OneObjectInterfaces.d.ts` to allow adding types to
- * calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
+ * This interface is a helper type is defined in `@OneObjectInterfaces.d.ts` to allow adding types
+ * to calls to Plan modules. Since Plan modules are resolved and called dynamically those calls
  * normally are untyped, or only have a lower bound type {@link AnyObjectCreation} (or
  * {@link AnyObjectCreation[]}).
  *
@@ -229,6 +229,7 @@ import type {
     ObjectCreationResult,
     Plan
 } from './recipes';
+import {reverseMapUpdater} from './reverse-map-updater';
 import type {
     AnyObjectCreation,
     FileCreation,
@@ -237,7 +238,6 @@ import type {
     VersionedObjectResult
 } from './storage';
 import {CREATION_STATUS} from './storage-base-common';
-import {referenceObjectsHandler} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
@@ -519,7 +519,7 @@ async function createNewPlanResult<M extends string>(
         // or updates the reverse maps for the target objects to point to the Plan object, something
         // the regular object storing functions for both versioned and unversioned objects does too
         // but not the low-level storage function that we used above.
-        referenceObjectsHandler(planObj, {
+        reverseMapUpdater(planObj, {
             hash: planHash,
             status
         })

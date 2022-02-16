@@ -126,7 +126,7 @@ import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {Instance, Person} from './recipes';
-import {getAllValues} from './reverse-map-query';
+import {getAllEntries} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile} from './system/storage-base';
@@ -290,13 +290,13 @@ export async function loadPersonAndInstanceKeys(
     // Person (owner) - encryption- and sign keys
     // =======================================================================
 
-    const personKeyLink = await getAllValues(owner, true, 'Keys');
+    const personKeyLink = await getAllEntries(owner, 'Keys');
 
     if (personKeyLink.length === 0) {
         throw createError('IC-KEYS1', {owner});
     }
 
-    const personPubKeys = await getObjectWithType(personKeyLink[0].toHash, 'Keys');
+    const personPubKeys = await getObjectWithType(personKeyLink[0], 'Keys');
 
     // Recipe for "Keys" has this property as optional, so the TypeScript interface is the same
     // Should be an impossible error.
@@ -308,8 +308,8 @@ export async function loadPersonAndInstanceKeys(
     keys.publicSignKey = hexToUint8ArrayWithCheck(personPubKeys.publicSignKey);
 
     [keys.secretEncryptionKey, keys.secretSignKey] = await Promise.all([
-        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.encrypt`),
-        decryptSecretKey(secret, `${personKeyLink[0].toHash}.owner.sign`)
+        decryptSecretKey(secret, `${personKeyLink[0]}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[0]}.owner.sign`)
     ]);
 
     if (keys.secretEncryptionKey === null || keys.secretSignKey === null) {
@@ -320,7 +320,7 @@ export async function loadPersonAndInstanceKeys(
     // Instance - encryption key
     // =======================================================================
 
-    const instanceKeyLink = await getAllValues(instance, true, 'Keys');
+    const instanceKeyLink = await getAllEntries(instance, 'Keys');
 
     // RIGHT NOW there should only ever be a single key (encryption key pair)
     // This if() added to force action when adding functionality to support more keys.
@@ -329,7 +329,7 @@ export async function loadPersonAndInstanceKeys(
     }
 
     const instancePubKeys = await getObjectWithType(
-        instanceKeyLink[instanceKeyLink.length - 1].toHash,
+        instanceKeyLink[instanceKeyLink.length - 1],
         'Keys'
     );
 
@@ -337,7 +337,7 @@ export async function loadPersonAndInstanceKeys(
 
     keys.secretInstanceEncryptionKey = await decryptSecretKey(
         secret,
-        `${instanceKeyLink[instanceKeyLink.length - 1].toHash}.instance.encrypt`
+        `${instanceKeyLink[instanceKeyLink.length - 1]}.instance.encrypt`
     );
 
     if (keys.secretInstanceEncryptionKey === null) {
@@ -374,8 +374,8 @@ export async function reloadPersonKeys(
         throw createError('IC-RPK1', {owner});
     }
 
-    const personKeyLink = await getAllValues(owner, true, 'Keys');
-    const pubKeys = await getObjectWithType(personKeyLink[personKeyLink.length - 1].toHash, 'Keys');
+    const personKeyLink = await getAllEntries(owner, 'Keys');
+    const pubKeys = await getObjectWithType(personKeyLink[personKeyLink.length - 1], 'Keys');
 
     keys.publicEncryptionKey = hexToUint8ArrayWithCheck(pubKeys.publicKey);
 
@@ -384,8 +384,8 @@ export async function reloadPersonKeys(
     }
 
     [keys.secretEncryptionKey, keys.secretSignKey] = await Promise.all([
-        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.encrypt`),
-        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1].toHash}.owner.sign`)
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1]}.owner.encrypt`),
+        decryptSecretKey(secret, `${personKeyLink[personKeyLink.length - 1]}.owner.sign`)
     ]);
 
     if (keys.secretEncryptionKey === null || keys.secretSignKey === null) {
