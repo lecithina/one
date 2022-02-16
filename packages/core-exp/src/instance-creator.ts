@@ -56,7 +56,7 @@ import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import type {Instance} from './recipes';
-import {getAllValues} from './reverse-map-query';
+import {getAllEntries} from './reverse-map-query';
 import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {writeUTF8TextFile} from './system/storage-base';
@@ -178,7 +178,7 @@ export async function createObjects(
     // ----------------------------------------------------
 
     // Check if the given Person already has keys or not
-    const personKeyLink = await getAllValues(owner.idHash, true, 'Keys');
+    const personKeyLink = await getAllEntries(owner.idHash, 'Keys');
 
     if (personKeyLink.length === 0) {
         const ownerEncryptionKeys =

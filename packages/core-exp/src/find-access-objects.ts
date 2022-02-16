@@ -36,7 +36,7 @@ export async function isAccessObjectForPerson(
         return true;
     }
 
-    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, true, 'Group');
+    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, 'Group');
 
     for (const {idHash} of groupHashes) {
         if (accessObj.group.some(idRef => idRef === idHash)) {
@@ -60,7 +60,7 @@ export async function isAccessObjectForPerson(
 export async function findAccessObjsForGroup(
     groupIdHash: SHA256IdHash
 ): Promise<Array<HashAndIdHashAndTimestamp<Access>>> {
-    return await getAllValuesLinkingMostCurrent(groupIdHash, true, 'Access');
+    return await getAllValuesLinkingMostCurrent(groupIdHash, 'Access');
 }
 
 /**
@@ -76,7 +76,7 @@ export async function findAccessObjsForGroup(
 export async function findIdAccessObjsForGroup(
     groupIdHash: SHA256IdHash
 ): Promise<Array<HashAndIdHashAndTimestamp<IdAccess>>> {
-    return await getAllValuesLinkingMostCurrent(groupIdHash, true, 'IdAccess');
+    return await getAllValuesLinkingMostCurrent(groupIdHash, 'IdAccess');
 }
 
 /**
@@ -93,14 +93,14 @@ export async function findAccessObjsForGroupsWithPerson(
     // Group objects are versioned ONE objects, and only the most current version grants any
     // rights. Previous versions only record history. Look for groups that include the
     // person, include those groups in the Access obj. search.
-    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, true, 'Group');
+    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, 'Group');
 
     // Hashes from Access objects referencing Group objects that reference the Person ID.
     // There are as many reverse maps to check as there are (current) Group objects
     // referencing the Person ID.
     return flat(
         await Promise.all(
-            groupHashes.map(({idHash}) => getAllValuesLinkingMostCurrent(idHash, true, 'Access'))
+            groupHashes.map(({idHash}) => getAllValuesLinkingMostCurrent(idHash, 'Access'))
         )
     );
 }
@@ -119,14 +119,14 @@ export async function findIdAccessObjsForGroupsWithPerson(
     // Group objects are versioned ONE objects, and only the most current version grants any
     // rights. Previous versions only record history. Look for groups that include the
     // person, include those groups in the Access obj. search.
-    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, true, 'Group');
+    const groupHashes = await getAllValuesLinkingMostCurrent(personIdHash, 'Group');
 
     // Hashes from Access objects referencing Group objects that reference the Person ID.
     // There are as many reverse maps to check as there are (current) Group objects
     // referencing the Person ID.
     return flat(
         await Promise.all(
-            groupHashes.map(({idHash}) => getAllValuesLinkingMostCurrent(idHash, true, 'IdAccess'))
+            groupHashes.map(({idHash}) => getAllValuesLinkingMostCurrent(idHash, 'IdAccess'))
         )
     );
 }
@@ -150,7 +150,7 @@ export async function findAccessObjsForPerson(
     personIdHash: SHA256IdHash<Person>, // Runtime type-checked at first use
     createdAfter?: number
 ): Promise<HashAndIdHashAndTimestamp[]> {
-    return await getAllValuesLinkingMostCurrent(personIdHash, true, 'Access', createdAfter);
+    return await getAllValuesLinkingMostCurrent(personIdHash, 'Access', createdAfter);
 }
 
 /**
@@ -168,5 +168,5 @@ export async function findAccessObjsForPerson(
 export async function findIdAccessObjsForPerson(
     personIdHash: SHA256IdHash<Person> // Runtime type-checked at first use
 ): Promise<HashAndIdHashAndTimestamp[]> {
-    return await getAllValuesLinkingMostCurrent(personIdHash, true, 'IdAccess');
+    return await getAllValuesLinkingMostCurrent(personIdHash, 'IdAccess');
 }

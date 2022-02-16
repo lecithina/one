@@ -29,14 +29,64 @@
  */
 
 import {createError} from './errors';
-import {hasRecipe} from './object-recipes';
-import type {HashTypes, OneObjectTypeNames, OneObjectTypes} from './recipes';
-import type {FileCreationStatus} from './storage';
+import type {OneObjectTypeNames, OneObjectTypes} from './recipes';
+import type {FileCreation, FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
 import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base';
+import {concatArrays} from './util/function';
+import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
 import {serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {looksLikeHash} from './util/type-checks';
+
+/**
+ * For these ONE core parent object types that reference other (core or non-core) objects
+ * reverse maps must always be written.
+ * @private
+ * @type {Array<Array<OneObjectTypeNames,Set<string>>>}
+ */
+const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
+    ['Access', new Set(['*'])],
+    ['Group', new Set(['*'])],
+    ['IdAccess', new Set(['*'])],
+    ['Keys', new Set(['*'])]
+];
+
+/**
+ * Reverse maps are written only for types listed here.
+ * @private
+ * @type {Map<OneObjectTypeNames,Set<string>>}
+ */
+const enabledRvMapTypes: Map<OneObjectTypeNames, Set<string>> = new Map(CORE_RVMAPS);
+
+/**
+ * Add a ONE object type name for which reverse maps should be written. Adding a type more than
+ * once is considered an error. This initialization should be done at start-up exactly once and
+ * completely. It would be too hard to tell here if receiving the same type twice is just bad
+ * coding or an error, and to just do "magic" silently, like overriding the existing entry or
+ * adding to the Set in the value part could just lead to hard-to-debug problems because
+ * problems will manifest not here but somewhere down the line.
+ * @static
+ * @param {OneObjectTypeNames} type
+ * @param {undefined | string[]} props
+ * @returns {undefined}
+ */
+export function addEnabledRvMapType(type: OneObjectTypeNames, props: Set<string>): void {
+    if (enabledRvMapTypes.has(type)) {
+        throw createError('SRH-AEMAP1', {type, props});
+    }
+
+    enabledRvMapTypes.set(type, props);
+}
+
+/**
+ * To support closing an Instance the map of types for which to write reverse maps needs to be
+ * cleared.
+ * @static
+ * @returns {undefined}
+ */
+export function clearRvMapTypes(): void {
+    enabledRvMapTypes.clear();
+    CORE_RVMAPS.forEach(([type, props]) => enabledRvMapTypes.set(type, props));
+}
 
 /**
  * This function adds the given new entry to the given reverse map only if this entry does not
@@ -61,12 +111,11 @@ async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreati
         }
     }
 
-    // DUPLICATES ARE UNNECESSARY
     if (mapContents.includes(entry)) {
         return CREATION_STATUS.EXISTS;
     }
 
-    // We ignore the result of the write operation because this function returns EXISTS not base
+    // We ignore the result of the write operation because this function returns EXISTS not based
     // on if the file exists, but if the entry already exists.
     await appendUTF8SystemMapFile(entry, mapName, 'reverse-maps');
 
@@ -74,48 +123,61 @@ async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreati
 }
 
 /**
- * Atomically write a reverse map entry.
- * There are no duplicate entries. Every entry needs to exist only once.
+ * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
+ * ReverseMap entries for all "Reference[To(Id|Blob|Clob)]" objects in the object being stored.
  *
- * **Atomic:** This function serializes (read or write) access to the map file, provided other
- * functions accessing the file use the serializer and the same key.
+ * For each object that contains [ID] hash links, create or update a reverse map for each
+ * referenced object pointing back from the referenced [ID] object to the referencing [ID] object.
+ *
+ * Why: We can easily find which objects we reference by looking at this object being written
+ * right here, but when we want to know from an object which other objects reference it we would
+ * have to look at every single object ever written and check if it references the object. So to
+ * make that reverse lookup easier we maintain reverse maps for each file which are updated each
+ * time it is referenced.
  * @static
  * @async
- * @param {(SHA256Hash|SHA256IdHash)} targetHash - Object or ID object that is being referenced
- * @param {OneObjectTypeNames} typeOfReferencingObj - The type of the referencing object. Each
- * hash-link target object has a reverse map for each type of referencing object.
- * @param {SHA256Hash} hashOfReferencingObj - The hash or ID hash of the referencing object (ID
- * properties can be hash links too, so the reference can come from an ID object or a real object)
- * @returns {Promise<FileCreationStatus>} The returned status is `CREATION_STATUS.NEW` when the
- * entry was added, and `CREATION_STATUS.EXISTS` when the entry already existed and the new one
- * would have been a duplicate.
+ * @param {(OneObjectTypes|OneIdObjectTypes)} obj - The [ID] object that was just stored. It is
+ * used to find all its references to other objects or ID objects. The referenced objects each
+ * become the "from", the object becomes the "to".
+ * @param {FileCreation} writeResult - Hash and creation status ("new", "exists"). When the object
+ * is new we create a reverse map entry (back) to(!) this hash, from each of the references in
+ * the object.
+ * @returns {Promise<undefined>}
  */
-export async function createReverseMapOrAppendEntry(
-    targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
-    typeOfReferencingObj: OneObjectTypeNames,
-    hashOfReferencingObj: SHA256Hash<OneObjectTypes>
-): Promise<FileCreationStatus> {
-    if (!looksLikeHash(targetHash)) {
-        throw createError('RMU-CE1', {targetHash});
+export async function reverseMapUpdater(
+    obj: Readonly<OneObjectTypes>,
+    writeResult: FileCreation<OneObjectTypes>
+): Promise<void> {
+    if (writeResult.status === CREATION_STATUS.EXISTS) {
+        // If the object already exists then so do the reverse map entries
+        return;
     }
 
-    if (!hasRecipe(typeOfReferencingObj)) {
-        throw createError('RMU-CE2', {typeOfReferencingObj});
+    const rvMapEnabledProps = enabledRvMapTypes.get(obj.$type$);
+
+    if (rvMapEnabledProps === undefined) {
+        // Reverse maps are not enabled for this ONE object type
+        return;
     }
 
-    if (!looksLikeHash(hashOfReferencingObj)) {
-        throw createError('RMU-CE3', {hashOfReferencingObj});
-    }
+    const allLinks = findLinkedHashesAndItempropsInObject(obj);
 
-    const mapName = targetHash + '.' + typeOfReferencingObj;
+    await Promise.all(
+        concatArrays(allLinks.references, allLinks.idReferences, allLinks.blobs, allLinks.clobs)
+            .filter(({itemprop}) => rvMapEnabledProps.has('*') || rvMapEnabledProps.has(itemprop))
+            .map(async ({hash}) => {
+                const mapName = hash + '.' + obj.$type$;
 
-    return await serializeWithType(
-        // It is sufficient to serialize only this operation, interference with versioned-object
-        // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
-        // other, then one writes the new file, then the other. We can also limit serialization
-        // to operations on one and the same map file.
-        'ReverseMap ' + mapName,
-        () => addEntryIfNew(mapName, hashOfReferencingObj + '\n')
+                // Yes - the return value is not used.
+                await serializeWithType(
+                    // It is sufficient to serialize only this operation, interference with versioned-object
+                    // creation or retrieval does not matter. So we only guard against "lost writes": If
+                    // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
+                    // other, then one writes the new file, then the other. We can also limit serialization
+                    // to operations on one and the same map file.
+                    'ReverseMap ' + mapName,
+                    () => addEntryIfNew(mapName, writeResult.hash + '\n')
+                );
+            })
     );
 }
