@@ -264,10 +264,10 @@ export function initStorage({
 
         setBaseDirOrName(name);
 
-        DB_NAME = `${BASE_NAME}#${instanceIdHash}`;
+        const dbName = `${BASE_NAME}#${instanceIdHash}`;
 
         // https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest
-        const request = indexedDB.open(DB_NAME, 1);
+        const request = indexedDB.open(dbName, 1);
 
         // Special IDBOpenDBRequest event
         request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
@@ -327,6 +327,9 @@ export function initStorage({
                             if (indexedDB.databases === undefined) {
                                 persistInstanceIdHashToStore(instanceIdHash);
                             }
+
+                            DB_NAME = dbName;
+
                             resolve();
                         })
                         .catch(reject);
