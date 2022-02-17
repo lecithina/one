@@ -270,7 +270,7 @@ export function initStorage({
         const request = indexedDB.open(dbName, 1);
 
         // Special IDBOpenDBRequest event
-        request.onblocked = () => reject(createError('SB-INIIT11', {dbName: name}));
+        request.onblocked = () => reject(createError('SB-INIIT11', {dbName}));
 
         // Create the ObjectStores. If the event handler exits successfully, the success-handler
         // of the "open database" request will then be triggered.
@@ -281,11 +281,14 @@ export function initStorage({
             const db = request.result;
 
             // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
-            db.onerror = () => reject(createError('SB-INIIT12"', {dbName: name}));
-            db.onabort = () => reject(createError('SB-INIIT13', {dbName: name}));
+            db.onerror = () => reject(createError('SB-INIIT12"', {dbName}));
+            db.onabort = () => reject(createError('SB-INIIT13', {dbName}));
 
-            // "close" is fired only for unexpected events
-            db.onclose = () => reject(createError('SB-INIIT14', {dbName: name}));
+            // The close event is fired on IDBDatabase when the database connection is
+            // unexpectedly closed. This could happen, for example, if the underlying storage is
+            // removed or if the user clears the database in the browser's history preferences.
+            // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/close_event
+            db.onclose = () => reject(createError('SB-INIIT14', {dbName}));
 
             db.onversionchange = _vc_event => {
                 // Nothing here yet.
