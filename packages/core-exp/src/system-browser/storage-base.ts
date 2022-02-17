@@ -123,7 +123,7 @@ let BASE_NAME: string | undefined;
  * @param {string} [name=DEFAULT_DB_NAME]
  * @returns {undefined}
  */
-export function setBaseDirOrName(name: string): void {
+export function setBaseDirOrName(name: string = DEFAULT_DB_NAME): void {
     if (BASE_NAME !== undefined && BASE_NAME !== name) {
         throw createError('SB-SETDIR', {dir: BASE_NAME});
     }
