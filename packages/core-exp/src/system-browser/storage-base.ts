@@ -430,6 +430,18 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
 }
 
 /**
+ * Checks if the given instanceIdHash exists or not in `localStorage` under the
+ * {@link INSTANCES_KEY_STORE} key
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @returns {boolean}
+ */
+function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
+    const instances = retrieveInstanceIdHashesFromStore();
+    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
+    return foundInstance !== undefined;
+}
+
+/**
  * Checks if the instance exists or not.
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {Promise<boolean>}
@@ -453,18 +465,6 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 
     const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
 
-    return foundInstance !== undefined;
-}
-
-/**
- * Checks if the given instanceIdHash exists or not in `localStorage` under the
- * {@link INSTANCES_KEY_STORE} key
- * @param {SHA256IdHash<Instance>} instanceIdHash
- * @returns {boolean}
- */
-function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
-    const instances = retrieveInstanceIdHashesFromStore();
-    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
     return foundInstance !== undefined;
 }
 
