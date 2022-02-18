@@ -1,10 +1,35 @@
-import WebSocketWS from 'isomorphic-ws';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus';
-import {wslogId} from './LogUtils';
 import {EventEmitter} from 'events';
 import type {WebSocketPromiseBasedInterface} from '@refinio/one.core/lib/websocket-promisifier';
 import {OEvent} from './OEvent';
 const MessageBus = createMessageBus('WebSocketPromiseBased');
+
+/**
+ * Returns the byte count of the passed string in UTF-8 notation.
+ *
+ * @param input
+ */
+function utf8ByteCount(input: string): number {
+    return new TextEncoder().encode(input).length;
+}
+
+/**
+ * Shortens the input string to be lesser or equal than maxByteLength in UTF-8 representation.
+ *
+ * It is not the most efficient solution, but the efficient solution would be much more complex like
+ * estimating the number of bytes that have to be removed by something like ceil(length -
+ * mayByteLength / 4)
+ *
+ * @param input - Input string that is possibly longer than maxByteLength
+ * @param maxByteLength - Maximum length.
+ */
+function shortenStringUTF8(input: string, maxByteLength: number): string {
+    let inputShort = input;
+    while (utf8ByteCount(inputShort) > maxByteLength) {
+        inputShort = inputShort.slice(0, -1);
+    }
+    return inputShort;
+}
 
 /**
  * This class is a wrapper for web sockets, that allows to receive messages with async / await
@@ -24,23 +49,30 @@ export default class WebSocketPromiseBased
      */
     public onMessage = new OEvent<(messageEvent: MessageEvent) => void>();
 
-    // @ts-ignore
+    // Members
     public webSocket: WebSocket | null;
-    public defaultTimeout: number;
-    private dataQueue: MessageEvent[];
-    private socketOpenFn: ((err?: Error) => void) | null;
-    private dataAvailableFn: ((err?: Error) => void) | null;
-    private maxDataQueueSize: number;
-    private deregisterHandlers: () => void;
-    private dataQueueOverflow: boolean;
-    private disableWaitForMessageInt: boolean;
-    private closeReason: string;
-    private firstError: string;
-    private lastError: string;
+    public defaultTimeout: number = -1;
+    private readonly deregisterHandlers: () => void;
+
+    // Members for unique id management for logging
+    private static idCounter: number = 0;
+    public readonly id: number = ++WebSocketPromiseBased.idCounter;
+
+    // Members for promise based handling of data
+    private dataQueue: MessageEvent[] = [];
+    private socketOpenFn: ((err?: Error) => void) | null = null;
+    private dataAvailableFn: ((err?: Error) => void) | null = null;
+    private readonly maxDataQueueSize: number;
+    private dataQueueOverflow: boolean = false;
+    private disableWaitForMessageInt: boolean = false;
+    private closeReason: string = '';
+    private firstError: string = '';
+    private lastError: string = '';
     private pingInterval: number;
     private pongTimeout: number;
     private isPinging: boolean = false; // State that indicates if the ping process is running
-    // while waiting for a pong
+
+    // Members for Ping/Pong stuff
     private pingTimeoutHandle: ReturnType<typeof setTimeout> | null = null; // Ping timout handle for cancellation in stop
     private onPong = new OEvent<() => void>();
     private onStopPingPong = new OEvent<() => void>();
@@ -55,17 +87,10 @@ export default class WebSocketPromiseBased
         pongTimeout = 3000
     ) {
         super();
+
+        // Setup members
         this.webSocket = webSocket;
-        this.dataQueue = [];
-        this.socketOpenFn = null;
-        this.dataAvailableFn = null;
         this.maxDataQueueSize = maxDataQueueSize;
-        this.dataQueueOverflow = false;
-        this.defaultTimeout = -1;
-        this.disableWaitForMessageInt = false;
-        this.closeReason = '';
-        this.firstError = '';
-        this.lastError = '';
         this.pingInterval = pingInterval;
         this.pongTimeout = pongTimeout;
 
@@ -90,7 +115,7 @@ export default class WebSocketPromiseBased
             }
         };
 
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: constructor()`);
+        MessageBus.send('debug', `${this.id}: constructor()`);
     }
 
     // ######## Socket Management & Settings ########
@@ -103,7 +128,8 @@ export default class WebSocketPromiseBased
      */
     public set disableWaitForMessage(value: boolean) {
         this.disableWaitForMessageInt = value;
-        if (this.disableWaitForMessage) {
+
+        if (value) {
             if (this.dataAvailableFn) {
                 this.dataAvailableFn(Error('Waiting for incoming messages has been disabled.'));
             }
@@ -112,8 +138,6 @@ export default class WebSocketPromiseBased
 
     /**
      * Get the waitForMessage state
-     *
-     * @returns
      */
     public get disableWaitForMessage(): boolean {
         return this.disableWaitForMessageInt;
@@ -122,7 +146,7 @@ export default class WebSocketPromiseBased
     /**
      * Releases the websocket from this class.
      *
-     * All handlers are deregistered, the rest is left as-is.
+     * All handlers are de-registered, the rest is left as-is.
      *
      * Attention: If messages arrive in the meantime they might get lost.
      *            Usually it is better to pass around the WebSocketPromiseBased
@@ -130,12 +154,14 @@ export default class WebSocketPromiseBased
      *            until new handlers are registered.
      */
     public releaseWebSocket(): WebSocket {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: releaseWebSocket()`);
+        MessageBus.send('debug', `${this.id}: releaseWebSocket()`);
+
         if (!this.webSocket) {
             throw Error('No websocket is bound to this instance.');
         }
 
         this.deregisterHandlers();
+
         const webSocket = this.webSocket;
         this.webSocket = null;
         this.stopPingPong();
@@ -147,19 +173,23 @@ export default class WebSocketPromiseBased
      *
      * This function waits for the other side to also close the Tcp connection
      * by responding with a FIN package. This might lead to a delay if the
-     * connection was interrupted because e.g. the wirless adapter was switched
+     * connection was interrupted because e.g. the wireless adapter was switched
      * off.
      *
      * @param reason - Reason for timeout
      */
-    public close(reason?: string) {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: close(${reason})`);
+    public close(reason?: string): void {
+        MessageBus.send('debug', `${this.id}: close(${reason})`);
+
         if (this.webSocket) {
-            if (this.webSocket.readyState !== WebSocketWS.OPEN) {
+            if (this.webSocket.readyState !== WebSocket.OPEN) {
                 return;
             }
+
             if (reason) {
-                this.webSocket.close(1000, reason);
+                // Shorten the reason string to maximum 123 bytes, because the standard mandates it:
+                // https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close
+                this.webSocket.close(1000, shortenStringUTF8(reason, 123));
             } else {
                 this.webSocket.close();
             }
@@ -180,40 +210,44 @@ export default class WebSocketPromiseBased
      * @param reason - Reason for timeout
      */
     public terminate(reason?: string) {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: terminate(${reason})`);
+        MessageBus.send('debug', `${this.id}: terminate(${reason})`);
+
         if (this.webSocket) {
-            if (this.webSocket.readyState !== WebSocketWS.OPEN) {
+            if (this.webSocket.readyState !== WebSocket.OPEN) {
                 return;
             }
 
             // Close the websocket
             if (reason) {
-                this.webSocket.close(1000, reason);
+                // Shorten the reason string to maximum 123 bytes, because the standard mandates it:
+                // https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close
+                this.webSocket.close(1000, shortenStringUTF8(reason, 123));
             } else {
                 this.webSocket.close();
             }
 
             // Notify the read handler and therefore immediately unblock any blocked read operations
             this.closeReason = reason ? reason : 'Connection terminated locally';
+
             if (this.dataAvailableFn) {
                 this.dataAvailableFn(new Error('Connection was closed: ' + reason));
             }
+
             if (this.socketOpenFn) {
                 this.socketOpenFn(new Error('Connection was closed: ' + reason));
             }
-
-            // for now releasing websocket becomes null and throws and error no websocket assigned to connection
-            // Release the websocket, so that nobody can accidentally use it while it waits for the FIN
-            // this.releaseWebSocket();
         }
         this.stopPingPong();
     }
 
     /**
      * Wait for the socket to be open.
+     *
+     * @param timeout
      */
     public async waitForOpen(timeout: number = -2): Promise<void> {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: waitForOpen()`);
+        MessageBus.send('debug', `${this.id}: waitForOpen()`);
+
         if (timeout === -2) {
             timeout = this.defaultTimeout;
         }
@@ -224,13 +258,14 @@ export default class WebSocketPromiseBased
                 reject(new Error('No websocket is bound to this instance.'));
                 return;
             }
+
             if (this.socketOpenFn) {
-                reject(Error('Another call is already wating for the socket to open.'));
+                reject(new Error('Another call is already wating for the socket to open.'));
                 return;
             }
 
             // If already open, then just return
-            if (this.webSocket.readyState === WebSocketWS.OPEN) {
+            if (this.webSocket.readyState === WebSocket.OPEN) {
                 resolve();
                 return;
             }
@@ -267,7 +302,7 @@ export default class WebSocketPromiseBased
                     }
 
                     // Resolve first element in array
-                    if (this.webSocket.readyState === WebSocketWS.OPEN) {
+                    if (this.webSocket.readyState === WebSocket.OPEN) {
                         resolve();
                     } else {
                         reject(
@@ -283,9 +318,12 @@ export default class WebSocketPromiseBased
 
     // ######## Sending messages ########
 
-    /** Send data to the websocket. */
+    /**
+     * Send data to the websocket.
+     * @param data
+     */
     public async send(data: any): Promise<void> {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: send(${JSON.stringify(data)})`);
+        MessageBus.send('debug', `${this.id}: send(${JSON.stringify(data)})`);
         return new Promise((resolve, reject) => {
             if (!this.webSocket) {
                 reject(new Error('No websocket is bound to this instance.'));
@@ -311,13 +349,13 @@ export default class WebSocketPromiseBased
      * @param typekey - The name of the member that holds the type that is checked for equality
      *                           with the type param.
      * @param timeout - Number of msecs to wait for the message. -1 to wait forever
-     * @return The promise will resolve when a value was received.
-     *                                                 - The value will be the JSON.parse'd object
-     *                                                 The promise will reject when
-     *                                                 1) the timeout expired
-     *                                                 2) the connection was closed
-     *                                                 3) the type of the received message doe not match parameter
-     *                                                    'type'
+     * @returns The promise will resolve when a value was received. The value will be the
+     *          JSON.parse'd object
+     *          The promise will reject when
+     *          1) the timeout expired
+     *          2) the connection was closed
+     *          3) the type of the received message doe not match parameter
+     *             'type'
      */
     public async waitForJSONMessageWithType(
         type: string,
@@ -328,7 +366,7 @@ export default class WebSocketPromiseBased
 
         // Assert that is has a 'type' member
         if (!Object.prototype.hasOwnProperty.call(messageObj, typekey)) {
-            throw new Error(`Received message without a "${typekey}" member.`);
+            throw new Error(`Received message without a '${typekey}' member.`);
         }
 
         // Assert that the type matches the requested one
@@ -345,13 +383,13 @@ export default class WebSocketPromiseBased
      * Wait for an incoming message for a specified period of time.
      *
      * @param timeout - Number of msecs to wait for the message. -1 to wait forever
-     * @return The promise will resolve when a value was received.
-     *                      The value will be the JSON.parse'd object
-     *                      The promise will reject when
-     *                      1) the timeout expired
-     *                      2) the connection was closed
-     *                      3) the type of the received message doe not match parameter
-     *                         'type'
+     * @returns The promise will resolve when a value was received. The value will be the
+     *          JSON.parsed object.
+     *          The promise will reject when
+     *          1) the timeout expired
+     *          2) the connection was closed
+     *          3) the type of the received message doe not match parameter
+     *             'type'
      */
     public async waitForJSONMessage(timeout: number = -2): Promise<any> {
         const message = await this.waitForMessage(timeout);
@@ -363,6 +401,7 @@ export default class WebSocketPromiseBased
 
         // Convert from JSON to Object
         let messageObj;
+
         try {
             messageObj = JSON.parse(message);
         } catch (e) {
@@ -376,7 +415,6 @@ export default class WebSocketPromiseBased
      * Wait for a binary message.
      *
      * @param timeout
-     * @returns
      */
     public async waitForBinaryMessage(timeout: number = -2): Promise<Uint8Array> {
         const message = await this.waitForMessage(timeout);
@@ -390,13 +428,14 @@ export default class WebSocketPromiseBased
      * Wait for an incoming message for a specified period of time.
      *
      * @param timeout - Number of msecs to wait for the message. -1 to wait forever
-     * @return The promise will resolve when a value was received.
-     *                                                 The promise will reject when
-     *                                                 1) the timeout expired
-     *                                                 2) the connection was closed
+     * @returns The promise will resolve when a value was received.
+     *          The promise will reject when
+     *          1) the timeout expired
+     *          2) the connection was closed
      */
     public async waitForMessage(timeout: number = -2): Promise<MessageEvent['data']> {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: waitForMessage(${timeout})`);
+        MessageBus.send('debug', `${this.id}: waitForMessage(${timeout})`);
+
         if (timeout === -2) {
             timeout = this.defaultTimeout;
         }
@@ -408,14 +447,17 @@ export default class WebSocketPromiseBased
                     reject(new Error('No websocket is bound to this instance.'));
                     return;
                 }
+
                 if (this.dataAvailableFn) {
                     reject(Error('Another call is already waiting for a message.'));
                     return;
                 }
+
                 if (this.dataQueueOverflow) {
                     reject(Error('The incoming message data queue overflowed.'));
                     return;
                 }
+
                 if (this.disableWaitForMessage) {
                     reject(Error('Waiting for incoming messages was disabled.'));
                     return;
@@ -423,21 +465,22 @@ export default class WebSocketPromiseBased
 
                 // If we have data in the queue, then resolve with the first element
                 if (this.dataQueue.length > 0) {
-                    let data = this.dataQueue.shift();
-                    if (data !== undefined) {
-                        resolve(data.data);
-                    } else {
+                    // If we have data in the queue, then resolve with the first element
+                    const data = this.dataQueue.shift();
+
+                    if (data === undefined) {
                         reject(
                             new Error(
                                 'Internal error: Queue is empty, but dataAvailable event happened.'
                             )
                         );
+                    } else {
+                        resolve(data.data);
                     }
-                    return;
-                }
 
-                // If we have no data in the queue, start the timer and wait for a message
-                else {
+                    return;
+                } else {
+                    // If we have no data in the queue, start the timer and wait for a message
                     this.assertOpen();
 
                     // Start the timeout for waiting on a new message
@@ -464,15 +507,16 @@ export default class WebSocketPromiseBased
                         }
 
                         // Resolve first element in array
-                        let data = this.dataQueue.shift();
-                        if (data !== undefined) {
-                            resolve(data.data);
-                        } else {
+                        const data = this.dataQueue.shift();
+
+                        if (data === undefined) {
                             reject(
                                 new Error(
                                     'Internal error: Queue is empty, but dataAvailable event happened.'
                                 )
                             );
+                        } else {
+                            resolve(data.data);
                         }
                     };
                 }
@@ -491,8 +535,8 @@ export default class WebSocketPromiseBased
      *
      * @param openEvent
      */
-    private handleOpen(openEvent: Event) {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: handleOpen()`);
+    private handleOpen(openEvent: unknown) {
+        MessageBus.send('debug', `${this.id}: handleOpen()`);
 
         // Wakeup the reader in waitForOpen if somebody waits
         if (this.socketOpenFn) {
@@ -509,11 +553,13 @@ export default class WebSocketPromiseBased
      * @param messageEvent
      */
     private handleMessage(messageEvent: MessageEvent) {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: handleMessage(${messageEvent.data})`);
+        MessageBus.send('debug', `${this.id}: handleMessage(${messageEvent.data})`);
+
         if (WebSocketPromiseBased.isPing(messageEvent)) {
             this.sendPongMessage();
             return;
         }
+
         if (WebSocketPromiseBased.isPong(messageEvent)) {
             this.onPong.emit();
             return;
@@ -526,9 +572,11 @@ export default class WebSocketPromiseBased
         // If the queue is full, then we reject the next reader
         if (this.dataQueue.length >= this.maxDataQueueSize) {
             this.dataQueueOverflow = true;
+
             if (this.dataAvailableFn) {
                 this.dataAvailableFn(Error('The incoming message data queue overflowed.'));
             }
+
             return;
         }
 
@@ -551,14 +599,17 @@ export default class WebSocketPromiseBased
             throw new Error('No websocket is bound to this instance.');
         }
 
-        if (this.webSocket.readyState !== WebSocketWS.OPEN) {
+        if (this.webSocket.readyState !== WebSocket.OPEN) {
             let errorMessage = 'The websocket is closed.';
+
             if (this.closeReason !== '') {
                 errorMessage += ` Close Reason: '${this.closeReason}'.`;
             }
+
             if (this.firstError !== '') {
                 errorMessage += ` First Error: '${this.firstError}'.`;
             }
+
             if (this.lastError !== '') {
                 errorMessage += ` Last Error: '${this.lastError}'.`;
             }
@@ -574,11 +625,13 @@ export default class WebSocketPromiseBased
      * @param closeEvent
      */
     private handleClose(closeEvent: CloseEvent) {
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: handleClose()`);
+        MessageBus.send('debug', `${this.id}: handleClose()`);
         this.closeReason = closeEvent.reason;
+
         if (this.dataAvailableFn) {
             this.dataAvailableFn(new Error('Connection was closed: ' + closeEvent.reason));
         }
+
         if (this.socketOpenFn) {
             this.socketOpenFn(new Error('Connection was closed: ' + closeEvent.reason));
         }
@@ -593,21 +646,21 @@ export default class WebSocketPromiseBased
      * @param errorEvent
      */
     private handleError(errorEvent: Event) {
-        // The 'ws' package contains a .message member. we check for it even if the type itself
-        // does not contain it.
-        const message = (errorEvent as unknown as {message: string | undefined}) && '';
+        MessageBus.send('debug', `${this.id}: handleError()`);
+        const errMessage = (errorEvent as any).message && 'unkown error';
 
-        MessageBus.send('debug', `${wslogId(this.webSocket)}: handleError()`);
         if (this.firstError === '') {
-            this.firstError = message;
+            this.firstError = errMessage;
         } else {
-            this.lastError = message;
+            this.lastError = errMessage;
         }
+
         if (this.dataAvailableFn) {
-            this.dataAvailableFn(new Error(message));
+            this.dataAvailableFn(new Error(errMessage));
         }
+
         if (this.socketOpenFn) {
-            this.socketOpenFn(new Error(message));
+            this.socketOpenFn(new Error(errMessage));
         }
         this.stopPingPong();
     }
@@ -644,7 +697,7 @@ export default class WebSocketPromiseBased
         }
     }
 
-    private async waitForPong(): Promise<void> {        
+    private async waitForPong(): Promise<void> {
         return new Promise((resolve, reject) => {
             let disconnectPong: () => void;
             let disconnectStopPingPong: () => void;
@@ -667,10 +720,7 @@ export default class WebSocketPromiseBased
      * @param pongTimeout - Time to wait for the pong (after a ping) before severing the connection.
      */
     private startPingPong(pingInterval: number, pongTimeout: number): void {
-        MessageBus.send(
-            'debug',
-            `${wslogId(this.webSocket)}: startPingPong(${pingInterval}, ${pongTimeout})`
-        );
+        MessageBus.send('debug', `${this.id}: startPingPong(${pingInterval}, ${pongTimeout})`);
 
         if (this.isPinging) {
             throw new Error('Already ping / ponging');
@@ -731,7 +781,7 @@ export default class WebSocketPromiseBased
      * Stops the ping / pong process.
      */
     private stopPingPong(): void {
-        MessageBus.send('log', `${wslogId(this.webSocket)}: stopPingPong()`);
+        MessageBus.send('log', `${this.id}: stopPingPong()`);
 
         if (!this.isPinging) {
             return;

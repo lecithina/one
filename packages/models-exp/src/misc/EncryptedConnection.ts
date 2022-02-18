@@ -20,13 +20,14 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
      * message.
      */
     public onMessage = new OEvent<(decrypted: Uint8Array) => void>();
+
     /**
      * Event is emitted when the message data type is invalid or the decryption fails.
      */
     public onError = new OEvent<(error: any) => void>();
 
     public webSocketPB: WebSocketPromiseBased; // Websocket used for communication
-    protected sharedKey: Uint8Array | null = null; // The shared key used for encryption
+    private sharedKey: Uint8Array; // The shared key used for encryption
     private localNonceCounter: number = 0; // The counter for the local nonce
     private remoteNonceCounter: number = 0; // The counter for the remote nonce
 
@@ -37,14 +38,14 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
      * by a derived class through some kind of key negotiation procedure before the encryption
      * actually works.
      *
-     * @param ws - The websocket that is used to exchange encrypted
-     * messages.
-     * @param evenLocalNonceCounter - If true the local instance uses even nonces,
-     * otherwise odd.
+     * @param ws                    - The websocket that is used to exchange encrypted messages.
+     * @param sharedKey             - the key used for encryption
+     * @param evenLocalNonceCounter - If true the local instance uses even nonces, otherwise odd.
      */
-    constructor(ws: WebSocketPromiseBased, evenLocalNonceCounter: boolean) {
+    constructor(ws: WebSocketPromiseBased, sharedKey: Uint8Array, evenLocalNonceCounter: boolean) {
         super();
         this.webSocketPB = ws;
+        this.sharedKey = sharedKey;
 
         // For simplicity we will count with the number type and it has a width of 32 bit
         // when doing logic operations (when converting to Uint8Array). So we need to be
@@ -67,14 +68,16 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
         this.webSocketPB.onMessage((message: MessageEvent) => {
             // Only send events for encrypted messages and when the event interface is activated.
             // Because of nonce counting we can't have both running.
-            if (this.sharedKey && this.webSocketPB.disableWaitForMessage) {
+            if (this.webSocketPB.disableWaitForMessage) {
                 try {
                     MessageBus.send('debug', "Message received via 'message' event.");
+
                     if (!(message.data instanceof ArrayBuffer)) {
                         throw new Error(
                             'Encrypted connections must use ArrayBuffer for transmitting data.'
                         );
                     }
+
                     const decrypted = this.decryptMessage(new Uint8Array(message.data));
                     this.emit('message', decrypted);
                     this.onMessage.emit(decrypted);
@@ -148,6 +151,7 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
      *
      * This timeout specifies how long the connection will wait for new messages in the wait*
      * methods.
+     *
      * @param timeout - The new timeout. -1 means forever, > 0 is the time in ms.
      */
     set requestTimeout(timeout: number) {
@@ -201,8 +205,8 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
      * @param timeout - Number of msecs to wait for the message. -1 to wait forever
      * @param typekey - The name of the member that holds the type that is checked for
      * equality with the type param.
-     * @return The promise will resolve when a value was
-     * received. The value will be the `JSON.parse' result object. The promise will reject when
+     * @returns The promise will resolve when a value was received. The value will be the
+     * 'JSON.parse' result object. The promise will reject when
      * 1) the timeout expired
      * 2) the connection was closed
      * 3) the type of the received message doe not match parameter 'type'
@@ -232,9 +236,9 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
     /**
      * Wait for an incoming message for a specified period of time.
      *
-     * @param  timeout - Number of msecs to wait for the message. -1 to wait forever
-     * @return The promise will resolve when a value was received. The value will
-     * be the `JSON.parse` object The promise will reject when
+     * @param timeout - Number of msecs to wait for the message. -1 to wait forever
+     * @returns The promise will resolve when a value was received. The value will be the
+     * `JSON.parse` object The promise will reject when
      * 1) the timeout expired
      * 2) the connection was closed
      * 3) the type of the received message doe not match parameter 'type'
@@ -302,17 +306,17 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
 
         const nonce = this.getAndIncRemoteNonce();
         const plainText = tweetnacl.box.open.after(cypherText, nonce, this.sharedKey);
+
         if (!plainText) {
             this.close();
             throw new Error('Decryption of message failed.');
         }
+
         return plainText;
     }
 
     /**
      * Returns and then increases the local nonce counter.
-     *
-     * @returns
      */
     private getAndIncLocalNonce(): Uint8Array {
         const nonce = EncryptedConnection.nonceCounterToArray(this.localNonceCounter);
@@ -322,8 +326,6 @@ class EncryptedConnection extends EventEmitter implements EncryptedConnectionInt
 
     /**
      * Returns and then increases the remote nonce counter.
-     *
-     * @returns
      */
     private getAndIncRemoteNonce(): Uint8Array {
         const nonce = EncryptedConnection.nonceCounterToArray(this.remoteNonceCounter);
