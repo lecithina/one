@@ -36,6 +36,7 @@ import {CREATION_STATUS} from '../storage-base-common';
 import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
+import {isHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 
@@ -326,6 +327,11 @@ export function closeStorage(): void {
  * @returns {Promise<void>}
  */
 export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+    // This check added to prevent rm() below from removing something it shouldn't.
+    if (!isHash(instanceIdHash)) {
+        throw createError('SB-DELST1', {instanceIdHash});
+    }
+
     const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
 
     const storage = await doesStorageExist(instanceIdHash);
