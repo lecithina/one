@@ -287,6 +287,7 @@ const ERRORS = {
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',
     'SB-INIIT14': 'Opening of database "$dbName" aborted: Unexpected close event',
+    'SB-DELST1': 'ID hash parameter is not a hash: $instanceIdHash',
     'SB-READ': 'Error while trying to read file $filename [$type]: $err',
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
