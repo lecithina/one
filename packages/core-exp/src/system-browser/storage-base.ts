@@ -8,6 +8,10 @@
 /**
  * # Storage module for browser platform
  *
+ * ## IndexedDB SPec and Examples
+ *
+ * {@link https://www.w3.org/TR/IndexedDB/#introduction}
+ *
  * ## Reliability of IndexedDB
  *
  * Writing data: When the "oncomplete" event of the transaction fires write operations are not
@@ -73,16 +77,29 @@
  * platform-independent.
  */
 
+/**
+ * @typedef {object} IndexedDBEvent
+ * @property {('ABORT' | 'CLOSE' | 'ERROR')} code
+ * @property {string} message
+ */
+export interface IndexedDBEvent {
+    code: 'ABORT' | 'CLOSE' | 'ERROR';
+    message: string;
+}
+
 import {createError} from '../errors';
-import {closeInstance} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
+import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source';
+import {createEventSource} from '../util/one-event-source';
+import {wait} from '../util/promise';
 import {stringify} from '../util/sorted-stringify';
 import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
+import {isHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {
@@ -94,23 +111,28 @@ import {
     initEncryption
 } from './storage-crypto';
 
-let DB: undefined | IDBDatabase;
-let DB_NAME: undefined | string;
-
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the
 const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
 
-const DEFAULT_DB_NAME = 'OneDB';
+const DEFAULT_BASE_NAME = 'OneDB';
+
+let BASE_NAME: undefined | string;
+let INSTANCE_ID: undefined | SHA256IdHash<Instance>;
+let DB: undefined | IDBDatabase;
 
 /**
- * The directory given to initInstance() that holds all instance directories. The directory for
- * the current instance named with its Instance ID hash is in this directory, and so are any
- * other instances that were given the same directory in their instance options.
- * This exists for compatibility with the node.js storage-base, where this is the base directory.
- * @type {string|undefined}
+ * @private
+ * @type {OneEventSource<IndexedDBEvent>}
  */
-let BASE_NAME: string | undefined;
+const indexedDbEvent: OneEventSource<IndexedDBEvent> = createEventSource();
+
+/**
+ * Emits events of type {@link IndexedDBEvent}
+ * @static
+ * @type {OneEventSourceConsumer<IndexedDBEvent>}
+ */
+export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = indexedDbEvent.consumer;
 
 /**
  * Set the base DB name, but it can only be set once. Calling this function again with a
@@ -120,10 +142,10 @@ let BASE_NAME: string | undefined;
  * not require this information.
  * @static
  * @async
- * @param {string} [name=DEFAULT_DB_NAME]
+ * @param {string} [name=DEFAULT_BASE_NAME]
  * @returns {undefined}
  */
-export function setBaseDirOrName(name: string = DEFAULT_DB_NAME): void {
+export function setBaseDirOrName(name: string = DEFAULT_BASE_NAME): void {
     if (BASE_NAME !== undefined && BASE_NAME !== name) {
         throw createError('SB-SETDIR', {dir: BASE_NAME});
     }
@@ -156,11 +178,11 @@ export function getDbInstance(): IDBDatabase {
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getDbName(): string {
-    if (DB_NAME === undefined) {
+    if (BASE_NAME === undefined) {
         throw createError('SB-NO-INIT2');
     }
 
-    return DB_NAME;
+    return `${BASE_NAME}#${INSTANCE_ID}`;
 }
 
 /**
@@ -182,6 +204,7 @@ function wipeStorageFn(): Promise<void> {
             const objectStore = transaction.objectStore(type);
             const getAllKeysRequest = objectStore.getAllKeys();
 
+            // TODO This bubbles up to the transaction, do we need this?
             getAllKeysRequest.onerror = () =>
                 reject(createError('SB-WIPE2', getAllKeysRequest.error));
 
@@ -196,6 +219,56 @@ function wipeStorageFn(): Promise<void> {
             };
         }
     });
+}
+
+const INSTANCES_KEY_STORE = 'instances';
+
+/**
+ * @private
+ * @returns {Array<SHA256IdHash<Instance>> | null}
+ */
+function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
+    const content = localStorage.getItem(INSTANCES_KEY_STORE);
+
+    if (content === null) {
+        return [];
+    }
+
+    const instances = JSON.parse(content);
+
+    if (!Array.isArray(instances) || instances.every(value => isHash(value))) {
+        throw createError('SB-RIFS1', {instances});
+    }
+
+    return instances;
+}
+
+/**
+ * Persist the given instance id hash into the `localStorage` under the
+ * {@link INSTANCES_STORE_KEY} key
+ * @private
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @returns {undefined}
+ */
+function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): void {
+    const instances = retrieveInstanceIdHashesFromStore();
+
+    if (!instances.includes(instanceIdHash)) {
+        instances.push(instanceIdHash);
+        localStorage.setItem(INSTANCES_KEY_STORE, stringify(instances));
+    }
+}
+
+/**
+ * Checks if the given instanceIdHash exists or not in `localStorage` under the
+ * {@link INSTANCES_KEY_STORE} key
+ * @private
+ * @param {SHA256IdHash<Instance>} instanceIdHash
+ * @returns {boolean}
+ */
+function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
+    const instances = retrieveInstanceIdHashesFromStore();
+    return instances.includes(instanceIdHash);
 }
 
 /**
@@ -231,7 +304,7 @@ function wipeStorageFn(): Promise<void> {
 export function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = DEFAULT_DB_NAME,
+    name = DEFAULT_BASE_NAME,
     nHashCharsForSubDirs = 0,
     storageInitTimeout = 1000,
     encryptStorage = false,
@@ -254,12 +327,8 @@ export function initStorage({
             throw createError('SB-INIT6');
         }
 
-        // This initStorage() call is a re-initialization of the instance: First close the old
-        // database. SUCCESS NOT GUARANTEED: The function returns right away, but the actual
-        // closing is done in a separate thread and waits until any remaining transactions finish.
         if (DB !== undefined) {
-            DB.close();
-            DB = undefined;
+            throw createError('SB-INIT2', {name: DB.name});
         }
 
         setBaseDirOrName(name);
@@ -267,32 +336,23 @@ export function initStorage({
         const dbName = `${BASE_NAME}#${instanceIdHash}`;
 
         // https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest
-        const request = indexedDB.open(dbName, 1);
+        const dbOpenRequest = indexedDB.open(dbName, 1);
 
         // Special IDBOpenDBRequest event
-        request.onblocked = () => reject(createError('SB-INIIT11', {dbName}));
+        // Fired when an open connection to a database is blocking a versionchange transaction
+        // on the same database.
+        dbOpenRequest.onblocked = () => reject(createError('SB-INIIT11', {dbName}));
 
-        // Create the ObjectStores. If the event handler exits successfully, the success-handler
-        // of the "open database" request will then be triggered.
+        // The upgradeneeded event is fired when an attempt was made to open a database with a
+        // version number higher than its current version.
+        // https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest/upgradeneeded_event
+        // Here we create the ObjectStores. If the event handler exits successfully, the
+        // success-handler of the "open database" request will then be triggered.
         // See https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB
         // Section "Creating or updating the version of the database"
         // Special IDBOpenDBRequest event
-        request.onupgradeneeded = _event => {
-            const db = request.result;
-
-            // See https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/onerror
-            db.onerror = () => reject(createError('SB-INIIT12"', {dbName}));
-            db.onabort = () => reject(createError('SB-INIIT13', {dbName}));
-
-            // The close event is fired on IDBDatabase when the database connection is
-            // unexpectedly closed. This could happen, for example, if the underlying storage is
-            // removed or if the user clears the database in the browser's history preferences.
-            // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/close_event
-            db.onclose = () => reject(createError('SB-INIIT14', {dbName}));
-
-            db.onversionchange = _vc_event => {
-                // Nothing here yet.
-            };
+        dbOpenRequest.onupgradeneeded = _event => {
+            const db = dbOpenRequest.result;
 
             // Now store is available to be populated
             // Unused because the onsuccess handler is automatically called.
@@ -309,11 +369,68 @@ export function initStorage({
         };
 
         // Standard IDBRequest event (inherited by IDBOpenDBRequest)
-        request.onerror = () => reject(createError('SB-INIT10', request.error));
+        dbOpenRequest.onerror = () => reject(createError('SB-INIT10', dbOpenRequest.error));
 
         // Standard IDBRequest event (inherited by IDBOpenDBRequest)
-        request.onsuccess = () => {
-            DB = request.result;
+        dbOpenRequest.onsuccess = () => {
+            const db = dbOpenRequest.result;
+
+            // An event fired when a request returns an error and the event bubbles up to the
+            // connection object.
+            // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/error_event
+            db.onerror = () =>
+                indexedDbEvent.dispatch({
+                    code: 'ERROR',
+                    message: 'Transaction error'
+                });
+
+            // The abort event is fired when an IndexedDB transaction is aborted.
+            // This non-cancelable event bubbles to the associated IDBDatabase object (i.e. here).
+            // The event.target property refers to the IDBTransaction object that bubbles up.
+            // https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/abort_event
+            db.onabort = () =>
+                indexedDbEvent.dispatch({
+                    code: 'ABORT',
+                    message: 'Transaction aborted'
+                });
+
+            // The close event is fired on IDBDatabase when the database connection is
+            // unexpectedly closed. This could happen, for example, if the underlying storage is
+            // removed or if the user clears the database in the browser's history preferences.
+            // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/close_event
+            // The close event only fires if the connection closes abnormally, e.g. if the
+            // origin’s storage is cleared, or there is corruption or an I/O error. If close()
+            // is called explicitly the event does not fire.
+            // https://www.w3.org/TR/IndexedDB/#closing-connection
+            db.onclose = () =>
+                indexedDbEvent.dispatch({
+                    code: 'CLOSE',
+                    message: 'Unexpected close event'
+                });
+
+            // The versionchange event is fired when a database structure change (upgradeneeded
+            // event send on an IDBOpenDBRequest or IDBFactory.deleteDatabase) was requested
+            // elsewhere (most probably in another window/tab on the same computer).
+            // https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/versionchange_event
+            // A versionchange will be fired at an open connection if an attempt is made to
+            // upgrade or delete the database. This gives the connection the opportunity to
+            // close to allow the upgrade or delete to proceed.
+            // https://www.w3.org/TR/IndexedDB/#database-connection
+            db.onversionchange = _vc_event => {
+                // We need to unblock whatever happens, in any case the DB can not be used any
+                // more after this event.
+                // We don't have structure changes, version number always is 1, so there has to
+                // be a deleteDatabase() somewhere (e.g. in another tab). By closing we
+                // unblock it and  allow it to proceed.
+                db.close();
+                indexedDbEvent.dispatch({
+                    code: 'CLOSE',
+                    message: 'Unexpected versionchange event, closing the database'
+                });
+            };
+
+            DB = db;
+            INSTANCE_ID = instanceIdHash;
 
             // Firefox does not have indexedDB.databases implemented, so we must persist the
             // instanceIdHash in the SettingsStore. Reference
@@ -331,8 +448,6 @@ export function initStorage({
                                 persistInstanceIdHashToStore(instanceIdHash);
                             }
 
-                            DB_NAME = dbName;
-
                             resolve();
                         })
                         .catch(reject);
@@ -345,8 +460,8 @@ export function initStorage({
             // This property can be null for certain requests, for example those returned from
             // IDBFactory.open unless an upgrade is needed.
             // https://developer.mozilla.org/en-US/docs/Web/API/IDBRequest
-            if (request.transaction !== null) {
-                request.transaction.abort();
+            if (dbOpenRequest.transaction !== null) {
+                dbOpenRequest.transaction.abort();
             }
 
             reject(new Error(`Timeout after ${storageInitTimeout} ms`));
@@ -355,106 +470,69 @@ export function initStorage({
 }
 
 /**
- * Persist the given instance id hash into the `localStorage` under the
- * {@link INSTANCES_STORE_KEY} key
- * @param {SHA256IdHash<Instance>} instanceIdHash
- */
-function persistInstanceIdHashToStore(instanceIdHash: SHA256IdHash<Instance>): void {
-    const instances = retrieveInstanceIdHashesFromStore();
-
-    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
-
-    if (foundInstance === undefined) {
-        instances.push(instanceIdHash);
-        localStorage.setItem(INSTANCES_KEY_STORE, stringify(instances));
-    }
-}
-
-/**
- * Closes the IndexedDB once all running transactions have finished.
+ * Closes the IndexedDB once all running transactions have finished. Closing is done in a
+ * separate thread, so when this function returns the IndexedDB may still be open.
+ * If there is no open database the function does nothing.
+ * @static
+ * @returns {undefined}
  */
 export function closeStorage(): void {
-    try {
-        // throws error if the db instance is null
-        const dbInstance = getDbInstance();
-        dbInstance.close();
-    } catch (_) {
-        // ignored
+    if (DB !== undefined) {
+        DB.close();
     }
 
     DB = undefined;
-    DB_NAME = undefined;
+    INSTANCE_ID = undefined;
 }
 
 /**
- * Deletes the storage by the given instanceIdHash if it exists.
+ * Deletes the storage by the given instanceIdHash if it exists. If there is no such database
+ * nothing happens.
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {Promise<void>}
  */
-export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
-    const databaseName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
+export function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+    // The wait() gives a previous db.close() time to finish.
+    // When calling this function milliseconds should not be critical anyway, and we have no
+    // good way to know when db.close() is actually done since when it finishes the close-action
+    // is performed in another thread, so if someone has the unfortunately synchronous
+    // db.close() followed by deleteStorage immediately this would be blocked.
+    return wait(10).then(
+        () =>
+            new Promise<void>((resolve, reject) => {
+                // This check added to prevent rm() below from removing something it shouldn't.
+                if (!isHash(instanceIdHash)) {
+                    return reject(createError('SB-DELST1', {instanceIdHash}));
+                }
 
-    const storage = await doesStorageExist(instanceIdHash);
+                // https://developer.mozilla.org/en-US/docs/Web/API/IDBFactory/deleteDatabase
+                const request = indexedDB.deleteDatabase(`${BASE_NAME}#${instanceIdHash}`);
 
-    if (!storage) {
-        // if the storage does not exist, do nothing
-        return;
-    }
+                request.onerror = event => {
+                    reject(event);
+                };
 
-    await new Promise<void>((resolve, reject) => {
-        const dbName = `${databaseName}#${instanceIdHash}`;
+                request.onblocked = _event => {
+                    reject(new Error('Database deletion blocked'));
+                };
 
-        try {
-            // If it's the current instance
-            if (dbName === getDbName()) {
-                closeInstance();
-            }
-        } catch (_ignore) {
-            // ignore
-        }
-
-        // Give close() some time
-        setTimeout(function innerDelIndexedDB() {
-            const request = indexedDB.deleteDatabase(dbName);
-
-            request.onerror = event => {
-                reject(event);
-            };
-
-            request.onblocked = _event => {
-                reject(new Error('Database deletion blocked'));
-            };
-
-            request.onsuccess = _event => {
-                DB_NAME = undefined;
-                resolve();
-            };
-        }, 10);
-    });
-}
-
-/**
- * Checks if the given instanceIdHash exists or not in `localStorage` under the
- * {@link INSTANCES_KEY_STORE} key
- * @param {SHA256IdHash<Instance>} instanceIdHash
- * @returns {boolean}
- */
-function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolean {
-    const instances = retrieveInstanceIdHashesFromStore();
-    const foundInstance = instances.find(idHash => idHash === instanceIdHash);
-    return foundInstance !== undefined;
+                request.onsuccess = _event => {
+                    resolve();
+                };
+            })
+    );
 }
 
 /**
  * Checks if the instance exists or not.
+ * @static
+ * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    const databaseName = DB_NAME === undefined ? DEFAULT_DB_NAME : DB_NAME;
-
     // Firefox does not have this call implemented, so we must check in `localStorage` for the DB
     // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
     if (indexedDB.databases === undefined) {
@@ -463,7 +541,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 
     const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
         if (db.name !== undefined) {
-            result.push(db.name.replace(databaseName + '#', '') as SHA256IdHash<Instance>);
+            result.push(db.name.replace(BASE_NAME + '#', '') as SHA256IdHash<Instance>);
         }
 
         return result;
@@ -476,6 +554,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 
 /**
  * @static
+ * @async
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<string>} Resolves with a string. The promise is rejected if the file does
@@ -492,7 +571,7 @@ export function readUTF8TextFile(
         if (filename === undefined) {
             // NOTE: throw synchronous errors (also prevents any further execution of the
             // function), reject() is used for ASYNCHRONOUS errors.
-            throw createError('SB-READ1');
+            return reject(createError('SB-READ1'));
         }
 
         const transaction = getDbInstance().transaction(type);
@@ -1021,20 +1100,4 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
         hash,
         status
     };
-}
-
-const INSTANCES_KEY_STORE = 'instances';
-
-/**
- *
- * @returns {Array<SHA256IdHash<Instance>> | null}
- */
-function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
-    const content = localStorage.getItem(INSTANCES_KEY_STORE);
-
-    if (content === null) {
-        return [];
-    }
-
-    return JSON.parse(content);
 }
