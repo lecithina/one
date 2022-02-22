@@ -273,10 +273,10 @@ export async function initStorage({
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
 }: {
     instanceIdHash: SHA256IdHash<Instance>;
-    wipeStorage: boolean;
-    name: string;
-    nHashCharsForSubDirs: number;
-    encryptStorage: boolean;
+    wipeStorage?: boolean;
+    name?: string;
+    nHashCharsForSubDirs?: number;
+    encryptStorage?: boolean;
     secretForStorageKey: string | null;
 }): Promise<void> {
     if (encryptStorage) {

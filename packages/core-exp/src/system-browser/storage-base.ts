@@ -238,11 +238,11 @@ export function initStorage({
     secretForStorageKey
 }: {
     instanceIdHash: SHA256IdHash<Instance>;
-    wipeStorage: boolean;
-    name: string;
-    nHashCharsForSubDirs: number;
-    storageInitTimeout: number;
-    encryptStorage: boolean;
+    wipeStorage?: boolean;
+    name?: string;
+    nHashCharsForSubDirs?: number;
+    storageInitTimeout?: number;
+    encryptStorage?: boolean;
     secretForStorageKey: string | null;
 }): Promise<void> {
     return new Promise((resolve, reject) => {
