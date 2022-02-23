@@ -446,6 +446,11 @@ export function initStorage({
                             persistInstanceIdHashToStore(instanceIdHash);
                         }
 
+                        // Not clearing the timeout does not hurt because after the promise is
+                        // resolved a subsequent reject has no consequence. However, leaving a
+                        // timeout running is not necessary if we can just clear it so easily.
+                        clearTimeout(rejectRaceTimeout);
+
                         resolve();
                     })
                 )
@@ -458,7 +463,7 @@ export function initStorage({
         };
 
         // Start a race between resolve and reject (first one wins the Promise)
-        setTimeout(() => {
+        const rejectRaceTimeout = setTimeout(() => {
             // This property can be null for certain requests, for example those returned from
             // IDBFactory.open unless an upgrade is needed.
             // https://developer.mozilla.org/en-US/docs/Web/API/IDBRequest
