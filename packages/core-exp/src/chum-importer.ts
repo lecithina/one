@@ -268,7 +268,7 @@ export async function createChumImporter({
 
         // The 2nd condition merely avoids the tiny overhead of calling resolve() more than
         // once, even if that is okay. Micro-optimization...
-        if (!keepRunning && remoteTimestamp > 0) {
+        if (!keepRunning && timestamp > 0) {
             importerTracker.resolve();
         }
     }
