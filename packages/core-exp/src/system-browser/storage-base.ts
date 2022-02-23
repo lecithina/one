@@ -429,30 +429,32 @@ export function initStorage({
                 });
             };
 
+            // Needs to be set for wipeStorage and initEncryption. At this poin storage and
+            // instance are already available so this is semantically correct - but if either of
+            // those functions fail we must reset those values to undefined again.
             DB = db;
             INSTANCE_ID = instanceIdHash;
 
-            // Firefox does not have indexedDB.databases implemented, so we must persist the
-            // instanceIdHash in the SettingsStore. Reference
-            // (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
-            const wipePromise = wipeStorage ? wipeStorageFn() : Promise.resolve();
-            wipePromise
-                .then(() => {
-                    initEncryption(secretForStorageKey, encryptStorage)
-                        .then(() => {
-                            // Firefox does not have this call implemented
-                            // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
-                            // We need to manually store each DB to be able to know which ones
-                            // we have.
-                            if (indexedDB.databases === undefined) {
-                                persistInstanceIdHashToStore(instanceIdHash);
-                            }
+            (wipeStorage ? wipeStorageFn() : Promise.resolve())
+                .then(() =>
+                    initEncryption(secretForStorageKey, encryptStorage).then(() => {
+                        // Firefox does not have this call implemented
+                        // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
+                        // We need to manually store each DB to be able to know which ones
+                        // we have.
+                        if (indexedDB.databases === undefined) {
+                            persistInstanceIdHashToStore(instanceIdHash);
+                        }
 
-                            resolve();
-                        })
-                        .catch(reject);
-                })
-                .catch(reject);
+                        resolve();
+                    })
+                )
+                .catch(err => {
+                    db.close();
+                    DB = undefined;
+                    INSTANCE_ID = undefined;
+                    reject(err);
+                });
         };
 
         // Start a race between resolve and reject (first one wins the Promise)
