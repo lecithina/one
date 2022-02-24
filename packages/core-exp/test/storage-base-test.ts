@@ -1042,10 +1042,17 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // no Instance or owner (Person) objects can be touched.
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
 
-        await closeAndDeleteCurrentInstance();
+        try {
+            await closeAndDeleteCurrentInstance();
+            expect(false).to.be.true;
+        } catch (err) {
+            expect(err.code).to.equal('IN-CADCI1');
+        }
     });
 
     it('should refuse to start instance if "secret" is skipped', async () => {
+        closeInstance();
+
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
             secret: 'ONE KEY',
@@ -1075,10 +1082,17 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain(isPlatformNodeJs ? 'IC-CSKL2' : 'IN-INIT2');
 
-        await closeAndDeleteCurrentInstance();
+        try {
+            await closeAndDeleteCurrentInstance();
+            expect(false).to.be.true;
+        } catch (err) {
+            expect(err.code).to.equal('IN-CADCI1');
+        }
     });
 
     it('should start instance if "secret" is correct', async () => {
+        closeInstance();
+
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
             secret: 'ONE KEY',
@@ -1115,6 +1129,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         if (platform !== PLATFORMS.NODE_JS) {
             return;
         }
+
+        closeInstance();
 
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
@@ -1153,6 +1169,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             return;
         }
 
+        closeInstance();
+
         async function fn(): Promise<void> {
             await StorageTestInit.init({
                 email: 'test@test.com',
@@ -1168,7 +1186,12 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.instanceof(Error);
         expect(result.code).to.equal('IN-INIT2');
 
-        await closeAndDeleteCurrentInstance();
+        try {
+            await closeAndDeleteCurrentInstance();
+            expect(false).to.be.true;
+        } catch (err) {
+            expect(err.code).to.equal('IN-CADCI1');
+        }
     });
 
     it('(node.js) should NOT start instance if "secret" is not null 2nd time', async () => {
@@ -1176,6 +1199,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         if (platform !== PLATFORMS.NODE_JS) {
             return;
         }
+
+        closeInstance();
 
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
@@ -1206,10 +1231,17 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.instanceof(Error);
         expect(result.message).to.contain('IC-AUTH');
 
-        await closeAndDeleteCurrentInstance();
+        try {
+            await closeAndDeleteCurrentInstance();
+            expect(false).to.be.true;
+        } catch (err) {
+            expect(err.code).to.equal('IN-CADCI1');
+        }
     });
 
     it('should start the instance if key pairs are provided', async () => {
+        closeInstance();
+
         // Required cast since they are hardcoded
         const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
@@ -1247,6 +1279,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         if (platform !== PLATFORMS.NODE_JS) {
             return;
         }
+
+        closeInstance();
 
         // Required cast since they are hardcoded
         const instanceKeyOptions: StorageHelpersInitOpts = {
@@ -1286,6 +1320,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         if (platform !== PLATFORMS.NODE_JS) {
             return;
         }
+
+        closeInstance();
 
         // Required cast since they are hardcoded
         const instanceKeyOptions: StorageHelpersInitOpts = {
@@ -1335,6 +1371,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     });
 
     it('should load types stored with an instance', async () => {
+        closeInstance();
+
         const instanceObjInitial = await StorageTestInit.init({
             email: 'test@test.com',
             name: 'test',
@@ -1422,7 +1460,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
             const existingInstance = await getObjectByIdHash(instanceIdHash);
 
-            expect(existingInstance.obj.$type$).to.be.equal('Instance');
+            expect(existingInstance.obj.$type$).to.equal('Instance');
         }
     });
 

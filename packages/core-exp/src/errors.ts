@@ -134,6 +134,7 @@ const ERRORS = {
 
     'M2IH-FET1': 'Did not find end tag; Starting from position $position in $html',
     'M2IH-XID1': 'Did not find ID property "$itemprop" in $microdata',
+    'M2IH-CALC1': 'Hash $hash already is an ID hash',
 
     'M2O-PV1': 'Property "$itemprop" is not a valid hash: "$valueStr"',
     'M2O-PV2': 'Expected end tag $endStr not found at $position',
@@ -275,6 +276,7 @@ const ERRORS = {
     'SB-NO-INIT1': 'Storage not initialized',
     'SB-NO-INIT2': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
+    'SB-INIT2': 'IndexedDB with name "$name" is already open, close it first',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
     'SB-INIT4':
         'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
@@ -287,6 +289,7 @@ const ERRORS = {
     'SB-INIIT12': 'Error opening database "$dbNme"',
     'SB-INIIT13': 'Opening of database "$dbName" aborted',
     'SB-INIIT14': 'Opening of database "$dbName" aborted: Unexpected close event',
+    'SB-DELST1': 'ID hash parameter is not a hash: $instanceIdHash',
     'SB-READ': 'Error while trying to read file $filename [$type]: $err',
     'SB-READ1': 'No filename given',
     'SB-READ2': 'File not found: $filename [$type]',
