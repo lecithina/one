@@ -37,9 +37,15 @@
  */
 
 import {calculateIdHash} from './microdata-to-id-hash';
-import type {HashTypes, OneVersionedObjectTypes} from './recipes';
-import {createLruMap} from './util/lru-map';
+import type {
+    BLOB,
+    CLOB,
+    HashTypes,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypes
+} from './recipes';
 import type {LruMapObj} from './util/lru-map';
+import {createLruMap} from './util/lru-map';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
@@ -69,6 +75,13 @@ const idHashCache: LruMapObj<SHA256Hash<any>, null | SHA256IdHash> = createLruMa
 export function setIdHash(hash: SHA256Hash<any>, idHash: null | SHA256IdHash): void {
     idHashCache.set(hash, idHash);
 }
+
+export async function getIdHash<T extends OneVersionedObjectTypes>(
+    hash: SHA256Hash<T>
+): Promise<SHA256IdHash<T>>;
+export async function getIdHash<T extends OneUnversionedObjectTypes | BLOB | CLOB>(
+    hash: SHA256Hash<T>
+): Promise<undefined>;
 
 /**
  * Get an ID hash either from the (LRU) ID hash cache, or calculate it and in addition to
