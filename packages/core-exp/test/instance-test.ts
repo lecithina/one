@@ -1,3 +1,6 @@
+import {expect} from 'chai';
+
+import type {InstanceOptions} from '../lib/instance';
 import {
     initInstance,
     getInstanceIdHash,
@@ -7,9 +10,8 @@ import {
     deleteInstance,
     instanceExists
 } from '../lib/instance';
-import {expect} from 'chai';
 
-const instanceOptions = {
+const instanceOptions: InstanceOptions = {
     name: 'instance-function-tests',
     email: 'ownerEmail',
     secret: 'ownerSecret',
