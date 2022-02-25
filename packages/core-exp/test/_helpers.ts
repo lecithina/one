@@ -6,7 +6,7 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import {initInstance} from '../lib/instance';
+import {deleteInstance, initInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
 import type {Instance, Module, OneObjectTypeNames, Recipe} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
@@ -130,6 +130,21 @@ export async function init({
     }
 
     return instanceObj;
+}
+
+/**
+ * Frontend to deleteInstance that sets teh default values to the same ones used in init(). It
+ * also ignores errors if the instance does not exist, since this is just for test cleanup.
+ * @param {string} instanceName
+ * @param {string} email
+ * @returns {Promise<void>}
+ */
+export async function remove(instanceName = 'test', email = 'test@test.com'): Promise<void> {
+    try {
+        await deleteInstance(instanceName, email);
+    } catch (_) {
+        // Ignore
+    }
 }
 
 /**

@@ -14,12 +14,12 @@ installing [git for Windows](https://git-scm.com/downloads) and [ConEmu](https:/
 ### To include ONE in another project
 
 **Before installing** the one.core package and if your target platform is not _node.js_ — which
-is the default — set refinio.platform in package.json to either `nodejs`, `browser`
+is the default — set `refinio.platform` in package.json to either `nodejs`, `browser`
 or to `rn` for a React Native target.
 
 The reason is that during package installation the `build.js` script of one.core will run to
 create the `lib/` folder. The script queries this environment variable, if it is set, to choose
-the `src/system-[platform]/` folder for `lib/system/`. By default the _node.js_ platform code is
+the `src/system-[platform]/` folder for `lib/system/`. By default, the _node.js_ platform code is
 used.
 
 Next, provided you have access to the thus far private REFINIO one.core repository, in your
@@ -58,13 +58,13 @@ How we achieve this uses three TypeScript features:
   for all ONE object `interface` declarations, and
 - [Declaration merging](https://www.typescriptlang.org/docs/handbook/declaration-merging.html)
 
-Package one.core has a declaration file `@OneCoreTypes.d.ts` in its root directory with the
-`interface` declarations for all one.core ONE object types, as well as a few types heavily used
+Package ONE.core has a declaration file `@OneCoreTypes.d.ts` in its root directory with the
+`interface` declarations for all ONE.core ONE object types, as well as a few types heavily used
 by those types, such as `SHA256Hash` as an opaque type alias for hash strings. Those types are
 included there because we try to avoid having `import` statements in that file since that would
 complicate the build process (since we would only want to import from `lib/` instead of `src/`
 during build there would be dependencies on files in `lib/` that don't exist before the build is
-done). Otherwise we try to have only ONE object `interface` declarations in there.
+done). We try to have only ONE object `interface` declarations in there.
 
 This file declares an ambient module namespace with `declare module '@OneCoreTypes' {...}`
 
@@ -82,11 +82,11 @@ within is in this namespace
 - Create the `interface` declarations for all your ONE object types
 - Write your own versions of `OneUnversionedObjectInterfaces`, `OneVersionedObjectInterfaces` and
  `OneIdObjectInterfaces`. Be careful not to use any type names used anywhere else (e.g. in
- one.core, but also in other libraries you may include, such as one.recipes).
+ ONE.core, but also in other libraries you may include, such as ONE.recipes).
 
 ### Example for your @OneCoreTypes.d.ts
 
-```js
+```typescript
 declare module '@OneCoreTypes' {
     // export interface OneUnversionedObjectInterfaces {}
 
@@ -113,13 +113,13 @@ declare module '@OneCoreTypes' {
 
 ### tsconfig.json
 
-In one.core we use two different tsconfig files, one for stytic type checking with the IDE and
+In ONE.core we use two different tsconfig files, one for stytic type checking with the IDE and
 the TS language service, one during builds for creating the declaration and map files in `lib/`.
-You may want to copy that approach and look at those files in other one.* projects that include
-one.core, for example one.recipes or one.replicant.
+You may want to copy that approach and look at those files in other ONE.* projects that include
+ONE.core, for example ONE.recipes or ONE.replicant.
 
 We recommend to set `"moduleResolution": "node"`, so that the `./node_modules/` folder is used.
-That is because the one.core declaration files are not in an external DefinitelyTyped declaration
+That is because the ONE.core declaration files are not in an external DefinitelyTyped declaration
 file, but part of the `one.core/lib/` folder itself.
 
 You will have to add to the `"include"` section of tsconfig.json all the .d.ts files not in paths
@@ -137,13 +137,13 @@ _ascends_ out of the project directory, which when we had imports such as `impor
 'one.core/lib/foo';` lead to `tsc` finding it in `../one.core/lib/` (or even `src/`) instead of
 in `node_modules/one.core/lib/`. That is possible when several REFINIO projects are present in
 the same parent directory because we worked on all of them. That is why we have two versions of
-the same include- and exclude-directive, one covering when one.core is installed in the parent
+the same include- and exclude-directive, one covering when ONE.core is installed in the parent
 directory, one when it is installed as dependency in `node_modules`.
 
 
 # Running Tests
 
-To run the tests a) build all files for the correct environment (node.js or browser), b) on node.js
+To run the tests 1) build all files for the correct environment (node.js or browser), 2) on node.js
 run `npm test`. To run the same tests on the browser "run" `./test/index.html` from WebStorm
 (which launches a webserver). Make sure you first build the files in the `lib/` folder for
 the respective platform because the tests run the files in there, not in `src/`.

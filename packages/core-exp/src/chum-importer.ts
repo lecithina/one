@@ -244,16 +244,31 @@ export async function createChumImporter({
     // The remote instance sends a timestamp when it is certain to have sent all hashes created
     // before that time, and when keepRunning is enabled it may send more. Here we keep only the
     // latest and highest remote instance timestamp.
-    let remoteTimestamp = 0;
+    // INITIALIZE with the value we already have from a previous chum-sync, in case we don't get
+    // a new timestamp. This can happen if the exporter is interrupted before being able to
+    // finish the full sync.
+    let remoteTimestamp = highestRemoteTimestamp;
 
     // End condition #2 - The very first timestamp is sent after all hashes required for a full
     // synchronization have been sent by the remote. There may be more if keepRunning is true.
     function onTimestampReceived(timestamp: number): void {
+        if (timestamp < remoteTimestamp) {
+            // The remote has a timestamp problem, it went back in time! We got the previous
+            // timestamp after a full sync, any new timestamp after a new full sync has to be
+            // newer. Even if access was given to older objects, the timestamp is from the
+            // Access objects themselves. Nothing the importer side can do but log it.
+            logError(
+                new Error(
+                    `Remote timestamp is less than what we have: ${timestamp} < ${remoteTimestamp}`
+                )
+            );
+        }
+
         remoteTimestamp = timestamp;
 
         // The 2nd condition merely avoids the tiny overhead of calling resolve() more than
         // once, even if that is okay. Micro-optimization...
-        if (!keepRunning && remoteTimestamp > 0) {
+        if (!keepRunning && timestamp > 0) {
             importerTracker.resolve();
         }
     }
