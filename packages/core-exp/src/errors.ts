@@ -97,8 +97,7 @@ const ERRORS = {
     'IN-DI1':
         'Tried to delete a non existing instance with:\n' +
         'instanceName: $instanceName\n' +
-        'email: $email\n' +
-        'directory: $directory',
+        'email: $email',
     'IN-INIT1': 'Instance "$iName" is already active',
     'IN-INIT2':
         'Instance "$iName" initialization aborted: "secret" is not a string but storage ' +
