@@ -79,7 +79,6 @@ export interface HashAndIdHashAndTimestamp<
 }
 
 import type {
-    OneIdObjectInterfaces,
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
@@ -116,18 +115,18 @@ import {getNthVersionMapEntry} from './version-map-query';
  * timestamp. Both the hashes and the ID hashes will be unique by themselves, because there will
  * be only and exactly one concrete object hash for any given ID hash.
  */
-async function filterNonCurrentLinks<T extends OneVersionedObjectTypeNames>(
-    hashesOfReferencingObj: Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>,
+async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
+    hashesOfReferencingObj: Array<SHA256Hash<T>>,
     createdAfter: number = 0
-): Promise<Array<HashAndIdHashAndTimestamp<T>>> {
+): Promise<Array<SHA256Hash<T>>> {
     // STEP 1 -- Preparation: Transform the array of reverse map entries to get a Map
 
     // This Map is used to group reverse map entries by ID hash. Key: An ID hash, Value: Set of
     // hashes (versions) for the ID hash for which there are entries in the reverse map
-    const idHashesMap: Map<SHA256IdHash, Set<SHA256Hash<OneVersionedObjectTypes>>> = new Map();
+    const idHashesMap: Map<SHA256IdHash<T>, Set<SHA256Hash<T>>> = new Map();
 
     for (const hashOfReferencingObj of hashesOfReferencingObj) {
-        const idHash = getIdHash(hashOfReferencingObj);
+        const idHash = await getIdHash(hashOfReferencingObj);
 
         if (idHash === undefined) {
             throw createError('RMQ-FL1');
@@ -155,28 +154,22 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypeNames>(
     // The raw result will be one entry per ID hash with empty (undefined) items whenever the
     // reverse links don't point to the latest version of the referencing versioned object
     const rawResults = await Promise.all(
-        Array.from(idHashesMap.keys()).map(
-            async (idHash: SHA256IdHash): Promise<void | HashAndIdHashAndTimestamp<T>> => {
-                const {timestamp, hash} = await getNthVersionMapEntry(idHash);
+        Array.from(idHashesMap.keys()).map(async (idHash): Promise<void | SHA256Hash<T>> => {
+            const {timestamp, hash} = await getNthVersionMapEntry(idHash);
 
-                if (timestamp > createdAfter) {
-                    const hashesSet = idHashesMap.get(idHash);
+            if (timestamp > createdAfter) {
+                const hashesSet = idHashesMap.get(idHash);
 
-                    if (hashesSet instanceof Set && hashesSet.has(hash)) {
-                        return {
-                            hash,
-                            idHash,
-                            timestamp
-                        } as HashAndIdHashAndTimestamp<T>;
-                    }
+                if (hashesSet instanceof Set && hashesSet.has(hash)) {
+                    return hash;
                 }
             }
-        )
+        })
     );
 
     // Filter all reverse map entries for ID hashes where that ID object's latest version does
     // not link to the object the current reverse map is for.
-    return rawResults.filter(Boolean) as Array<HashAndIdHashAndTimestamp<T>>;
+    return rawResults.filter(Boolean) as Array<SHA256Hash<T>>;
 }
 
 /**
@@ -219,7 +212,7 @@ export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjec
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: T,
     createdAfter?: number
-): Promise<Array<HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>>> {
+): Promise<Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>> {
     if (!isVersionedObjectType(typeOfReferencingObj)) {
         throw createError('RMQ-AVMC1', {targetHash, typeOfReferencingObj});
     }
