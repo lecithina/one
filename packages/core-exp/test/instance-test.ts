@@ -1,3 +1,6 @@
+import {expect} from 'chai';
+
+import type {InstanceOptions} from '../lib/instance';
 import {
     initInstance,
     getInstanceIdHash,
@@ -7,9 +10,8 @@ import {
     deleteInstance,
     instanceExists
 } from '../lib/instance';
-import {expect} from 'chai';
 
-const instanceOptions = {
+const instanceOptions: InstanceOptions = {
     name: 'instance-function-tests',
     email: 'ownerEmail',
     secret: 'ownerSecret',
@@ -53,7 +55,13 @@ describe('ONE instance setup tests', async () => {
                 throw err;
             }
         }
-        await closeAndDeleteCurrentInstance();
+
+        try {
+            await closeAndDeleteCurrentInstance();
+            expect(false).to.be.true;
+        } catch (err) {
+            expect(err.code).to.equal('IN-CADCI1');
+        }
     });
 
     it('should check if the instance exists', async () => {

@@ -215,10 +215,10 @@ export async function initInstance({
     // especially given that instance-updater doesn't do the calculation itself, but it happens
     // implicitly further down the call stack when it tries to load an already existing owner and
     // instance objects.
-    InstanceIdHash = await calculateInstanceIdHash(name, email);
+    const instanceIdHash = await calculateInstanceIdHash(name, email);
 
     await initStorage({
-        instanceIdHash: InstanceIdHash,
+        instanceIdHash,
         wipeStorage,
         name: directory,
         nHashCharsForSubDirs,
@@ -233,7 +233,7 @@ export async function initInstance({
     addCoreRecipesToRuntime();
 
     try {
-        instance = await getObjectByIdHash(InstanceIdHash, 'Instance');
+        instance = await getObjectByIdHash(instanceIdHash, 'Instance');
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -282,6 +282,11 @@ export async function initInstance({
     InstanceOwnerIdHash = instance.obj.owner;
     InstaceOwnerEmail = email;
     InstanceDirectory = directory;
+
+    // Assign it to the module-level variable only now that all steps finished without error, so
+    // that it remains undefined if this function exits early with error
+    InstanceIdHash = instanceIdHash;
+
     return instance.obj;
 }
 
@@ -402,8 +407,11 @@ export async function closeAndDeleteCurrentInstance(): Promise<void> {
         throw createError('IN-CADCI1');
     }
 
-    await deleteStorage(InstanceIdHash);
+    const currentInstanceId = InstanceIdHash;
+
     closeInstance();
+
+    await deleteStorage(currentInstanceId);
 }
 
 /**

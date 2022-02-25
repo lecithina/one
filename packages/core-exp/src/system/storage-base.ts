@@ -67,7 +67,7 @@ export async function initStorage({
 }: {
     instanceIdHash: SHA256IdHash<Instance>;
     wipeStorage?: boolean;
-    name?: string | undefined;
+    name?: string;
     nHashCharsForSubDirs?: number;
     storageInitTimeout?: number;
     encryptStorage?: boolean;
