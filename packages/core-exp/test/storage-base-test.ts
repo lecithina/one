@@ -7,6 +7,7 @@ import {expect} from 'chai';
 import {
     closeAndDeleteCurrentInstance,
     closeInstance,
+    deleteInstance,
     getInstanceIdHash,
     initInstance,
     registerRecipes
@@ -99,7 +100,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    // after(() => closeAndDeleteCurrentInstance());
+    after(() => StorageTestInit.remove());
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {
@@ -1367,7 +1368,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         );
         expect(something).to.deep.equal(testSomething);
 
-        closeInstance();
+        await closeAndDeleteCurrentInstance();
     });
 
     it('should load types stored with an instance', async () => {
