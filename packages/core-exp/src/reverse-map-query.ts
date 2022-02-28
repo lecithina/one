@@ -128,10 +128,6 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
     for (const hashOfReferencingObj of hashesOfReferencingObj) {
         const idHash = await getIdHash(hashOfReferencingObj);
 
-        if (idHash === undefined) {
-            throw createError('RMQ-FL1');
-        }
-
         // We have to keep ALL hashes per ID hash: "Latest version", i.e. last entry in the
         // version map, does NOT mean it also has to be the last entry in the ReverseMap
         // (provided all versions link to the object the current reverse map is for).
@@ -192,6 +188,11 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
  * If a {@link Person} once was member of a group but is not a member in the latest version of
  * the group they should not get access. Similar for Access objects which revoke previously
  * granted access to a ONE object.
+ *
+ * Access (latest version) => [ID] Person
+ * Access (latest version) => [ID] Group
+ * Group (latest version) => [ID] Person
+ *
  * @static
  * @async
  * @param {SHA256Hash|SHA256IdHash} targetHash - Object owning the reverse map to query. **For
@@ -208,7 +209,9 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
  * @throws {Error} Throws an error if the given 2nd parameter `toType` is not a versioned object
  * type (only versioned objects can have a "most current" version)
  */
-export async function getAllValuesLinkingMostCurrent<T extends OneVersionedObjectTypeNames>(
+export async function getReferencingVersionedObjsOnlyIfLatest<
+    T extends OneVersionedObjectTypeNames
+>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: T,
     createdAfter?: number

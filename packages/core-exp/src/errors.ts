@@ -258,7 +258,6 @@ const ERRORS = {
 
     'PSA-SO1': 'Plan module $module returned $nrResults objects instead of 1',
 
-    'RMQ-FL1': 'This reverse map is not for a versioned object',
     'RMQ-AE1':
         'The given mapName "$mapName" is invalid:\n' +
         'Expecting {SHA-256-Hex}.{ONE-Object-Type-Name}\n' +
