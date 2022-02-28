@@ -282,11 +282,6 @@ function convertNestedObjectType(
     }
 
     const objectKeys = Object.keys(newVal);
-    const index = objectKeys.indexOf('$type$');
-
-    if (index > -1) {
-        objectKeys.splice(index, 1);
-    }
 
     const objectHtml = valueType.rules.map(rule => {
         const foundTypeForKey = objectKeys.find(key => rule.itemprop === key);
