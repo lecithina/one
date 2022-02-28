@@ -281,7 +281,7 @@ function convertNestedObjectType(
         });
     }
 
-    const objectKeys = Object.keys(newVal as Record<string, unknown>);
+    const objectKeys = Object.keys(newVal);
     const index = objectKeys.indexOf('$type$');
 
     if (index > -1) {
