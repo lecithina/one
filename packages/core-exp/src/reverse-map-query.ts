@@ -69,83 +69,17 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypeNames,
-    OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes
+    OneVersionedObjectTypeNames
 } from './recipes';
+import type {VersionMapEntry} from './storage';
 import {getIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
+import type {LruMapObj} from './util/lru-map';
+import {createLruMap} from './util/lru-map';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {looksLikeHash} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
-
-/**
- * This function takes {@link ReverseMapEntry} entries found in a reverse map and filters out those
- * where the hash is not the most current version of the versioned object identified by the
- * ID hash. An `Error` is thrown if there is any entry without an ID hash.
- * This function only works for reverse maps pointing to versioned objects, since it reads the
- * version maps.
- * @private
- * @param {SHA256Hash[]} hashesOfReferencingObj - A list of hashes of all ID or regular objects
- * referencing the target object
- * @param {number} [createdAfter=0] - Optional timestamp: The most current object is included
- * into the final result only if it has a version map timestamp *after* this time
- * @returns {HashAndIdHashAndTimestamp[]} Array of triples hash, ID hash and a creation
- * timestamp. Both the hashes and the ID hashes will be unique by themselves, because there will
- * be only and exactly one concrete object hash for any given ID hash.
- */
-async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
-    hashesOfReferencingObj: Array<SHA256Hash<T>>,
-    createdAfter: number = 0
-): Promise<Array<SHA256Hash<T>>> {
-    // STEP 1 -- Preparation: Transform the array of reverse map entries to get a Map
-
-    // This Map is used to group reverse map entries by ID hash. Key: An ID hash, Value: Set of
-    // hashes (versions) for the ID hash for which there are entries in the reverse map
-    const idHashesMap: Map<SHA256IdHash<T>, Set<SHA256Hash<T>>> = new Map();
-
-    for (const hashOfReferencingObj of hashesOfReferencingObj) {
-        const idHash = await getIdHash(hashOfReferencingObj);
-
-        // We have to keep ALL hashes per ID hash: "Latest version", i.e. last entry in the
-        // version map, does NOT mean it also has to be the last entry in the ReverseMap
-        // (provided all versions link to the object the current reverse map is for).
-        // Version maps can have duplicates while reverse maps don't. This means an old version
-        // that once had a link might have been superseded by one that didn't, but was later
-        // made the most current version again. This would leave the version that didn't have a
-        // link as the last entry in the reverse map, and the entry pointing to the actually
-        // most current version an earlier one.
-        const hashesSet = idHashesMap.get(idHash);
-
-        if (hashesSet instanceof Set) {
-            hashesSet.add(hashOfReferencingObj);
-        } else {
-            idHashesMap.set(idHash, new Set([hashOfReferencingObj]));
-        }
-    }
-
-    // STEP 2 -- For each ID hash find the latest version hash
-
-    // The raw result will be one entry per ID hash with empty (undefined) items whenever the
-    // reverse links don't point to the latest version of the referencing versioned object
-    const rawResults = await Promise.all(
-        Array.from(idHashesMap.keys()).map(async (idHash): Promise<void | SHA256Hash<T>> => {
-            const {timestamp, hash} = await getNthVersionMapEntry(idHash);
-
-            if (timestamp > createdAfter) {
-                const hashesSet = idHashesMap.get(idHash);
-
-                if (hashesSet instanceof Set && hashesSet.has(hash)) {
-                    return hash;
-                }
-            }
-        })
-    );
-
-    // Filter all reverse map entries for ID hashes where that ID object's latest version does
-    // not link to the object the current reverse map is for.
-    return rawResults.filter(Boolean) as Array<SHA256Hash<T>>;
-}
 
 /**
  * Frontend to {@link reverse-map-query.module:ts.getAllEntries|getAllEntries} which only returns
@@ -188,20 +122,38 @@ async function filterNonCurrentLinks<T extends OneVersionedObjectTypes>(
  * @throws {Error} Throws an error if the given 2nd parameter `toType` is not a versioned object
  * type (only versioned objects can have a "most current" version)
  */
-export async function getReferencingVersionedObjsOnlyIfLatest<
-    T extends OneVersionedObjectTypeNames
->(
+export async function getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: T,
-    createdAfter?: number
+    createdAfter: number = 0
 ): Promise<Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>> {
     if (!isVersionedObjectType(typeOfReferencingObj)) {
         throw createError('RMQ-AVMC1', {targetHash, typeOfReferencingObj});
     }
 
-    const values = await getAllEntries<T>(targetHash, typeOfReferencingObj);
+    const entries = await getAllEntries<T>(targetHash, typeOfReferencingObj);
 
-    return await filterNonCurrentLinks(values, createdAfter);
+    const acc = [] as Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>;
+    const vMapLookupCache: LruMapObj<SHA256IdHash, VersionMapEntry | undefined> = createLruMap(50);
+
+    while (entries.length > 0) {
+        // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
+        // eslint-disable-next-line no-await-in-loop
+        await Promise.all(
+            entries.splice(-4).map(async hashOfReferencingObj => {
+                const idHash = await getIdHash(hashOfReferencingObj);
+                const entry = vMapLookupCache.get(idHash) || (await getNthVersionMapEntry(idHash));
+
+                vMapLookupCache.set(idHash, entry);
+
+                if (entry.timestamp > createdAfter && hashOfReferencingObj === entry.hash) {
+                    acc.push(hashOfReferencingObj);
+                }
+            })
+        );
+    }
+
+    return acc;
 }
 
 /**
