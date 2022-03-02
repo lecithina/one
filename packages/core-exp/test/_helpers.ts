@@ -105,6 +105,7 @@ export async function init({
     initiallyEnabledReverseMapTypes = [
         ['OneTest$Email', new Set(['*'])],
         ['OneTest$ReferenceTest', new Set(['*'])],
+        ['OneTest$VersionedReferenceTest', new Set(['*'])],
         ['Plan', new Set(['*'])]
     ]
 }: StorageHelpersInitOpts = {}): Promise<Instance> {
