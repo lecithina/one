@@ -59,8 +59,9 @@ export interface IteratorCbParam {
 }
 
 /**
- * This object provides human-readable names for constants used in {@link ObjectGraphIteratorOptions}.
- * The object-graph-iterator has these three options how to treat ID hash links.
+ * This object provides human-readable names for constants used in {@link
+ * ObjectGraphIteratorOptions}. The object-graph-iterator has these three options how to treat ID
+ * hash links.
  * - It simply does not iterate over them.
  * - It can find the latest version for the ID hash and continue iteration with the object the
  *   hash points to.
@@ -125,9 +126,29 @@ export interface StopIteratorError extends Error {
     name: 'StopIteratorError';
 }
 
+/**
+ * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of
+ * version map entry creation for that concrete hash.
+ * @typedef {object} HashAndIdHashAndTimestamp
+ * @property {SHA256Hash} hash
+ * @property {SHA256IdHash} idHash
+ * @property {number} timestamp
+ */
+export interface HashAndIdHashAndTimestamp<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> {
+    // NOTE: Typescript does NOT check or enforce the two "T" to be equal - usually it is a
+    // UNION TYPE and only those unions are equal. The actual name used can be any from the
+    // union for either hash. We would have to "infer" a second type param by extracting the "T"
+    // from one of the hashes and use the inferred name for the second hash. Now they are the
+    // same but this interface becomes too complex.
+    hash: SHA256Hash<T>;
+    idHash: SHA256IdHash<T>;
+    timestamp: number;
+}
+
 import {createError} from './errors';
-import type {OneObjectTypes} from './recipes';
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {OneObjectTypes, OneVersionedObjectTypes} from './recipes';
 import {getObject} from './storage-unversioned-objects';
 import {flat} from './util/function';
 import type {LinkedObjectsHashList} from './util/object-find-links';

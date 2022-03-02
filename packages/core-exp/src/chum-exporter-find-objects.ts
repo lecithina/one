@@ -89,9 +89,12 @@ import {
     iterateGraphFromAllVersionsOfIdObject,
     iterateGraphFromObject
 } from './object-graph-iterator';
-import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator';
+import type {
+    HashAndIdHashAndTimestamp,
+    IteratorCbParam,
+    ObjectGraphIteratorOptions
+} from './object-graph-iterator';
 import type {HashTypes, OneVersionedObjectTypes, Person} from './recipes';
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import type {TrackingPromiseObj} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
