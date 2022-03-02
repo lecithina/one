@@ -66,8 +66,8 @@ import type {
 import {findAccessObjsForGroupsWithPerson, isAccessObjectForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
+import type {HashAndIdHashAndTimestamp} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
 import type {VersionedObjectResult} from './storage';
 import {onVersionedObj} from './storage-versioned-objects';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
