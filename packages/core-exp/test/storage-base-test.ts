@@ -7,7 +7,6 @@ import {expect} from 'chai';
 import {
     closeAndDeleteCurrentInstance,
     closeInstance,
-    deleteInstance,
     getInstanceIdHash,
     initInstance,
     registerRecipes
@@ -159,6 +158,7 @@ describe('Storage base test', () => {
                 enabledReverseMapTypes: new Map([
                     ['OneTest$Email', new Set(['*'])],
                     ['OneTest$ReferenceTest', new Set(['*'])],
+                    ['OneTest$VersionedReferenceTest', new Set(['*'])],
                     ['Plan', new Set(['*'])]
                 ])
             })
