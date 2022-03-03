@@ -82,6 +82,7 @@ export async function getIdHash<T extends OneVersionedObjectTypes>(
 export async function getIdHash<T extends OneUnversionedObjectTypes | BLOB | CLOB>(
     hash: SHA256Hash<T>
 ): Promise<undefined>;
+export async function getIdHash<T extends HashTypes>(hash: SHA256Hash<T>): Promise<undefined>;
 
 /**
  * Get an ID hash either from the (LRU) ID hash cache, or calculate it and in addition to
