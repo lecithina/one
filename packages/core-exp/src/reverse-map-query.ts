@@ -69,7 +69,8 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypeNames,
-    OneVersionedObjectTypeNames
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes
 } from './recipes';
 import type {VersionMapEntry} from './storage';
 import {getIdHash} from './storage-id-hash-cache';
@@ -80,6 +81,19 @@ import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {looksLikeHash} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
+
+/**
+ * A type used by reverse-map-query's `getOnlyLatestReferencingObjs` function, for example, to
+ * return hash and ID hash collections.
+ * @global
+ * @typedef {object} HashAndIdHash
+ * @property {SHA256Hash} hash
+ * @property {SHA256IdHash} idHash
+ */
+export interface HashAndIdHash<T extends OneVersionedObjectTypes> {
+    hash: SHA256Hash<T>;
+    idHash: SHA256IdHash<T>;
+}
 
 /**
  * Frontend to {@link reverse-map-query.module:ts.getAllEntries|getAllEntries} which only returns
@@ -126,14 +140,14 @@ export async function getOnlyLatestReferencingObjs<T extends OneVersionedObjectT
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: T,
     createdAfter: number = 0
-): Promise<Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>> {
+): Promise<Array<HashAndIdHash<OneVersionedObjectInterfaces[T]>>> {
     if (!isVersionedObjectType(typeOfReferencingObj)) {
         throw createError('RMQ-AVMC1', {targetHash, typeOfReferencingObj});
     }
 
     const entries = await getAllEntries<T>(targetHash, typeOfReferencingObj);
 
-    const acc = [] as Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>;
+    const acc = [] as Array<HashAndIdHash<OneVersionedObjectInterfaces[T]>>;
     const vMapLookupCache: LruMapObj<SHA256IdHash, VersionMapEntry | undefined> = createLruMap(50);
 
     while (entries.length > 0) {
@@ -147,7 +161,10 @@ export async function getOnlyLatestReferencingObjs<T extends OneVersionedObjectT
                 vMapLookupCache.set(idHash, entry);
 
                 if (entry.timestamp > createdAfter && hashOfReferencingObj === entry.hash) {
-                    acc.push(hashOfReferencingObj);
+                    acc.push({
+                        hash: hashOfReferencingObj,
+                        idHash
+                    });
                 }
             })
         );
