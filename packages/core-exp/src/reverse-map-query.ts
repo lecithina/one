@@ -83,8 +83,8 @@ import {looksLikeHash} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
 /**
- * A type used by reverse-map-query's `getOnlyLatestReferencingObjs` function, for example, to
- * return hash and ID hash collections.
+ * A type used by reverse-map-query's `getOnlyLatestReferencingObjsHashAndId` function, for
+ * example, to return hash and ID hash collections.
  * @global
  * @typedef {object} HashAndIdHash
  * @property {SHA256Hash} hash
@@ -115,11 +115,6 @@ export interface HashAndIdHash<T extends OneVersionedObjectTypes> {
  * If a {@link Person} once was member of a group but is not a member in the latest version of
  * the group they should not get access. Similar for Access objects which revoke previously
  * granted access to a ONE object.
- *
- * Access (latest version) => [ID] Person
- * Access (latest version) => [ID] Group
- * Group (latest version) => [ID] Person
- *
  * @static
  * @async
  * @param {SHA256Hash|SHA256IdHash} targetHash - Object owning the reverse map to query. **For
@@ -129,14 +124,14 @@ export interface HashAndIdHash<T extends OneVersionedObjectTypes> {
  * concrete versions
  * @param {number} [createdAfter] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
- * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an array of triples of hash, ID hash
+ * @returns {Promise<HashAndIdHash[]>} Returns an array of triples of hash, ID hash
  * and timestamp of the latest version of versioned objects referencing the object the reverse
  * map is for. **Note** that this function guarantees that there always are ID hashes, since it
  * throws an `Error` if invoked for unversioned object type reverse maps.
  * @throws {Error} Throws an error if the given 2nd parameter `toType` is not a versioned object
  * type (only versioned objects can have a "most current" version)
  */
-export async function getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
+export async function getOnlyLatestReferencingObjsHashAndId<T extends OneVersionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: T,
     createdAfter: number = 0
@@ -171,6 +166,39 @@ export async function getOnlyLatestReferencingObjs<T extends OneVersionedObjectT
     }
 
     return acc;
+}
+
+/**
+ * Same as {@link getOnlyLatestReferencingObjsHashAndId} but only returns the hashes and not the
+ * ID hashes.
+ * @static
+ * @async
+ * @param {SHA256Hash|SHA256IdHash} targetHash - Object owning the reverse map to query. **For
+ * versioned objects this must be an ID hash.**
+ * @param {OneVersionedObjectTypeNames} typeOfReferencingObj - The specific reverse map from
+ * `fromHash` back to any object of this type with a hash link to `idHash` or one of the
+ * concrete versions
+ * @param {number} [createdAfter] - Optional timestamp: The most current object is included
+ * into the final result only if it has a version map timestamp *after* this time
+ * @returns {Promise<SHA256Hash[]>} Returns an array of triples of hash, ID hash
+ * and timestamp of the latest version of versioned objects referencing the object the reverse
+ * map is for. **Note** that this function guarantees that there always are ID hashes, since it
+ * throws an `Error` if invoked for unversioned object type reverse maps.
+ * @throws {Error} Throws an error if the given 2nd parameter `toType` is not a versioned object
+ * type (only versioned objects can have a "most current" version)
+ */
+export async function getOnlyLatestReferencingObjsHash<T extends OneVersionedObjectTypeNames>(
+    targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
+    typeOfReferencingObj: T,
+    createdAfter: number = 0
+): Promise<Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>> {
+    const values = await getOnlyLatestReferencingObjsHashAndId(
+        targetHash,
+        typeOfReferencingObj,
+        createdAfter
+    );
+
+    return values.map(({hash}) => hash);
 }
 
 /**
@@ -227,7 +255,7 @@ export function getAllEntries<T extends OneObjectTypeNames>(
  * given reverse map is for.
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
- *   Hash-of-object-the-map-is-for.[H|I].ReferencingOneObjectTypeName
+ * Hash-of-object-the-map-is-for.[H|I].ReferencingOneObjectTypeName
  * and an `Error` is thrown if the pattern does not fit.
  * @static
  * @async
