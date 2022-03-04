@@ -11,9 +11,11 @@
  */
 
 import type {Access, IdAccess, Person} from './recipes';
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
-import {getReferencingVersionedObjsOnlyIfLatest} from './reverse-map-query';
-import {concatArrays, flat} from './util/function';
+import {
+    getOnlyLatestReferencingObjsHash,
+    getOnlyLatestReferencingObjsHashAndId
+} from './reverse-map-query';
+import {flat} from './util/function';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
@@ -36,7 +38,7 @@ export async function isAccessObjectForPerson(
         return true;
     }
 
-    const groupHashes = await getReferencingVersionedObjsOnlyIfLatest(personIdHash, 'Group');
+    const groupHashes = await getOnlyLatestReferencingObjsHashAndId(personIdHash, 'Group');
 
     for (const {idHash} of groupHashes) {
         if (accessObj.group.some(idRef => idRef === idHash)) {
@@ -60,7 +62,7 @@ export async function isAccessObjectForPerson(
 export async function findAccessObjsForGroup(
     groupIdHash: SHA256IdHash
 ): Promise<Array<SHA256Hash<Access>>> {
-    return await getReferencingVersionedObjsOnlyIfLatest(groupIdHash, 'Access');
+    return await getOnlyLatestReferencingObjsHash(groupIdHash, 'Access');
 }
 
 /**
@@ -76,7 +78,7 @@ export async function findAccessObjsForGroup(
 export async function findIdAccessObjsForGroup(
     groupIdHash: SHA256IdHash
 ): Promise<Array<SHA256Hash<IdAccess>>> {
-    return await getReferencingVersionedObjsOnlyIfLatest(groupIdHash, 'IdAccess');
+    return await getOnlyLatestReferencingObjsHash(groupIdHash, 'IdAccess');
 }
 
 /**
@@ -93,14 +95,14 @@ export async function findAccessObjsForGroupsWithPerson(
     // Group objects are versioned ONE objects, and only the most current version grants any
     // rights. Previous versions only record history. Look for groups that include the
     // person, include those groups in the Access obj. search.
-    const groupHashes = await getReferencingVersionedObjsOnlyIfLatest(personIdHash, 'Group');
+    const groupHashes = await getOnlyLatestReferencingObjsHashAndId(personIdHash, 'Group');
 
     // Hashes from Access objects referencing Group objects that reference the Person ID.
     // There are as many reverse maps to check as there are (current) Group objects
     // referencing the Person ID.
     return flat(
         await Promise.all(
-            groupHashes.map(({idHash}) => getReferencingVersionedObjsOnlyIfLatest(idHash, 'Access'))
+            groupHashes.map(({idHash}) => getOnlyLatestReferencingObjsHash(idHash, 'Access'))
         )
     );
 }
@@ -119,16 +121,14 @@ export async function findIdAccessObjsForGroupsWithPerson(
     // Group objects are versioned ONE objects, and only the most current version grants any
     // rights. Previous versions only record history. Look for groups that include the
     // person, include those groups in the Access obj. search.
-    const groupHashes = await getReferencingVersionedObjsOnlyIfLatest(personIdHash, 'Group');
+    const groupHashes = await getOnlyLatestReferencingObjsHashAndId(personIdHash, 'Group');
 
     // Hashes from Access objects referencing Group objects that reference the Person ID.
     // There are as many reverse maps to check as there are (current) Group objects
     // referencing the Person ID.
     return flat(
         await Promise.all(
-            groupHashes.map(({idHash}) =>
-                getReferencingVersionedObjsOnlyIfLatest(idHash, 'IdAccess')
-            )
+            groupHashes.map(({idHash}) => getOnlyLatestReferencingObjsHash(idHash, 'IdAccess'))
         )
     );
 }
@@ -151,8 +151,8 @@ export async function findIdAccessObjsForGroupsWithPerson(
 export async function findAccessObjsForPerson(
     personIdHash: SHA256IdHash<Person>, // Runtime type-checked at first use
     createdAfter?: number
-): Promise<SHA256Hash[]> {
-    return await getReferencingVersionedObjsOnlyIfLatest(personIdHash, 'Access', createdAfter);
+): Promise<Array<SHA256Hash<Access>>> {
+    return await getOnlyLatestReferencingObjsHash(personIdHash, 'Access', createdAfter);
 }
 
 /**
@@ -169,6 +169,6 @@ export async function findAccessObjsForPerson(
  */
 export async function findIdAccessObjsForPerson(
     personIdHash: SHA256IdHash<Person> // Runtime type-checked at first use
-): Promise<SHA256Hash[]> {
-    return await getReferencingVersionedObjsOnlyIfLatest(personIdHash, 'IdAccess');
+): Promise<Array<SHA256Hash<IdAccess>>> {
+    return await getOnlyLatestReferencingObjsHash(personIdHash, 'IdAccess');
 }
