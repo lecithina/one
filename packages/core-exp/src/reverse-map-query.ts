@@ -62,6 +62,7 @@ import type {
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
 import {createError} from './errors';
+import type {HashAndIdHashAndTimestamp} from './object-graph-iterator';
 import {hasRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     HashTypes,
@@ -69,8 +70,7 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypeNames,
-    OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes
+    OneVersionedObjectTypeNames
 } from './recipes';
 import type {VersionMapEntry} from './storage';
 import {getIdHash} from './storage-id-hash-cache';
@@ -82,17 +82,87 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {looksLikeHash} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
 
+async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
+    targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
+    typeOfReferencingObj: T,
+    createdAfter: number,
+    justHash: true
+): Promise<Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>>;
+async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
+    targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
+    typeOfReferencingObj: T,
+    createdAfter: number,
+    justHash: false
+): Promise<Array<HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>>>;
+
 /**
- * A type used by reverse-map-query's `getOnlyLatestReferencingObjsHashAndId` function, for
- * example, to return hash and ID hash collections.
- * @global
- * @typedef {object} HashAndIdHash
- * @property {SHA256Hash} hash
- * @property {SHA256IdHash} idHash
+ * Backend function for {@link getOnlyLatestReferencingObjsHashAndId} and
+ * {@link getOnlyLatestReferencingObjsHash}.
+ *
+ * It produces different return types depending on the boolean parameter.
+ *
+ * Cleaner code would have been to always return the complex type, and have a second frontend
+ * function select just the hash for the simple hash return type case. However, that would
+ * needlessly create a lot of objects, so I chose to use this ternary-operator approach that uses
+ * an extra function and an extra parameter, even though especially the latter usually is
+ * something to be avoided and replaced by having different functions instead of one parameter
+ * that switches the return type.
+ * @private
+ * @param {SHA256Hash<HashTypes> | SHA256IdHash} targetHash
+ * @param {T} typeOfReferencingObj
+ * @param {number} createdAfter
+ * @param {boolean} [justHash=true]
+ * @returns {Promise<Array<SHA256Hash|HashAndIdHashAndTimestamp>>}
  */
-export interface HashAndIdHash<T extends OneVersionedObjectTypes> {
-    hash: SHA256Hash<T>;
-    idHash: SHA256IdHash<T>;
+async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
+    targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
+    typeOfReferencingObj: T,
+    createdAfter: number = 0,
+    justHash: boolean = true
+): Promise<
+    Array<
+        | SHA256Hash<OneVersionedObjectInterfaces[T]>
+        | HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>
+    >
+> {
+    if (!isVersionedObjectType(typeOfReferencingObj)) {
+        throw createError('RMQ-AVMC1', {targetHash, typeOfReferencingObj});
+    }
+
+    const entries = await getAllEntries<T>(targetHash, typeOfReferencingObj);
+
+    const acc = [] as Array<
+        | SHA256Hash<OneVersionedObjectInterfaces[T]>
+        | HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>
+    >;
+    const vMapLookupCache: LruMapObj<SHA256IdHash, VersionMapEntry | undefined> = createLruMap(50);
+
+    while (entries.length > 0) {
+        // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
+        // eslint-disable-next-line no-await-in-loop
+        await Promise.all(
+            entries.splice(-4).map(async hashOfReferencingObj => {
+                const idHash = await getIdHash(hashOfReferencingObj);
+                const entry = vMapLookupCache.get(idHash) || (await getNthVersionMapEntry(idHash));
+
+                vMapLookupCache.set(idHash, entry);
+
+                if (entry.timestamp > createdAfter && hashOfReferencingObj === entry.hash) {
+                    acc.push(
+                        justHash
+                            ? hashOfReferencingObj
+                            : {
+                                  hash: hashOfReferencingObj,
+                                  idHash,
+                                  timestamp: entry.timestamp
+                              }
+                    );
+                }
+            })
+        );
+    }
+
+    return acc;
 }
 
 /**
@@ -124,7 +194,7 @@ export interface HashAndIdHash<T extends OneVersionedObjectTypes> {
  * concrete versions
  * @param {number} [createdAfter] - Optional timestamp: The most current object is included
  * into the final result only if it has a version map timestamp *after* this time
- * @returns {Promise<HashAndIdHash[]>} Returns an array of triples of hash, ID hash
+ * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an array of triples of hash, ID hash
  * and timestamp of the latest version of versioned objects referencing the object the reverse
  * map is for. **Note** that this function guarantees that there always are ID hashes, since it
  * throws an `Error` if invoked for unversioned object type reverse maps.
@@ -135,42 +205,18 @@ export async function getOnlyLatestReferencingObjsHashAndId<T extends OneVersion
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: T,
     createdAfter: number = 0
-): Promise<Array<HashAndIdHash<OneVersionedObjectInterfaces[T]>>> {
-    if (!isVersionedObjectType(typeOfReferencingObj)) {
-        throw createError('RMQ-AVMC1', {targetHash, typeOfReferencingObj});
-    }
-
-    const entries = await getAllEntries<T>(targetHash, typeOfReferencingObj);
-
-    const acc = [] as Array<HashAndIdHash<OneVersionedObjectInterfaces[T]>>;
-    const vMapLookupCache: LruMapObj<SHA256IdHash, VersionMapEntry | undefined> = createLruMap(50);
-
-    while (entries.length > 0) {
-        // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
-        // eslint-disable-next-line no-await-in-loop
-        await Promise.all(
-            entries.splice(-4).map(async hashOfReferencingObj => {
-                const idHash = await getIdHash(hashOfReferencingObj);
-                const entry = vMapLookupCache.get(idHash) || (await getNthVersionMapEntry(idHash));
-
-                vMapLookupCache.set(idHash, entry);
-
-                if (entry.timestamp > createdAfter && hashOfReferencingObj === entry.hash) {
-                    acc.push({
-                        hash: hashOfReferencingObj,
-                        idHash
-                    });
-                }
-            })
-        );
-    }
-
-    return acc;
+): Promise<Array<HashAndIdHashAndTimestamp<OneVersionedObjectInterfaces[T]>>> {
+    return await _getOnlyLatestReferencingObjs(
+        targetHash,
+        typeOfReferencingObj,
+        createdAfter,
+        false
+    );
 }
 
 /**
  * Same as {@link getOnlyLatestReferencingObjsHashAndId} but only returns the hashes and not the
- * ID hashes.
+ * ID hashes and timestamps.
  * @static
  * @async
  * @param {SHA256Hash|SHA256IdHash} targetHash - Object owning the reverse map to query. **For
@@ -192,16 +238,16 @@ export async function getOnlyLatestReferencingObjsHash<T extends OneVersionedObj
     typeOfReferencingObj: T,
     createdAfter: number = 0
 ): Promise<Array<SHA256Hash<OneVersionedObjectInterfaces[T]>>> {
-    const values = await getOnlyLatestReferencingObjsHashAndId(
+    return await _getOnlyLatestReferencingObjs(
         targetHash,
         typeOfReferencingObj,
-        createdAfter
+        createdAfter,
+        true
     );
-
-    return values.map(({hash}) => hash);
 }
 
 /**
+ * Backend function for {@link getAllEntries}.
  * @private
  * @param {string} mapName
  * @returns {Promise<SHA256Hash[]>}

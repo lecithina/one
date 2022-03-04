@@ -12,7 +12,11 @@ import {ensureValidTypeName} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
 import type {BLOB} from '../lib/recipes';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-import {getAllEntries, getOnlyLatestReferencingObjs} from '../lib/reverse-map-query';
+import {
+    getAllEntries,
+    getOnlyLatestReferencingObjsHash,
+    getOnlyLatestReferencingObjsHashAndId
+} from '../lib/reverse-map-query';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {readBlobAsArrayBuffer} from '../lib/storage-blob';
 import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
@@ -731,7 +735,7 @@ describe('Storage reverse map test', () => {
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
             [email2.hash, 'OneTest$VersionedReferenceTest', []]
         ]) {
-            const onlyToLatest = await getOnlyLatestReferencingObjs(hash, type);
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
         }
 
@@ -750,7 +754,7 @@ describe('Storage reverse map test', () => {
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
             [email2.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
         ]) {
-            const onlyToLatest = await getOnlyLatestReferencingObjs(hash, type);
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
         }
     });
@@ -801,7 +805,7 @@ describe('Storage reverse map test', () => {
             [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
             [person2.idHash, 'OneTest$VersionedReferenceTest', []]
         ]) {
-            const onlyToLatest = await getOnlyLatestReferencingObjs(hash, type);
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
         }
 
@@ -820,7 +824,7 @@ describe('Storage reverse map test', () => {
             [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
             [person2.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
         ]) {
-            const onlyToLatest = await getOnlyLatestReferencingObjs(hash, type);
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
         }
     });
