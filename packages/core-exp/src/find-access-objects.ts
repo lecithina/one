@@ -19,37 +19,6 @@ import {flat} from './util/function';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
- * This function checks if an Access object grants access to a given Person ID object
- * - directly, if the Person ID hash is included (easy)
- * - indirectly, if a Person ID hash is included in a group whose ID hash is included in the
- * Access object.
- * @static
- * @async
- * @param {SHA256IdHash} personIdHash
- * @param {(Access|IdAccess)} accessObj
- * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
- * given Person ID, `false` otherwise
- */
-export async function isAccessObjectForPerson(
-    personIdHash: SHA256IdHash<Person>,
-    accessObj: Readonly<Access | IdAccess>
-): Promise<boolean> {
-    if (accessObj.person.some(idRef => idRef === personIdHash)) {
-        return true;
-    }
-
-    const groupHashes = await getOnlyLatestReferencingObjsHashAndId(personIdHash, 'Group');
-
-    for (const {idHash} of groupHashes) {
-        if (accessObj.group.some(idRef => idRef === idHash)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-/**
  * This function takes a group ID hash and returns an array of all
  * {@link Access} objects} granting access to that group (and through it to
  * its members). It only uses the most current version of the group object.

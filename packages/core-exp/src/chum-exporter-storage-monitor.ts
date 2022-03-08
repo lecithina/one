@@ -63,17 +63,48 @@ import type {
     HashesCollectorFn,
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
-import {findAccessObjsForGroupsWithPerson, isAccessObjectForPerson} from './find-access-objects';
+import {findAccessObjsForGroup} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
-import type {HashAndIdHashAndTimestamp} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
+import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import type {VersionedObjectResult} from './storage';
 import {onVersionedObj} from './storage-versioned-objects';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import type {SHA256IdHash} from './util/type-checks';
 
 const MessageBus = createMessageBus('chum-exporter-find-objects');
+
+/**
+ * This function checks if an Access object grants access to a given Person ID object
+ * - directly, if the Person ID hash is included (easy)
+ * - indirectly, if a Person ID hash is included in a group whose ID hash is included in the
+ * Access object.
+ * @private
+ * @async
+ * @param {SHA256IdHash} personIdHash
+ * @param {(Access|IdAccess)} accessObj
+ * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
+ * given Person ID, `false` otherwise
+ */
+async function isAccessObjectForPerson(
+    personIdHash: SHA256IdHash<Person>,
+    accessObj: Readonly<Access | IdAccess>
+): Promise<boolean> {
+    if (accessObj.person.some(idRef => idRef === personIdHash)) {
+        return true;
+    }
+
+    const groupHashes = await getOnlyLatestReferencingObjsHashAndId(personIdHash, 'Group');
+
+    for (const {idHash} of groupHashes) {
+        if (accessObj.group.some(idRef => idRef === idHash)) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 /**
  * @private
@@ -92,9 +123,7 @@ function createOnNewGroupObjectFn(
             return;
         }
 
-        const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessObjsForGroup(
-            newGroupObjectData.idHash
-        );
+        const accessObjectData = await findAccessObjsForGroup(newGroupObjectData.idHash);
 
         await processAccessObjData(accessObjectData);
     };
