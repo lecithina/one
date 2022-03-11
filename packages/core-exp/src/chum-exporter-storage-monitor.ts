@@ -63,7 +63,6 @@ import type {
     HashesCollectorFn,
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
-import {findAccessObjsForGroup} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
@@ -123,9 +122,10 @@ function createOnNewGroupObjectFn(
             return;
         }
 
-        const accessObjectData = await findAccessObjsForGroup(newGroupObjectData.idHash);
-
-        await processAccessObjData(accessObjectData);
+        await processAccessObjData(
+            await getOnlyLatestReferencingObjsHashAndId(newGroupObjectData.idHash, 'Access'),
+            await getOnlyLatestReferencingObjsHashAndId(newGroupObjectData.idHash, 'IdAccess')
+        );
     };
 }
 
