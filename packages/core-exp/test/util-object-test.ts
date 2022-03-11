@@ -127,7 +127,7 @@ describe('Object helpers tests', () => {
     it('calculateIdHashOfObj should throw an error when given an imploded object', async () => {
         try {
             // This object has an ID property that is a reference
-            const a = await calculateIdHashOfObj({
+            await calculateIdHashOfObj({
                 $type$: 'Instance',
                 name: 'Instance Name',
                 owner: {

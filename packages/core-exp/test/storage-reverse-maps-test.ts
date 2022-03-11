@@ -12,11 +12,7 @@ import {ensureValidTypeName} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
 import type {BLOB} from '../lib/recipes';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-import {
-    getAllEntries,
-    getOnlyLatestReferencingObjsHash,
-    getOnlyLatestReferencingObjsHashAndId
-} from '../lib/reverse-map-query';
+import {getAllEntries, getOnlyLatestReferencingObjsHash} from '../lib/reverse-map-query';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {readBlobAsArrayBuffer} from '../lib/storage-blob';
 import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
