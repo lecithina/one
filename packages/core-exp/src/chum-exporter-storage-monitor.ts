@@ -73,7 +73,7 @@ import {onVersionedObj} from './storage-versioned-objects';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import type {SHA256IdHash} from './util/type-checks';
 
-const MessageBus = createMessageBus('chum-exporter-find-objects');
+const MessageBus = createMessageBus('chum-exporter-storage-monitor');
 
 /**
  * This function checks if an Access object grants access to a given Person ID object
