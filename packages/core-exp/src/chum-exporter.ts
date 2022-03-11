@@ -158,8 +158,8 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // Returns a boolean indicating whether the hash was added
     function addAccessible(hash: SHA256Hash<HashTypes> | SHA256IdHash): boolean {
         // Duplicates are possible because the object graph iterator only prevents duplicates
-        // within each graph, but a new iterator is created for each Access[Mutable] object, and
-        // the object graphs they point to may overlap
+        // within each graph, but a new iterator is created for each Access object, and the
+        // object graphs they point to may overlap
         if (accessibleHashes.has(hash)) {
             return false; // Hash was not added
         }

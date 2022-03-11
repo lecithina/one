@@ -258,18 +258,16 @@ const ERRORS = {
 
     'PSA-SO1': 'Plan module $module returned $nrResults objects instead of 1',
 
-    'RMQ-AVMC1': 'The given type is not a versioned object type. ID hash: $hash, Type: $type',
-    'RMQ-AV1': 'The given map filename "$mapName" is an invalid reverse map name',
-    'RMQ-FL1': 'This reverse map is not for a versioned object',
-    'RMQ-AE1': 'The given map filename "$mapName" is an invalid reverse map name',
+    'RMQ-AE1':
+        'The given mapName "$mapName" is invalid:\n' +
+        'Expecting {SHA-256-Hex}.{ONE-Object-Type-Name}\n' +
+        'Looks like hash: $isHash,\n' +
+        'Has "." between hash and type at position 64: $hasDot,\n' +
+        'Valid ONE object type: $isValidType',
 
-    'RMU-CE1':
-        'Missing (one or more of the) required parameters, fromHash: $fromHash, fromIdHash: ' +
-        '$fromIdHash, toHash: $toHash ($toType)',
-    'RMU-CE2':
-        'Type "$toType" is a versioned object but (5th param) toIdHash is undefined ' +
-        'fromHash: $fromHash, fromIdHash: $fromIdHash, toHash: $toHash',
-    'RMU-RE1': 'Missing required parameters, mapName: $mapName, toHash: $toHash',
+    'RMU-CE1': 'Param targetHash does not look like a hash: $targetHash',
+    'RMU-CE2': 'Param typeOfReferencingObj is not a known ONE object type: $typeOfReferencingObj',
+    'RMU-CE3': 'Param hashOfReferencingObj does not look like a hash: $hashOfReferencingObj',
 
     'SB-SETDIR': 'Base directory already set to $oldDir, new attempted value: $newDir',
     'SB-NO-INIT1': 'Storage not initialized',

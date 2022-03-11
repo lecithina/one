@@ -100,9 +100,9 @@ import {
 import type {PlanReturnTypeSingle} from './plan';
 import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
 import type {Instance, OneObjectTypeNames, Person, Recipe} from './recipes';
+import {addEnabledRvMapType, clearRvMapTypes} from './reverse-map-updater';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
-import {addEnabledRvMapType, clearRvMapTypes} from './storage-references-handler';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';

@@ -26,7 +26,6 @@ import {createFileReadStream} from '../lib/system/storage-streams';
 import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {implode} from '../lib/microdata-imploder';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
 
@@ -240,9 +239,9 @@ const MiniProfileRecipe: Recipe = {
 };
 
 describe('Microdata Exploder tests', () => {
-    let person1,
-        person2,
-        person3,
+    let _person1,
+        _person2,
+        _person3,
         email: VersionedObjectResult<OneTest$Email>,
         emailImploded: string,
         nascha: UnversionedObjectResult<OneTest$Matryoschka>,
@@ -265,7 +264,7 @@ describe('Microdata Exploder tests', () => {
             moduleCodeForExploderTestFileCreation
         );
 
-        [person1, person2, person3, email] = await createManyObjectsThroughPurePlan({
+        [_person1, _person2, _person3, email] = await createManyObjectsThroughPurePlan({
             module: '@module/ExploderTestFileCreation',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });

@@ -2,27 +2,30 @@
    @typescript-eslint/no-unsafe-call */
 
 import {expect} from 'chai';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import {extractIdObject} from '../lib/microdata-to-id-hash';
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import {isVersionedObjectType} from '../lib/object-recipes';
+import {ensureValidTypeName} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
-import type {BLOB, OneObjectTypeNames} from '../lib/recipes';
-import * as ReverseMapQuery from '../lib/reverse-map-query';
+import type {BLOB} from '../lib/recipes';
+import {getAllVersionMapEntries} from '../lib/version-map-query';
+import {getAllEntries, getOnlyLatestReferencingObjsHash} from '../lib/reverse-map-query';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
+import {readBlobAsArrayBuffer} from '../lib/storage-blob';
+import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
+import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {
-    createManyObjectsThroughPurePlan,
-    readBlobAsArrayBuffer,
-    VERSION_UPDATES
-} from '../lib/storage';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as StorageBase from '../lib/system/storage-base';
+    listAllIdHashes,
+    listAllObjectHashes,
+    listAllReverseMapNames,
+    readUTF8TextFile
+} from '../lib/system/storage-base';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {ensureHash} from '../lib/util/type-checks';
+import {ensureHash, isHash} from '../lib/util/type-checks';
 import {isString} from '../lib/util/type-checks-basic';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email} from './_register-types';
@@ -30,9 +33,9 @@ import type {OneTest$Email} from './_register-types';
 start({types: ['error']});
 
 // Shortcut to call the identity Plan module
-const identity = {
+const identityUpdateLatest = {
     module: '@one/identity',
-    versionMapPolicy: {OneTest$Email: VERSION_UPDATES.NONE}
+    versionMapPolicy: {OneTest$Email: VERSION_UPDATES.NONE_IF_LATEST}
 } as const;
 
 /**
@@ -151,25 +154,31 @@ describe('Storage reverse map test', () => {
         expect(codeCreationResult.obj.name).to.equal('@module/StorageReverseMapReferenceTestPlan');
         expect((codeCreationResult.obj.requires as any).length).to.equal(0);
         expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCodeForReferenceTestPlan)
+            await createCryptoHash(moduleCodeForReferenceTestPlan)
         );
 
-        const filesBeforePlan = new Set(await StorageBase.listAllObjectHashes());
+        const filesBeforePlan = new Set(await listAllObjectHashes());
 
-        const versionMapFilesBeforePlan = new Set(await StorageBase.listAllIdHashes());
+        const versionMapFilesBeforePlan = new Set(await listAllIdHashes());
 
-        const reverseMapFilesBeforePlan = new Set(await StorageBase.listAllReverseMapNames());
+        const reverseMapFilesBeforePlan = new Set(await listAllReverseMapNames());
 
-        // Creates
         // - 1 unversioned OneTest$KeyValueMap
         // - 1 versioned OneTest$Email object
         // - 1 version mapOneTest$Email (OneTest$Email)
         // - 1 ID object (OneTest$Email)
         // - 1 unversioned OneTest$ReferenceTest
+        // - 2 reverse maps OneTest$KeyValueMap => OneTest$ReferenceTest
+        // - 1 reverse map OneTest$Email => OneTest$ReferenceTest
+        // - 1 reverse map ID OneTest$Email => OneTest$ReferenceTest
         // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => OneTest$ReferenceTest
         // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => Plan
+        // - 1 reverse map CLOB => OneTest$ReferenceTest
+        // - 1 reverse map CLOB => Plan
+        // - 2 reverse maps BLOB => OneTest$ReferenceTest
+        // - 2 reverse maps BLOB => Plan
         // - 1 Plan object (final version in object storage)
-        const [kvMap, , refParent] = await createManyObjectsThroughPurePlan({
+        const [_kvMap, , refParent] = await createManyObjectsThroughPurePlan({
             module: '@module/StorageReverseMapReferenceTestPlan',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE}
         });
@@ -180,19 +189,19 @@ describe('Storage reverse map test', () => {
 
         // Find the difference
         const filesAfterPlan = await (async () => {
-            const s = new Set(await StorageBase.listAllObjectHashes());
+            const s = new Set(await listAllObjectHashes());
             filesBeforePlan.forEach(file => s.delete(file));
             return Array.from(s);
         })();
 
         const versionMapFilesAfterPlan = await (async () => {
-            const s = new Set(await StorageBase.listAllIdHashes());
+            const s = new Set(await listAllIdHashes());
             versionMapFilesBeforePlan.forEach(file => s.delete(file));
             return Array.from(s);
         })();
 
         const reverseMapFilesAfterPlan = await (async () => {
-            const s = new Set(await StorageBase.listAllReverseMapNames());
+            const s = new Set(await listAllReverseMapNames());
             reverseMapFilesBeforePlan.forEach(file => s.delete(file));
             return Array.from(s);
         })();
@@ -201,20 +210,9 @@ describe('Storage reverse map test', () => {
             (
                 await Promise.all(
                     filesAfterPlan.map(async file => {
-                        // This also reads the two BLOB objects as text, which on the browser
-                        // platform leads to an error because there BLOBs are stored as
-                        // ArrayBuffers in IndexedDB, so we won't get a string back.
-                        try {
-                            return await StorageBase.readUTF8TextFile(file);
-                        } catch (err) {
-                            // On browsers with files stored in IndexedDB as either string or
-                            // ArrayBuffer
-                            if (err.code === 'SB-RD-NOSTR') {
-                                return readBlobAsArrayBuffer(file as SHA256Hash<BLOB>);
-                            }
-
-                            throw err;
-                        }
+                        return (refParent.obj.blob || []).includes(file as any)
+                            ? await readBlobAsArrayBuffer(file as SHA256Hash<BLOB>)
+                            : await readUTF8TextFile(file);
                     })
                 )
             ).map((obj, index) => [filesAfterPlan[index], obj])
@@ -223,9 +221,7 @@ describe('Storage reverse map test', () => {
         const actualVersionMaps = new Map(
             (
                 await Promise.all(
-                    versionMapFilesAfterPlan.map(file =>
-                        StorageBase.readUTF8TextFile(file, 'version-maps')
-                    )
+                    versionMapFilesAfterPlan.map(file => readUTF8TextFile(file, 'version-maps'))
                 )
             ).map((obj, index) => [versionMapFilesAfterPlan[index], obj])
         );
@@ -233,16 +229,14 @@ describe('Storage reverse map test', () => {
         const actualReverseMaps = new Map(
             (
                 await Promise.all(
-                    reverseMapFilesAfterPlan.map(file =>
-                        StorageBase.readUTF8TextFile(file, 'reverse-maps')
-                    )
+                    reverseMapFilesAfterPlan.map(file => readUTF8TextFile(file, 'reverse-maps'))
                 )
             ).map((obj, index) => [reverseMapFilesAfterPlan[index], obj])
         );
 
         // The sequence of the two BLOB references in the ReferenceTest object depends on
         // their actual string values.
-        const [idx1, idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
+        const [_idx1, _idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
 
         // =============================================================================
         // Checking the results
@@ -267,40 +261,40 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedKeyValueMapObj =
+            // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$KeyValueMap">' +
-            '<span itemprop="name">Demo Map</span>' +
-            '<span itemprop="keyJsType">string</span>' +
-            '<span itemprop="valueJsType">string</span>' +
-            '<ol itemprop="item">' +
-            '<li>' +
-            '<div>' +
-            '<span itemprop="key">key 1</span>' +
-            '<ol itemprop="value">' +
-            '<li>value 1</li>' +
-            '</ol>' +
-            '</div>' +
-            '</li>' +
-            '<li>' +
-            '<div>' +
-            '<span itemprop="key">key 2</span>' +
-            '<ol itemprop="value">' +
-            '<li>value 2</li>' +
-            '</ol>' +
-            '</div>' +
-            '</li>' +
-            '<li>' +
-            '<div>' +
-            '<span itemprop="key">key 3</span>' +
-            '<ol itemprop="value">' +
-            '<li>value 3</li>' +
-            '</ol>' +
-            '</div>' +
-            '</li>' +
-            '</ol>' +
+                '<span itemprop="name">Demo Map</span>' +
+                '<span itemprop="keyJsType">string</span>' +
+                '<span itemprop="valueJsType">string</span>' +
+                '<ol itemprop="item">' +
+                    '<li>' +
+                        '<div>' +
+                            '<span itemprop="key">key 1</span>' +
+                            '<ol itemprop="value">' +
+                                '<li>value 1</li>' +
+                            '</ol>' +
+                        '</div>' +
+                    '</li>' +
+                    '<li>' +
+                        '<div>' +
+                            '<span itemprop="key">key 2</span>' +
+                            '<ol itemprop="value">' +
+                                '<li>value 2</li>' +
+                            '</ol>' +
+                        '</div>' +
+                    '</li>' +
+                    '<li>' +
+                        '<div>' +
+                            '<span itemprop="key">key 3</span>' +
+                            '<ol itemprop="value">' +
+                                '<li>value 3</li>' +
+                            '</ol>' +
+                        '</div>' +
+                    '</li>' +
+                '</ol>' +
             '</div>';
-        const expectedKeyValueMapObjHash = await CryptoHelpers.createCryptoHash(
-            expectedKeyValueMapObj
-        );
+
+        const expectedKeyValueMapObjHash = await createCryptoHash(expectedKeyValueMapObj);
 
         expect(actualObjects.get(expectedKeyValueMapObjHash)).to.equal(expectedKeyValueMapObj);
 
@@ -311,7 +305,12 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedEmailObj =
-            '<div itemscope itemtype="//refin.io/OneTest$Email"><span itemprop="messageID">randomMsgId@email</span><span itemprop="date">1573296835671</span><span itemprop="subject">Subject line</span></div>';
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/OneTest$Email">' +
+                '<span itemprop="messageID">randomMsgId@email</span>' +
+                '<span itemprop="date">1573296835671</span>' +
+                '<span itemprop="subject">Subject line</span>' +
+            '</div>';
 
         const expectedEmailIdObj = extractIdObject(expectedEmailObj);
 
@@ -319,8 +318,8 @@ describe('Storage reverse map test', () => {
             throw new Error('Could not extract ID object from expectedEmailObj');
         }
 
-        const expectedEmailObjHash = await CryptoHelpers.createCryptoHash(expectedEmailObj);
-        const expectedEmailIdObjHash = await CryptoHelpers.createCryptoHash(expectedEmailIdObj);
+        const expectedEmailObjHash = await createCryptoHash(expectedEmailObj);
+        const expectedEmailIdObjHash = await createCryptoHash(expectedEmailIdObj);
 
         expect(actualObjects.get(expectedEmailObjHash)).to.equal(expectedEmailObj);
         expect(actualObjects.get(expectedEmailIdObjHash)).to.equal(expectedEmailIdObj);
@@ -332,8 +331,11 @@ describe('Storage reverse map test', () => {
         // 4 VersionMap (OneTest$Email)
         // =============================================================================
 
-        const expectedEmailIdHash = (await CryptoHelpers.createCryptoHash(
-            '<div data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email"><span itemprop="messageID">randomMsgId@email</span></div>'
+        const expectedEmailIdHash = (await createCryptoHash(
+            // prettier-ignore
+            '<div data-id-object="true" itemscope itemtype="//refin.io/OneTest$Email">' +
+                '<span itemprop="messageID">randomMsgId@email</span>' +
+            '</div>'
         )) as unknown as SHA256IdHash;
 
         // stored under expectedOneTest$Email IdHash
@@ -350,39 +352,39 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const expectedReferenceTestObj =
+            // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$ReferenceTest">' +
-            '<ul itemprop="versionedRef">' +
-            '<li>' +
-            '<a data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
-            '</li>' +
-            '</ul>' +
-            '<ul itemprop="unversionedRef">' +
-            '<li>' +
-            '<a data-type="obj">f50fd0147a9a76e7268fbcc8048ea053303f1ea1d4106a9c70d334d0fd9fc0da</a>' +
-            '</li>' +
-            '</ul>' +
-            '<ul itemprop="idRef">' +
-            '<li>' +
-            '<a data-type="id">54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44</a>' +
-            '</li>' +
-            '</ul>' +
-            '<ul itemprop="clob">' +
-            '<li>' +
-            '<a data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
-            '</li>' +
-            '</ul>' +
-            '<ul itemprop="blob">' +
-            '<li>' +
-            '<a data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
-            '</li>' +
-            '<li>' +
-            '<a data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
-            '</li>' +
-            '</ul>' +
+                '<ul itemprop="versionedRef">' +
+                    '<li>' +
+                        '<a data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
+                    '</li>' +
+                '</ul>' +
+                '<ul itemprop="unversionedRef">' +
+                    '<li>' +
+                        '<a data-type="obj">f50fd0147a9a76e7268fbcc8048ea053303f1ea1d4106a9c70d334d0fd9fc0da</a>' +
+                    '</li>' +
+                '</ul>' +
+                '<ul itemprop="idRef">' +
+                    '<li>' +
+                        '<a data-type="id">54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44</a>' +
+                    '</li>' +
+                '</ul>' +
+                '<ul itemprop="clob">' +
+                    '<li>' +
+                        '<a data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
+                    '</li>' +
+                '</ul>' +
+                '<ul itemprop="blob">' +
+                    '<li>' +
+                        '<a data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
+                    '</li>' +
+                    '<li>' +
+                        '<a data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
+                    '</li>' +
+                '</ul>' +
             '</div>';
-        const expectedReferenceTestObjHash = await CryptoHelpers.createCryptoHash(
-            expectedReferenceTestObj
-        );
+
+        const expectedReferenceTestObjHash = await createCryptoHash(expectedReferenceTestObj);
 
         expect(actualObjects.get(expectedReferenceTestObjHash)).to.equal(expectedReferenceTestObj);
 
@@ -395,7 +397,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         expect(actualObjects.get(refParent.obj.clob[0])).to.equal(
-            await StorageBase.readUTF8TextFile(refParent.obj.clob[0])
+            await readUTF8TextFile(refParent.obj.clob[0])
         );
 
         if (!actualObjects.delete(refParent.obj.clob[0])) {
@@ -417,17 +419,8 @@ describe('Storage reverse map test', () => {
         // 6 Reverse map (Email (ID) => OneTest$ReferenceTest) TWO ENTRIES
         // =============================================================================
 
-        const expectedReverseMap1Obj =
-            expectedEmailIdHash +
-            ',,' +
-            expectedReferenceTestObjHash +
-            '\n' +
-            expectedEmailObjHash +
-            ',,' +
-            expectedReferenceTestObjHash +
-            '\n';
-
-        const expectedReverseMap1ObjHash = expectedEmailIdHash + '.I.OneTest$ReferenceTest';
+        const expectedReverseMap1Obj = expectedReferenceTestObjHash + '\n';
+        const expectedReverseMap1ObjHash = expectedEmailIdObjHash + '.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap1ObjHash)).to.equal(expectedReverseMap1Obj);
 
@@ -437,10 +430,8 @@ describe('Storage reverse map test', () => {
         // 7 Reverse map (OneTest$KeyValueMap => OneTest$ReferenceTest)
         // =============================================================================
 
-        const expectedReverseMap2Obj =
-            expectedKeyValueMapObjHash + ',,' + expectedReferenceTestObjHash + '\n';
-
-        const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.H.OneTest$ReferenceTest';
+        const expectedReverseMap2Obj = expectedReferenceTestObjHash + '\n';
+        const expectedReverseMap2ObjHash = expectedKeyValueMapObjHash + '.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap2ObjHash)).to.equal(expectedReverseMap2Obj);
 
@@ -451,7 +442,7 @@ describe('Storage reverse map test', () => {
         // =============================================================================
 
         const actualPlanObj = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash),
+            await readUTF8TextFile(expectedPlanObjHash),
             'Plan'
         );
 
@@ -463,68 +454,69 @@ describe('Storage reverse map test', () => {
 
         // SHA-256 variable - depends on startTime/endTime timestamps
         const expectedPlanObj =
+            // prettier-ignore
             '<div itemscope itemtype="//refin.io/Plan">' +
-            '<span itemprop="parameters">[]</span>' +
-            '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' +
-            '<a itemprop="moduleHash" data-type="obj">68f2e9dc0e3670f6681a996daf73710052d3b8dd2247faebf33ed9987acf5837</a>' +
-            '<ul itemprop="moduleDependency"></ul>' +
-            '<ul itemprop="namedDependency"></ul>' +
-            `<span itemprop="startTime">${actualPlanObj.startTime}</span>` +
-            `<span itemprop="endTime">${actualPlanObj.endTime}</span>` +
-            '<ul itemprop="child"></ul>' +
-            '<ol itemprop="object">' +
-            '<li>' +
-            '<div>' +
-            '<a itemprop="reference" data-type="obj">f50fd0147a9a76e7268fbcc8048ea053303f1ea1d4106a9c70d334d0fd9fc0da</a>' +
-            '<span itemprop="type">OneTest$KeyValueMap</span>' +
-            '<span itemprop="status">new</span>' +
-            '</div>' +
-            '</li>' +
-            '<li>' +
-            '<div>' +
-            '<a itemprop="reference" data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
-            '<span itemprop="type">OneTest$Email</span>' +
-            '<span itemprop="status">new</span>' +
-            '<span itemprop="idHash">54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44</span>' +
-            `<span itemprop="timestamp">${actualPlanObj.object[emailObjIdx].timestamp}</span>` +
-            '</div>' +
-            '</li>' +
-            '<li>' +
-            '<div>' +
-            '<a itemprop="reference" data-type="obj">e5bb2a213ca042ebd28b205cbcc3a5af56d3f509ed86caae7742beab5962a3cf</a>' +
-            '<span itemprop="type">OneTest$ReferenceTest</span>' +
-            '<span itemprop="status">new</span>' +
-            '</div>' +
-            '</li>' +
-            '</ol>' +
-            '<ol itemprop="blob">' +
-            '<li>' +
-            '<div>' +
-            '<a itemprop="reference" data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
-            '<span itemprop="status">new</span>' +
-            '</div>' +
-            '</li>' +
-            '<li>' +
-            '<div>' +
-            '<a itemprop="reference" data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
-            '<span itemprop="status">new</span>' +
-            '</div>' +
-            '</li>' +
-            '</ol>' +
-            '<ol itemprop="clob">' +
-            '<li>' +
-            '<div>' +
-            '<a itemprop="reference" data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
-            '<span itemprop="status">new</span>' +
-            '</div>' +
-            '</li>' +
-            '</ol>' +
-            '<span itemprop="errors">[]</span>' +
-            '<ol itemprop="returns">' +
-            '<li>f50fd0147a9a76e7268fbcc8048ea053303f1ea1d4106a9c70d334d0fd9fc0da</li>' +
-            '<li>4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</li>' +
-            '<li>e5bb2a213ca042ebd28b205cbcc3a5af56d3f509ed86caae7742beab5962a3cf</li>' +
-            '</ol>' +
+                '<span itemprop="parameters">[]</span>' +
+                '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' +
+                '<a itemprop="moduleHash" data-type="obj">68f2e9dc0e3670f6681a996daf73710052d3b8dd2247faebf33ed9987acf5837</a>' +
+                '<ul itemprop="moduleDependency"></ul>' +
+                '<ul itemprop="namedDependency"></ul>' +
+                `<span itemprop="startTime">${actualPlanObj.startTime}</span>` +
+                `<span itemprop="endTime">${actualPlanObj.endTime}</span>` +
+                '<ul itemprop="child"></ul>' +
+                '<ol itemprop="object">' +
+                    '<li>' +
+                        '<div>' +
+                            '<a itemprop="reference" data-type="obj">f50fd0147a9a76e7268fbcc8048ea053303f1ea1d4106a9c70d334d0fd9fc0da</a>' +
+                            '<span itemprop="type">OneTest$KeyValueMap</span>' +
+                            '<span itemprop="status">new</span>' +
+                        '</div>' +
+                    '</li>' +
+                    '<li>' +
+                        '<div>' +
+                            '<a itemprop="reference" data-type="obj">4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</a>' +
+                            '<span itemprop="type">OneTest$Email</span>' +
+                            '<span itemprop="status">new</span>' +
+                            '<span itemprop="idHash">54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44</span>' +
+                            `<span itemprop="timestamp">${actualPlanObj.object[emailObjIdx].timestamp}</span>` +
+                        '</div>' +
+                    '</li>' +
+                    '<li>' +
+                        '<div>' +
+                            '<a itemprop="reference" data-type="obj">e5bb2a213ca042ebd28b205cbcc3a5af56d3f509ed86caae7742beab5962a3cf</a>' +
+                            '<span itemprop="type">OneTest$ReferenceTest</span>' +
+                            '<span itemprop="status">new</span>' +
+                        '</div>' +
+                    '</li>' +
+                '</ol>' +
+                '<ol itemprop="blob">' +
+                    '<li>' +
+                        '<div>' +
+                            '<a itemprop="reference" data-type="blob">4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b</a>' +
+                            '<span itemprop="status">new</span>' +
+                        '</div>' +
+                    '</li>' +
+                    '<li>' +
+                        '<div>' +
+                            '<a itemprop="reference" data-type="blob">86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c</a>' +
+                            '<span itemprop="status">new</span>' +
+                        '</div>' +
+                    '</li>' +
+                '</ol>' +
+                '<ol itemprop="clob">' +
+                    '<li>' +
+                        '<div>' +
+                            '<a itemprop="reference" data-type="clob">2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c</a>' +
+                            '<span itemprop="status">new</span>' +
+                        '</div>' +
+                    '</li>' +
+                '</ol>' +
+                '<span itemprop="errors">[]</span>' +
+                '<ol itemprop="returns">' +
+                    '<li>f50fd0147a9a76e7268fbcc8048ea053303f1ea1d4106a9c70d334d0fd9fc0da</li>' +
+                    '<li>4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214</li>' +
+                    '<li>e5bb2a213ca042ebd28b205cbcc3a5af56d3f509ed86caae7742beab5962a3cf</li>' +
+                '</ol>' +
             '</div>';
 
         expect(actualObjects.get(expectedPlanObjHash)).to.equal(expectedPlanObj);
@@ -535,10 +527,8 @@ describe('Storage reverse map test', () => {
         // 9 Reverse map (OneTest$ReferenceTest => Plan)
         // =============================================================================
 
-        const expectedReverseMap3Obj =
-            expectedReferenceTestObjHash + ',,' + expectedPlanObjHash + '\n';
-
-        const expectedReverseMap3ObjHash = expectedReferenceTestObjHash + '.H.Plan';
+        const expectedReverseMap3Obj = expectedPlanObjHash + '\n';
+        const expectedReverseMap3ObjHash = expectedReferenceTestObjHash + '.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap3ObjHash)).to.equal(expectedReverseMap3Obj);
 
@@ -550,10 +540,8 @@ describe('Storage reverse map test', () => {
         // 10 Reverse map (OneTest$KeyValueMap => Plan)
         // =============================================================================
 
-        const expectedReverseMap4Obj =
-            expectedKeyValueMapObjHash + ',,' + expectedPlanObjHash + '\n';
-
-        const expectedReverseMap4ObjHash = expectedKeyValueMapObjHash + '.H.Plan';
+        const expectedReverseMap4Obj = expectedPlanObjHash + '\n';
+        const expectedReverseMap4ObjHash = expectedKeyValueMapObjHash + '.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap4ObjHash)).to.equal(expectedReverseMap4Obj);
 
@@ -563,71 +551,76 @@ describe('Storage reverse map test', () => {
         // 11 Reverse map (OneTest$Email => Plan)
         // =============================================================================
 
-        const expectedReverseMap5Obj = expectedEmailObjHash + ',,' + expectedPlanObjHash + '\n';
-
-        const expectedReverseMap5ObjHash = expectedEmailIdHash + '.I.Plan';
+        const expectedReverseMap5Obj = expectedPlanObjHash + '\n';
+        const expectedReverseMap5ObjHash = expectedEmailObjHash + '.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap5ObjHash)).to.equal(expectedReverseMap5Obj);
 
         actualReverseMaps.delete(expectedReverseMap5ObjHash);
 
         // =============================================================================
-        // 12 Reverse map (CLOB => Plan)
+        // 12 Reverse map (OneTest$Email => OneTest$ReferenceTest)
         // =============================================================================
 
-        const expectedReverseMap6Obj = refParent.obj.clob[0] + ',,' + expectedPlanObjHash + '\n';
+        const expectedReverseMap5aObj = expectedReferenceTestObjHash + '\n';
+        const expectedReverseMap5aObjHash = expectedEmailObjHash + '.OneTest$ReferenceTest';
 
-        const expectedReverseMap6ObjHash = refParent.obj.clob[0] + '.H.Plan';
+        expect(actualReverseMaps.get(expectedReverseMap5aObjHash)).to.equal(
+            expectedReverseMap5aObj
+        );
+
+        actualReverseMaps.delete(expectedReverseMap5aObjHash);
+
+        // =============================================================================
+        // 13 Reverse map (CLOB => Plan)
+        // =============================================================================
+
+        const expectedReverseMap6Obj = expectedPlanObjHash + '\n';
+        const expectedReverseMap6ObjHash = refParent.obj.clob[0] + '.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap6ObjHash)).to.equal(expectedReverseMap6Obj);
 
         actualReverseMaps.delete(expectedReverseMap6ObjHash);
 
         // =============================================================================
-        // 13 Reverse map (BLOB-0 => Plan)
+        // 14 Reverse map (BLOB-0 => Plan)
         // =============================================================================
 
-        const expectedReverseMap7Obj = refParent.obj.blob[0] + ',,' + expectedPlanObjHash + '\n';
-
-        const expectedReverseMap7ObjHash = refParent.obj.blob[0] + '.H.Plan';
+        const expectedReverseMap7Obj = expectedPlanObjHash + '\n';
+        const expectedReverseMap7ObjHash = refParent.obj.blob[0] + '.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap7ObjHash)).to.equal(expectedReverseMap7Obj);
 
         actualReverseMaps.delete(expectedReverseMap7ObjHash);
 
         // =============================================================================
-        // 14 Reverse map (BLOB-1 => Plan)
+        // 15 Reverse map (BLOB-1 => Plan)
         // =============================================================================
 
-        const expectedReverseMap8Obj = refParent.obj.blob[1] + ',,' + expectedPlanObjHash + '\n';
-
-        const expectedReverseMap8ObjHash = refParent.obj.blob[1] + '.H.Plan';
+        const expectedReverseMap8Obj = expectedPlanObjHash + '\n';
+        const expectedReverseMap8ObjHash = refParent.obj.blob[1] + '.Plan';
 
         expect(actualReverseMaps.get(expectedReverseMap8ObjHash)).to.equal(expectedReverseMap8Obj);
 
         actualReverseMaps.delete(expectedReverseMap8ObjHash);
 
         // =============================================================================
-        // 15 Reverse map (CLOB => OneTest$ReferenceTest)
+        // 16 Reverse map (CLOB => OneTest$ReferenceTest)
         // =============================================================================
 
-        const expectedReverseMap9Obj =
-            refParent.obj.clob[0] + ',,' + expectedReferenceTestObjHash + '\n';
-
-        const expectedReverseMap9ObjHash = refParent.obj.clob[0] + '.H.OneTest$ReferenceTest';
+        const expectedReverseMap9Obj = expectedReferenceTestObjHash + '\n';
+        const expectedReverseMap9ObjHash = refParent.obj.clob[0] + '.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap9ObjHash)).to.equal(expectedReverseMap9Obj);
 
         actualReverseMaps.delete(expectedReverseMap9ObjHash);
 
         // =============================================================================
-        // 16 Reverse map (BLOB-0 => OneTest$ReferenceTest)
+        // 17 Reverse map (BLOB-0 => OneTest$ReferenceTest)
         // =============================================================================
 
-        const expectedReverseMap10Obj =
-            refParent.obj.blob[0] + ',,' + expectedReferenceTestObjHash + '\n';
-
-        const expectedReverseMap10ObjHash = refParent.obj.blob[0] + '.H.OneTest$ReferenceTest';
+        const expectedReverseMap10Obj = expectedReferenceTestObjHash + '\n';
+        const expectedReverseMap10ObjHash = refParent.obj.blob[0] + '.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap10ObjHash)).to.equal(
             expectedReverseMap10Obj
@@ -636,13 +629,11 @@ describe('Storage reverse map test', () => {
         actualReverseMaps.delete(expectedReverseMap10ObjHash);
 
         // =============================================================================
-        // 16 Reverse map (BLOB-1 => OneTest$ReferenceTest)
+        // 18 Reverse map (BLOB-1 => OneTest$ReferenceTest)
         // =============================================================================
 
-        const expectedReverseMap11Obj =
-            refParent.obj.blob[1] + ',,' + expectedReferenceTestObjHash + '\n';
-
-        const expectedReverseMap11ObjHash = refParent.obj.blob[1] + '.H.OneTest$ReferenceTest';
+        const expectedReverseMap11Obj = expectedReferenceTestObjHash + '\n';
+        const expectedReverseMap11ObjHash = refParent.obj.blob[1] + '.OneTest$ReferenceTest';
 
         expect(actualReverseMaps.get(expectedReverseMap11ObjHash)).to.equal(
             expectedReverseMap11Obj
@@ -654,61 +645,46 @@ describe('Storage reverse map test', () => {
         // FINAL TALLY
         // =============================================================================
 
-        if (actualObjects.size > 0) {
-            console.log('Unaccounted objects:\n', actualObjects);
-        }
-
-        if (actualVersionMaps.size > 0) {
-            console.log('Unaccounted version maps:\n', actualVersionMaps);
-        }
-
-        if (actualReverseMaps.size > 0) {
-            console.log('Unaccounted reverse maps:\n', actualReverseMaps);
-        }
-
-        expect(actualObjects.size).to.equal(0);
-        expect(actualVersionMaps.size).to.equal(0);
-        expect(actualReverseMaps.size).to.equal(0);
-    });
-
-    it('should read all values of reverse maps"', async () => {
-        const reverseMapFiles = new Set(await StorageBase.listAllReverseMapNames());
-
-        // name: `${fromHash}.${toType}`
-        for (const name of reverseMapFiles.keys()) {
-            const [fromHash, , toType] = name.split('.');
-            // eslint-disable-next-line no-await-in-loop
-            const allValues = await ReverseMapQuery.getAllValues(
-                ensureHash(fromHash),
-                true,
-                toType as OneObjectTypeNames
-            );
-            // TODO well, no error is a good start
-            // console.log('allValues', allValues);
-            expect(Array.isArray(allValues)).to.be.true;
-        }
+        expect(
+            actualObjects.size,
+            'Unexplained actualObjects entries left:\n' +
+                Array.from(actualObjects.entries()).map(([k, v]) => `${k} => ${v}`)
+        ).to.equal(0);
+        expect(
+            actualVersionMaps.size,
+            'Unexplained actualVersionMaps entries left:\n' +
+                Array.from(actualVersionMaps.entries()).map(([k, v]) => `${k} => ${v}`)
+        ).to.equal(0);
+        expect(
+            actualReverseMaps.size,
+            'Unexplained actualReverseMaps entries left:\n' +
+                Array.from(actualReverseMaps.entries()).map(([k, v]) => `${k} => ${v}`)
+        ).to.equal(0);
     });
 
     it('should read all entries of reverse maps"', async () => {
-        const reverseMapFiles = new Set(await StorageBase.listAllReverseMapNames());
+        const reverseMapFiles = new Set(await listAllReverseMapNames());
 
         for (const name of reverseMapFiles.keys()) {
-            const [fromHash, , toType] = name.split('.');
-            // eslint-disable-next-line no-await-in-loop
-            const allEntries = await ReverseMapQuery.getAllEntries(
-                ensureHash(fromHash),
-                true,
-                toType as OneObjectTypeNames
+            const [targetHash, typeOfReferencingObj] = name.split('.');
+
+            const allEntries = await getAllEntries(
+                ensureHash(targetHash),
+                ensureValidTypeName(typeOfReferencingObj)
             );
+
             // TODO well, no error is a good start
             // console.log('allEntries', allEntries);
-            expect(allEntries instanceof Map).to.be.true;
+
+            expect(allEntries instanceof Array).to.be.true;
+            expect(allEntries.every(entry => isHash(entry))).to.be.true;
         }
     });
 
-    it('should read entries of reverse maps linking most current version"', async () => {
-        const [email, email2, email3] = await createManyObjectsThroughPurePlan(
-            identity,
+    it('should read entries of reverse maps reverse-linking most current version"', async () => {
+        // First create the TARGETS of the links
+        const [email1, email2] = await createManyObjectsThroughPurePlan(
+            identityUpdateLatest,
             {
                 $type$: 'OneTest$Email',
                 messageID: '1-randomMsgId@email',
@@ -720,38 +696,132 @@ describe('Storage reverse map test', () => {
                 messageID: '2-randomMsgId@email',
                 date: Date.now(),
                 subject: 'Subject line 2'
-            },
-            {
-                $type$: 'OneTest$Email',
-                messageID: '3-randomMsgId@email',
-                date: Date.now(),
-                subject: 'Subject line 3'
             }
         );
 
-        await createManyObjectsThroughPurePlan(identity, {
+        // Then create several versions of the same object linking the targets
+
+        // FIRST VERSIONS - those will be superseded by later versions and should be filtered
+        // out from the reverse map query result
+        await createManyObjectsThroughPurePlan(identityUpdateLatest, {
             $type$: 'OneTest$VersionedReferenceTest',
-            name: 'Test',
-            versionedRef: [email.hash, email2.hash, email3.hash]
+            name: 'Test', // ID property
+            versionedRef: [email1.hash, email2.hash]
         });
 
-        const reverseMapFiles = await StorageBase.listAllReverseMapNames();
+        // SECOND VERSIONS - those too will be superseded
+        await createManyObjectsThroughPurePlan(identityUpdateLatest, {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'Test', // ID property
+            versionedRef: [email2.hash]
+        });
 
-        expect(reverseMapFiles.length).to.be.greaterThan(0);
+        // LATEST VERSIONS #1
+        const [refObj1] = await createManyObjectsThroughPurePlan(identityUpdateLatest, {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'Test',
+            versionedRef: [email1.hash]
+        });
 
-        for (const name of reverseMapFiles) {
-            const [fromHash, t, type] = name.split('.');
+        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
 
-            if (isVersionedObjectType(type)) {
-                const onlyToLatest = await ReverseMapQuery.getAllValuesLinkingMostCurrent(
-                    ensureHash(fromHash),
-                    t === 'I',
-                    type
-                );
+        expect(versions1.length).to.equal(3);
 
-                // TODO More tests. Well, no error is a good start.
-                expect(onlyToLatest.length, `Error with reverse map ${name}`).to.equal(1);
+        for (const [hash, type, expected] of [
+            [email1.hash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
+            [email2.hash, 'OneTest$VersionedReferenceTest', []]
+        ]) {
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
+            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
+        }
+
+        // UPDATED LATEST VERSIONS #2
+        const [refObj2] = await createManyObjectsThroughPurePlan(identityUpdateLatest, {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'Test',
+            versionedRef: [email1.hash, email2.hash]
+        });
+
+        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
+
+        expect(versions2.length).to.equal(4);
+
+        for (const [hash, type, expected] of [
+            [email1.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
+            [email2.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
+        ]) {
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
+            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
+        }
+    });
+
+    it('should read entries of reverse maps reverse-linking most current version"', async () => {
+        // First create the TARGETS of the links
+        const [person1, person2] = await createManyObjectsThroughPurePlan(
+            identityUpdateLatest,
+            {
+                $type$: 'Person',
+                email: 'person-1@somewhere.com'
+            },
+            {
+                $type$: 'Person',
+                email: 'person-2@somewhere-else.com'
             }
+        );
+
+        // Then create several versions of the same object linking the targets
+
+        // FIRST VERSIONS - those will be superseded by later versions and should be filtered
+        // out from the reverse map query result
+        await createManyObjectsThroughPurePlan(identityUpdateLatest, {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'ID Target Test', // ID property
+            versionedRef: [person1.idHash, person2.idHash]
+        });
+
+        // SECOND VERSIONS - those too will be superseded
+        await createManyObjectsThroughPurePlan(identityUpdateLatest, {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'ID Target Test', // ID property
+            versionedRef: [person2.idHash]
+        });
+
+        // LATEST VERSIONS #1
+        const [refObj1] = await createManyObjectsThroughPurePlan(identityUpdateLatest, {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'ID Target Test',
+            versionedRef: [person1.idHash]
+        });
+
+        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
+
+        expect(versions1.length).to.equal(3);
+
+        for (const [hash, type, expected] of [
+            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
+            [person2.idHash, 'OneTest$VersionedReferenceTest', []]
+        ]) {
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
+            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
+        }
+
+        // UPDATED LATEST VERSIONS #2
+        const [refObj2] = await createManyObjectsThroughPurePlan(identityUpdateLatest, {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'ID Target Test',
+            versionedRef: [person1.idHash, person2.idHash]
+        });
+
+        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
+
+        expect(versions2.length).to.equal(4);
+
+        for (const [hash, type, expected] of [
+            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
+            [person2.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
+        ]) {
+            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
+            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
         }
     });
 });
