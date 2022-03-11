@@ -436,6 +436,7 @@ export function flat<T>(arr: ReadonlyArray<T[] | T>, depth: number = 1): T[] {
  * The function returns a new array.
  */
 export function concatArrays<T>(...array: T[][]): T[];
+export function concatArrays<T>(array1: T[] | T | undefined | void | null): T[];
 export function concatArrays<T1, T2>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null
