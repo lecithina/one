@@ -20,9 +20,9 @@ import type {
     OneObjectTypes,
     OneUnversionedObjectTypes
 } from './recipes';
+import {reverseMapUpdater} from './reverse-map-updater';
 import type {UnversionedObjectResult} from './storage';
 import {setIdHash} from './storage-id-hash-cache';
-import {referenceObjectsHandler} from './storage-references-handler';
 import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
 import {clone} from './util/clone-object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
@@ -77,7 +77,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
 
     // Optional, an optimization. Useful when the object written is referenced by another one
-    // and the referenceObjectsHandler then attempts to find the ID hash because it does not
+    // and the reverseMapUpdater then attempts to find the ID hash because it does not
     // know whether it is looking at a "Reference" to a versioned or to an unversioned object
     // and would have to look at the object to find out.
     setIdHash(objFileWriteResult.hash, null);
@@ -87,7 +87,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     // updates of the reverse maps, so the read would not include the link back to the object
     // just written. We would need to lock all referenced objects before writing the current
     // object here, at this point that seems unnecessary. TODO Is it?
-    await referenceObjectsHandler(clonedObj, objFileWriteResult);
+    await reverseMapUpdater(clonedObj, objFileWriteResult);
 
     const objCreationResult: UnversionedObjectResult<T> = {
         obj: clonedObj,

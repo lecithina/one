@@ -63,17 +63,47 @@ import type {
     HashesCollectorFn,
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
-import {findForGroup as findAccessForGroup, isAccessObjectForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import type {VersionedObjectResult} from './storage';
 import {onVersionedObj} from './storage-versioned-objects';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import type {SHA256IdHash} from './util/type-checks';
 
-const MessageBus = createMessageBus('chum-exporter-find-objects');
+const MessageBus = createMessageBus('chum-exporter-storage-monitor');
+
+/**
+ * This function checks if an Access object grants access to a given Person ID object
+ * - directly, if the Person ID hash is included (easy)
+ * - indirectly, if a Person ID hash is included in a group whose ID hash is included in the
+ * Access object.
+ * @private
+ * @async
+ * @param {SHA256IdHash} personIdHash
+ * @param {(Access|IdAccess)} accessObj
+ * @returns {Promise<boolean>} Returns `true` if the given Access object grants access to the
+ * given Person ID, `false` otherwise
+ */
+async function isAccessObjectForPerson(
+    personIdHash: SHA256IdHash<Person>,
+    accessObj: Readonly<Access | IdAccess>
+): Promise<boolean> {
+    if (accessObj.person.some(idRef => idRef === personIdHash)) {
+        return true;
+    }
+
+    const groupHashes = await getOnlyLatestReferencingObjsHashAndId(personIdHash, 'Group');
+
+    for (const {idHash} of groupHashes) {
+        if (accessObj.group.some(idRef => idRef === idHash)) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 /**
  * @private
@@ -92,11 +122,10 @@ function createOnNewGroupObjectFn(
             return;
         }
 
-        const accessObjectData: HashAndIdHashAndTimestamp[] = await findAccessForGroup(
-            newGroupObjectData.idHash
+        await processAccessObjData(
+            await getOnlyLatestReferencingObjsHashAndId(newGroupObjectData.idHash, 'Access'),
+            await getOnlyLatestReferencingObjsHashAndId(newGroupObjectData.idHash, 'IdAccess')
         );
-
-        await processAccessObjData(accessObjectData);
     };
 }
 
@@ -145,9 +174,9 @@ function createOnNewAccessObjectFn(
  * is called whenever a new version of the accessible ID object is created while the ONE
  * instances remain connected. The new object may have links to other objects that by definition
  * also are accessible to the remote instance, so we have to call the object-graph-iterator.
- * Unlike the initial synchronization, where the root object always is an Access (or IdAccess
- * or AccessMutable) object here we may get any kind of object. Also different is that we always
- * start with a concrete object, never with an ID object (IdAccess object).
+ * Unlike the initial synchronization, where the root object always is an Access (or IdAccess)
+ * object here we may get any kind of object. Another difference is that we always start with a
+ * concrete object, never with an ID object (IdAccess object).
  * @private
  * @param {HashesCollectorFn} collector
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
@@ -265,7 +294,7 @@ export function initStorageMonitor({
     // the remote instance trigger a notification sent to the other instance, which can then
     // decide to download the new object(s).
 
-    // NOTE that while the step #2 object graph iterators for the originally found Access[Mutable]
+    // NOTE that while the step #2 object graph iterators for the originally found Access
     // objects are still running we may already receive updates. They will just be added to the
     // hash collection mixed with those coming from the iterator(s).
     // These functions must not throw an error or reject their promise since that would end up

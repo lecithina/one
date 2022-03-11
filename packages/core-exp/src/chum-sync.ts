@@ -42,19 +42,19 @@
  * synchronizing any objects as they become available _and accessible_. Only when the
  * synchronization is explicitly ended are the final Chum log objects written by both sides. It
  * will not lose any relevant writes because immediately after the initial calculation of
- * accessible Access[Mutable] objects (which point to the accessible objects) the code starts
- * watching what ONE objects are written and, if relevant, adds them to the collection of
- * accessible hashes unknown with those found through the originally started full synchronization.
+ * accessible Access objects (which point to the accessible objects) the code starts watching
+ * what ONE objects are written and, if relevant, adds them to the collection of accessible
+ * hashes unknown with those found through the originally started full synchronization.
  *
  * While there is no sharp distinction between objects (hashes) found through the request for a
  * full synchronization and those found while watching new objects being written there is a "full
  * synchronization achieved" status. It is achieved when the objects reachable through all
- * {@link Access|Access[Mutable] objects} found initially (not through monitoring ongoing
- * storage writes) have all been processed (hashes collected, sent to the remote instance,
- * processed and then acknowledged by the remote instance). It is significant because there is a
- * timestamp given to the remote instance when it makes its request. "Full synchronization"
- * means that all objects accessible at that point have been processed. The timestamp can then
- * be used by the remote instance to only ask for objects created after that timestamp.
+ * {@link Access} objects found initially (not through monitoring ongoing storage writes) have
+ * all been processed (hashes collected, sent to the remote instance, processed and then
+ * acknowledged by the remote instance). It is significant because there is a timestamp given to
+ * the remote instance when it makes its request. "Full synchronization" means that all objects
+ * accessible at that point have been processed. The timestamp can then be used by the remote
+ * instance to only ask for objects created after that timestamp.
  *
  * @module
  */

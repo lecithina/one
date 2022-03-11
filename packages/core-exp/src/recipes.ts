@@ -422,8 +422,7 @@ export type OneUnversionedObjectTypes =
  * This union is obtained by extracting all keys from {@link OneVersionedObjectInterfaces}.
  * @global
  * @typedef {
- *     "Access" | "AccessMutable" | "Chum" | "Group" | "Instance" | "Module" | "Person" |
- *     "Recipe" |
+ *     "Access" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe" |
  *     AllYourVersionedTypeNames
  * } OneVersionedObjectTypeNames
  */
@@ -518,11 +517,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
 
 /**
  * There are two Access objects that are identical in structure and purpose except for in name:
- * 'Access' points to immutable graphs, 'AccessMutable' points to mutable graphs that contain at
- * least one ID object link.
- *
- * Since ID object links point to *all* versions of an object instead of a concrete one it is
- * possible to add new versions even after the access was granted.
+ * 'Access' points to immutable graphs.
  *
  * ### Example
  *

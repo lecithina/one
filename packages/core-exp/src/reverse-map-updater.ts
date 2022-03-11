@@ -9,236 +9,175 @@
  * **This module provides functions to other ONE core modules. It should not be used by
  * applications.**
  *
- * Reverse maps are CSV files: from-hash => to-ID-hash/to-hash maps of SHA-256 hashes. Entries are
- * separated by newlines '\n' (Unix style, not \r\n Windows style) and key and value are
- * separated by ','. Reverse links to versioned objects in the 2nd position include the ID hash
- * of the reverse-linked object (the one in 3rd place), reverse links to unversioned objects have no
- * value in the 2nd position.
+ * Reverse maps are `\n` separated lists of hashes of objects referencing the object the reverse
+ * mao belongs to. The map name is hash.$type$ - $type$ being the type of the referencing
+ * objects that the map is for. The hash is the object the map belongs to, which is the target
+ * of the hash links.
  *
- * ReverseMaps are unordered and have no duplicates (they would be redundant).
+ * There is no difference between ID and regular hashes. Both target and reference hashes can be
+ * either regular or ID hashes. The referencing object's hash link can be an ID hash. The
+ * referencing object can itself be an ID object, since ID properties can be [ID] hash links.
  *
- * This is an example for how a ReverseMap looks like (64 character long hashes abridged
- * and in reality without any newlines or spaces), the first two entries point to versioned
- * objects, the third one to an unversioned object:
+ * Entries are hex string format SHA-256 hashes separated by newlines '\n' (Unix style, not \r\n
+ * Windows style).
  *
- * ```
- * d66c19e188b919a....,661e8515225d427....,401320556e19c4....
- * f1c9d7ac0738a8d....,c1b2a79e188b919....,582768952ae09f....
- * f1c9d7ac0738a8d....,,76c3dcb3d114dc....
- * ```
- *
- * The naming of reverse maps is handled by the module that calls them, but our convention is to
- * use an extra storage space just for them, and use a schema of `${hash}.H.${type}` for
- * reverse maps for unversioned objects, and `${ID-hash}.I.${type}` for reverse maps for
- * versioned objects.
- *
- * The `hash` can be an ID hash or a hash, depending on if the reverse map is for a versioned or
- * for an unversioned object. The `type` is the type of object referencing the object the map is
- * for. For example, if an Email references a Person object the reverse map of the Person object
- * will be stored under `${ID-hash-of-Person}.I.Email`, since Person is a versioned object.
- *
- * The first column "from" hash is the same one for all entries in reverse maps for unversioned
- * objects (since there is only one version - one hash). In reverse maps for versioned objects
- * the from-hash can be any hash of an object that is a version of the ID object identified by
- * the ID hash.
+ * ReverseMaps are unordered and do not contain duplicates (they would be redundant).
  *
  * Also see module reverse-map-query.
  * @private
  * @module
  */
 
-/**
- * A from-hash, and a hash and an ID hash of the object linking to the object owning the
- * reverse map. The hash is the concrete object containing the reference linking to the object
- * the reverse map containing this entry belongs to. The second value is undefined if that first
- * hash is of an unversioned object, but if it is of a versioned object it is the ID hash of
- * that object.
- * @global
- * @typedef {object} ReverseMapEntry
- * @property {SHA256Hash} fromHash - The object owning the reverse map, i.e. the target of hash
- * links from other objects
- * @property {SHA256Hash} toHash - The object that has a hash link to the `fromHash` object that
- * we point back to ("reverse")
- * @property {SHA256IdHash} [toIdHash] - Optional: Exists if `toHash` is a versioned object
- */
-export interface ReverseMapEntry<T extends OneObjectTypes> {
-    fromHash: SHA256Hash<HashTypes>;
-    toHash: SHA256Hash<T>;
-    toIdHash: T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
-}
-
 import {createError} from './errors';
-import {isVersionedObjectType} from './object-recipes';
-import type {
-    HashTypes,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    OneVersionedObjectTypes
-} from './recipes';
-import type {FileCreationStatus} from './storage';
+import type {OneObjectTypeNames, OneObjectTypes} from './recipes';
+import type {FileCreation, FileCreationStatus} from './storage';
 import {CREATION_STATUS} from './storage-base-common';
-import {
-    appendUTF8SystemMapFile,
-    readUTF8TextFile,
-    writeUTF8SystemMapFile
-} from './system/storage-base';
+import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base';
+import {concatArrays} from './util/function';
+import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
 import {serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
- * Atomically write a reverse map entry.
- * There are no duplicate entries. Every entry needs to exist only once.
- *
- * **Atomic:** This function serializes (read or write) access to the map file, provided other
- * functions accessing the file use the serializer and the same key.
- * @static
- * @async
- * @param {SHA256Hash|undefined} fromHash - Object that is being referenced and is the source of the
- * *reverse link* back up the tree. If the reference is to an ID hash this will be undefined.
- * @param {SHA256IdHash|undefined} fromIdHash - For versioned objects this should be an ID hash,
- * otherwise it is `undefined`
- * @param {OneObjectTypeNames} toType - The specific reverse map from `idHash` back to any
- * object of this type with a hash link to `idHash` or one of the concrete versions
- * @param {SHA256Hash} toHash - **To** the object that contains the reference
- * @param {SHA256IdHash} [toIdHash] - If the referencing object is versioned we get its ID hash
- * too, and it will also be written to the reverse map. This hash represents the version map,
- * which is useful to check if this reference comes from the most current version of the object.
- * This in turn is needed for access checks, for example, where the versioned object types
- * Access and Group determine access, but only there most current version should be used.
- * @returns {Promise<FileCreationStatus>} The returned status is
- * CREATION_STATUS.NEW when there was a write and CREATION_STATUS.EXISTS when there was no
- * write (the key/value pair to be added is already present in the map).
+ * For these ONE core parent object types that reference other (core or non-core) objects
+ * reverse maps must always be written.
+ * @private
+ * @type {Array<Array<OneObjectTypeNames,Set<string>>>}
  */
-export async function createReverseMapOrAppendEntry(
-    // FROM - This is the target of the reference
-    // fromHash is undefined for ID references
-    // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
-    fromHash: SHA256Hash<HashTypes> | undefined,
-    fromIdHash: SHA256IdHash | undefined,
-    // TO - This is the object that has the reference
-    toType: OneObjectTypeNames,
-    toHash: SHA256Hash,
-    toIdHash: SHA256IdHash | '' = ''
-): Promise<FileCreationStatus> {
-    async function createEntry(): Promise<FileCreationStatus> {
-        const newEntry =
-            // fromHash is undefined if it is an ID reference, and the first column always
-            // is the exact target (value) of the reference so in that case it must be the ID
-            // hash
-            (fromHash === undefined ? fromIdHash : fromHash) + ',' + toIdHash + ',' + toHash + '\n';
+const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
+    ['Access', new Set(['*'])],
+    ['Group', new Set(['*'])],
+    ['IdAccess', new Set(['*'])],
+    ['Keys', new Set(['*'])]
+];
 
-        let mapContents = '';
+/**
+ * Reverse maps are written only for types listed here.
+ * @private
+ * @type {Map<OneObjectTypeNames,Set<string>>}
+ */
+const enabledRvMapTypes: Map<OneObjectTypeNames, Set<string>> = new Map(CORE_RVMAPS);
 
-        try {
-            mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-        } catch (err) {
-            if (err.name !== 'FileNotFoundError') {
-                throw err;
-            }
-        }
-
-        // DUPLICATES ARE UNNECESSARY
-        if (mapContents.includes(newEntry)) {
-            return CREATION_STATUS.EXISTS;
-        }
-
-        // We can ignore the result of the write operation: The status returned will always be
-        // "NEW" and the name is fixed anyway.
-        await appendUTF8SystemMapFile(newEntry, mapName, 'reverse-maps');
-
-        return CREATION_STATUS.NEW;
+/**
+ * Add a ONE object type name for which reverse maps should be written. Adding a type more than
+ * once is considered an error. This initialization should be done at start-up exactly once and
+ * completely. It would be too hard to tell here if receiving the same type twice is just bad
+ * coding or an error, and to just do "magic" silently, like overriding the existing entry or
+ * adding to the Set in the value part could just lead to hard-to-debug problems because
+ * problems will manifest not here but somewhere down the line.
+ * @static
+ * @param {OneObjectTypeNames} type
+ * @param {undefined | string[]} props
+ * @returns {undefined}
+ */
+export function addEnabledRvMapType(type: OneObjectTypeNames, props: Set<string>): void {
+    if (enabledRvMapTypes.has(type)) {
+        throw createError('SRH-AEMAP1', {type, props});
     }
 
-    if ((fromHash === undefined && fromIdHash === undefined) || toHash === undefined) {
-        throw createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash});
-    }
-
-    if (isVersionedObjectType(toType) && toIdHash === undefined) {
-        throw createError('RMU-CE2', {fromHash, fromIdHash, toType, toHash});
-    }
-
-    const mapName = (fromIdHash === undefined ? fromHash + '.H.' : fromIdHash + '.I.') + toType;
-
-    return await serializeWithType(
-        // It is sufficient to serialize only this operation, interference with versioned-object
-        // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
-        // other, then one writes the new file, then the other. We can also limit serialization
-        // to operations on one and the same map file.
-        'ReverseMap ' + mapName,
-        createEntry
-    );
+    enabledRvMapTypes.set(type, props);
 }
 
 /**
- * FOR PLAN ROLLBACK
- *
- * Remove all entries in the given map pointing to the given hash.
- *
- * When a versioned object is removed all entries in ReverseMaps pointing to it must be removed.
- * It is the "value" part of the ReverseMap, the hash back to the referencing object, that we
- * look for. The key does not matter, entries for _any_ key should be removed if they point to
- * the object that is about to be removed.
+ * To support closing an Instance the map of types for which to write reverse maps needs to be
+ * cleared.
+ * @static
+ * @returns {undefined}
+ */
+export function clearRvMapTypes(): void {
+    enabledRvMapTypes.clear();
+    CORE_RVMAPS.forEach(([type, props]) => enabledRvMapTypes.set(type, props));
+}
+
+/**
+ * This function adds the given new entry to the given reverse map only if this entry does not
+ * exist yet. If it does, this function just returns.
  * @static
  * @async
- * @param {SHA256Hash|undefined} fromHash - Object that is being referenced and is the source of the
- * *reverse link* back up the tree. If the reference is to an ID hash this will be undefined.
- * @param {SHA256IdHash|undefined} fromIdHash - For versioned objects this should be an ID hash,
- * otherwise it is `undefined`
- * @param {OneObjectTypeNames} toType - The specific reverse map from `idHash` back to any
- * object of this type with a hash link to `idHash` or one of the concrete versions
- * @param {SHA256Hash} toHash - **To** the object that contains the reference
- * @returns {Promise<boolean>} A promise that resolves with `true` if the given entry was
- * removed and with `false` if it could not be found and therefore not be removed.
+ * @param {string} mapName - The name of the reverse-map file
+ * @param {string} entry - The entry to be written into the RV map if it does not already exist
+ * there. It must already include the separator character.
+ * @returns {Promise<FileCreationStatus>} The returned status is `CREATION_STATUS.NEW` when the
+ * entry was added, and `CREATION_STATUS.EXISTS` when the entry already existed and the new one
+ * would have been a duplicate.
  */
-export async function removeReverseMapEntryAtomic(
-    // FROM - This is the target of the reference
-    // fromHash is undefined for ID references
-    // fromIdHash is undefined for references to unversioned objects, CLOBs, BLOBs
-    fromHash: SHA256Hash<HashTypes> | undefined,
-    fromIdHash: SHA256IdHash | undefined,
-    // TO - This is the object that has the reference
-    toType: OneObjectTypeNames,
-    toHash: SHA256Hash
-): Promise<boolean> {
-    async function removeEntry(): Promise<boolean> {
-        const mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
-        const newMapContents = mapContents.replace(
-            // Match any SHA-256 hash + ',' separator plus optional ID hash plus the given "to"
-            // hash, plus line separator \n "global" flag: If there is more than one entry it
-            // means the same (versioned) object has "Reference" objects pointing to different
-            // versions of the same ID object. Probably exceedingly rare but certainly not
-            // impossible.
-            new RegExp('[0-9a-f]{64},[0-9a-f]{64}?,' + toHash + '\n', 'g'),
-            // remove the match(es)
-            ''
-        );
+async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreationStatus> {
+    let mapContents = '';
 
-        if (mapContents.length !== newMapContents.length) {
-            await writeUTF8SystemMapFile(newMapContents, mapName, 'reverse-maps');
-            return true;
+    try {
+        mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+    } catch (err) {
+        if (err.name !== 'FileNotFoundError') {
+            throw err;
         }
-
-        return false;
     }
 
-    if (
-        (fromHash === undefined && fromIdHash === undefined) ||
-        toHash === undefined ||
-        toType === undefined
-    ) {
-        throw createError('RMU-CE1', {fromHash, fromIdHash, toType, toHash});
+    if (mapContents.includes(entry)) {
+        return CREATION_STATUS.EXISTS;
     }
 
-    const mapName = (fromIdHash === undefined ? fromHash + '.H.' : fromIdHash + '.I.') + toType;
+    // We ignore the result of the write operation because this function returns EXISTS not based
+    // on if the file exists, but if the entry already exists.
+    await appendUTF8SystemMapFile(entry, mapName, 'reverse-maps');
 
-    return await serializeWithType(
-        // It is sufficient to serialize only this operation, interference with versioned-object
-        // creation or retrieval does not matter. So we only guard against "lost writes": If
-        // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
-        // other, then one writes the new file, then the other. We can also limit serialization to
-        // operations on one and the same map file.
-        'ReverseMap ' + mapName,
-        removeEntry
+    return CREATION_STATUS.NEW;
+}
+
+/**
+ * Helper for `storeUnversionedObject()` and `storeVersionedObject()` that takes care of creating
+ * ReverseMap entries for all "Reference[To(Id|Blob|Clob)]" objects in the object being stored.
+ *
+ * For each object that contains [ID] hash links, create or update a reverse map for each
+ * referenced object pointing back from the referenced [ID] object to the referencing [ID] object.
+ *
+ * Why: We can easily find which objects we reference by looking at this object being written
+ * right here, but when we want to know from an object which other objects reference it we would
+ * have to look at every single object ever written and check if it references the object. So to
+ * make that reverse lookup easier we maintain reverse maps for each file which are updated each
+ * time it is referenced.
+ * @static
+ * @async
+ * @param {(OneObjectTypes|OneIdObjectTypes)} obj - The [ID] object that was just stored. It is
+ * used to find all its references to other objects or ID objects. The referenced objects each
+ * become the "from", the object becomes the "to".
+ * @param {FileCreation} writeResult - Hash and creation status ("new", "exists"). When the object
+ * is new we create a reverse map entry (back) to(!) this hash, from each of the references in
+ * the object.
+ * @returns {Promise<undefined>}
+ */
+export async function reverseMapUpdater(
+    obj: Readonly<OneObjectTypes>,
+    writeResult: FileCreation<OneObjectTypes>
+): Promise<void> {
+    if (writeResult.status === CREATION_STATUS.EXISTS) {
+        // If the object already exists then so do the reverse map entries
+        return;
+    }
+
+    const rvMapEnabledProps = enabledRvMapTypes.get(obj.$type$);
+
+    if (rvMapEnabledProps === undefined) {
+        // Reverse maps are not enabled for this ONE object type
+        return;
+    }
+
+    const allLinks = findLinkedHashesAndItempropsInObject(obj);
+
+    await Promise.all(
+        concatArrays(allLinks.references, allLinks.idReferences, allLinks.blobs, allLinks.clobs)
+            .filter(({itemprop}) => rvMapEnabledProps.has('*') || rvMapEnabledProps.has(itemprop))
+            .map(async ({hash}) => {
+                const mapName = hash + '.' + obj.$type$;
+
+                // Yes - the return value is not used.
+                await serializeWithType(
+                    // It is sufficient to serialize only this operation, interference with versioned-object
+                    // creation or retrieval does not matter. So we only guard against "lost writes": If
+                    // there were two createReverseMapOrAppendEntry() calls one might load the file, then the
+                    // other, then one writes the new file, then the other. We can also limit serialization
+                    // to operations on one and the same map file.
+                    'ReverseMap ' + mapName,
+                    () => addEntryIfNew(mapName, writeResult.hash + '\n')
+                );
+            })
     );
 }

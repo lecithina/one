@@ -39,17 +39,15 @@ import {isCrdtTypeName} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import {parseHeader} from './microdata-to-object';
-import {ensureValidTypeName} from './object-recipes';
 import type {BLOB, CLOB, HashTypes, OneCrdtObjectTypes, OneObjectTypes} from './recipes';
 import type {SimpleReadStream} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
 import {createFileReadStream} from './system/storage-streams';
 import type {NeverFailAsyncErrorWrappedFn} from './util/function';
-import {calculateIdHashOfObj, ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
+import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash} from './util/type-checks';
-import {isObject, isString, isInteger} from './util/type-checks-basic';
-import {getNthVersionMapHash} from './version-map-query';
+import {isInteger, isObject} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
 

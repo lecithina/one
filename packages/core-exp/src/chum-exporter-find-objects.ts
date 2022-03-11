@@ -39,7 +39,7 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 /**
  * Chum exporter callback function for the
  * {@link object-graph-iterator.module:ts|object graph iterator} iterating over all accessible
- * objects starting from reference object links in {@link Access|Access[Mutable]} objects.
+ * objects starting from reference object links in {@link Access} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
  * @typedef {Function} HashesCollectorFn
@@ -73,26 +73,33 @@ export type GraphIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>
 
 /**
  * @typedef {Function} ProcessAccessObjsDataFn
- * @param {HashAndIdHashAndTimestamp} hashAndIdHashAndTimestamp
+ * @param {...HashAndIdHashAndTimestamp[]} accessObjData - A variable number of parameters, each
+ * is an arrays of accessible Access or IdAccess object hashes
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-export type ProcessAccessObjsDataFn = (o: readonly HashAndIdHashAndTimestamp[]) => Promise<boolean>;
+export type ProcessAccessObjsDataFn = (
+    ...accessObjData: Array<Array<HashAndIdHashAndTimestamp<Access | IdAccess>>>
+) => Promise<boolean>;
 
 import type {AddHashToCollectionAndWait} from './chum-exporter-collector';
 import {createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
-import {findForPerson as findAccessObjsForPerson} from './find-access-objects';
 import {createMessageBus} from './message-bus';
+import type {
+    HashAndIdHashAndTimestamp,
+    IteratorCbParam,
+    ObjectGraphIteratorOptions
+} from './object-graph-iterator';
 import {
     createStopIteratorError,
     ID_LINK_ITERATION,
     iterateGraphFromAllVersionsOfIdObject,
     iterateGraphFromObject
 } from './object-graph-iterator';
-import type {IteratorCbParam, ObjectGraphIteratorOptions} from './object-graph-iterator';
-import type {HashTypes, OneVersionedObjectTypes, Person} from './recipes';
-import type {HashAndIdHashAndTimestamp} from './reverse-map-query';
+import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
+import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
+import {concatArrays, flat} from './util/function';
 import type {TrackingPromiseObj} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isInteger} from './util/type-checks-basic';
@@ -101,13 +108,13 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 const MessageBus = createMessageBus('chum-exporter-find-objects');
 
 /**
- * Each Access[Mutable] object is the root of a graph of objects accessible to the remote
+ * Each Access object is the root of a graph of objects accessible to the remote
  * instance. Depending on many variables like the sizes of those graphs, the number of graphs
- * (i.e. the number of Access[Mutable] objects), how many objects the remote instance already
- * has total and per graph, and how many it needs to download, how large the downloads are (small
+ * (i.e. the number of Access objects), how many objects the remote instance already
+ * has in total and per graph, and how many it needs to download, how large the downloads are (small
  * text files, large BLOB files) it may be beneficial to run more than one iterator at once locally.
  *
- * Starting from an Access[Mutable] object the iterator walks along the ONE object graph created
+ * Starting from an Access object the iterator walks along the ONE object graph created
  * by {@link Reference|Reference object} links inside ONE objects. A callback function
  * collects those hashes and when a certain number of them is reached sends a message to the
  * importer with those hashes. The importer than proceeds to process those hashes. This number
@@ -116,6 +123,46 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
  * @type {number}
  */
 const SIMULTANEOUS_ITERATORS = 1;
+
+/**
+ * Find [Id]Access object hashes granting access to groups that the Person *currently* s a
+ * member of.
+ * Two steps:
+ * - From [Id]Person => Group (only groups where the latest version includes Person)
+ * - From *each* Group => [Id]Access
+ * @private
+ * @async
+ * @param {SHA256IdHash<Person>} personIdHash
+ * @returns {Promise<Array<HashAndIdHashAndTimestamp<Access|IdAccess>>>}
+ */
+async function findAccessObjsForGroupsWithPerson(
+    personIdHash: SHA256IdHash<Person>
+): Promise<Array<HashAndIdHashAndTimestamp<Access | IdAccess>>> {
+    // Find all Group objects linking to the Person, but only return those that are the latest
+    // version of their respective Group-ID. Reason: Group membership can be taken away by
+    // writing a new version of a Group object that no longer links to the Person[ID].
+    // TO AVOID CONFUSION: We need the Group ID, but this step also removed all Group IDs where
+    // the most current Group object does not link the Person.
+    // The returned values will be exactly one concrete hash for and together with each Group ID
+    // hash.
+    const groupHashes = await getOnlyLatestReferencingObjsHashAndId(personIdHash, 'Group');
+
+    // Hashes from Access objects referencing Group objects that reference the Person ID.
+    // There are as many reverse maps to check as there are (current) Group objects
+    // referencing the Person ID.
+    return flat(
+        await Promise.all(
+            groupHashes.map(async ({idHash}) =>
+                concatArrays(
+                    // Without "await" these return a Promise not an Array. There still is
+                    // enough I/O parallelism through the outer map() over [Id]Group hashes
+                    await getOnlyLatestReferencingObjsHashAndId(idHash, 'Access'),
+                    await getOnlyLatestReferencingObjsHashAndId(idHash, 'IdAccess')
+                )
+            )
+        )
+    );
+}
 
 /**
  * Creates a function that is used as the callback function for the object-graph-iterator and
@@ -175,7 +222,7 @@ function createCollectHashesCb(
 }
 
 /**
- * Gets one Access[Mutable] object and then calls the object-graph-iterator to collect the
+ * Gets one Access object and then calls the object-graph-iterator to collect the
  * hashes of the objects made accessible by being reachable from the Access object.
  * The creation timestamp of the Access object sets the upper bound creation timestamp for all
  * reachable objects, unless the iterator encounters ID object references. If a cutoff
@@ -201,9 +248,9 @@ function createIterateOverAccessibleGraphFn(
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
         // remote instance, 2) if we filtered in the iterator callback function we might catch
-        // Access[Mutable] objects further down the graph. I cannot think of a reason why it may be
-        // a valid use case for a ONE object to link to an Access[Mutable] object, but neither do I
-        // want to create a restriction that would be unexpected. Taking the root Access[Mutable]
+        // Access objects further down the graph. I cannot think of a reason why it may be
+        // a valid use case for a ONE object to link to an Access object, but neither do I
+        // want to create a restriction that would be unexpected. Taking the root Access
         // object out even before the iteration starts solves that problem.
         const accessObj = await getObjectWithType(hash, ['Access', 'IdAccess']);
 
@@ -237,28 +284,20 @@ function createIterateOverAccessibleGraphFn(
 
 /**
  * @private
- * @param {HashesCollectorFn} onIteratorObject
- * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
- * map update events
+ * @param {GraphIteratorFn} iterateOverAccessibleGraph
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
  * not, i.e. if all objects in the accessible graphs where visited
  */
 function createProcessAccessObjDataFn(
-    onIteratorObject: HashesCollectorFn,
-    addIdLinkHashes: (hashes: SHA256IdHash[]) => void
+    iterateOverAccessibleGraph: GraphIteratorFn
 ): ProcessAccessObjsDataFn {
-    return async function processAccessObjData(accessObjectData) {
-        const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
-            onIteratorObject,
-            addIdLinkHashes
-        );
-
+    return async function processAccessObjData(...accessObjectData) {
         // If an iterator does not complete we want to stop altogether, because it means a
         // StopIteratorError was deliberately thrown
         let iteratorsCompleted = true;
 
-        const mutableCloneOfAccessObjectData = Array.from(accessObjectData);
+        const mutableCloneOfAccessObjectData = concatArrays(...accessObjectData);
 
         while (mutableCloneOfAccessObjectData.length > 0 && iteratorsCompleted) {
             // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
@@ -266,10 +305,7 @@ function createProcessAccessObjDataFn(
             const values = await Promise.all(
                 mutableCloneOfAccessObjectData
                     .splice(-SIMULTANEOUS_ITERATORS)
-                    .map(
-                        (data: HashAndIdHashAndTimestamp): Promise<boolean> =>
-                            iterateOverAccessibleGraph(data)
-                    )
+                    .map(data => iterateOverAccessibleGraph(data))
             );
 
             iteratorsCompleted = values.every(value => value);
@@ -320,7 +356,7 @@ export function createFindAccessibleObjects(
     return async function findAccessibleObjects(createdAfter, keepRunning, maxNotificationDelay) {
         // Mark the time when we start looking for all currently accessible objects. If we manage
         // to finish this task and manage to iterate over all accessible graphs pointed to by
-        // Access[Mutable] objects as root nodes, and also send all collected hashes to the remote
+        // Access objects as root nodes, and also send all collected hashes to the remote
         // importer, we can send them this hash to tell them that they now have all hashes created
         // before this time.
         const timestamp = Date.now();
@@ -368,23 +404,16 @@ export function createFindAccessibleObjects(
             // exporterTracker.promise rejects.
             .catch(ignore => undefined);
 
-        // STEP #1
-        // Access objects are root objects pointing to graphs of linked ONE objects accessible to
-        // the given Person ID. Nodes may be shared between the graphs. The "createdAfter" timestamp
-        // is used to filter "Access" graph roots, but not "AccessMutable" roots. They may contain
-        // ID hash links which may link to objects newer than the root.
-        const accessObjectData = await findAccessObjsForPerson(remotePersonIdHash, createdAfter);
-
         // Used when keepRunning is true, then we need to monitor IdAccess links for updates
-        const idLinkHashes: Set<SHA256IdHash> = new Set();
+        const monitoredIdHashes: Set<SHA256IdHash> = new Set();
 
         /**
          * For IdAccess objects
          * @param {SHA256IdHash[]} idHashes
          * @returns {undefined}
          */
-        function addIdLinkHashes(idHashes: SHA256IdHash[]): void {
-            idHashes.forEach(idHash => idLinkHashes.add(idHash));
+        function addMonitoredIdHashes(idHashes: SHA256IdHash[]): void {
+            idHashes.forEach(idHash => monitoredIdHashes.add(idHash));
         }
 
         /**
@@ -392,7 +421,7 @@ export function createFindAccessibleObjects(
          * @returns {boolean}
          */
         function isMonitoredIdHash(idHash: SHA256IdHash): boolean {
-            return idLinkHashes.has(idHash);
+            return monitoredIdHashes.has(idHash);
         }
 
         // STEP #3
@@ -404,10 +433,11 @@ export function createFindAccessibleObjects(
             hashesCollection.addHashAndWaitForRemote
         );
 
-        const processAccessObjData = createProcessAccessObjDataFn(
+        const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
-            addIdLinkHashes
+            addMonitoredIdHashes
         );
+        const processAccessObjData = createProcessAccessObjDataFn(iterateOverAccessibleGraph);
 
         const unsubscribeMonitorFunctions = initStorageMonitor({
             keepRunning,
@@ -418,9 +448,25 @@ export function createFindAccessibleObjects(
             onIteratorObject
         });
 
-        // STEP #2
         try {
-            const initialSyncFinished = await processAccessObjData(accessObjectData);
+            // Access objects are root objects pointing to graphs of linked ONE objects
+            // accessible to the given Person ID. Nodes may be shared between the graphs. The
+            // "createdAfter" timestamp is used to filter "Access" graph roots.
+            const [personAcces, personIdAccess, personGroupAccess] = await Promise.all([
+                getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'Access', createdAfter),
+                getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'IdAccess', createdAfter),
+                findAccessObjsForGroupsWithPerson(remotePersonIdHash)
+            ]);
+
+            // Find BOTH Access and IdAccess - It is the same until the actual iteration, which is
+            // handled in iterateOverAccessibleGraph. By then we have the actual Access object
+            // loaded to see its type. Before then we only have teh hashes but mixing the two Object
+            // types in processAccessObjData is fine.
+            const initialSyncFinished = await processAccessObjData(
+                personAcces,
+                personIdAccess,
+                personGroupAccess
+            );
 
             // Send everything that is left unsent, and if the iterator(s) managed to visit all
             // objects in the graph(s) so that we had a full synchronization send the timestamp of

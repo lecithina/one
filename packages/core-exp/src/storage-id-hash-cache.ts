@@ -37,9 +37,15 @@
  */
 
 import {calculateIdHash} from './microdata-to-id-hash';
-import type {HashTypes, OneVersionedObjectTypes} from './recipes';
-import {createLruMap} from './util/lru-map';
+import type {
+    BLOB,
+    CLOB,
+    HashTypes,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypes
+} from './recipes';
 import type {LruMapObj} from './util/lru-map';
+import {createLruMap} from './util/lru-map';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
@@ -70,16 +76,19 @@ export function setIdHash(hash: SHA256Hash<any>, idHash: null | SHA256IdHash): v
     idHashCache.set(hash, idHash);
 }
 
+export async function getIdHash<T extends OneVersionedObjectTypes>(
+    hash: SHA256Hash<T>
+): Promise<SHA256IdHash<T>>;
+export async function getIdHash<T extends OneUnversionedObjectTypes | BLOB | CLOB>(
+    hash: SHA256Hash<T>
+): Promise<undefined>;
+export async function getIdHash<T extends HashTypes>(hash: SHA256Hash<T>): Promise<undefined>;
+
 /**
  * Get an ID hash either from the (LRU) ID hash cache, or calculate it and in addition to
  * returning it also store it in the ID hash cache. If the ID hash has to be calculated the
  * microdata of the given object is loaded, the ID properties are extracted directly from this
  * string, and the SHA-256 of the ID object microdata is calculated.
- *
- * This function is called by storage-references-handler's function referenceObjectsHandler() for
- * every "Reference" (hash). Since references point to unversioned as well as to (concrete versions
- * of) versioned objects we have to deal with "no ID hash" (unversioned object hash) too
- * (represented by `null` as value).
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash of a ONE object

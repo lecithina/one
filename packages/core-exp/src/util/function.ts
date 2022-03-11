@@ -427,6 +427,16 @@ export function flat<T>(arr: ReadonlyArray<T[] | T>, depth: number = 1): T[] {
 // it thinks is the final type from the type of the first argument and then raise an error when
 // another item in the array parameter list had a different type. Here we allow TypeScript to
 // create a union for up to 6 different parameters with different types.
+/*
+ * Spreading into a new array using `[...arr1, ...ar2]` syntax still is unreliable. Example:
+ * {@link https://github.com/Moddable-OpenSource/moddable/issues/140}
+ * In addition, unlike spread syntax this function allows individual values and `undefined`. The
+ * latter is filtered out when it is a direct argument, if it is a value in one of the given
+ * arrays it will be included in the result array.
+ * The function returns a new array.
+ */
+export function concatArrays<T>(...array: T[][]): T[];
+export function concatArrays<T>(array1: T[] | T | undefined | void | null): T[];
 export function concatArrays<T1, T2>(
     array1: T1[] | T1 | undefined | void | null,
     array2: T2[] | T2 | undefined | void | null
@@ -466,7 +476,7 @@ export function concatArrays<T1, T2, T3, T4, T5, T6>(
  * arrays it will be included in the result array.
  * @param {...(T[]|T)} arrays - List of arrays and/or individual elements to be concatenated
  * into one new array (in the given order)
- * @returns {T[]}
+ * @returns {T[]} Returns a new array
  */
 export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | null>): T[] {
     return Array.prototype.concat.apply(
