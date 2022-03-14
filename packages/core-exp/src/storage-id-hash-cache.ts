@@ -36,7 +36,7 @@
  * @module
  */
 
-import {calculateIdHash} from './microdata-to-id-hash';
+import {calculateIdHashForStoredObj} from './microdata-to-id-hash';
 import type {
     BLOB,
     CLOB,
@@ -108,7 +108,7 @@ export async function getIdHash<T extends HashTypes>(
         ) as T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;
     }
 
-    const idHash = await calculateIdHash(hash as SHA256Hash<any>);
+    const idHash = await calculateIdHashForStoredObj(hash as SHA256Hash<any>);
     idHashCache.set(hash, idHash === undefined ? null : idHash);
 
     return idHash as T extends OneVersionedObjectTypes ? SHA256IdHash<T> : undefined;

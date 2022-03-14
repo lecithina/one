@@ -177,7 +177,7 @@ describe('Microdata to ID-hash tests', () => {
             idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj as any);
 
             // These are the hashes from the tested module
-            idHashToTest[i] = await MicrodataToIdHash.calculateIdHash(
+            idHashToTest[i] = await MicrodataToIdHash.calculateIdHashForStoredObj(
                 testObjs[i].hash as SHA256Hash<any>
             );
 
@@ -186,7 +186,7 @@ describe('Microdata to ID-hash tests', () => {
     });
 
     it('should return undefined for unversioned objects', async () => {
-        const idHash1 = await MicrodataToIdHash.calculateIdHash(
+        const idHash1 = await MicrodataToIdHash.calculateIdHashForStoredObj(
             testObjs[testObjs.length - 1].hash as SHA256Hash<any>
         );
         expect(idHash1).to.be.undefined;
