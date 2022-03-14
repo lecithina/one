@@ -83,8 +83,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
     // Outer ONE object <span> tag with the type information. Make it ID-object microdata by
     // inserting the virtual (never found in storage) attribute used to make hashes of ID
     // objects different from hashes of regular objects with (coincidentally) only ID properties
-    let idMicrodata =
-        '<div ' + ID_OBJECT_ATTR + ' ' + microdata.substring(5, parseContext.position);
+    let idMicrodata = `<div ${ID_OBJECT_ATTR} ${microdata.substring(5, parseContext.position)}`;
 
     let firstTagStart = parseContext.position;
 
@@ -180,23 +179,28 @@ export function extractIdObject<T extends OneObjectTypeNames>(
  * @static
  * @async
  * @param {SHA256Hash} hash
- * @param {(OneObjectTypeNames|ypeNames[])} [expectedType] - An optional expected type or an
- * array of expected type names. If it is not matched by the microdata leads to an `Error` when
- * attempting to parse the microdata. Leaving this parameter undefined or setting it to '*'
- * disables the type check.
+ * @param {(OneVersionedObjectTypeNames|OneVersionedObjectTypeNames[]|'*')} [expectedType='*'] - An
+ * optional expected type or an array of expected type names. If it is not matched by the
+ * microdata leads to an `Error` when attempting to parse the microdata. Leaving this parameter
+ * undefined or setting it to '*' disables the type check.
  * @returns {Promise<undefined|SHA256Hash>} Returns undefined if the hash points to an
  * unversioned object, or the SHA-256 of the ID object of the object identified by the given
  * hash if it is a versioned object.
  */
-export async function calculateIdHash<T extends OneVersionedObjectTypeNames>(
+export async function calculateIdHashForStoredObj<T extends OneVersionedObjectTypeNames>(
     hash: SHA256Hash<OneVersionedObjectInterfaces[T]>,
     expectedType: T | '*' | T[] = '*'
 ): Promise<undefined | SHA256IdHash<OneVersionedObjectInterfaces[T]>> {
     const microdata = await readUTF8TextFile(hash);
-    // Note that this function has a cheap early exit if the detected type is not a versioned object
+
+    if (microdata.startsWith(`<div ${ID_OBJECT_ATTR}`)) {
+        return hash as unknown as SHA256IdHash<OneVersionedObjectInterfaces[T]>;
+    }
+
     const idObjectMicrodata = extractIdObject(microdata, expectedType);
 
     if (idObjectMicrodata === undefined) {
+        // Unversioned object type
         return;
     }
 
