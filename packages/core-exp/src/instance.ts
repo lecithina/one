@@ -108,6 +108,7 @@ import {getObjectByIdHash} from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './system/storage-base';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
+import {ID_OBJECT_ATTR} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
 
@@ -466,8 +467,11 @@ export async function calculateInstanceIdHash(
     instanceName: InstanceOptions['name'],
     email: InstanceOptions['email']
 ): Promise<SHA256IdHash<Instance>> {
-    const idPersonObjectMicrodata = `<div data-id-object="true" itemscope itemtype="//refin.io/Person"><span itemprop="email">${email}</span></div>`;
-    const ownerIdHash = await createCryptoHash(idPersonObjectMicrodata);
-    const idInstanceObjectMicrodata = `<div data-id-object="true" itemscope itemtype="//refin.io/Instance"><span itemprop="name">${instanceName}</span><a itemprop="owner" data-type="id">${ownerIdHash}</a></div>`;
-    return (await createCryptoHash(idInstanceObjectMicrodata)) as unknown as SHA256IdHash<Instance>;
+    const ownerIdHash = (await createCryptoHash(
+        `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person"><span itemprop="email">${email}</span></div>`
+    )) as unknown as SHA256IdHash<Person>;
+
+    return (await createCryptoHash(
+        `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Instance"><span itemprop="name">${instanceName}</span><a itemprop="owner" data-type="id">${ownerIdHash}</a></div>`
+    )) as unknown as SHA256IdHash<Instance>;
 }
