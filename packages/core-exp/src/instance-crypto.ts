@@ -125,24 +125,23 @@ import {box, randomBytes, secretbox, sign} from 'tweetnacl';
 
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
-import type {Instance, Person} from './recipes';
+import type {Instance, Keys, Person} from './recipes';
 import {getAllEntries} from './reverse-map-query';
+import type {FileCreationStatus} from './storage';
 import {getObjectWithType} from './storage-unversioned-objects';
+import {getIdObject} from './storage-versioned-objects';
 import {deriveBinaryKey} from './system/crypto-scrypt';
-import {readUTF8TextFile} from './system/storage-base';
+import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import {
     uint8arrayToHexString,
     hexToUint8ArrayWithCheck
 } from './util/arraybuffer-to-and-from-hex-string';
-import type {SHA256IdHash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 const MessageBus = createMessageBus('instance-crypto');
 
-const KeysMap: Map<SHA256IdHash<Instance>, AvailableKeys> = new Map<
-    SHA256IdHash<Instance>,
-    AvailableKeys
->();
+const KeysMap = new Map<SHA256IdHash<Instance>, AvailableKeys>();
 
 /**
  * Converts a UTF-8 JavaScript string to a binary view Uint8Array
@@ -172,6 +171,7 @@ export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
  * would bypass the crypto-check of the key since the file would then be loaded as-is.
  * This would lead to problems when the file is attempted to be used as key, but we want
  * an error to be thrown as early as possible.
+ * @private
  * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
  * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
  * @param {Uint8Array} key - A decrypted TweetNaCl encryption or sign key
@@ -199,6 +199,41 @@ function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | 
 }
 
 /**
+ * This function uses a given secret to encrypt a given private key and store it in the
+ * "private" storage area.
+ *
+ * Given a null as secret, write the given key as hex string.
+ *
+ * Given a string as secret, derive a binary key using the SCRYPT algorithm, then use that
+ * derived key to encrypt the given binary secret key (the public key of the pair is written to
+ * a {@link Keys} object by the caller) before writing it.
+ * area.
+ * @static
+ * @async
+ * @param {string|null} secret - A value of `null` means no encryption
+ * @param {Uint8Array} key
+ * @param {string} filename
+ * @returns {Promise<FileCreationStatus>}
+ */
+export async function writeSecretKey(
+    secret: string | null,
+    key: Uint8Array,
+    filename: string
+): Promise<FileCreationStatus> {
+    if (secret === null) {
+        return await writeUTF8TextFile(uint8arrayToHexString(key), filename, 'private');
+    }
+
+    const nonce = randomBytes(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+    const encrypted = secretbox(key, nonce, derivedKey);
+    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
+    encryptedKey.set(nonce, 0);
+    encryptedKey.set(encrypted, nonce.byteLength);
+    return await writeUTF8TextFile(uint8arrayToHexString(encryptedKey), filename, 'private');
+}
+
+/**
  * Helper function for owner authentication to bundle handling of the decryption of both the owner's
  * encrypted secret encryption key and the encrypted secret signature key. They are stored in
  * files encrypted using a key derived from a "secret" (string), or in unencrypted form if
@@ -210,7 +245,8 @@ function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | 
  * this is not a valid key this function will not detect it, if there is no encryption.
  * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
  * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
- * @returns {Promise<Uint8Array>}
+ * @returns {Promise<Uint8Array|null>} Returns null if authentication fails, the buffer view of
+ * the decrypted binary key otherwise
  */
 export async function decryptSecretKey(
     secret: string | null,

@@ -50,56 +50,30 @@ export interface InstanceCreatorOptions {
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
 
-import {box, randomBytes, secretbox, sign} from 'tweetnacl';
+import {box, sign} from 'tweetnacl';
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
 
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
+import {writeSecretKey} from './instance-crypto';
 import type {Instance, Person} from './recipes';
 import {getAllEntries} from './reverse-map-query';
-import type {FileCreationStatus, VersionedObjectResult, WriteStorageApi} from './storage';
-import {deriveBinaryKey} from './system/crypto-scrypt';
-import {writeUTF8TextFile} from './system/storage-base';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import {
-    uint8arrayToHexString,
-    hexToUint8ArrayWithCheck
+    hexToUint8ArrayWithCheck,
+    uint8arrayToHexString
 } from './util/arraybuffer-to-and-from-hex-string';
 import type {SHA256IdHash} from './util/type-checks';
 
 /**
  * @private
- * @param {string|null} secret - A value of `null` means no encryption
- * @param {Uint8Array} key
- * @param {string} filename
- * @returns {Promise<FileCreationStatus>}
- */
-async function writePrivateKey(
-    secret: string | null,
-    key: Uint8Array,
-    filename: string
-): Promise<FileCreationStatus> {
-    if (secret === null) {
-        return await writeUTF8TextFile(uint8arrayToHexString(key), filename, 'private');
-    }
-
-    const nonce = randomBytes(secretbox.nonceLength);
-    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
-    const encrypted = secretbox(key, nonce, derivedKey);
-    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
-    encryptedKey.set(nonce, 0);
-    encryptedKey.set(encrypted, nonce.byteLength);
-    return await writeUTF8TextFile(uint8arrayToHexString(encryptedKey), filename, 'private');
-}
-
-/**
- * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {InstanceOptions["publicEncryptionKey"]} publicEncryptionKey
- * @param {InstanceOptions["secretEncryptionKey"]} secretEncryptionKey
- * @param {InstanceOptions["publicSignKey"]} publicSignKey
- * @param {InstanceOptions["secretSignKey"]} secretSignKey
- * @param {InstanceOptions["secret"]} secret
+ * @param {InstanceOptions['publicEncryptionKey']} publicEncryptionKey
+ * @param {InstanceOptions['secretEncryptionKey']} secretEncryptionKey
+ * @param {InstanceOptions['publicSignKey']} publicSignKey
+ * @param {InstanceOptions['secretSignKey']} secretSignKey
+ * @param {InstanceOptions['secret']} secret
  * @param {SHA256IdHash<Person>} ownerId
  * @returns {Promise<void>}
  */
@@ -141,17 +115,17 @@ async function createOwnerKeys(
     // reason to add even minor complexity. We think we can safely rely on the filename.
 
     await Promise.all([
-        writePrivateKey(secret, ownerEncryptionKeys.secretKey, `${personKeys.hash}.owner.encrypt`),
-        writePrivateKey(secret, ownerSignKeys.secretKey, `${personKeys.hash}.owner.sign`)
+        writeSecretKey(secret, ownerEncryptionKeys.secretKey, `${personKeys.hash}.owner.encrypt`),
+        writeSecretKey(secret, ownerSignKeys.secretKey, `${personKeys.hash}.owner.sign`)
     ]);
 }
 
 /**
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {InstanceOptions["publicInstanceEncryptionKey"]} publicInstanceEncryptionKey
- * @param {InstanceOptions["secretInstanceEncryptionKey"]} secretInstanceEncryptionKey
- * @param {InstanceOptions["secret"]} secret
+ * @param {InstanceOptions['publicInstanceEncryptionKey']} publicInstanceEncryptionKey
+ * @param {InstanceOptions['secretInstanceEncryptionKey']} secretInstanceEncryptionKey
+ * @param {InstanceOptions['secret']} secret
  * @param {SHA256IdHash<Instance>} instanceId
  * @returns {Promise<void>}
  */
@@ -176,7 +150,7 @@ async function createInstanceKeys(
         publicKey: uint8arrayToHexString(instanceEncryptionKeys.publicKey)
     });
 
-    await writePrivateKey(
+    await writeSecretKey(
         secret,
         instanceEncryptionKeys.secretKey,
         `${instanceKeys.hash}.instance.encrypt` // Filename MUST end with ".encrypt"
