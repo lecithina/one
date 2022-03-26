@@ -69,5 +69,5 @@ export async function deriveBinaryKey(
     len = 32
 ): Promise<Uint8Array> {
     const encoder = new TextEncoder();
-    return await scrypt(encoder.encode(secret), salt, 1024, 8, 1, len);
+    return await scrypt(encoder.encode(secret.normalize()), salt, 1024, 8, 1, len);
 }
