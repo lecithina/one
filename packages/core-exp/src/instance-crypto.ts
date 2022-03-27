@@ -438,6 +438,63 @@ export async function reloadPersonKeys(
     MessageBus.send('log', `Instance owner ${owner} keys reloaded`);
 }
 
+async function changePasswordForKeysObj(
+    keysHash: SHA256Hash<Keys>,
+    instanceId: SHA256IdHash<Instance>,
+    oldSecret: string | null,
+    newSecret: string
+): Promise<void> {
+    const keysObj = await getObjectWithType(keysHash, 'Keys');
+
+    const encKey = await decryptSecretKey(oldSecret, `${keysObj.publicKey}.instance.encrypt`);
+
+    if (encKey === null) {
+        throw createError('IC-CPW1', {instanceId, keysHash});
+    }
+
+    if (keysObj.publicSignKey === undefined) {
+        return;
+    }
+
+    const signKey = await decryptSecretKey(oldSecret, `${keysObj.publicSignKey}.instance.encrypt`);
+
+    if (signKey === null) {
+        throw createError('IC-CPW1', {instanceId, keysHash});
+    }
+}
+
+/**
+ * FOr the given instance [ID]:
+ *
+ * 1. Use the reverse map ${Instance-Id}.Keys to find all {@link Keys} objects with Instance
+ *    encryption keys.
+ * 2. Iterate over the array of reverse map hashes of "Keys" objects which contain the public
+ *    keys. For each {@link Keys} object hash
+ *
+ *
+ * . Load the Instance object to find the owner (Person ID)
+ * @static
+ * @async
+ * @param {SHA256IdHash<Instance>} instanceId - The instance for which to change the password
+ * @param {(string|null)} oldSecret
+ * @param {string} newSecret
+ * @returns {Promise<void>}
+ */
+export async function changePassword(
+    instanceId: SHA256IdHash<Instance>,
+    oldSecret: string | null,
+    newSecret: string
+): Promise<void> {
+    const {owner} = await getIdObject(instanceId);
+    const instanceEncryptionKeys = await getAllEntries(instanceId, 'Keys');
+    const ownerEncryptionKeys = await getAllEntries(owner, 'Keys');
+
+    for (const keysHash of [...instanceEncryptionKeys, ...ownerEncryptionKeys]) {
+        // eslint-disable-next-line no-await-in-loop
+        await changePasswordForKeysObj(keysHash, instanceId, oldSecret, newSecret);
+    }
+}
+
 /**
  * @param {Uint8Array} receiverPublicKey
  * @param {string} messageUint8

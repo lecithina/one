@@ -84,6 +84,9 @@ const ERRORS = {
     'IC-KEYS4': 'Failed to decrypt secret instance encryption key for instance $instance',
     'IC-RPK1': 'No previous keys found for owner $owner - missing instance initialization?',
     'IC-RPK2': 'Decrypting secret keys for owner $owner failed',
+    'IC-CPW1':
+        'Authentication failure: Failed to use the given old secret to decrypt instance ' +
+        'encryption key $keysHash in instance $instanceId',
     'IC-DECP1': 'Decrypting message with their public key and our secret key failed',
     'IC-DECS1': 'Decrypting message with symmetric key failed',
     'IC-EAKA1': 'No keys found for owner $owner - missing instance initialization?',
