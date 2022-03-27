@@ -270,31 +270,32 @@ export function createChumExporterCollector(
      * @returns {undefined}
      */
     function addHash(data: IteratorCbParam): void {
-        const wasAdded: boolean = addAccessibleHashToCache(data.hash);
-
-        if (!wasAdded) {
-            // Duplicate: This hash was already reported earlier
+        if (!addAccessibleHashToCache(data.hash)) {
+            // Duplicate: This object was already collected earlier
             return;
         }
 
-        // The object being iterated over
         collectedHashes.push([data.hash, data.obj.$type$]);
 
-        // The iterator does not (cannot) descend into BLOB/CLOB or into ID links.
+        // The iterator does not (cannot) descend into BLOB/CLOB or into ID links, so we collect
+        // them here from and with the object.
 
         data.links.idReferences.forEach(idHash => {
-            addAccessibleHashToCache(idHash);
-            collectedHashes.push([idHash, 'ID']);
+            if (addAccessibleHashToCache(idHash)) {
+                collectedHashes.push([idHash, 'ID']);
+            }
         });
 
         data.links.blobs.forEach(blobHash => {
-            addAccessibleHashToCache(blobHash);
-            collectedHashes.push([blobHash, BINARY]);
+            if (addAccessibleHashToCache(blobHash)) {
+                collectedHashes.push([blobHash, BINARY]);
+            }
         });
 
         data.links.clobs.forEach(clobHash => {
-            addAccessibleHashToCache(clobHash);
-            collectedHashes.push([clobHash, UTF8]);
+            if (addAccessibleHashToCache(clobHash)) {
+                collectedHashes.push([clobHash, UTF8]);
+            }
         });
 
         sendThrottled();
