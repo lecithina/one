@@ -134,8 +134,8 @@ import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import {
-    uint8arrayToHexString,
-    hexToUint8ArrayWithCheck
+    hexToUint8ArrayWithCheck,
+    uint8arrayToHexString
 } from './util/arraybuffer-to-and-from-hex-string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
@@ -175,7 +175,9 @@ export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
  * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
  * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
  * @param {Uint8Array} key - A decrypted TweetNaCl encryption or sign key
- * @param {string|null} secret - Only included for error messages
+ * @param {string|null} secret - Only included for error messages. This parameter is included
+ * only to add it to a possible Error message.
+ * @returns {undefined}
  */
 function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | string): void {
     const expectedKeyLength = filename.endsWith('.sign')
@@ -210,7 +212,8 @@ function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | 
  * area.
  * @static
  * @async
- * @param {string|null} secret - A value of `null` means no encryption
+ * @param {(string|null)} secret - A value of `null` means no encryption. The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {Uint8Array} key
  * @param {string} filename
  * @returns {Promise<FileCreationStatus>}
@@ -240,9 +243,11 @@ export async function writeSecretKey(
  * secret is `null`.
  * @static
  * @async
- * @param {string|null} secret - A value of `null` means no encryption. In this case the file is
+ * @param {(string|null)} secret - A value of `null` means no encryption. In this case the file is
  * returned as-is, after conversion to a Uint8Array. That means there is no integrity check. If
- * this is not a valid key this function will not detect it, if there is no encryption.
+ * this is not a valid key this function will not detect it, if there is no encryption. The
+ * string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
  * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
  * @returns {Promise<Uint8Array|null>} Returns null if authentication fails, the buffer view of
@@ -300,10 +305,11 @@ export async function decryptSecretKey(
  * That means we don't need to check the decrypted result for validity anymore.
  * @static
  * @async
- * @param {string|null} secret - The secret used to encrypt the secret encryption as well as the
+ * @param {(string|null)} secret - The secret used to encrypt the secret encryption as well as the
  * secret signature keys of the owner to be able to decrypt those files. A `null` secret skips
  * en- and decryption but can only be used if the instance was created with a `null` secret to
- * disable storing the cryptographic keys in encrypted form.
+ * disable storing the cryptographic keys in encrypted form. The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
  * @param {SHA256IdHash<Instance>} instance - The ID of the instance
  * @returns {Promise<void>}
@@ -393,8 +399,9 @@ export async function loadPersonAndInstanceKeys(
  * pair.
  * @static
  * @async
- * @param {string|null} secret - The secret used to encrypt the secret encryption as well as the
- * secret signature keys of the owner to be able to decrypt those files
+ * @param {(string|null)} secret - The secret used to encrypt the secret encryption as well as the
+ * secret signature keys of the owner to be able to decrypt those files. The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
  * @param {SHA256IdHash<Instance>} instance - The ID of the instance
  * @returns {Promise<void>}

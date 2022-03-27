@@ -31,7 +31,8 @@
  * @property {string|null} secret - A secret known to the owner. It is used to derive a key to
  * encrypt the private keys created (only!) during initial instance creation. If `null` the
  * private keys of the instance owner (sign and encryption keys) and the instance (encryption
- * key) are stored as-is and are not encrypted.
+ * key) are stored as-is and are not encrypted. The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @property {Recipe[]} [recipes=[]]
  * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
  */
@@ -69,11 +70,11 @@ import type {SHA256IdHash} from './util/type-checks';
 /**
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {InstanceOptions['publicEncryptionKey']} publicEncryptionKey
- * @param {InstanceOptions['secretEncryptionKey']} secretEncryptionKey
- * @param {InstanceOptions['publicSignKey']} publicSignKey
- * @param {InstanceOptions['secretSignKey']} secretSignKey
- * @param {InstanceOptions['secret']} secret
+ * @param {InstanceOptions.publicEncryptionKey} publicEncryptionKey
+ * @param {InstanceOptions.secretEncryptionKey} secretEncryptionKey
+ * @param {InstanceOptions.publicSignKey} publicSignKey
+ * @param {InstanceOptions.secretSignKey} secretSignKey
+ * @param {InstanceOptions.secret} secret
  * @param {SHA256IdHash<Person>} ownerId
  * @returns {Promise<void>}
  */
@@ -123,9 +124,9 @@ async function createOwnerKeys(
 /**
  * @private
  * @param {WriteStorageApi} WriteStorage
- * @param {InstanceOptions['publicInstanceEncryptionKey']} publicInstanceEncryptionKey
- * @param {InstanceOptions['secretInstanceEncryptionKey']} secretInstanceEncryptionKey
- * @param {InstanceOptions['secret']} secret
+ * @param {InstanceOptions.publicInstanceEncryptionKey} publicInstanceEncryptionKey
+ * @param {InstanceOptions.secretInstanceEncryptionKey} secretInstanceEncryptionKey
+ * @param {InstanceOptions.secret} secret
  * @param {SHA256IdHash<Instance>} instanceId
  * @returns {Promise<void>}
  */
