@@ -266,7 +266,7 @@ const ERRORS = {
         'Expecting {SHA-256-Hex}.{ONE-Object-Type-Name}\n' +
         'Looks like hash: $isHash,\n' +
         'Has "." between hash and type at position 64: $hasDot,\n' +
-        'Valid ONE object type: $isValidType',
+        'Valid ONE object type "$type", hasRecipe: $isValidType',
 
     'RMU-CE1': 'Param targetHash does not look like a hash: $targetHash',
     'RMU-CE2': 'Param typeOfReferencingObj is not a known ONE object type: $typeOfReferencingObj',
