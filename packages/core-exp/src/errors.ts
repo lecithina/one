@@ -84,9 +84,9 @@ const ERRORS = {
     'IC-KEYS4': 'Failed to decrypt secret instance encryption key for instance $instance',
     'IC-RPK1': 'No previous keys found for owner $owner - missing instance initialization?',
     'IC-RPK2': 'Decrypting secret keys for owner $owner failed',
-    'IC-CPW1':
-        'Authentication failure: Failed to use the given old secret to decrypt instance ' +
-        'encryption key $keysHash in instance $instanceId',
+    'IC-CPW1': '2nd parameter "oldSecret" must be a string or null',
+    'IC-CPW2': '3rd parameter "newSecret" must be a string',
+    'IC-CPWKF1': 'Authentication failure: Failed to use the given old secret to decrypt $keyFile',
     'IC-DECP1': 'Decrypting message with their public key and our secret key failed',
     'IC-DECS1': 'Decrypting message with symmetric key failed',
     'IC-EAKA1': 'No keys found for owner $owner - missing instance initialization?',
@@ -170,7 +170,7 @@ const ERRORS = {
     'MEX-PIO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PIO2': 'Hash mismatch, expected hash/idHash $hash/$idHash, got $rHash/$rIdHash',
     'MEX-PIO3': 'Expected a versioned object, got $type',
-    'MEX-PIO4': 'Expected end-tag "</span>" for imploded pbject at position $position in $html',
+    'MEX-PIO4': 'Expected end-tag </span> for imploded pbject at position $position in $html',
     'MEX-PO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PO2': 'Failed to parse $nr characters',
     'MEX-PEXPL1': 'Mandatory string parameter (HTML) missing',
@@ -582,7 +582,7 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
  * @static
  * @param {string} code - A code used to look up a message string template, or a default message
  * if the code is an empty string. If no entry is found in the map of error messages for this
- * string as key then the string itself is used as error message. This way `createError("error
+ * string as key the string itself is used as error message. This way `createError("error
  * message")` can be used just like one would use `new Error("error message")`, which still
  * allows the benefit of the centralized error collection and reporting.
  * @param {(object|null)} [additionalProps] - An object whose _own(!)_ properties are copied onto
