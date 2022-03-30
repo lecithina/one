@@ -6,7 +6,7 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import {deleteInstance, initInstance} from '../lib/instance';
+import {closeInstance, deleteInstance, initInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
 import type {Instance, Module, OneObjectTypeNames, Recipe} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
@@ -28,7 +28,7 @@ declare var WorkerGlobalScope: any;
 //     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
 //     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
 // @ts-ignore - To TS this will always be either true or false when it checks the values
-const isBrowser = platform === PLATFORMS.BROWSER;
+export const isBrowser = platform === PLATFORMS.BROWSER;
 
 /**
  * @param {string} name
@@ -141,6 +141,8 @@ export async function init({
  * @returns {Promise<void>}
  */
 export async function remove(instanceName = 'test', email = 'test@test.com'): Promise<void> {
+    closeInstance();
+
     try {
         await deleteInstance(instanceName, email);
     } catch (_) {
