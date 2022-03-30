@@ -219,6 +219,11 @@ async function createStorageDirs(levels: number): Promise<void> {
  * @returns {string}
  */
 export function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
+    if (STORAGE_DIR.objects === '') {
+        // Storage has not been initialized, so we don't have a directory
+        throw createError('SB-NORM_FN1');
+    }
+
     return type === 'objects' && SUB_DIR_LVL > 0
         ? join(STORAGE_DIR[type], filename.substring(0, SUB_DIR_LVL), filename)
         : join(STORAGE_DIR[type], filename);
@@ -316,7 +321,9 @@ export async function initStorage({
  * @returns {undefined}
  */
 export function closeStorage(): void {
-    return;
+    for (const key of Object.keys(STORAGE_DIR)) {
+        STORAGE_DIR[key as keyof typeof STORAGE_DIR] = '';
+    }
 }
 
 /**

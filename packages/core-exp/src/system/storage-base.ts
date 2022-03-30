@@ -15,7 +15,7 @@ import {createError} from '../errors';
 import type {InstanceOptions} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
-import type {StorageDirTypes} from '../storage-base-common';
+import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
@@ -64,15 +64,7 @@ export async function initStorage({
     storageInitTimeout = 1000,
     encryptStorage = false,
     secretForStorageKey
-}: {
-    instanceIdHash: SHA256IdHash<Instance>;
-    wipeStorage?: boolean;
-    name?: string;
-    nHashCharsForSubDirs?: number;
-    storageInitTimeout?: number;
-    encryptStorage?: boolean;
-    secretForStorageKey: string | null;
-}): Promise<void> {
+}: InitStorageOptions): Promise<void> {
     throw createError('DUMMY');
 }
 
