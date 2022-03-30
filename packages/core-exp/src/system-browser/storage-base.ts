@@ -90,7 +90,7 @@ export interface IndexedDBEvent {
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
-import type {StorageDirTypes} from '../storage-base-common';
+import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source';
@@ -309,15 +309,7 @@ export function initStorage({
     storageInitTimeout = 1000,
     encryptStorage = false,
     secretForStorageKey
-}: {
-    instanceIdHash: SHA256IdHash<Instance>;
-    wipeStorage?: boolean;
-    name?: string;
-    nHashCharsForSubDirs?: number;
-    storageInitTimeout?: number;
-    encryptStorage?: boolean;
-    secretForStorageKey: string | null;
-}): Promise<void> {
+}: InitStorageOptions): Promise<void> {
     return new Promise((resolve, reject) => {
         if (nHashCharsForSubDirs > 0) {
             throw createError('SB-INIT4', {nHashCharsForSubDirs});
