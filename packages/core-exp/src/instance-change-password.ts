@@ -10,15 +10,16 @@
  */
 
 import {createError} from './errors';
+import type {InstanceOptions} from './instance';
+import {closeInstance, getInstanceIdHash, initInstance} from './instance';
 import {decryptSecretKey, writeSecretKey} from './instance-crypto';
 import {createMessageBus} from './message-bus';
-import type {Instance, Keys} from './recipes';
+import type {Keys} from './recipes';
 import {getAllEntries} from './reverse-map-query';
-import {getObjectWithType} from './storage-unversioned-objects';
 import {getIdObject} from './storage-versioned-objects';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import type {SHA256Hash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance-change-password');
@@ -53,7 +54,7 @@ async function changePasswordForKeyFile(
         throw createError('IC-CPWKF1', {keyFile});
     }
 
-    const backupFileName = await createFileBackup(`${keyFile}.bak`);
+    const backupFileName = await createFileBackup(keyFile);
 
     await writeSecretKey(newSecret, key, keyFile);
 
@@ -74,10 +75,9 @@ async function changePasswordForOwnerKeysObj(
     oldSecret: string | null,
     newSecret: string
 ): Promise<[string, string]> {
-    const {publicKey, publicSignKey} = await getObjectWithType(keysHash, 'Keys');
     return await Promise.all([
-        await changePasswordForKeyFile(`${publicKey}.owner.encrypt`, oldSecret, newSecret),
-        await changePasswordForKeyFile(`${publicSignKey}.owner.sign`, oldSecret, newSecret)
+        await changePasswordForKeyFile(`${keysHash}.owner.encrypt`, oldSecret, newSecret),
+        await changePasswordForKeyFile(`${keysHash}.owner.sign`, oldSecret, newSecret)
     ]);
 }
 
@@ -93,8 +93,7 @@ async function changePasswordForInstanceKeysObj(
     oldSecret: string | null,
     newSecret: string
 ): Promise<string> {
-    const {publicKey} = await getObjectWithType(keysHash, 'Keys');
-    return await changePasswordForKeyFile(`${publicKey}.instance.encrypt`, oldSecret, newSecret);
+    return await changePasswordForKeyFile(`${keysHash}.instance.encrypt`, oldSecret, newSecret);
 }
 
 /**
@@ -107,17 +106,16 @@ async function changePasswordForInstanceKeysObj(
  * - When all keys are re-encrypted, remove all the .bak files that were created.
  * @static
  * @async
- * @param {SHA256IdHash<Instance>} instanceId - The instance for which to change the password
- * @param {(string|null)} oldSecret
+ * @param {InstanceOptions} instanceOptions - The same options that one would use to start the
+ * instance for which the password will be changed.
  * @param {string} newSecret
  * @returns {Promise<void>}
  */
 export async function changePassword(
-    instanceId: SHA256IdHash<Instance>,
-    oldSecret: string | null,
+    instanceOptions: InstanceOptions,
     newSecret: string
 ): Promise<void> {
-    if (!isString(oldSecret) || oldSecret === null) {
+    if (!isString(instanceOptions.secret) || instanceOptions.secret === null) {
         throw createError('IC-CPW1');
     }
 
@@ -125,30 +123,50 @@ export async function changePassword(
         throw createError('IC-CPW2');
     }
 
+    // Either the instance for which the password needs to be changed is active or not. If it is
+    // we can proceed, if not the instance needs to be started so that storage operations for
+    // reverse map lookups and "private" storage space reads and writes for the encrypted key
+    // files are usable.
+    const temporarilyStartInstance = getInstanceIdHash() === undefined;
+
+    if (temporarilyStartInstance) {
+        await initInstance(instanceOptions);
+    }
+
+    const instanceIdHash = getInstanceIdHash();
+
+    if (instanceIdHash === undefined) {
+        throw createError('IC-CPW3');
+    }
+
     const backupFileNames = [] as string[];
 
-    const instanceEncryptionKeys = await getAllEntries(instanceId, 'Keys');
+    const instanceEncryptionKeys = await getAllEntries(instanceIdHash, 'Keys');
 
     for (const keysHash of instanceEncryptionKeys) {
         backupFileNames.push(
             // eslint-disable-next-line no-await-in-loop
-            await changePasswordForInstanceKeysObj(keysHash, oldSecret, newSecret)
+            await changePasswordForInstanceKeysObj(keysHash, instanceOptions.secret, newSecret)
         );
     }
 
-    const {owner} = await getIdObject(instanceId);
+    const {owner} = await getIdObject(instanceIdHash);
     const ownerEncryptionKeys = await getAllEntries(owner, 'Keys');
 
     for (const keysHash of ownerEncryptionKeys) {
         backupFileNames.push(
             // eslint-disable-next-line no-await-in-loop
-            ...(await changePasswordForOwnerKeysObj(keysHash, oldSecret, newSecret))
+            ...(await changePasswordForOwnerKeysObj(keysHash, instanceOptions.secret, newSecret))
         );
     }
 
     for (const backupFileName of backupFileNames) {
         // eslint-disable-next-line no-await-in-loop
         await deleteFile(backupFileName, 'private');
+    }
+
+    if (temporarilyStartInstance) {
+        closeInstance();
     }
 
     MessageBus.send(

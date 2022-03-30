@@ -86,6 +86,7 @@ const ERRORS = {
     'IC-RPK2': 'Decrypting secret keys for owner $owner failed',
     'IC-CPW1': '2nd parameter "oldSecret" must be a string or null',
     'IC-CPW2': '3rd parameter "newSecret" must be a string',
+    'IC-CPW3': 'Instance could not be started (instance ID hash still is undefined)',
     'IC-CPWKF1': 'Authentication failure: Failed to use the given old secret to decrypt $keyFile',
     'IC-DECP1': 'Decrypting message with their public key and our secret key failed',
     'IC-DECS1': 'Decrypting message with symmetric key failed',
