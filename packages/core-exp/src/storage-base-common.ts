@@ -20,6 +20,29 @@
 export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps' | 'private';
 
 /**
+ * Options for the {@link initStorage} function in module `system/storage-base`. The function is
+ * called by `initInstance`.
+ * @global
+ * @typedef {object} InitStorageOptions
+ * @param {SHA256IdHash} instanceIdHash
+ * @param {boolean} [wipeStorage]
+ * @param {string} [name]
+ * @param {number} [nHashCharsForSubDirs]
+ * @param {number} [storageInitTimeout]
+ * @param {boolean} [encryptStorage]
+ * @param {(string|null)} secretForStorageKey
+ */
+export interface InitStorageOptions {
+    instanceIdHash: SHA256IdHash<Instance>;
+    wipeStorage?: boolean;
+    name?: string;
+    nHashCharsForSubDirs?: number;
+    storageInitTimeout?: number;
+    encryptStorage?: boolean;
+    secretForStorageKey: string | null;
+}
+
+/**
  * The settings store is a key-value store used to store instance settings that cannot or should
  * not be stored in the usual ONE storage places.
  * The browser implementation uses `localStorage` and the node.js version stores a file with the
@@ -136,31 +159,11 @@ export interface SimpleWriteStream<
     promise: Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>;
 }
 
-/**
- * A `FileNotFoundError` is a type of `Error` with a fixed name property string value and a
- * formatted message. They are constructed by taking any Javascript `Error` object, usually
- * `Error` itself, and changing it by setting the `name` property and adding additional properties.
- *
- * **Note that this is not a special class**, i.e. you cannot use `instanceof`. The object is
- * created by _decorating_ a given `Error` object. To check for this error check the "`name`"
- * property!
- * @global
- * @typedef {object} FileNotFoundError
- * @property {'FileNotFoundError'} name - Fixed string 'FileNotFoundError'
- * @property {string} message - An error message
- * @property {string} file - The name of the file that was not found
- * @property {StorageDirTypes} type - The storage space where the file was attempted to be found
- */
-export interface FileNotFoundError extends Error {
-    name: 'FileNotFoundError';
-    file: string;
-    type: StorageDirTypes;
-}
-
-import type {BLOB, CLOB} from './recipes';
+import type {BLOB, CLOB, Instance} from './recipes';
 import type {FileCreation} from './storage';
 import type {AnyObject} from './util/object';
 import type {OneEventSourceConsumer} from './util/one-event-source';
+import type {SHA256IdHash} from './util/type-checks';
 
 /**
  * These static strings describe object creation. If an object did not exist yet - for versioned
