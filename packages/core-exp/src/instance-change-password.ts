@@ -68,7 +68,7 @@ async function changePasswordForKeyFile(
  * @param {SHA256Hash<Keys>} keysHash
  * @param {string | null} oldSecret
  * @param {string} newSecret
- * @returns {Promise<[string, string]>}
+ * @returns {Promise<string[]>}
  */
 async function changePasswordForOwnerKeysObj(
     keysHash: SHA256Hash<Keys>,
