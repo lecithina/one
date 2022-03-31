@@ -77,6 +77,7 @@ const ERRORS = {
         'Filename: $filename' +
         'This can happen when secret is null but should be string or vice versa.\n' +
         'The type of the secret is $typeOfSecret\n',
+    'IC-WSK1': 'Could not write secret key to "private": file $filename already exists',
     'IC-AUTH': 'Authentication failed for owner with ID $owner',
     'IC-KEYS1': 'Expected at least one "Keys" object for owner $owner, but found none',
     'IC-KEYS2': '"Keys" object for owner $owner has no publicSignKey (this should be impossible)',

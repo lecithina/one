@@ -127,7 +127,7 @@ import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {Instance, Person} from './recipes';
 import {getAllEntries} from './reverse-map-query';
-import type {FileCreationStatus} from './storage';
+import {CREATION_STATUS} from './storage';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {deriveBinaryKey} from './system/crypto-scrypt';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
@@ -200,6 +200,25 @@ function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | 
 }
 
 /**
+ * @private
+ * @param {string} secret
+ * @param {Uint8Array} key
+ * @returns {Promise<Uint8Array>}
+ */
+async function encryptKey(secret: string, key: Uint8Array): Promise<Uint8Array> {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+    const encrypted = secretbox(key, nonce, derivedKey);
+    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
+    encryptedKey.set(nonce, 0);
+    encryptedKey.set(encrypted, nonce.byteLength);
+    return encryptedKey;
+}
+
+/**
+ * **Note that existing files will not be overwritten!** If the file already exists an error is
+ * thrown.
+ *
  * This function uses a given secret to encrypt a given private key and store it in the
  * "private" storage area.
  *
@@ -215,24 +234,22 @@ function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | 
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {Uint8Array} key
  * @param {string} filename
- * @returns {Promise<FileCreationStatus>}
+ * @returns {Promise<undefined>}
  */
 export async function writeSecretKey(
     secret: string | null,
     key: Uint8Array,
     filename: string
-): Promise<FileCreationStatus> {
-    if (secret === null) {
-        return await writeUTF8TextFile(uint8arrayToHexString(key), filename, 'private');
-    }
+): Promise<void> {
+    const status = await writeUTF8TextFile(
+        uint8arrayToHexString(secret === null ? key : await encryptKey(secret, key)),
+        filename,
+        'private'
+    );
 
-    const nonce = randomBytes(secretbox.nonceLength);
-    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
-    const encrypted = secretbox(key, nonce, derivedKey);
-    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
-    encryptedKey.set(nonce, 0);
-    encryptedKey.set(encrypted, nonce.byteLength);
-    return await writeUTF8TextFile(uint8arrayToHexString(encryptedKey), filename, 'private');
+    if (status === CREATION_STATUS.EXISTS) {
+        throw createError('IC-WSK1', {filename});
+    }
 }
 
 /**
