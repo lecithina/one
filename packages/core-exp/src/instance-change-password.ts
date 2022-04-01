@@ -1,3 +1,4 @@
+/* eslint-disable no-await-in-loop */
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
@@ -13,87 +14,37 @@ import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import {closeInstance, getInstanceIdHash, initInstance} from './instance';
 import {decryptSecretKey, writeSecretKey} from './instance-crypto';
-import {createMessageBus} from './message-bus';
-import type {Keys} from './recipes';
 import {getAllEntries} from './reverse-map-query';
 import {getIdObject} from './storage-versioned-objects';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
-import type {SHA256Hash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
-
-const MessageBus = createMessageBus('instance-change-password');
-
-/**
- * @private
- * @param {string} filename - Filename of the "private" storage section file to create a backup of
- * @returns {Promise<string>} Returns the filename of the backup file that this function created
- */
-async function createFileBackup(filename: string): Promise<string> {
-    const encryptedHexKey = await readUTF8TextFile(filename, 'private');
-    const backupFileName = `${filename}.bak`;
-    await writeUTF8TextFile(encryptedHexKey, backupFileName, 'private');
-    return backupFileName;
-}
 
 /**
  * @private
  * @param {string} keyFile
  * @param {string | null} oldSecret
  * @param {string} newSecret
- * @returns {Promise<string>}
+ * @returns {Promise<undefined>}
  */
 async function changePasswordForKeyFile(
     keyFile: string,
     oldSecret: string | null,
     newSecret: string
-): Promise<string> {
+): Promise<void> {
     const key = await decryptSecretKey(oldSecret, keyFile);
 
     if (key === null) {
         throw createError('IC-CPWKF1', {keyFile});
     }
 
-    const backupFileName = await createFileBackup(keyFile);
+    // Move keyFile to keyFile.bak
+    // Implemented as read-write-delete because we don't have "mv", especially not on IndexedDB
+    const encryptedHexKey = await readUTF8TextFile(keyFile, 'private');
+    await writeUTF8TextFile(encryptedHexKey, `${keyFile}.bak`, 'private');
+    await deleteFile(keyFile, 'private');
 
     await writeSecretKey(newSecret, key, keyFile);
-
-    MessageBus.send('log', `Password changed using old and new password for ${keyFile}`);
-
-    return backupFileName;
-}
-
-/**
- * @private
- * @param {SHA256Hash<Keys>} keysHash
- * @param {string | null} oldSecret
- * @param {string} newSecret
- * @returns {Promise<string[]>}
- */
-async function changePasswordForOwnerKeysObj(
-    keysHash: SHA256Hash<Keys>,
-    oldSecret: string | null,
-    newSecret: string
-): Promise<[string, string]> {
-    return await Promise.all([
-        await changePasswordForKeyFile(`${keysHash}.owner.encrypt`, oldSecret, newSecret),
-        await changePasswordForKeyFile(`${keysHash}.owner.sign`, oldSecret, newSecret)
-    ]);
-}
-
-/**
- * @private
- * @param {SHA256Hash<Keys>} keysHash
- * @param {string | null} oldSecret
- * @param {string} newSecret
- * @returns {Promise<string>}
- */
-async function changePasswordForInstanceKeysObj(
-    keysHash: SHA256Hash<Keys>,
-    oldSecret: string | null,
-    newSecret: string
-): Promise<string> {
-    return await changePasswordForKeyFile(`${keysHash}.instance.encrypt`, oldSecret, newSecret);
 }
 
 /**
@@ -144,33 +95,29 @@ export async function changePassword(
     const instanceEncryptionKeys = await getAllEntries(instanceIdHash, 'Keys');
 
     for (const keysHash of instanceEncryptionKeys) {
-        backupFileNames.push(
-            // eslint-disable-next-line no-await-in-loop
-            await changePasswordForInstanceKeysObj(keysHash, instanceOptions.secret, newSecret)
-        );
+        const filename = `${keysHash}.instance.encrypt`;
+        backupFileNames.push(`${filename}.bak`);
+        await changePasswordForKeyFile(filename, instanceOptions.secret, newSecret);
     }
 
     const {owner} = await getIdObject(instanceIdHash);
     const ownerEncryptionKeys = await getAllEntries(owner, 'Keys');
 
     for (const keysHash of ownerEncryptionKeys) {
-        backupFileNames.push(
-            // eslint-disable-next-line no-await-in-loop
-            ...(await changePasswordForOwnerKeysObj(keysHash, instanceOptions.secret, newSecret))
-        );
+        const encFilename = `${keysHash}.owner.encrypt`;
+        await changePasswordForKeyFile(encFilename, instanceOptions.secret, newSecret);
+        backupFileNames.push(`${encFilename}.bak`);
+
+        const signFilename = `${keysHash}.owner.sign`;
+        await changePasswordForKeyFile(signFilename, instanceOptions.secret, newSecret);
+        backupFileNames.push(`${signFilename}.bak`);
     }
 
     for (const backupFileName of backupFileNames) {
-        // eslint-disable-next-line no-await-in-loop
         await deleteFile(backupFileName, 'private');
     }
 
     if (temporarilyStartInstance) {
         closeInstance();
     }
-
-    MessageBus.send(
-        'log',
-        `Password changed using old and new password: ${backupFileNames.length} secret keys`
-    );
 }
