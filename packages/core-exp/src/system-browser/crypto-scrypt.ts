@@ -58,7 +58,8 @@ export async function scrypt(
 
 /**
  * @static
- * @param {string} secret
+ * @param {string} secret - The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {Uint8Array} salt
  * @param {number} [len=32]
  * @returns {Promise<Uint8Array>}
@@ -69,5 +70,5 @@ export async function deriveBinaryKey(
     len = 32
 ): Promise<Uint8Array> {
     const encoder = new TextEncoder();
-    return await scrypt(encoder.encode(secret), salt, 1024, 8, 1, len);
+    return await scrypt(encoder.encode(secret.normalize()), salt, 1024, 8, 1, len);
 }

@@ -287,7 +287,8 @@ async function loadKey(keyFromSecret: Uint8Array, filename: string): Promise<Uin
 
 /**
  * @private
- * @param {string} secret
+ * @param {string} secret - The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @returns {Promise<KeysAndNonce>}
  */
 async function loadKeys(secret: string): Promise<KeysAndNonce> {
@@ -303,7 +304,8 @@ async function loadKeys(secret: string): Promise<KeysAndNonce> {
 
 /**
  * @private
- * @param {string} secret
+ * @param {string} secret - The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @returns {Promise<KeysAndNonce>}
  */
 async function createKeys(secret: string): Promise<KeysAndNonce> {
@@ -346,7 +348,8 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
  *   filename (the IndexedDB key) that would have to be kept in RAM.
  * @private
  * @static
- * @param {string} secret
+ * @param {string} secret - The string will be
+ * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {boolean} encryptStorage
  * @returns {Promise<undefined>}
  */

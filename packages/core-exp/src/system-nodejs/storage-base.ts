@@ -31,7 +31,7 @@ import {join, sep} from 'path';
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
-import type {StorageDirTypes} from '../storage-base-common';
+import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
@@ -120,6 +120,7 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
 }
 
 /**
+ * NODE.JS ONLY - This function is only used within system-nodejs modules.
  * Returns the directory given to initInstance() that holds all instance directories. The
  * directory for the current instance named with its Instance ID hash is in this directory, and
  * so are any other instances that were given the same directory in their instance options.
@@ -219,6 +220,11 @@ async function createStorageDirs(levels: number): Promise<void> {
  * @returns {string}
  */
 export function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
+    if (STORAGE_DIR.objects === '') {
+        // Storage has not been initialized, so we don't have a directory
+        throw createError('SB-NORM_FN1');
+    }
+
     return type === 'objects' && SUB_DIR_LVL > 0
         ? join(STORAGE_DIR[type], filename.substring(0, SUB_DIR_LVL), filename)
         : join(STORAGE_DIR[type], filename);
@@ -271,14 +277,7 @@ export async function initStorage({
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
-}: {
-    instanceIdHash: SHA256IdHash<Instance>;
-    wipeStorage?: boolean;
-    name?: string;
-    nHashCharsForSubDirs?: number;
-    encryptStorage?: boolean;
-    secretForStorageKey: string | null;
-}): Promise<void> {
+}: InitStorageOptions): Promise<void> {
     if (encryptStorage) {
         throw createError('SB-INIT5');
     }
@@ -316,7 +315,9 @@ export async function initStorage({
  * @returns {undefined}
  */
 export function closeStorage(): void {
-    return;
+    for (const key of Object.keys(STORAGE_DIR)) {
+        STORAGE_DIR[key as keyof typeof STORAGE_DIR] = '';
+    }
 }
 
 /**
