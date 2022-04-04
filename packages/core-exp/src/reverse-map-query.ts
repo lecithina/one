@@ -254,11 +254,17 @@ export async function getOnlyLatestReferencingObjsHash<T extends OneVersionedObj
  */
 async function _getAllEntries(mapName: string): Promise<Array<SHA256Hash<OneObjectTypes>>> {
     const isHash = looksLikeHash(mapName.substr(0, 64));
-    const hasDot = mapName.charAt(64) !== '.';
+    const hasDot = mapName.charAt(64) === '.';
     const isValidType = hasRecipe(mapName.substr(65));
 
-    if (!isHash || hasDot || !isValidType) {
-        throw createError('RMQ-AE1', {mapName, isHash, hasDot, isValidType});
+    if (!isHash || !hasDot || !isValidType) {
+        throw createError('RMQ-AE1', {
+            mapName,
+            isHash,
+            hasDot,
+            isValidType,
+            type: mapName.substr(65)
+        });
     }
 
     let mapData;

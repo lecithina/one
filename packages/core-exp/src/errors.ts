@@ -77,6 +77,7 @@ const ERRORS = {
         'Filename: $filename' +
         'This can happen when secret is null but should be string or vice versa.\n' +
         'The type of the secret is $typeOfSecret\n',
+    'IC-WSK1': 'Could not write secret key to "private": file $filename already exists',
     'IC-AUTH': 'Authentication failed for owner with ID $owner',
     'IC-KEYS1': 'Expected at least one "Keys" object for owner $owner, but found none',
     'IC-KEYS2': '"Keys" object for owner $owner has no publicSignKey (this should be impossible)',
@@ -84,6 +85,10 @@ const ERRORS = {
     'IC-KEYS4': 'Failed to decrypt secret instance encryption key for instance $instance',
     'IC-RPK1': 'No previous keys found for owner $owner - missing instance initialization?',
     'IC-RPK2': 'Decrypting secret keys for owner $owner failed',
+    'IC-CPW1': '2nd parameter "oldSecret" must be a string or null',
+    'IC-CPW2': '3rd parameter "newSecret" must be a string',
+    'IC-CPW3': 'Instance could not be started (instance ID hash still is undefined)',
+    'IC-CPWKF1': 'Authentication failure: Failed to use the given old secret to decrypt $keyFile',
     'IC-DECP1': 'Decrypting message with their public key and our secret key failed',
     'IC-DECS1': 'Decrypting message with symmetric key failed',
     'IC-EAKA1': 'No keys found for owner $owner - missing instance initialization?',
@@ -167,7 +172,7 @@ const ERRORS = {
     'MEX-PIO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PIO2': 'Hash mismatch, expected hash/idHash $hash/$idHash, got $rHash/$rIdHash',
     'MEX-PIO3': 'Expected a versioned object, got $type',
-    'MEX-PIO4': 'Expected end-tag "</span>" for imploded pbject at position $position in $html',
+    'MEX-PIO4': 'Expected end-tag </span> for imploded pbject at position $position in $html',
     'MEX-PO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PO2': 'Failed to parse $nr characters',
     'MEX-PEXPL1': 'Mandatory string parameter (HTML) missing',
@@ -263,7 +268,7 @@ const ERRORS = {
         'Expecting {SHA-256-Hex}.{ONE-Object-Type-Name}\n' +
         'Looks like hash: $isHash,\n' +
         'Has "." between hash and type at position 64: $hasDot,\n' +
-        'Valid ONE object type: $isValidType',
+        'Valid ONE object type "$type", hasRecipe: $isValidType',
 
     'RMU-CE1': 'Param targetHash does not look like a hash: $targetHash',
     'RMU-CE2': 'Param typeOfReferencingObj is not a known ONE object type: $typeOfReferencingObj',
@@ -579,7 +584,7 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
  * @static
  * @param {string} code - A code used to look up a message string template, or a default message
  * if the code is an empty string. If no entry is found in the map of error messages for this
- * string as key then the string itself is used as error message. This way `createError("error
+ * string as key the string itself is used as error message. This way `createError("error
  * message")` can be used just like one would use `new Error("error message")`, which still
  * allows the benefit of the centralized error collection and reporting.
  * @param {(object|null)} [additionalProps] - An object whose _own(!)_ properties are copied onto
