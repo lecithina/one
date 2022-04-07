@@ -200,22 +200,6 @@ function checkSecretKeyLength(filename: string, key: Uint8Array, secret: string)
 }
 
 /**
- * @private
- * @param {string} secret
- * @param {Uint8Array} key
- * @returns {Promise<Uint8Array>}
- */
-async function encryptKey(secret: string, key: Uint8Array): Promise<Uint8Array> {
-    const nonce = randomBytes(secretbox.nonceLength);
-    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
-    const encrypted = secretbox(key, nonce, derivedKey);
-    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
-    encryptedKey.set(nonce, 0);
-    encryptedKey.set(encrypted, nonce.byteLength);
-    return encryptedKey;
-}
-
-/**
  * **Note that existing files will not be overwritten!** If the file already exists an error is
  * thrown.
  *
@@ -233,7 +217,8 @@ async function encryptKey(secret: string, key: Uint8Array): Promise<Uint8Array> 
  * @param {string} secret - A value of `null` means no encryption. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {Uint8Array} key
- * @param {string} filename
+ * @param {string} filename - The filename to store th secret ley under in the "private" storage
+ * area. **NOTE:** If encrypted storage is on the filename itself will be encrypted too!
  * @returns {Promise<undefined>}
  */
 export async function writeSecretKey(
@@ -241,6 +226,13 @@ export async function writeSecretKey(
     key: Uint8Array,
     filename: string
 ): Promise<void> {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const derivedKey = await deriveBinaryKey(secret, nonce, secretbox.keyLength);
+    const encrypted = secretbox(key, nonce, derivedKey);
+    const encryptedKey = new Uint8Array(secretbox.nonceLength + encrypted.byteLength);
+    encryptedKey.set(nonce, 0);
+    encryptedKey.set(encrypted, nonce.byteLength);
+
     const status = await writeUTF8TextFile(
         uint8arrayToHexString(encryptedKey),
         filename,
