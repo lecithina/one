@@ -16,6 +16,7 @@ import {createError} from '../errors';
 import {isString} from '../util/type-checks-basic';
 import {deriveBinaryKey} from './crypto-scrypt';
 import {getDbInstance} from './storage-base';
+import {deleteFile} from './storage-base-delete-file';
 
 /**
  * @private
@@ -226,14 +227,12 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
 function writePrivate(contents: ArrayBuffer, filename: string): Promise<void> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction(PRIVATE, 'readwrite');
-
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(createError('SC-WRITE1', transaction.error));
 
         const objectStore = transaction.objectStore(PRIVATE);
-        const request = objectStore.add(contents, filename);
-
-        request.onerror = () => reject(createError('SC-WRITE2', request.error));
+        const delRequest = objectStore.delete(filename);
+        delRequest.onsuccess = () => objectStore.add(contents, filename);
     });
 }
 
@@ -354,6 +353,8 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
  * @returns {Promise<undefined>}
  */
 export async function initEncryption(secret: string, encryptStorage: boolean): Promise<void> {
+    // Note: Storage area "private" is always encrypted (browser), so we always have to set up and
+    // load keys even if this is set to `false`.
     encryptAllStorage = encryptStorage;
 
     try {
@@ -365,4 +366,42 @@ export async function initEncryption(secret: string, encryptStorage: boolean): P
 
         ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await createKeys(secret));
     }
+}
+
+async function saveEncrypted(
+    keyFromSecret: Uint8Array,
+    key: Uint8Array,
+    name: string
+): Promise<void> {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const encrypted = secretbox(key, nonce, keyFromSecret);
+
+    const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);
+    box.set(nonce, 0);
+    box.set(encrypted, nonce.byteLength);
+
+    await deleteFile(name, 'private');
+    await writePrivate(box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength), name);
+}
+
+/**
+ * @private
+ * @async
+ * @param {string} oldSecret
+ * @param {string} newSecret
+ * @returns {Promise<void>}
+ */
+export async function _changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
+    const {
+        filenameEncryptionKey: fk,
+        filenameNonce: fn,
+        storageEncryptionKey: sk
+    } = await loadKeys(oldSecret);
+
+    const nonceForKeyFromSecret = new Uint8Array(await readPrivate('SN'));
+    const derivedKey = await deriveBinaryKey(newSecret, nonceForKeyFromSecret, secretbox.keyLength);
+
+    await saveEncrypted(derivedKey, fk, 'FK');
+    await saveEncrypted(derivedKey, fn, 'FN');
+    await saveEncrypted(derivedKey, sk, 'SK');
 }
