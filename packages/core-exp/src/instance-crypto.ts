@@ -174,11 +174,11 @@ export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
  * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
  * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
  * @param {Uint8Array} key - A decrypted TweetNaCl encryption or sign key
- * @param {string|null} secret - Only included for error messages. This parameter is included
+ * @param {string} secret - Only included for error messages. This parameter is included
  * only to add it to a possible Error message.
  * @returns {undefined}
  */
-function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | string): void {
+function checkSecretKeyLength(filename: string, key: Uint8Array, secret: string): void {
     const expectedKeyLength = filename.endsWith('.sign')
         ? sign.secretKeyLength
         : filename.endsWith('.encrypt')
@@ -194,7 +194,7 @@ function checkSecretKeyLength(filename: string, key: Uint8Array, secret: null | 
             expectedKeyLength,
             keyLength: key.byteLength,
             filename,
-            typeOfSecret: secret === null ? 'null' : typeof secret
+            typeOfSecret: typeof secret
         });
     }
 }
@@ -230,19 +230,19 @@ async function encryptKey(secret: string, key: Uint8Array): Promise<Uint8Array> 
  * area.
  * @static
  * @async
- * @param {(string|null)} secret - A value of `null` means no encryption. The string will be
+ * @param {string} secret - A value of `null` means no encryption. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {Uint8Array} key
  * @param {string} filename
  * @returns {Promise<undefined>}
  */
 export async function writeSecretKey(
-    secret: string | null,
+    secret: string,
     key: Uint8Array,
     filename: string
 ): Promise<void> {
     const status = await writeUTF8TextFile(
-        uint8arrayToHexString(secret === null ? key : await encryptKey(secret, key)),
+        uint8arrayToHexString(encryptedKey),
         filename,
         'private'
     );
@@ -260,10 +260,7 @@ export async function writeSecretKey(
  * secret is `null`.
  * @static
  * @async
- * @param {(string|null)} secret - A value of `null` means no encryption. In this case the file is
- * returned as-is, after conversion to a Uint8Array. That means there is no integrity check. If
- * this is not a valid key this function will not detect it, if there is no encryption. The
- * string will be
+ * @param {string} secret - The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {string} filename - Expecting filenames to end in either ".sign" or ".encrypt" for
  * sign- and for encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.
@@ -271,17 +268,11 @@ export async function writeSecretKey(
  * the decrypted binary key otherwise
  */
 export async function decryptSecretKey(
-    secret: string | null,
+    secret: string,
     filename: string
 ): Promise<Uint8Array | null> {
     const encryptedHexKey = await readUTF8TextFile(filename, 'private');
     const fileContents = hexToUint8ArrayWithCheck(encryptedHexKey);
-
-    if (secret === null) {
-        // If the file's contents was encrypted the length will not match (with/without nonce)
-        checkSecretKeyLength(filename, fileContents, secret);
-        return fileContents;
-    }
 
     const nonce = fileContents.slice(0, secretbox.nonceLength);
     const encryptedSecretKey = fileContents.slice(secretbox.nonceLength);
@@ -322,17 +313,15 @@ export async function decryptSecretKey(
  * That means we don't need to check the decrypted result for validity anymore.
  * @static
  * @async
- * @param {(string|null)} secret - The secret used to encrypt the secret encryption as well as the
- * secret signature keys of the owner to be able to decrypt those files. A `null` secret skips
- * en- and decryption but can only be used if the instance was created with a `null` secret to
- * disable storing the cryptographic keys in encrypted form. The string will be
+ * @param {string} secret - The secret used to encrypt the secret encryption key, as well as the
+ * secret signature key of the owner, to be able to decrypt those files. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
  * @param {SHA256IdHash<Instance>} instance - The ID of the instance
  * @returns {Promise<void>}
  */
 export async function loadPersonAndInstanceKeys(
-    secret: string | null,
+    secret: string,
     owner: SHA256IdHash<Person>,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {
@@ -416,15 +405,15 @@ export async function loadPersonAndInstanceKeys(
  * pair.
  * @static
  * @async
- * @param {(string|null)} secret - The secret used to encrypt the secret encryption as well as the
- * secret signature keys of the owner to be able to decrypt those files. The string will be
+ * @param {string} secret - The secret used to encrypt the secret encryption key, as well as the
+ * secret signature key of the owner, to be able to decrypt those files. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @param {SHA256IdHash<Person>} owner - The ID of the owner of the instance
  * @param {SHA256IdHash<Instance>} instance - The ID of the instance
  * @returns {Promise<void>}
  */
 export async function reloadPersonKeys(
-    secret: string | null,
+    secret: string,
     owner: SHA256IdHash<Person>,
     instance: SHA256IdHash<Instance>
 ): Promise<void> {

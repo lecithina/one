@@ -28,10 +28,8 @@
  * Also see the description for `secretEncryptionKey`.
  * @property {HexString} [publicSignKey] - Hex string format public sign key of the instance owner.
  * Also see the description for `secretEncryptionKey`.
- * @property {string|null} secret - A secret known to the owner. It is used to derive a key to
- * encrypt the private keys created (only!) during initial instance creation. If `null` the
- * private keys of the instance owner (sign and encryption keys) and the instance (encryption
- * key) are stored as-is and are not encrypted. The string will be
+ * @property {string} secret - A secret known to the owner. It is used to derive a key to
+ * encrypt the private keys created (only!) during initial instance creation. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @property {Recipe[]} [recipes=[]]
  * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
@@ -46,7 +44,7 @@ export interface InstanceCreatorOptions {
     publicSignKey?: HexString;
     secretInstanceEncryptionKey?: HexString;
     publicInstanceEncryptionKey?: HexString;
-    secret: string | null;
+    secret: string;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
