@@ -16,8 +16,7 @@
  * @property {string} name - A name given to the instance by the user
  * @property {string} email - The email address of the user owning this ONE application
  * instance
- * @property {string|null} secret - A secret used to authenticate the given email ID. The string
- * will be
+ * @property {string} secret - A secret used to authenticate the given email ID. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @property {string} [ownerName] - The name of the owner (optional)
  * @property {HexString} [secretEncryptionKey] - Hex string format secret encryption key of the
@@ -65,7 +64,7 @@
 export interface InstanceOptions {
     name: string;
     email: string;
-    secret: string | null;
+    secret: string;
     ownerName?: string;
     secretEncryptionKey?: HexString;
     publicEncryptionKey?: HexString;
