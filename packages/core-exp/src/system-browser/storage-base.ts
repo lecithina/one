@@ -594,29 +594,27 @@ export function readUTF8TextFile(
         //    as when a record exists, but has undefined as value."
         // We should not have any "undefined" values for any key in the database.
         request.onsuccess = () => {
-            try {
-                if (request.result === undefined) {
-                    return reject(
-                        createError('SB-READ2', {name: 'FileNotFoundError', filename, type})
-                    );
-                }
+            if (request.result === undefined) {
+                return reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
+            }
 
-                if (getEncryptAllStorageFlag() || type === 'private') {
+            if (getEncryptAllStorageFlag() || type === 'private') {
+                try {
                     const contents = decrypt(request.result);
 
                     if (!isString(contents)) {
                         return reject(createError('SB-RD-NOSTR', {filename}));
                     }
 
-                    resolve(contents);
-                } else {
-                    // For a read task we can resolve from the request's success handler, no need to
-                    // wait for the transaction's "oncomplete" handler.
-                    resolve(request.result);
+                    return resolve(contents);
+                } catch (err) {
+                    return reject(err);
                 }
-            } catch (err) {
-                reject(err);
             }
+
+            // For a read task we can resolve from the request's success handler, no need to
+            // wait for the transaction's "oncomplete" handler.
+            resolve(request.result);
         };
     });
 }
@@ -940,15 +938,12 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
         transaction.onerror = () => reject(createError('SB-EXISTS1', transaction.error));
 
         const objectStore = transaction.objectStore(type);
-        const request = objectStore.count(
-            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+        const request = objectStore.openCursor(
+            getEncryptAllStorageFlag() || type === 'private' ? encryptKey(filename) : filename
         );
 
-        request.onerror = () => reject(createError('SB-EXISTS1', request.error));
-
-        // For a read task we can resolve from the request's success handler, no need to wait
-        // for the transaction's "oncomplete" handler.
-        request.onsuccess = () => resolve(request.result !== 0);
+        request.onerror = () => reject(createError('SB-EXISTS2', request.error));
+        request.onsuccess = () => resolve(request.result !== null);
     });
 }
 
