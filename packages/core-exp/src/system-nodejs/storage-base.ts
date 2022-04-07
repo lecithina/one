@@ -787,3 +787,15 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
         status
     };
 }
+
+/**
+ * @static
+ * @async
+ * @param {string} _oldSecret
+ * @param {string} _newSecret
+ * @returns {Promise<void>}
+ */
+export async function changeStoragePassword(_oldSecret: string, _newSecret: string): Promise<void> {
+    // This platform does not support storage encryption, so there is nothing to do.
+    return;
+}

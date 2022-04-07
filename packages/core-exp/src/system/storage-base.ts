@@ -12,7 +12,6 @@
  */
 
 import {createError} from '../errors';
-import type {InstanceOptions} from '../instance';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
@@ -231,7 +230,7 @@ export async function appendUTF8SystemMapFile(
 
 /**
  * This function supports the higher-level storage function that determines a stored files type.
- * By default the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
+ * By default, the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
  * If the function reads less than `length` characters it just returns what it was able to get
  * without raising an exception. If the file was shorter so be it, in the context of our main use
@@ -330,5 +329,19 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
 export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     str: string
 ): Promise<FileCreation<T>> {
+    throw createError('DUMMY');
+}
+
+/**
+ * When storage encryption is supported this function changes the secret used to encrypt the
+ * storage keys. The function is called from `instance-change-password`'s `changePassword`
+ * function.
+ * @static
+ * @async
+ * @param {string} oldSecret
+ * @param {string} newSecret
+ * @returns {Promise<void>}
+ */
+export async function changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
     throw createError('DUMMY');
 }

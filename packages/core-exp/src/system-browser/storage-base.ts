@@ -103,6 +103,7 @@ import {isHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {
+    _changeStoragePassword,
     decrypt,
     decryptKey,
     encrypt,
@@ -1099,4 +1100,15 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
         hash,
         status
     };
+}
+
+/**
+ * @static
+ * @async
+ * @param {string} oldSecret
+ * @param {string} newSecret
+ * @returns {Promise<void>}
+ */
+export async function changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
+    return _changeStoragePassword(oldSecret, newSecret);
 }
