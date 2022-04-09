@@ -45,7 +45,7 @@ export function deleteFile(filename: string, type: StorageDirTypes = 'objects'):
         // According to https://stackoverflow.com/a/14636293/544779 there will be no error if
         // the key does not exist - which is what we want.
         const request = objectStore.delete(
-            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+            getEncryptAllStorageFlag() || type === 'private' ? encryptKey(filename) : filename
         );
 
         request.onerror = () => reject(createError('SBD-DEL2', request.error));

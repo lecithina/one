@@ -16,6 +16,7 @@ import {platform} from '../lib/system/platform';
 
 import * as StorageTestInit from './_helpers';
 import {wait} from '../lib/util/promise';
+import {isBrowser} from './_helpers';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
@@ -34,6 +35,7 @@ describe('Change password of existing instance', function changePwTests() {
             secret: initialSecret,
             name,
             dbKey,
+            encryptStorage: isBrowser,
             deleteDb: true
         })
     );
@@ -54,6 +56,7 @@ describe('Change password of existing instance', function changePwTests() {
                 name,
                 email,
                 directory: StorageTestInit.isBrowser ? dbKey : 'test/' + dbKey,
+                encryptStorage: isBrowser,
                 secret: initialSecret
             },
             'password NEW'
@@ -65,6 +68,7 @@ describe('Change password of existing instance', function changePwTests() {
                 secret: initialSecret,
                 name,
                 dbKey,
+                encryptStorage: isBrowser,
                 deleteDb: false
             });
             expect(false, 'Instance should not have started').to.be.true;
@@ -80,6 +84,7 @@ describe('Change password of existing instance', function changePwTests() {
             secret: 'password NEW',
             name,
             dbKey,
+            encryptStorage: isBrowser,
             deleteDb: false
         });
 
@@ -98,6 +103,7 @@ describe('Change password of existing instance', function changePwTests() {
                 name: name,
                 email: email,
                 directory: StorageTestInit.isBrowser ? dbKey : 'test/' + dbKey,
+                encryptStorage: isBrowser,
                 secret: initialSecret
             },
             'password NEW'
@@ -112,6 +118,7 @@ describe('Change password of existing instance', function changePwTests() {
                 secret: initialSecret,
                 name,
                 dbKey,
+                encryptStorage: isBrowser,
                 deleteDb: false
             });
             expect(false, 'Instance should not have started').to.be.true;
@@ -127,6 +134,7 @@ describe('Change password of existing instance', function changePwTests() {
             secret: 'password NEW',
             name,
             dbKey,
+            encryptStorage: isBrowser,
             deleteDb: false
         });
 

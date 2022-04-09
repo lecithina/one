@@ -16,20 +16,20 @@ import {closeInstance, getInstanceIdHash, initInstance} from './instance';
 import {decryptSecretKey, writeSecretKey} from './instance-crypto';
 import {getAllEntries} from './reverse-map-query';
 import {getIdObject} from './storage-versioned-objects';
-import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
+import {changeStoragePassword, readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
 import {isString} from './util/type-checks-basic';
 
 /**
  * @private
  * @param {string} keyFile
- * @param {string | null} oldSecret
+ * @param {string} oldSecret
  * @param {string} newSecret
  * @returns {Promise<undefined>}
  */
 async function changePasswordForKeyFile(
     keyFile: string,
-    oldSecret: string | null,
+    oldSecret: string,
     newSecret: string
 ): Promise<void> {
     const key = await decryptSecretKey(oldSecret, keyFile);
@@ -43,7 +43,6 @@ async function changePasswordForKeyFile(
     const encryptedHexKey = await readUTF8TextFile(keyFile, 'private');
     await writeUTF8TextFile(encryptedHexKey, `${keyFile}.bak`, 'private');
     await deleteFile(keyFile, 'private');
-
     await writeSecretKey(newSecret, key, keyFile);
 }
 
@@ -112,6 +111,8 @@ export async function changePassword(
         await changePasswordForKeyFile(signFilename, instanceOptions.secret, newSecret);
         backupFileNames.push(`${signFilename}.bak`);
     }
+
+    await changeStoragePassword(instanceOptions.secret, newSecret);
 
     for (const backupFileName of backupFileNames) {
         await deleteFile(backupFileName, 'private');

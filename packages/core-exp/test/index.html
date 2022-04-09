@@ -4,6 +4,7 @@
     <head>
         <meta charset="UTF-8" />
         <title>Browser Tests</title>
+        <link rel="icon" href="data:;base64,iVBORw0KGgo=">
         <link
             href="https://cdnjs.cloudflare.com/ajax/libs/mocha/5.2.0/mocha.min.css"
             rel="stylesheet"
@@ -217,16 +218,20 @@
             SystemJS.registry.set('systemjs', SystemJS.newModule({__useDefault: SystemJS}));
 
             const mochaTestScripts = [
+                'crdt-async',
                 'crypto-helpers',
-                'find-access-objects',
-                'microdata-imploder',
+                'encryption-decryption',
+                'instance-change-password',
+                'instance',
                 'microdata-exploder',
+                'microdata-imploder',
                 'microdata-to-id-hash',
                 'microdata-to-json',
                 'microdata-to-object',
                 'object-graph-iterator',
                 'object-recipes',
                 'object-to-microdata',
+                'settings-store',
                 'storage-base',
                 'storage-reverse-maps',
                 'util-clone-object',
@@ -234,8 +239,8 @@
                 'util-lru-map',
                 'util-object-find-links',
                 'util-object',
-                'util-queue',
                 'util-promise',
+                'util-queue',
                 'util-sorted-stringify',
                 'websocket-promisifier'
             ];
