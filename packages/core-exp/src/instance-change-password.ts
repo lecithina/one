@@ -16,12 +16,7 @@ import {closeInstance, getInstanceIdHash, initInstance} from './instance';
 import {decryptSecretKey, writeSecretKey} from './instance-crypto';
 import {getAllEntries} from './reverse-map-query';
 import {getIdObject} from './storage-versioned-objects';
-import {
-    changeStoragePassword,
-    exists,
-    readUTF8TextFile,
-    writeUTF8TextFile
-} from './system/storage-base';
+import {changeStoragePassword, readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
 import {isString} from './util/type-checks-basic';
 
