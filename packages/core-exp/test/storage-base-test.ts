@@ -1051,46 +1051,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         }
     });
 
-    it('should refuse to start instance if "secret" is skipped', async () => {
-        closeInstance();
-
-        const instanceObjInitial = await StorageTestInit.init({
-            email: 'test@test.com',
-            secret: 'ONE KEY',
-            name: 'test',
-            addTypes: false,
-            deleteDb: true
-        });
-
-        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
-
-        closeInstance();
-
-        async function fn(): Promise<void> {
-            await StorageTestInit.init({
-                email: 'test@test.com',
-                secret: null,
-                name: 'test',
-                addTypes: false,
-                deleteDb: false
-            });
-        }
-
-        const result = await fn().catch(err => err);
-
-        expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain(isPlatformNodeJs ? 'IC-CSKL2' : 'IN-INIT2');
-
-        try {
-            await closeAndDeleteCurrentInstance();
-            expect(false).to.be.true;
-        } catch (err) {
-            expect(err.code).to.equal('IN-CADCI1');
-        }
-    });
-
     it('should start instance if "secret" is correct', async () => {
         closeInstance();
 
@@ -1123,121 +1083,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         expect(result).to.be.undefined;
 
         await closeAndDeleteCurrentInstance();
-    });
-
-    it('(node.js) should start instance if "secret" is null (no auth or encryption)', async () => {
-        // @ts-ignore
-        if (platform !== PLATFORMS.NODE_JS) {
-            return;
-        }
-
-        closeInstance();
-
-        const instanceObjInitial = await StorageTestInit.init({
-            email: 'test@test.com',
-            secret: null,
-            name: 'test',
-            addTypes: false,
-            deleteDb: true
-        });
-
-        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
-
-        closeInstance();
-
-        async function fn(): Promise<void> {
-            await StorageTestInit.init({
-                email: 'test@test.com',
-                secret: null,
-                name: 'test',
-                addTypes: false,
-                deleteDb: false
-            });
-        }
-
-        const result = await fn().catch(err => err);
-
-        expect(result).to.be.undefined;
-
-        await closeAndDeleteCurrentInstance();
-    });
-
-    it('(browser) should NOT start instance if "secret" is null', async () => {
-        // @ts-ignore
-        if (platform !== PLATFORMS.BROWSER) {
-            return;
-        }
-
-        closeInstance();
-
-        async function fn(): Promise<void> {
-            await StorageTestInit.init({
-                email: 'test@test.com',
-                secret: null,
-                name: 'test',
-                addTypes: false,
-                deleteDb: true
-            });
-        }
-
-        const result = await fn().catch(err => err);
-
-        expect(result).to.be.instanceof(Error);
-        expect(result.code).to.equal('IN-INIT2');
-
-        try {
-            await closeAndDeleteCurrentInstance();
-            expect(false).to.be.true;
-        } catch (err) {
-            expect(err.code).to.equal('IN-CADCI1');
-        }
-    });
-
-    it('(node.js) should NOT start instance if "secret" is not null 2nd time', async () => {
-        // @ts-ignore
-        if (platform !== PLATFORMS.NODE_JS) {
-            return;
-        }
-
-        closeInstance();
-
-        const instanceObjInitial = await StorageTestInit.init({
-            email: 'test@test.com',
-            secret: null,
-            name: 'test',
-            addTypes: false,
-            deleteDb: true
-        });
-
-        const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
-
-        closeInstance();
-
-        async function fn(): Promise<void> {
-            await StorageTestInit.init({
-                email: 'test@test.com',
-                secret: 'SECRET',
-                name: 'test',
-                addTypes: false,
-                deleteDb: false
-            });
-        }
-
-        const result = await fn().catch(err => err);
-
-        expect(result).to.be.instanceof(Error);
-        expect(result.message).to.contain('IC-AUTH');
-
-        try {
-            await closeAndDeleteCurrentInstance();
-            expect(false).to.be.true;
-        } catch (err) {
-            expect(err.code).to.equal('IN-CADCI1');
-        }
     });
 
     it('should start the instance if key pairs are provided', async () => {
@@ -1294,7 +1139,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
             publicSignKey:
                 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
-            secret: null
+            secret: 'dummy'
         };
 
         const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
@@ -1335,28 +1180,26 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
                 '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
             publicSignKey:
                 'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
-            secret: null
+            secret: 'dummy'
         };
 
         await StorageTestInit.init(instanceKeyOptions);
 
-        // test if the supplied encryption keys work for encryption and decryption
         const instanceIdHash = getInstanceIdHash();
 
         if (instanceIdHash === undefined) {
-            return;
+            throw new Error('instance ID hash is undefined');
         }
+
+        // test if the supplied encryption keys work for encryption and decryption
 
         const instanceCrypto = createCryptoAPI(instanceIdHash);
 
-        // get the Person public key
         const personPublicEncKey = instanceCrypto.getPublicEncryptionKeyAsUint8Array();
-
         const publicEncryptionKey = uint8arrayToHexString(personPublicEncKey);
         expect(publicEncryptionKey).to.equal(instanceKeyOptions.publicEncryptionKey);
 
         const something = hexToUint8ArrayWithCheck('aabb01452cf78a');
-
         const encryptedSomething = instanceCrypto.encryptWithPersonPublicKey(
             personPublicEncKey,
             something

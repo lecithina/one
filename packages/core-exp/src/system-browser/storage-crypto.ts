@@ -13,6 +13,7 @@
 import {randomBytes, secretbox} from 'tweetnacl';
 
 import {createError} from '../errors';
+import {hexToUint8Array, isHexString} from '../util/arraybuffer-to-and-from-hex-string';
 import {isString} from '../util/type-checks-basic';
 import {deriveBinaryKey} from './crypto-scrypt';
 import {getDbInstance} from './storage-base';
@@ -65,7 +66,7 @@ const STRING = 1;
 /**
  * @static
  * @param {string} key
- * @returns {Uint8Array}
+ * @returns {Uint8Array} Returns a Uint8Array `nacl.secretbox.overheadLength = 16` larger th
  */
 export function encryptKey(key: string): ArrayBuffer {
     if (filenameEncryptionKey === null) {
@@ -76,7 +77,11 @@ export function encryptKey(key: string): ArrayBuffer {
         throw createError('SC-EK2');
     }
 
-    const encryptedKey = secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey);
+    const encryptedKey = secretbox(
+        isHexString(key) ? hexToUint8Array(key) : ENCODER.encode(key),
+        filenameNonce,
+        filenameEncryptionKey
+    );
 
     return encryptedKey.buffer.slice(
         encryptedKey.byteOffset,
@@ -126,8 +131,8 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
     // MINOR TRICK: Use the one byte reserved to store the padding length completely. Since
     // padding length always is at the same position in the source buffer, if it is not
     // completely random it would take away a tiny bit from the encryption strength. So we use
-    // all possible values for the byte, but we don't want to have to have the actual padding be
-    // of that length. Decryption has to do the same of course.
+    // all possible values for the byte, but we don't want to have the actual padding be of that
+    // length. Decryption has to do the same of course.
     // [0..255] so that the number fits into one byte...
     // ...but divide by 8 (=32 max padding length) to save space
     const paddingLength = Math.floor(Math.random() * 256);
@@ -226,14 +231,11 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
 function writePrivate(contents: ArrayBuffer, filename: string): Promise<void> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction(PRIVATE, 'readwrite');
-
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(createError('SC-WRITE1', transaction.error));
 
         const objectStore = transaction.objectStore(PRIVATE);
-        const request = objectStore.add(contents, filename);
-
-        request.onerror = () => reject(createError('SC-WRITE2', request.error));
+        objectStore.add(contents, filename);
     });
 }
 
@@ -312,6 +314,7 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
     const nonceForKeyFromSecret = randomBytes(secretbox.nonceLength);
     const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
 
+    // SN, Nonce for the secret-derived key, remains unencrypted, by necessity
     await writePrivate(
         nonceForKeyFromSecret.buffer.slice(
             nonceForKeyFromSecret.byteOffset,
@@ -320,6 +323,7 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
         'SN'
     );
 
+    // SK, FN, FK are stored encrypted using the secret-derived key
     return {
         storageEncryptionKey: await createRandomBufAndSaveEncrypted(derivedKey, 'SK'),
         filenameNonce: await createRandomBufAndSaveEncrypted(
@@ -354,6 +358,8 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
  * @returns {Promise<undefined>}
  */
 export async function initEncryption(secret: string, encryptStorage: boolean): Promise<void> {
+    // Note: Storage area "private" is always encrypted (browser), so we always have to set up and
+    // load keys even if this is set to `false`.
     encryptAllStorage = encryptStorage;
 
     try {
@@ -365,4 +371,91 @@ export async function initEncryption(secret: string, encryptStorage: boolean): P
 
         ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await createKeys(secret));
     }
+}
+
+/**
+ * Encrypt the given key or nonce with the given secret (which is the new secret in password
+ * change). Save the encrypted buffer under the given name, after removing its predecessor.
+ * Keeping a backup should be unnecessary since it all happens in one transaction.
+ * @private
+ * @param {Uint8Array} keyFromSecret
+ * @param {Uint8Array} key
+ * @param {string} filename
+ * @param {IDBObjectStore} objectStore
+ * @param {function():void} cb - Callback function to execute when done
+ */
+function saveEncrypted(
+    keyFromSecret: Uint8Array,
+    key: Uint8Array,
+    filename: string,
+    objectStore: IDBObjectStore,
+    cb: (...p: any[]) => void
+): void {
+    const nonce = randomBytes(secretbox.nonceLength);
+    const encrypted = secretbox(key, nonce, keyFromSecret);
+
+    const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);
+    box.set(nonce, 0);
+    box.set(encrypted, nonce.byteLength);
+
+    objectStore.delete(filename).onsuccess = () => {
+        objectStore.add(
+            box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength),
+            filename
+        ).onsuccess = cb;
+    };
+}
+
+/**
+ * This function executes the password change for the three files filename encryption key (FK),
+ * storage encryption key (SK) and filename nonce (FN) in a single transaction.
+ * The function avoids promises and uses regular promises to ensure the transaction remains
+ * alive, which on some browsers would not be guaranteed if using promises (some, or all?, Safari
+ * versions at the very least). Callbacks have less overhead anyway.
+ * @private
+ * @param {Uint8Array} derivedKey
+ * @param {Uint8Array} fk
+ * @param {Uint8Array} fn
+ * @param {Uint8Array} sk
+ * @returns {Promise<void>}
+ */
+function executePwChange(
+    derivedKey: Uint8Array,
+    fk: Uint8Array,
+    fn: Uint8Array,
+    sk: Uint8Array
+): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction(PRIVATE, 'readwrite');
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(createError('SC-SAVE1', transaction.error));
+
+        const objectStore = transaction.objectStore(PRIVATE);
+
+        saveEncrypted(derivedKey, fk, 'FK', objectStore, () =>
+            saveEncrypted(derivedKey, fn, 'FN', objectStore, () =>
+                saveEncrypted(derivedKey, sk, 'SK', objectStore, () => resolve())
+            )
+        );
+    });
+}
+
+/**
+ * @private
+ * @async
+ * @param {string} oldSecret
+ * @param {string} newSecret
+ * @returns {Promise<void>}
+ */
+export async function _changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
+    const {
+        filenameEncryptionKey: fk,
+        filenameNonce: fn,
+        storageEncryptionKey: sk
+    } = await loadKeys(oldSecret);
+
+    const nonceForKeyFromSecret = new Uint8Array(await readPrivate('SN'));
+    const derivedKey = await deriveBinaryKey(newSecret, nonceForKeyFromSecret, secretbox.keyLength);
+
+    await executePwChange(derivedKey, fk, fn, sk);
 }

@@ -54,7 +54,7 @@ export function createCodeModule(
 
 export interface StorageHelpersInitOpts {
     email?: string;
-    secret?: string | null;
+    secret?: string;
     secretEncryptionKey?: HexString;
     publicEncryptionKey?: HexString;
     secretSignKey?: HexString;
