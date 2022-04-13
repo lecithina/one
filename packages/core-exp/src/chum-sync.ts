@@ -99,14 +99,35 @@ export interface ChumSyncOptions {
     eventNotifier?: (data: object) => void;
 }
 
+export interface ChumApi {
+    promise: Promise<VersionedObjectResult<Chum>>;
+    onAccessibleHash: OneEventSource<AccessibleObjectsTuple>;
+    onBlobSaved: OneEventSource<FileCreation<BLOB>>;
+    onClobSaved: OneEventSource<FileCreation<CLOB>>;
+    onFullSync: OneEventSource<void>;
+    onIdObjectSaved: OneEventSource<IdFileCreation>;
+    onObjectSaved: OneEventSource<AnyObjectCreation>;
+    // close: () => Promise<Chum>;
+}
+
+import {DUMMY_PLAN_HASH} from './chum-base';
+import type {AccessibleObjectsTuple} from './chum-base';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {BLOB, Chum, CLOB} from './recipes';
-import type {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectByIdObj} from './storage-versioned-objects';
+import type {
+    AnyObjectCreation,
+    FileCreation,
+    IdFileCreation,
+    VersionedObjectResult
+} from './storage';
+import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects';
 import type {AnyObject} from './util/object';
+import {createEventSource} from './util/one-event-source';
+import type {OneEventSource} from './util/one-event-source';
+import {createTrackingPromise} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
@@ -157,32 +178,17 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
     );
 }
 
-/**
- * **Must be called through a Plan.**
- *
- * This function executes a Chum synchronization between two ONE instances and when done stores
- * a new Chum object with a log of what was exchanged.
- * @static
- * @async
- * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
- * @param {ChumSyncOptions} options
- * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
- * object.
- */
-export async function createObjects(
-    WriteStorage: WriteStorageApi,
-    {
-        connection,
-        chumName,
-        localInstanceName,
-        remoteInstanceName,
-        keepRunning = false,
-        maxNotificationDelay,
-        initialRequestRetryDelay,
-        nrOfInitialRequestRetries,
-        eventNotifier
-    }: ChumSyncOptions
-): Promise<VersionedObjectResult<Chum>> {
+async function init({
+    connection,
+    chumName,
+    localInstanceName,
+    remoteInstanceName,
+    keepRunning = false,
+    maxNotificationDelay,
+    initialRequestRetryDelay,
+    nrOfInitialRequestRetries,
+    eventNotifier
+}: ChumSyncOptions): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
         'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
@@ -250,7 +256,6 @@ export async function createObjects(
     });
 
     const importerPromise = createChumImporter({
-        WriteStorage,
         WebsocketObj: connection,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
@@ -322,5 +327,36 @@ export async function createObjects(
 
     MessageBus.send('log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj));
 
-    return await WriteStorage.storeVersionedObject(chumObj);
+    return await storeVersionedObject(chumObj, DUMMY_PLAN_HASH);
+}
+
+/**
+ * **Must be called through a Plan.**
+ *
+ * This function executes a Chum synchronization between two ONE instances and when done stores
+ * a new Chum object with a log of what was exchanged.
+ * @static
+ * @async
+ * @param {ChumSyncOptions} options
+ * @returns {Promise<ChumApi>} Resolves with the result of storing the new Chum
+ * object.
+ */
+export function createChum(options: ChumSyncOptions): ChumApi {
+    const trackingPromise = createTrackingPromise<VersionedObjectResult<Chum>>();
+
+    const Api = {
+        promise: trackingPromise.promise,
+        onAccessibleHash: createEventSource<AccessibleObjectsTuple>(),
+        onBlobSaved: createEventSource<FileCreation<BLOB>>(),
+        onClobSaved: createEventSource<FileCreation<CLOB>>(),
+        onFullSync: createEventSource<void>(),
+        onIdObjectSaved: createEventSource<IdFileCreation>(),
+        onObjectSaved: createEventSource<AnyObjectCreation>()
+    } as ChumApi;
+
+    init(options)
+        .then(result => trackingPromise.resolve(result))
+        .catch(err => trackingPromise.reject(err));
+
+    return Api;
 }
