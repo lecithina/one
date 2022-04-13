@@ -44,11 +44,16 @@ export interface AccessibleObjectsRequestOptions {
  * The data is stored using an array instead of an object with named properties because the data
  * will be JSON.stringified and sent over a websocket. Repeating string literals for the property
  * names for every single item wastes space needlessly.
- * @typedef {Array<SHA256Hash,HashTypes>} AccessibleObjectsList
+ *
+ * Element [0] - The hash or the ID hash (for ID objects)
+ * Element [1] - The type of the object pointed to by the hash, and the type of hash (regular, ID)
+ * Element [2] - The size of the subtree, or -1 if it is not known
+ * @typedef {Array<SHA256Hash,HashTypes,number>} AccessibleObjectsTuple
  */
 export type AccessibleObjectsTuple = [
     SHA256Hash<HashTypes> | SHA256IdHash,
-    OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID'
+    OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID',
+    number
 ];
 
 /**
