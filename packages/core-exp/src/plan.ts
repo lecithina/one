@@ -62,10 +62,6 @@ declare module '@OneObjectInterfaces' {
             args: any;
             result: VersionedObjectResult<Instance>;
         };
-        '@one/chum-sync': {
-            args: any;
-            result: VersionedObjectResult<Chum>;
-        };
         '@one/module-importer': {
             args: any;
             result: VersionedObjectResult<Module>;
