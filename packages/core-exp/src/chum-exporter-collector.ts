@@ -55,7 +55,7 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base';
+import type {AccessibleObjectsEventData, AccessibleObjectsTuple} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {createError} from './errors';
@@ -92,7 +92,7 @@ const RESUME_THRESHOLD = 50;
  * by {@link websocket-promisifier.module:ts|websocket-promisifier}
  * @param {Set<Promise<*>>} activeSendPromises - Set of all currently active (unresolved)
  * "sendAccessibleObjectsEvent" promises
- * @returns {function(AccessibleObjectsList[],boolean=):Promise<undefined>} Returns a function
+ * @returns {function(AccessibleObjectsTuple[],boolean=):Promise<undefined>} Returns a function
  * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 function createSendAccessibleObjectsEventFn(
@@ -208,7 +208,7 @@ export function createChumExporterCollector(
     maxNotificationDelay: number
 ): HashesCollectionApi {
     // When we send accessible hashes we send whatever is in this collection, emptying it
-    const collectedHashes: AccessibleObjectsList[] = [];
+    const collectedHashes: AccessibleObjectsTuple[] = [];
 
     // API-object property: Promises for all websocket messages sent but not yet fulfilled
     const activeSendPromises: Set<Promise<unknown>> = new Set();

@@ -46,14 +46,14 @@ export interface AccessibleObjectsRequestOptions {
  * names for every single item wastes space needlessly.
  * @typedef {Array<SHA256Hash,HashTypes>} AccessibleObjectsList
  */
-export type AccessibleObjectsList = [
+export type AccessibleObjectsTuple = [
     SHA256Hash<HashTypes> | SHA256IdHash,
     OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID'
 ];
 
 /**
  * @typedef {object} AccessibleObjectsEventData
- * @property {AccessibleObjectsList[]} list - Array of hash and type string pairs. Type can be
+ * @property {AccessibleObjectsTuple[]} list - Array of hash and type string pairs. Type can be
  * any ONE object type name or "BIN" for all other types of files. This type is used by the
  * {@link chum-exporter.ts|chum-exporter} to send events about accessible objects to the
  * connected ONE instance's {@link chum-importer.ts|chum-importer}. The importer uses the
@@ -67,7 +67,7 @@ export type AccessibleObjectsList = [
  * remote exporter to only send hashes created after the given time.
  */
 export interface AccessibleObjectsEventData {
-    list: AccessibleObjectsList[];
+    list: AccessibleObjectsTuple[];
     timestamp?: number;
 }
 
