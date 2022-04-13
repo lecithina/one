@@ -15,7 +15,6 @@
  * single options object parameter of this type
  * @private
  * @typedef {object} ChumImporterOptions
- * @property {WriteStorageApi} WriteStorage
  * @property {WebsocketPromisifierAPI} WebsocketObj
  * @property {function(SHA256Hash):void} logSavedObject
  * @property {function(SHA256Hash):void} logSavedBlob
@@ -30,7 +29,6 @@
  * called to pass events from inside the running chum-sync to the caller.
  */
 export interface ChumimporterOptions {
-    WriteStorage: WriteStorageApi;
     WebsocketObj: WebsocketPromisifierAPI;
     logSavedObject: (hash: SHA256Hash | SHA256IdHash) => void;
     logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
@@ -65,7 +63,6 @@ import {registerRecipes} from './instance';
 import {createMessageBus} from './message-bus';
 import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import type {BLOB, CLOB, Recipe} from './recipes';
-import type {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
@@ -220,7 +217,6 @@ function createExporterEventHandler(
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 export async function createChumImporter({
-    WriteStorage,
     WebsocketObj,
     logSavedObject,
     logSavedBlob,
@@ -279,7 +275,7 @@ export async function createChumImporter({
         importerTracker.reject(err);
     }
 
-    const RequestFunctions = createRequestFunctions(WriteStorage, WebsocketObj.send);
+    const RequestFunctions = createRequestFunctions(WebsocketObj.send);
 
     // When we need to retrieve a recipe from the remote it is only registered with the running
     // instance in memory. We collect all recipes and only at the end register them with the
@@ -372,7 +368,7 @@ export async function createChumImporter({
     }
 
     try {
-        await registerRecipes(newRecipes, WriteStorage);
+        await registerRecipes(newRecipes);
     } catch (err) {
         // Logging is done here because the caller waits for both importer and exporter and could
         // log only one error if both fail
