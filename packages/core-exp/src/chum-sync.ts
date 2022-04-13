@@ -106,7 +106,7 @@ export interface ChumApi {
     onClobSaved: OneEventSource<FileCreation<CLOB>>;
     onFullSync: OneEventSource<void>;
     onIdObjectSaved: OneEventSource<IdFileCreation>;
-    onLog: OneEventSource<string>;
+    onActivity: OneEventSource<string>;
     onObjectSaved: OneEventSource<AnyObjectCreation>;
     // close: () => Promise<Chum>;
 }
@@ -352,7 +352,7 @@ export function createChum(options: ChumSyncOptions): ChumApi {
         onClobSaved: createEventSource<FileCreation<CLOB>>(),
         onFullSync: createEventSource<void>(),
         onIdObjectSaved: createEventSource<IdFileCreation>(),
-        onLog: createEventSource<string>(),
+        onActivity: createEventSource<string>(),
         onObjectSaved: createEventSource<AnyObjectCreation>()
     };
 
