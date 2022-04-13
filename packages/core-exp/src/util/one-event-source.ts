@@ -93,15 +93,15 @@ export type EventHandlerCb<T> = (param: T) => void | Promise<void>;
  * method.
  * @global
  * @typedef {object} OneEventSourceConsumer
- * @property {function(EventHandlerCb):void} OneEventSource.consumer.addListener - Add an event
- * handler function, unless this exact function is already subscribed, in which case an error is
- * thrown
+ * @property {function(EventHandlerCb):function():void} OneEventSource.consumer.addListener - Add
+ * an event handler function, unless this exact function is already subscribed, in which case an
+ * error is thrown. The function returns a function that removes this listener function.
  * @property {function(EventHandlerCb):void} OneEventSource.consumer.removeListener - Remove an
  * event handler function, unless the given function is not subscribed, in which case an error
  * is thrown
  */
 export interface OneEventSourceConsumer<T> {
-    addListener: (cb: EventHandlerCb<T>) => void;
+    addListener: (cb: EventHandlerCb<T>) => () => void;
     removeListener: (cb: EventHandlerCb<T>) => void;
 }
 
@@ -121,11 +121,15 @@ export interface OneEventSourceConsumer<T> {
  * order).
  * @property {function(*):void} dispatch - A non-public function to send an event to all subscribed
  * listeners. Any arguments given to the function are given as-is to all event handler functions.
+ * @property {function(*):*[]} dispatchAsync - A non-public function to send an event to all
+ * subscribed listeners and await and return the possibly Promise-based return values. Any
+ * arguments given to the function are given as-is to all event handler functions.
  */
 export interface OneEventSource<T> {
     consumer: OneEventSourceConsumer<T>;
     onListenerChange: null | ((oldCount: number, newCount: number, cb: EventHandlerCb<T>) => void);
     dispatch: (param: T) => void;
+    dispatchAsync: (param: T) => Promise<unknown[]>;
 }
 
 import {createError} from '../errors';
@@ -141,7 +145,7 @@ import {isFunction} from './type-checks-basic';
 export function createEventSource<T extends unknown = unknown>(): OneEventSource<T> {
     const listeners: Set<EventHandlerCb<T>> = new Set();
 
-    function addListener(fn: EventHandlerCb<T>): void {
+    function addListener(fn: EventHandlerCb<T>): () => void {
         if (listeners.has(fn)) {
             throw createError('EVS-CR1');
         }
@@ -151,6 +155,8 @@ export function createEventSource<T extends unknown = unknown>(): OneEventSource
         if (isFunction(API.onListenerChange)) {
             API.onListenerChange(listeners.size - 1, listeners.size, fn);
         }
+
+        return () => removeListener(fn);
     }
 
     function removeListener(fn: EventHandlerCb<T>): void {
@@ -166,7 +172,11 @@ export function createEventSource<T extends unknown = unknown>(): OneEventSource
     }
 
     function dispatch(data: T): void {
-        listeners.forEach((fn: EventHandlerCb<T>): void | Promise<void> => fn(data));
+        listeners.forEach(fn => fn(data));
+    }
+
+    async function dispatchAsync(data: T): Promise<unknown[]> {
+        return await Promise.all([...listeners.values()].map(fn => fn(data)));
     }
 
     const API: OneEventSource<T> = {
@@ -175,7 +185,8 @@ export function createEventSource<T extends unknown = unknown>(): OneEventSource
             removeListener
         },
         onListenerChange: null,
-        dispatch
+        dispatch,
+        dispatchAsync
     };
 
     return API;
