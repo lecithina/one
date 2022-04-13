@@ -8,40 +8,20 @@
 import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
 
-import type {ChumSyncOptions} from '../lib/chum-sync';
-import {createObjects as performChumSync} from '../lib/chum-sync';
+import {createChum as performChumSync} from '../lib/chum-sync';
 import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import type {Chum, Plan} from '../lib/recipes';
-import type {PlanOptions, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createManyObjectsThroughPurePlan} from '../lib/storage';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {storeUTF8Clob} from '../lib/system/storage-base';
-import {createFileWriteStream} from '../lib/system/storage-streams';
+import type {Chum} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage';
+import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
 import type {AnyFunction} from '../lib/util/function';
 import type {AnyObject} from '../lib/util/object';
-import type {SHA256Hash} from '../lib/util/type-checks';
+import {calculateIdHashOfObj} from '../lib/util/object';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
 import {init, objWithNumberValuesToReadableStr} from './_helpers';
-
-const FAKE_STORAGE_WRITE_API = {
-    storeUnversionedObject,
-    createFileWriteStream,
-    storeVersionedObject: obj => storeVersionedObject(obj, '0'.repeat(64) as SHA256Hash<Plan>),
-    storeUTF8Clob,
-    // createManyObjectsThroughPureSubPlan<M extends string>(
-    //     planOptions: PlanOptions<M>,
-    //     ...args: readonly any[]
-    // ): Promise<PlanReturnTypeMany<M>>;
-    createManyObjectsThroughPureSubPlan: <M extends string>(
-        planOptions: PlanOptions<M>,
-        ...args: readonly any[]
-    ) => createManyObjectsThroughPurePlan(planOptions, args)
-} as WriteStorageApi;
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -146,15 +126,19 @@ async function chumTest(name: string): Promise<void> {
     //     chumConf
     // );
 
-    const alicePromise = performChumSync(FAKE_STORAGE_WRITE_API, {
-        commServerUrl: `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
-        commServerGroupName: `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
+    const [aliceId, bobId] = await Promise.all([
+        calculateIdHashOfObj(CONFIGURATION.alice.person),
+        calculateIdHashOfObj(CONFIGURATION.bob.person)
+    ]);
+
+    const alicePromise = performChumSync({
+        connection: await createWsPromiObj(bobId, aliceId),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
         keepRunning: false,
         maxNotificationDelay: 20
-    } as unknown as ChumSyncOptions);
+    }).promise;
 
     reportInterval = setInterval(() => {
         console.log('ALICE: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
