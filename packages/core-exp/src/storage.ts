@@ -87,7 +87,11 @@ export interface FileCreation<T extends HashTypes> {
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface IdFileCreation<T extends OneVersionedObjectTypes | OneIdObjectTypes> {
+export interface IdFileCreation<
+    T extends OneVersionedObjectTypes | OneIdObjectTypes =
+        | OneVersionedObjectTypes
+        | OneIdObjectTypes
+> {
     idHash: SHA256IdHash<T>;
     status: FileCreationStatus;
 }
