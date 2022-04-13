@@ -47,12 +47,14 @@ export interface AccessibleObjectsRequestOptions {
  *
  * Element [0] - The hash or the ID hash (for ID objects)
  * Element [1] - The type of the object pointed to by the hash, and the type of hash (regular, ID)
- * Element [2] - The size of the subtree, or -1 if it is not known
+ * Element [2] - The distance of the hash from the root node
+ * Element [3] - The size of the subtree, or -1 if it is not known
  * @typedef {Array<SHA256Hash,HashTypes,number>} AccessibleObjectsTuple
  */
 export type AccessibleObjectsTuple = [
     SHA256Hash<HashTypes> | SHA256IdHash,
     OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID',
+    number,
     number
 ];
 
