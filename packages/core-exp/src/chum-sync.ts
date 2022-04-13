@@ -106,6 +106,7 @@ export interface ChumApi {
     onClobSaved: OneEventSource<FileCreation<CLOB>>;
     onFullSync: OneEventSource<void>;
     onIdObjectSaved: OneEventSource<IdFileCreation>;
+    onLog: OneEventSource<string>;
     onObjectSaved: OneEventSource<AnyObjectCreation>;
     // close: () => Promise<Chum>;
 }
@@ -319,8 +320,8 @@ async function init({
             // and exporter ignore websocket error state, they only care about that the connection
             // was closed. That means we have to treat errors here (by logging them in the Chum
             // object). There is no action, we don't really care much why a connection was closed,
-            // the synchronization attempts to do what it can and when it's over it's over. We
-            // assume the connection _always_ is unreliable to begin with.
+            // the synchronization attempts to do what it can and when it's over. We assume the
+            // connection _always_ is unreliable to begin with.
             chumObj.errors.push(err);
         }
     }
@@ -344,19 +345,20 @@ async function init({
 export function createChum(options: ChumSyncOptions): ChumApi {
     const trackingPromise = createTrackingPromise<VersionedObjectResult<Chum>>();
 
-    const Api = {
+    const api: ChumApi = {
         promise: trackingPromise.promise,
         onAccessibleHash: createEventSource<AccessibleObjectsTuple>(),
         onBlobSaved: createEventSource<FileCreation<BLOB>>(),
         onClobSaved: createEventSource<FileCreation<CLOB>>(),
         onFullSync: createEventSource<void>(),
         onIdObjectSaved: createEventSource<IdFileCreation>(),
+        onLog: createEventSource<string>(),
         onObjectSaved: createEventSource<AnyObjectCreation>()
-    } as ChumApi;
+    };
 
     init(options)
         .then(result => trackingPromise.resolve(result))
         .catch(err => trackingPromise.reject(err));
 
-    return Api;
+    return api;
 }
