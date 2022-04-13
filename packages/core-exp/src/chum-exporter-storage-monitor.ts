@@ -310,9 +310,5 @@ export function initStorageMonitor({
 
     // Version map updates of ID hashes of ID object links in any accessible object, each
     // new entry is a new "accessible object" which needs to be sent to the remote instance
-    onVersionedObj.addListener(onNewObjectCb);
-
-    return () => {
-        onVersionedObj.removeListener(onNewObjectCb);
-    };
+    return onVersionedObj.addListener(onNewObjectCb);
 }
