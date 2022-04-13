@@ -65,17 +65,13 @@ export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
  * This event triggers on newly stored id-objects.
  * @type {OneEventSource<VersionedObjectResult<OneVersionedObjectTypes>>}
  */
-export const idObjEvent: OneEventSource<
-    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
-> = createEventSource();
+export const idObjEvent: OneEventSource<IdFileCreation> = createEventSource();
 
 /**
  * @static
  * @type {OneEventSourceConsumer<VersionedObjectResult>}
  */
-export const onIdObj: OneEventSourceConsumer<
-    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
-> = idObjEvent.consumer;
+export const onIdObj: OneEventSourceConsumer<IdFileCreation> = idObjEvent.consumer;
 
 /**
  * @static
