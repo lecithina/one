@@ -3,7 +3,6 @@
 
 import {createWebSocket} from '../lib/system/websocket';
 import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier';
-import {CLOSE_CODES} from '../lib/websocket-promisifier';
 
 export async function createTestConnection(
     commServerUrl: string,
@@ -23,7 +22,7 @@ export async function createTestConnection(
     }
 
     function close(reason?: string) {
-        websocket?.close(CLOSE_CODES.NORMAL, reason);
+        websocket?.close(reason);
     }
 
     async function sendMessage(data: string): Promise<void> {
@@ -47,13 +46,8 @@ export async function createTestConnection(
         websocket = createWebSocket(commServerUrl);
 
         const timeoutId = setTimeout(() => {
-            websocket?.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
-
-            const err = new Error('WSP-CTO Connection timeout') as Error & {code: number};
-            err.name = 'WebsocketError';
-            err.code = CLOSE_CODES.CONNECT_TIMEOUT;
-
-            return reject(err);
+            websocket?.close('Connection timeout');
+            return reject(new Error('WSP-CTO Connection timeout'));
         }, timeout);
 
         function wrappedReject(err: Error): void {
@@ -74,7 +68,7 @@ export async function createTestConnection(
 
         websocket.onerror = (_ev: Event): void => {
             wrappedReject(new Error('Unspecified error'));
-            websocket?.close(CLOSE_CODES.ERROR, 'WebSocket Error');
+            websocket?.close('WebSocket Error');
         };
 
         websocket.onmessage = (ev: MessageEvent) => {

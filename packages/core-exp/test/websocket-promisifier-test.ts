@@ -210,10 +210,10 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS1 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection1);
         WS2 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection2);
 
-        WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
-        WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
-        WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
-        WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
+        WS2.addService(MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
+        WS2.addService(MESSAGE_TYPES.DO_MATH, doMath);
+        WS2.addService(MESSAGE_TYPES.DO_NOTHING, doNothing);
+        WS2.addService(MESSAGE_TYPES.WAIT, wait);
 
         WS1.promise.catch(err => {
             console.log('Client #1 close event:', err.code, '"' + err.message + '"');

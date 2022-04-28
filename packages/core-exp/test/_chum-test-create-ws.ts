@@ -29,7 +29,7 @@ export async function createWsPromiObj(
     localId: SHA256IdHash<Person>,
     remoteId: SHA256IdHash<Person>
 ): Promise<WebsocketPromisifierAPI> {
-    const encryptedConnection = await createTestConnection(
+    const connection = await createTestConnection(
         `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
         `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
         3000
@@ -38,7 +38,7 @@ export async function createWsPromiObj(
         throw err;
     });
 
-    const ws = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection);
+    const ws = createWebsocketPromisifier(fakeWritestorageApiObj, connection);
 
     ws.remotePersonIdHash = remoteId;
     ws.localPersonIdHash = localId;
