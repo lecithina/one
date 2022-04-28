@@ -114,41 +114,45 @@ function createReadStreamHandler(
             }
         }
 
+        function onStringStreamData(chunk: string): void {
+            sendObj({
+                responseId: msg.requestId,
+                type: 'stream',
+                chunk,
+                encoding: encodingSent
+                    ? undefined
+                    : // "Overly clever code", comma expression, resolves with 2nd
+                      // expression
+                      ((encodingSent = true), stream.encoding)
+            } as MsgResponseStreamObject);
+        }
+
+        function onBinaryStreamData(chunk: ArrayBuffer): void {
+            // We need to add the requestId so that the client knows which request the
+            // message belongs to. The client needs to extract the actual data of which
+            // these prepended 8 bytes are not a part of.
+
+            // Create a new buffer larger by 8 bytes - enough to add the requestId
+            const buf = new ArrayBuffer(8 + chunk.byteLength);
+
+            // Add the 64 bit Javascript number requestId at the start of the buffer
+            const requestIdBytes = new Float64Array(buf, 0, 1);
+            requestIdBytes.set([msg.requestId]);
+
+            // Copy the data into the new buffer
+            const dataBytes = new Uint8Array(buf, 8);
+            dataBytes.set(new Uint8Array(chunk));
+
+            sendBuf(new Uint8Array(buf));
+        }
+
         function onStreamData(chunk: string | ArrayBuffer): void {
             if (connection.bufferedAmount > STREAM_HIGH_WATER_MARK) {
                 stream.pause();
                 setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
             }
 
-            if (isString(chunk)) {
-                sendObj({
-                    responseId: msg.requestId,
-                    type: 'stream',
-                    chunk,
-                    encoding: encodingSent
-                        ? undefined
-                        : // "Overly clever code", comma expression, resolves with 2nd
-                          // expression
-                          ((encodingSent = true), stream.encoding)
-                } as MsgResponseStreamObject);
-            } else {
-                // We need to add the requestId so that the client knows which request the
-                // message belongs to. The client needs to extract the actual data of which
-                // these prepended 8 bytes are not a part of.
-
-                // Create a new buffer larger by 8 bytes - enough to add the requestId
-                const buf = new ArrayBuffer(8 + chunk.byteLength);
-
-                // Add the 64 bit Javascript number requestId at the start of the buffer
-                const requestIdBytes = new Float64Array(buf, 0, 1);
-                requestIdBytes.set([msg.requestId]);
-
-                // Copy the data into the new buffer
-                const dataBytes = new Uint8Array(buf, 8);
-                dataBytes.set(new Uint8Array(chunk));
-
-                sendBuf(new Uint8Array(buf));
-            }
+            isString(chunk) ? onStringStreamData(chunk) : onBinaryStreamData(chunk);
         }
 
         if (streams.get(msg.requestId)) {
