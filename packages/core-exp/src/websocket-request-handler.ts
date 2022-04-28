@@ -22,7 +22,7 @@
  * (data or error), which is used to resolve (or reject) the promise for the given responseId
  * (a.k.a. request ID when we sent it).
  */
-export type WebsocketMessageRequestHandler = (msg: MsgRequestObject) => void;
+export type WebsocketMessageRequestHandler = (msg: MsgRequestTypes) => void;
 
 /**
  * @typedef {object} WebsocketRequestHandler
