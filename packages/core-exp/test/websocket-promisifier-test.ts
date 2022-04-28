@@ -12,8 +12,7 @@ import {expect} from 'chai';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {PLATFORMS} from '../lib/platforms';
-import type {BLOB} from '../lib/recipes';
-import type {FileCreation, UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
+import type {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {
     createFileReadStream,
     createSingleObjectThroughPurePlan,
@@ -21,8 +20,6 @@ import {
 } from '../lib/storage';
 import type {SimpleReadStream} from '../lib/storage-base-common';
 import {platform} from '../lib/system/platform';
-import * as StorageStreams from '../lib/system/storage-streams';
-import {createFileWriteStream} from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
@@ -170,15 +167,6 @@ describe('WebSocket promisifier and Streams tests', () => {
     const commServerUrl = 'ws://127.0.0.1:8000/';
     const connectionPartner = 'tests-' + UUID;
 
-    const fakeWritestorageApiObj = {
-        createFileWriteStream: StorageStreams.createFileWriteStream,
-        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
-            const stream = createFileWriteStream();
-            stream.write(arrayBuffer);
-            return stream.end();
-        }
-    } as WriteStorageApi;
-
     before(async () => {
         if (CommunicationServer !== undefined) {
             CommunicationServer.stop();
@@ -207,8 +195,8 @@ describe('WebSocket promisifier and Streams tests', () => {
             throw err;
         });
 
-        WS1 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection1);
-        WS2 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection2);
+        WS1 = createWebsocketPromisifier(encryptedConnection1);
+        WS2 = createWebsocketPromisifier(encryptedConnection2);
 
         WS2.addService(MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
         WS2.addService(MESSAGE_TYPES.DO_MATH, doMath);
@@ -378,20 +366,5 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(typeof result1.received).to.equal('number');
         expect(typeof result2.sent).to.equal('number');
         expect(typeof result2.received).to.equal('number');
-    });
-
-    it('should apply a connection timeout', async function test3() {
-        // eslint-disable-next-line no-invalid-this
-        this.timeout(4000);
-
-        try {
-            await createTestConnection(
-                'ws://127.0.0.1:8000/',
-                'connecion-timoeut-test-' + UUID,
-                50
-            );
-        } catch (err) {
-            expect(err.code, err).to.equal(4012);
-        }
     });
 });

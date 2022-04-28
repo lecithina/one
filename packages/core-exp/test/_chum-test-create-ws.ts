@@ -1,23 +1,12 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
    @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call */
 
-import type {BLOB, Person} from '../lib/recipes';
-import type {FileCreation, WriteStorageApi} from '../lib/storage';
-import {createFileWriteStream} from '../lib/system/storage-streams';
+import type {Person} from '../lib/recipes';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
 import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
 import {CONFIGURATION} from './_chum-sync-common';
 import {createTestConnection} from './_websocket-connection';
-
-const fakeWritestorageApiObj = {
-    createFileWriteStream: createFileWriteStream,
-    storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
-        const stream = createFileWriteStream();
-        stream.write(arrayBuffer);
-        return stream.end();
-    }
-} as WriteStorageApi;
 
 /**
  * Create the "connection" property for the chum-sync modules {@link ChumSyncOptions} object.
@@ -38,7 +27,7 @@ export async function createWsPromiObj(
         throw err;
     });
 
-    const ws = createWebsocketPromisifier(fakeWritestorageApiObj, connection);
+    const ws = createWebsocketPromisifier(connection);
 
     ws.remotePersonIdHash = remoteId;
     ws.localPersonIdHash = localId;
