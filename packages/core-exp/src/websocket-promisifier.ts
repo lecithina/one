@@ -430,7 +430,7 @@ export function createWebsocketPromisifier(
                 // These messages always are responses to our requests for files - if
                 // they are sent from a Buffer (we use base64 strings for binary file
                 // transfer due to limitations of the React Native platform)
-                binaryResponseMsgHandler(data);
+                binaryResponseMsgHandler(data.buffer.slice(data.byteOffset, data.byteLength));
             } else if (isString(data)) {
                 statistics.received += data.length;
 
