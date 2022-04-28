@@ -243,26 +243,25 @@ const ResponseTypes: Set<MsgResponseTypes['type']> = new Set([
  * @param {*} thing
  * @returns {boolean}
  */
-function isMsgResponseObject(thing: unknown): thing is MsgResponseTypes {
+function isMsgResponse(thing: unknown): thing is MsgResponseTypes {
     return isObject(thing) && ResponseTypes.has(thing.type) && isInteger(thing.responseId);
 }
 
-const RequestTypes: Set<MsgRequestTypes['type']> = new Set([
-    'request',
-    'write-stream-error'
-] as const);
+// const RequestTypes: Set<MsgRequestTypes['type']> = new Set([
+//     'request',
+//     'write-stream-error'
+// ] as const);
 
 /**
  * @private
  * @param {*} thing
  * @returns {boolean}
  */
-function isMsgRequestObject(thing: unknown): thing is MsgRequestObject {
+function isMsgRequest(thing: unknown): thing is MsgRequestTypes {
     return (
         isObject(thing) &&
-        RequestTypes.has(thing.type) &&
-        isInteger(thing.requestId) &&
-        isInteger(thing.serviceId)
+        ((thing.type === 'request' && isInteger(thing.requestId) && isInteger(thing.serviceId)) ||
+            thing.type === 'write-stream-error')
     );
 }
 
@@ -312,11 +311,11 @@ function createJsonMessageHandler(
         // Asynchronous - but no use "await"-ing the result because there is nobody there waiting
         // for it apart from the communication partner that sent the request (in a different
         // environment)
-        if (isMsgRequestObject(msg)) {
+        if (isMsgRequest(msg)) {
             // Requests to us, and client-side stream error notifications
             statistics.requestsReceivedTotal += 1;
             requestHandler(msg);
-        } else if (isMsgResponseObject(msg)) {
+        } else if (isMsgResponse(msg)) {
             // Responses to requests we sent (incl. to the communication server)
             responseHandler(msg);
         } else {
