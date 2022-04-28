@@ -259,7 +259,7 @@ function createRequestMsgHandler(
                     );
 
                     readStreamHandler(msg, data);
-                } else if (data instanceof ArrayBuffer) {
+                } else if (data instanceof Uint8Array) {
                     // Is this necessary? Try to catch what could be(come) a common developer error
                     MessageBus.send(
                         'error',
@@ -275,6 +275,7 @@ function createRequestMsgHandler(
                 } else {
                     sendObj({
                         responseId: msg.requestId,
+                        type: 'data',
                         data
                     } as MsgResponseObject);
                 }

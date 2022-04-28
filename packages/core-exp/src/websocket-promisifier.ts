@@ -230,7 +230,13 @@ function decodeUnstringifiableValues<T extends unknown>(_key: string, value: T):
     return value;
 }
 
-const ResponseTypes = new Set(['data', 'stream', 'stream-end', 'stream-error', 'error'] as const);
+const ResponseTypes: Set<MsgResponseTypes['type']> = new Set([
+    'data',
+    'stream',
+    'stream-end',
+    'stream-error',
+    'error'
+] as const);
 
 /**
  * @private
@@ -241,7 +247,10 @@ function isMsgResponseObject(thing: unknown): thing is MsgResponseTypes {
     return isObject(thing) && ResponseTypes.has(thing.type) && isInteger(thing.responseId);
 }
 
-const RequestTypes = new Set(['request', 'wrwite-stream-error'] as const);
+const RequestTypes: Set<MsgRequestTypes['type']> = new Set([
+    'request',
+    'write-stream-error'
+] as const);
 
 /**
  * @private
@@ -416,7 +425,7 @@ export function createWebsocketPromisifier(
 
     function onMsgHandler(data: Uint8Array | string): void {
         try {
-            if (data instanceof ArrayBuffer) {
+            if (data instanceof Uint8Array) {
                 statistics.received += data.byteLength;
 
                 // These messages always are responses to our requests for files - if
