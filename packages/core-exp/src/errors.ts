@@ -407,7 +407,6 @@ const ERRORS = {
     'WSP-SN3': '"type" must be a number > 0 but is $serviceId ($typeOfType)',
     'WSP-SN4': 'Error on sending message over an encrypted connection',
     'WSP-CL': 'Websocket has not been created yet (undefined)',
-    'WSP-CTO': 'Connection timeout',
     'WSP-ONCL': 'Connection closed with $nr requests still pending',
     'WSP-ERR': 'Unspecified error',
 
