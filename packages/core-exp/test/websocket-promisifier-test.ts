@@ -230,14 +230,10 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(typeof WS1.send).to.equal('function');
         expect(typeof WS1.close).to.equal('function');
         expect(typeof WS1.stats).to.equal('object');
-        expect(typeof WS1.stats.sent).to.equal('number');
-        expect(typeof WS1.stats.received).to.equal('number');
         expect(typeof WS2).to.equal('object');
         expect(typeof WS2.send).to.equal('function');
         expect(typeof WS2.close).to.equal('function');
         expect(typeof WS2.stats).to.equal('object');
-        expect(typeof WS2.stats.sent).to.equal('number');
-        expect(typeof WS2.stats.received).to.equal('number');
     });
 
     it('should execute simple requests on the remote site', async () => {
@@ -353,18 +349,18 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS1.close();
         WS2.close();
 
-        const result1 = await WS1.promise.catch(ignore => ({
-            sent: undefined,
-            received: undefined
-        }));
-        const result2 = await WS2.promise.catch(ignore => ({
-            sent: undefined,
-            received: undefined
-        }));
+        const result1 = await WS1.promise.catch(ignore => ({}));
+        const result2 = await WS2.promise.catch(ignore => ({}));
 
-        expect(typeof result1.sent).to.equal('number');
-        expect(typeof result1.received).to.equal('number');
-        expect(typeof result2.sent).to.equal('number');
-        expect(typeof result2.received).to.equal('number');
+        expect(result1).to.deep.equal({
+            requestsSentTotal: 0,
+            requestsReceivedTotal: 0,
+            requestsReceivedInvalid: 0
+        });
+        expect(result2).to.deep.equal({
+            requestsSentTotal: 0,
+            requestsReceivedTotal: 0,
+            requestsReceivedInvalid: 0
+        });
     });
 });
