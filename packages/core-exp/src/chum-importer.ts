@@ -296,7 +296,7 @@ export async function createChumImporter({
         createProcessHashesFn(RequestFunctions, onTimestampReceived, logSavedObject, logSavedBlob)
     );
 
-    WebsocketObj.addService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {
+    WebsocketObj.addService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {
         // NETWORK DATA: Needs to be checked before use
         // DECOUPLE the actual processing so that the event handler returns right away. This
         // creates a response websocket message to the event-sending remote instance,
@@ -315,7 +315,6 @@ export async function createChumImporter({
 
     if (isFunction(eventNotifier)) {
         WebsocketObj.addService(
-            0,
             MESSAGE_TYPES.EXPORTER_EVENT,
             createExporterEventHandler(eventNotifier)
         );
@@ -364,7 +363,7 @@ export async function createChumImporter({
         // should, this causes an error (for the remote instance's exporter sending the event),
         // while the behavior if we leave the event handler attached is undefined (it would do
         // its normal job, but we don't want that).
-        WebsocketObj.removeService(0, MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+        WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
     }
 
     try {
