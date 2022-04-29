@@ -355,7 +355,7 @@ export function createWebsocketPromisifier(
 
     function sendObj(data: MsgRequestTypes | MsgResponseTypes): void {
         const str = JSON.stringify(data, encodeUnstringifiableValues);
-        statistics.sent += str.length;
+        statistics.sent += new Blob([str]).size;
         return connection.send(str);
     }
 
