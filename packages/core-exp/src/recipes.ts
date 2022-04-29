@@ -585,16 +585,12 @@ export interface IdAccess {
  * than they themselves received, since the connect request is to the communication server!
  * @global
  * @typedef {object} WebsocketStatistics
- * @property {number} sent Total number of application bytes sent thus far
- * @property {number} received Total number of application bytes received thus far
  * @property {number} requestsSentTotal Total number of requests made thus far
  * @property {number} requestsReceivedTotal Total number of requests received thus far
  * @property {number} requestsReceivedInvalid Total number of requests received that had to be
  * ignored because they were either unparsable (invalid JSON) or otherwise unusable
  */
 export interface WebsocketStatistics {
-    sent: number;
-    received: number;
     requestsSentTotal: number;
     requestsReceivedTotal: number;
     requestsReceivedInvalid: number;

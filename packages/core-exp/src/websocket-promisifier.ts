@@ -342,11 +342,7 @@ export function createWebsocketPromisifier(
     // number of sent bytes is obtained by intercepting calls to connection.send(), the number of
     // received bytes is obtained in connection.onMessage.
     const statistics: WebsocketStatistics = {
-        // Counted in the send[Obj|Buf] functions.
-        sent: 0,
         requestsSentTotal: 0,
-        // Counted in ws.onMessage handler
-        received: 0,
         // Counted in createJsonMessageHandler (it's always JSON, and onMessage could get things
         // other than requests)
         requestsReceivedTotal: 0,
@@ -355,12 +351,10 @@ export function createWebsocketPromisifier(
 
     function sendObj(data: MsgRequestTypes | MsgResponseTypes): void {
         const str = JSON.stringify(data, encodeUnstringifiableValues);
-        statistics.sent += new Blob([str]).size;
         return connection.send(str);
     }
 
     function sendBuf(data: ArrayBuffer): void {
-        statistics.sent += data.byteLength;
         return connection.send(new Uint8Array(data));
     }
 
@@ -425,15 +419,11 @@ export function createWebsocketPromisifier(
     function onMsgHandler(data: Uint8Array | string): void {
         try {
             if (data instanceof Uint8Array) {
-                statistics.received += data.byteLength;
-
                 // These messages always are responses to our requests for files - if
                 // they are sent from a Buffer (we use base64 strings for binary file
                 // transfer due to limitations of the React Native platform)
                 binaryResponseMsgHandler(data.buffer.slice(data.byteOffset, data.byteLength));
             } else if (isString(data)) {
-                statistics.received += data.length;
-
                 // These messages can be responses to requests we sent, or requests sent
                 // to us, or parts of base64-encoded file streams that we receive
                 handleJsonMsg(data);
