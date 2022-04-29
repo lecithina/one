@@ -298,7 +298,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [MESSAGE_TYPES.ACKNOWLEDGE, createAcknowledgeFn(onAcknowledgeMsg)]
     ];
 
-    services.forEach(([id, fn]) => WebsocketObj.addService(0, id, serviceFnErrorWrapper(fn)));
+    services.forEach(([id, fn]) => WebsocketObj.addService(id, serviceFnErrorWrapper(fn)));
 
     // STEP #2
     // This tracking promise lets us wait for one of the exporter's end conditions.
@@ -321,7 +321,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             MESSAGE_TYPES.GET_BLOB,
             MESSAGE_TYPES.GET_CRDT_META_OBJECT,
             MESSAGE_TYPES.ACKNOWLEDGE
-        ].forEach((id: number): void => WebsocketObj.removeService(0, id));
+        ].forEach((id: number): void => WebsocketObj.removeService(id));
     }
 
     MessageBus.send(

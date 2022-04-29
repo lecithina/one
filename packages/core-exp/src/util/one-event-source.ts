@@ -121,8 +121,8 @@ export interface OneEventSourceConsumer<T> {
  * order).
  * @property {function(*):void} dispatch - A non-public function to send an event to all subscribed
  * listeners. Any arguments given to the function are given as-is to all event handler functions.
- * @property {function(*):*[]} dispatchAsync - A non-public function to send an event to all
- * subscribed listeners and await and return the possibly Promise-based return values. Any
+ * @property {function(*):Promise<Array<*>>} dispatchAsync - A non-public function to send an event
+ * to all subscribed listeners and await and return the possibly Promise-based return values. Any
  * arguments given to the function are given as-is to all event handler functions.
  */
 export interface OneEventSource<T> {
