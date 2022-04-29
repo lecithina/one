@@ -12,8 +12,7 @@ import {expect} from 'chai';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {PLATFORMS} from '../lib/platforms';
-import type {BLOB} from '../lib/recipes';
-import type {FileCreation, UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
+import type {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {
     createFileReadStream,
     createSingleObjectThroughPurePlan,
@@ -21,8 +20,6 @@ import {
 } from '../lib/storage';
 import type {SimpleReadStream} from '../lib/storage-base-common';
 import {platform} from '../lib/system/platform';
-import * as StorageStreams from '../lib/system/storage-streams';
-import {createFileWriteStream} from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
@@ -170,15 +167,6 @@ describe('WebSocket promisifier and Streams tests', () => {
     const commServerUrl = 'ws://127.0.0.1:8000/';
     const connectionPartner = 'tests-' + UUID;
 
-    const fakeWritestorageApiObj = {
-        createFileWriteStream: StorageStreams.createFileWriteStream,
-        storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
-            const stream = createFileWriteStream();
-            stream.write(arrayBuffer);
-            return stream.end();
-        }
-    } as WriteStorageApi;
-
     before(async () => {
         if (CommunicationServer !== undefined) {
             CommunicationServer.stop();
@@ -207,13 +195,13 @@ describe('WebSocket promisifier and Streams tests', () => {
             throw err;
         });
 
-        WS1 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection1);
-        WS2 = createWebsocketPromisifier(fakeWritestorageApiObj, encryptedConnection2);
+        WS1 = createWebsocketPromisifier(encryptedConnection1);
+        WS2 = createWebsocketPromisifier(encryptedConnection2);
 
-        WS2.addService(0, MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
-        WS2.addService(0, MESSAGE_TYPES.DO_MATH, doMath);
-        WS2.addService(0, MESSAGE_TYPES.DO_NOTHING, doNothing);
-        WS2.addService(0, MESSAGE_TYPES.WAIT, wait);
+        WS2.addService(MESSAGE_TYPES.GET_OBJECT, getObjectThroughStream);
+        WS2.addService(MESSAGE_TYPES.DO_MATH, doMath);
+        WS2.addService(MESSAGE_TYPES.DO_NOTHING, doNothing);
+        WS2.addService(MESSAGE_TYPES.WAIT, wait);
 
         WS1.promise.catch(err => {
             console.log('Client #1 close event:', err.code, '"' + err.message + '"');
@@ -242,14 +230,10 @@ describe('WebSocket promisifier and Streams tests', () => {
         expect(typeof WS1.send).to.equal('function');
         expect(typeof WS1.close).to.equal('function');
         expect(typeof WS1.stats).to.equal('object');
-        expect(typeof WS1.stats.sent).to.equal('number');
-        expect(typeof WS1.stats.received).to.equal('number');
         expect(typeof WS2).to.equal('object');
         expect(typeof WS2.send).to.equal('function');
         expect(typeof WS2.close).to.equal('function');
         expect(typeof WS2.stats).to.equal('object');
-        expect(typeof WS2.stats.sent).to.equal('number');
-        expect(typeof WS2.stats.received).to.equal('number');
     });
 
     it('should execute simple requests on the remote site', async () => {
@@ -365,33 +349,18 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS1.close();
         WS2.close();
 
-        const result1 = await WS1.promise.catch(ignore => ({
-            sent: undefined,
-            received: undefined
-        }));
-        const result2 = await WS2.promise.catch(ignore => ({
-            sent: undefined,
-            received: undefined
-        }));
+        const result1 = await WS1.promise.catch(ignore => ({}));
+        const result2 = await WS2.promise.catch(ignore => ({}));
 
-        expect(typeof result1.sent).to.equal('number');
-        expect(typeof result1.received).to.equal('number');
-        expect(typeof result2.sent).to.equal('number');
-        expect(typeof result2.received).to.equal('number');
-    });
-
-    it('should apply a connection timeout', async function test3() {
-        // eslint-disable-next-line no-invalid-this
-        this.timeout(4000);
-
-        try {
-            await createTestConnection(
-                'ws://127.0.0.1:8000/',
-                'connecion-timoeut-test-' + UUID,
-                50
-            );
-        } catch (err) {
-            expect(err.code, err).to.equal(4012);
-        }
+        expect(result1).to.deep.equal({
+            requestsSentTotal: 0,
+            requestsReceivedTotal: 0,
+            requestsReceivedInvalid: 0
+        });
+        expect(result2).to.deep.equal({
+            requestsSentTotal: 0,
+            requestsReceivedTotal: 0,
+            requestsReceivedInvalid: 0
+        });
     });
 });

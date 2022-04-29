@@ -403,16 +403,11 @@ const ERRORS = {
     'WSP-CRWS1':
         'Mandatory parameter "WriteStorage" is missing or does not have a function ' +
         '"createFileWriteStream"; value: $WriteStorage',
-    'WSP-CRWS2': 'There are no services for channel $channel',
-    'WSP-CRWS3': 'There are no services for channel $channel',
-    'WSP-CRWS4': 'There are no services for channel $channel',
     'WSP-SN1': 'Websocket has not been created yet (undefined)',
-    'WSP-SN2': 'Connection is not open',
-    'WSP-SN3': '"type" must be a number > 0 but is $type ($typeofType)',
+    'WSP-SN3': '"type" must be a number > 0 but is $serviceId ($typeOfType)',
     'WSP-SN4': 'Error on sending message over an encrypted connection',
     'WSP-CL': 'Websocket has not been created yet (undefined)',
-    'WSP-CTO': 'Connection timeout',
-    'WSP-ONCL': '$reason',
+    'WSP-ONCL': 'Connection closed with $nr requests still pending',
     'WSP-ERR': 'Unspecified error',
 
     'WSRQ-CRSTH1': 'Read stream already exists for #$id',

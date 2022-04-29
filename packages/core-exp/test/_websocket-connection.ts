@@ -2,8 +2,8 @@
   @typescript-eslint/explicit-function-return-type,@typescript-eslint/no-unsafe-call */
 
 import {createWebSocket} from '../lib/system/websocket';
+import {isString} from '../lib/util/type-checks-basic';
 import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier';
-import {CLOSE_CODES} from '../lib/websocket-promisifier';
 
 export async function createTestConnection(
     commServerUrl: string,
@@ -11,49 +11,43 @@ export async function createTestConnection(
     timeout: number = 120000
 ): Promise<EncryptedConnectionInterface> {
     let websocket: WebSocket | null = null;
-    const subscribers: Set<(data: unknown) => void> = new Set();
-    const enc = new TextEncoder();
-
-    function on(id: 'message', cb: (data: unknown) => void) {
-        if (id !== 'message') {
-            throw new Error(`Expected id "message", got ${id}`);
-        }
-
-        subscribers.add(cb);
-    }
-
-    function close(reason?: string) {
-        websocket?.close(CLOSE_CODES.NORMAL, reason);
-    }
-
-    async function sendMessage(data: string): Promise<void> {
-        websocket?.send(enc.encode(data));
-    }
-
-    async function sendBinaryMessage(data: Uint8Array): Promise<void> {
-        websocket?.send(data);
-    }
+    const stateListeners: Set<(state: 'connecting' | 'open' | 'closed') => void> = new Set();
+    const messageListeners: Set<(message: Uint8Array | string) => void> = new Set();
 
     const API = {
-        webSocketPB: {webSocket: null},
-        switchToEvents: true,
-        on,
-        close,
-        sendMessage,
-        sendBinaryMessage
+        close: (reason?: string): void => {
+            websocket?.close(isString(reason) ? 4000 : 1000, reason);
+        },
+        send: (message: Uint8Array | string): void => {
+            websocket?.send(message);
+        },
+        get bufferedAmount() {
+            return websocket?.bufferedAmount;
+        },
+        state: {
+            onEnterState: {
+                listen: (
+                    listener: (state: 'connecting' | 'open' | 'closed') => void
+                ): (() => void) => {
+                    stateListeners.add(listener);
+                    return () => stateListeners.delete(listener);
+                }
+            }
+        },
+        onMessage: {
+            listen: (listener: (message: Uint8Array | string) => void): (() => void) => {
+                messageListeners.add(listener);
+                return () => messageListeners.delete(listener);
+            }
+        }
     } as EncryptedConnectionInterface;
 
     return new Promise((resolve, reject) => {
         websocket = createWebSocket(commServerUrl);
 
         const timeoutId = setTimeout(() => {
-            websocket?.close(CLOSE_CODES.CONNECT_TIMEOUT, 'Connection timeout');
-
-            const err = new Error('WSP-CTO Connection timeout') as Error & {code: number};
-            err.name = 'WebsocketError';
-            err.code = CLOSE_CODES.CONNECT_TIMEOUT;
-
-            return reject(err);
+            websocket?.close(4012, 'Connection timeout');
+            reject(new Error('Connection timeout'));
         }, timeout);
 
         function wrappedReject(err: Error): void {
@@ -62,6 +56,10 @@ export async function createTestConnection(
         }
 
         websocket.binaryType = 'arraybuffer';
+
+        websocket.onclose = () => {
+            stateListeners.forEach(cb => cb('closed'));
+        };
 
         websocket.onopen = () => {
             websocket?.send(
@@ -74,19 +72,21 @@ export async function createTestConnection(
 
         websocket.onerror = (_ev: Event): void => {
             wrappedReject(new Error('Unspecified error'));
-            websocket?.close(CLOSE_CODES.ERROR, 'WebSocket Error');
+            websocket?.close(4000, 'WebSocket Error');
+            stateListeners.forEach(cb => cb('closed'));
         };
 
         websocket.onmessage = (ev: MessageEvent) => {
             // Response to the registration message sent above
             if (ev.data === '{"connected":true,"groupSize":2}') {
                 clearTimeout(timeoutId);
-                API.webSocketPB.webSocket = websocket;
                 resolve(API);
                 return;
             }
 
-            subscribers.forEach(cb => cb(new Uint8Array(ev.data)));
+            messageListeners.forEach(cb =>
+                cb(isString(ev.data) ? ev.data : new Uint8Array(ev.data))
+            );
         };
     });
 }
