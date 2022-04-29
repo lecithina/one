@@ -32,7 +32,6 @@ import {parse} from 'url';
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
-import {CLOSE_CODES} from '../lib/websocket-promisifier';
 import {isObject, isString} from '../lib/util/type-checks-basic';
 
 /**
@@ -110,10 +109,7 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
 function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     if (!isString(msg)) {
         log('Invalid message (expected a JSON string): ' + JSON.stringify(msg));
-        return ws.close(
-            CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
-            'Invalid message (expected a JSON string)'
-        );
+        return ws.close(4000, 'Invalid message (expected a JSON string)');
     }
 
     let msgObj: RegistrationRequestMsg;
@@ -124,14 +120,14 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
         log(`Closing connection because of invalid JSON: ${err.message}`);
 
         if (err.name === 'RegistrationError') {
-            return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, err.message);
+            return ws.close(4001, err.message);
         }
 
         if (err.name === 'SyntaxError') {
-            return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, 'Invalid JSON');
+            return ws.close(4001, 'Invalid JSON');
         }
 
-        return ws.close(CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED, 'Registration failed');
+        return ws.close(4001, 'Registration failed');
     }
 
     const groupName = [msgObj.other, msgObj.self].sort().toString();
@@ -147,7 +143,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     if (currentMembers.size === 2) {
         log(`Group full: ${currentMembers.size}`);
         return ws.close(
-            CLOSE_CODES.COMM_SERVER_REGISTRATION_FAILED,
+            4001,
             // https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close
             // A human-readable string explaining why the connection is closing. This string
             // must be no longer than 123 bytes of UTF-8 text (not characters).
@@ -244,9 +240,7 @@ function onConnection(ws: WebSocket): void {
             currentMembers.delete(ws);
 
             // PARTNER_DISCONNECT, see src/websocket-promisifier.js
-            currentMembers.forEach((websocket: WebSocket) =>
-                websocket.close(CLOSE_CODES.PARTNER_DISCONNECT)
-            );
+            currentMembers.forEach((websocket: WebSocket) => websocket.close(4002));
 
             if (currentMembers.size === 0) {
                 Groups.delete(groupName);
@@ -268,7 +262,7 @@ function onConnection(ws: WebSocket): void {
 
     ws.onerror = (ev: {error: any; message: string; type: string; target: WebSocket}): void => {
         console.error('Client error:', ev);
-        ws.close(CLOSE_CODES.COMM_SERVER_ABNORMAL);
+        ws.close(4003);
     };
 }
 
