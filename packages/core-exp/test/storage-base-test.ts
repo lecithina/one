@@ -698,15 +698,9 @@ describe('Storage base test', () => {
 
         // ...but those entries should all be the exact same key (Plan hash) and value (object hash)
         // Take the first key/value pair and then use it to compare with all the others
-        const {/* timestamp, */ planHash, hash} = versions.shift() || ({} as VersionMapEntry);
+        const {/* timestamp, */ hash} = versions.shift() || ({} as VersionMapEntry);
 
-        expect(
-            versions.reduce(
-                (_prev: any, {planHash: planHash2, hash: hash2}) =>
-                    planHash2 === planHash && hash2 === hash,
-                true
-            )
-        ).to.be.true;
+        expect(versions.reduce((_prev: any, {hash: hash2}) => hash2 === hash, true)).to.be.true;
     });
 
     it('should always create version map entry for new objects even if policy="NONE"', async () => {
@@ -823,63 +817,6 @@ describe('Storage base test', () => {
         expect(versions[0].hash).to.equal(obj1Result.hash);
         expect(versions[1].hash).to.equal(obj2Result.hash);
         expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should NOT create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
-            },
-            obj1
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should NOT create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
-            },
-            obj2
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should NOT create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
-            },
-            obj1
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
-            },
-            obj2
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(4);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-        expect(versions[3].hash).to.equal(obj2Result.hash);
     });
 
     const moduleCodeForRandomPersonObj = `

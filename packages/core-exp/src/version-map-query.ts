@@ -17,9 +17,9 @@
  * Format:
  *
  * ```
- * timestamp,planHash,objectHash
- * timestamp,planHash,objectHash
- * timestamp,planHash,objectHash
+ * timestamp,objectHash
+ * timestamp,objectHash
+ * timestamp,objectHash
  * ...
  * ```
  *
@@ -44,7 +44,7 @@ import {TIMESTAMP_LENGTH} from './version-map-updater';
  * @private
  * @type {number}
  */
-const LINE_LENGTH = TIMESTAMP_LENGTH + 131;
+const LINE_LENGTH = TIMESTAMP_LENGTH + 66;
 
 /**
  * @private
@@ -108,8 +108,7 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
     const entry = await getNthLineSerialized(idHash, index);
     return {
         timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
-        planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
-        hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
+        hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64))
     };
 }
 
@@ -133,8 +132,7 @@ export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
             .split('\n')
             .map(entry => ({
                 timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
-                planHash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64)),
-                hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64))
+                hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64))
             }));
     }
 

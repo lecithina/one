@@ -206,8 +206,6 @@ export const CREATION_STATUS = {
  *   ALWAYS: 1,
  *   NONE: 2,
  *   NONE_IF_LATEST: 3,
- *   NONE_IF_CREATED_BY_PLAN: 4,
- *   NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
  * }
  * ```
  * @static
@@ -215,15 +213,11 @@ export const CREATION_STATUS = {
  * @property {1} ALWAYS
  * @property {2} NONE
  * @property {3} NONE_IF_LATEST
- * @property {4} NONE_IF_CREATED_BY_PLAN
- * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
  */
 export const VERSION_UPDATES = {
     ALWAYS: 1,
     NONE: 2,
-    NONE_IF_LATEST: 3,
-    NONE_IF_CREATED_BY_PLAN: 4,
-    NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
+    NONE_IF_LATEST: 3
 } as const;
 
 /**
