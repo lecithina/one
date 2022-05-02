@@ -61,9 +61,8 @@
 
 /**
  * @typedef {object} ChumSyncOptions
- * @property {string} commServerUrl - Websocket URL of the communication server
- * @property {string} commServerGroupName - Name of the group for the communication server
- * @property {number} [connectTimeout=120000] - Default:120 seconds
+ * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
+ * chum is exchanging data with
  * @property {string} chumName - Name of the Chum
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
@@ -89,6 +88,7 @@
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
+    remotePersonId: SHA256IdHash<Person>;
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
@@ -102,8 +102,9 @@ export interface ChumSyncOptions {
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
+import {getInstanceOwnerIdHash} from './instance';
 import {createMessageBus} from './message-bus';
-import type {BLOB, Chum, CLOB} from './recipes';
+import type {BLOB, CLOB, Chum, Person} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import {getObjectByIdObj} from './storage-versioned-objects';
 import type {AnyObject} from './util/object';
@@ -173,6 +174,7 @@ export async function createObjects(
     WriteStorage: WriteStorageApi,
     {
         connection,
+        remotePersonId,
         chumName,
         localInstanceName,
         remoteInstanceName,
@@ -188,7 +190,7 @@ export async function createObjects(
         'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
     );
 
-    if (connection.remotePersonIdHash === undefined) {
+    if (remotePersonId === undefined) {
         throw createError('CS-CO1');
     }
 
@@ -196,7 +198,7 @@ export async function createObjects(
         $type$: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [connection.remotePersonIdHash, connection.localPersonIdHash],
+        person: [remotePersonId, getInstanceOwnerIdHash()],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
@@ -242,6 +244,7 @@ export async function createObjects(
     // available already without even the slightest delay.
     const exporterPromise = createChumExporter({
         WebsocketObj: connection,
+        remotePersonId,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
@@ -309,6 +312,13 @@ export async function createObjects(
             //  write a text! (2nd occurrence)
             chumObj.statistics = await connection.promise;
         } catch (err) {
+            // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
+            // CLOSE_CODES.PARTNER_DISCONNECT (defined in websocket-promisifier.js). Both importer
+            // and exporter ignore websocket error state, they only care about that the connection
+            // was closed. That means we have to treat errors here (by logging them in the Chum
+            // object). There is no action, we don't really care much why a connection was closed,
+            // the synchronization attempts to do what it can and when it's over. We assume the
+            // connection _always_ is unreliable to begin with.
             // Both importer and exporter ignore websocket error state, they only care about
             // that the connection was closed. That means we have to treat errors here (by
             // logging them in the Chum object). There is no action, we don't really care much

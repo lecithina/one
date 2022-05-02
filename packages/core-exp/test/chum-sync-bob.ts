@@ -68,13 +68,9 @@ async function init(): Promise<void> {
 async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "emptyChum"');
 
-    const [aliceId, bobId] = await Promise.all([
-        calculateIdHashOfObj(CONFIGURATION.alice.person),
-        calculateIdHashOfObj(CONFIGURATION.bob.person)
-    ]);
-
     const initialChumObj = {
-        connection: await createWsPromiObj(bobId, aliceId),
+        connection: await createWsPromiObj(),
+        remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.bob.instance.name,
         remoteInstanceName: CONFIGURATION.alice.instance.name,
@@ -90,15 +86,11 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
 async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "onGoingChum"');
 
-    const [aliceId, bobId] = await Promise.all([
-        calculateIdHashOfObj(CONFIGURATION.alice.person),
-        calculateIdHashOfObj(CONFIGURATION.bob.person)
-    ]);
-
     return createSingleObjectThroughImpurePlan(
         {module: '@one/chum-sync'},
         {
-            connection: await createWsPromiObj(bobId, aliceId),
+            connection: await createWsPromiObj(),
+            remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
             chumName: 'MochaTest',
             localInstanceName: CONFIGURATION.bob.instance.name,
             remoteInstanceName: CONFIGURATION.alice.instance.name,
