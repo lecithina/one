@@ -111,7 +111,6 @@ export interface ChumApi {
     // close: () => Promise<Chum>;
 }
 
-import {DUMMY_PLAN_HASH} from './chum-base';
 import type {AccessibleObjectsTuple} from './chum-base';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
@@ -334,12 +333,10 @@ async function init({
 
     MessageBus.send('log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj));
 
-    return await storeVersionedObject(chumObj, DUMMY_PLAN_HASH);
+    return await storeVersionedObject(chumObj);
 }
 
 /**
- * **Must be called through a Plan.**
- *
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
  * @static

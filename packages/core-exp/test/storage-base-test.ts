@@ -385,12 +385,7 @@ describe('Storage base test', () => {
     });
 
     it('should store and then get ID "IdAccess" object ', async () => {
-        const DUMMY_PLAN_HASH = '0'.repeat(64) as SHA256Hash<Plan>;
-
-        const personObject = await storeVersionedObject(
-            {$type$: 'Person', email: '123'},
-            DUMMY_PLAN_HASH
-        );
+        const personObject = await storeVersionedObject({$type$: 'Person', email: '123'});
 
         const idObject = await storeIdObject({
             $type$: 'IdAccess',
@@ -1025,7 +1020,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     it('should start the instance if key pairs are provided', async () => {
         closeInstance();
 
-        // Required cast since they are hardcoded
         const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
             secretEncryptionKey:

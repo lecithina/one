@@ -49,7 +49,7 @@ export interface ImporterRequestFunctions {
 }
 
 import type {AccessibleObjectsRequestOptions} from './chum-base';
-import {DUMMY_PLAN_HASH, MESSAGE_TYPES} from './chum-base';
+import {MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
@@ -316,7 +316,7 @@ export function createRequestFunctions(
         }
 
         return isVersionedObject(obj)
-            ? (storeVersionedObject(obj, DUMMY_PLAN_HASH) as Promise<AnyObjectCreation<T>>)
+            ? (storeVersionedObject(obj) as Promise<AnyObjectCreation<T>>)
             : (storeUnversionedObject(obj) as Promise<AnyObjectCreation<T>>);
     }
 
@@ -400,10 +400,7 @@ export function createRequestFunctions(
             // This 'as' cast is weird. It should in theory work to directly cast to
             // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
             // necessary altogether ...
-            return storeVersionedObjectCRDTMergeOnly(
-                metaObj as unknown as CRDTMetaData<T>,
-                DUMMY_PLAN_HASH
-            );
+            return storeVersionedObjectCRDTMergeOnly(metaObj as unknown as CRDTMetaData<T>);
         }
         throw createError('CIRF-GOR5');
     }
