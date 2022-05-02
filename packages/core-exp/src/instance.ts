@@ -99,7 +99,7 @@ import {
     hasRecipe
 } from './object-recipes';
 import type {PlanReturnTypeSingle} from './plan';
-import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
+import {createSingleObjectThroughImpurePlan} from './plan';
 import type {Instance, OneObjectTypeNames, Person, Recipe} from './recipes';
 import {addEnabledRvMapType, clearRvMapTypes} from './reverse-map-updater';
 import type {VersionedObjectResult} from './storage';
@@ -360,9 +360,9 @@ export async function registerRecipes(
     // appears as sub-Plan in the results of the calling Plan.
     // NOTE: We have no way to detect if this is run from a Plan, this requires that the
     // programmer provides this parameter. We have to believe what we are told.
-    // TODO This is NOT pure - the returned Instance object is not an observed parameter but can
+    // This plan is NOT pure - the returned Instance object is not an observed parameter but can
     //  be anything
-    return await createSingleObjectThroughPurePlan(
+    return await createSingleObjectThroughImpurePlan(
         {
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
