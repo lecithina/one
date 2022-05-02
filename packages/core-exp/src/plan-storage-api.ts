@@ -158,7 +158,6 @@ export function createPlanStorageAPI(
 
         const writerPromise = internalStoreVersionedObjectFn(
             obj,
-            planHash,
             // If undefined defaults to always updating the version map
             versionMapPolicy[obj.$type$] || versionMapPolicy['*']
         );
@@ -182,7 +181,7 @@ export function createPlanStorageAPI(
         obj: T,
         objBase?: SHA256Hash<T>
     ): Promise<VersionedObjectResult<T>> {
-        const writerPromise = internalStoreVersionedObjectCRDTFn(obj, objBase, planHash);
+        const writerPromise = internalStoreVersionedObjectCRDTFn(obj, objBase);
 
         writers.objects.push(writerPromise);
 
@@ -192,7 +191,7 @@ export function createPlanStorageAPI(
     async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
         metadata: CRDTMetaData<T>
     ): Promise<VersionedObjectResult<T>> {
-        const writerPromise = internalStoreVersionedObjectCRDTMergeOnlyFn(metadata, planHash);
+        const writerPromise = internalStoreVersionedObjectCRDTMergeOnlyFn(metadata);
 
         writers.objects.push(writerPromise);
 

@@ -113,7 +113,7 @@ export interface ExporterEventError {
  */
 export type ExporterEvent = ExporterEventFullSync | ExporterEventError;
 
-import type {HashTypes, OneObjectTypeNames, Plan} from './recipes';
+import type {HashTypes, OneObjectTypeNames} from './recipes';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {countEnumerableProperties} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
@@ -156,8 +156,6 @@ export function isExporterEventObj(thing: unknown): thing is ExporterEvent {
             return false;
     }
 }
-
-export const DUMMY_PLAN_HASH = '0'.repeat(64) as SHA256Hash<Plan>;
 
 /**
  * @static
