@@ -85,18 +85,13 @@ export const TIMESTAMP_LENGTH = 16;
  * unlikely, c) these are the core parameters with meta data ending up in critical system files
  * @private
  * @param {SHA256IdHash} idHash - The filename of the version map, which is an ID hash
- * @param {SHA256Hash} planHash
  * @param {SHA256Hash} objectHash
  * @returns {undefined} Returns nothing
  * @throws {Error} Throws an `Error` if a parameter is missing or wrong
  */
-function checkHashParameters(
-    idHash: SHA256IdHash,
-    planHash: SHA256Hash<Plan>,
-    objectHash: SHA256Hash
-): void {
-    if (!looksLikeHash(idHash) || !looksLikeHash(planHash) || !looksLikeHash(objectHash)) {
-        throw createError('VMU-CP1', {idHash, planHash, objectHash});
+function checkHashParameters(idHash: SHA256IdHash, objectHash: SHA256Hash): void {
+    if (!looksLikeHash(idHash) || !looksLikeHash(objectHash)) {
+        throw createError('VMU-CP1', {idHash, objectHash});
     }
 }
 
@@ -106,7 +101,6 @@ function checkHashParameters(
  * @async
  * @param {SHA256IdHash} idHash - The filename of the version map to append to, which should be an
  * ID hash
- * @param {SHA256Hash} planHash - Hash of the Plan (object) that created the object
  * @param {SHA256Hash} objectHash - The hash of the object itself
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
@@ -117,7 +111,6 @@ function checkHashParameters(
  */
 export function createVersionMapOrAppendEntry(
     idHash: SHA256IdHash,
-    planHash: SHA256Hash<Plan>,
     objectHash: SHA256Hash,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
@@ -138,7 +131,7 @@ export function createVersionMapOrAppendEntry(
             return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
         }
 
-        checkHashParameters(idHash, planHash, objectHash);
+        checkHashParameters(idHash, objectHash);
 
         const timestampNumeric = Date.now();
         const timestampString = timestampNumeric.toString().padStart(TIMESTAMP_LENGTH, '0');
@@ -146,7 +139,7 @@ export function createVersionMapOrAppendEntry(
         // Every character counts including the final newline. When we query this file we use
         // the fixed hash string lengths and the knowledge that the last character of the file
         // is a newline.
-        const newEntry = timestampString + ',' + planHash + ',' + objectHash + '\n';
+        const newEntry = timestampString + ',' + objectHash + '\n';
 
         // The fast path and an early exit: No reading of the file, and we append instead of
         // writing the whole file. This also creates the file if it does not exist yet.
@@ -178,40 +171,6 @@ export function createVersionMapOrAppendEntry(
                 await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
                 return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
             }
-        }
-
-        // For the last two cases there is no fast way to do this, we actually have to read the
-        // whole file now.
-        const mapData = await readUTF8TextFile(idHash, 'version-maps');
-
-        // Note: Duplicate Plan hashes are okay! Even duplicate Plan-hash/object-hash entries.
-
-        if (
-            policy === VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN &&
-            mapData.includes(planHash + ',' + objectHash + '\n')
-        ) {
-            // Check if this entire map entry Plan-hash plus object-hash already exists
-            // somewhere in the map. The position does not matter, only that there is an
-            // entry about this PLan creating this object (the same object could be created
-            // by different Plans). NOTE: We need to leave out the timestamp from the match
-            // string
-            return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
-        }
-
-        if (
-            policy === VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN &&
-            mapData.includes(planHash + ',') &&
-            mapData.endsWith(objectHash + '\n')
-        ) {
-            // Note that it is sufficient if the current Plan created (or attempted to
-            // create) the object at *any* time, it does not have to be the latest entry.
-            // We just want to ensure there is an entry for this Plan at all. The check for
-            // "latest" is independent of the check for the Plan! Plan hash search: We
-            // include the comma to limit a match to the 2nd column, because it is easier
-            // to have the comma here in the code than demonstrating that that hash could
-            // never occur in the 3rd column object-hash position. With the comma you don't
-            // need to care or think about that possibility.
-            return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
         }
 
         await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');

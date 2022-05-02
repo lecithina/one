@@ -187,7 +187,6 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         reverseMapUpdater(clonedObj, objFileWriteResult),
         createVersionMapOrAppendEntry(
             objId, // map filename
-            planHash, // key
             objFileWriteResult.hash, // value
             objFileWriteResult.status, // 'NEW' or 'EXISTS'
             versionMapUpdatePolicy

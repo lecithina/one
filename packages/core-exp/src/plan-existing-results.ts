@@ -96,7 +96,6 @@ async function createPreviousVersionedObjectCreation<T extends OneVersionedObjec
     // the given version map policy (default is to always update it).
     const {timestamp} = await createVersionMapOrAppendEntry(
         prevIdHash,
-        planHash,
         previousResult.reference,
         CREATION_STATUS.EXISTS,
         versionMapPolicy[ensureVersionedObjectTypeName(previousResult.type)] ||
