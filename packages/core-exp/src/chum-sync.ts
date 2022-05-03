@@ -118,9 +118,6 @@ import {createError} from './errors';
 import {getInstanceOwnerIdHash} from './instance';
 import {createMessageBus} from './message-bus';
 import type {BLOB, CLOB, Chum, Person} from './recipes';
-import type {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectByIdObj} from './storage-versioned-objects';
-import type {BLOB, Chum, CLOB} from './recipes';
 import type {
     AnyObjectCreation,
     FileCreation,

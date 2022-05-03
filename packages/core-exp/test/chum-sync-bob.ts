@@ -87,7 +87,7 @@ async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "onGoingChum"');
 
     return createChum({
-        connection: await createWsPromiObj(bobId, aliceId),
+        connection: await createWsPromiObj(),
         remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.bob.instance.name,
