@@ -8,7 +8,7 @@
 import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
 
-import {createChum as performChumSync} from '../lib/chum-sync';
+import {createChum} from '../lib/chum-sync';
 import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
@@ -125,14 +125,9 @@ async function chumTest(name: string): Promise<void> {
     //     {module: '@one/chum-sync'},
     //     chumConf
     // );
-
-    const [aliceId, bobId] = await Promise.all([
-        calculateIdHashOfObj(CONFIGURATION.alice.person),
-        calculateIdHashOfObj(CONFIGURATION.bob.person)
-    ]);
-
-    const alicePromise = performChumSync({
-        connection: await createWsPromiObj(bobId, aliceId),
+    const alicePromise = createChum({
+        connection: await createWsPromiObj(),
+        remotePersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,

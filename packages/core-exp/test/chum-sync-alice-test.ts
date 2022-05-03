@@ -28,7 +28,6 @@ import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import type {AnyFunction} from '../lib/util/function';
-import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256IdHash} from '../lib/util/type-checks';
@@ -52,8 +51,9 @@ const MessageBus = createMessageBus('test:chum-sync-alice');
 const readFile = promises.readFile;
 
 describe('ChumSync Alice tests', () => {
-    const defaultInitialChumObj = {
+    const defaultInitialChumObj: ChumSyncOptions = {
         connection: undefined as any, // TO BE FILLED AT POINT OF USE
+        remotePersonId: '' as any, // PLACEHOLDER filled in before() function
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
@@ -62,7 +62,8 @@ describe('ChumSync Alice tests', () => {
         // initialRequestRetryDelay?: number;
         // nrOfInitialRequestRetries?: number;
         // eventNotifier?: (data: object) => void;
-    } as ChumSyncOptions;
+    };
+
     let BobsProcess: ChildProcess;
     let bobIdRef: SHA256IdHash<Person>;
     let aliceIdRef: SHA256IdHash<Person>;
@@ -196,18 +197,7 @@ describe('ChumSync Alice tests', () => {
             CONFIGURATION.bob.person
         );
 
-        defaultInitialChumObj = {
-            connection: undefined as any, // TO BE FILLED AT POINT OF USE
-            remotePersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
-            chumName: 'MochaTest',
-            localInstanceName: CONFIGURATION.alice.instance.name,
-            remoteInstanceName: CONFIGURATION.bob.instance.name,
-            keepRunning: false,
-            maxNotificationDelay: 20
-            // initialRequestRetryDelay?: number;
-            // nrOfInitialRequestRetries?: number;
-            // eventNotifier?: (data: object) => void;
-        } as ChumSyncOptions;
+        defaultInitialChumObj.remotePersonId = await calculateIdHashOfObj(CONFIGURATION.bob.person);
 
         bobIdRef = bob.idHash;
         aliceIdRef = alice.idHash;
