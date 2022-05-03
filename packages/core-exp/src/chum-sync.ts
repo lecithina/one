@@ -61,9 +61,8 @@
 
 /**
  * @typedef {object} ChumSyncOptions
- * @property {string} commServerUrl - Websocket URL of the communication server
- * @property {string} commServerGroupName - Name of the group for the communication server
- * @property {number} [connectTimeout=120000] - Default:120 seconds
+ * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
+ * chum is exchanging data with
  * @property {string} chumName - Name of the Chum
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
@@ -89,6 +88,7 @@
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
+    remotePersonId: SHA256IdHash<Person>;
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
@@ -115,7 +115,11 @@ import type {AccessibleObjectsTuple} from './chum-base';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
+import {getInstanceOwnerIdHash} from './instance';
 import {createMessageBus} from './message-bus';
+import type {BLOB, CLOB, Chum, Person} from './recipes';
+import type {VersionedObjectResult, WriteStorageApi} from './storage';
+import {getObjectByIdObj} from './storage-versioned-objects';
 import type {BLOB, Chum, CLOB} from './recipes';
 import type {
     AnyObjectCreation,
@@ -180,6 +184,7 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 
 async function init({
     connection,
+    remotePersonId,
     chumName,
     localInstanceName,
     remoteInstanceName,
@@ -194,7 +199,7 @@ async function init({
         'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
     );
 
-    if (connection.remotePersonIdHash === undefined) {
+    if (remotePersonId === undefined) {
         throw createError('CS-CO1');
     }
 
@@ -202,7 +207,7 @@ async function init({
         $type$: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [connection.remotePersonIdHash, connection.localPersonIdHash],
+        person: [remotePersonId, getInstanceOwnerIdHash()],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
@@ -248,6 +253,7 @@ async function init({
     // available already without even the slightest delay.
     const exporterPromise = createChumExporter({
         WebsocketObj: connection,
+        remotePersonId,
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
