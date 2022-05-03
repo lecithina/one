@@ -22,6 +22,8 @@
  * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
  * @property {function(*):void} [options.eventNotifier=15] - A function can be supplied that is
  * called to pass events from inside the running chum-sync to the caller.
+ * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
+ * chum is exchanging data with
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
@@ -30,15 +32,16 @@ export interface ChumExporterOptions {
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
     eventNotifier?: ChumSyncOptions['eventNotifier'];
+    remotePersonId: SHA256IdHash<Person>;
 }
 
 /**
  * @private
  * @typedef {object} ExporterStats
- * @property {Set<SHA256Hash|SHA256IdHash>} sentWaitingForImporterAck - Collect hashes for files we sent and
- * when we get the importer's acknowledgement that they were successfully stored on the remote
- * instance remove them. This Set only contains hashes of objects actually requested by and sent
- * to the remote instance.
+ * @property {Set<SHA256Hash|SHA256IdHash>} sentWaitingForImporterAck - Collect hashes for files we
+ * sent and when we get the importer's acknowledgement that they were successfully stored on the
+ * remote instance remove them. This Set only contains hashes of objects actually requested by
+ * and sent to the remote instance.
  * @property {number} nrOfAccessible - The total number of unique and concrete (i.e. non ID)
  * object hashes found while gathering the hashes of all objects accessible to the remote instance
  * @property {number} nrOfAcknowledged - The total number of hashes acknowledged as "processed" by
@@ -63,7 +66,7 @@ import {
 import type {ChumSyncOptions} from './chum-sync';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
-import type {BLOB, CLOB, HashTypes} from './recipes';
+import type {BLOB, CLOB, HashTypes, Person} from './recipes';
 import type {AnyFunction} from './util/function';
 import {createNeverFailAsyncErrorWrapper, createRethrowingAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise} from './util/promise';
@@ -114,7 +117,7 @@ const MessageBus = createMessageBus('chum-exporter');
 export async function createChumExporter(options: ChumExporterOptions): Promise<ExporterStats> {
     const {WebsocketObj, logSentObject, logSentBlob, logError, localKeepRunningSetting} = options;
 
-    if (WebsocketObj.remotePersonIdHash === undefined) {
+    if (options.remotePersonId === undefined) {
         throw createError('CE-CCE1');
     }
 
@@ -265,7 +268,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         createFindAccessibleObjects(
             WebsocketObj,
-            WebsocketObj.remotePersonIdHash,
+            options.remotePersonId,
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             exporterTracker,
