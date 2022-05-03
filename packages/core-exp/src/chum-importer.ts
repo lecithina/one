@@ -101,7 +101,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
         (data.timestamp === undefined || isInteger(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every(
-            item => Array.isArray(item) && item.length === 2 && isHash(item[0]) && isString(item[1])
+            item => Array.isArray(item) && item.length === 4 && isHash(item[0]) && isString(item[1])
         )
     ) {
         return data as unknown as AccessibleObjectsEventData;
