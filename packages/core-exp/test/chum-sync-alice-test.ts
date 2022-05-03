@@ -907,19 +907,18 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alicePromise = createChum(
             Object.assign(
-                {},
-                Object.assign(defaultInitialChumObj, {
+                defaultInitialChumObj,
+                {
                     connection
-                }),
+                },
                 {
                     keepRunning: true,
                     maxNotificationDelay: 20
                 }
             )
-        );
+        ).promise;
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
