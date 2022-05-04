@@ -18,12 +18,7 @@ import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
 import type {Chum, CLOB, Person} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
-import {
-    createManyObjectsThroughPurePlan,
-    createSingleObjectThroughImpurePlan,
-    exists,
-    VERSION_UPDATES
-} from '../lib/storage';
+import {createManyObjectsThroughPurePlan, exists, VERSION_UPDATES} from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
@@ -61,7 +56,6 @@ describe('ChumSync Alice tests', () => {
         maxNotificationDelay: 20
         // initialRequestRetryDelay?: number;
         // nrOfInitialRequestRetries?: number;
-        // eventNotifier?: (data: object) => void;
     };
 
     let BobsProcess: ChildProcess;

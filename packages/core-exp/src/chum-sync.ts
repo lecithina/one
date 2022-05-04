@@ -83,8 +83,6 @@
  * period of periodic polling of the remote exporter to allow for the delta in chum-sync start
  * times.
  * @property {number} [options.nrOfInitialRequestRetries=15] - See `initialRequestRetryDelay`
- * @property {function(*):void} [options.eventNotifier] - A function can be supplied that is
- * called to pass events from inside the running chum-sync to the caller.
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -96,7 +94,6 @@ export interface ChumSyncOptions {
     maxNotificationDelay?: number;
     initialRequestRetryDelay?: number;
     nrOfInitialRequestRetries?: number;
-    eventNotifier?: (data: object) => void;
 }
 
 export interface ChumApi {
@@ -128,7 +125,6 @@ import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-object
 import type {AnyObject} from './util/object';
 import {createEventSource} from './util/one-event-source';
 import type {OneEventSource} from './util/one-event-source';
-import {createTrackingPromise} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
@@ -179,18 +175,27 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
     );
 }
 
-async function init({
-    connection,
-    remotePersonId,
-    chumName,
-    localInstanceName,
-    remoteInstanceName,
-    keepRunning = false,
-    maxNotificationDelay,
-    initialRequestRetryDelay,
-    nrOfInitialRequestRetries,
-    eventNotifier
-}: ChumSyncOptions): Promise<VersionedObjectResult<Chum>> {
+/**
+ * @private
+ * @param {ChumSyncOptions} options - An object with options
+ * @param {ChumApi} events - The Chum API object, passed through for the OneEventSource objects, to
+ * dispatch the events from the proper places in the various Chum modules
+ * @returns {Promise<VersionedObjectResult<Chum>>}
+ */
+async function init(
+    {
+        connection,
+        remotePersonId,
+        chumName,
+        localInstanceName,
+        remoteInstanceName,
+        keepRunning = false,
+        maxNotificationDelay,
+        initialRequestRetryDelay,
+        nrOfInitialRequestRetries
+    }: ChumSyncOptions,
+    events: Omit<ChumApi, 'promise'>
+): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
         'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
@@ -254,8 +259,7 @@ async function init({
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
-        localKeepRunningSetting: keepRunning,
-        eventNotifier
+        localKeepRunningSetting: keepRunning
     });
 
     const importerPromise = createChumImporter({
@@ -267,8 +271,7 @@ async function init({
         keepRunning,
         maxNotificationDelay,
         initialRequestRetryDelay,
-        nrOfInitialRequestRetries,
-        eventNotifier
+        nrOfInitialRequestRetries
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
@@ -313,8 +316,6 @@ async function init({
         connection.close();
 
         try {
-            // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
-            //  write a text! (2nd occurrence)
             chumObj.statistics = await connection.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
@@ -349,10 +350,7 @@ async function init({
  * object.
  */
 export function createChum(options: ChumSyncOptions): ChumApi {
-    const trackingPromise = createTrackingPromise<VersionedObjectResult<Chum>>();
-
-    const api: ChumApi = {
-        promise: trackingPromise.promise,
+    const events = {
         onAccessibleHash: createEventSource<AccessibleObjectsTuple>(),
         onBlobSaved: createEventSource<FileCreation<BLOB>>(),
         onClobSaved: createEventSource<FileCreation<CLOB>>(),
@@ -362,9 +360,8 @@ export function createChum(options: ChumSyncOptions): ChumApi {
         onObjectSaved: createEventSource<AnyObjectCreation>()
     };
 
-    init(options)
-        .then(result => trackingPromise.resolve(result))
-        .catch(err => trackingPromise.reject(err));
-
-    return api;
+    return {
+        promise: init(options, events),
+        ...events
+    };
 }

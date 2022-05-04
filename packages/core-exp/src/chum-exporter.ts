@@ -20,8 +20,6 @@
  * @property {function(SHA256Hash):void} logSentBlob - Log BLOB transfers
  * @property {function(Error):void} logError - Log Errors
  * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
- * @property {function(*):void} [options.eventNotifier=15] - A function can be supplied that is
- * called to pass events from inside the running chum-sync to the caller.
  * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
  * chum is exchanging data with
  */
@@ -31,7 +29,6 @@ export interface ChumExporterOptions {
     logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
-    eventNotifier?: ChumSyncOptions['eventNotifier'];
     remotePersonId: SHA256IdHash<Person>;
 }
 
