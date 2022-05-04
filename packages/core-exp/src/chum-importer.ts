@@ -25,8 +25,6 @@
  * @property {number} [maxNotificationDelay]
  * @property {number} [initialRequestRetryDelay=300]
  * @property {number} [nrOfInitialRequestRetries=15]
- * @property {function(*):void} [eventNotifier] - A function can be supplied that is
- * called to pass events from inside the running chum-sync to the caller.
  */
 export interface ChumimporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
@@ -38,7 +36,6 @@ export interface ChumimporterOptions {
     maxNotificationDelay?: number;
     initialRequestRetryDelay?: number;
     nrOfInitialRequestRetries?: number;
-    eventNotifier?: ChumSyncOptions['eventNotifier'];
 }
 
 /**
@@ -190,24 +187,6 @@ function createProcessHashesFn(
 }
 
 /**
- * The remote chum-exporter may send several events. For example, there is an event when the
- * initial full sync is complete for the remote side, it sent all accessible hashes it had at
- * the time the chum started to this chum-importer.
- * @private
- * @param {function(*):void} eventNotifier
- * @returns {undefined}
- */
-function createExporterEventHandler(
-    eventNotifier: NonNullable<ChumSyncOptions['eventNotifier']>
-): ProcessExporterEventsFn {
-    return (data: unknown): void => {
-        if (isExporterEventObj(data)) {
-            eventNotifier(data);
-        }
-    };
-}
-
-/**
  * Function that creates a ChumImporter instance.
  *
  * ## End conditions
@@ -231,8 +210,7 @@ export async function createChumImporter({
     keepRunning = false,
     maxNotificationDelay,
     initialRequestRetryDelay = 300,
-    nrOfInitialRequestRetries = 15,
-    eventNotifier
+    nrOfInitialRequestRetries = 15
 }: ChumimporterOptions): Promise<number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
@@ -319,12 +297,11 @@ export async function createChumImporter({
         );
     });
 
-    if (isFunction(eventNotifier)) {
-        WebsocketObj.addService(
-            MESSAGE_TYPES.EXPORTER_EVENT,
-            createExporterEventHandler(eventNotifier)
-        );
-    }
+    // TODO
+    // WebsocketObj.addService(
+    //     MESSAGE_TYPES.EXPORTER_EVENT,
+    //     createExporterEventHandler(eventNotifier)
+    // );
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
