@@ -18,22 +18,6 @@
  * one and only current version)* , it can be considered unordered if the versions are in space
  * (all versions are current).
  *
- * VersionMaps can have duplicates if the same Plan creates the same object depending on the
- * version map policy parameter given to us through the Plan's options.
- *
- * This is an example for how a VersionMap looks like (64 character long hashes abridged
- * and in reality without any newlines or spaces):
- *
- * ```
- * d66c19e188b919a....e568952ae091af,661e8515225d427....401320556e19c4;
- * f1c9d7ac0738a8d....76c3dcb3d114dc,c1b2a79e188b919....582768952ae09f
- * ```
- *
- * The keys always are hashes of Plans and the values always are objects representing a version
- * of the same ID object. When a versioned object is created through a Plan a new entry
- * Plan-hash,object-hash is made. Whether subsequent invocations of the same Plan (which
- * includes the function arguments) creating the same object adds another entry to the version map
- *
  * Also see module map-query
  * @private
  * @module
@@ -52,14 +36,9 @@ export interface CreateVersionMapEntryResult {
 }
 
 import {createError} from './errors';
-import type {Plan} from './recipes';
 import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
-import {
-    appendUTF8SystemMapFile,
-    readASCIITextFileSection,
-    readUTF8TextFile
-} from './system/storage-base';
+import {appendUTF8SystemMapFile, readASCIITextFileSection} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {looksLikeHash} from './util/type-checks';
@@ -163,8 +142,6 @@ export function createVersionMapOrAppendEntry(
             // Hash length is 64 and skip the "\n" at the end of the file
             const lastHash = await readASCIITextFileSection(idHash, -65, 64, 'version-maps');
 
-            // Which Plan created it does not matter, we only make sure this object(-hash)
-            // is the last entry ("current version" for versions in time, not space).
             if (lastHash === objectHash) {
                 return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
             } else {
