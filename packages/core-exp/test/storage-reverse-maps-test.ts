@@ -339,7 +339,7 @@ describe('Storage reverse map test', () => {
         )) as unknown as SHA256IdHash;
 
         // stored under expectedOneTest$Email IdHash
-        const expectedEmailVersionMapObj = expectedPlanObjHash + ',' + expectedEmailObjHash + '\n';
+        const expectedEmailVersionMapObj = expectedEmailObjHash + '\n';
 
         expect((actualVersionMaps.get(expectedEmailIdHash) as any).substr(17)).to.equal(
             expectedEmailVersionMapObj
