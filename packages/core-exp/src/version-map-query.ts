@@ -38,9 +38,9 @@ import {ensureHash} from './util/type-checks';
 import {TIMESTAMP_LENGTH} from './version-map-updater';
 
 /**
- * Each entry is "timestamp,hash,hash\n" where the timestamp is a fixed-length string and each
- * SHA-256 hash is 64 (hexadecimal) characters long.
- * Total: TIMESTAMP_LENGTH + 1 + 64 + 1 + 64 + 1
+ * Each entry is "timestamp,hash\n" where the timestamp is a fixed-length string and the SHA-256
+ * hash is 64 (hexadecimal) characters long.
+ * Total: TIMESTAMP_LENGTH + 1 + 64 + 1
  * @private
  * @type {number}
  */
@@ -81,11 +81,11 @@ export async function getNthVersionMapHash<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>,
     index: number = -1
 ): Promise<SHA256Hash<T>> {
-    // timestamp,Plan-hash,object-hash\n
+    // Line format:
+    // timestamp,object-hash\n
     const entry = await getNthLineSerialized(idHash, index);
 
-    // The object hash starts at position TIMESTAMP_LENGTH + 1 + 64 + 1
-    return ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 66, 64));
+    return ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64));
 }
 
 /**
