@@ -19,8 +19,7 @@ import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microd
 import type {
     OneIdObjectTypes,
     OneVersionedObjectTypeNames,
-    OneVersionedObjectTypes,
-    Plan
+    OneVersionedObjectTypes
 } from './recipes';
 import {reverseMapUpdater} from './reverse-map-updater';
 import type {
@@ -38,7 +37,7 @@ import {clone} from './util/clone-object';
 import {calculateIdHashOfObj} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import type {SHA256IdHash} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 import {createVersionMapOrAppendEntry} from './version-map-updater';
@@ -65,17 +64,13 @@ export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
  * This event triggers on newly stored id-objects.
  * @type {OneEventSource<VersionedObjectResult<OneVersionedObjectTypes>>}
  */
-export const idObjEvent: OneEventSource<
-    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
-> = createEventSource();
+export const idObjEvent: OneEventSource<IdFileCreation> = createEventSource();
 
 /**
  * @static
  * @type {OneEventSourceConsumer<VersionedObjectResult>}
  */
-export const onIdObj: OneEventSourceConsumer<
-    IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
-> = idObjEvent.consumer;
+export const onIdObj: OneEventSourceConsumer<IdFileCreation> = idObjEvent.consumer;
 
 /**
  * @static
@@ -141,7 +136,6 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  * affected if the calling code mutates the object later. This is especially important because
  * the (cloned) object (reference) is included in the result returned by this function. Cloning
  * ensures the hash data matches the object even if the original object is mutated.
- * @param {SHA256Hash} planHash - The hash of the Plan this object was created with.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
@@ -149,7 +143,6 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
-    planHash: SHA256Hash<Plan>,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<VersionedObjectResult<T>> {
     if (!isObject(obj)) {
@@ -191,7 +184,6 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         reverseMapUpdater(clonedObj, objFileWriteResult),
         createVersionMapOrAppendEntry(
             objId, // map filename
-            planHash, // key
             objFileWriteResult.hash, // value
             objFileWriteResult.status, // 'NEW' or 'EXISTS'
             versionMapUpdatePolicy
@@ -264,7 +256,7 @@ export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
- * the optional planHash parameter, or a rejected promise if there is no such object.
+ * the optional index parameter, or a rejected promise if there is no such object.
  * @static
  * @async
  * @param {SHA256IdHash} idHash - Hash of a ONE ID object

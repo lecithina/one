@@ -83,8 +83,6 @@
  * period of periodic polling of the remote exporter to allow for the delta in chum-sync start
  * times.
  * @property {number} [options.nrOfInitialRequestRetries=15] - See `initialRequestRetryDelay`
- * @property {function(*):void} [options.eventNotifier] - A function can be supplied that is
- * called to pass events from inside the running chum-sync to the caller.
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -96,18 +94,37 @@ export interface ChumSyncOptions {
     maxNotificationDelay?: number;
     initialRequestRetryDelay?: number;
     nrOfInitialRequestRetries?: number;
-    eventNotifier?: (data: object) => void;
 }
 
+export interface ChumApi {
+    promise: Promise<VersionedObjectResult<Chum>>;
+    onAccessibleHash: OneEventSource<AccessibleObjectsTuple>;
+    onBlobSaved: OneEventSource<FileCreation<BLOB>>;
+    onClobSaved: OneEventSource<FileCreation<CLOB>>;
+    onFullSync: OneEventSource<void>;
+    onIdObjectSaved: OneEventSource<IdFileCreation>;
+    onActivity: OneEventSource<string>;
+    onObjectSaved: OneEventSource<AnyObjectCreation>;
+    // close: () => Promise<Chum>;
+}
+
+import type {AccessibleObjectsTuple} from './chum-base';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
 import {getInstanceOwnerIdHash} from './instance';
 import {createMessageBus} from './message-bus';
 import type {BLOB, CLOB, Chum, Person} from './recipes';
-import type {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectByIdObj} from './storage-versioned-objects';
+import type {
+    AnyObjectCreation,
+    FileCreation,
+    IdFileCreation,
+    VersionedObjectResult
+} from './storage';
+import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects';
 import type {AnyObject} from './util/object';
+import {createEventSource} from './util/one-event-source';
+import type {OneEventSource} from './util/one-event-source';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
@@ -159,19 +176,13 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 }
 
 /**
- * **Must be called through a Plan.**
- *
- * This function executes a Chum synchronization between two ONE instances and when done stores
- * a new Chum object with a log of what was exchanged.
- * @static
- * @async
- * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
- * @param {ChumSyncOptions} options
- * @returns {Promise<VersionedObjectResult>} Resolves with the result of storing the new Chum
- * object.
+ * @private
+ * @param {ChumSyncOptions} options - An object with options
+ * @param {ChumApi} events - The Chum API object, passed through for the OneEventSource objects, to
+ * dispatch the events from the proper places in the various Chum modules
+ * @returns {Promise<VersionedObjectResult<Chum>>}
  */
-export async function createObjects(
-    WriteStorage: WriteStorageApi,
+async function init(
     {
         connection,
         remotePersonId,
@@ -181,9 +192,9 @@ export async function createObjects(
         keepRunning = false,
         maxNotificationDelay,
         initialRequestRetryDelay,
-        nrOfInitialRequestRetries,
-        eventNotifier
-    }: ChumSyncOptions
+        nrOfInitialRequestRetries
+    }: ChumSyncOptions,
+    events: Omit<ChumApi, 'promise'>
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
@@ -248,12 +259,10 @@ export async function createObjects(
         logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
         logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
-        localKeepRunningSetting: keepRunning,
-        eventNotifier
+        localKeepRunningSetting: keepRunning
     });
 
     const importerPromise = createChumImporter({
-        WriteStorage,
         WebsocketObj: connection,
         logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
         logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
@@ -262,8 +271,7 @@ export async function createObjects(
         keepRunning,
         maxNotificationDelay,
         initialRequestRetryDelay,
-        nrOfInitialRequestRetries,
-        eventNotifier
+        nrOfInitialRequestRetries
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
@@ -308,8 +316,6 @@ export async function createObjects(
         connection.close();
 
         try {
-            // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
-            //  write a text! (2nd occurrence)
             chumObj.statistics = await connection.promise;
         } catch (err) {
             // Websocket errors are websocket close codes other than CLOSE_CODES.NORMAL and
@@ -331,5 +337,31 @@ export async function createObjects(
 
     MessageBus.send('log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj));
 
-    return await WriteStorage.storeVersionedObject(chumObj);
+    return await storeVersionedObject(chumObj);
+}
+
+/**
+ * This function executes a Chum synchronization between two ONE instances and when done stores
+ * a new Chum object with a log of what was exchanged.
+ * @static
+ * @async
+ * @param {ChumSyncOptions} options
+ * @returns {Promise<ChumApi>} Resolves with the result of storing the new Chum
+ * object.
+ */
+export function createChum(options: ChumSyncOptions): ChumApi {
+    const events = {
+        onAccessibleHash: createEventSource<AccessibleObjectsTuple>(),
+        onBlobSaved: createEventSource<FileCreation<BLOB>>(),
+        onClobSaved: createEventSource<FileCreation<CLOB>>(),
+        onFullSync: createEventSource<void>(),
+        onIdObjectSaved: createEventSource<IdFileCreation>(),
+        onActivity: createEventSource<string>(),
+        onObjectSaved: createEventSource<AnyObjectCreation>()
+    };
+
+    return {
+        promise: init(options, events),
+        ...events
+    };
 }

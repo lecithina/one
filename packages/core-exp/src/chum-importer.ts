@@ -15,7 +15,6 @@
  * single options object parameter of this type
  * @private
  * @typedef {object} ChumImporterOptions
- * @property {WriteStorageApi} WriteStorage
  * @property {WebsocketPromisifierAPI} WebsocketObj
  * @property {function(SHA256Hash):void} logSavedObject
  * @property {function(SHA256Hash):void} logSavedBlob
@@ -26,11 +25,8 @@
  * @property {number} [maxNotificationDelay]
  * @property {number} [initialRequestRetryDelay=300]
  * @property {number} [nrOfInitialRequestRetries=15]
- * @property {function(*):void} [eventNotifier] - A function can be supplied that is
- * called to pass events from inside the running chum-sync to the caller.
  */
 export interface ChumimporterOptions {
-    WriteStorage: WriteStorageApi;
     WebsocketObj: WebsocketPromisifierAPI;
     logSavedObject: (hash: SHA256Hash | SHA256IdHash) => void;
     logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
@@ -40,7 +36,6 @@ export interface ChumimporterOptions {
     maxNotificationDelay?: number;
     initialRequestRetryDelay?: number;
     nrOfInitialRequestRetries?: number;
-    eventNotifier?: ChumSyncOptions['eventNotifier'];
 }
 
 /**
@@ -65,7 +60,6 @@ import {registerRecipes} from './instance';
 import {createMessageBus} from './message-bus';
 import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import type {BLOB, CLOB, Recipe} from './recipes';
-import type {WriteStorageApi} from './storage';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
@@ -104,7 +98,13 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
         (data.timestamp === undefined || isInteger(data.timestamp)) &&
         Array.isArray(data.list) &&
         data.list.every(
-            item => Array.isArray(item) && item.length === 2 && isHash(item[0]) && isString(item[1])
+            item =>
+                Array.isArray(item) &&
+                item.length === 4 &&
+                isHash(item[0]) &&
+                isString(item[1]) &&
+                isInteger(item[2]) &&
+                isInteger(item[3])
         )
     ) {
         return data as unknown as AccessibleObjectsEventData;
@@ -187,24 +187,6 @@ function createProcessHashesFn(
 }
 
 /**
- * The remote chum-exporter may send several events. For example, there is an event when the
- * initial full sync is complete for the remote side, it sent all accessible hashes it had at
- * the time the chum started to this chum-importer.
- * @private
- * @param {function(*):void} eventNotifier
- * @returns {undefined}
- */
-function createExporterEventHandler(
-    eventNotifier: NonNullable<ChumSyncOptions['eventNotifier']>
-): ProcessExporterEventsFn {
-    return (data: unknown): void => {
-        if (isExporterEventObj(data)) {
-            eventNotifier(data);
-        }
-    };
-}
-
-/**
  * Function that creates a ChumImporter instance.
  *
  * ## End conditions
@@ -220,7 +202,6 @@ function createExporterEventHandler(
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 export async function createChumImporter({
-    WriteStorage,
     WebsocketObj,
     logSavedObject,
     logSavedBlob,
@@ -229,8 +210,7 @@ export async function createChumImporter({
     keepRunning = false,
     maxNotificationDelay,
     initialRequestRetryDelay = 300,
-    nrOfInitialRequestRetries = 15,
-    eventNotifier
+    nrOfInitialRequestRetries = 15
 }: ChumimporterOptions): Promise<number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
@@ -279,7 +259,7 @@ export async function createChumImporter({
         importerTracker.reject(err);
     }
 
-    const RequestFunctions = createRequestFunctions(WriteStorage, WebsocketObj.send);
+    const RequestFunctions = createRequestFunctions(WebsocketObj.send);
 
     // When we need to retrieve a recipe from the remote it is only registered with the running
     // instance in memory. We collect all recipes and only at the end register them with the
@@ -317,12 +297,11 @@ export async function createChumImporter({
         );
     });
 
-    if (isFunction(eventNotifier)) {
-        WebsocketObj.addService(
-            MESSAGE_TYPES.EXPORTER_EVENT,
-            createExporterEventHandler(eventNotifier)
-        );
-    }
+    // TODO
+    // WebsocketObj.addService(
+    //     MESSAGE_TYPES.EXPORTER_EVENT,
+    //     createExporterEventHandler(eventNotifier)
+    // );
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
@@ -371,7 +350,7 @@ export async function createChumImporter({
     }
 
     try {
-        await registerRecipes(newRecipes, WriteStorage);
+        await registerRecipes(newRecipes);
     } catch (err) {
         // Logging is done here because the caller waits for both importer and exporter and could
         // log only one error if both fail

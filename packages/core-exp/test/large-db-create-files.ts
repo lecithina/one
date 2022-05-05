@@ -8,7 +8,7 @@
 import {createObjects as createAccessObjects} from '../lib/access';
 import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
-import type {BLOB, CLOB, Plan} from '../lib/recipes';
+import type {BLOB, CLOB} from '../lib/recipes';
 import type {
     FileCreation,
     PlanOptions,
@@ -23,7 +23,6 @@ import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {createRandomString} from '../lib/system/crypto-helpers';
 import {listAllIdHashes, storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
-import type {SHA256Hash} from '../lib/util/type-checks';
 import {isInteger, isString} from '../lib/util/type-checks-basic';
 // import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {CONFIGURATION} from './_chum-sync-common';
@@ -33,7 +32,7 @@ import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './
 const FAKE_STORAGE_WRITE_API = {
     storeUnversionedObject,
     createFileWriteStream,
-    storeVersionedObject: obj => storeVersionedObject(obj, '0'.repeat(64) as SHA256Hash<Plan>),
+    storeVersionedObject: obj => storeVersionedObject(obj),
     storeUTF8Clob,
     // createManyObjectsThroughPureSubPlan<M extends string>(
     //     planOptions: PlanOptions<M>,

@@ -87,7 +87,11 @@ export interface FileCreation<T extends HashTypes> {
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created.
  */
-export interface IdFileCreation<T extends OneVersionedObjectTypes | OneIdObjectTypes> {
+export interface IdFileCreation<
+    T extends OneVersionedObjectTypes | OneIdObjectTypes =
+        | OneVersionedObjectTypes
+        | OneIdObjectTypes
+> {
     idHash: SHA256IdHash<T>;
     status: FileCreationStatus;
 }
@@ -184,12 +188,10 @@ export interface VersionedObjectOmitVersionMapResult<
  * @global
  * @typedef {object} VersionMapEntry
  * @property {number} timestamp
- * @property {SHA256Hash} planHash
  * @property {SHA256Hash} hash
  */
 export interface VersionMapEntry<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
     timestamp: number;
-    planHash: SHA256Hash<Plan>;
     hash: SHA256Hash<T>;
 }
 
@@ -388,8 +390,6 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  *    // Storage.VERSION_UPDATES.ALWAYS;
  *    // Storage.VERSION_UPDATES.NONE;
  *    // Storage.VERSION_UPDATES.NONE_IF_LATEST;
- *    // Storage.VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN;
- *    // Storage.VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN;
  *    "VersionedObjectTypeName": policy,
  *    "OtherVersionedObjectTypeName": other-policy,
  *    // fallback policy (if undefined "always update" will be assumed)
@@ -421,7 +421,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ```
  * @global
  * @typedef {
- *   object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>
+ *   Object<OneVersionedObjectTypeNames|'*',VersionUpdatePolicyValues>
  * } VersionMapUpdatePolicy
  */
 export type VersionMapUpdatePolicy = {
@@ -488,15 +488,6 @@ export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE]
  * @property {SHA256IdHash[]} group - An array of references to  Group ID objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
- *
- * **Note** that an empty array is allowed! This creates an Access objects without any grants,
- * which revokes any grants set in the previous version of the Access object. While this
- * only seems to make sense when `mode` is "replace" there is no restriction on the `mode`
- * parameter in this case, maybe an application deliberately wants to create a new Access object
- * even when there is no change (`mode` is "add" and the `personOrGroup` array is empty).
- * Whether this writes anything to storage - it would only affect the version map - depends on
- * the {@link VersionMapUpdatePolicy} of the Plan through which the Access object is created (in
- * the Plan's options).
  */
 export interface SetAccessParam {
     object?: SHA256Hash;
@@ -621,7 +612,6 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Person,
-    Plan,
     OneCrdtObjectTypes,
     CRDTMetaData,
     OneIdObjectTypes
@@ -674,8 +664,6 @@ import {
  *   ALWAYS: 1,
  *   NONE: 2,
  *   NONE_IF_LATEST: 3,
- *   NONE_IF_CREATED_BY_PLAN: 4,
- *   NONE_IF_LATEST_AND_CREATED_BY_PLAN: 5
  * }
  * ```
  * @see {@link VersionMapUpdatePolicy}
@@ -685,8 +673,6 @@ import {
  * @property {1} ALWAYS
  * @property {2} NONE
  * @property {3} NONE_IF_LATEST
- * @property {4} NONE_IF_CREATED_BY_PLAN
- * @property {5} NONE_IF_LATEST_AND_CREATED_BY_PLAN
  */
 export {VERSION_UPDATES};
 
@@ -875,7 +861,7 @@ export {createFileReadStream};
 
 /**
  * Returns the latest version of the object specified by the ID hash or the version specified by
- * the optional planHash parameter, or a rejected promise if there is no such object.
+ * the optional index parameter, or a rejected promise if there is no such object.
  * @static
  * @async
  * @name getObjectByIdHash
