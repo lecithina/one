@@ -55,7 +55,7 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import type {AccessibleObjectsEventData, AccessibleObjectsList} from './chum-base';
+import type {AccessibleObjectsEventData, AccessibleObjectsTuple} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {createError} from './errors';
@@ -92,7 +92,7 @@ const RESUME_THRESHOLD = 50;
  * by {@link websocket-promisifier.module:ts|websocket-promisifier}
  * @param {Set<Promise<*>>} activeSendPromises - Set of all currently active (unresolved)
  * "sendAccessibleObjectsEvent" promises
- * @returns {function(AccessibleObjectsList[],boolean=):Promise<undefined>} Returns a function
+ * @returns {function(AccessibleObjectsTuple[],boolean=):Promise<undefined>} Returns a function
  * that sends an ACCESSIBLE_OBJECTS_EVENT message
  */
 function createSendAccessibleObjectsEventFn(
@@ -208,7 +208,7 @@ export function createChumExporterCollector(
     maxNotificationDelay: number
 ): HashesCollectionApi {
     // When we send accessible hashes we send whatever is in this collection, emptying it
-    const collectedHashes: AccessibleObjectsList[] = [];
+    const collectedHashes: AccessibleObjectsTuple[] = [];
 
     // API-object property: Promises for all websocket messages sent but not yet fulfilled
     const activeSendPromises: Set<Promise<unknown>> = new Set();
@@ -275,26 +275,26 @@ export function createChumExporterCollector(
             return;
         }
 
-        collectedHashes.push([data.hash, data.obj.$type$]);
+        collectedHashes.push([data.hash, data.obj.$type$, data.path.length, -1]);
 
         // The iterator does not (cannot) descend into BLOB/CLOB or into ID links, so we collect
         // them here from and with the object.
 
         data.links.idReferences.forEach(idHash => {
             if (addAccessibleHashToCache(idHash)) {
-                collectedHashes.push([idHash, 'ID']);
+                collectedHashes.push([idHash, 'ID', data.path.length, -1]);
             }
         });
 
         data.links.blobs.forEach(blobHash => {
             if (addAccessibleHashToCache(blobHash)) {
-                collectedHashes.push([blobHash, BINARY]);
+                collectedHashes.push([blobHash, BINARY, data.path.length, -1]);
             }
         });
 
         data.links.clobs.forEach(clobHash => {
             if (addAccessibleHashToCache(clobHash)) {
-                collectedHashes.push([clobHash, UTF8]);
+                collectedHashes.push([clobHash, UTF8, data.path.length, -1]);
             }
         });
 

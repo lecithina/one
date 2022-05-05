@@ -1,6 +1,7 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 import type {ChumSyncOptions} from '../lib/chum-sync';
+import {createChum} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
@@ -9,7 +10,6 @@ import type {Chum} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
 import {
     createManyObjectsThroughPurePlan,
-    createSingleObjectThroughImpurePlan,
     exists,
     getAllVersionMapEntries,
     VERSION_UPDATES
@@ -77,7 +77,7 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
         keepRunning: false
     } as ChumSyncOptions;
 
-    return createSingleObjectThroughImpurePlan({module: '@one/chum-sync'}, initialChumObj);
+    return createChum(initialChumObj).promise;
 }
 
 /**
@@ -86,18 +86,15 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
 async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "onGoingChum"');
 
-    return createSingleObjectThroughImpurePlan(
-        {module: '@one/chum-sync'},
-        {
-            connection: await createWsPromiObj(),
-            remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
-            chumName: 'MochaTest',
-            localInstanceName: CONFIGURATION.bob.instance.name,
-            remoteInstanceName: CONFIGURATION.alice.instance.name,
-            keepRunning: true,
-            maxNotificationDelay: 20
-        }
-    );
+    return createChum({
+        connection: await createWsPromiObj(),
+        remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
+        chumName: 'MochaTest',
+        localInstanceName: CONFIGURATION.bob.instance.name,
+        remoteInstanceName: CONFIGURATION.alice.instance.name,
+        keepRunning: true,
+        maxNotificationDelay: 20
+    }).promise;
 }
 
 process.on('message', (msg: {type: string; id: number; data: any}) => {

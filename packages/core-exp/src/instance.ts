@@ -99,10 +99,10 @@ import {
     hasRecipe
 } from './object-recipes';
 import type {PlanReturnTypeSingle} from './plan';
-import {createSingleObjectThroughImpurePlan, createSingleObjectThroughPurePlan} from './plan';
+import {createSingleObjectThroughImpurePlan} from './plan';
 import type {Instance, OneObjectTypeNames, Person, Recipe} from './recipes';
 import {addEnabledRvMapType, clearRvMapTypes} from './reverse-map-updater';
-import type {VersionedObjectResult, WriteStorageApi} from './storage';
+import type {VersionedObjectResult} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
@@ -111,7 +111,7 @@ import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './syst
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import {ID_OBJECT_ATTR} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
-import {isObject, isString} from './util/type-checks-basic';
+import {isString} from './util/type-checks-basic';
 
 const MessageBus = createMessageBus('instance');
 
@@ -349,28 +349,20 @@ export async function initInstance({
  * @async
  * @param {Recipe[]} recipes - Array of {@link Recipe|ONE "Recipe" objects} to add to
  * the currently active instance **permanently**
- * @param {WriteStorageApi} [WriteAPI] - Optional storage API-object with write
- * functions, supplied when the calling code is executed from a Plan and wants the Instance
- * object update to appear in that Plan. If not present the function executes its own Plan
  * @returns {ObjectCreation[]} Returns the result of creating the new Instance object
  * and the new Recipe objects
  */
 export async function registerRecipes(
-    recipes: Recipe[],
-    WriteAPI?: WriteStorageApi
+    recipes: Recipe[]
 ): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
     // If we are given a storage write API-object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
     // appears as sub-Plan in the results of the calling Plan.
     // NOTE: We have no way to detect if this is run from a Plan, this requires that the
     // programmer provides this parameter. We have to believe what we are told.
-    const planFn = isObject(WriteAPI)
-        ? WriteAPI.createManyObjectsThroughPureSubPlan
-        : createSingleObjectThroughPurePlan;
-
-    return await (
-        planFn as (...args: any[]) => Promise<PlanReturnTypeSingle<'@one/instance-updater'>>
-    )(
+    // This plan is NOT pure - the returned Instance object is not an observed parameter but can
+    //  be anything
+    return await createSingleObjectThroughImpurePlan(
         {
             module: '@one/instance-updater',
             versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}

@@ -24,7 +24,6 @@ import type {
     OneCrdtMetaObjectTypes,
     OneCrdtObjectTypeNames,
     OneCrdtObjectTypes,
-    Plan,
     RecipeRule,
     OneObjectTypeNames,
     OneUnversionedObjectTypes,
@@ -79,13 +78,11 @@ const DUMMY_RULE_ITEMPROP = 'DUMMY';
  *
  * @param {T} obj
  * @param {SHA256Hash<T>} objBase
- * @param {SHA256Hash<Plan>} planHash
  * @returns {Promise<VersionedObjectResult<T>>}
  */
 export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     obj: T,
-    objBase: SHA256Hash<T> | undefined,
-    planHash: SHA256Hash<Plan>
+    objBase: SHA256Hash<T> | undefined
 ): Promise<VersionedObjectResult<T>> {
     // Calculate the new metadata by
     // 1) grabbing the old metadata (from objBase)
@@ -106,7 +103,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     };
 
     // Now merge the object into the version
-    return mergeCRDTData(obj, wholeMetaData, planHash, 'local');
+    return mergeCRDTData(obj, wholeMetaData, 'local');
 }
 
 /**
@@ -115,15 +112,13 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
  * The data is referenced by the metadata object, so effectively you pass in metadata and data.
  *
  * @param {CRDTMetaData<T.$type$>} metadata
- * @param {SHA256Hash<Plan>} planHash
  * @returns {Promise<VersionedObjectResult<T>>}
  */
 export async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-    metadata: CRDTMetaData<T>,
-    planHash: SHA256Hash<Plan>
+    metadata: CRDTMetaData<T>
 ): Promise<VersionedObjectResult<T>> {
     const obj = await getObject(metadata.data);
-    return mergeCRDTData(obj, metadata, planHash, 'remote');
+    return mergeCRDTData(obj, metadata, 'remote');
 }
 
 // ######## CRDT METADATA STEP ########
@@ -286,14 +281,12 @@ export async function generateCrdtMetadataForRule(
  *
  * @param {T} obj
  * @param {CRDTMetaData<T.$type$>} metadata
- * @param {SHA256Hash<Plan>} planHash
  * @param {"local" | "remote"} source
  * @returns {Promise<VersionedObjectResult<T>>}
  */
 async function mergeCRDTData<T extends OneCrdtObjectTypes>(
     obj: T,
     metadata: CRDTMetaData<T>,
-    planHash: SHA256Hash<Plan>,
     source?: 'local' | 'remote'
 ): Promise<VersionedObjectResult<T>> {
     const versionIdHash = await calculateIdHashOfObj(obj);
@@ -346,15 +339,12 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
         const objResult = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
 
         // Store the new version
-        return storeCrdtAndMetaObject(
-            {
-                $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
-                data: objResult.hash,
-                crdt: mergedData.metadata,
-                source: source
-            },
-            planHash
-        );
+        return storeCrdtAndMetaObject({
+            $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
+            data: objResult.hash,
+            crdt: mergedData.metadata,
+            source: source
+        });
     });
 }
 
@@ -636,12 +626,10 @@ export async function getCrdtMetaObjectAsMicrodata(
  * storeVersionedObjectOmitVersionMap.
  *
  * @param {CRDTMetaData<T.$type$>} metadata
- * @param {SHA256Hash<Plan>} planHash
  * @returns {Promise<VersionedObjectResult<T>>}
  */
 async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
-    metadata: CRDTMetaData<T>,
-    planHash: SHA256Hash<Plan>
+    metadata: CRDTMetaData<T>
 ): Promise<VersionedObjectResult<T>> {
     // TODO: check this 'as' conversion again.
     const metadataResult = await storeUnversionedObject(
@@ -672,7 +660,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     // The order is important, because if the code is interrupted, and you
     // wrote the metadata after the data itself, then we might have a version
     // without metadata which will corrupt the CRDTs.
-    await storeVersionedObject(newMetaObjectList, planHash);
+    await storeVersionedObject(newMetaObjectList);
 
     // Create a new version for the data.
     // The object already exists, though it is not part of the version map!
@@ -681,7 +669,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     //       2) Implement a storeVersionedObject function that can accept a hash instead of an
     //          object.
     const obj = await getObject(metadata.data as unknown as SHA256Hash<T>);
-    return storeVersionedObject(obj, planHash);
+    return storeVersionedObject(obj);
 }
 
 /**

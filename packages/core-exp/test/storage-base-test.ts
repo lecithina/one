@@ -385,12 +385,7 @@ describe('Storage base test', () => {
     });
 
     it('should store and then get ID "IdAccess" object ', async () => {
-        const DUMMY_PLAN_HASH = '0'.repeat(64) as SHA256Hash<Plan>;
-
-        const personObject = await storeVersionedObject(
-            {$type$: 'Person', email: '123'},
-            DUMMY_PLAN_HASH
-        );
+        const personObject = await storeVersionedObject({$type$: 'Person', email: '123'});
 
         const idObject = await storeIdObject({
             $type$: 'IdAccess',
@@ -698,15 +693,9 @@ describe('Storage base test', () => {
 
         // ...but those entries should all be the exact same key (Plan hash) and value (object hash)
         // Take the first key/value pair and then use it to compare with all the others
-        const {/* timestamp, */ planHash, hash} = versions.shift() || ({} as VersionMapEntry);
+        const {/* timestamp, */ hash} = versions.shift() || ({} as VersionMapEntry);
 
-        expect(
-            versions.reduce(
-                (_prev: any, {planHash: planHash2, hash: hash2}) =>
-                    planHash2 === planHash && hash2 === hash,
-                true
-            )
-        ).to.be.true;
+        expect(versions.reduce((_prev: any, {hash: hash2}) => hash2 === hash, true)).to.be.true;
     });
 
     it('should always create version map entry for new objects even if policy="NONE"', async () => {
@@ -823,63 +812,6 @@ describe('Storage base test', () => {
         expect(versions[0].hash).to.equal(obj1Result.hash);
         expect(versions[1].hash).to.equal(obj2Result.hash);
         expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should NOT create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
-            },
-            obj1
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should NOT create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_CREATED_BY_PLAN}
-            },
-            obj2
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should NOT create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
-            },
-            obj1
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-
-        // Should create a new entry
-        await createSingleObjectThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST_AND_CREATED_BY_PLAN}
-            },
-            obj2
-        );
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(4);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
-        expect(versions[3].hash).to.equal(obj2Result.hash);
     });
 
     const moduleCodeForRandomPersonObj = `
@@ -1088,7 +1020,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
     it('should start the instance if key pairs are provided', async () => {
         closeInstance();
 
-        // Required cast since they are hardcoded
         const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
             secretEncryptionKey:

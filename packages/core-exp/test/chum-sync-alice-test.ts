@@ -18,21 +18,16 @@ import {createMessageBus} from '../lib/message-bus';
 import {load, requireModule} from '../lib/module-loader';
 import type {Chum, CLOB, Person} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
-import {
-    createManyObjectsThroughPurePlan,
-    createSingleObjectThroughImpurePlan,
-    exists,
-    VERSION_UPDATES
-} from '../lib/storage';
+import {createManyObjectsThroughPurePlan, exists, VERSION_UPDATES} from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUTF8Clob} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import type {AnyFunction} from '../lib/util/function';
-import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
+import {createChum} from '../lib/chum-sync';
 import {CONFIGURATION, createObj, errObjConverter, FUNCTION} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
@@ -51,7 +46,18 @@ const MessageBus = createMessageBus('test:chum-sync-alice');
 const readFile = promises.readFile;
 
 describe('ChumSync Alice tests', () => {
-    let defaultInitialChumObj: AnyObject;
+    const defaultInitialChumObj: ChumSyncOptions = {
+        connection: undefined as any, // TO BE FILLED AT POINT OF USE
+        remotePersonId: '' as any, // PLACEHOLDER filled in before() function
+        chumName: 'MochaTest',
+        localInstanceName: CONFIGURATION.alice.instance.name,
+        remoteInstanceName: CONFIGURATION.bob.instance.name,
+        keepRunning: false,
+        maxNotificationDelay: 20
+        // initialRequestRetryDelay?: number;
+        // nrOfInitialRequestRetries?: number;
+    };
+
     let BobsProcess: ChildProcess;
     let bobIdRef: SHA256IdHash<Person>;
     let aliceIdRef: SHA256IdHash<Person>;
@@ -185,18 +191,7 @@ describe('ChumSync Alice tests', () => {
             CONFIGURATION.bob.person
         );
 
-        defaultInitialChumObj = {
-            connection: undefined as any, // TO BE FILLED AT POINT OF USE
-            remotePersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
-            chumName: 'MochaTest',
-            localInstanceName: CONFIGURATION.alice.instance.name,
-            remoteInstanceName: CONFIGURATION.bob.instance.name,
-            keepRunning: false,
-            maxNotificationDelay: 20
-            // initialRequestRetryDelay?: number;
-            // nrOfInitialRequestRetries?: number;
-            // eventNotifier?: (data: object) => void;
-        } as ChumSyncOptions;
+        defaultInitialChumObj.remotePersonId = await calculateIdHashOfObj(CONFIGURATION.bob.person);
 
         bobIdRef = bob.idHash;
         aliceIdRef = alice.idHash;
@@ -209,12 +204,12 @@ describe('ChumSync Alice tests', () => {
         const bobPromise = sendToBob(FUNCTION.emptyChum);
 
         try {
-            await createSingleObjectThroughImpurePlan(
-                {module: '@one/chum-sync'},
+            const chum = createChum(
                 Object.assign(defaultInitialChumObj, {
                     connection: await createWsPromiObj()
                 })
             );
+            await chum.promise;
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
@@ -239,12 +234,12 @@ describe('ChumSync Alice tests', () => {
             .catch(err => MessageBus.send('error', err));
 
         try {
-            await createSingleObjectThroughImpurePlan(
-                {module: '@one/chum-sync'},
+            const chum = createChum(
                 Object.assign(defaultInitialChumObj, {
                     connection: await createWsPromiObj()
                 })
             );
+            await chum.promise;
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
@@ -282,12 +277,11 @@ describe('ChumSync Alice tests', () => {
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
-        const alice = await createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alice = await createChum(
             Object.assign(defaultInitialChumObj, {
                 connection: await createWsPromiObj()
             })
-        );
+        ).promise;
 
         // Tell bob to check for the testPersonObj it should have arrived after the chum sync
         const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
@@ -340,12 +334,11 @@ describe('ChumSync Alice tests', () => {
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
-        const alice = await createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alice = await createChum(
             Object.assign(defaultInitialChumObj, {
                 connection: await createWsPromiObj()
             })
-        );
+        ).promise;
 
         const result = await Promise.all([
             sendToBob(FUNCTION.checkExistence, testRes1.hash),
@@ -443,8 +436,7 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alicePromise = createChum(
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
@@ -455,7 +447,7 @@ describe('ChumSync Alice tests', () => {
                     maxNotificationDelay: 20
                 }
             )
-        );
+        ).promise;
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
@@ -659,8 +651,7 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alicePromise = createChum(
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
@@ -671,7 +662,7 @@ describe('ChumSync Alice tests', () => {
                     maxNotificationDelay: 20
                 }
             )
-        );
+        ).promise;
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
@@ -836,8 +827,7 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alicePromise = createChum(
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
@@ -848,7 +838,7 @@ describe('ChumSync Alice tests', () => {
                     maxNotificationDelay: 20
                 }
             )
-        );
+        ).promise;
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
@@ -911,19 +901,18 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alicePromise = createChum(
             Object.assign(
-                {},
-                Object.assign(defaultInitialChumObj, {
+                defaultInitialChumObj,
+                {
                     connection
-                }),
+                },
                 {
                     keepRunning: true,
                     maxNotificationDelay: 20
                 }
             )
-        );
+        ).promise;
 
         // In case there is a process-stopping error between promise creation and the
         // "await" of that promise further down below
@@ -1030,12 +1019,11 @@ describe('ChumSync Alice tests', () => {
 
         bobPromise.catch((e: any) => MessageBus.send('error', 'BOB ERROR:', e));
 
-        const alice = await createSingleObjectThroughImpurePlan(
-            {module: '@one/chum-sync'},
+        const alice = await createChum(
             Object.assign(defaultInitialChumObj, {
                 connection: await createWsPromiObj()
             })
-        );
+        ).promise;
 
         await wait(500);
 

@@ -52,6 +52,7 @@ import type {AccessibleObjectsRequestOptions} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
 import {createError} from './errors';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
+import {isVersionedObject} from './object-recipes';
 import type {
     BLOB,
     CLOB,
@@ -67,8 +68,7 @@ import type {
     AnyObjectCreation,
     FileCreation,
     IdFileCreation,
-    VersionedObjectResult,
-    WriteStorageApi
+    VersionedObjectResult
 } from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
@@ -83,6 +83,13 @@ import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
+import {
+    storeIdObject,
+    storeVersionedObject,
+    storeVersionedObjectOmitVersionMap
+} from './storage-versioned-objects';
+import {storeUnversionedObject} from './storage-unversioned-objects';
+import {storeVersionedObjectCRDTMergeOnly} from './crdt';
 
 const MessageBus = createMessageBus('chum-importer-request-functions');
 
@@ -98,12 +105,10 @@ const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
 
 /**
  * @static
- * @param {WriteStorageApi} WriteStorage
  * @param {function(number,*):Promise<*>} wsSend
  * @returns {ImporterRequestFunctions}
  */
 export function createRequestFunctions(
-    WriteStorage: WriteStorageApi,
     wsSend: WebsocketPromisifierAPI['send']
 ): ImporterRequestFunctions {
     // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
@@ -288,7 +293,7 @@ export function createRequestFunctions(
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Write the versioned object without updating the version map
-            const objResult = await WriteStorage.storeVersionedObjectOmitVersionMap(obj);
+            const objResult = await storeVersionedObjectOmitVersionMap(obj);
 
             // Request the CRDT meta-object and write the merged result in the version map
             const metaObjResult = await sendGetCrdtMetaObjectRequest(
@@ -308,11 +313,11 @@ export function createRequestFunctions(
                 status: metaObjResult.status,
                 timestamp: metaObjResult.timestamp
             } as AnyObjectCreation<T>;
-        } else {
-            // Once all referenced/linked sub-objects have been stored it is finally okay to store
-            // the object.
-            return await WriteStorage.storeObject(obj);
         }
+
+        return isVersionedObject(obj)
+            ? (storeVersionedObject(obj) as Promise<AnyObjectCreation<T>>)
+            : (storeUnversionedObject(obj) as Promise<AnyObjectCreation<T>>);
     }
 
     /**
@@ -363,7 +368,7 @@ export function createRequestFunctions(
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
-        return await WriteStorage.storeIdObject(obj);
+        return await storeIdObject(obj);
     }
 
     async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
@@ -395,9 +400,7 @@ export function createRequestFunctions(
             // This 'as' cast is weird. It should in theory work to directly cast to
             // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
             // necessary altogether ...
-            return WriteStorage.storeVersionedObjectCRDTMergeOnly(
-                metaObj as unknown as CRDTMetaData<T>
-            );
+            return storeVersionedObjectCRDTMergeOnly(metaObj as unknown as CRDTMetaData<T>);
         }
         throw createError('CIRF-GOR5');
     }
