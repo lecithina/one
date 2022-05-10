@@ -60,7 +60,6 @@ import {
     createSendIdObjectFn,
     createSendObjectFn
 } from './chum-exporter-service-functions';
-import type {ChumSyncOptions} from './chum-sync';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {BLOB, CLOB, HashTypes, Person} from './recipes';
