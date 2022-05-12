@@ -56,6 +56,7 @@ const STORAGE_DIR = {
     tmp: '',
     'reverse-maps': '',
     'version-maps': '',
+    acache: '',
     private: ''
 };
 

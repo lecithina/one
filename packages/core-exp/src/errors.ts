@@ -360,6 +360,9 @@ const ERRORS = {
         'Trying to add type "$type" twice to the list of types for which reverse maps' +
         ' should be created; with values (properties) of: $props',
 
+    'SST-PARA1':
+        'Refuse create write-stream: 2nd parameter filename (value: $filöenam) can only be used ' +
+        'with a storage type that is not "objects".',
     'SST-MV1': 'File name is missing (old, new, or both); old: $oldName, new: $newName',
     'SST-MV2': 'File not found: $filename [tmp]',
     'SST-MV3': 'File not found: $filename [tmp]',

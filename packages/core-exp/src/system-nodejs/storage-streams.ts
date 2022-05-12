@@ -31,7 +31,7 @@ import {join} from 'path';
 import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
-import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
 import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
@@ -51,19 +51,21 @@ const {rename, stat, unlink} = promises;
  * @private
  * @param {string} oldName - Old filename
  * @param {string} newName - New filename
+ * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type creation
  * status string (new, exists)
  */
 async function moveFromTempToObjectSpace(
     oldName: string,
-    newName: string
+    newName: string,
+    type: StorageDirTypes = 'objects'
 ): Promise<FileCreationStatus> {
     if (oldName === undefined || newName === undefined) {
         throw createError('SST-MV1', {oldName, newName});
     }
 
     const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
-    const newWithPath = join(normalizeFilename(newName));
+    const newWithPath = join(normalizeFilename(newName, type));
 
     // If renaming fails because the file already exists we delete the temporary file. The
     // context is the fact that ONE stores files under the SHA-256 of their contents, so if
@@ -249,7 +251,27 @@ export function createFileWriteStream(): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
-export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream;
+export function createFileWriteStream(
+    encoding: undefined,
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream<undefined>;
+export function createFileWriteStream(
+    encoding: 'base64',
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream<'base64'>;
+export function createFileWriteStream(
+    encoding: 'utf8',
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream<'utf8'>;
+export function createFileWriteStream(encoding: undefined | 'base64' | 'utf8'): SimpleWriteStream;
+export function createFileWriteStream(
+    encoding: undefined | 'base64' | 'utf8',
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream;
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
@@ -261,11 +283,19 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
  * @static
  * @param {('base64'|'utf8')} [encoding] - 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
+ * @param {string} [filename]
+ * @param {StorageDirTypes} [type='objects']
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
-    encoding?: E
+    encoding?: E,
+    filename?: string,
+    type: StorageDirTypes = 'objects'
 ): SimpleWriteStream<E> {
+    if (isString(filename) && type === 'objects') {
+        throw createError('SST-PARA1', {filename});
+    }
+
     // Generate a random name for the temporary file by creating a random number sequence of
     // bytes and converting it to a hex string (string length will be twice the number of
     // bytes).
@@ -358,11 +388,11 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             // The 'finish' event is emitted after the stream.end() method has been called, and
             // all data has been flushed to the underlying system.
             stream.once('finish', () => {
-                const hash = cryptoHashObj.digest('hex') as SHA256Hash<
-                    E extends 'utf8' ? CLOB : BLOB
-                >;
+                const hash = (
+                    isString(filename) ? filename : cryptoHashObj.digest('hex')
+                ) as SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
 
-                moveFromTempToObjectSpace(tmpFile, hash)
+                moveFromTempToObjectSpace(tmpFile, hash, type)
                     .then(status => {
                         const result: FileCreation<E extends 'utf8' ? CLOB : BLOB> = {
                             hash,

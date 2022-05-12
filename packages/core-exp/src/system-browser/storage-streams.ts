@@ -17,7 +17,7 @@ import {
 import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
-import type {SimpleReadStream, SimpleWriteStream} from '../storage-base-common';
+import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
 import {concatenateArrayBuffers} from '../storage-blob';
 import type {OneEventSource} from '../util/one-event-source';
 import {createEventSource} from '../util/one-event-source';
@@ -241,7 +241,27 @@ export function createFileWriteStream(): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: undefined): SimpleWriteStream<undefined>;
 export function createFileWriteStream(encoding: 'base64'): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8'>;
-export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'): SimpleWriteStream;
+export function createFileWriteStream(
+    encoding: undefined,
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream<undefined>;
+export function createFileWriteStream(
+    encoding: 'base64',
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream<'base64'>;
+export function createFileWriteStream(
+    encoding: 'utf8',
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream<'utf8'>;
+export function createFileWriteStream(encoding: undefined | 'base64' | 'utf8'): SimpleWriteStream;
+export function createFileWriteStream(
+    encoding: undefined | 'base64' | 'utf8',
+    filename: string,
+    type: StorageDirTypes
+): SimpleWriteStream;
 
 /**
  * This method should not be called directly except for through the Plan, which wraps it to
@@ -253,11 +273,19 @@ export function createFileWriteStream(encoding?: undefined | 'base64' | 'utf8'):
  * @static
  * @param {('base64'|'utf8')} [encoding] - 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams
+ * @param {string} [filename]
+ * @param {StorageDirTypes} [type='objects']
  * @returns {SimpleWriteStream} Returns a simple platform-independent writable stream.
  */
 export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
-    encoding?: E
+    encoding?: E,
+    filename?: string,
+    type: StorageDirTypes = 'objects'
 ): SimpleWriteStream<E> {
+    if (isString(filename) && type === 'objects') {
+        throw createError('SST-PARA1', {filename});
+    }
+
     // Create a passive "tracking promise" (see creation function for explanation)
     const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>();
 
@@ -346,24 +374,24 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             if (isString(chunks[0])) {
                 totalUTF8File = chunks.join();
                 chunks.length = 0;
-                hash = (await createCryptoHash(totalUTF8File)) as SHA256Hash<
-                    E extends 'utf8' ? CLOB : BLOB
-                >;
-                status = await writeUTF8TextFile(totalUTF8File, hash);
+                hash = (
+                    isString(filename) ? filename : await createCryptoHash(totalUTF8File)
+                ) as SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
+                status = await writeUTF8TextFile(totalUTF8File, hash, type);
                 totalUTF8File = null;
             } else {
                 // "chunks" array is deliberately emptied in the process of concatenating the
                 // buffers!
                 totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
 
-                hash = (await createSHA256ofArrayBuffer(totalBinaryFile)) as SHA256Hash<
-                    E extends 'utf8' ? CLOB : BLOB
-                >;
+                hash = (
+                    isString(filename) ? filename : await createSHA256ofArrayBuffer(totalBinaryFile)
+                ) as SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
 
                 // TYPE HACK: If it weren't for the static types that function would not care
                 // what it writes. It simply does a add() operation to add the data to the
                 // IndexedDB object store.
-                status = await writeUTF8TextFile(totalBinaryFile as any, hash);
+                status = await writeUTF8TextFile(totalBinaryFile as any, hash, type);
 
                 totalBinaryFile = null;
             }
