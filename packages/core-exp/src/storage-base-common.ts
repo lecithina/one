@@ -15,9 +15,15 @@
  * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps' |
  * 'private'`
  * @global
- * @typedef {'objects'|'tmp'|'version-maps'|'reverse-maps'} StorageDirTypes
+ * @typedef {'objects'|'tmp'|'version-maps'|'reverse-maps'|'acache'|'private'} StorageDirTypes
  */
-export type StorageDirTypes = 'objects' | 'tmp' | 'version-maps' | 'reverse-maps' | 'private';
+export type StorageDirTypes =
+    | 'objects'
+    | 'tmp'
+    | 'version-maps'
+    | 'reverse-maps'
+    | 'acache'
+    | 'private';
 
 /**
  * Options for the {@link initStorage} function in module `system/storage-base`. The function is

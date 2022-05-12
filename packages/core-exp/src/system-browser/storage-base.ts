@@ -114,7 +114,7 @@ import {
 
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the
-const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'private'];
+const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'acache', 'private'];
 
 const DEFAULT_BASE_NAME = 'OneDB';
 
