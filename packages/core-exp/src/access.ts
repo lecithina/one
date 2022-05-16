@@ -10,6 +10,7 @@
  * @module
  */
 
+import {createCachedMetaData} from './access-meta-cache';
 import {createError} from './errors';
 import type {Access, IdAccess} from './recipes';
 import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
@@ -103,6 +104,7 @@ async function setAccessForOneObject(
                   group: accessRequest.group || []
               } as IdAccess);
 
+    // REPLACE or ADD
     if (accessRequest.mode === SET_ACCESS_MODE.ADD) {
         try {
             const {obj: previousAccessObj} = await getObjectByIdObj(accessObj);
@@ -117,7 +119,11 @@ async function setAccessForOneObject(
         }
     }
 
-    return await WriteStorage.storeVersionedObject(accessObj);
+    const acRes = await WriteStorage.storeVersionedObject(accessObj);
+
+    await createCachedMetaData(accessObj);
+
+    return acRes;
 }
 
 /**
