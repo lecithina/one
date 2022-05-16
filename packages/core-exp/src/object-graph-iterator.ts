@@ -327,27 +327,27 @@ async function walk(
     // guarantee we would have to copy this array. I'm not doing that now to save the memory.
     const newPath = [...path, hash];
 
+    const nodeData = isId
+        ? ({
+              type: 'id',
+              hash: hash as SHA256IdHash,
+              obj: obj as OneIdObjectTypes,
+              links,
+              path: newPath,
+              createdAtOrBefore: rootCreationTimestamp
+          } as const)
+        : ({
+              type: 'hash',
+              hash: hash as SHA256Hash,
+              obj: obj as OneObjectTypes,
+              links,
+              path: newPath,
+              createdAtOrBefore: rootCreationTimestamp
+          } as const);
+
     // Parent before children (top down)
     if (topDown) {
-        await cb(
-            isId
-                ? {
-                      type: 'id',
-                      hash: hash as SHA256IdHash,
-                      obj: obj as OneIdObjectTypes,
-                      links,
-                      path: newPath,
-                      createdAtOrBefore: rootCreationTimestamp
-                  }
-                : {
-                      type: 'hash',
-                      hash: hash as SHA256Hash,
-                      obj: obj as OneObjectTypes,
-                      links,
-                      path: newPath,
-                      createdAtOrBefore: rootCreationTimestamp
-                  }
-        );
+        await cb(nodeData);
     }
 
     // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
@@ -356,20 +356,20 @@ async function walk(
     // want a guarantee we would have to copy this array. I'm not doing that now to save the memory.
     for (const childHash of links.references) {
         // eslint-disable-next-line no-await-in-loop
-        await walk(childHash, isId, newPath, options, seenHashes);
+        await walk(childHash, false, newPath, options, seenHashes);
     }
 
     if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
         for (const childHash of links.idReferences) {
             // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, isId, newPath, options, seenHashes);
+            await walk(childHash, true, newPath, options, seenHashes);
         }
     }
 
-    // If the object has any ID links:
     if (
-        idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION ||
-        idLinkIteration === ID_LINK_ITERATION.ALL_VERSIONS
+        links.idReferences.length > 0 &&
+        (idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION ||
+            idLinkIteration === ID_LINK_ITERATION.ALL_VERSIONS)
     ) {
         // ID links need to be resolved into concrete object links before we begin and not just
         // when we iterate over those objects, because the `topDown` callback wants
@@ -384,7 +384,7 @@ async function walk(
             // eslint-disable-next-line no-await-in-loop
             await walk(
                 childHash,
-                isId,
+                false,
                 newPath,
                 // ID reference special: We have a timestamp for the current (sub-graph root-)
                 // object, since it can be newer than the "global" root object.
@@ -401,25 +401,7 @@ async function walk(
 
     // Parent after children (bottom up)
     if (!topDown) {
-        await cb(
-            isId
-                ? {
-                      type: 'id',
-                      hash: hash as SHA256IdHash,
-                      obj: obj as OneIdObjectTypes,
-                      links,
-                      path: newPath,
-                      createdAtOrBefore: rootCreationTimestamp
-                  }
-                : {
-                      type: 'hash',
-                      hash: hash as SHA256Hash,
-                      obj: obj as OneObjectTypes,
-                      links,
-                      path: newPath,
-                      createdAtOrBefore: rootCreationTimestamp
-                  }
-        );
+        await cb(nodeData);
     }
 }
 
