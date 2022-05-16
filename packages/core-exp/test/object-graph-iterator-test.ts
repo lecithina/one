@@ -332,7 +332,7 @@ describe('Object graph iterator test', () => {
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({hash, links, path}) => {
+            ({type, hash, links, path}) => {
                 seqBottomUp.push([hash, path.map(h => getName(h))]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
