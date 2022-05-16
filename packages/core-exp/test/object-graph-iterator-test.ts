@@ -260,15 +260,18 @@ async function createTestObjects(WriteStorage: WriteStorageApi): Promise<AnyObje
 }
 
 describe('Object graph iterator test', () => {
-    const testObjsByName: Map<string, Array<{hash: SHA256Hash; idHash?: SHA256IdHash}>> = new Map();
-    const testObjsByHash: Map<SHA256Hash, string> = new Map();
+    const testObjsByName: Map<
+        string,
+        Array<{hash: SHA256Hash | SHA256IdHash; idHash?: SHA256IdHash}>
+    > = new Map();
+    const testObjsByHash: Map<SHA256Hash | SHA256IdHash, string> = new Map();
 
-    function getHash(name: string, idx: number = 0): null | SHA256Hash {
+    function getHash(name: string, idx: number = 0): null | SHA256Hash | SHA256IdHash {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
     }
 
-    function getName(hash: SHA256Hash): string {
+    function getName(hash: SHA256Hash | SHA256IdHash): string {
         return testObjsByHash.get(hash) as string;
     }
 
@@ -325,17 +328,12 @@ describe('Object graph iterator test', () => {
         });
         const rootHash = await getHashByIdHash(rootIdHash);
 
-        const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>, undefined]> = [];
+        const seqBottomUp: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({hash, links, path, hashesForIdReferences}) => {
-                seqBottomUp.push([
-                    hash,
-                    path.map(h => getName(h)),
-                    // Typecast: We know we WILL get undefined because of value of idLinkIteration
-                    hashesForIdReferences as undefined
-                ]);
+            ({hash, links, path}) => {
+                seqBottomUp.push([hash, path.map(h => getName(h))]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
@@ -352,17 +350,12 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown: Array<[SHA256Hash, Array<undefined | string>, undefined]> = [];
+        const seqTopDown: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,
-            ({hash, path, hashesForIdReferences}) => {
-                seqTopDown.push([
-                    hash,
-                    path.map(h => getName(h)),
-                    // Typecast: We know we WILL get undefined because of value of idLinkIteration
-                    hashesForIdReferences as undefined
-                ]);
+            ({hash, path}) => {
+                seqTopDown.push([hash, path.map(h => getName(h))]);
             },
             {
                 topDown: true,
@@ -374,7 +367,7 @@ describe('Object graph iterator test', () => {
 
         // console.log(
         //     seqBottomUp.map(
-        //         ([hash, path, hashesForIdRefs]) =>
+        //         ([hash, path]) =>
         //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
         //     ).join(',\n')
         // );
@@ -382,55 +375,51 @@ describe('Object graph iterator test', () => {
         // Parent: First object referencing it, see createTestObjects()
         expect(seqBottomUp.length).to.equal(16);
 
-        expect(
-            seqBottomUp.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
-        ).to.deep.equal([
-            [['root', 'o1', 'o11', 'o111'], undefined],
-            [['root', 'o1', 'o11'], undefined],
-            [['root', 'o1', 'o12'], undefined],
-            [['root', 'o1'], undefined],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], undefined],
-            [['root', 'o2', 'o21', 'o211', 'o2111'], undefined],
-            [['root', 'o2', 'o21', 'o211'], undefined],
-            [['root', 'o2', 'o21'], undefined],
-            [['root', 'o2', 'o22'], undefined],
-            [['root', 'o2', 'o23'], undefined],
-            [['root', 'o2', 'o24'], undefined],
-            [['root', 'o2'], undefined],
-            [['root', 'o3', 'o31', 'o312'], undefined],
-            [['root', 'o3', 'o31'], undefined],
-            [['root', 'o3'], undefined],
-            [['root'], undefined]
+        expect(seqBottomUp.map(([_hash, path]) => [path])).to.deep.equal([
+            [['root', 'o1', 'o11', 'o111']],
+            [['root', 'o1', 'o11']],
+            [['root', 'o1', 'o12']],
+            [['root', 'o1']],
+            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            [['root', 'o2', 'o21', 'o211', 'o2111']],
+            [['root', 'o2', 'o21', 'o211']],
+            [['root', 'o2', 'o21']],
+            [['root', 'o2', 'o22']],
+            [['root', 'o2', 'o23']],
+            [['root', 'o2', 'o24']],
+            [['root', 'o2']],
+            [['root', 'o3', 'o31', 'o312']],
+            [['root', 'o3', 'o31']],
+            [['root', 'o3']],
+            [['root']]
         ]);
 
         // console.log(
         //     seqTopDown.map(
-        //         ([hash, path, hashesForIdRefs]) =>
+        //         ([hash, path]) =>
         //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
         //     ).join(',\n')
         // );
 
         expect(seqTopDown.length).to.equal(16);
 
-        expect(
-            seqTopDown.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
-        ).to.deep.equal([
-            [['root'], undefined],
-            [['root', 'o1'], undefined],
-            [['root', 'o1', 'o11'], undefined],
-            [['root', 'o1', 'o11', 'o111'], undefined],
-            [['root', 'o1', 'o12'], undefined],
-            [['root', 'o2'], undefined],
-            [['root', 'o2', 'o21'], undefined],
-            [['root', 'o2', 'o21', 'o211'], undefined],
-            [['root', 'o2', 'o21', 'o211', 'o2111'], undefined],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], undefined],
-            [['root', 'o2', 'o22'], undefined],
-            [['root', 'o2', 'o23'], undefined],
-            [['root', 'o2', 'o24'], undefined],
-            [['root', 'o3'], undefined],
-            [['root', 'o3', 'o31'], undefined],
-            [['root', 'o3', 'o31', 'o312'], undefined]
+        expect(seqTopDown.map(([_hash, path]) => [path])).to.deep.equal([
+            [['root']],
+            [['root', 'o1']],
+            [['root', 'o1', 'o11']],
+            [['root', 'o1', 'o11', 'o111']],
+            [['root', 'o1', 'o12']],
+            [['root', 'o2']],
+            [['root', 'o2', 'o21']],
+            [['root', 'o2', 'o21', 'o211']],
+            [['root', 'o2', 'o21', 'o211', 'o2111']],
+            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            [['root', 'o2', 'o22']],
+            [['root', 'o2', 'o23']],
+            [['root', 'o2', 'o24']],
+            [['root', 'o3']],
+            [['root', 'o3', 'o31']],
+            [['root', 'o3', 'o31', 'o312']]
         ]);
     });
 
@@ -441,17 +430,12 @@ describe('Object graph iterator test', () => {
         });
         const rootHash = await getHashByIdHash(rootIdHash);
 
-        const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>, SHA256Hash[]]> = [];
+        const seqBottomUp: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({hash, links, path, hashesForIdReferences}) => {
-                seqBottomUp.push([
-                    hash,
-                    path.map(h => getName(h)),
-                    // Typecast: We know we won't get undefined because of value of idLinkIteration
-                    hashesForIdReferences as unknown as SHA256Hash[]
-                ]);
+            ({hash, links, path}) => {
+                seqBottomUp.push([hash, path.map(h => getName(h))]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
@@ -468,17 +452,12 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown: Array<[SHA256Hash, Array<undefined | string>, SHA256Hash[]]> = [];
+        const seqTopDown: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,
-            ({hash, path, hashesForIdReferences}) => {
-                seqTopDown.push([
-                    hash,
-                    path.map(h => getName(h)),
-                    // Typecast: We know we won't get undefined because of value of idLinkIteration
-                    hashesForIdReferences as unknown as SHA256Hash[]
-                ]);
+            ({hash, path}) => {
+                seqTopDown.push([hash, path.map(h => getName(h))]);
             },
             {
                 topDown: true,
@@ -490,77 +469,67 @@ describe('Object graph iterator test', () => {
 
         // console.log(
         //     seqBottomUp.map(
-        //         ([hash, path, hashesForIdRefs]) =>
+        //         ([hash, path]) =>
         //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
         //     ).join(',\n')
         // );
 
         // Parent: First object referencing it, see createTestObjects()
         expect(seqBottomUp.length).to.equal(21);
-        expect(
-            seqBottomUp.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
-        ).to.deep.equal([
-            [['root', 'o1', 'o11', 'o111'], []],
-            [['root', 'o1', 'o11'], [getHash('o1')]],
-            [['root', 'o1', 'o12'], []],
-            [['root', 'o1'], []],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]],
-            [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]],
-            [['root', 'o2', 'o21', 'o211'], []],
-            [['root', 'o2', 'o21'], []],
-            [['root', 'o2', 'o22'], []],
-            [['root', 'o2', 'o23'], [getHash('o21111')]],
-            [['root', 'o2', 'o24'], [getHash('o1')]],
-            [['root', 'o2'], []],
-            [['root', 'o3', 'o31', 'o312'], []],
-            [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []],
-            [['root', 'o3', 'o31', 'o311', 'o3111'], []],
-            [['root', 'o3', 'o31', 'o311', 'o3112'], []],
-            [['root', 'o3', 'o31', 'o311'], []],
-            [['root', 'o3', 'o31', 'o311'], []],
-            [
-                ['root', 'o3', 'o31'],
-                [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]
-            ],
-            [['root', 'o3'], []],
-            [['root'], []]
+        expect(seqBottomUp.map(([_hash, path]) => [path])).to.deep.equal([
+            [['root', 'o1', 'o11', 'o111']],
+            [['root', 'o1', 'o11']],
+            [['root', 'o1', 'o12']],
+            [['root', 'o1']],
+            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            [['root', 'o2', 'o21', 'o211', 'o2111']],
+            [['root', 'o2', 'o21', 'o211']],
+            [['root', 'o2', 'o21']],
+            [['root', 'o2', 'o22']],
+            [['root', 'o2', 'o23']],
+            [['root', 'o2', 'o24']],
+            [['root', 'o2']],
+            [['root', 'o3', 'o31', 'o312']],
+            [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan']],
+            [['root', 'o3', 'o31', 'o311', 'o3111']],
+            [['root', 'o3', 'o31', 'o311', 'o3112']],
+            [['root', 'o3', 'o31', 'o311']],
+            [['root', 'o3', 'o31', 'o311']],
+            [['root', 'o3', 'o31']],
+            [['root', 'o3']],
+            [['root']]
         ]);
 
         // console.log(
         //     seqTopDown.map(
-        //         ([hash, path, hashesForIdRefs]) =>
+        //         ([hash, path]) =>
         //             '[[' + path.map(s => `'${String(s)}'`).join(', ') + '], []]'
         //     ).join(',\n')
         // );
 
         expect(seqTopDown.length).to.equal(21);
-        expect(
-            seqTopDown.map(([_hash, path, hashesForIdRefs]) => [path, hashesForIdRefs])
-        ).to.deep.equal([
-            [['root'], []],
-            [['root', 'o1'], []],
-            [['root', 'o1', 'o11'], [getHash('o1')]],
-            [['root', 'o1', 'o11', 'o111'], []],
-            [['root', 'o1', 'o12'], []],
-            [['root', 'o2'], []],
-            [['root', 'o2', 'o21'], []],
-            [['root', 'o2', 'o21', 'o211'], []],
-            [['root', 'o2', 'o21', 'o211', 'o2111'], [getHash('o2111')]],
-            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111'], [getHash('o1')]],
-            [['root', 'o2', 'o22'], []],
-            [['root', 'o2', 'o23'], [getHash('o21111')]],
-            [['root', 'o2', 'o24'], [getHash('o1')]],
-            [['root', 'o3'], []],
-            [
-                ['root', 'o3', 'o31'],
-                [getHash('o2111'), getHash('o311', 0), getHash('o311', 1)]
-            ],
-            [['root', 'o3', 'o31', 'o312'], []],
-            [['root', 'o3', 'o31', 'o311'], []],
-            [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan'], []],
-            [['root', 'o3', 'o31', 'o311', 'o3111'], []],
-            [['root', 'o3', 'o31', 'o311', 'o3112'], []],
-            [['root', 'o3', 'o31', 'o311'], []]
+        expect(seqTopDown.map(([_hash, path]) => [path])).to.deep.equal([
+            [['root']],
+            [['root', 'o1']],
+            [['root', 'o1', 'o11']],
+            [['root', 'o1', 'o11', 'o111']],
+            [['root', 'o1', 'o12']],
+            [['root', 'o2']],
+            [['root', 'o2', 'o21']],
+            [['root', 'o2', 'o21', 'o211']],
+            [['root', 'o2', 'o21', 'o211', 'o2111']],
+            [['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            [['root', 'o2', 'o22']],
+            [['root', 'o2', 'o23']],
+            [['root', 'o2', 'o24']],
+            [['root', 'o3']],
+            [['root', 'o3', 'o31']],
+            [['root', 'o3', 'o31', 'o312']],
+            [['root', 'o3', 'o31', 'o311']],
+            [['root', 'o3', 'o31', 'o311', 'o3113-semiOrphan']],
+            [['root', 'o3', 'o31', 'o311', 'o3111']],
+            [['root', 'o3', 'o31', 'o311', 'o3112']],
+            [['root', 'o3', 'o31', 'o311']]
         ]);
     });
 
@@ -572,7 +541,7 @@ describe('Object graph iterator test', () => {
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
         const rootHash = await getHashByIdHash(rootIdHash);
 
-        const seqBottomUp: Array<[SHA256Hash, Array<undefined | string>]> = [];
+        const seqBottomUp: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
@@ -587,7 +556,7 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown: Array<[SHA256Hash, Array<undefined | string>]> = [];
+        const seqTopDown: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,

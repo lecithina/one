@@ -26,8 +26,12 @@
  * The callback function given to the {@link object-graph-iterator.module:ts|object-graph-iterator}
  * to call for each object receives an object of this type as its parameter.
  * @typedef {object} IteratorCbParam
- * @property {SHA256Hash} hash - The hash of the current object
- * @property {OneObjectTypes} obj - The current object
+ * @property {(SHA256Hash|SHA256IdHash)} hash - The hash of the current object. It can be an ID
+ * hash of an ID object if iterator option `idLinkIteration` is set to
+ * `ID_LINK_ITERATION.ID_OBJECT`.
+ * @property {boolean} isIdHash - Flag indicating if hash and object are normal or ID objects
+ * @property {(OneObjectTypes|OneIdObjectTypes)} obj - The current object. It can be an ID
+ * object if iterator option `idLinkIteration` is set to `ID_LINK_ITERATION.ID_OBJECT`.
  * @property {LinkedObjectsHashList} links - All links in the current object including links to
  * BLOBs and CLOBs in `links.hashes`. **Do not mutate `links.references` in a top-down iteration
  * because the array there is used by the iterator too.** It is not a copy to conserve a bit of
@@ -37,9 +41,6 @@
  * read-only because this is not a copy of the internally kept path but the thing itself, to
  * conserve a bit of memory.** The next callback gets the path based on the contents of this
  * array.
- * @property {SHA256Hash[]} [hashesForIdReferences] - When called from walkIdReference() this
- * is the list of concrete object hashes used for the ID reference. If ID links are not iterated
- * over this is set to `undefined`.
  * @property {number} [createdAtOrBefore] - Creation timestamp of either the object itself (only if
  * it is a version of an ID object link), or of a parent object that was either the root object
  * or an object that we got through following an ID object link. The exact creation time of an
@@ -50,11 +51,11 @@
  * a parent. The timestamp can then be used to select object created before or after a cutoff date.
  */
 export interface IteratorCbParam {
-    hash: SHA256Hash;
-    obj: OneObjectTypes;
+    hash: SHA256Hash | SHA256IdHash;
+    isIdHash: boolean;
+    obj: OneObjectTypes | OneIdObjectTypes;
     links: LinkedObjectsHashList;
-    path: readonly SHA256Hash[];
-    hashesForIdReferences?: SHA256Hash[];
+    path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
     createdAtOrBefore?: number;
 }
 
@@ -67,18 +68,20 @@ export interface IteratorCbParam {
  *   hash points to.
  * - It can find _all_ versions for the ID hash and continue iteration with all the object the
  *   hashes points to.
+ * - It can iterate over the ID object itself
  * @global
- * @type {{NONE: 0, ALL_VERSIONS: 2, LATEST_VERSION: 1}}
+ * @type {{NONE: 0, ALL_VERSIONS: 2, LATEST_VERSION: 1, ID_OBJECT: 3}}
  */
 export const ID_LINK_ITERATION = {
     NONE: 0,
     LATEST_VERSION: 1,
-    ALL_VERSIONS: 2
+    ALL_VERSIONS: 2,
+    ID_OBJECT: 3
 } as const;
 
 /**
  * @private
- * @type {Set<0 | 1 | 2>}
+ * @type {Set<0 | 1 | 2 | 3>}
  */
 const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
 
@@ -148,8 +151,9 @@ export interface HashAndIdHashAndTimestamp<
 }
 
 import {createError} from './errors';
-import type {OneObjectTypes, OneVersionedObjectTypes} from './recipes';
+import type {OneIdObjectTypes, OneObjectTypes, OneVersionedObjectTypes} from './recipes';
 import {getObject} from './storage-unversioned-objects';
+import {getIdObject} from './storage-versioned-objects';
 import {flat} from './util/function';
 import type {LinkedObjectsHashList} from './util/object-find-links';
 import {findLinkedHashesInObject} from './util/object-find-links';
@@ -247,31 +251,35 @@ async function getAllHashesForIdHashes(
 }
 
 /**
- * Internal graph iteration function that takes a lot of purely internal arguments for the recursion
+ * Internal graph iteration function that takes a lot of purely internal arguments for the
+ * recursion
  * @private
  * @param {SHA256Hash} hash
- * @param {SHA256Hash[]} path
+ * @param {Array<SHA256Hash|SHA256IdHash>} path
  * @param {function(IteratorCbParam):void} cb - Callback called for each object
  * @param {ObjectGraphIteratorOptions} options
- * @param {Set<SHA256Hash>} [seenHashes] - Internal parameter to avoid duplicates. It is
- * supposed to be set to a new empty Set at the beginning of the iteration, so when calling this
- * function this should be a new empty Set or undefined. Subsequent recursive iteration passes
- * this Set through so that it is "global" for all iterations.
+ * @param {Set<SHA256Hash|SHA256IdHash>} [seenHashes] - Internal parameter to avoid duplicates. It
+ *     is supposed to be set to a new empty Set at the beginning of the iteration, so when calling
+ *     this function this should be a new empty Set or undefined. Subsequent recursive iteration
+ *     passes this Set through so that it is "global" for all iterations.
+ * @param {boolean} [isIdHash=false] - If `true` the given hash is an ID hash and we iterate
+ * over the ID object instead of a normal object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIteratorError`.
  */
 async function walk(
-    hash: SHA256Hash,
-    path: readonly SHA256Hash[],
+    hash: SHA256Hash | SHA256IdHash,
+    path: ReadonlyArray<SHA256Hash | SHA256IdHash>,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
         idLinkIteration = ID_LINK_ITERATION.NONE,
         topDown = false,
         rootCreationTimestamp
     }: ObjectGraphIteratorOptions = {},
-    seenHashes: Set<SHA256Hash> = new Set()
+    seenHashes: Set<SHA256Hash | SHA256IdHash> = new Set(),
+    isIdHash = false
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data.
@@ -300,18 +308,11 @@ async function walk(
 
     seenHashes.add(hash);
 
-    const obj = await getObject(hash);
-    const links = findLinkedHashesInObject(obj);
+    const obj = isIdHash
+        ? await getIdObject(hash as SHA256IdHash)
+        : await getObject(hash as SHA256Hash);
 
-    // ID links need to be resolved into concrete object links before we begin and not just
-    // when we iterate over those objects, because the `topDown` callback wants
-    // to pass this information on.
-    const hashesForIdReferences =
-        idLinkIteration === ID_LINK_ITERATION.NONE
-            ? undefined
-            : idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION
-            ? await getLatestHashesForIdHashes(links.idReferences)
-            : await getAllHashesForIdHashes(links.idReferences);
+    const links = findLinkedHashesInObject(obj);
 
     // Optimization: Create a copy only once.
     // WARNING: This array could be mutated by the callback if it's called. If we want a
@@ -321,15 +322,12 @@ async function walk(
     // Parent before children (top down)
     if (topDown) {
         await cb({
-            hash,
-            obj,
+            hash: hash,
+            isIdHash,
+            obj: obj,
             links,
             path: newPath,
-            createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences:
-                hashesForIdReferences === undefined
-                    ? undefined
-                    : hashesForIdReferences.map(o => o.hash)
+            createdAtOrBefore: rootCreationTimestamp
         });
     }
 
@@ -339,11 +337,29 @@ async function walk(
     // want a guarantee we would have to copy this array. I'm not doing that now to save the memory.
     for (const childHash of links.references) {
         // eslint-disable-next-line no-await-in-loop
-        await walk(childHash, newPath, cb, options, seenHashes);
+        await walk(childHash, newPath, cb, options, seenHashes, false);
+    }
+
+    if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
+        for (const childHash of links.idReferences) {
+            // eslint-disable-next-line no-await-in-loop
+            await walk(childHash, newPath, cb, options, seenHashes, true);
+        }
     }
 
     // If the object has any ID links:
-    if (Array.isArray(hashesForIdReferences)) {
+    if (
+        idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION ||
+        idLinkIteration === ID_LINK_ITERATION.ALL_VERSIONS
+    ) {
+        // ID links need to be resolved into concrete object links before we begin and not just
+        // when we iterate over those objects, because the `topDown` callback wants
+        // to pass this information on.
+        const hashesForIdReferences =
+            idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION
+                ? await getLatestHashesForIdHashes(links.idReferences)
+                : await getAllHashesForIdHashes(links.idReferences);
+
         for (const {hash: childHash, timestamp} of hashesForIdReferences) {
             // ID reference special: We have a timestamp for the current (sub-graph root-) object,
             // since it can be newer than the "global" root object.
@@ -351,22 +367,19 @@ async function walk(
 
             // Sequentially - not in parallel
             // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, newPath, cb, options, seenHashes);
+            await walk(childHash, newPath, cb, options, seenHashes, false);
         }
     }
 
     // Parent after children (bottom up)
     if (!topDown) {
         await cb({
-            hash,
-            obj,
+            hash: hash,
+            isIdHash,
+            obj: obj,
             links,
             path: newPath,
-            createdAtOrBefore: rootCreationTimestamp,
-            hashesForIdReferences:
-                hashesForIdReferences === undefined
-                    ? undefined
-                    : hashesForIdReferences.map(o => o.hash)
+            createdAtOrBefore: rootCreationTimestamp
         });
     }
 }
