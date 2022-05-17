@@ -260,19 +260,27 @@ async function createTestObjects(WriteStorage: WriteStorageApi): Promise<AnyObje
 }
 
 describe('Object graph iterator test', () => {
-    const testObjsByName: Map<
-        string,
-        Array<{hash: SHA256Hash | SHA256IdHash; idHash?: SHA256IdHash}>
-    > = new Map();
+    const testObjsByName: Map<string, Array<{hash: SHA256Hash; idHash?: SHA256IdHash}>> = new Map();
     const testObjsByHash: Map<SHA256Hash | SHA256IdHash, string> = new Map();
 
-    function getHash(name: string, idx: number = 0): null | SHA256Hash | SHA256IdHash {
+    function getHash(name: string, idx: number = 0): null | SHA256Hash {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
     }
 
-    function getName(hash: SHA256Hash | SHA256IdHash): string {
-        return testObjsByHash.get(hash) as string;
+    function getIdHash(name: string, idx: number = 0): null | undefined | SHA256IdHash {
+        const objects = testObjsByName.get(name);
+        return Array.isArray(objects) ? objects[idx].idHash : null;
+    }
+
+    function getNameFromHash(hash: SHA256Hash | SHA256IdHash): string {
+        const name = testObjsByHash.get(hash);
+
+        if (name === undefined) {
+            throw new Error(`No name for ${hash}`);
+        }
+
+        return name;
     }
 
     before(() => init());
@@ -318,6 +326,10 @@ describe('Object graph iterator test', () => {
             }
 
             testObjsByHash.set(res.hash, res.obj.name);
+
+            if (res.idHash !== undefined) {
+                testObjsByHash.set(res.idHash, '[ID] ' + res.obj.name);
+            }
         });
     });
 
@@ -332,8 +344,8 @@ describe('Object graph iterator test', () => {
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({type, hash, links, path}) => {
-                seqBottomUp.push([hash, path.map(h => getName(h))]);
+            ({hash, links, path}) => {
+                seqBottomUp.push([hash, path.map(h => getNameFromHash(h))]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
@@ -355,7 +367,7 @@ describe('Object graph iterator test', () => {
         const status2 = await iterateGraphFromObject(
             rootHash,
             ({hash, path}) => {
-                seqTopDown.push([hash, path.map(h => getName(h))]);
+                seqTopDown.push([hash, path.map(h => getNameFromHash(h))]);
             },
             {
                 topDown: true,
@@ -435,7 +447,7 @@ describe('Object graph iterator test', () => {
         const status1 = await iterateGraphFromObject(
             rootHash,
             ({hash, links, path}) => {
-                seqBottomUp.push([hash, path.map(h => getName(h))]);
+                seqBottomUp.push([hash, path.map(h => getNameFromHash(h))]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
@@ -457,7 +469,7 @@ describe('Object graph iterator test', () => {
         const status2 = await iterateGraphFromObject(
             rootHash,
             ({hash, path}) => {
-                seqTopDown.push([hash, path.map(h => getName(h))]);
+                seqTopDown.push([hash, path.map(h => getNameFromHash(h))]);
             },
             {
                 topDown: true,
@@ -546,7 +558,7 @@ describe('Object graph iterator test', () => {
         const status1 = await iterateGraphFromObject(
             rootHash,
             ({hash, path}) => {
-                seqBottomUp.push([hash, path.map(h => getName(h))]);
+                seqBottomUp.push([hash, path.map(h => getNameFromHash(h))]);
             },
             {
                 topDown: false,
@@ -561,7 +573,7 @@ describe('Object graph iterator test', () => {
         const status2 = await iterateGraphFromObject(
             rootHash,
             ({hash, path}) => {
-                seqTopDown.push([hash, path.map(h => getName(h))]);
+                seqTopDown.push([hash, path.map(h => getNameFromHash(h))]);
             },
             {
                 topDown: true,
@@ -639,6 +651,116 @@ describe('Object graph iterator test', () => {
         ]);
     });
 
+    it('Should ignore duplicates and iterate over ID objects', async () => {
+        const idObj: OneTest$VersionedReferenceTest = {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
+        const rootHash = await getHashByIdHash(rootIdHash);
+
+        const seqBottomUp: Array<[string, SHA256Hash | SHA256IdHash, Array<undefined | string>]> =
+            [];
+
+        const status1 = await iterateGraphFromObject(
+            rootHash,
+            ({type, hash, path}) => {
+                seqBottomUp.push([type, hash, path.map(h => getNameFromHash(h))]);
+            },
+            {
+                topDown: false,
+                idLinkIteration: ID_LINK_ITERATION.ID_OBJECT
+            }
+        );
+
+        expect(status1).to.be.true;
+
+        const seqTopDown: Array<[string, SHA256Hash | SHA256IdHash, Array<undefined | string>]> =
+            [];
+
+        const status2 = await iterateGraphFromObject(
+            rootHash,
+            ({type, hash, path}) => {
+                seqTopDown.push([type, hash, path.map(h => getNameFromHash(h))]);
+            },
+            {
+                topDown: true,
+                idLinkIteration: ID_LINK_ITERATION.ID_OBJECT
+            }
+        );
+
+        expect(status2).to.be.true;
+
+        // Missing from the 21 total: the first version of "0311" and "o3113-semiOrphan" only
+        // linked from that version
+
+        // console.log(
+        //     seqBottomUp.map(
+        //         ([hash, path, hashesForIdRefs]) =>
+        //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
+        //             path.map(s => `'${String(s)}'`).join(', ') +
+        //             ']]'
+        //     ).join(',\n')
+        // );
+
+        expect(seqBottomUp.length).to.equal(20);
+        expect(seqBottomUp).to.deep.equal([
+            ['hash', getHash('o111'), ['root', 'o1', 'o11', 'o111']],
+            ['id', getIdHash('o1'), ['root', 'o1', 'o11', '[ID] o1']],
+            ['hash', getHash('o11'), ['root', 'o1', 'o11']],
+            ['hash', getHash('o12'), ['root', 'o1', 'o12']],
+            ['hash', getHash('o1'), ['root', 'o1']],
+            ['hash', getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            ['id', getIdHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111', '[ID] o2111']],
+            ['hash', getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
+            ['hash', getHash('o211'), ['root', 'o2', 'o21', 'o211']],
+            ['hash', getHash('o21'), ['root', 'o2', 'o21']],
+            ['hash', getHash('o22'), ['root', 'o2', 'o22']],
+            ['id', getIdHash('o21111'), ['root', 'o2', 'o23', '[ID] o21111']],
+            ['hash', getHash('o23'), ['root', 'o2', 'o23']],
+            ['hash', getHash('o24'), ['root', 'o2', 'o24']],
+            ['hash', getHash('o2'), ['root', 'o2']],
+            ['hash', getHash('o312'), ['root', 'o3', 'o31', 'o312']],
+            ['id', getIdHash('o311'), ['root', 'o3', 'o31', '[ID] o311']],
+            ['hash', getHash('o31'), ['root', 'o3', 'o31']],
+            ['hash', getHash('o3'), ['root', 'o3']],
+            ['hash', getHash('root'), ['root']]
+        ]);
+
+        // console.log(
+        //     seqTopDown.map(
+        //         ([hash, path, hashesForIdRefs]) =>
+        //             '[getHash(\'' + path[path.length - 1] + '\'), [' +
+        //             path.map(s => `'${String(s)}'`).join(', ') +
+        //             ']]'
+        //     ).join(',\n')
+        // );
+
+        expect(seqTopDown.length).to.equal(20);
+        expect(seqTopDown).to.deep.equal([
+            ['hash', getHash('root'), ['root']],
+            ['hash', getHash('o1'), ['root', 'o1']],
+            ['hash', getHash('o11'), ['root', 'o1', 'o11']],
+            ['hash', getHash('o111'), ['root', 'o1', 'o11', 'o111']],
+            ['id', getIdHash('o1'), ['root', 'o1', 'o11', '[ID] o1']],
+            ['hash', getHash('o12'), ['root', 'o1', 'o12']],
+            ['hash', getHash('o2'), ['root', 'o2']],
+            ['hash', getHash('o21'), ['root', 'o2', 'o21']],
+            ['hash', getHash('o211'), ['root', 'o2', 'o21', 'o211']],
+            ['hash', getHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
+            ['hash', getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111', 'o21111']],
+            ['id', getIdHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111', '[ID] o2111']],
+            ['hash', getHash('o22'), ['root', 'o2', 'o22']],
+            ['hash', getHash('o23'), ['root', 'o2', 'o23']],
+            ['id', getIdHash('o21111'), ['root', 'o2', 'o23', '[ID] o21111']],
+            ['hash', getHash('o24'), ['root', 'o2', 'o24']],
+            ['hash', getHash('o3'), ['root', 'o3']],
+            ['hash', getHash('o31'), ['root', 'o3', 'o31']],
+            ['hash', getHash('o312'), ['root', 'o3', 'o31', 'o312']],
+            ['id', getIdHash('o311'), ['root', 'o3', 'o31', '[ID] o311']]
+        ]);
+    });
+
     it('Should stop iteration with rejection when the callback function throws', async () => {
         const idObj: OneTest$VersionedReferenceTest = {
             $type$: 'OneTest$VersionedReferenceTest',
@@ -659,7 +781,7 @@ describe('Object graph iterator test', () => {
                         throw new Error('Stop after 10 iterations');
                     }
 
-                    seqBottomUp.push(path.map(h => getName(h)));
+                    seqBottomUp.push(path.map(h => getNameFromHash(h)));
                     count += 1;
                 },
                 {
@@ -719,7 +841,7 @@ describe('Object graph iterator test', () => {
                         throw err;
                     }
 
-                    seqBottomUp.push(path.map(h => getName(h)));
+                    seqBottomUp.push(path.map(h => getNameFromHash(h)));
                     count += 1;
                 },
                 {
