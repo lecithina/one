@@ -270,6 +270,34 @@ export async function exists(
 }
 
 /**
+ * Returns the byte size of an object in storage. When storage encryption is enabled the size
+ * will only be an approximate value! The main use case for this function is size-based filters
+ * for chum exchange, and for that purpose getting the size within a margin of less than a
+ * hundred bytes is good enough. This saves us from having to decrypt the contents just to get
+ * the size. While the overhead of encryption is fixed and predictable we also add a random
+ * padding, and that is the "approximate" part. We simply always subtract the middle value of
+ * the maximum possible padding length.
+ *
+ * When using unencrypted storage the correct byte sizes are returned. On node.js that is the
+ * "size" property of a Stat object. On the browser, where we use IndexedDb and not files, it is
+ * the "byteLength" property of an `ArrayBuffer`, or the value pf
+ * `new Blob([stringValue]).size`, the now most common way to get a byte length for a string in
+ * Javascript.
+ * @static
+ * @async
+ * @param {string} filename - With full path
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise<boolean>}
+ * @throws {Error} Throws an `Error` if no filename is given
+ */
+export async function fileSize(
+    filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise<boolean> {
+    throw createError('DUMMY');
+}
+
+/**
  * @static
  * @async
  * @returns {Promise<SHA256Hash[]>}

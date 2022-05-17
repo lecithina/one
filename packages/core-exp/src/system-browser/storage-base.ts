@@ -108,6 +108,7 @@ import {
     decryptKey,
     encrypt,
     encryptKey,
+    getApproxSize,
     getEncryptAllStorageFlag,
     initEncryption
 } from './storage-crypto';
@@ -944,6 +945,60 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
 
         request.onerror = () => reject(createError('SB-EXISTS2', request.error));
         request.onsuccess = () => resolve(request.result !== null);
+    });
+}
+
+/**
+ * @static
+ * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise<number>}
+ * @throws {Error} Throws an `Error` if no filename is given
+ */
+export function fileSize(filename: string, type: StorageDirTypes = 'objects'): Promise<number> {
+    return new Promise((resolve, reject) => {
+        if (filename === undefined) {
+            throw createError('SB-EXISTS');
+        }
+
+        const transaction = getDbInstance().transaction(type);
+
+        transaction.onerror = () =>
+            reject(createError('SB-READ4', {err: transaction.error, filename, type}));
+
+        const objectStore = transaction.objectStore(type);
+        const request =
+            getEncryptAllStorageFlag() || type === 'private'
+                ? objectStore.get(encryptKey(filename))
+                : objectStore.get(filename);
+
+        request.onerror = () =>
+            reject(createError('SB-READ5', {err: transaction.error, filename, type}));
+
+        // If "filename" does not exist:
+        // See https://www.w3.org/TR/IndexedDB-2/#dom-idbobjectstore-get
+        //   "This method produces the same result if a record with the given key doesn't exist
+        //    as when a record exists, but has undefined as value."
+        // We should not have any "undefined" values for any key in the database.
+        request.onsuccess = () => {
+            if (request.result === undefined) {
+                return reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
+            }
+
+            if (getEncryptAllStorageFlag() || type === 'private') {
+                try {
+                    return resolve(getApproxSize(request.result));
+                } catch (err) {
+                    return reject(err);
+                }
+            }
+
+            if (isString(request.result)) {
+                return resolve(new Blob([request.result]).size);
+            }
+
+            return resolve(request.result.byteLength);
+        };
     });
 }
 
