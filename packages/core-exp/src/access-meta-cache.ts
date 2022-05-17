@@ -19,6 +19,7 @@ import type {Access, IdAccess} from './recipes';
 import {createFileWriteStream} from './system/storage-streams';
 import {getAllVersionMapEntries} from './version-map-query';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {createError} from './errors';
 
 async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
     // Maps each hash to the line-number for its entry in the meta-data file
@@ -28,12 +29,46 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
     let lineNr = 0;
 
     async function collector(data: IteratorCbParam): Promise<void> {
-        // Get size of hash
+        // Convert path of hashes to line numbers. Top-down iteration means we should already
+        // have seen every single hash in the path to the current node's hash.
+        const lineNrPath = data.path.map(h => {
+            const nr = hashMap.get(h);
+
+            if (nr === undefined) {
+                throw createError('AMC-COLL1', {hash: h, path: data.path, lineNr});
+            }
+
+            return nr;
+        });
+
+        const type =
+            data.type === 'hash'
+                ? data.obj.$type$
+                : data.type === 'id'
+                ? `[ID] ${data.obj.$type$}`
+                : '';
+        // : data.type === 'blob'
+        // ? 'BLOB'
+        // : 'CLOB';
+
+        const size = 0;
 
         // Write line for the hash:
         //   hash,[path],type,size\n
-        stream.write(`${data.hash},\n`);
+        stream.write(`${data.hash},${lineNrPath.join('.')},${type},${size}\n`);
 
+        // TODO Temporary - Until the iterator is changed to iterate over BLOBs and CLOBs nodes
+        data.links.blobs.forEach(h => {
+            const bSize = 0;
+            stream.write(`${h},${lineNrPath.join('.')}.${lineNr},BLOB,${bSize}\n`);
+        });
+
+        data.links.clobs.forEach(h => {
+            const cSize = 0;
+            stream.write(`${h},${lineNrPath.join('.')}.${lineNr},CLOB,${cSize}\n`);
+        });
+
+        hashMap.set(data.hash, lineNr);
         lineNr += 1;
     }
 
@@ -41,6 +76,8 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
         idLinkIteration: ID_LINK_ITERATION.ID_OBJECT,
         topDown: true
     });
+
+    await stream.end();
 }
 
 /**

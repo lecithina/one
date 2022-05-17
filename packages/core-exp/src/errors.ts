@@ -33,6 +33,10 @@ const ERRORS = {
 
     'ACC-CP1': 'Invalid Set-Access request parameters: $accessRequest',
 
+    'AMC-COLL1':
+        'Unexpectedly found hash $hash in path $path, after $lineNr hashes collected, ' +
+        'which we did not see previously, despite top-dopwn iteration.',
+
     'CEC-SAOE1': 'Expected undefined, got $response',
     'CES-RFAO1': 'Bad request: expected options object',
     'CES-RFAO2':
