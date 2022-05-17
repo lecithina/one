@@ -64,6 +64,30 @@ const BINARY = 0;
 const STRING = 1;
 
 /**
+ * Returns an approximate size of an encrypted value without decrypting it. Because we don't
+ * decrypt it the size can only be an approximation, since each buffer has a random padding. We
+ * simply assume the middle value of the maximum padding size. Since padding lengths should be
+ * about equally distributed using the middle value will yield the best results on average.
+ *
+ * The result will be within 16 bytes of the true size, plus or minus.
+ * @param {ArrayBuffer} encrypted
+ * @returns {number}
+ */
+export function getApproxSize(encrypted: ArrayBuffer): number {
+    // OUTER BOX
+    // 1. Nonce
+
+    // INNER BOX
+    // 1. Padding array length 1 byte [0::256] The value is divided by 8 to get actual padding.
+    // 2. VARIABLE: Padding - random length, [0..256/8]
+    //    That means the maximum padding length is 32, and the middle value is 16 (as we should
+    //    have an equal distribution of values).
+    // 3. Flag 1 byte: string or ArrayBuffer?
+
+    return encrypted.byteLength - secretbox.nonceLength - 18;
+}
+
+/**
  * @static
  * @param {string} key
  * @returns {Uint8Array} Returns a Uint8Array `nacl.secretbox.overheadLength = 16` larger th

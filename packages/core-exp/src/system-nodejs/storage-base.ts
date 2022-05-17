@@ -41,7 +41,7 @@ import {isInteger, isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
-const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, writeFile} = promises;
+const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, stat, writeFile} = promises;
 
 const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
@@ -677,7 +677,7 @@ function getNCharacters(
 /**
  * @static
  * @async
- * @param {string} filename - With full path
+ * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
  * @throws {Error} Throws an `Error` if no filename is given
@@ -691,6 +691,36 @@ export async function exists(
     }
 
     return await fileExists(normalizeFilename(filename, type));
+}
+
+/**
+ * Uses node.js "fs.promises.stat" and the "size" property on the Stat object to get the filesize.
+ * @static
+ * @async
+ * @param {string} filename
+ * @param {StorageDirTypes} [type='objects']
+ * @returns {Promise<number>}
+ * @throws {Error} Throws an `Error` if no filename is given
+ */
+export async function fileSize(
+    filename: string,
+    type: StorageDirTypes = 'objects'
+): Promise<number> {
+    if (filename === undefined) {
+        throw createError('SB-FSIZE1');
+    }
+
+    const stats = await stat(normalizeFilename(filename, type)).catch(
+        (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                throw createError('SB-FSIZE2', {name: 'FileNotFoundError', filename, type});
+            }
+
+            throw createError('SB-FSIZE3', err);
+        }
+    );
+
+    return stats.size;
 }
 
 /**
