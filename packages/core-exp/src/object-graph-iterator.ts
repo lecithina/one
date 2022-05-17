@@ -333,7 +333,7 @@ async function walk(
               hash: hash as SHA256IdHash,
               obj: obj as OneIdObjectTypes,
               links,
-              path: newPath,
+              path,
               createdAtOrBefore: rootCreationTimestamp
           } as const)
         : ({
@@ -341,7 +341,7 @@ async function walk(
               hash: hash as SHA256Hash,
               obj: obj as OneObjectTypes,
               links,
-              path: newPath,
+              path,
               createdAtOrBefore: rootCreationTimestamp
           } as const);
 
