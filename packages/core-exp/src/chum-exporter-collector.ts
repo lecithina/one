@@ -275,16 +275,15 @@ export function createChumExporterCollector(
             return;
         }
 
-        collectedHashes.push([data.hash, data.obj.$type$, data.path.length, -1]);
+        if (data.type === 'hash') {
+            collectedHashes.push([data.hash, data.obj.$type$, data.path.length, -1]);
+        }
 
-        // The iterator does not (cannot) descend into BLOB/CLOB or into ID links, so we collect
-        // them here from and with the object.
+        if (data.type === 'id') {
+            collectedHashes.push([data.hash, 'ID', data.path.length, -1]);
+        }
 
-        data.links.idReferences.forEach(idHash => {
-            if (addAccessibleHashToCache(idHash)) {
-                collectedHashes.push([idHash, 'ID', data.path.length, -1]);
-            }
-        });
+        // TODO The iterator does not (cannot) descend into BLOB/CLOB links (yet)
 
         data.links.blobs.forEach(blobHash => {
             if (addAccessibleHashToCache(blobHash)) {

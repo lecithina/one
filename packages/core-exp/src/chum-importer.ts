@@ -143,12 +143,6 @@ function createProcessHashesFn(
                     return;
                 }
 
-                if (type === 'ID') {
-                    const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
-                    onObjectSaved(idHash);
-                    return;
-                }
-
                 if (type === BINARY) {
                     const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
                     onBlobSaved(hash);
@@ -158,6 +152,12 @@ function createProcessHashesFn(
                 if (type === UTF8) {
                     const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
                     onBlobSaved(hash);
+                    return;
+                }
+
+                if (type === 'ID') {
+                    const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
+                    onObjectSaved(idHash);
                     return;
                 }
 
