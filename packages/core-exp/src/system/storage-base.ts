@@ -293,7 +293,7 @@ export async function exists(
 export async function fileSize(
     filename: string,
     type: StorageDirTypes = 'objects'
-): Promise<boolean> {
+): Promise<number> {
     throw createError('DUMMY');
 }
 
