@@ -76,6 +76,7 @@ const STRING = 1;
 export function getApproxSize(encrypted: ArrayBuffer): number {
     // OUTER BOX
     // 1. Nonce
+    // 2. Overhead (signed and encrypted)
 
     // INNER BOX
     // 1. Padding array length 1 byte [0::256] The value is divided by 8 to get actual padding.
@@ -84,7 +85,7 @@ export function getApproxSize(encrypted: ArrayBuffer): number {
     //    have an equal distribution of values).
     // 3. Flag 1 byte: string or ArrayBuffer?
 
-    return encrypted.byteLength - secretbox.nonceLength - 18;
+    return encrypted.byteLength - secretbox.nonceLength - secretbox.overheadLength - 18;
 }
 
 /**
