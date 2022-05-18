@@ -16,6 +16,7 @@
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, IdAccess} from './recipes';
+import {fileSize} from './system/storage-base';
 import {createFileWriteStream} from './system/storage-streams';
 import {getAllVersionMapEntries} from './version-map-query';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
@@ -51,22 +52,24 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
         // ? 'BLOB'
         // : 'CLOB';
 
-        const size = 0;
-
         // Write line for the hash:
         //   hash,[path],type,size\n
-        stream.write(`${data.hash},${lineNrPath.join('.')},${type},${size}\n`);
+        stream.write(`${data.hash},${lineNrPath.join('.')},${type},${data.size}\n`);
 
         // TODO Temporary - Until the iterator is changed to iterate over BLOBs and CLOBs nodes
-        data.links.blobs.forEach(h => {
-            const bSize = 0;
-            stream.write(`${h},${lineNrPath.join('.')}.${lineNr},BLOB,${bSize}\n`);
-        });
+        await Promise.all(
+            data.links.blobs.map(async h => {
+                const bSize = await fileSize(h);
+                stream.write(`${h},${lineNrPath.join('.')}.${lineNr},BLOB,${bSize}\n`);
+            })
+        );
 
-        data.links.clobs.forEach(h => {
-            const cSize = 0;
-            stream.write(`${h},${lineNrPath.join('.')}.${lineNr},CLOB,${cSize}\n`);
-        });
+        await Promise.all(
+            data.links.clobs.map(async h => {
+                const cSize = await fileSize(h);
+                stream.write(`${h},${lineNrPath.join('.')}.${lineNr},CLOB,${cSize}\n`);
+            })
+        );
 
         hashMap.set(data.hash, lineNr);
         lineNr += 1;
@@ -74,7 +77,8 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
 
     await iterateGraphFromObject(hash, collector, {
         idLinkIteration: ID_LINK_ITERATION.ID_OBJECT,
-        topDown: true
+        topDown: true,
+        filesize: true
     });
 
     await stream.end();
