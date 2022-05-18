@@ -29,6 +29,7 @@ export interface IteratorCbParamHash {
     links: LinkedObjectsHashList;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
     createdAtOrBefore?: number;
+    size?: number;
 }
 
 export interface IteratorCbParamIdHash {
@@ -38,6 +39,7 @@ export interface IteratorCbParamIdHash {
     links: LinkedObjectsHashList;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
     createdAtOrBefore?: number;
+    size?: number;
 }
 
 export interface IteratorCbParamBlob {
@@ -45,6 +47,7 @@ export interface IteratorCbParamBlob {
     hash: SHA256Hash<BLOB>;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
     createdAtOrBefore?: number;
+    size?: number;
 }
 
 export interface IteratorCbParamClob {
@@ -52,6 +55,7 @@ export interface IteratorCbParamClob {
     hash: SHA256Hash<CLOB>;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
     createdAtOrBefore?: number;
+    size?: number;
 }
 
 /**
@@ -107,6 +111,7 @@ const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
  * iterator gets a new timestamp for each version when it iterates over those. All other
  * objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
  * **Note:** This parameter should **not** be set when using
+ * @property {boolean} [filesize]
  * {@link iterateGraphFromAllVersionsOfIdObject} because when iterating over an ID object the
  * iterator automatically uses each version's timestamp.
  */
@@ -114,6 +119,7 @@ export interface ObjectGraphIteratorOptions {
     topDown?: boolean;
     idLinkIteration?: typeof ID_LINK_ITERATION[keyof typeof ID_LINK_ITERATION];
     rootCreationTimestamp?: number;
+    filesize?: boolean;
 }
 
 interface WalkerOptions {
@@ -121,6 +127,7 @@ interface WalkerOptions {
     topDown: boolean;
     idLinkIteration: typeof ID_LINK_ITERATION[keyof typeof ID_LINK_ITERATION];
     rootCreationTimestamp: undefined | number;
+    filesize: boolean;
 }
 
 /**
@@ -172,6 +179,7 @@ import type {
 } from './recipes';
 import {getObject} from './storage-unversioned-objects';
 import {getIdObject} from './storage-versioned-objects';
+import {fileSize} from './system/storage-base';
 import {flat} from './util/function';
 import type {LinkedObjectsHashList} from './util/object-find-links';
 import {findLinkedHashesInObject} from './util/object-find-links';
@@ -289,7 +297,7 @@ async function walk(
     hash: SHA256Hash | SHA256IdHash,
     isId: boolean,
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>,
-    {cb, idLinkIteration, topDown, rootCreationTimestamp}: WalkerOptions,
+    {cb, idLinkIteration, topDown, rootCreationTimestamp, filesize}: WalkerOptions,
     seenHashes: Set<SHA256Hash | SHA256IdHash> = new Set()
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
@@ -311,7 +319,8 @@ async function walk(
         cb,
         topDown,
         idLinkIteration,
-        rootCreationTimestamp
+        rootCreationTimestamp,
+        filesize
     } as const;
 
     seenHashes.add(hash);
@@ -321,6 +330,8 @@ async function walk(
         : await getObject(hash as SHA256Hash);
 
     const links = findLinkedHashesInObject(obj);
+
+    const size = filesize ? await fileSize(hash) : undefined;
 
     // Optimization: Create a copy only once.
     // WARNING: This array could be mutated by the callback if it's called. If we want a
@@ -334,7 +345,8 @@ async function walk(
               obj: obj as OneIdObjectTypes,
               links,
               path,
-              createdAtOrBefore: rootCreationTimestamp
+              createdAtOrBefore: rootCreationTimestamp,
+              size
           } as const)
         : ({
               type: 'hash',
@@ -342,7 +354,8 @@ async function walk(
               obj: obj as OneObjectTypes,
               links,
               path,
-              createdAtOrBefore: rootCreationTimestamp
+              createdAtOrBefore: rootCreationTimestamp,
+              size
           } as const);
 
     // Parent before children (top down)
@@ -392,7 +405,8 @@ async function walk(
                     cb,
                     topDown,
                     idLinkIteration,
-                    rootCreationTimestamp: timestamp
+                    rootCreationTimestamp: timestamp,
+                    filesize
                 },
                 seenHashes
             );
@@ -463,7 +477,8 @@ export async function iterateGraphFromObject(
     {
         idLinkIteration = ID_LINK_ITERATION.NONE,
         topDown = false,
-        rootCreationTimestamp
+        rootCreationTimestamp,
+        filesize = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     try {
@@ -471,7 +486,8 @@ export async function iterateGraphFromObject(
             cb,
             idLinkIteration,
             topDown,
-            rootCreationTimestamp
+            rootCreationTimestamp,
+            filesize
         });
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
@@ -505,7 +521,11 @@ export async function iterateGraphFromObject(
 export async function iterateGraphFromAllVersionsOfIdObject(
     idHash: SHA256IdHash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
-    {idLinkIteration = ID_LINK_ITERATION.NONE, topDown = false}: ObjectGraphIteratorOptions = {}
+    {
+        idLinkIteration = ID_LINK_ITERATION.NONE,
+        topDown = false,
+        filesize = false
+    }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
     // does not apply for what root objects we start from.
@@ -527,7 +547,8 @@ export async function iterateGraphFromAllVersionsOfIdObject(
                 cb,
                 idLinkIteration,
                 topDown,
-                rootCreationTimestamp: timestamp
+                rootCreationTimestamp: timestamp,
+                filesize
             });
         }
     } catch (err) {
