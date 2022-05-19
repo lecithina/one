@@ -27,6 +27,8 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
     const hashMap: Map<SHA256Hash | SHA256IdHash, number> = new Map();
     const stream = createFileWriteStream('utf8', hash, 'acache');
 
+    stream.write('[');
+
     let lineNr = 0;
 
     async function collector(data: IteratorCbParam): Promise<void> {
@@ -53,28 +55,35 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
         // : 'CLOB';
 
         // Write line for the hash:
-        //   hash,[path],type,size\n
-        stream.write(`${data.hash},${lineNrPath.join('.')},${type},${data.size}\n`);
+        //   [hash,[path],type,size]
+        stream.write(`${lineNr > 0 ? ',' : ''}[${data.hash},${lineNrPath},${type},${data.size}]`);
 
         // TODO Temporary - Until the iterator is changed to iterate over BLOBs and CLOBs nodes
+
         lineNrPath.push(lineNr);
+
+        hashMap.set(data.hash, lineNr);
+
+        // The lines for BLOB and CLOB *always* require a "," in front of the quadruple since
+        // they are never the first line
+        // BLOBs and CLOBs are NOT added to the hashMap - they don't have descendants so no need
+        // to remember the hashes:lineNr mapping used for paths.
 
         await Promise.all(
             data.links.blobs.map(async h => {
                 const bSize = await fileSize(h);
-                stream.write(`${h},${lineNrPath.join('.')},BLOB,${bSize}\n`);
+                stream.write(`,[${h},${lineNrPath},BLOB,${bSize}]`);
             })
         );
 
         await Promise.all(
             data.links.clobs.map(async h => {
                 const cSize = await fileSize(h);
-                stream.write(`${h},${lineNrPath.join('.')},CLOB,${cSize}\n`);
+                stream.write(`,[${h},${lineNrPath},CLOB,${cSize}]`);
             })
         );
 
-        hashMap.set(data.hash, lineNr);
-        lineNr += 1;
+        lineNr += data.links.blobs.length + data.links.clobs.length + 1;
     }
 
     await iterateGraphFromObject(hash, collector, {
@@ -82,6 +91,8 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
         topDown: true,
         filesize: true
     });
+
+    stream.write(']');
 
     await stream.end();
 }
