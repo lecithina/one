@@ -54,7 +54,11 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
 
         // Write line for the hash:
         //   [hash,[path],type,size]
-        stream.write(`${lineNr > 0 ? ',' : ''}[${data.hash},${lineNrPath},${type},${data.size}]`);
+        stream.write(
+            `${lineNr > 0 ? ',' : ''}["${data.hash}",${JSON.stringify(lineNrPath)},"${type}",${
+                data.size
+            }]`
+        );
 
         // TODO Temporary - Until the iterator is changed to iterate over BLOBs and CLOBs nodes
 
@@ -70,14 +74,14 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
         await Promise.all(
             data.links.blobs.map(async h => {
                 const bSize = await fileSize(h);
-                stream.write(`,[${h},${lineNrPath},BLOB,${bSize}]`);
+                stream.write(`,["${h}",${JSON.stringify(lineNrPath)},"BLOB",${bSize}]`);
             })
         );
 
         await Promise.all(
             data.links.clobs.map(async h => {
                 const cSize = await fileSize(h);
-                stream.write(`,[${h},${lineNrPath},CLOB,${cSize}]`);
+                stream.write(`,["${h}",${JSON.stringify(lineNrPath)},"CLOB",${cSize}]`);
             })
         );
 
