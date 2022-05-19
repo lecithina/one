@@ -15,14 +15,12 @@
 
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
-import type {Access, IdAccess} from './recipes';
 import {fileSize} from './system/storage-base';
 import {createFileWriteStream} from './system/storage-streams';
-import {getAllVersionMapEntries} from './version-map-query';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {createError} from './errors';
 
-async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
+export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
     // Maps each hash to the line-number for its entry in the meta-data file
     const hashMap: Map<SHA256Hash | SHA256IdHash, number> = new Map();
     const stream = createFileWriteStream('utf8', hash, 'acache');
@@ -95,21 +93,4 @@ async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
     stream.write(']');
 
     await stream.end();
-}
-
-/**
- * Create a meta-data file in storage space "acache" (Access cache) for every hash that access
- * is given to (one per Access object, 1...n for every IdAccess object)
- * @static
- * @async
- * @param {(Access|IdAccess)} accessObj
- * @returns {Promise<void>}
- */
-export async function createCachedMetaData(accessObj: Access | IdAccess): Promise<void> {
-    const objHashes =
-        accessObj.$type$ === 'Access'
-            ? [{hash: accessObj.object}]
-            : await getAllVersionMapEntries(accessObj.id);
-
-    await Promise.all(objHashes.map(({hash}) => createCachedMetaDataForObj(hash)));
 }
