@@ -10,9 +10,10 @@
  * @module
  */
 
-import {createCachedMetaData} from './access-meta-cache';
+import {createCachedMetaDataForObj} from './access-meta-cache';
 import {createError} from './errors';
 import type {Access, IdAccess} from './recipes';
+import {getAllVersionMapEntries} from './storage';
 import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
 import {SET_ACCESS_MODE} from './storage-base-common';
 import {getObjectByIdObj} from './storage-versioned-objects';
@@ -71,6 +72,22 @@ function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAc
     }
 
     return true;
+}
+
+/**
+ * Create a meta-data file in storage space "acache" (Access cache) for every hash that access
+ * is given to (one per Access object, 1...n for every IdAccess object)
+ * @private
+ * @param {(Access|IdAccess)} accessObj
+ * @returns {Promise<void>}
+ */
+async function createCachedMetaData(accessObj: Access | IdAccess): Promise<void> {
+    const objHashes =
+        accessObj.$type$ === 'Access'
+            ? [{hash: accessObj.object}]
+            : await getAllVersionMapEntries(accessObj.id);
+
+    await Promise.all(objHashes.map(({hash}) => createCachedMetaDataForObj(hash)));
 }
 
 /**
