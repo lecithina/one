@@ -216,7 +216,6 @@ import type {
     Access,
     BLOB,
     BlobCreationResult,
-    Chum,
     CLOB,
     ClobCreationResult,
     IdAccess,
@@ -321,7 +320,7 @@ async function collectWriterResults(writers: PlanWritersPromises): Promise<Write
             return acc;
         }, [] as BlobCreationResult[]),
 
-        // If their promise didn't reject those Plans are finished and they have a Plan
+        // If their promise didn't reject those Plans are finished, and they have a Plan
         // object with the collected results in storage. That's why all we need is the Plan
         // hash, anything else can be obtained from the Plan object of the respective sub-Plan.
         // Plan-rollback can simply use recursion.
@@ -368,7 +367,6 @@ async function createNewPlanResult<M extends string>(
     // object creation actions of the module.
     const {api: writeStorageApi, writers} = createPlanStorageAPI(
         planOptions,
-        planHash,
         // Sending them as direct parameters instead of using module exports: 1) Avoid circular
         // import, 2) since all exports are global, i.e. all other code can see and use all
         // exports, not exporting them is a code encapsulation measure to ensure only the code
@@ -378,7 +376,7 @@ async function createNewPlanResult<M extends string>(
         createObjectsWithImpurePlan
     );
 
-    // Synchronous - modules are pre-loaded. This happened below at the beginning of
+    // Synchronous - modules are preloaded. This happened below at the beginning of
     // buildInitialPlanObj.
     const moduleExports = requireModule(planOptions.module);
 
@@ -397,7 +395,7 @@ async function createNewPlanResult<M extends string>(
     // A Plan module's object creation function is only allowed to return object creation
     // results, nothing else. It does not have to return all objects it created, e.g. it can
     // choose to only return a/the top level object of a tree it creates.
-    // INITIALIZE WITH EMPTY ARRAY: Makes after-processing easier because it always is an array,
+    // INITIALIZE WITH EMPTY ARRAY: Makes after-processing easier because it is always an array,
     // even if there was Plan failure (remains empty) or if the Plan only created a single object.
     let returnedResults: PlanReturnTypeMany<M> | undefined;
 
@@ -426,7 +424,7 @@ async function createNewPlanResult<M extends string>(
             // That's why we have to make sure the object creating function is finished: If there
             // was a timeout the function is still running! We cannot cancel running (or scheduled
             // to run through an event) functions from other functions. When this is over we know
-            // the writers will all have finished and we don't miss anything that needs to be
+            // the writers will all have finished, and we don't miss anything that needs to be
             // considered in the rollback of the Plan.
             // Waiting for the result and catching errors also prevents "uncaught promise rejection"
             // errors if the rejection comes not from the timeout function but from the object
@@ -437,7 +435,7 @@ async function createNewPlanResult<M extends string>(
             // finished and that its promise has a(ny) result.
             // If the outer error "err" is from the timeout than that's the primary error that
             // should be reported, if the outer error is from the object-creation promise it is
-            // exactly the same as the one we ignore here so it will already be remembered and
+            // exactly the same as the one we ignore here, so it will already be remembered and
             // reported by the outer code. In either case we can ignore this inner error.
         }
 
@@ -449,7 +447,7 @@ async function createNewPlanResult<M extends string>(
         // - Error from the timeout() function
         // - undefined - no error
         // NOTE: Errors of the Plan are independent of errors in the intercepted storage write
-        // functions, unless the Plan's code let's them bubble up and cause this Plan failure.
+        // functions, unless the Plan's code lets them bubble up and cause this Plan failure.
         throw err;
     }
 
@@ -502,7 +500,7 @@ async function createNewPlanResult<M extends string>(
     const finalPlanObjMicrodata = convertObjToMicrodata(planObj);
 
     // Create the final Plan object to mark the end of the Plan (transaction). We already have the
-    // object and we don't need the details of the result of storing it apart from if it
+    // object, and we don't need the details of the result of storing it apart from if it
     // succeeded or not, which we get for free because in case of failure an error is thrown.
     // The Plan object is stored under the hash of the initial Plan object created before the
     // Plan was started, independent of the results logged in the final Plan object.
@@ -547,7 +545,7 @@ async function buildInitialPlanObj(
     const planStartTime = Date.now();
 
     // The module-loading is "serialized" just in case - unsure if it's actually necessary, but
-    // it does not hurt. The result of this first phase is the Plan object and it's hash.
+    // it does not hurt. The result of this first phase is the Plan object, and it's hash.
     const moduleLoader = await loadModule(planOptions.module);
 
     return {
