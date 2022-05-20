@@ -694,7 +694,7 @@ export async function exists(
 }
 
 /**
- * Uses node.js "fs.promises.stat" and the "size" property on the Stat object to get the filesize.
+ * Uses node.js "fs.promises.stat" and the "size" property on the Stat object to get the file size.
  * @static
  * @async
  * @param {string} filename
