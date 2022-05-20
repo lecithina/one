@@ -54,8 +54,7 @@ import type {
     OneIdObjectTypes,
     OneObjectTypes,
     OneUnversionedObjectTypes,
-    OneVersionedObjectTypes,
-    Plan
+    OneVersionedObjectTypes
 } from './recipes';
 import type {
     AnyObjectCreation,
@@ -86,7 +85,6 @@ import {isFunction} from './util/type-checks-basic';
  * per-Plan write-storage API-object for ONE object creating modules to use.
  * @static
  * @param {PlanOptions} planOptions
- * @param {SHA256Hash} planHash - The hash of the Plan creating the objects
  * @param {function(PlanOptions):void} checkPlanParams
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} createObjectsWithPurePlan
  * @param {function(PlanOptions,Array<*>):Promise<PlanResult>} createObjectsWithImpurePlan
@@ -94,7 +92,6 @@ import {isFunction} from './util/type-checks-basic';
  */
 export function createPlanStorageAPI(
     {versionMapPolicy = {} as VersionMapUpdatePolicy}: PlanOptions,
-    planHash: SHA256Hash<Plan>,
     checkPlanParams: (opt: PlanOptions) => void,
     createObjectsWithPurePlan: <M extends string>(
         opt: PlanOptions<M>,

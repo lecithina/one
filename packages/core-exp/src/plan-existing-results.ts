@@ -73,13 +73,11 @@ async function createPreviousUnversionedObjectResult<T extends OneUnversionedObj
  * @private
  * @param {ObjectCreationResult} previousResult - The previous result with a reference to
  * the object instead of the object itself
- * @param {SHA256Hash} planHash - Needed to include in the update to the version map
  * @param {VersionMapUpdatePolicy} versionMapPolicy
  * @returns {Promise<VersionedObjectResult>}
  */
 async function createPreviousVersionedObjectCreation<T extends OneVersionedObjectTypes>(
     previousResult: ObjectCreationResult<T>,
-    planHash: SHA256Hash<Plan>,
     versionMapPolicy: VersionMapUpdatePolicy
 ): Promise<VersionedObjectResult> {
     // For static type analysis, which assumes the "previousResult" object could be mutated by the
@@ -161,7 +159,6 @@ export async function handleExistingPurePlan<M extends string>(
                   // if the policy says that it should be updated.
                   createPreviousVersionedObjectCreation(
                       previousResult as ObjectCreationResult<OneVersionedObjectTypes>,
-                      planHash,
                       versionMapPolicy
                   )
                 : createPreviousUnversionedObjectResult(
