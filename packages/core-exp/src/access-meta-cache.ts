@@ -88,7 +88,7 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
     await iterateGraphFromObject(hash, collector, {
         idLinkIteration: ID_LINK_ITERATION.ID_OBJECT,
         topDown: true,
-        filesize: true
+        includeFileSize: true
     });
 
     stream.write(']');

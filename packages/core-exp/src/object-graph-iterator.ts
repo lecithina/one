@@ -111,7 +111,10 @@ const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
  * iterator gets a new timestamp for each version when it iterates over those. All other
  * objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
  * **Note:** This parameter should **not** be set when using
- * @property {boolean} [filesize]
+ * @property {boolean} [includeFileSize] - If `true` the callback's {@link IteratorCbParam} parameter
+ * is going to include the byte includeFileSize of the current node/object. When storage encryption is
+ * enabled the includeFileSize will be +-16 bytes of the true value due to random padding of 32 bytes
+ * added to the encrypted container.
  * {@link iterateGraphFromAllVersionsOfIdObject} because when iterating over an ID object the
  * iterator automatically uses each version's timestamp.
  */
@@ -119,7 +122,7 @@ export interface ObjectGraphIteratorOptions {
     topDown?: boolean;
     idLinkIteration?: typeof ID_LINK_ITERATION[keyof typeof ID_LINK_ITERATION];
     rootCreationTimestamp?: number;
-    filesize?: boolean;
+    includeFileSize?: boolean;
 }
 
 interface WalkerOptions {
@@ -127,7 +130,7 @@ interface WalkerOptions {
     topDown: boolean;
     idLinkIteration: typeof ID_LINK_ITERATION[keyof typeof ID_LINK_ITERATION];
     rootCreationTimestamp: undefined | number;
-    filesize: boolean;
+    includeFileSize: boolean;
 }
 
 /**
@@ -297,7 +300,7 @@ async function walk(
     hash: SHA256Hash | SHA256IdHash,
     isId: boolean,
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>,
-    {cb, idLinkIteration, topDown, rootCreationTimestamp, filesize}: WalkerOptions,
+    {cb, idLinkIteration, topDown, rootCreationTimestamp, includeFileSize}: WalkerOptions,
     seenHashes: Set<SHA256Hash | SHA256IdHash> = new Set()
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
@@ -320,7 +323,7 @@ async function walk(
         topDown,
         idLinkIteration,
         rootCreationTimestamp,
-        filesize
+        includeFileSize
     } as const;
 
     seenHashes.add(hash);
@@ -331,7 +334,7 @@ async function walk(
 
     const links = findLinkedHashesInObject(obj);
 
-    const size = filesize ? await fileSize(hash) : undefined;
+    const size = includeFileSize ? await fileSize(hash) : undefined;
 
     // Optimization: Create a copy only once.
     // WARNING: This array could be mutated by the callback if it's called. If we want a
@@ -406,7 +409,7 @@ async function walk(
                     topDown,
                     idLinkIteration,
                     rootCreationTimestamp: timestamp,
-                    filesize
+                    includeFileSize
                 },
                 seenHashes
             );
@@ -478,7 +481,7 @@ export async function iterateGraphFromObject(
         idLinkIteration = ID_LINK_ITERATION.NONE,
         topDown = false,
         rootCreationTimestamp,
-        filesize = false
+        includeFileSize = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     try {
@@ -487,7 +490,7 @@ export async function iterateGraphFromObject(
             idLinkIteration,
             topDown,
             rootCreationTimestamp,
-            filesize
+            includeFileSize
         });
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
@@ -524,7 +527,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
     {
         idLinkIteration = ID_LINK_ITERATION.NONE,
         topDown = false,
-        filesize = false
+        includeFileSize = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
@@ -548,7 +551,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
                 idLinkIteration,
                 topDown,
                 rootCreationTimestamp: timestamp,
-                filesize
+                includeFileSize
             });
         }
     } catch (err) {
