@@ -238,7 +238,7 @@ function retrieveInstanceIdHashesFromStore(): Array<SHA256IdHash<Instance>> {
 
     const instances = JSON.parse(content);
 
-    if (!Array.isArray(instances) || instances.every(value => isHash(value))) {
+    if (!Array.isArray(instances) || instances.some(value => !isHash(value))) {
         throw createError('SB-RIFS1', {instances});
     }
 
