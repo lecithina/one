@@ -13,7 +13,6 @@
 import {randomBytes, secretbox} from 'tweetnacl';
 
 import {createError} from '../errors';
-import {hexToUint8Array, isHexString} from '../util/arraybuffer-to-and-from-hex-string';
 import {isString} from '../util/type-checks-basic';
 import {deriveBinaryKey} from './crypto-scrypt';
 import {getDbInstance} from './storage-base';
@@ -102,11 +101,7 @@ export function encryptKey(key: string): ArrayBuffer {
         throw createError('SC-EK2');
     }
 
-    const encryptedKey = secretbox(
-        isHexString(key) ? hexToUint8Array(key) : ENCODER.encode(key),
-        filenameNonce,
-        filenameEncryptionKey
-    );
+    const encryptedKey = secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey);
 
     return encryptedKey.buffer.slice(
         encryptedKey.byteOffset,
