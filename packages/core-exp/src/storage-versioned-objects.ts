@@ -148,7 +148,7 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
-    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
+    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<VersionedObjectResult<T>> {
     if (!isObject(obj)) {
         throw createError('SVO-SO1', {type: obj === null ? 'null' : typeof obj, obj});
