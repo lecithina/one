@@ -115,7 +115,7 @@ export function createRequestFunctions(
     // Entries are removed for all hashes for which "acknowledge" messages where sent.
     const objectTransfers: Map<
         SHA256Hash<HashTypes> | SHA256IdHash,
-        Promise<AnyObjectCreation | FileCreation<any>>
+        Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>
     > = new Map();
 
     // Helper object: Keep track of dependent objects to only write a (parent) if/when all
@@ -126,8 +126,8 @@ export function createRequestFunctions(
     // This map keeps *temporary* promises when we encounter hashes which neither exist locally
     // nor is there a transfer even requested yet.
     const awaitedTransfers: Map<
-        SHA256Hash<HashTypes>,
-        TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any>>>
+        SHA256Hash<HashTypes> | SHA256IdHash,
+        TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>>
     > = new Map();
 
     /**
@@ -139,7 +139,7 @@ export function createRequestFunctions(
         return ((
             hash: SHA256Hash<HashTypes>,
             ...otherArgs
-        ): Promise<AnyObjectCreation | FileCreation<BLOB | CLOB>> => {
+        ): Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> => {
             let transfer = objectTransfers.get(hash);
 
             if (transfer === undefined) {
@@ -167,8 +167,8 @@ export function createRequestFunctions(
      * @returns {Promise<undefined|AnyObjectCreation|FileCreation<BLOB|CLOB>>}
      */
     async function getOrCreateTransferPromise(
-        hash: SHA256Hash<HashTypes>
-    ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB>> {
+        hash: SHA256Hash<HashTypes> | SHA256IdHash
+    ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> {
         const transfer = objectTransfers.get(hash);
 
         if (transfer !== undefined) {
@@ -181,13 +181,14 @@ export function createRequestFunctions(
 
         const awaitedTransfer = awaitedTransfers.get(hash);
 
-        // TODO - later EDIT: I forgot why I added "TODO" here... let this be a lesson, ALWAYS
-        //  write a text!
         if (awaitedTransfer !== undefined) {
             return awaitedTransfer.promise;
         }
 
-        const p = createTrackingPromise<Promise<AnyObjectCreation | FileCreation<BLOB | CLOB>>>();
+        const p =
+            createTrackingPromise<
+                Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation>
+            >();
         awaitedTransfers.set(hash, p);
         return p.promise;
     }
@@ -222,7 +223,7 @@ export function createRequestFunctions(
         const links = findLinkedHashesInObject(obj);
 
         await Promise.all(
-            concatArrays(links.references, links.clobs, links.blobs).map(hash =>
+            concatArrays(links.references, links.idReferences, links.clobs, links.blobs).map(hash =>
                 getOrCreateTransferPromise(hash)
             )
         );
