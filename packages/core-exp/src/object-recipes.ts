@@ -478,12 +478,8 @@ function resolveNestedRuleInheritanceInItemtype(object: any, key: string): Recip
  * rule to inherit from, otherwise returns the source rule itself
  */
 export function resolveRuleInheritance(source: RecipeRule): RecipeRule {
-    if (source.itemtype === undefined && source.inheritFrom !== undefined) {
-        return resolveSimpleRuleInheritance(source);
-    }
-
-    if (source.itemtype === undefined && source.inheritFrom === undefined) {
-        return source;
+    if (source.itemtype === undefined) {
+        return source.inheritFrom === undefined ? source : resolveSimpleRuleInheritance(source);
     }
 
     return resolveNestedRuleInheritanceInItemtype(source, 'inheritFrom');
