@@ -448,11 +448,11 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
  * @returns {RecipeRule | undefined}
  */
 function resolveNestedRuleInheritanceInItemtype(object: any, key: string): RecipeRule {
-    const newObject = clone(object);
-
-    if (Object.prototype.hasOwnProperty.call(newObject, key)) {
-        return resolveSimpleRuleInheritance(newObject);
+    if (Object.prototype.hasOwnProperty.call(object, key)) {
+        return resolveSimpleRuleInheritance(object);
     }
+
+    const newObject = clone(object);
 
     for (const objectKey of Object.keys(newObject)) {
         const value = newObject[objectKey];
