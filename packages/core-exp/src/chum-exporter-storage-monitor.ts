@@ -198,7 +198,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Grap
             // flat list and perform all transfers in parallel the partial sequentialization is
             // implemented per received object on the side of the importer.
             topDown: false,
-            idLinkIteration: ID_LINK_ITERATION.NONE,
+            idLinkIteration: ID_LINK_ITERATION.ID_OBJECT,
             rootCreationTimestamp: timestamp
         });
     };
