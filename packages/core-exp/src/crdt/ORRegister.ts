@@ -280,36 +280,31 @@ export class ORRegister implements CRDTImplementation {
             );
         }
 
-        let minElement = activeElements[0];
+        let maxElement = activeElements[0];
 
         for (const activeElement of activeElements.slice(1)) {
-            if (minElement.timestamp === Number.MAX_SAFE_INTEGER) {
-                minElement = activeElement;
+            if (activeElement.timestamp > maxElement.timestamp) {
+                maxElement = activeElement;
+                continue;
+            } else if (activeElement.timestamp < maxElement.timestamp) {
                 continue;
             }
 
-            if (activeElement.timestamp < minElement.timestamp) {
-                minElement = activeElement;
+            if (activeElement.uniqueId > maxElement.uniqueId) {
+                maxElement = activeElement;
                 continue;
-            } else if (activeElement.timestamp > minElement.timestamp) {
-                continue;
-            }
-
-            if (activeElement.uniqueId < minElement.uniqueId) {
-                minElement = activeElement;
-                continue;
-            } else if (activeElement.uniqueId > minElement.uniqueId) {
+            } else if (activeElement.uniqueId < maxElement.uniqueId) {
                 continue;
             }
 
             const serializedNew = convertValue(rule, activeElement.value);
-            const serializedMin = convertValue(rule, minElement.value);
+            const serializedMin = convertValue(rule, maxElement.value);
 
-            if (serializedNew < serializedMin) {
-                minElement = activeElement;
+            if (serializedNew > serializedMin) {
+                maxElement = activeElement;
             }
         }
 
-        return minElement.value;
+        return maxElement.value;
     }
 }
