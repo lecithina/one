@@ -49,7 +49,7 @@ const OneTest$CRDTOrRegisterRecipe: CrdtRecipe = {
 const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTOrRegisterRecipe];
 
 // ---------------------- Tests ----------------------
-describe('CRDT ORSet test.', () => {
+describe('CRDT ORRegister test.', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await initCrdtModules();
