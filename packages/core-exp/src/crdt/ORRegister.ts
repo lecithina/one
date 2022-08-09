@@ -22,18 +22,22 @@ import type {CRDTImplementation} from './CRDTImplementation';
  * uniqueId - a unique id generated when a new entry is added to the list
  * value - the value added to the list
  */
-export interface MetaListEntry {
+interface AddListEntry {
     timestamp: number;
     uniqueId: string;
     value: unknown;
 }
 
+interface RemoveListEntry {
+    uniqueId: string;
+}
+
 /**
  * The structure of the metadata of this crdt.
  */
-export interface ORRegisterMetaData {
-    addList: MetaListEntry[];
-    removeList: MetaListEntry[];
+interface ORRegisterMetaData {
+    addList: AddListEntry[];
+    removeList: RemoveListEntry[];
 }
 
 /**
@@ -74,11 +78,7 @@ function isORRegisterMetadata(data: unknown): data is ORRegisterMetaData {
         return false;
     }
 
-    if (
-        !data.removeList.every(
-            removeEntry => isString(removeEntry.uniqueId) && isInteger(removeEntry.timestamp)
-        )
-    ) {
+    if (!data.removeList.every(removeEntry => isString(removeEntry.uniqueId))) {
         return false;
     }
 
@@ -126,14 +126,6 @@ export class ORRegister implements CRDTImplementation {
                             {
                                 itemprop: 'uniqueId',
                                 itemtype: {type: 'string'}
-                            },
-                            {
-                                itemprop: 'timestamp',
-                                itemtype: {type: 'number'}
-                            },
-                            {
-                                itemprop: 'value',
-                                inheritFrom: {rule: path, extract: 'CollectionItemType'}
                             }
                         ]
                     }
@@ -157,43 +149,45 @@ export class ORRegister implements CRDTImplementation {
             };
         }
 
-        const serializedOld = convertValue(rule, dataOld);
-        const serializedNew = convertValue(rule, dataNew);
-
         if (!isORRegisterMetadata(metadataOld)) {
             throw new Error(`Old metadata has invalid format: ${metadataOld}`);
         }
+
+        // Check if data has changed, if not then do nothing
+        const serializedOld = convertValue(rule, dataOld);
+        const serializedNew = convertValue(rule, dataNew);
 
         if (serializedOld === serializedNew) {
             return metadataOld;
         }
 
-        const oldAddListEntry = metadataOld.addList[metadataOld.addList.length - 1];
+        // Update remove list: Add all elements of the old addList to the remove list.
+        const removeList = [
+            ...new Set([
+                ...metadataOld.removeList.map(entry => entry.uniqueId),
+                ...metadataOld.addList.map(entry => entry.uniqueId)
+            ])
+        ].map(entry => ({uniqueId: entry}));
 
-        metadataOld.removeList.push(oldAddListEntry);
-
-        metadataOld.addList.push({
+        // Update add list: Push a new element to the add list
+        const addList = metadataOld.addList.concat({
             uniqueId: await createRandomString(),
             timestamp: Date.now(),
             value: dataNew
         });
 
-        return {
-            addList: metadataOld.addList,
-            removeList: metadataOld.removeList
-        };
+        return {addList, removeList};
     }
 
     async mergeMetaData(
         objLatestVersion: unknown,
-        metadataLatestVersionParam: unknown,
+        metadataLatestVersion: unknown,
         objToMerge: unknown,
         metadataToMerge: unknown,
         rule: Readonly<RecipeRule>
     ): Promise<{metadata: ORRegisterMetaData; data: unknown}> {
-        let metadataLatestVersion = metadataLatestVersionParam;
-
         if (metadataLatestVersion === undefined) {
+            // eslint-disable-next-line no-param-reassign
             metadataLatestVersion = {addList: [], removeList: []};
         }
 
@@ -205,6 +199,7 @@ export class ORRegister implements CRDTImplementation {
             throw new Error(`Merge metadata has invalid format: ${metadataToMerge}`);
         }
 
+        // If the latest version is non-existent, then just use the version that shall be merged
         if (objLatestVersion === undefined) {
             return {
                 data: objToMerge,
@@ -212,20 +207,20 @@ export class ORRegister implements CRDTImplementation {
             };
         }
 
-        const mergedMetadataAddList = ORRegister.mergeDeduplicateList(
+        const mergedMetadataAddList = ORRegister.mergeAndDeduplicateLists(
             metadataLatestVersion.addList,
             metadataToMerge.addList
         );
-        const mergedMetadataRemoveList = ORRegister.mergeDeduplicateList(
+        const mergedMetadataRemoveList = ORRegister.mergeAndDeduplicateLists(
             metadataLatestVersion.removeList,
             metadataToMerge.removeList
         );
 
-        const mergedValue = ORRegister.computeMergeValue(
-            objLatestVersion,
-            metadataLatestVersion,
-            objToMerge,
-            metadataToMerge,
+        const derivedValue = ORRegister.caculateValueFromMetadata(
+            {
+                addList: mergedMetadataAddList,
+                removeList: mergedMetadataRemoveList
+            },
             rule
         );
 
@@ -234,104 +229,82 @@ export class ORRegister implements CRDTImplementation {
                 addList: mergedMetadataAddList,
                 removeList: mergedMetadataRemoveList
             },
-            data: mergedValue
+            data: derivedValue
         };
     }
 
-    private static computeMergeValue(
-        objLatestVersion: unknown,
-        metadataLatestVersion: ORRegisterMetaData,
-        objToMerge: unknown,
-        metadataToMerge: ORRegisterMetaData,
-        rule: Readonly<RecipeRule>
-    ): unknown {
-        const serializedOld = convertValue(rule, objLatestVersion);
-        const serializedNew = convertValue(rule, objToMerge);
+    /**
+     * Merge and filter the duplicates based on unique ids.
+     *
+     * Note that the duplicate check only happens between the two lists. If list1 already has
+     * duplicates the output list will also have those duplicates.
+     *
+     * @param {AddListEntry[]} list1
+     * @param {AddListEntry[]} list2
+     * @returns {AddListEntry[]}
+     * @private
+     */
+    private static mergeAndDeduplicateLists<T extends AddListEntry | RemoveListEntry>(
+        list1: T[],
+        list2: T[]
+    ): T[] {
+        const mergedList = [...list1];
 
-        if (serializedOld === serializedNew) {
-            return objToMerge;
+        for (const entry2 of list2) {
+            if (list1.findIndex(entry1 => entry1.uniqueId === entry2.uniqueId) === -1) {
+                mergedList.push(entry2);
+            }
         }
 
-        const objToMergeMetaListEntry = metadataToMerge.addList.find(
-            el => convertValue(rule, el.value) === serializedNew
-        );
-
-        if (objToMergeMetaListEntry === undefined) {
-            throw new Error(
-                `Object to merge not found in its metadata. Metadata: ${metadataToMerge.addList}. 
-                Object: ${objToMerge}. Rule: ${rule}`
-            );
-        }
-
-        if (
-            metadataLatestVersion.removeList.some(
-                el =>
-                    el.timestamp === objToMergeMetaListEntry.timestamp &&
-                    el.uniqueId === objToMergeMetaListEntry.uniqueId
-            )
-        ) {
-            return objLatestVersion;
-        }
-
-        const objLatestVersionMetaListEntry = metadataLatestVersion.addList.find(
-            el => convertValue(rule, el.value) === serializedOld
-        );
-
-        if (objLatestVersionMetaListEntry === undefined) {
-            throw new Error(
-                `Object latest version not found in metadata. Metadata: 
-                ${metadataLatestVersion.addList}. Object: ${objLatestVersion}. Rule: ${rule}`
-            );
-        }
-
-        if (
-            metadataToMerge.removeList.some(
-                el =>
-                    el.timestamp === objLatestVersionMetaListEntry.timestamp &&
-                    el.uniqueId === objLatestVersionMetaListEntry.uniqueId
-            )
-        ) {
-            return objToMerge;
-        }
-
-        if (objLatestVersionMetaListEntry.timestamp > objToMergeMetaListEntry.timestamp) {
-            return objLatestVersion;
-        }
-
-        if (objLatestVersionMetaListEntry.timestamp < objToMergeMetaListEntry.timestamp) {
-            return objToMerge;
-        }
-
-        // if timestamps are equal
-        if (serializedOld < serializedNew) {
-            return objToMerge;
-        }
-
-        return objLatestVersion;
+        return mergedList;
     }
 
     /**
-     * Merge and filter the duplicates based on unique ids and timestamps.
-     * @param {MetaListEntry[]} list1
-     * @param {MetaListEntry[]} list2
-     * @returns {MetaListEntry[]}
+     * Calculate the value based on metadata.
+     *
+     * @param {ORRegisterMetaData} metaData
+     * @param {RecipeRule} rule
+     * @returns {AddListEntry}
      * @private
      */
-    private static mergeDeduplicateList(
-        list1: MetaListEntry[],
-        list2: MetaListEntry[]
-    ): MetaListEntry[] {
-        const mergedList = [...list1, ...list2];
+    private static caculateValueFromMetadata(
+        metaData: ORRegisterMetaData,
+        rule: RecipeRule
+    ): unknown {
+        const removeListIds = new Set(metaData.removeList.map(entry => entry.uniqueId));
+        const activeElements = metaData.addList.filter(entry => !removeListIds.has(entry.uniqueId));
 
-        return mergedList.filter((elem: MetaListEntry, index: number, self: MetaListEntry[]) => {
-            return (
-                index ===
-                self.findIndex(
-                    metaListEntry =>
-                        metaListEntry.uniqueId === elem.uniqueId &&
-                        metaListEntry.timestamp === elem.timestamp
-                )
+        if (activeElements.length === 0) {
+            throw new Error(
+                'The metadata has no elements left. At least one element is mandatory.'
             );
-        });
+        }
+
+        let maxElement = activeElements[0];
+
+        for (const activeElement of activeElements.slice(1)) {
+            if (activeElement.timestamp > maxElement.timestamp) {
+                maxElement = activeElement;
+                continue;
+            } else if (activeElement.timestamp < maxElement.timestamp) {
+                continue;
+            }
+
+            if (activeElement.uniqueId > maxElement.uniqueId) {
+                maxElement = activeElement;
+                continue;
+            } else if (activeElement.uniqueId < maxElement.uniqueId) {
+                continue;
+            }
+
+            const serializedNew = convertValue(rule, activeElement.value);
+            const serializedMin = convertValue(rule, maxElement.value);
+
+            if (serializedNew > serializedMin) {
+                maxElement = activeElement;
+            }
+        }
+
+        return maxElement.value;
     }
 }

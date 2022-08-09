@@ -23,7 +23,7 @@ import type {RecipeRule} from '../recipes';
  * uniqueId - a unique id generated when a new entry is added to the list
  * value - the value added to the list
  */
-export interface MetaListEntry {
+interface MetaListEntry {
     uniqueId: string;
     value: unknown;
 }
@@ -31,7 +31,7 @@ export interface MetaListEntry {
 /**
  * The structure of the metadata of this crdt.
  */
-export interface ORSetMetaData {
+interface ORSetMetaData {
     addList: MetaListEntry[];
     removeList: MetaListEntry[];
 }
