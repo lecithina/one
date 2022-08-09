@@ -22,20 +22,20 @@ import type {CRDTImplementation} from './CRDTImplementation';
  * uniqueId - a unique id generated when a new entry is added to the list
  * value - the value added to the list
  */
-export interface AddListEntry {
+interface AddListEntry {
     timestamp: number;
     uniqueId: string;
     value: unknown;
 }
 
-export interface RemoveListEntry {
+interface RemoveListEntry {
     uniqueId: string;
 }
 
 /**
  * The structure of the metadata of this crdt.
  */
-export interface ORRegisterMetaData {
+interface ORRegisterMetaData {
     addList: AddListEntry[];
     removeList: RemoveListEntry[];
 }

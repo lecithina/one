@@ -17,7 +17,7 @@ import type {CRDTImplementation} from './CRDTImplementation';
 /**
  * The structure of the metadata of this crdt.
  */
-export interface LWWRegisterMetaData {
+interface LWWRegisterMetaData {
     timestamp: number;
 }
 
