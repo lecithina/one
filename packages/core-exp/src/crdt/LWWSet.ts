@@ -18,7 +18,7 @@ import {ruleHasItemType, isListItemType} from '../util/type-checks';
 import {isInteger, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
-export interface MetaListEntry {
+interface MetaListEntry {
     timestamp: number;
     value: unknown;
 }
@@ -30,7 +30,7 @@ type MetaListEntryWithHash = MetaListEntry & {
 /**
  * The structure of the metadata of this crdt.
  */
-export interface LWWSetMetaData {
+interface LWWSetMetaData {
     addList: MetaListEntry[];
     removeList: MetaListEntry[];
 }
