@@ -57,6 +57,7 @@
         "@types/mocha": "*",
         "@types/node": "*",
         "@types/sinon": "*",
+        "@types/sinonjs__fake-timers": "^8.1.2",
         "@types/ws": "*",
         "@typescript-eslint/eslint-plugin": "*",
         "@typescript-eslint/parser": "*",
