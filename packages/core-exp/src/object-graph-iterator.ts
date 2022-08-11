@@ -527,6 +527,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
     {
         idLinkIteration = ID_LINK_ITERATION.NONE,
         topDown = false,
+        rootCreationTimestamp = 0,
         includeFileSize = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
@@ -545,14 +546,16 @@ export async function iterateGraphFromAllVersionsOfIdObject(
         // serialization we get a predictable order following the sequence of versions, from
         // oldest to newest.
         for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-            // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, false, [], {
-                cb,
-                idLinkIteration,
-                topDown,
-                rootCreationTimestamp: timestamp,
-                includeFileSize
-            });
+            if (timestamp > rootCreationTimestamp) {
+                // eslint-disable-next-line no-await-in-loop
+                await walk(childHash, false, [], {
+                    cb,
+                    idLinkIteration,
+                    topDown,
+                    rootCreationTimestamp: timestamp,
+                    includeFileSize
+                });
+            }
         }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
