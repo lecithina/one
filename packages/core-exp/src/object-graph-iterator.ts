@@ -427,7 +427,7 @@ async function walk(
  * function returns a promise that resolves when all nodes have been visited, or rejects when
  * there was an error - for example in the given per-node callback function.
  *
- * - Depth first: The algorithm descends down the first link it finds in an object, and only when
+ * - Depth first: The algorithm descends the first link it finds in an object, and only when
  *   it went all the way down and visited all nodes on the linked object does it visit the next
  *   link in the current object.
  *
@@ -536,7 +536,7 @@ export async function iterateGraphFromAllVersionsOfIdObject(
     const hashesForIdReferences = await getAllHashesForIdHashes([idHash]);
 
     try {
-        // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
+        // IMPORTANT - Actually - not sure of it is, we just do it this way: Sequentially -
         // not in parallel, that's why we don't use Promise.all() combined with .map().
         // The sequence of calls to the callback function should be more or less predictable
         // (the more tree-like the graph the easier it is to predict bottom-up or top-down
