@@ -125,7 +125,7 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
 const SIMULTANEOUS_ITERATORS = 1;
 
 /**
- * Find [Id]Access object hashes granting access to groups that the Person *currently* s a
+ * Find Access and IdAccess object hashes granting access to groups that the Person *currently* s a
  * member of.
  * Two steps:
  * - From [Id]Person => Group (only groups where the latest version includes Person)
@@ -461,7 +461,7 @@ export function createFindAccessibleObjects(
 
             // Find BOTH Access and IdAccess - It is the same until the actual iteration, which is
             // handled in iterateOverAccessibleGraph. By then we have the actual Access object
-            // loaded to see its type. Before then we only have teh hashes but mixing the two Object
+            // loaded to see its type. Before that we only have the hashes, but mixing the two
             // types in processAccessObjData is fine.
             const initialSyncFinished = await processAccessObjData(
                 personAcces,
