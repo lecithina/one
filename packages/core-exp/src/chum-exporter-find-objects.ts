@@ -454,7 +454,8 @@ export function createFindAccessibleObjects(
             // "createdAfter" timestamp is used to filter "Access" graph roots.
             const [personAcces, personIdAccess, personGroupAccess] = await Promise.all([
                 getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'Access', createdAfter),
-                getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'IdAccess', createdAfter),
+                // createdAfter not used, because ID hashes can include newer concrete versions
+                getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'IdAccess'),
                 findAccessObjsForGroupsWithPerson(remotePersonIdHash)
             ]);
 
