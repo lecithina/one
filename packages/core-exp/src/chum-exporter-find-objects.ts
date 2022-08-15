@@ -93,13 +93,14 @@ import type {
 import {
     createStopIteratorError,
     ID_LINK_ITERATION,
-    iterateGraphFromAllVersionsOfIdObject,
-    iterateGraphFromObject
+    iterateGraphFromObject,
+    STOP_ITERATOR_ERROR
 } from './object-graph-iterator';
 import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {concatArrays, flat} from './util/function';
+import {getAllHashesForIdHashes} from './util/hashes-from-id';
 import type {TrackingPromiseObj} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isInteger} from './util/type-checks-basic';
@@ -219,6 +220,70 @@ function createCollectHashesCb(
         // through Reference object links.
         await addHashAndWaitForRemote(objectData);
     };
+}
+
+/**
+ * Same as {@link iterateGraphFromObject} but it takes an ID hash instead of a hash and calls the
+ * iterator for each version of the ID object.
+ * @static
+ * @async
+ * @param {SHA256IdHash} idHash - A SHA-256 ID hash of a versioned object
+ * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
+ * for each ONE object node. It receives the ONE object and an object with lists of hash links
+ * found in the object as arguments. If the callback function returns a promise the iteration
+ * waits until the promise resolves before proceeding. Return values are ignored.
+ * @param {ObjectGraphIteratorOptions} [options] - An optional options object
+ * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIteratorError`.
+ */
+async function iterateGraphFromAllVersionsOfIdObject(
+    idHash: SHA256IdHash,
+    cb: (param: IteratorCbParam) => void | Promise<void>,
+    {
+        idLinkIteration = ID_LINK_ITERATION.NONE,
+        topDown = false,
+        rootCreationTimestamp = 0,
+        includeFileSize = false
+    }: ObjectGraphIteratorOptions = {}
+): Promise<boolean> {
+    // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
+    // does not apply for what root objects we start from.
+    const hashesForIdReferences = await getAllHashesForIdHashes([idHash]);
+
+    try {
+        // IMPORTANT - Actually - not sure of it is, we just do it this way: Sequentially -
+        // not in parallel, that's why we don't use Promise.all() combined with .map().
+        // The sequence of calls to the callback function should be more or less predictable
+        // (the more tree-like the graph the easier it is to predict bottom-up or top-down
+        // movement). While it would be possible to parallelize walking through the
+        // sub-graphs of which the respective versioned object is a root the callback would
+        // be called for objects in each sub-graph in more or less random order. By forcing
+        // serialization we get a predictable order following the sequence of versions, from
+        // oldest to newest.
+        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
+            if (timestamp > rootCreationTimestamp) {
+                // eslint-disable-next-line no-await-in-loop
+                await iterateGraphFromObject(childHash, cb, {
+                    idLinkIteration,
+                    topDown,
+                    rootCreationTimestamp: timestamp,
+                    includeFileSize
+                });
+            }
+        }
+    } catch (err) {
+        // If the callback function throws this particular error the iterator just stops, but
+        // the overall promise status remains a success.
+        if (err.name === STOP_ITERATOR_ERROR) {
+            return false;
+        }
+
+        throw err;
+    }
+
+    return true;
 }
 
 /**
