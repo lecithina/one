@@ -25,6 +25,7 @@
     "homepage": "https://github.com/refinio/one.core/",
     "types": "./lib/@OneObjectInterfaces.d.ts",
     "scripts": {
+        "prepare": "node ./scripts/prepare.js",
         "prepublishOnly": "node ./scripts/prepublishOnly.js",
         "preinstall": "node ./scripts/preinstall.js",
         "install": "node ./scripts/install.js",
