@@ -225,14 +225,17 @@ function createCollectHashesCb(
 /**
  * Same as {@link iterateGraphFromObject} but it takes an ID hash instead of a hash and calls the
  * iterator for each version of the ID object.
+ * @private
  * @static
  * @async
  * @param {SHA256IdHash} idHash - A SHA-256 ID hash of a versioned object
+ * @param {number} createdAfter - Exclude concrete versions of the ID hash from iteration that were
+ * created at or before the given timestamp (timestamp of the last full-sync chum exchange)
  * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
  * for each ONE object node. It receives the ONE object and an object with lists of hash links
  * found in the object as arguments. If the callback function returns a promise the iteration
  * waits until the promise resolves before proceeding. Return values are ignored.
- * @param {ObjectGraphIteratorOptions} [options] - An optional options object
+ * @param {ObjectGraphIteratorOptions} options - An optional options object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
@@ -240,13 +243,9 @@ function createCollectHashesCb(
  */
 async function iterateGraphFromAllVersionsOfIdObject(
     idHash: SHA256IdHash,
+    createdAfter: number,
     cb: (param: IteratorCbParam) => void | Promise<void>,
-    {
-        idLinkIteration = ID_LINK_ITERATION.NONE,
-        topDown = false,
-        rootCreationTimestamp = 0,
-        includeFileSize = false
-    }: ObjectGraphIteratorOptions = {}
+    {idLinkIteration, topDown}: ObjectGraphIteratorOptions
 ): Promise<boolean> {
     // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
     // does not apply for what root objects we start from.
@@ -263,13 +262,12 @@ async function iterateGraphFromAllVersionsOfIdObject(
         // serialization we get a predictable order following the sequence of versions, from
         // oldest to newest.
         for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-            if (timestamp > rootCreationTimestamp) {
+            if (timestamp > createdAfter) {
                 // eslint-disable-next-line no-await-in-loop
                 await iterateGraphFromObject(childHash, cb, {
                     idLinkIteration,
                     topDown,
-                    rootCreationTimestamp: timestamp,
-                    includeFileSize
+                    rootCreationTimestamp: timestamp
                 });
             }
         }
@@ -299,6 +297,7 @@ async function iterateGraphFromAllVersionsOfIdObject(
  * @param {HashesCollectorFn} collector
  * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
+ * @param {number} createdAfter
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
@@ -307,7 +306,8 @@ async function iterateGraphFromAllVersionsOfIdObject(
  */
 function createIterateOverAccessibleGraphFn(
     collector: HashesCollectorFn,
-    addIdLinkHashes: (hashes: SHA256IdHash[]) => void
+    addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
+    createdAfter: number
 ): GraphIteratorFn {
     return async function iterateOverAccessibleGraph({hash, timestamp}) {
         // Reason for not loading the Access object:
@@ -342,7 +342,12 @@ function createIterateOverAccessibleGraphFn(
         };
 
         return accessObj.$type$ === 'IdAccess'
-            ? await iterateGraphFromAllVersionsOfIdObject(accessObj.id, collector, options)
+            ? await iterateGraphFromAllVersionsOfIdObject(
+                  accessObj.id,
+                  createdAfter,
+                  collector,
+                  options
+              )
             : await iterateGraphFromObject(accessObj.object, collector, options);
     };
 }
@@ -500,7 +505,8 @@ export function createFindAccessibleObjects(
 
         const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
-            addMonitoredIdHashes
+            addMonitoredIdHashes,
+            createdAfter
         );
         const processAccessObjData = createProcessAccessObjDataFn(iterateOverAccessibleGraph);
 
