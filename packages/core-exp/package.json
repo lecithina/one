@@ -42,9 +42,7 @@
     "dependencies": {
         "base64-js": "*",
         "scrypt-js": "*",
-        "tweetnacl": "*"
-    },
-    "devDependencies": {
+        "tweetnacl": "*",
         "@babel/core": "*",
         "@babel/plugin-transform-modules-commonjs": "*",
         "@babel/plugin-transform-modules-systemjs": "*",
@@ -76,5 +74,7 @@
         "systemjs": "^0.21.5",
         "typescript": "*",
         "ws": "*"
+    },
+    "devDependencies": {
     }
 }
