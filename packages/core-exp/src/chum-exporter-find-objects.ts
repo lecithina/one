@@ -93,13 +93,14 @@ import type {
 import {
     createStopIteratorError,
     ID_LINK_ITERATION,
-    iterateGraphFromAllVersionsOfIdObject,
-    iterateGraphFromObject
+    iterateGraphFromObject,
+    STOP_ITERATOR_ERROR
 } from './object-graph-iterator';
 import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {concatArrays, flat} from './util/function';
+import {getAllHashesForIdHashes} from './util/hashes-from-id';
 import type {TrackingPromiseObj} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isInteger} from './util/type-checks-basic';
@@ -125,7 +126,7 @@ const MessageBus = createMessageBus('chum-exporter-find-objects');
 const SIMULTANEOUS_ITERATORS = 1;
 
 /**
- * Find [Id]Access object hashes granting access to groups that the Person *currently* s a
+ * Find Access and IdAccess object hashes granting access to groups that the Person *currently* s a
  * member of.
  * Two steps:
  * - From [Id]Person => Group (only groups where the latest version includes Person)
@@ -222,6 +223,68 @@ function createCollectHashesCb(
 }
 
 /**
+ * Same as {@link iterateGraphFromObject} but it takes an ID hash instead of a hash and calls the
+ * iterator for each version of the ID object.
+ * @private
+ * @static
+ * @async
+ * @param {SHA256IdHash} idHash - A SHA-256 ID hash of a versioned object
+ * @param {number} createdAfter - Exclude concrete versions of the ID hash from iteration that were
+ * created at or before the given timestamp (timestamp of the last full-sync chum exchange)
+ * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
+ * for each ONE object node. It receives the ONE object and an object with lists of hash links
+ * found in the object as arguments. If the callback function returns a promise the iteration
+ * waits until the promise resolves before proceeding. Return values are ignored.
+ * @param {ObjectGraphIteratorOptions} options - An optional options object
+ * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
+ * resolves with `true` when the iteration completed, i.e. all objects in the graph were
+ * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
+ * whose name property is `StopIteratorError`.
+ */
+async function iterateGraphFromAllVersionsOfIdObject(
+    idHash: SHA256IdHash,
+    createdAfter: number,
+    cb: (param: IteratorCbParam) => void | Promise<void>,
+    {idLinkIteration, topDown}: ObjectGraphIteratorOptions
+): Promise<boolean> {
+    // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
+    // does not apply for what root objects we start from.
+    const hashesForIdReferences = await getAllHashesForIdHashes([idHash]);
+
+    try {
+        // IMPORTANT - Actually - not sure of it is, we just do it this way: Sequentially -
+        // not in parallel, that's why we don't use Promise.all() combined with .map().
+        // The sequence of calls to the callback function should be more or less predictable
+        // (the more tree-like the graph the easier it is to predict bottom-up or top-down
+        // movement). While it would be possible to parallelize walking through the
+        // sub-graphs of which the respective versioned object is a root the callback would
+        // be called for objects in each sub-graph in more or less random order. By forcing
+        // serialization we get a predictable order following the sequence of versions, from
+        // oldest to newest.
+        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
+            if (timestamp > createdAfter) {
+                // eslint-disable-next-line no-await-in-loop
+                await iterateGraphFromObject(childHash, cb, {
+                    idLinkIteration,
+                    topDown,
+                    rootCreationTimestamp: timestamp
+                });
+            }
+        }
+    } catch (err) {
+        // If the callback function throws this particular error the iterator just stops, but
+        // the overall promise status remains a success.
+        if (err.name === STOP_ITERATOR_ERROR) {
+            return false;
+        }
+
+        throw err;
+    }
+
+    return true;
+}
+
+/**
  * Gets one Access object and then calls the object-graph-iterator to collect the
  * hashes of the objects made accessible by being reachable from the Access object.
  * The creation timestamp of the Access object sets the upper bound creation timestamp for all
@@ -234,6 +297,7 @@ function createCollectHashesCb(
  * @param {HashesCollectorFn} collector
  * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
+ * @param {number} createdAfter
  * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
@@ -242,7 +306,8 @@ function createCollectHashesCb(
  */
 function createIterateOverAccessibleGraphFn(
     collector: HashesCollectorFn,
-    addIdLinkHashes: (hashes: SHA256IdHash[]) => void
+    addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
+    createdAfter: number
 ): GraphIteratorFn {
     return async function iterateOverAccessibleGraph({hash, timestamp}) {
         // Reason for not loading the Access object:
@@ -277,7 +342,12 @@ function createIterateOverAccessibleGraphFn(
         };
 
         return accessObj.$type$ === 'IdAccess'
-            ? await iterateGraphFromAllVersionsOfIdObject(accessObj.id, collector, options)
+            ? await iterateGraphFromAllVersionsOfIdObject(
+                  accessObj.id,
+                  createdAfter,
+                  collector,
+                  options
+              )
             : await iterateGraphFromObject(accessObj.object, collector, options);
     };
 }
@@ -435,7 +505,8 @@ export function createFindAccessibleObjects(
 
         const iterateOverAccessibleGraph = createIterateOverAccessibleGraphFn(
             onIteratorObject,
-            addMonitoredIdHashes
+            addMonitoredIdHashes,
+            createdAfter
         );
         const processAccessObjData = createProcessAccessObjDataFn(iterateOverAccessibleGraph);
 
@@ -454,13 +525,14 @@ export function createFindAccessibleObjects(
             // "createdAfter" timestamp is used to filter "Access" graph roots.
             const [personAcces, personIdAccess, personGroupAccess] = await Promise.all([
                 getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'Access', createdAfter),
-                getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'IdAccess', createdAfter),
+                // createdAfter not used, because ID hashes can include newer concrete versions
+                getOnlyLatestReferencingObjsHashAndId(remotePersonIdHash, 'IdAccess'),
                 findAccessObjsForGroupsWithPerson(remotePersonIdHash)
             ]);
 
             // Find BOTH Access and IdAccess - It is the same until the actual iteration, which is
             // handled in iterateOverAccessibleGraph. By then we have the actual Access object
-            // loaded to see its type. Before then we only have teh hashes but mixing the two Object
+            // loaded to see its type. Before that we only have the hashes, but mixing the two
             // types in processAccessObjData is fine.
             const initialSyncFinished = await processAccessObjData(
                 personAcces,

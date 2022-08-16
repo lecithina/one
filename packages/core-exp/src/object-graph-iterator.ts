@@ -111,10 +111,10 @@ const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
  * iterator gets a new timestamp for each version when it iterates over those. All other
  * objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
  * **Note:** This parameter should **not** be set when using
- * @property {boolean} [includeFileSize] - If `true` the callback's {@link IteratorCbParam} parameter
- * is going to include the byte includeFileSize of the current node/object. When storage encryption is
- * enabled the includeFileSize will be +-16 bytes of the true value due to random padding of 32 bytes
- * added to the encrypted container.
+ * @property {boolean} [includeFileSize] - If `true` the callback's {@link IteratorCbParam}
+ * parameter is going to include the byte includeFileSize of the current node/object. When
+ * storage encryption is enabled the includeFileSize will be +-16 bytes of the true value due
+ * to random padding of 32 bytes added to the encrypted container.
  * {@link iterateGraphFromAllVersionsOfIdObject} because when iterating over an ID object the
  * iterator automatically uses each version's timestamp.
  */
@@ -183,11 +183,10 @@ import type {
 import {getObject} from './storage-unversioned-objects';
 import {getIdObject} from './storage-versioned-objects';
 import {fileSize} from './system/storage-base';
-import {flat} from './util/function';
+import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id';
 import type {LinkedObjectsHashList} from './util/object-find-links';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-query';
 
 /**
  * A string constant `'StopIteratorError'` for the name property of errors of this type. This
@@ -195,7 +194,7 @@ import {getAllVersionMapEntries, getNthVersionMapEntry} from './version-map-quer
  * @private
  * @type {'StopIteratorError'}
  */
-const STOP_ITERATOR_ERROR = 'StopIteratorError';
+export const STOP_ITERATOR_ERROR = 'StopIteratorError';
 
 /**
  * Convenience function which creates an `Error` object with its name property set to
@@ -205,78 +204,6 @@ const STOP_ITERATOR_ERROR = 'StopIteratorError';
  */
 export function createStopIteratorError(): StopIteratorError {
     return createError('OGI-ERR', {name: STOP_ITERATOR_ERROR}) as StopIteratorError;
-}
-
-/**
- * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to
- * transform ID object links to their individual members. This function finds the member objects
- * behind the given ID object hashes by querying the version map for each ID hash.
- *
- * An ID object also disrupts a fundamental property of our hash-link based directed graphs:
- *
- * Normally it is not possible to write a new linked object after the linking parent object has
- * been written. While you can calculate hashes manually and not write an object to storage this
- * is highly discouraged. Since you need to have all the data at that point in any case it makes
- * no sense not to write the object right away, before you store the parent linking to it, since
- * you could end up with an inconsistent or broken object graph for no gain at all (again, you
- * already have all the data, or you could not calculate the hash of the microdata string).
- *
- * ID object links however make it possible to link to *future objects*, new versions belonging
- * to the ID object.
- *
- * Normally we can therefore assume the creation timestamp of the root object is the latest
- * date-time of any object in the graph. However, when we encounter an ID object link this
- * assumption may break since it is only true for versions of the linked ID object written prior
- * to the linking parent object. That is why when we encounter an ID link we start a new
- * iteration with a new `createdAt` timestamp of what now is the new root of the graph hanging
- * on the concrete version. We do this for all versions of the ID object.
- *
- * @private
- * @param {SHA256IdHash[]} idHashes
- * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an object with hash, ID hash
- * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
- * true`, otherwise there may be many hashes for each ID hash.
- */
-async function getLatestHashesForIdHashes(
-    idHashes: readonly SHA256IdHash[]
-): Promise<HashAndIdHashAndTimestamp[]> {
-    // 1:1 mapping per ID Reference (only latest version is used)
-    return await Promise.all(
-        idHashes.map(async idHash => {
-            const entry = await getNthVersionMapEntry(idHash);
-            return {
-                hash: entry.hash,
-                idHash,
-                timestamp: entry.timestamp
-            };
-        })
-    );
-}
-
-/**
- * See {@link getLatestHashesForIdHashes}
- * @private
- * @param {SHA256IdHash[]} idHashes
- * @returns {Promise<HashAndIdHashAndTimestamp[]>} Returns an object with hash, ID hash
- * and object creation timestamp. There is one hash for one ID hash if `idObjectsLatestOnly ===
- * true`, otherwise there may be many hashes for each ID hash.
- */
-async function getAllHashesForIdHashes(
-    idHashes: readonly SHA256IdHash[]
-): Promise<HashAndIdHashAndTimestamp[]> {
-    // 1:n mapping per ID Reference (all versions are used)
-    return flat(
-        await Promise.all(
-            idHashes.map(async idHash => {
-                const entries = await getAllVersionMapEntries(idHash);
-                return entries.map(entry => ({
-                    hash: entry.hash,
-                    idHash,
-                    timestamp: entry.timestamp
-                }));
-            })
-        )
-    );
 }
 
 /**
@@ -427,7 +354,7 @@ async function walk(
  * function returns a promise that resolves when all nodes have been visited, or rejects when
  * there was an error - for example in the given per-node callback function.
  *
- * - Depth first: The algorithm descends down the first link it finds in an object, and only when
+ * - Depth first: The algorithm descends the first link it finds in an object, and only when
  *   it went all the way down and visited all nodes on the linked object does it visit the next
  *   link in the current object.
  *
@@ -492,68 +419,6 @@ export async function iterateGraphFromObject(
             rootCreationTimestamp,
             includeFileSize
         });
-    } catch (err) {
-        // If the callback function throws this particular error the iterator just stops, but
-        // the overall promise status remains a success.
-        if (err.name === STOP_ITERATOR_ERROR) {
-            return false;
-        }
-
-        throw err;
-    }
-
-    return true;
-}
-
-/**
- * Same as {@link iterateGraphFromObject} but it takes an ID hash instead of a hash and calls the
- * iterator for each version of the ID object.
- * @static
- * @async
- * @param {SHA256IdHash} idHash - A SHA-256 ID hash of a versioned object
- * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
- * for each ONE object node. It receives the ONE object and an object with lists of hash links
- * found in the object as arguments. If the callback function returns a promise the iteration
- * waits until the promise resolves before proceeding. Return values are ignored.
- * @param {ObjectGraphIteratorOptions} [options] - An optional options object
- * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
- * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
- * whose name property is `StopIteratorError`.
- */
-export async function iterateGraphFromAllVersionsOfIdObject(
-    idHash: SHA256IdHash,
-    cb: (param: IteratorCbParam) => void | Promise<void>,
-    {
-        idLinkIteration = ID_LINK_ITERATION.NONE,
-        topDown = false,
-        includeFileSize = false
-    }: ObjectGraphIteratorOptions = {}
-): Promise<boolean> {
-    // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
-    // does not apply for what root objects we start from.
-    const hashesForIdReferences = await getAllHashesForIdHashes([idHash]);
-
-    try {
-        // IMPORTANT (actually - not sure of it is, we just do it this way: Sequentially -
-        // not in parallel, that's why we don't use Promise.all() combined with .map().
-        // The sequence of calls to the callback function should be more or less predictable
-        // (the more tree-like the graph the easier it is to predict bottom-up or top-down
-        // movement). While it would be possible to parallelize walking through the
-        // sub-graphs of which the respective versioned object is a root the callback would
-        // be called for objects in each sub-graph in more or less random order. By forcing
-        // serialization we get a predictable order following the sequence of versions, from
-        // oldest to newest.
-        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-            // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, false, [], {
-                cb,
-                idLinkIteration,
-                topDown,
-                rootCreationTimestamp: timestamp,
-                includeFileSize
-            });
-        }
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
         // the overall promise status remains a success.
