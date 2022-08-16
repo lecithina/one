@@ -210,8 +210,6 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Grap
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
  * @param {GraphIteratorFn} iterateOverAccessibleGraph
  * @param {function(SHA256IdHash):boolean} isMonitoredIdHash
- * @param {number} [createdAfter=Date.now()-1] - Only include objects created after the given
- * timestamp - by default that is the time when the storage monitor is initialized
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
  */
@@ -219,9 +217,14 @@ function createOnNewVersionedObjectFn(
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
     iterateOverAccessibleGraph: GraphIteratorFn,
-    isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
-    createdAfter: number = Date.now() - 1
+    isMonitoredIdHash: (hash: SHA256IdHash) => boolean
 ): ProcessNewObjFn {
+    // Only include objects created after this timestamp, which is the time when the storage
+    // monitor is initialized (subtracting 1 millisecond just to be safe, it does not matter if
+    // this catches an object that has already been transmitted, the other side will just
+    // acknowledge without retrieving anything, but missing something would be bad)
+    const createdAfter = Date.now() - 1;
+
     return async function ProcessNewObj(newObjectData) {
         MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
 
@@ -230,8 +233,9 @@ function createOnNewVersionedObjectFn(
         // existed before the storage-monitor was started, *and* if the version map did not change
         // (e.g. making an existing object the current version again, if it was not), then there is
         // no need to do anything.
-        // NOTE: An undefined timestamp implies an existing object. The version map will *always*
-        // be updated, and a timestamp of that action returned, for new objects.
+        // NOTE: An undefined timestamp implies an existing object (no version map update
+        // means there will be no timestamp). The version map will *always* be updated, and a
+        // timestamp of that action returned, for new objects.
         if (newObjectData.timestamp === undefined || newObjectData.timestamp < createdAfter) {
             return;
         }
