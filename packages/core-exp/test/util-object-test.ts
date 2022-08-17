@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
 
 import {expect} from 'chai';
+
+// August 2022: The types for "sinon" have a "FakeTimers not defined" issue, which is really
+// hard to get rid of (they have commits that claim it is fixed, but it is not). We don't even
+// use any of that. Until they fix their types we are better off not using those types.
+// @ts-ignore
 import * as sinon from 'sinon';
 
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
@@ -83,7 +88,9 @@ describe('Object helpers tests', () => {
         addCoreRecipesToRuntime();
         sinon
             .stub(StorageUnversionedObjects, 'getObject')
-            .callsFake(hash => Promise.resolve(convertMicrodataToObject(files[hash])));
+            // The "any" type is because we don't have types for sinon, see message at the
+            // import sinon statement
+            .callsFake((hash: any) => Promise.resolve(convertMicrodataToObject(files[hash])));
 
         addTestTypes();
 
