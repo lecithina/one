@@ -1,3 +1,4 @@
+import type {UnversionedObjectResult} from '../storage';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import type {Instance, Keys, Person} from '../recipes';
 import {uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string';
@@ -185,7 +186,9 @@ export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<bool
  * @param {SHA256IdHash<Person>} personId
  * @returns {Promise<void>}
  */
-export async function createPersonKeyPair(personId: SHA256IdHash<Person>): Promise<void> {
+export async function createPersonKeyPair(
+    personId: SHA256IdHash<Person>
+): Promise<UnversionedObjectResult<Keys>> {
     masterKeyManager.ensureMasterKeyIsSet();
 
     if (await hasPersonSecretKeys(personId)) {
@@ -197,7 +200,7 @@ export async function createPersonKeyPair(personId: SHA256IdHash<Person>): Promi
     const signKeypair = createSignKeyPair();
 
     // Write the public portions into the Keys object
-    const keysObject = await storeUnversionedObject({
+    const keysObjectResult = await storeUnversionedObject({
         $type$: 'Keys',
         owner: personId,
         publicKey: uint8arrayToHexString(encryptionKeypair.publicKey),
@@ -206,13 +209,15 @@ export async function createPersonKeyPair(personId: SHA256IdHash<Person>): Promi
 
     // Encrypt and write secret keys to disk with the keysObjects hash as name
     await writeBinaryPrivateFile(
-        filenameForPersonEncryptionKey(keysObject.hash),
+        filenameForPersonEncryptionKey(keysObjectResult.hash),
         masterKeyManager.encryptDataWithMasterKey(encryptionKeypair.secretKey)
     );
     await writeBinaryPrivateFile(
-        filenameForPersonSignKey(keysObject.hash),
+        filenameForPersonSignKey(keysObjectResult.hash),
         masterKeyManager.encryptDataWithMasterKey(signKeypair.secretKey)
     );
+
+    return keysObjectResult;
 }
 
 /**
@@ -224,7 +229,9 @@ export async function createPersonKeyPair(personId: SHA256IdHash<Person>): Promi
  * @param {SHA256IdHash<Instance>} instanceId
  * @returns {Promise<void>}
  */
-export async function createInstanceKeyPair(instanceId: SHA256IdHash<Instance>): Promise<void> {
+export async function createInstanceKeyPair(
+    instanceId: SHA256IdHash<Instance>
+): Promise<UnversionedObjectResult<Keys>> {
     masterKeyManager.ensureMasterKeyIsSet();
 
     if (await hasInstanceSecretKeys(instanceId)) {
@@ -235,7 +242,7 @@ export async function createInstanceKeyPair(instanceId: SHA256IdHash<Instance>):
     const encryptionKeypair = createKeyPair();
 
     // Write the public portions into the Keys object
-    const keysObject = await storeUnversionedObject({
+    const keysObjectResult = await storeUnversionedObject({
         $type$: 'Keys',
         owner: instanceId,
         publicKey: uint8arrayToHexString(encryptionKeypair.publicKey)
@@ -243,9 +250,11 @@ export async function createInstanceKeyPair(instanceId: SHA256IdHash<Instance>):
 
     // Encrypt and write secret keys to disk with the keysObjects hash as name
     await writeBinaryPrivateFile(
-        filenameForInstanceEncryptionKey(keysObject.hash),
+        filenameForInstanceEncryptionKey(keysObjectResult.hash),
         masterKeyManager.encryptDataWithMasterKey(encryptionKeypair.secretKey)
     );
+
+    return keysObjectResult;
 }
 
 // ######## Private interface ########
