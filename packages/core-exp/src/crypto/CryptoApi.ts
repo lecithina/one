@@ -1,4 +1,4 @@
-import type {Nonce, PublicKey, SecretKey} from './encryption';
+import type {KeyPair, Nonce, PublicKey} from './encryption';
 import {
     decrypt,
     decryptAndRemoveNonce,
@@ -6,7 +6,7 @@ import {
     encrypt,
     encryptAndEmbedNonce
 } from './encryption';
-import type {SecretSignKey} from './sign';
+import type {PublicSignKey, SignKeyPair} from './sign';
 import {sign} from './sign';
 import {SymmetricCryptoApi} from './SymmetricCryptoApi';
 
@@ -18,12 +18,30 @@ import {SymmetricCryptoApi} from './SymmetricCryptoApi';
  * with those keys.
  */
 export class CryptoApi {
-    readonly #encryptionSecretKey: SecretKey;
-    readonly #signSecretKey?: SecretSignKey;
+    readonly #encryptionKeyPair: KeyPair;
+    readonly #signKeyPair?: SignKeyPair;
 
-    constructor(encryptionSecretKey: SecretKey, signSecretKey?: SecretSignKey) {
-        this.#encryptionSecretKey = encryptionSecretKey;
-        this.#signSecretKey = signSecretKey;
+    get publicEncryptionKey(): PublicKey {
+        return this.#encryptionKeyPair.publicKey;
+    }
+
+    get publicSignKey(): PublicSignKey {
+        if (this.#signKeyPair === undefined) {
+            throw new Error('Sign keypair was not specified.');
+        }
+
+        return this.#signKeyPair.publicKey;
+    }
+
+    /**
+     * Construct a new crypt api wrapper.
+     *
+     * @param {KeyPair} encryptionKeyPair - keypair for encryption
+     * @param {SignKeyPair} signKeyPair - keypair for signing
+     */
+    constructor(encryptionKeyPair: KeyPair, signKeyPair?: SignKeyPair) {
+        this.#encryptionKeyPair = encryptionKeyPair;
+        this.#signKeyPair = signKeyPair;
     }
 
     /**
@@ -35,7 +53,7 @@ export class CryptoApi {
      * @returns {Uint8Array}
      */
     encrypt(data: Uint8Array, otherPublicKey: PublicKey, nonce: Nonce): Uint8Array {
-        return encrypt(data, this.#encryptionSecretKey, otherPublicKey, nonce);
+        return encrypt(data, this.#encryptionKeyPair.secretKey, otherPublicKey, nonce);
     }
 
     /**
@@ -47,7 +65,7 @@ export class CryptoApi {
      * @returns {Uint8Array}
      */
     encryptAndEmbedNonce(data: Uint8Array, otherPublicKey: PublicKey, nonce?: Nonce): Uint8Array {
-        return encryptAndEmbedNonce(data, this.#encryptionSecretKey, otherPublicKey, nonce);
+        return encryptAndEmbedNonce(data, this.#encryptionKeyPair.secretKey, otherPublicKey, nonce);
     }
 
     /**
@@ -59,7 +77,7 @@ export class CryptoApi {
      * @returns {Uint8Array}
      */
     decrypt(cypher: Uint8Array, otherPublicKey: PublicKey, nonce: Nonce): Uint8Array {
-        return decrypt(cypher, this.#encryptionSecretKey, otherPublicKey, nonce);
+        return decrypt(cypher, this.#encryptionKeyPair.secretKey, otherPublicKey, nonce);
     }
 
     /**
@@ -70,7 +88,11 @@ export class CryptoApi {
      * @returns {Uint8Array}
      */
     decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array, otherPublicKey: PublicKey): Uint8Array {
-        return decryptAndRemoveNonce(cypherAndNonce, this.#encryptionSecretKey, otherPublicKey);
+        return decryptAndRemoveNonce(
+            cypherAndNonce,
+            this.#encryptionKeyPair.secretKey,
+            otherPublicKey
+        );
     }
 
     /**
@@ -86,7 +108,7 @@ export class CryptoApi {
      */
     encryptionApiWith(otherPublicKey: PublicKey): SymmetricCryptoApi {
         const symmetricKey = deriveSymmetricKeyFromKeypair(
-            this.#encryptionSecretKey,
+            this.#encryptionKeyPair.secretKey,
             otherPublicKey
         );
         return new SymmetricCryptoApi(symmetricKey);
@@ -101,10 +123,10 @@ export class CryptoApi {
      * @returns {Uint8Array}
      */
     sign(data: Uint8Array): Uint8Array {
-        if (this.#signSecretKey === undefined) {
+        if (this.#signKeyPair === undefined) {
             throw new Error('The secret sign key was not specified');
         }
 
-        return sign(data, this.#signSecretKey);
+        return sign(data, this.#signKeyPair.secretKey);
     }
 }

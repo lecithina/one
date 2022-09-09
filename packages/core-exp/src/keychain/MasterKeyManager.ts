@@ -8,6 +8,7 @@ import {
     symmetricDecryptAndRemoveNonce,
     symmetricEncryptAndEmbedNonce
 } from '../crypto/encryption';
+import {deleteFile} from '../system/storage-base-delete-file';
 import {readBinaryPrivateFile, writeBinaryPrivateFile} from './PrivateStorageSectionIO';
 
 /**
@@ -50,8 +51,8 @@ export class MasterKeyManager {
      * Loads the stored master key or create a new one if none was previously created.
      *
      * This will calculate a derived key from the secret and then:
-     * - (master-key file missing) create a new master-key + file encrypted with this derived key
-     * - (master-key file exists) load the master-key from file and decrypt it with this derived key
+     * - master-key file missing: create a new master-key + file encrypted with this derived key
+     * - master-key file exists: load the master-key from file and decrypt it with this derived key
      *
      * Function will throw if the secret does not match the already existing master-key file.
      *
@@ -174,6 +175,7 @@ export class MasterKeyManager {
         const salt = await MasterKeyManager.createSaltFile(saltFileName);
         const derivedKey = await deriveSymmetricKeyFromSecret(secret, salt);
         const masterKeyEncrypted = symmetricEncryptAndEmbedNonce(masterKey, derivedKey);
+        await deleteFile(masterKeyFileName, 'private');
         await writeBinaryPrivateFile(masterKeyFileName, masterKeyEncrypted);
     }
 
@@ -190,6 +192,7 @@ export class MasterKeyManager {
 
     private static async createSaltFile(saltFileName: string): Promise<Salt> {
         const salt = createRandomSalt();
+        await deleteFile(saltFileName, 'private');
         await writeBinaryPrivateFile(saltFileName, salt);
         return salt;
     }

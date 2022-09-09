@@ -13,38 +13,9 @@
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import {closeInstance, getInstanceIdHash, initInstance} from './instance';
-import {decryptSecretKey, writeSecretKey} from './instance-crypto';
-import {getAllEntries} from './reverse-map-query';
-import {getIdObject} from './storage-versioned-objects';
-import {changeStoragePassword, readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
-import {deleteFile} from './system/storage-base-delete-file';
+import {changeKeyChainSecret} from './keychain/keychain';
+import {changeStoragePassword} from './system/storage-base';
 import {isString} from './util/type-checks-basic';
-
-/**
- * @private
- * @param {string} keyFile
- * @param {string} oldSecret
- * @param {string} newSecret
- * @returns {Promise<undefined>}
- */
-async function changePasswordForKeyFile(
-    keyFile: string,
-    oldSecret: string,
-    newSecret: string
-): Promise<void> {
-    const key = await decryptSecretKey(oldSecret, keyFile);
-
-    if (key === null) {
-        throw createError('IC-CPWKF1', {keyFile});
-    }
-
-    // Move keyFile to keyFile.bak
-    // Implemented as read-write-delete because we don't have "mv", especially not on IndexedDB
-    const encryptedHexKey = await readUTF8TextFile(keyFile, 'private');
-    await writeUTF8TextFile(encryptedHexKey, `${keyFile}.bak`, 'private');
-    await deleteFile(keyFile, 'private');
-    await writeSecretKey(newSecret, key, keyFile);
-}
 
 /**
  * For all secret key in hex string format stored encrypted with a key derived from a secret and
@@ -89,34 +60,8 @@ export async function changePassword(
         throw createError('IC-CPW3');
     }
 
-    const backupFileNames = [] as string[];
-
-    const instanceEncryptionKeys = await getAllEntries(instanceIdHash, 'Keys');
-
-    for (const keysHash of instanceEncryptionKeys) {
-        const filename = `${keysHash}.instance.encrypt`;
-        backupFileNames.push(`${filename}.bak`);
-        await changePasswordForKeyFile(filename, instanceOptions.secret, newSecret);
-    }
-
-    const {owner} = await getIdObject(instanceIdHash);
-    const ownerEncryptionKeys = await getAllEntries(owner, 'Keys');
-
-    for (const keysHash of ownerEncryptionKeys) {
-        const encFilename = `${keysHash}.owner.encrypt`;
-        await changePasswordForKeyFile(encFilename, instanceOptions.secret, newSecret);
-        backupFileNames.push(`${encFilename}.bak`);
-
-        const signFilename = `${keysHash}.owner.sign`;
-        await changePasswordForKeyFile(signFilename, instanceOptions.secret, newSecret);
-        backupFileNames.push(`${signFilename}.bak`);
-    }
-
+    await changeKeyChainSecret(instanceOptions.secret, newSecret);
     await changeStoragePassword(instanceOptions.secret, newSecret);
-
-    for (const backupFileName of backupFileNames) {
-        await deleteFile(backupFileName, 'private');
-    }
 
     if (temporarilyStartInstance) {
         closeInstance();
