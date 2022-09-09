@@ -227,6 +227,16 @@ export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedO
     const clonedObj = clone(obj);
     const objMicrodata = convertObjToMicrodata(clonedObj);
     const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
+
+    if (objFileWriteResult.status === CREATION_STATUS.NEW) {
+        await reverseMapUpdater(clonedObj, objFileWriteResult);
+
+        // This writes the id object more often than necessary, because the version map / id-object
+        // might already exist. Better would be checking for the existence of the version map, but
+        // there is no call at the moment that does this.
+        await storeIdObject(obj);
+    }
+
     return {
         obj: clonedObj,
         hash: objFileWriteResult.hash,
