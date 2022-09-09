@@ -10,7 +10,7 @@ import {CryptoApi} from '../crypto/CryptoApi';
 import {MasterKeyManager} from './MasterKeyManager';
 import {readBinaryPrivateFile, writeBinaryPrivateFile} from './PrivateStorageSectionIO';
 
-const masterKeyManager = new MasterKeyManager('keychain_salt');
+const masterKeyManager = new MasterKeyManager('keychain_masterkey', 'keychain_salt');
 
 // ######## Keychain lock / unlock ########
 
@@ -23,7 +23,7 @@ const masterKeyManager = new MasterKeyManager('keychain_salt');
  * @returns {Promise<void>}
  */
 export async function unlockOrCreateKeyChain(secret: string): Promise<void> {
-    await masterKeyManager.computeAndSetMasterkey(secret);
+    await masterKeyManager.loadOrCreateMasterKey(secret);
 }
 
 /**
@@ -32,7 +32,17 @@ export async function unlockOrCreateKeyChain(secret: string): Promise<void> {
  * The master key is purged from memory and all other keychain functions won't work anymore.
  */
 export function lockKeyChain(): void {
-    masterKeyManager.eraseMasterKey();
+    masterKeyManager.unloadMasterKey();
+}
+
+/**
+ * Changes the secret used to unlock the keychain.
+ *
+ * @param {string} oldSecret
+ * @param {string} newSecret
+ */
+export async function changeSecret(oldSecret: string, newSecret: string): Promise<void> {
+    await masterKeyManager.changeSecret(oldSecret, newSecret);
 }
 
 // ######## get crypto apis ########
@@ -107,7 +117,7 @@ export async function instanceCryptoApi(instanceId: SHA256IdHash<Instance>): Pro
  * @param {SHA256IdHash<Person>} personId
  * @returns {Promise<Array<SHA256Hash<Keys>>>}
  */
-async function personKeys(personId: SHA256IdHash<Person>): Promise<Array<SHA256Hash<Keys>>> {
+export async function personKeys(personId: SHA256IdHash<Person>): Promise<Array<SHA256Hash<Keys>>> {
     return await getAllEntries(personId, 'Keys');
 }
 
@@ -119,7 +129,9 @@ async function personKeys(personId: SHA256IdHash<Person>): Promise<Array<SHA256H
  * @param {SHA256IdHash<Instance>} instanceId
  * @returns {Promise<Array<SHA256Hash<Keys>>>}
  */
-async function instanceKeys(instanceId: SHA256IdHash<Instance>): Promise<Array<SHA256Hash<Keys>>> {
+export async function instanceKeys(
+    instanceId: SHA256IdHash<Instance>
+): Promise<Array<SHA256Hash<Keys>>> {
     return await getAllEntries(instanceId, 'Keys');
 }
 
@@ -189,7 +201,7 @@ export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<bool
 export async function createPersonKeyPair(
     personId: SHA256IdHash<Person>
 ): Promise<UnversionedObjectResult<Keys>> {
-    masterKeyManager.ensureMasterKeyIsSet();
+    masterKeyManager.isMasterKeyLoaded();
 
     if (await hasPersonSecretKeys(personId)) {
         throw new Error('Multiple secret keys for the same person are not supported, yet');
@@ -232,7 +244,7 @@ export async function createPersonKeyPair(
 export async function createInstanceKeyPair(
     instanceId: SHA256IdHash<Instance>
 ): Promise<UnversionedObjectResult<Keys>> {
-    masterKeyManager.ensureMasterKeyIsSet();
+    masterKeyManager.isMasterKeyLoaded();
 
     if (await hasInstanceSecretKeys(instanceId)) {
         throw new Error('Multiple secret keys for the same instance are not supported, yet');

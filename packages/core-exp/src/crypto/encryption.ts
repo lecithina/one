@@ -26,6 +26,8 @@ export interface KeyPair {
     secretKey: SecretKey;
 }
 
+// ######## create* functions ########
+
 /**
  * Create a random nonce that can be used for all functions in this file.
  *
@@ -64,6 +66,25 @@ export function createKeyPair(): KeyPair {
  */
 export function createRandomSalt(): Salt {
     return tweetnacl.randomBytes(32) as Salt;
+}
+
+// ######## ensure* functions ########
+
+/**
+ * Ensure that it is a public key by comparing the length of the data.
+ *
+ * Note that we cannot really check that it is a public key, we can just check that the single requirement is met -
+ * the length. If the length is right we cast it to the right type.
+ *
+ * @param {Uint8Array} data - The Uint8Array with the public key in it.
+ * @returns {SymmetricKey}
+ */
+export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
+    if (data.length !== tweetnacl.secretbox.keyLength) {
+        throw new Error('Data is not a symmetric key');
+    }
+
+    return data as SymmetricKey;
 }
 
 /**
@@ -134,6 +155,8 @@ export function ensureSalt(data: Uint8Array): Salt {
     return data as Salt;
 }
 
+// ######## symmetric key derivation functions ########
+
 /**
  * Derive a symmetric key pair from the public key of somebody else and your own private key.
  *
@@ -165,6 +188,8 @@ export async function deriveSymmetricKeyFromSecret(
 
     return (await deriveBinaryKey(secret, salt, tweetnacl.secretbox.keyLength)) as SymmetricKey;
 }
+
+// ######## symmetric encryption functions (tweetnacl.secretbox) ########
 
 /**
  * Encrypt data with a symmetric key.
@@ -266,6 +291,8 @@ export function symmetricDecryptAndRemoveNonce(
 
     return data;
 }
+
+// ######## encryption functions (tweetnacl.box) ########
 
 /**
  * Encrypt data with a symmetric key derived from a public key of someone else and my own secret
