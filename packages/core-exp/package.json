@@ -60,7 +60,7 @@
         "@typescript-eslint/eslint-plugin": "*",
         "@typescript-eslint/parser": "*",
         "chai": "*",
-        "eslint": "*",
+        "eslint": "8.22.0",
         "eslint-config-prettier": "*",
         "eslint-plugin-jsdoc": "*",
         "eslint-plugin-node": "*",
