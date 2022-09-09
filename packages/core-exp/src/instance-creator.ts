@@ -49,112 +49,22 @@ export interface InstanceCreatorOptions {
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
 
-import {box, sign} from 'tweetnacl';
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
+import {ensurePublicKey, ensureSecretKey} from './crypto/encryption';
+import {ensurePublicSignKey, ensureSecretSignKey} from './crypto/sign';
 
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
-import {writeSecretKey} from './instance-crypto';
-import type {Instance, Person} from './recipes';
-import {getAllEntries} from './reverse-map-query';
+import {
+    createInstanceKeyPair,
+    createPersonKeyPair,
+    hasInstanceSecretKeys,
+    hasPersonSecretKeys
+} from './keychain/keychain';
+import type {Instance} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
-import {
-    hexToUint8ArrayWithCheck,
-    uint8arrayToHexString
-} from './util/arraybuffer-to-and-from-hex-string';
-import type {SHA256IdHash} from './util/type-checks';
-
-/**
- * @private
- * @param {WriteStorageApi} WriteStorage
- * @param {InstanceOptions.publicEncryptionKey} publicEncryptionKey
- * @param {InstanceOptions.secretEncryptionKey} secretEncryptionKey
- * @param {InstanceOptions.publicSignKey} publicSignKey
- * @param {InstanceOptions.secretSignKey} secretSignKey
- * @param {InstanceOptions.secret} secret
- * @param {SHA256IdHash<Person>} ownerId
- * @returns {Promise<void>}
- */
-async function createOwnerKeys(
-    WriteStorage: WriteStorageApi,
-    publicEncryptionKey: InstanceOptions['publicEncryptionKey'],
-    secretEncryptionKey: InstanceOptions['secretEncryptionKey'],
-    publicSignKey: InstanceOptions['publicSignKey'],
-    secretSignKey: InstanceOptions['secretSignKey'],
-    secret: InstanceOptions['secret'],
-    ownerId: SHA256IdHash<Person>
-): Promise<void> {
-    const ownerEncryptionKeys =
-        publicEncryptionKey !== undefined && secretEncryptionKey !== undefined
-            ? {
-                  publicKey: hexToUint8ArrayWithCheck(publicEncryptionKey),
-                  secretKey: hexToUint8ArrayWithCheck(secretEncryptionKey)
-              }
-            : box.keyPair();
-
-    const ownerSignKeys =
-        publicSignKey !== undefined && secretSignKey !== undefined
-            ? {
-                  publicKey: hexToUint8ArrayWithCheck(publicSignKey),
-                  secretKey: hexToUint8ArrayWithCheck(secretSignKey)
-              }
-            : sign.keyPair();
-
-    const personKeys = await WriteStorage.storeUnversionedObject({
-        $type$: 'Keys',
-        owner: ownerId,
-        publicKey: uint8arrayToHexString(ownerEncryptionKeys.publicKey),
-        publicSignKey: uint8arrayToHexString(ownerSignKeys.publicKey)
-    });
-
-    // NOTE: File names *must* end in .encrypt or .sign. Module instance-crypto uses these
-    // filename endings to determine if it is an encryption or a sign key, which differ in
-    // length. The consideration to store the key type in the file was rejected - no good
-    // reason to add even minor complexity. We think we can safely rely on the filename.
-
-    await Promise.all([
-        writeSecretKey(secret, ownerEncryptionKeys.secretKey, `${personKeys.hash}.owner.encrypt`),
-        writeSecretKey(secret, ownerSignKeys.secretKey, `${personKeys.hash}.owner.sign`)
-    ]);
-}
-
-/**
- * @private
- * @param {WriteStorageApi} WriteStorage
- * @param {InstanceOptions.publicInstanceEncryptionKey} publicInstanceEncryptionKey
- * @param {InstanceOptions.secretInstanceEncryptionKey} secretInstanceEncryptionKey
- * @param {InstanceOptions.secret} secret
- * @param {SHA256IdHash<Instance>} instanceId
- * @returns {Promise<void>}
- */
-async function createInstanceKeys(
-    WriteStorage: WriteStorageApi,
-    publicInstanceEncryptionKey: InstanceOptions['publicInstanceEncryptionKey'],
-    secretInstanceEncryptionKey: InstanceOptions['secretInstanceEncryptionKey'],
-    secret: InstanceOptions['secret'],
-    instanceId: SHA256IdHash<Instance>
-): Promise<void> {
-    const instanceEncryptionKeys =
-        publicInstanceEncryptionKey !== undefined && secretInstanceEncryptionKey !== undefined
-            ? {
-                  publicKey: hexToUint8ArrayWithCheck(publicInstanceEncryptionKey),
-                  secretKey: hexToUint8ArrayWithCheck(secretInstanceEncryptionKey)
-              }
-            : box.keyPair();
-
-    const instanceKeys = await WriteStorage.storeUnversionedObject({
-        $type$: 'Keys',
-        owner: instanceId,
-        publicKey: uint8arrayToHexString(instanceEncryptionKeys.publicKey)
-    });
-
-    await writeSecretKey(
-        secret,
-        instanceEncryptionKeys.secretKey,
-        `${instanceKeys.hash}.instance.encrypt` // Filename MUST end with ".encrypt"
-    );
-}
+import {hexToUint8Array} from './util/arraybuffer-to-and-from-hex-string';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -243,17 +153,19 @@ export async function createObjects(
     // ----------------------------------------------------
 
     // Check if the given Person already has keys or not
-    const personKeyLink = await getAllEntries(owner.idHash, 'Keys');
-
-    if (personKeyLink.length === 0) {
-        await createOwnerKeys(
-            WriteStorage,
-            publicEncryptionKey,
-            secretEncryptionKey,
-            publicSignKey,
-            secretSignKey,
-            secret,
-            owner.idHash
+    if (!(await hasPersonSecretKeys(owner.idHash))) {
+        await createPersonKeyPair(
+            owner.idHash,
+            publicEncryptionKey &&
+                secretEncryptionKey && {
+                    publicKey: ensurePublicKey(hexToUint8Array(publicEncryptionKey)),
+                    secretKey: ensureSecretKey(hexToUint8Array(secretEncryptionKey))
+                },
+            publicSignKey &&
+                secretSignKey && {
+                    publicKey: ensurePublicSignKey(hexToUint8Array(publicSignKey)),
+                    secretKey: ensureSecretSignKey(hexToUint8Array(secretSignKey))
+                }
         );
     }
 
@@ -275,16 +187,14 @@ export async function createObjects(
     // PUBLIC AND PRIVATE INSTANCE KEYS
     // ----------------------------------------------------
 
-    // Check if the given Person already has keys or not
-    const instanceKeyLink = await getAllEntries(instance.idHash, 'Keys');
-
-    if (instanceKeyLink.length === 0) {
-        await createInstanceKeys(
-            WriteStorage,
-            publicInstanceEncryptionKey,
-            secretInstanceEncryptionKey,
-            secret,
-            instance.idHash
+    if (!(await hasInstanceSecretKeys(instance.idHash))) {
+        await createInstanceKeyPair(
+            instance.idHash,
+            publicInstanceEncryptionKey &&
+                secretInstanceEncryptionKey && {
+                    publicKey: ensurePublicKey(hexToUint8Array(publicInstanceEncryptionKey)),
+                    secretKey: ensureSecretKey(hexToUint8Array(secretInstanceEncryptionKey))
+                }
         );
     }
 

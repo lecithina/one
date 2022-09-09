@@ -6,7 +6,8 @@ import {
     createPersonKeyPair,
     lockKeyChain,
     personCryptoApi,
-    unlockOrCreateKeyChain
+    unlockOrCreateKeyChain,
+    changeKeyChainSecret
 } from '../lib/keychain/keychain';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {hexToUint8Array} from '../lib/util/arraybuffer-to-and-from-hex-string';
@@ -23,19 +24,13 @@ describe('keychain unlock test', function cryptoTests() {
 
     before(async () => {
         await initInstance(instanceAOptions);
-
-        // Only temporary, until the initInstance does that for us
-        await unlockOrCreateKeyChain('1234');
     });
 
     after(async () => {
-        // Only temporary, until the initInstance does that for us
-        lockKeyChain();
-
         await closeAndDeleteCurrentInstance();
     });
 
-    it('create keys and', async () => {
+    it('create keys and exchange encrypted messages', async () => {
         const person1Result = await storeVersionedObject({
             $type$: 'Person',
             email: 'p1'
@@ -68,5 +63,20 @@ describe('keychain unlock test', function cryptoTests() {
         const cypher = api2.encrypt(value2, nonce);
         const result2 = api1.decrypt(cypher, nonce);
         expect(value2).to.deep.equal(result2);
+    });
+
+    it('change password', async () => {
+        await changeKeyChainSecret(instanceAOptions.secret, 'newPW');
+        lockKeyChain();
+
+        let error;
+
+        try {
+            await unlockOrCreateKeyChain(instanceAOptions.secret);
+        } catch (e) {
+            error = e;
+        }
+        expect(error).not.to.be.undefined;
+        await unlockOrCreateKeyChain('newPW');
     });
 });

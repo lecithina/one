@@ -1,11 +1,14 @@
+import {getObject} from '../storage';
 import type {UnversionedObjectResult} from '../storage';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import type {Instance, Keys, Person} from '../recipes';
-import {uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string';
+import {hexToUint8Array, uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string';
 import {storeUnversionedObject} from '../storage-unversioned-objects';
 import {getAllEntries} from '../reverse-map-query';
-import {createKeyPair, ensureSecretKey} from '../crypto/encryption';
-import {createSignKeyPair, ensureSecretSignKey} from '../crypto/sign';
+import type {KeyPair, PublicKey, SecretKey} from '../crypto/encryption';
+import {createKeyPair, ensurePublicKey, ensureSecretKey} from '../crypto/encryption';
+import type {PublicSignKey, SecretSignKey, SignKeyPair} from '../crypto/sign';
+import {createSignKeyPair, ensurePublicSignKey, ensureSecretSignKey} from '../crypto/sign';
 import {CryptoApi} from '../crypto/CryptoApi';
 import {MasterKeyManager} from './MasterKeyManager';
 import {readBinaryPrivateFile, writeBinaryPrivateFile} from './PrivateStorageSectionIO';
@@ -41,7 +44,7 @@ export function lockKeyChain(): void {
  * @param {string} oldSecret
  * @param {string} newSecret
  */
-export async function changeSecret(oldSecret: string, newSecret: string): Promise<void> {
+export async function changeKeyChainSecret(oldSecret: string, newSecret: string): Promise<void> {
     await masterKeyManager.changeSecret(oldSecret, newSecret);
 }
 
@@ -57,28 +60,10 @@ export async function personCryptoApi(personId: SHA256IdHash<Person>): Promise<C
     const keyHashes = await personKeys(personId);
 
     try {
-        const secretKeys = await Promise.any(
-            keyHashes.map(async keyHash => {
-                const secretEncryptionKey = await readBinaryPrivateFile(
-                    filenameForPersonEncryptionKey(keyHash)
-                );
-                const secretSignKey = await readBinaryPrivateFile(
-                    filenameForPersonSignKey(keyHash)
-                );
-                return {
-                    encryptionKey: ensureSecretKey(
-                        masterKeyManager.decryptDataWithMasterKey(secretEncryptionKey)
-                    ),
-                    signKey: ensureSecretSignKey(
-                        masterKeyManager.decryptDataWithMasterKey(secretSignKey)
-                    )
-                };
-            })
-        );
-
-        return new CryptoApi(secretKeys.encryptionKey, secretKeys.signKey);
+        const keys = await Promise.any(keyHashes.map(personKeyPairs));
+        return new CryptoApi(keys.encryptionKeyPair, keys.signKeyPair);
     } catch (ignore) {
-        throw new Error('You do not have private keys for person.');
+        throw new Error('You do not have private keys for this person.');
     }
 }
 
@@ -92,18 +77,10 @@ export async function instanceCryptoApi(instanceId: SHA256IdHash<Instance>): Pro
     const keyHashes = await instanceKeys(instanceId);
 
     try {
-        const secretKey = await Promise.any(
-            keyHashes.map(async keyHash => {
-                const secretEncryptionkey = await readBinaryPrivateFile(
-                    filenameForInstanceEncryptionKey(keyHash)
-                );
-                return ensureSecretKey(secretEncryptionkey);
-            })
-        );
-
-        return new CryptoApi(secretKey);
+        const keys = await Promise.any(keyHashes.map(instanceKeyPairs));
+        return new CryptoApi(keys.encryptionKeyPair);
     } catch (_e) {
-        throw new Error('You do not have private keys for instance.');
+        throw new Error('You do not have private keys for this instance.');
     }
 }
 
@@ -143,7 +120,7 @@ export async function instanceKeys(
  */
 export async function hasPersonSecretKeys(personId: SHA256IdHash<Person>): Promise<boolean> {
     const keys = await personKeys(personId);
-    const flags = await Promise.all(keys.map(key => hasSecretKeys(key)));
+    const flags = await Promise.all(keys.map(key => hasPersonKeysObjSecretKeys(key)));
     return flags.some(f => f);
 }
 
@@ -155,36 +132,8 @@ export async function hasPersonSecretKeys(personId: SHA256IdHash<Person>): Promi
  */
 export async function hasInstanceSecretKeys(instanceId: SHA256IdHash<Instance>): Promise<boolean> {
     const keys = await instanceKeys(instanceId);
-    const flags = await Promise.all(keys.map(key => hasSecretKeys(key)));
+    const flags = await Promise.all(keys.map(key => hasInstanceKeysObjSecretKeys(key)));
     return flags.some(f => f);
-}
-
-/**
- * Check whether we have the secret keys for the passed keys object.
- *
- * @param {SHA256Hash<Keys>} keysObjHash
- * @returns {Promise<boolean>}
- */
-export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<boolean> {
-    try {
-        await readBinaryPrivateFile(filenameForPersonEncryptionKey(keysObjHash));
-        return true;
-    } catch (e) {
-        if (e.name !== 'FileNotFoundError') {
-            throw e;
-        }
-    }
-
-    try {
-        await readBinaryPrivateFile(filenameForInstanceEncryptionKey(keysObjHash));
-        return true;
-    } catch (e) {
-        if (e.name !== 'FileNotFoundError') {
-            throw e;
-        }
-    }
-
-    return false;
 }
 
 // ######## Create keys ########
@@ -196,10 +145,15 @@ export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<bool
  * private key for a person (will change in the future - but makes things easier right now).
  *
  * @param {SHA256IdHash<Person>} personId
+ * @param {KeyPair} encryptionKeyPair - If specified use this key pair instead of generating new
+ * ones
+ * @param {KeyPair} signKeyPair - If specified use this key pair instead of generating new ones
  * @returns {Promise<void>}
  */
 export async function createPersonKeyPair(
-    personId: SHA256IdHash<Person>
+    personId: SHA256IdHash<Person>,
+    encryptionKeyPair?: KeyPair,
+    signKeyPair?: SignKeyPair
 ): Promise<UnversionedObjectResult<Keys>> {
     masterKeyManager.isMasterKeyLoaded();
 
@@ -207,26 +161,26 @@ export async function createPersonKeyPair(
         throw new Error('Multiple secret keys for the same person are not supported, yet');
     }
 
-    // Create the new keypairs (encryption and sign keys)
-    const encryptionKeypair = createKeyPair();
-    const signKeypair = createSignKeyPair();
+    // Create the new key-pairs (encryption and sign keys)
+    const finalEncryptionKeyPair = encryptionKeyPair || createKeyPair();
+    const finalSignKeyPair = signKeyPair || createSignKeyPair();
 
     // Write the public portions into the Keys object
     const keysObjectResult = await storeUnversionedObject({
         $type$: 'Keys',
         owner: personId,
-        publicKey: uint8arrayToHexString(encryptionKeypair.publicKey),
-        publicSignKey: uint8arrayToHexString(signKeypair.publicKey)
+        publicKey: uint8arrayToHexString(finalEncryptionKeyPair.publicKey),
+        publicSignKey: uint8arrayToHexString(finalSignKeyPair.publicKey)
     });
 
     // Encrypt and write secret keys to disk with the keysObjects hash as name
     await writeBinaryPrivateFile(
         filenameForPersonEncryptionKey(keysObjectResult.hash),
-        masterKeyManager.encryptDataWithMasterKey(encryptionKeypair.secretKey)
+        masterKeyManager.encryptDataWithMasterKey(finalEncryptionKeyPair.secretKey)
     );
     await writeBinaryPrivateFile(
         filenameForPersonSignKey(keysObjectResult.hash),
-        masterKeyManager.encryptDataWithMasterKey(signKeypair.secretKey)
+        masterKeyManager.encryptDataWithMasterKey(finalSignKeyPair.secretKey)
     );
 
     return keysObjectResult;
@@ -239,10 +193,13 @@ export async function createPersonKeyPair(
  * private key for a person (will change in the future - but makes things easier right now).
  *
  * @param {SHA256IdHash<Instance>} instanceId
+ * @param {KeyPair} encryptionKeyPair - If specified use this key pair instead of generating new
+ * ones
  * @returns {Promise<void>}
  */
 export async function createInstanceKeyPair(
-    instanceId: SHA256IdHash<Instance>
+    instanceId: SHA256IdHash<Instance>,
+    encryptionKeyPair?: KeyPair
 ): Promise<UnversionedObjectResult<Keys>> {
     masterKeyManager.isMasterKeyLoaded();
 
@@ -250,26 +207,193 @@ export async function createInstanceKeyPair(
         throw new Error('Multiple secret keys for the same instance are not supported, yet');
     }
 
-    // Create the new keypairs (encryption and sign keys)
-    const encryptionKeypair = createKeyPair();
+    // Create the new key-pair
+    const finalEncryptionKeypair = encryptionKeyPair || createKeyPair();
 
     // Write the public portions into the Keys object
     const keysObjectResult = await storeUnversionedObject({
         $type$: 'Keys',
         owner: instanceId,
-        publicKey: uint8arrayToHexString(encryptionKeypair.publicKey)
+        publicKey: uint8arrayToHexString(finalEncryptionKeypair.publicKey)
     });
 
     // Encrypt and write secret keys to disk with the keysObjects hash as name
     await writeBinaryPrivateFile(
         filenameForInstanceEncryptionKey(keysObjectResult.hash),
-        masterKeyManager.encryptDataWithMasterKey(encryptionKeypair.secretKey)
+        masterKeyManager.encryptDataWithMasterKey(finalEncryptionKeypair.secretKey)
     );
 
     return keysObjectResult;
 }
 
-// ######## Private interface ########
+// ######## Private interface - load keys and key-pairs based on Keys object (person) ########
+
+/**
+ * Get the person encryption and sign key-pairs.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<{encryptionKeyPair: KeyPair, signKeyPair: SignKeyPair}>}
+ */
+async function personKeyPairs(keysObjHash: SHA256Hash<Keys>): Promise<{
+    encryptionKeyPair: KeyPair;
+    signKeyPair: SignKeyPair;
+}> {
+    const secretKeys = await personSecretKeys(keysObjHash);
+    const publicKeys = await personPublicKeys(keysObjHash);
+    return {
+        encryptionKeyPair: {
+            publicKey: publicKeys.publicEncryptionKey,
+            secretKey: secretKeys.secretEncryptionKey
+        },
+        signKeyPair: {
+            publicKey: publicKeys.publicSignKey,
+            secretKey: secretKeys.secretSignKey
+        }
+    };
+}
+
+/**
+ * Get the public keys from the Keys object.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<{publicEncryptionKey: PublicKey, publicSignKey: PublicSignKey}>}
+ */
+async function personPublicKeys(
+    keysObjHash: SHA256Hash<Keys>
+): Promise<{publicEncryptionKey: PublicKey; publicSignKey: PublicSignKey}> {
+    const keysObj = await getObject(keysObjHash);
+
+    if (keysObj.publicSignKey === undefined) {
+        throw new Error('A person Keys object needs a sign key');
+    }
+
+    return {
+        publicEncryptionKey: ensurePublicKey(hexToUint8Array(keysObj.publicKey)),
+        publicSignKey: ensurePublicSignKey(hexToUint8Array(keysObj.publicSignKey))
+    };
+}
+
+/**
+ * Get the secret keys belonging to a Keys object.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<{secretEncryptionKey: SecretKey, secretSignKey: SecretSignKey}>}
+ */
+async function personSecretKeys(
+    keysObjHash: SHA256Hash<Keys>
+): Promise<{secretEncryptionKey: SecretKey; secretSignKey: SecretSignKey}> {
+    return {
+        secretEncryptionKey: ensureSecretKey(
+            masterKeyManager.decryptDataWithMasterKey(
+                await readBinaryPrivateFile(filenameForPersonEncryptionKey(keysObjHash))
+            )
+        ),
+        secretSignKey: ensureSecretSignKey(
+            masterKeyManager.decryptDataWithMasterKey(
+                await readBinaryPrivateFile(filenameForPersonSignKey(keysObjHash))
+            )
+        )
+    };
+}
+
+/**
+ * Check whether we have secret keys for the passed keys object.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<boolean>}
+ */
+async function hasPersonKeysObjSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<boolean> {
+    try {
+        await personSecretKeys(keysObjHash);
+        return true;
+    } catch (e) {
+        if (e.name !== 'FileNotFoundError') {
+            throw e;
+        }
+
+        return false;
+    }
+}
+
+// ######## Private interface - load keys and keypairs based on Keys object (person) ########
+
+/**
+ * Get the instance encryption keypair.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<{encryptionKeyPair: KeyPair}>}
+ */
+async function instanceKeyPairs(keysObjHash: SHA256Hash<Keys>): Promise<{
+    encryptionKeyPair: KeyPair;
+}> {
+    const secretKeys = await instanceSecretKeys(keysObjHash);
+    const publicKeys = await instancePublicKeys(keysObjHash);
+    return {
+        encryptionKeyPair: {
+            publicKey: publicKeys.publicEncryptionKey,
+            secretKey: secretKeys.secretEncryptionKey
+        }
+    };
+}
+
+/**
+ * Get the public keys from the Keys object.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<{publicEncryptionKey: PublicKey}>}
+ */
+async function instancePublicKeys(
+    keysObjHash: SHA256Hash<Keys>
+): Promise<{publicEncryptionKey: PublicKey}> {
+    const keysObj = await getObject(keysObjHash);
+
+    if (keysObj.publicSignKey !== undefined) {
+        throw new Error('A instance Keys object has no sign key');
+    }
+
+    return {
+        publicEncryptionKey: ensurePublicKey(hexToUint8Array(keysObj.publicKey))
+    };
+}
+
+/**
+ * Get the secret keys belonging to a Keys object.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<{secretEncryptionKey: SecretKey}>}
+ */
+async function instanceSecretKeys(
+    keysObjHash: SHA256Hash<Keys>
+): Promise<{secretEncryptionKey: SecretKey}> {
+    return {
+        secretEncryptionKey: ensureSecretKey(
+            masterKeyManager.decryptDataWithMasterKey(
+                await readBinaryPrivateFile(filenameForInstanceEncryptionKey(keysObjHash))
+            )
+        )
+    };
+}
+
+/**
+ * Check whether we have secret keys for the passed keys object.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {Promise<boolean>}
+ */
+async function hasInstanceKeysObjSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<boolean> {
+    try {
+        await instanceSecretKeys(keysObjHash);
+        return true;
+    } catch (e) {
+        if (e.name !== 'FileNotFoundError') {
+            throw e;
+        }
+
+        return false;
+    }
+}
+
+// ######## Private interface - filenames ########
 
 /**
  * Filename for a secret encryption key of a person.

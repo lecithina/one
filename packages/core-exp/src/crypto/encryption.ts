@@ -8,10 +8,11 @@
  * RSA sense) with tweetnacl.box.
  *
  * At the time of writing this, the 'tweetnacl.box' encryption had two steps:
- * 1) Derive symmetric key from assymetric keys
+ * 1) Derive symmetric key from asymmetric keys
  * 2) Use the symmetric key for encryption with 'tweetnacl.secretbox'
  *
- * Therefore the nonce generation, nonce lengths are the same for symmetric and assymetric functions.
+ * Therefore, the nonce generation, nonce lengths are the same for symmetric and asymmetric
+ * functions.
  */
 import * as tweetnacl from 'tweetnacl';
 import {deriveBinaryKey} from '../system/crypto-scrypt';
