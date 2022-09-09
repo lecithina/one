@@ -143,7 +143,7 @@ export function createSendBlobFn(
 
         // Requests for BLOBs: undefined (normal case)
         // Requests for CLOBs and ONE objects: utf8
-        if (encoding !== undefined && encoding !== 'utf8') {
+        if (encoding !== 'utf8' && encoding !== undefined) {
             throw createError('CES-SENDB1', {encoding});
         }
 
