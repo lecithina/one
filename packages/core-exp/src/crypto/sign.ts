@@ -7,6 +7,7 @@
  * safely.
  */
 import * as tweetnacl from 'tweetnacl';
+import {createError} from '../errors';
 
 export type PublicSignKey = Uint8Array & {_: 'signPublicKey'};
 export type SecretSignKey = Uint8Array & {_: 'signSecretKey'};
@@ -39,7 +40,7 @@ export function createSignKeyPair(): SignKeyPair {
  */
 export function ensureSecretSignKey(data: Uint8Array): SecretSignKey {
     if (data.length !== tweetnacl.sign.secretKeyLength) {
-        throw new Error('Data is not a secret key');
+        throw createError('CYSIG-ENSSEC');
     }
 
     return data as SecretSignKey;
@@ -56,7 +57,7 @@ export function ensureSecretSignKey(data: Uint8Array): SecretSignKey {
  */
 export function ensurePublicSignKey(data: Uint8Array): PublicSignKey {
     if (data.length !== tweetnacl.sign.publicKeyLength) {
-        throw new Error('Data is not a public key');
+        throw createError('CYENC-ENSPUB');
     }
 
     return data as PublicSignKey;

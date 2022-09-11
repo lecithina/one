@@ -1,3 +1,4 @@
+import {createError} from '../errors';
 import {getObject} from '../storage';
 import type {UnversionedObjectResult} from '../storage';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
@@ -63,7 +64,7 @@ export async function personCryptoApi(personId: SHA256IdHash<Person>): Promise<C
         const keys = await Promise.any(keyHashes.map(personKeyPairs));
         return new CryptoApi(keys.encryptionKeyPair, keys.signKeyPair);
     } catch (ignore) {
-        throw new Error('You do not have private keys for this person.');
+        throw createError('KEYCH-PCAPI');
     }
 }
 
@@ -80,7 +81,7 @@ export async function instanceCryptoApi(instanceId: SHA256IdHash<Instance>): Pro
         const keys = await Promise.any(keyHashes.map(instanceKeyPairs));
         return new CryptoApi(keys.encryptionKeyPair);
     } catch (_e) {
-        throw new Error('You do not have private keys for this instance.');
+        throw createError('KEYCH-ICAPI');
     }
 }
 
@@ -158,7 +159,7 @@ export async function createPersonKeyPair(
     masterKeyManager.isMasterKeyLoaded();
 
     if (await hasPersonSecretKeys(personId)) {
-        throw new Error('Multiple secret keys for the same person are not supported, yet');
+        throw createError('KEYCH-CPKP');
     }
 
     // Create the new key-pairs (encryption and sign keys)
@@ -204,7 +205,7 @@ export async function createInstanceKeyPair(
     masterKeyManager.isMasterKeyLoaded();
 
     if (await hasInstanceSecretKeys(instanceId)) {
-        throw new Error('Multiple secret keys for the same instance are not supported, yet');
+        throw createError('KEYCH-CIKP');
     }
 
     // Create the new key-pair
@@ -264,7 +265,7 @@ async function personPublicKeys(
     const keysObj = await getObject(keysObjHash);
 
     if (keysObj.publicSignKey === undefined) {
-        throw new Error('A person Keys object needs a sign key');
+        throw createError('KEYCH-PPK');
     }
 
     return {
@@ -348,7 +349,7 @@ async function instancePublicKeys(
     const keysObj = await getObject(keysObjHash);
 
     if (keysObj.publicSignKey !== undefined) {
-        throw new Error('A instance Keys object has no sign key');
+        throw createError('KEYCH-IPK');
     }
 
     return {

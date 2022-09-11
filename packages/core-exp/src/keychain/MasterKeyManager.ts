@@ -8,6 +8,7 @@ import {
     symmetricDecryptAndRemoveNonce,
     symmetricEncryptAndEmbedNonce
 } from '../crypto/encryption';
+import {createError} from '../errors';
 import {deleteFile} from '../system/storage-base-delete-file';
 import {readBinaryPrivateFile, writeBinaryPrivateFile} from './PrivateStorageSectionIO';
 
@@ -61,7 +62,7 @@ export class MasterKeyManager {
      */
     public async loadOrCreateMasterKey(secret: string): Promise<void> {
         if (this.#masterKey !== null) {
-            throw new Error('Master key is already loaded.');
+            throw createError('KEYMKM-LOCMK');
         }
 
         try {
@@ -103,7 +104,7 @@ export class MasterKeyManager {
      */
     public isMasterKeyLoaded(): void {
         if (this.#masterKey === null) {
-            throw new Error('No masterkey available');
+            throw createError('KEYMKM-IMKL');
         }
     }
 
@@ -142,7 +143,7 @@ export class MasterKeyManager {
      */
     public encryptDataWithMasterKey(data: Uint8Array): Uint8Array {
         if (this.#masterKey === null) {
-            throw new Error('No masterkey available for encryption');
+            throw createError('KEYMKM-EDWMK');
         }
 
         return symmetricEncryptAndEmbedNonce(data, this.#masterKey);
@@ -158,7 +159,7 @@ export class MasterKeyManager {
      */
     public decryptDataWithMasterKey(cypherAndNonce: Uint8Array): Uint8Array {
         if (this.#masterKey === null) {
-            throw new Error('No masterkey available for decryption');
+            throw createError('KEYMKM-DDWMK');
         }
 
         return symmetricDecryptAndRemoveNonce(cypherAndNonce, this.#masterKey);
