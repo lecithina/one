@@ -973,7 +973,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // Without storage-encryption failure is in instance-crypto "authenticateOwner"
         // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
-        expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
+        expect(result.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
 
         try {
             await closeAndDeleteCurrentInstance();

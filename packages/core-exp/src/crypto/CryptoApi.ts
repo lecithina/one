@@ -1,3 +1,4 @@
+import {createError} from '../errors';
 import type {KeyPair, Nonce, PublicKey} from './encryption';
 import {
     decrypt,
@@ -27,7 +28,7 @@ export class CryptoApi {
 
     get publicSignKey(): PublicSignKey {
         if (this.#signKeyPair === undefined) {
-            throw new Error('Sign keypair was not specified.');
+            throw createError('CYAPI-PUBSK');
         }
 
         return this.#signKeyPair.publicKey;
@@ -124,7 +125,7 @@ export class CryptoApi {
      */
     sign(data: Uint8Array): Uint8Array {
         if (this.#signKeyPair === undefined) {
-            throw new Error('The secret sign key was not specified');
+            throw createError('CYAPI-SIGN');
         }
 
         return sign(data, this.#signKeyPair.secretKey);

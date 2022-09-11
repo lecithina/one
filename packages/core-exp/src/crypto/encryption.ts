@@ -15,6 +15,7 @@
  * functions.
  */
 import * as tweetnacl from 'tweetnacl';
+import {createError} from '../errors';
 import {deriveBinaryKey} from '../system/crypto-scrypt';
 
 export type Nonce = Uint8Array & {_: 'nonce'};
@@ -82,7 +83,7 @@ export function createRandomSalt(): Salt {
  */
 export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
     if (data.length !== tweetnacl.secretbox.keyLength) {
-        throw new Error('Data is not a symmetric key');
+        throw createError('CYENC-ENSSYM');
     }
 
     return data as SymmetricKey;
@@ -99,7 +100,7 @@ export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
  */
 export function ensureSecretKey(data: Uint8Array): SecretKey {
     if (data.length !== tweetnacl.box.secretKeyLength) {
-        throw new Error('Data is not a secret key');
+        throw createError('CYENC-ENSSEC');
     }
 
     return data as SecretKey;
@@ -116,7 +117,7 @@ export function ensureSecretKey(data: Uint8Array): SecretKey {
  */
 export function ensurePublicKey(data: Uint8Array): PublicKey {
     if (data.length !== tweetnacl.box.publicKeyLength) {
-        throw new Error('Data is not a public key');
+        throw createError('CYENC-ENSPUB');
     }
 
     return data as PublicKey;
@@ -133,7 +134,7 @@ export function ensurePublicKey(data: Uint8Array): PublicKey {
  */
 export function ensureNonce(data: Uint8Array): Nonce {
     if (data.length !== tweetnacl.secretbox.nonceLength) {
-        throw new Error('Data is not a public key');
+        throw createError('CYENC-ENSNCE');
     }
 
     return data as Nonce;
@@ -150,7 +151,7 @@ export function ensureNonce(data: Uint8Array): Nonce {
  */
 export function ensureSalt(data: Uint8Array): Salt {
     if (data.length < 16) {
-        throw new Error('Data is not a safe salt, it should be at least 16 bytes long');
+        throw createError('CYENC-ENSSLT');
     }
 
     return data as Salt;
@@ -183,10 +184,6 @@ export async function deriveSymmetricKeyFromSecret(
     secret: string,
     salt: Salt
 ): Promise<SymmetricKey> {
-    if (salt.length < 16) {
-        throw new Error('It is strongly recommended, that the salt is not smaller than 16 bytes!');
-    }
-
     return (await deriveBinaryKey(secret, salt, tweetnacl.secretbox.keyLength)) as SymmetricKey;
 }
 
@@ -261,7 +258,7 @@ export function symmetricDecrypt(
     const data = tweetnacl.secretbox.open(cypher, nonce, symmetricKey);
 
     if (data === null) {
-        throw new Error('Decryption failed');
+        throw createError('CYENC-SYMDEC');
     }
 
     return data;
@@ -284,13 +281,7 @@ export function symmetricDecryptAndRemoveNonce(
 ): Uint8Array {
     const nonce = cypherAndNonce.slice(0, tweetnacl.secretbox.nonceLength);
     const cypher = cypherAndNonce.slice(tweetnacl.secretbox.nonceLength);
-    const data = tweetnacl.secretbox.open(cypher, nonce, symmetricKey);
-
-    if (data === null) {
-        throw new Error('Decryption failed');
-    }
-
-    return data;
+    return symmetricDecrypt(cypher, symmetricKey, nonce as Nonce);
 }
 
 // ######## encryption functions (tweetnacl.box) ########

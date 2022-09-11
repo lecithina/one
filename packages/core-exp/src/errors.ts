@@ -72,33 +72,9 @@ const ERRORS = {
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
 
-    'IC-CSKL1':
-        'Expecting filenames to end in either ".sign" or ".encrypt" for sign- and for ' +
-        'encryption-keys derived using (TweetNaCl) `sign` or `box` respectively.\n' +
-        'Filename we got: $filename',
-    'IC-CSKL2':
-        'Key length is $keyLength but expected keylength is $expectedKeylength\n' +
-        'Filename: $filename' +
-        'This can happen when secret is null but should be string or vice versa.\n' +
-        'The type of the secret is $typeOfSecret\n',
-    'IC-WSK1': 'Could not write secret key to "private": file $filename already exists',
-    'IC-AUTH': 'Authentication failed for owner with ID $owner',
-    'IC-KEYS1': 'Expected at least one "Keys" object for owner $owner, but found none',
-    'IC-KEYS2': '"Keys" object for owner $owner has no publicSignKey (this should be impossible)',
-    'IC-KEYS3': 'Expected exactly one "Keys" object for instance $instance, but found $l',
-    'IC-KEYS4': 'Failed to decrypt secret instance encryption key for instance $instance',
-    'IC-RPK1': 'No previous keys found for owner $owner - missing instance initialization?',
-    'IC-RPK2': 'Decrypting secret keys for owner $owner failed',
     'IC-CPW1': '2nd parameter "oldSecret" must be a string or null',
     'IC-CPW2': '3rd parameter "newSecret" must be a string',
     'IC-CPW3': 'Instance could not be started (instance ID hash still is undefined)',
-    'IC-CPWKF1': 'Authentication failure: Failed to use the given old secret to decrypt $keyFile',
-    'IC-DECP1': 'Decrypting message with their public key and our secret key failed',
-    'IC-DECS1': 'Decrypting message with symmetric key failed',
-    'IC-EAKA1': 'No keys found for owner $owner - missing instance initialization?',
-    'IC-EAKA2': 'Key is null/missing: $prop; Instance: $instanceIdHash',
-    'IC-DSWOK': 'Decrypting string message with a secret key failed',
-    'IC-CNDI': 'The instance you are trying to close and delete is not running',
 
     'ID-CO1':
         'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
@@ -535,7 +511,37 @@ const ERRORS = {
     'SET-LOCK1': 'Could not write SettingsStore key $key - Lock is active',
     'SET-SET': 'Could not write SettingsStore Entry due to "$reason"',
     'SET-LOCK2': 'Could not remove SettingsStore key $key - Lock is active',
-    'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"'
+    'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"',
+
+    // crypto/CryptoApi.ts
+    'CYAPI-PUBSK': 'Sign keypair was not specified',
+    'CYAPI-SIGN': 'Sign keypair was not specified',
+
+    // crypto/encryption.ts
+    'CYENC-ENSSYM': 'Data is not a symmetric key',
+    'CYENC-ENSSEC': 'Data is not a secret key',
+    'CYENC-ENSPUB': 'Data is not a public key',
+    'CYENC-ENSNCE': 'Data is not a nonce',
+    'CYENC-ENSSLT': 'Data is not a safe salt, it should be at least 16 bytes long',
+    'CYENC-SYMDEC': 'Decryption with symmetric key failed',
+
+    // crypto/sign.ts
+    'CYSIG-ENSSEC': 'Data is not a secret sign key',
+    'CYSIG-ENSPUB': 'Data is not a public sign key',
+
+    // keychain/keychain.ts
+    'KEYCH-PCAPI': 'You do not have private keys for this person',
+    'KEYCH-ICAPI': 'You do not have private keys for this instance',
+    'KEYCH-CPKP': 'Multiple secret keys for the same person are not supported, yet',
+    'KEYCH-CIKP': 'Multiple secret keys for the same instance are not supported, yet',
+    'KEYCH-PPK': 'A person Keys object needs a sign key',
+    'KEYCH-IPK': 'An instance Keys object has no sign key',
+
+    // keychain/MasterKeyManager.ts
+    'KEYMKM-LOCMK': 'Master key is already loaded',
+    'KEYMKM-IMKL': 'No masterkey available',
+    'KEYMKM-EDWMK': 'No masterkey available for encryption',
+    'KEYMKM-DDWMK': 'No masterkey available for decryption'
 } as const;
 
 /**
