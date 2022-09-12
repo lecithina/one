@@ -1,0 +1,64 @@
+import {expect} from 'chai';
+import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
+import * as Logger from '../lib/logger';
+import {MasterKeyManager} from '../lib/keychain/MasterKeyManager';
+
+Logger.start({includeInstanceName: true, types: ['error']});
+
+describe('masterkeymanager test', function cryptoTests() {
+    const instanceOptions = {
+        name: 'personA',
+        email: 'personA',
+        secret: 'personA',
+        directory: 'test/testDb'
+    };
+    let err;
+
+    before(async () => {
+        await initInstance(instanceOptions);
+    });
+
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+    });
+
+    it('change password and tryp decryption afterwards', async () => {
+        const message = new Uint8Array([255, 0, 127, 128, 10]);
+
+        // Create a master key encrypt and decrypt something
+        const m = new MasterKeyManager('test_masterKey', 'test_salt');
+        await m.loadOrCreateMasterKey('abc');
+
+        const encryptedMessage = m.encryptDataWithMasterKey(message);
+        const decryptedMessage1 = m.decryptDataWithMasterKey(encryptedMessage);
+        expect(decryptedMessage1).to.deep.equal(message);
+
+        m.unloadMasterKey();
+
+        // Test a passwort change with wrong secret
+        err = undefined;
+        await m.changeSecret('def', 'xyz').catch(e => {
+            err = e;
+        });
+        expect(err).not.to.be.undefined;
+
+        // Test a password change with the correct password
+        await m.changeSecret('abc', 'xyz');
+
+        // Try to login with old password
+        err = undefined;
+        await m.loadOrCreateMasterKey('abc').catch(e => {
+            err = e;
+        });
+        expect(err).not.to.be.undefined;
+
+        // A correct login
+        await m.loadOrCreateMasterKey('xyz');
+
+        // Decrypt old data (should have survived the password change)
+        const decryptedMessage2 = m.decryptDataWithMasterKey(encryptedMessage);
+        expect(decryptedMessage2).to.deep.equal(message);
+
+        m.unloadMasterKey();
+    });
+});
