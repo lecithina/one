@@ -5,7 +5,7 @@ import {
     deriveSymmetricKeyFromSecret,
     ensureSalt,
     ensureSymmetricKey,
-    symmetricDecryptAndRemoveNonce,
+    symmetricDecryptWithEmbeddedNonce,
     symmetricEncryptAndEmbedNonce
 } from '../crypto/encryption';
 import {createError} from '../errors';
@@ -162,7 +162,7 @@ export class MasterKeyManager {
             throw createError('KEYMKM-DDWMK');
         }
 
-        return symmetricDecryptAndRemoveNonce(cypherAndNonce, this.#masterKey);
+        return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, this.#masterKey);
     }
 
     // ######## private section ########
@@ -188,7 +188,9 @@ export class MasterKeyManager {
         const salt = await MasterKeyManager.loadSaltFile(saltFileName);
         const derivedKey = await deriveSymmetricKeyFromSecret(secret, salt);
         const masterKeyEncrypted = await readBinaryPrivateFile(masterKeyFileName);
-        return ensureSymmetricKey(symmetricDecryptAndRemoveNonce(masterKeyEncrypted, derivedKey));
+        return ensureSymmetricKey(
+            symmetricDecryptWithEmbeddedNonce(masterKeyEncrypted, derivedKey)
+        );
     }
 
     private static async createSaltFile(saltFileName: string): Promise<Salt> {

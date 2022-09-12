@@ -2,7 +2,7 @@ import {createError} from '../errors';
 import type {KeyPair, Nonce, PublicKey} from './encryption';
 import {
     decrypt,
-    decryptAndRemoveNonce,
+    decryptWithEmbeddedNonce,
     deriveSymmetricKeyFromKeypair,
     encrypt,
     encryptAndEmbedNonce
@@ -89,7 +89,7 @@ export class CryptoApi {
      * @returns {Uint8Array}
      */
     decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array, otherPublicKey: PublicKey): Uint8Array {
-        return decryptAndRemoveNonce(
+        return decryptWithEmbeddedNonce(
             cypherAndNonce,
             this.#encryptionKeyPair.secretKey,
             otherPublicKey
