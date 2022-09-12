@@ -89,7 +89,6 @@ const ERRORS = {
         'encryption is requested',
     'IN-CADCI1': 'Tried to call close and delete without an active instance',
 
-    'INCR-WPK1': 'Instance "$iName" initialization aborted: "secret" is undefined',
     'INCR-WPK2':
         'Instance "$iName" initialization aborted.' +
         'When one of secretEncryptionKey, publicEncryptionKey, secretSignKey, publicSignKey ' +
