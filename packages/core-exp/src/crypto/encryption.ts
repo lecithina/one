@@ -275,7 +275,7 @@ export function symmetricDecrypt(
  * used for decryption)
  * @returns {Uint8Array} - Decrypted data
  */
-export function symmetricDecryptAndRemoveNonce(
+export function symmetricDecryptWithEmbeddedNonce(
     cypherAndNonce: Uint8Array,
     symmetricKey: SymmetricKey
 ): Uint8Array {
@@ -366,11 +366,11 @@ export function decrypt(
  * @param {PublicKey} otherPublicKey - The others public key
  * @returns {Uint8Array} - Decrypted data
  */
-export function decryptAndRemoveNonce(
+export function decryptWithEmbeddedNonce(
     cypherAndNonce: Uint8Array,
     mySecretKey: SecretKey,
     otherPublicKey: PublicKey
 ): Uint8Array {
     const symmetricKey = deriveSymmetricKeyFromKeypair(mySecretKey, otherPublicKey);
-    return symmetricDecryptAndRemoveNonce(cypherAndNonce, symmetricKey);
+    return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, symmetricKey);
 }

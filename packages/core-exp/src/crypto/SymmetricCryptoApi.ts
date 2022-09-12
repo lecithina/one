@@ -1,7 +1,7 @@
 import type {Nonce, SymmetricKey} from './encryption';
 import {
     symmetricDecrypt,
-    symmetricDecryptAndRemoveNonce,
+    symmetricDecryptWithEmbeddedNonce,
     symmetricEncrypt,
     symmetricEncryptAndEmbedNonce
 } from './encryption';
@@ -56,6 +56,6 @@ export class SymmetricCryptoApi {
      * @returns {Uint8Array}
      */
     decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array): Uint8Array {
-        return symmetricDecryptAndRemoveNonce(cypherAndNonce, this.#symmetricKey);
+        return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, this.#symmetricKey);
     }
 }
