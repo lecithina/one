@@ -44,7 +44,6 @@ export interface InstanceCreatorOptions {
     publicSignKey?: HexString;
     secretInstanceEncryptionKey?: HexString;
     publicInstanceEncryptionKey?: HexString;
-    secret: string;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
 }
@@ -95,15 +94,10 @@ export async function createObjects(
         publicSignKey,
         secretInstanceEncryptionKey,
         publicInstanceEncryptionKey,
-        secret,
         initialRecipes = [],
         initiallyEnabledReverseMapTypes = new Map()
     }: InstanceCreatorOptions
 ): Promise<VersionedObjectResult<Instance>> {
-    if (secret === undefined) {
-        throw createError('INCR-WPK1', {iName: name});
-    }
-
     if (
         // If any key is provided...
         (secretEncryptionKey !== undefined ||
