@@ -69,6 +69,19 @@ const ERRORS = {
     'CRDTR-GMR1': 'referenceToObj is undefined for rule: $rule',
     'CRDTR-GMR2': 'referenceToObj is undefined for rule: $rule',
 
+    'CYAPI-PUBSK': 'Sign keypair was not specified',
+    'CYAPI-SIGN': 'Sign keypair was not specified',
+
+    'CYENC-ENSNCE': 'Data is not a nonce',
+    'CYENC-ENSPUB': 'Data is not a public key',
+    'CYENC-ENSSEC': 'Data is not a secret key',
+    'CYENC-ENSSLT': 'Data is not a safe salt, it should be at least 16 bytes long',
+    'CYENC-ENSSYM': 'Data is not a symmetric key',
+    'CYENC-SYMDEC': 'Decryption with symmetric key failed',
+
+    'CYSIG-ENSPUB': 'Data is not a public sign key',
+    'CYSIG-ENSSEC': 'Data is not a secret sign key',
+
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
 
@@ -105,6 +118,18 @@ const ERRORS = {
         'Type of publicInstanceEncryptionKey is $pekType\n',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
+
+    'KEYCH-CIKP': 'Multiple secret keys for the same instance are not supported, yet',
+    'KEYCH-CPKP': 'Multiple secret keys for the same person are not supported, yet',
+    'KEYCH-ICAPI': 'You do not have private keys for this instance',
+    'KEYCH-IPK': 'An instance Keys object has no sign key',
+    'KEYCH-PCAPI': 'You do not have private keys for this person',
+    'KEYCH-PPK': 'A person Keys object needs a sign key',
+
+    'KEYMKM-DDWMK': 'No masterkey available for decryption',
+    'KEYMKM-EDWMK': 'No masterkey available for encryption',
+    'KEYMKM-IMKL': 'No masterkey available',
+    'KEYMKM-LOCMK': 'Master key is already loaded',
 
     'M2J-PV1': 'Expected end tag $endStr not found at $nr',
     'M2J-PND1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
@@ -510,37 +535,7 @@ const ERRORS = {
     'SET-LOCK1': 'Could not write SettingsStore key $key - Lock is active',
     'SET-SET': 'Could not write SettingsStore Entry due to "$reason"',
     'SET-LOCK2': 'Could not remove SettingsStore key $key - Lock is active',
-    'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"',
-
-    // crypto/CryptoApi.ts
-    'CYAPI-PUBSK': 'Sign keypair was not specified',
-    'CYAPI-SIGN': 'Sign keypair was not specified',
-
-    // crypto/encryption.ts
-    'CYENC-ENSSYM': 'Data is not a symmetric key',
-    'CYENC-ENSSEC': 'Data is not a secret key',
-    'CYENC-ENSPUB': 'Data is not a public key',
-    'CYENC-ENSNCE': 'Data is not a nonce',
-    'CYENC-ENSSLT': 'Data is not a safe salt, it should be at least 16 bytes long',
-    'CYENC-SYMDEC': 'Decryption with symmetric key failed',
-
-    // crypto/sign.ts
-    'CYSIG-ENSSEC': 'Data is not a secret sign key',
-    'CYSIG-ENSPUB': 'Data is not a public sign key',
-
-    // keychain/keychain.ts
-    'KEYCH-PCAPI': 'You do not have private keys for this person',
-    'KEYCH-ICAPI': 'You do not have private keys for this instance',
-    'KEYCH-CPKP': 'Multiple secret keys for the same person are not supported, yet',
-    'KEYCH-CIKP': 'Multiple secret keys for the same instance are not supported, yet',
-    'KEYCH-PPK': 'A person Keys object needs a sign key',
-    'KEYCH-IPK': 'An instance Keys object has no sign key',
-
-    // keychain/MasterKeyManager.ts
-    'KEYMKM-LOCMK': 'Master key is already loaded',
-    'KEYMKM-IMKL': 'No masterkey available',
-    'KEYMKM-EDWMK': 'No masterkey available for encryption',
-    'KEYMKM-DDWMK': 'No masterkey available for decryption'
+    'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"'
 } as const;
 
 /**

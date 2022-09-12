@@ -5,6 +5,11 @@
  *
  * Everything is build on-top of tweetnacl. So you need to be familiar with how tweetnacl works in order to use this
  * safely.
+ *
+ * @author Erik Haßlmeyer <erik.hasslmeyer@refinio.net>
+ * @copyright REFINIO GmbH 2022
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
  */
 import * as tweetnacl from 'tweetnacl';
 import {createError} from '../errors';
