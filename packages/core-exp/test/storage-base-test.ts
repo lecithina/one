@@ -7,11 +7,10 @@ import {expect} from 'chai';
 import {
     closeAndDeleteCurrentInstance,
     closeInstance,
-    getInstanceIdHash,
+    getInstanceOwnerIdHash,
     initInstance,
     registerRecipes
 } from '../lib/instance';
-import {createCryptoAPI} from '../lib/instance-crypto';
 // Load the logger module - it will listen on the MessageBus and log certain events
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
@@ -58,6 +57,7 @@ import type {SHA256Hash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string';
+import {personCryptoApi} from '../lib/keychain/keychain';
 import type {StorageHelpersInitOpts} from './_helpers';
 import * as StorageTestInit from './_helpers';
 import type {
@@ -973,7 +973,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         // Without storage-encryption failure is in instance-crypto "authenticateOwner"
         // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
-        expect(result.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
+        expect(result.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
 
         try {
             await closeAndDeleteCurrentInstance();
@@ -1115,29 +1115,29 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         await StorageTestInit.init(instanceKeyOptions);
 
-        const instanceIdHash = getInstanceIdHash();
+        const ownerIdHash = getInstanceOwnerIdHash();
 
-        if (instanceIdHash === undefined) {
-            throw new Error('instance ID hash is undefined');
+        if (ownerIdHash === undefined) {
+            throw new Error('owner ID hash is undefined');
         }
 
         // test if the supplied encryption keys work for encryption and decryption
 
-        const instanceCrypto = createCryptoAPI(instanceIdHash);
+        const cryptoApi = await personCryptoApi(ownerIdHash);
 
-        const personPublicEncKey = instanceCrypto.getPublicEncryptionKeyAsUint8Array();
-        const publicEncryptionKey = uint8arrayToHexString(personPublicEncKey);
-        expect(publicEncryptionKey).to.equal(instanceKeyOptions.publicEncryptionKey);
+        expect(uint8arrayToHexString(cryptoApi.publicEncryptionKey)).to.equal(
+            instanceKeyOptions.publicEncryptionKey
+        );
 
         const something = hexToUint8ArrayWithCheck('aabb01452cf78a');
-        const encryptedSomething = instanceCrypto.encryptWithPersonPublicKey(
-            personPublicEncKey,
-            something
+        const encryptedSomething = cryptoApi.encryptAndEmbedNonce(
+            something,
+            cryptoApi.publicEncryptionKey
         );
         // decryptWithPersonPublicKey will use the supplied secretEncryptionKey
-        const testSomething = instanceCrypto.decryptWithPersonPublicKey(
-            personPublicEncKey,
-            encryptedSomething
+        const testSomething = cryptoApi.decryptWithEmbeddedNonce(
+            encryptedSomething,
+            cryptoApi.publicEncryptionKey
         );
         expect(something).to.deep.equal(testSomething);
 

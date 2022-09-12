@@ -90,7 +90,7 @@ export interface InstanceOptions {
 
 import {clearCrdtRuntimeSets} from './crdt-recipes';
 import {createError} from './errors';
-import {loadPersonAndInstanceKeys} from './instance-crypto';
+import {lockKeyChain, unlockOrCreateKeyChain} from './keychain/keychain';
 import {createMessageBus} from './message-bus';
 import {
     addCoreRecipesToRuntime,
@@ -233,6 +233,7 @@ export async function initInstance({
 
     // Add the CORE-Recipes. Needs to happen before any function using them is called.
     addCoreRecipesToRuntime();
+    await unlockOrCreateKeyChain(secret);
 
     try {
         instance = await getObjectByIdHash(instanceIdHash, 'Instance');
@@ -265,8 +266,6 @@ export async function initInstance({
             }
         );
     }
-
-    await loadPersonAndInstanceKeys(secret, instance.obj.owner, instance.idHash);
 
     // add all recipes to runtime which weren't supplied by initialRecipes but added to the
     // instance at one point
@@ -380,6 +379,7 @@ export async function registerRecipes(
  */
 export function closeInstance(): void {
     closeStorage();
+    lockKeyChain();
     clearRuntimeRecipes();
     clearRvMapTypes();
     clearCrdtRuntimeSets();

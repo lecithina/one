@@ -1,35 +1,55 @@
 import {expect} from 'chai';
-import {randomBytes, secretbox, sign} from 'tweetnacl';
+import {sign} from 'tweetnacl';
 import {
     closeInstance,
     getInstanceIdHash,
     initInstance,
-    closeAndDeleteCurrentInstance
+    closeAndDeleteCurrentInstance,
+    getInstanceOwnerIdHash
 } from '../lib/instance';
-import type {CryptoAPI} from '../lib/instance-crypto';
-import {
-    createCryptoAPI,
-    decryptWithSymmetricKey,
-    encryptWithSymmetricKey,
-    stringToUint8Array
-} from '../lib/instance-crypto';
 import * as Logger from '../lib/logger';
-import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string';
+import type {CryptoApi} from '../lib/crypto/CryptoApi';
+import {
+    createSymmetricKey,
+    ensureSymmetricKey,
+    symmetricDecryptWithEmbeddedNonce,
+    symmetricEncryptAndEmbedNonce
+} from '../lib/crypto/encryption';
+import type {SymmetricKey} from '../lib/crypto/encryption';
+import {instanceCryptoApi, personCryptoApi} from '../lib/keychain/keychain';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
+/**
+ * Converts a UTF-8 JavaScript string to a binary view Uint8Array
+ * @static
+ * @param {string} s
+ * @returns {Uint8Array}
+ */
+export function stringToUint8Array(s: string): Uint8Array {
+    const encoder = new TextEncoder();
+    return encoder.encode(s);
+}
+
+/**
+ * Converts a binary view Uint8Array to a UTF-8 JavaScript string
+ * @static
+ * @param {ArrayBuffer|Uint8Array} buf
+ * @returns {string}
+ */
+export function Uint8ArrayToString(buf: ArrayBuffer | Uint8Array): string {
+    const decoder = new TextDecoder();
+    return decoder.decode(buf);
+}
+
 describe('Send encrypted message and decrypt it at destination', function cryptoTests() {
-    let personAPublicEncKey: Uint8Array;
-    let personBPublicEncKey: Uint8Array;
+    let symmetricKeyA: SymmetricKey;
+    let symmetricKeyB: SymmetricKey;
 
-    let symmetricKeyA: Uint8Array;
-    let symmetricKeyB: Uint8Array;
-
-    let instanceAPublicEncKey: Uint8Array;
-    let instanceBPublicEncKey: Uint8Array;
-
-    let instanceACrypto: CryptoAPI;
-    let instanceBCrypto: CryptoAPI;
+    let instanceACrypto: CryptoApi;
+    let personACrypto: CryptoApi;
+    let instanceBCrypto: CryptoApi;
+    let personBCrypto: CryptoApi;
 
     const instanceAOptions = {
         name: 'personA',
@@ -54,15 +74,14 @@ describe('Send encrypted message and decrypt it at destination', function crypto
             return;
         }
 
-        instanceACrypto = createCryptoAPI(instanceAIdHash);
+        const personAIdHash = getInstanceOwnerIdHash();
 
-        // get the PersonA public key
-        personAPublicEncKey = instanceACrypto.getPublicEncryptionKeyAsUint8Array();
-        // get InstanceA public key
-        instanceAPublicEncKey = hexToUint8ArrayWithCheck(
-            instanceACrypto.getPublicInstanceEncryptionKeyAsHex()
-        );
-        // close PersonA instance
+        if (personAIdHash === undefined) {
+            return;
+        }
+
+        instanceACrypto = await instanceCryptoApi(instanceAIdHash);
+        personACrypto = await personCryptoApi(personAIdHash);
         closeInstance();
 
         // initialise PersonB instance
@@ -74,15 +93,14 @@ describe('Send encrypted message and decrypt it at destination', function crypto
             return;
         }
 
-        instanceBCrypto = createCryptoAPI(instanceBIdHash);
+        const personBIdHash = getInstanceOwnerIdHash();
 
-        // get the PersonB public key
-        personBPublicEncKey = instanceBCrypto.getPublicEncryptionKeyAsUint8Array();
-        // get InstanceB public key
-        instanceBPublicEncKey = hexToUint8ArrayWithCheck(
-            instanceBCrypto.getPublicInstanceEncryptionKeyAsHex()
-        );
-        // close PersonB instance
+        if (personBIdHash === undefined) {
+            return;
+        }
+
+        instanceBCrypto = await instanceCryptoApi(instanceBIdHash);
+        personBCrypto = await personCryptoApi(personBIdHash);
         closeInstance();
     });
 
@@ -99,11 +117,11 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         // PersonA will be closed.
         await initInstance(instanceAOptions);
 
-        symmetricKeyA = randomBytes(secretbox.keyLength);
+        symmetricKeyA = createSymmetricKey();
 
-        const encryptedSymmetricKey = instanceACrypto.encryptWithPersonPublicKey(
-            personBPublicEncKey,
-            symmetricKeyA
+        const encryptedSymmetricKey = personACrypto.encryptAndEmbedNonce(
+            symmetricKeyA,
+            personBCrypto.publicEncryptionKey
         );
 
         closeInstance();
@@ -111,9 +129,11 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         // decrypt the message and close PersonB's instance.
         await initInstance(instanceBOptions);
 
-        symmetricKeyB = instanceBCrypto.decryptWithPersonPublicKey(
-            personAPublicEncKey,
-            encryptedSymmetricKey
+        symmetricKeyB = ensureSymmetricKey(
+            personBCrypto.decryptWithEmbeddedNonce(
+                encryptedSymmetricKey,
+                personACrypto.publicEncryptionKey
+            )
         );
 
         closeInstance();
@@ -124,79 +144,60 @@ describe('Send encrypted message and decrypt it at destination', function crypto
     it('should transfer message using symmetric key encription', function test26() {
         // message that will be sent encrypted
         const obj = {hello: 'world'};
+        const objAsUint8Array = stringToUint8Array(JSON.stringify(obj));
         // The message will be sent from PersonB to PersonA, so for encryption we are going to
         // use the symmetric key received by PersonB.
-        const encrypted = encryptWithSymmetricKey(symmetricKeyB, obj);
+        const encrypted = symmetricEncryptAndEmbedNonce(objAsUint8Array, symmetricKeyB);
         // The message will be received by the PersonA. For decryption we use the symmetric key
         // generated by PersonA.
-        const decrypted = decryptWithSymmetricKey(symmetricKeyA, encrypted);
+        const decrypted = symmetricDecryptWithEmbeddedNonce(encrypted, symmetricKeyA);
         // verify if the decrypted message is the same as the sent one
-        expect(decrypted).to.deep.equal(stringToUint8Array(JSON.stringify(obj)));
+        expect(decrypted).to.deep.equal(objAsUint8Array);
     });
 
-    it('should create signed message and open it (crateSignedMessage)', async function test27() {
+    it('should create signature and verify it', async function test27() {
         const message = {hello: 'world'};
         const messageUint8 = stringToUint8Array(JSON.stringify(message));
 
         await initInstance(instanceAOptions);
 
-        const personAPublicSignKey = hexToUint8ArrayWithCheck(
-            instanceACrypto.getPublicSignKeyAsHex()
-        );
-        const signature = instanceACrypto.createSignature(messageUint8);
+        const signature = personACrypto.sign(messageUint8);
 
         closeInstance();
 
-        const verifiedTrue = sign.detached.verify(messageUint8, signature, personAPublicSignKey);
+        const verifiedTrue = sign.detached.verify(
+            messageUint8,
+            signature,
+            personACrypto.publicSignKey
+        );
         expect(verifiedTrue).to.be.true;
         messageUint8[messageUint8.length - 1] = 41; // Replace } by )
 
-        const verifiedFalse = sign.detached.verify(messageUint8, signature, personAPublicSignKey);
+        const verifiedFalse = sign.detached.verify(
+            messageUint8,
+            signature,
+            personACrypto.publicSignKey
+        );
         expect(verifiedFalse).to.be.false;
     });
 
-    it('should sign mesage and verify signature (crateSignature)', async function test28() {
+    it('should send an encrypted message with instance key and decrypt it at destination', async function test29() {
         const message = {hello: 'world'};
         const messageUint8 = stringToUint8Array(JSON.stringify(message));
 
         await initInstance(instanceAOptions);
 
-        const personAPublicSignKey = hexToUint8ArrayWithCheck(
-            instanceACrypto.getPublicSignKeyAsHex()
-        );
-        const signedMessage = instanceACrypto.createSignedMessage(messageUint8);
-
-        closeInstance();
-
-        // Test valid signed message
-        const openedMessage = sign.open(signedMessage, personAPublicSignKey);
-        expect(openedMessage).to.be.not.null;
-        expect(openedMessage).to.deep.equal(messageUint8);
-
-        // Test invalid signed message
-        signedMessage[0] += 1;
-
-        const failedMessage = sign.open(signedMessage, personAPublicSignKey);
-        expect(failedMessage).to.be.null;
-    });
-
-    it('should send an encrypted message with insce key and decrypt it at destination', async function test29() {
-        const message = {hello: 'world'};
-        const messageUint8 = stringToUint8Array(JSON.stringify(message));
-
-        await initInstance(instanceAOptions);
-
-        const encrypted = instanceACrypto.encryptWithInstancePublicKey(
-            instanceBPublicEncKey,
-            messageUint8
+        const encrypted = instanceACrypto.encryptAndEmbedNonce(
+            messageUint8,
+            instanceBCrypto.publicEncryptionKey
         );
 
         closeInstance();
         await initInstance(instanceBOptions);
 
-        const decrypted = instanceBCrypto.decryptWithInstancePublicKey(
-            instanceAPublicEncKey,
-            encrypted
+        const decrypted = instanceBCrypto.decryptWithEmbeddedNonce(
+            encrypted,
+            instanceACrypto.publicEncryptionKey
         );
 
         closeInstance();

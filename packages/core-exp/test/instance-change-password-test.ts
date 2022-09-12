@@ -73,7 +73,7 @@ describe('Change password of existing instance', function changePwTests() {
             });
             expect(false, 'Instance should not have started').to.be.true;
         } catch (err) {
-            expect(err.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
+            expect(err.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
         }
 
         closeInstance();
@@ -123,7 +123,7 @@ describe('Change password of existing instance', function changePwTests() {
             });
             expect(false, 'Instance should not have started').to.be.true;
         } catch (err) {
-            expect(err.message).to.contain(isPlatformNodeJs ? 'IC-AUTH' : 'SC-LDENC');
+            expect(err.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
         }
 
         closeInstance();
