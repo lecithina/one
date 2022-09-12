@@ -64,10 +64,11 @@ export function createKeyPair(): KeyPair {
 /**
  * Create a suitable salt for the key derivation function in deriveSymmetricKeyFromSecret.
  *
+ * @param {number} n - Length of salt
  * @returns {Salt}
  */
-export function createRandomSalt(): Salt {
-    return tweetnacl.randomBytes(32) as Salt;
+export function createRandomSalt(n: number = 32): Salt {
+    return ensureSalt(tweetnacl.randomBytes(n));
 }
 
 // ######## ensure* functions ########
