@@ -86,6 +86,10 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
 
+    // TODO Write reverse maps. We currently don't do that because reverse maps and -query treat
+    //  all hahes the same, so if we include ID hashes rv map queries will return arrays of both
+    //  ID and regular hashes, making types more complicated.
+
     idObjEvent.dispatch(result);
 
     return result;
@@ -227,6 +231,16 @@ export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedO
     const clonedObj = clone(obj);
     const objMicrodata = convertObjToMicrodata(clonedObj);
     const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
+
+    if (objFileWriteResult.status === CREATION_STATUS.NEW) {
+        await reverseMapUpdater(clonedObj, objFileWriteResult);
+
+        // This writes the id object more often than necessary, because the version map / id-object
+        // might already exist. Better would be checking for the existence of the version map, but
+        // there is no call at the moment that does this.
+        await storeIdObject(obj);
+    }
+
     return {
         obj: clonedObj,
         hash: objFileWriteResult.hash,
