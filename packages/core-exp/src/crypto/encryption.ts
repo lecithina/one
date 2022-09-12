@@ -13,6 +13,11 @@
  *
  * Therefore, the nonce generation, nonce lengths are the same for symmetric and asymmetric
  * functions.
+ *
+ * @author Erik Haßlmeyer <erik.hasslmeyer@refinio.net>
+ * @copyright REFINIO GmbH 2022
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
  */
 import * as tweetnacl from 'tweetnacl';
 import {createError} from '../errors';
@@ -27,6 +32,8 @@ export interface KeyPair {
     publicKey: PublicKey;
     secretKey: SecretKey;
 }
+
+const MINIMUM_SAFE_SALT_LENGTH_IN_BYTES = 16;
 
 // ######## create* functions ########
 
@@ -64,10 +71,13 @@ export function createKeyPair(): KeyPair {
 /**
  * Create a suitable salt for the key derivation function in deriveSymmetricKeyFromSecret.
  *
- * @param {number} n - Length of salt
+ * @param {number} n - Length of salt in bytes. The requirement of the salt is to be unique over all
+ * usages to prevent certain attacks that rely on precomputed values. The current consensus seems
+ * to be that 16 bytes (128 bit) should be enough. Some sources say it shouldn't be less than
+ * this value, so as default we use 16 bytes.
  * @returns {Salt}
  */
-export function createRandomSalt(n: number = 32): Salt {
+export function createRandomSalt(n: number = 16): Salt {
     return ensureSalt(tweetnacl.randomBytes(n));
 }
 
@@ -142,16 +152,16 @@ export function ensureNonce(data: Uint8Array): Nonce {
 }
 
 /**
- * Ensure that it is a suitable salt by comparing the length of the data (>= 16).
+ * Ensure that it is a suitable salt by ensuring that it is longer than a safe threshold.
  *
- * Note that we cannot really check that it is a salt, we can just check that the single requirement is met -
- * the length. If the length is right we cast it to the right type.
+ * Note that we cannot really check that it is a salt, we can just check that the single
+ * requirement is met - the length. If the length is right we cast it to the right type.
  *
  * @param {Uint8Array} data - The Uint8Array with the nonce in it.
  * @returns {Salt}
  */
 export function ensureSalt(data: Uint8Array): Salt {
-    if (data.length < 16) {
+    if (data.length < MINIMUM_SAFE_SALT_LENGTH_IN_BYTES) {
         throw createError('CYENC-ENSSLT');
     }
 
@@ -221,22 +231,14 @@ export function symmetricEncrypt(
 export function symmetricEncryptAndEmbedNonce(
     data: Uint8Array,
     symmetricKey: SymmetricKey,
-    nonce?: Nonce
+    nonce: Nonce = createRandomNonce()
 ): Uint8Array {
-    let realNonce;
-
-    if (nonce === undefined) {
-        realNonce = createRandomNonce();
-    } else {
-        realNonce = nonce;
-    }
-
-    const cypher = symmetricEncrypt(data, symmetricKey, realNonce);
+    const cypher = symmetricEncrypt(data, symmetricKey, nonce);
 
     // Write the nonce and key into a single array
     const nonceAndCypher = new Uint8Array(tweetnacl.box.nonceLength + cypher.byteLength);
-    nonceAndCypher.set(realNonce, 0);
-    nonceAndCypher.set(cypher, realNonce.byteLength);
+    nonceAndCypher.set(nonce, 0);
+    nonceAndCypher.set(cypher, nonce.byteLength);
 
     return nonceAndCypher;
 }
@@ -280,9 +282,9 @@ export function symmetricDecryptWithEmbeddedNonce(
     cypherAndNonce: Uint8Array,
     symmetricKey: SymmetricKey
 ): Uint8Array {
-    const nonce = cypherAndNonce.slice(0, tweetnacl.secretbox.nonceLength);
+    const nonce = cypherAndNonce.slice(0, tweetnacl.secretbox.nonceLength) as Nonce;
     const cypher = cypherAndNonce.slice(tweetnacl.secretbox.nonceLength);
-    return symmetricDecrypt(cypher, symmetricKey, nonce as Nonce);
+    return symmetricDecrypt(cypher, symmetricKey, nonce);
 }
 
 // ######## encryption functions (tweetnacl.box) ########

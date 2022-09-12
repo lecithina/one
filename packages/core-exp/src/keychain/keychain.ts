@@ -1,3 +1,9 @@
+/**
+ * @author Erik Haßlmeyer <erik.hasslmeyer@refinio.net>
+ * @copyright REFINIO GmbH 2022
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
 import {createError} from '../errors';
 import {getObject} from '../storage';
 import type {UnversionedObjectResult} from '../storage';
@@ -162,11 +168,9 @@ export async function createPersonKeyPair(
         throw createError('KEYCH-CPKP');
     }
 
-    // Create the new key-pairs (encryption and sign keys)
     const finalEncryptionKeyPair = encryptionKeyPair || createKeyPair();
     const finalSignKeyPair = signKeyPair || createSignKeyPair();
 
-    // Write the public portions into the Keys object
     const keysObjectResult = await storeUnversionedObject({
         $type$: 'Keys',
         owner: personId,
@@ -174,7 +178,6 @@ export async function createPersonKeyPair(
         publicSignKey: uint8arrayToHexString(finalSignKeyPair.publicKey)
     });
 
-    // Encrypt and write secret keys to disk with the keysObjects hash as name
     await writeBinaryPrivateFile(
         filenameForPersonEncryptionKey(keysObjectResult.hash),
         masterKeyManager.encryptDataWithMasterKey(finalEncryptionKeyPair.secretKey)
@@ -208,17 +211,14 @@ export async function createInstanceKeyPair(
         throw createError('KEYCH-CIKP');
     }
 
-    // Create the new key-pair
     const finalEncryptionKeypair = encryptionKeyPair || createKeyPair();
 
-    // Write the public portions into the Keys object
     const keysObjectResult = await storeUnversionedObject({
         $type$: 'Keys',
         owner: instanceId,
         publicKey: uint8arrayToHexString(finalEncryptionKeypair.publicKey)
     });
 
-    // Encrypt and write secret keys to disk with the keysObjects hash as name
     await writeBinaryPrivateFile(
         filenameForInstanceEncryptionKey(keysObjectResult.hash),
         masterKeyManager.encryptDataWithMasterKey(finalEncryptionKeypair.secretKey)

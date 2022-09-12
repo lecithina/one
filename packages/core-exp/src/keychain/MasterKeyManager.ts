@@ -1,3 +1,9 @@
+/**
+ * @author Erik Haßlmeyer <erik.hasslmeyer@refinio.net>
+ * @copyright REFINIO GmbH 2022
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
 import type {Salt, SymmetricKey} from '../crypto/encryption';
 import {
     createRandomSalt,

@@ -1118,7 +1118,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         const ownerIdHash = getInstanceOwnerIdHash();
 
         if (ownerIdHash === undefined) {
-            throw new Error('instance ID hash is undefined');
+            throw new Error('owner ID hash is undefined');
         }
 
         // test if the supplied encryption keys work for encryption and decryption
