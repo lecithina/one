@@ -25,11 +25,8 @@ const {join} = require('path');
 
 const {rename, rm} = fs.promises;
 
-const {log} = require('./_helpers.js');
 const {fileExists} = require('./_helpers');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
-
-console.log = log;
 
 /**
  * ### Package installation: `npm install @refinio/one.core[@version]`
