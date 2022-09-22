@@ -16,42 +16,32 @@
   @typescript-eslint/no-unsafe-call
  */
 
-/**
- * @file Helper module with functions used by more than one script
- */
-
 const fs = require('fs');
 const {join} = require('path');
-const {execSync} = require('child_process');
 
-const {rm} = fs.promises;
+const {readFile, writeFile} = fs.promises;
 
-const {addBabelPlugin, createDeclarationFiles, processAllFiles} = require('./_build-common');
+const {log} = require('./_helpers.js');
 
-const MODULE_SYSTEM = 'commonjs';
+console.log = log;
 
-/**
- * @returns {Promise<void>}
- */
+const FILES = ['lib/', 'test/*.js', 'doc/', 'scripts/', 'package.json', 'LICENSE.md', 'README.md'];
+
 async function run() {
-    console.log('\n========== Begin building one.core for PUBLISHING ==========');
+    console.log('========== PrepublishOnly one.core ==========');
+    console.log('Create backup of package.json and add a "files" section');
 
-    addBabelPlugin(MODULE_SYSTEM);
+    const packageJsonOrigTxt = await readFile('./package.json', 'utf8');
 
-    await rm('lib', {recursive: true, force: true});
-    await processAllFiles('src', 'lib', undefined, MODULE_SYSTEM);
-    await createDeclarationFiles('src', 'lib');
+    // The .ORIG backup package.json will be used to restore package.json  after publishiing,
+    // using lifecycle script postpublish.js
+    await writeFile('package.json.ORIG', packageJsonOrigTxt);
 
-    await processAllFiles('test', 'test', undefined, MODULE_SYSTEM);
-    await createDeclarationFiles('test', 'test');
+    const packageJson = JSON.parse(packageJsonOrigTxt);
+    packageJson.files = FILES;
+    await writeFile('package.json', JSON.stringify(packageJson, null, 4) + '\n');
 
-    await rm(join('lib', 'system'), {recursive: true, force: true});
-
-    console.log('=> Generating doc/API/ using "jsdoc3"...');
-    await rm(join('doc', 'API'), {recursive: true, force: true});
-    execSync('jsdoc --verbose -a undefined -a public -c jsdoc.json', {stdio: 'inherit'});
-
-    console.log('========== Done building one.core for PUBLISHING ==========\n');
+    console.log('========== End PrepublishOnly one.core ==========');
 }
 
 process.chdir(join(__dirname, '..'));

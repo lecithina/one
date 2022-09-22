@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.3.20",
+    "version": "0.3.21",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
@@ -10,24 +10,16 @@
         "type": "git",
         "url": "git+https://github.com/refinio/one.core.git"
     },
-    "files": [
-        "lib/",
-        "test/*.js",
-        "doc/",
-        "scripts/",
-        "package.json",
-        "LICENSE.md",
-        "README.md"
-    ],
     "bugs": {
         "url": "https://github.com/refinio/one.core/issues"
     },
     "homepage": "https://github.com/refinio/one.core/",
     "types": "./lib/@OneObjectInterfaces.d.ts",
     "scripts": {
-        "prepublishOnly": "node ./scripts/prepublishOnly.js",
-        "preinstall": "node ./scripts/preinstall.js",
-        "install": "node ./scripts/install.js",
+        "prepublishOnly": "node scripts/prepublishOnly.js",
+        "postpublish": "node scripts/postpublish.js",
+        "install": "node scripts/install.js",
+        "prepare": "node scripts/prepare.js",
         "build": "node ./scripts/build.js",
         "test": "npx --no-install mocha test/*-test.js --exit",
         "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"

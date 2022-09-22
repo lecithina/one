@@ -21,7 +21,6 @@ doc/API/**
 *.tsbuildinfo
 
 .idea/usage.statistics.xml
-OneStorage
 
 ### Node ###
 # Logs
