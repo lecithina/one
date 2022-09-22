@@ -20,61 +20,33 @@
  * @file Build project files for nodejs, React-Native or for browsers, and strip type annotations.
  */
 
-const {execSync} = require('child_process');
 const fs = require('fs');
 const {join} = require('path');
 
-const {rename, rm, stat} = fs.promises;
+const {rename, rm} = fs.promises;
 
-const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
+const {log} = require('./_helpers.js');
+const {fileExists} = require('./_helpers');
+const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
-/**
- * This function handles source installations from the Github repository.
- * @returns {Promise<void>}
- */
-async function prepareSourceRepo() {
-    // TRICKY/HACK: "npm install" of a Guthub repo URL first installs the repo into a temporary
-    // directory and runs the installation script(s) there. Then it copies everything in
-    // package.json "files" section over into node_modules and runs the installation scripts
-    // *again*.
-    // When installing from the Guthub repo - this function - we want to run the build script
-    // only during that first phase inside the temporary directory.
-
-    try {
-        await stat('lib');
-    } catch (err) {
-        if (err.code !== 'ENOENT') {
-            throw err;
-        }
-
-        // 1st phase: lib/ Folder does not exist
-        console.log('=> Calling scripts/build.js');
-        execSync('node scripts/build.js', {stdio: 'inherit'});
-    }
-
-    // No error: stat() worked, the lib/ directory exists, so the 1st phase and the build have
-    // already been done and we are in the 2nd phase where there is nothing to do.
-}
+console.log = log;
 
 /**
- * This function handles "binary" installations from the package. The package only has the files
- * listed in the "files" section of package.json
+ * ### Package installation: `npm install @refinio/one.core[@version]`
+ *
+ * This function handles installations of the package. The package only includes files listed in
+ * the `"files"` section of `package.json`, which prepublishOnly.js adds to package.json before
+ * publishing.
  * @returns {Promise<void>}
  */
 async function preparePublishedPkg() {
-    console.log('========== Setup one.core ==========');
+    console.log('=> Begin setting up installation from package ==========');
 
     const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
 
     console.log(`Platform: "${system}"`);
 
-    try {
-        await stat(join('lib', 'system'));
-    } catch (err) {
-        if (err.code !== 'ENOENT') {
-            throw err;
-        }
-
+    if (!(await fileExists(join('lib', 'system')))) {
         console.log(`=> Moving lib/system-${system} => lib/system`);
 
         await rename(join('lib', `system-${system}`), join('lib', 'system'));
@@ -86,31 +58,21 @@ async function preparePublishedPkg() {
         }
     }
 
-    console.log(`========== Done setting up one.core for platform "${system}" ==========`);
+    console.log(`=> Done setting up package for platform "${system}" ==========`);
 }
 
-/**
- * Two options: package.json pointed to
- * - the GitHub source repository and this is a clone of the full repo
- * - the published package, which does not incldue source and development files
- * @returns {Promise<void>}
- */
 async function run() {
-    let st;
+    console.log('========== Install one.core ==========');
 
-    try {
-        st = await stat('src');
-    } catch (err) {
-        if (err.code !== 'ENOENT') {
-            throw err;
-        }
-    }
-
-    if (st !== undefined && st.isDirectory()) {
-        await prepareSourceRepo();
-    } else {
+    if (!(await fileExists('src')) && (await fileExists('lib'))) {
+        // Installation into node_moduls of one.core from a package.
+        // Selects the lib/system/ folder to use.
         await preparePublishedPkg();
+    } else {
+        console.log('DO NOTHING');
     }
+
+    console.log('========== End install one.core ==========');
 }
 
 process.chdir(join(__dirname, '..'));
