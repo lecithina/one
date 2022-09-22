@@ -21,10 +21,6 @@ const {join} = require('path');
 
 const {readFile, writeFile} = fs.promises;
 
-const {log} = require('./_helpers.js');
-
-console.log = log;
-
 const FILES = ['lib/', 'test/*.js', 'doc/', 'scripts/', 'package.json', 'LICENSE.md', 'README.md'];
 
 async function run() {

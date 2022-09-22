@@ -48,9 +48,7 @@ const {rename, rm} = fs.promises;
 
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
 const {addBabelPlugin, createDeclarationFiles, processAllFiles} = require('./_build-common');
-const {fileExists, log} = require('./_helpers.js');
-
-console.log = log;
+const {fileExists} = require('./_helpers.js');
 
 const MODULE_SYSTEM = 'commonjs';
 

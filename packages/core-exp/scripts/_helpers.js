@@ -19,22 +19,8 @@
  */
 
 const fs = require('fs');
-const {join} = require('path');
-const {tmpdir} = require('os');
 
-const {access, readdir, stat} = fs.promises;
-
-/**
- * @param {string[]} str
- */
-function log(...str) {
-    fs.appendFileSync(join(tmpdir(), 'INSTALL-SCRIPTS-LOG.txt'), str.join(' ') + '\n', {
-        encoding: 'utf8',
-        flag: 'as'
-    });
-}
-
-exports.log = log;
+const {access} = fs.promises;
 
 /**
  * @param {string} file

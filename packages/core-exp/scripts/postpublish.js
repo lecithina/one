@@ -21,10 +21,6 @@ const {join} = require('path');
 
 const {rename} = fs.promises;
 
-const {log} = require('./_helpers.js');
-
-console.log = log;
-
 async function run() {
     console.log('========== Postpublish one.core ==========');
     console.log('Restore the original package.json changed in prepublishOnly');
