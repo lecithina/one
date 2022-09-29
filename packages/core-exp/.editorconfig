@@ -1,6 +1,6 @@
 root = true
 
-[*.{js,json}]
+[*.{js,ts,json}]
 max_line_length = 100
 charset = utf-8
 indent_style = space
