@@ -742,6 +742,11 @@ export interface Group {
  * recipe for that particular ONE object type for which  reverse maps should be written. For
  * all other types and/or properties not mentioned in this Map reverse map entries are not
  * created.
+ * @property {Map<OneObjectTypeNamesForIdObjects,null|Set<string>>} enabledReverseMapTypesForIdObjects -
+ * A Map object with ONE object type names as keys and an array of "itemprop" properties from the
+ * recipe for that particular ONE object type for which ID object reverse maps should be
+ * written. For all other types and/or properties not mentioned in this Map reverse map entries are
+ * not created.
  */
 export interface Instance {
     $type$: 'Instance';
@@ -750,6 +755,7 @@ export interface Instance {
     recipe: Array<SHA256Hash<Recipe>>;
     module: Array<SHA256Hash<Module>>;
     enabledReverseMapTypes: Map<OneObjectTypeNames, Set<string>>;
+    enabledReverseMapTypesForIdObjects: Map<OneVersionedObjectTypeNames, Set<string>>;
 }
 
 /**
@@ -1658,6 +1664,21 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'enabledReverseMapTypes',
+                itemtype: {
+                    type: 'map',
+                    key: {
+                        type: 'string'
+                    },
+                    value: {
+                        type: 'set',
+                        item: {
+                            type: 'string'
+                        }
+                    }
+                }
+            },
+            {
+                itemprop: 'enabledReverseMapTypesForIdObjects',
                 itemtype: {
                     type: 'map',
                     key: {

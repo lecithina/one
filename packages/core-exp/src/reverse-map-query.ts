@@ -70,7 +70,8 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypeNames,
-    OneVersionedObjectTypeNames
+    OneVersionedObjectTypeNames,
+    OneVersionedObjectTypes
 } from './recipes';
 import type {VersionMapEntry} from './storage';
 import {getIdHash} from './storage-id-hash-cache';
@@ -283,6 +284,45 @@ async function _getAllEntries(mapName: string): Promise<Array<SHA256Hash<OneObje
     return mapData.slice(0, -1).split('\n') as Array<SHA256Hash<OneObjectTypes>>;
 }
 
+/**
+ * Backend function for {@link getAllIdObjectEntries}.
+ * @private
+ * @param {string} mapName
+ * @returns {Promise<SHA256Hash[]>}
+ */
+async function _getAllIdObjectEntries(
+    mapName: string
+): Promise<Array<SHA256IdHash<OneVersionedObjectTypes>>> {
+    const isHash = looksLikeHash(mapName.substr(0, 64));
+    const hasIdObject = mapName.substr(64, 10) === '.IdObject.';
+    const isValidType = hasRecipe(mapName.substr(74));
+
+    if (!isHash || !hasIdObject || !isValidType) {
+        throw createError('RMQ-AE2', {
+            mapName,
+            isHash,
+            hasIdObject,
+            isValidType,
+            type: mapName.substr(74)
+        });
+    }
+
+    let mapData;
+
+    try {
+        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
+    } catch (err) {
+        if (err.name === 'FileNotFoundError') {
+            return [];
+        }
+
+        throw err;
+    }
+
+    // slice() removes the final newline character
+    return mapData.slice(0, -1).split('\n') as Array<SHA256IdHash<OneVersionedObjectTypes>>;
+}
+
 export function getAllEntries<T extends OneUnversionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: T
@@ -297,11 +337,7 @@ export function getAllEntries<T extends OneObjectTypeNames>(
 ): Promise<Array<SHA256Hash<OneObjectInterfaces[T]>>>;
 
 /**
- * Reads the given reverse map and returns the data in a 1:N hash => hashes form. It collects
- * the fromHash,toIdHash,hashOfReferencingObj tuples where fromHash can occur many times. It puts
- * all hashOfReferencingObj and toIdHash values for the same fromHash key into an array for that
- * fromHash. An unversioned object's reverse map will contain only a single hash (key) because
- * there are no other versions. A versioned object will have an entry for each version.
+ * Reads the given reverse map and returns the data in a 1:N hash => hashes form.
  *
  * A non-existent map file is not an error, it simply means no object references the one the
  * given reverse map is for.
@@ -324,4 +360,32 @@ export function getAllEntries(
 ): Promise<Array<SHA256Hash<OneObjectTypes>>> {
     const mapName = targetHash + '.' + typeOfReferencingObj;
     return serializeWithType('ReverseMap ' + mapName, () => _getAllEntries(mapName));
+}
+
+/**
+ * Obtains the hashes of all IdObjects that reference the targetHash.
+ *
+ *
+ *
+ * A non-existent map file is not an error, it simply means no object references the one the
+ * given reverse map is for.
+ *
+ * The given reverse map filename is checked against the expected pattern for these files, which is
+ * Hash-of-object-the-map-is-for.IdObject.ReferencingOneObjectTypeName
+ * and an `Error` is thrown if the pattern does not fit.
+ * @static
+ * @async
+ * @param {SHA256Hash|SHA256IdHash} targetHash - Object owning the reverse map to query. **For
+ * versioned objects this must be an ID hash.**
+ * @param {OneVersionedObjectTypeNames} typeOfReferencingObj - The specific reverse map from
+ * `idHash` back to any object of this type with a hash link to `idHash` or one of the concrete
+ * versions
+ * @returns {Promise<ReverseMapEntry[]>}
+ */
+export function getAllIdObjectEntries(
+    targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
+    typeOfReferencingObj: OneVersionedObjectTypeNames
+): Promise<Array<SHA256IdHash<OneVersionedObjectTypes>>> {
+    const mapName = targetHash + '.IdObject.' + typeOfReferencingObj;
+    return serializeWithType('ReverseMapId ' + mapName, () => _getAllIdObjectEntries(mapName));
 }

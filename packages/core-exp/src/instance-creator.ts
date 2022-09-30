@@ -33,6 +33,7 @@
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @property {Recipe[]} [recipes=[]]
  * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
+ * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypesForIdObjects=new Map()]
  */
 export interface InstanceCreatorOptions {
     name: InstanceOptions['name'];
@@ -46,6 +47,7 @@ export interface InstanceCreatorOptions {
     publicInstanceEncryptionKey?: HexString;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
+    initiallyEnabledReverseMapTypesForIdObjects: InstanceOptions['initiallyEnabledReverseMapTypesForIdObjects'];
 }
 
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
@@ -95,7 +97,8 @@ export async function createObjects(
         secretInstanceEncryptionKey,
         publicInstanceEncryptionKey,
         initialRecipes = [],
-        initiallyEnabledReverseMapTypes = new Map()
+        initiallyEnabledReverseMapTypes = new Map(),
+        initiallyEnabledReverseMapTypesForIdObjects = new Map()
     }: InstanceCreatorOptions
 ): Promise<VersionedObjectResult<Instance>> {
     if (
@@ -174,7 +177,8 @@ export async function createObjects(
         owner: owner.idHash,
         recipe: recipeResults.map(r => r.hash),
         module: [],
-        enabledReverseMapTypes: initiallyEnabledReverseMapTypes
+        enabledReverseMapTypes: initiallyEnabledReverseMapTypes,
+        enabledReverseMapTypesForIdObjects: initiallyEnabledReverseMapTypesForIdObjects
     } as Instance);
 
     // ----------------------------------------------------
