@@ -21,7 +21,7 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
 } from './recipes';
-import {reverseMapUpdater} from './reverse-map-updater';
+import {reverseMapUpdater, reverseMapUpdaterForIdObject} from './reverse-map-updater';
 import type {
     IdFileCreation,
     VersionedObjectOmitVersionMapResult,
@@ -86,9 +86,7 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
 
-    // TODO Write reverse maps. We currently don't do that because reverse maps and -query treat
-    //  all hahes the same, so if we include ID hashes rv map queries will return arrays of both
-    //  ID and regular hashes, making types more complicated.
+    await reverseMapUpdaterForIdObject(obj, result);
 
     idObjEvent.dispatch(result);
 

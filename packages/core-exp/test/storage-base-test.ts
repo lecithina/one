@@ -160,6 +160,9 @@ describe('Storage base test', () => {
                     ['OneTest$ReferenceTest', new Set(['*'])],
                     ['OneTest$VersionedReferenceTest', new Set(['*'])],
                     ['Plan', new Set(['*'])]
+                ]),
+                enabledReverseMapTypesForIdObjects: new Map([
+                    ['OneTest$VersionedReferenceTestAllId', new Set(['*'])]
                 ])
             })
         );

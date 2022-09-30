@@ -12,7 +12,11 @@ import {ensureValidTypeName} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
 import type {BLOB} from '../lib/recipes';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-import {getAllEntries, getOnlyLatestReferencingObjsHash} from '../lib/reverse-map-query';
+import {
+    getAllEntries,
+    getAllIdObjectEntries,
+    getOnlyLatestReferencingObjsHash
+} from '../lib/reverse-map-query';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {readBlobAsArrayBuffer} from '../lib/storage-blob';
 import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
@@ -26,6 +30,7 @@ import {
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {ensureHash, isHash} from '../lib/util/type-checks';
 import {isString} from '../lib/util/type-checks-basic';
+import {storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
 
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email} from './_register-types';
@@ -823,5 +828,55 @@ describe('Storage reverse map test', () => {
             const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
         }
+    });
+
+    it('should create objects and test id reverse maps', async () => {
+        const referencedObj = await storeVersionedObject({
+            $type$: 'Person',
+            email: 'abc'
+        });
+
+        const referencingObj = await storeVersionedObject({
+            $type$: 'OneTest$VersionedReferenceTestAllId',
+            name: 'abc',
+            idRef: [referencedObj.idHash]
+        });
+
+        // We have one reference between id objects, so we expect here one entry
+        const idEntries = await getAllIdObjectEntries(
+            referencedObj.idHash,
+            'OneTest$VersionedReferenceTestAllId'
+        );
+        expect(idEntries.length).to.be.equal(1);
+        expect(idEntries[0]).to.be.equal(referencingObj.idHash);
+
+        // This is expected to be 0, because we did not enable the reverse map for non id objects
+        // If enabled this would be 1, because 1 version references the person object
+        const entries = await getAllEntries(
+            referencedObj.idHash,
+            'OneTest$VersionedReferenceTestAllId'
+        );
+        expect(entries.length).to.be.equal(0);
+    });
+
+    it('should create id objects and test reverse maps', async () => {
+        const referencedObj = await storeIdObject({
+            $type$: 'Person',
+            email: 'abc2'
+        });
+
+        const referencingObj = await storeIdObject({
+            $type$: 'OneTest$VersionedReferenceTestAllId',
+            name: 'abc',
+            idRef: [referencedObj.idHash]
+        });
+
+        const entries = await getAllIdObjectEntries(
+            referencedObj.idHash,
+            'OneTest$VersionedReferenceTestAllId'
+        );
+
+        expect(entries.length).to.be.equal(1);
+        expect(entries[0]).to.be.equal(referencingObj.idHash);
     });
 });
