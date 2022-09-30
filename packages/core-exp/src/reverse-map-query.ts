@@ -382,10 +382,12 @@ export function getAllEntries(
  * versions
  * @returns {Promise<ReverseMapEntry[]>}
  */
-export function getAllIdObjectEntries(
+export function getAllIdObjectEntries<T extends OneVersionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
-    typeOfReferencingObj: OneVersionedObjectTypeNames
-): Promise<Array<SHA256IdHash<OneVersionedObjectTypes>>> {
+    typeOfReferencingObj: T
+): Promise<Array<SHA256IdHash<OneVersionedObjectInterfaces[T]>>> {
     const mapName = targetHash + '.IdObject.' + typeOfReferencingObj;
-    return serializeWithType('ReverseMapId ' + mapName, () => _getAllIdObjectEntries(mapName));
+    return serializeWithType('ReverseMapId ' + mapName, () =>
+        _getAllIdObjectEntries(mapName)
+    ) as Promise<Array<SHA256IdHash<OneVersionedObjectInterfaces[T]>>>;
 }
