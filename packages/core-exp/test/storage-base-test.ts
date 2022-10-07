@@ -68,6 +68,7 @@ import type {
 } from './_register-types';
 import {RECIPES as TEST_RECIPES} from './_register-types';
 import {getIdObject, storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
+import {getIdHash} from '../lib/storage-id-hash-cache';
 
 start({types: ['error']});
 
@@ -1182,6 +1183,53 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
             expect(ObjectRecipes.hasRecipe(recipeObj.name), 'Type not installed: ' + recipeObj.name)
                 .to.be.true;
         }
+
+        await closeAndDeleteCurrentInstance();
+    });
+
+    it('should store versioned object with optionals', async () => {
+        closeInstance();
+
+        await StorageTestInit.init({
+            email: 'test@test.com',
+            name: 'test',
+            addTypes: true,
+            deleteDb: true
+        });
+
+        const result = await storeVersionedObject({
+            $type$: 'OneTest$TestVersionedOptional',
+            id2: 'dummy'
+        });
+
+        // This throws, but it shouldn't
+        const idObj = await getIdObject(result.idHash);
+
+        expect(idObj).to.deep.equal({
+            $type$: 'OneTest$TestVersionedOptional',
+            id2: 'dummy'
+        });
+
+        await closeAndDeleteCurrentInstance();
+    });
+
+    it('should get an ID hash from the hash of a stored object using getIdHash()', async () => {
+        closeInstance();
+
+        await StorageTestInit.init({
+            email: 'test@test.com',
+            name: 'test',
+            addTypes: true,
+            deleteDb: true
+        });
+
+        const result = await storeVersionedObject({
+            $type$: 'OneTest$TestVersionedOptional',
+            id2: 'dummy'
+        });
+
+        const idHash = await getIdHash(result.hash);
+        expect(idHash).to.be.equal(result.idHash);
 
         await closeAndDeleteCurrentInstance();
     });
