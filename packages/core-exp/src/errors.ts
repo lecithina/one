@@ -122,8 +122,10 @@ const ERRORS = {
     'KEYCH-CIKP': 'Multiple secret keys for the same instance are not supported, yet',
     'KEYCH-CPKP': 'Multiple secret keys for the same person are not supported, yet',
     'KEYCH-ICAPI': 'You do not have private keys for this instance',
+    'KEYCH-IMKM': 'Master key manager is not initialized',
     'KEYCH-IPK': 'An instance Keys object has no sign key',
     'KEYCH-PCAPI': 'You do not have private keys for this person',
+    'KEYCH-PMKM': 'Master key manager is not initialized',
     'KEYCH-PPK': 'A person Keys object needs a sign key',
 
     'KEYMKM-DDWMK': 'No masterkey available for decryption',

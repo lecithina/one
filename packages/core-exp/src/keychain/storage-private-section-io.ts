@@ -44,3 +44,25 @@ export async function readBinaryPrivateFile(filename: string): Promise<Uint8Arra
     const value = await readUTF8TextFile(filename, 'private');
     return hexToUint8ArrayWithCheck(value);
 }
+
+/**
+ * Check if a binary private file exists.
+ *
+ * Note: it would be better to check without catching an exception. There are more efficient ways
+ * to check for existing file, but the storage interface currently does not support this.
+ *
+ * @param {string} filename
+ * @returns {Promise<boolean>}
+ */
+export async function hasBinaryPrivateFile(filename: string): Promise<boolean> {
+    try {
+        await readUTF8TextFile(filename, 'private');
+        return true;
+    } catch (e) {
+        if (e.name !== 'FileNotFoundError') {
+            throw e;
+        }
+
+        return false;
+    }
+}

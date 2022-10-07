@@ -1,16 +1,16 @@
 import {expect} from 'chai';
 import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as Logger from '../lib/logger';
-import {createRandomNonce, ensurePublicKey} from '../lib/crypto/encryption';
-import {
-    createPersonKeyPair,
-    lockKeyChain,
-    personCryptoApi,
-    unlockOrCreateKeyChain,
-    changeKeyChainSecret
-} from '../lib/keychain/keychain';
+import {createRandomNonce} from '../lib/crypto/encryption';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {hexToUint8Array} from '../lib/util/arraybuffer-to-and-from-hex-string';
+import {
+    changeKeyChainSecret,
+    createCryptoApiFromDefaultKeys,
+    createDefaultKeys,
+    lockKeyChain,
+    unlockOrCreateKeyChain
+} from '../lib/keychain/keychain';
+import {getPublicKeys} from '../lib/keychain/key-storage-public';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
@@ -40,18 +40,14 @@ describe('keychain unlock test', function cryptoTests() {
             email: 'p2'
         });
 
-        const person1KeyObjResult = await createPersonKeyPair(person1Result.idHash);
-        const person2KeyObjResult = await createPersonKeyPair(person2Result.idHash);
+        const person1Keys = await getPublicKeys(await createDefaultKeys(person1Result.idHash));
+        const person2Keys = await getPublicKeys(await createDefaultKeys(person2Result.idHash));
 
-        const person1CryptoApi = await personCryptoApi(person1Result.idHash);
-        const person2CryptoApi = await personCryptoApi(person2Result.idHash);
+        const person1CryptoApi = await createCryptoApiFromDefaultKeys(person1Result.idHash);
+        const person2CryptoApi = await createCryptoApiFromDefaultKeys(person2Result.idHash);
 
-        const api1 = person1CryptoApi.encryptionApiWith(
-            ensurePublicKey(hexToUint8Array(person2KeyObjResult.obj.publicKey))
-        );
-        const api2 = person2CryptoApi.encryptionApiWith(
-            ensurePublicKey(hexToUint8Array(person1KeyObjResult.obj.publicKey))
-        );
+        const api1 = person1CryptoApi.encryptionApiWith(person2Keys.publicEncryptionKey);
+        const api2 = person2CryptoApi.encryptionApiWith(person1Keys.publicEncryptionKey);
 
         const value1 = new Uint8Array([0, 2, 4]);
         const cypherAndNonce = api1.encryptAndEmbedNonce(value1);
