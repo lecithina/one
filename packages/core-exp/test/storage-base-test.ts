@@ -1100,7 +1100,6 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         closeInstance();
 
-        // Required cast since they are hardcoded
         const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
             secretEncryptionKey:
