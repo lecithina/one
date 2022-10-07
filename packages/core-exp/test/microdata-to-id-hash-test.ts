@@ -3,6 +3,7 @@
 import {expect} from 'chai';
 
 import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
+import * as ObjectToMicrodata from '../lib/object-to-microdata';
 import type {Instance, Person} from '../lib/recipes';
 import type {UnversionedObjectResult, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
 import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
@@ -17,8 +18,10 @@ import type {
     OneTest$TestUnversioned,
     OneTest$TestMapId,
     OneTest$TestVersioned,
-    OneTest$VersionedReferenceTest
+    OneTest$VersionedReferenceTest,
+    OneTest$TestVersionedOptional
 } from './_register-types';
+import {readUTF8TextFile} from '../lib/system/storage-base';
 
 /**
  * @param {object} WriteStorage
@@ -120,7 +123,44 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         data: ['Lorem ipsum...']
     });
 
-    return [p1, p2, p3, v1, v2, v3, v4, v5, r1, nestedIdPropName1, nestedIdPropName2, u1];
+    const optVersioned1 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id1: 'dummy'
+    });
+
+    const optVersioned2 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id2: 'dummy'
+    });
+
+    const optVersioned3 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id1: 'dummy1',
+        id2: 'dummy2'
+    });
+
+    const optVersioned4 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional'
+    });
+
+    return [
+        p1,
+        p2,
+        p3,
+        v1,
+        v2,
+        v3,
+        v4,
+        v5,
+        r1,
+        nestedIdPropName1,
+        nestedIdPropName2,
+        optVersioned1,
+        optVersioned2,
+        optVersioned3,
+        optVersioned4,
+        u1
+    ];
 }
 
 describe('Microdata to ID-hash tests', () => {
@@ -136,6 +176,10 @@ describe('Microdata to ID-hash tests', () => {
         VersionedObjectResult<OneTest$VersionedReferenceTest>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
         UnversionedObjectResult<OneTest$TestUnversioned>
     ];
 
@@ -166,13 +210,32 @@ describe('Microdata to ID-hash tests', () => {
 
     after(closeAndDeleteCurrentInstance);
 
+    it('should extract ID object', async () => {
+        for (let i = 0; i < testObjs.length - 1; i++) {
+            const id = testObjs[i].idHash;
+
+            if (id === undefined) {
+                continue;
+            }
+
+            const microdata = await readUTF8TextFile(testObjs[i].hash);
+            const actualIdMicrodata = ObjectToMicrodata.convertObjToIdMicrodata(testObjs[i].obj);
+            const calculatzedIdMicrodata = MicrodataToIdHash.extractIdObject(microdata);
+
+            expect(actualIdMicrodata).to.equal(calculatzedIdMicrodata);
+        }
+    });
+
     it('should convert object microdata to ID representation and calculate the ID hash', async () => {
         const idHashOrig = [];
         const idHashToTest = [];
 
-        // EXCLUDE the unversioned objects at the beginning and at the end of the array by
-        // choosing the indices appropriately
-        for (let i = 3; i < testObjs.length - 1; i++) {
+        for (let i = 0; i < testObjs.length - 1; i++) {
+            if (testObjs[i].idHash === undefined) {
+                // Only test the versioned test  objects
+                continue;
+            }
+
             // WE CANNOT USE testObjs[i].idHash - storeVersionedObject uses the function being
             // tested!
             idHashOrig[i] = await ObjectUtils.calculateIdHashOfObj(testObjs[i].obj as any);
