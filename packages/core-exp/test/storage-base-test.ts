@@ -57,7 +57,7 @@ import type {SHA256Hash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string';
-import {personCryptoApi} from '../lib/keychain/keychain';
+import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain';
 import type {StorageHelpersInitOpts} from './_helpers';
 import * as StorageTestInit from './_helpers';
 import type {
@@ -1126,7 +1126,7 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         // test if the supplied encryption keys work for encryption and decryption
 
-        const cryptoApi = await personCryptoApi(ownerIdHash);
+        const cryptoApi = await createCryptoApiFromDefaultKeys(ownerIdHash);
 
         expect(uint8arrayToHexString(cryptoApi.publicEncryptionKey)).to.equal(
             instanceKeyOptions.publicEncryptionKey

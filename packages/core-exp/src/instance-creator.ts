@@ -56,12 +56,7 @@ import {ensurePublicSignKey, ensureSecretSignKey} from './crypto/sign';
 
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
-import {
-    createInstanceKeyPair,
-    createPersonKeyPair,
-    hasInstanceSecretKeys,
-    hasPersonSecretKeys
-} from './keychain/keychain';
+import {createDefaultKeysIfNotExist} from './keychain/keychain';
 import type {Instance} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
@@ -145,26 +140,19 @@ export async function createObjects(
         name: ownerName
     });
 
-    // ----------------------------------------------------
-    // PUBLIC AND PRIVATE PERSON KEYS (SIGN+ENCRYPTION)
-    // ----------------------------------------------------
-
-    // Check if the given Person already has keys or not
-    if (!(await hasPersonSecretKeys(owner.idHash))) {
-        await createPersonKeyPair(
-            owner.idHash,
-            publicEncryptionKey &&
-                secretEncryptionKey && {
-                    publicKey: ensurePublicKey(hexToUint8Array(publicEncryptionKey)),
-                    secretKey: ensureSecretKey(hexToUint8Array(secretEncryptionKey))
-                },
-            publicSignKey &&
-                secretSignKey && {
-                    publicKey: ensurePublicSignKey(hexToUint8Array(publicSignKey)),
-                    secretKey: ensureSecretSignKey(hexToUint8Array(secretSignKey))
-                }
-        );
-    }
+    await createDefaultKeysIfNotExist(
+        owner.idHash,
+        publicEncryptionKey &&
+            secretEncryptionKey && {
+                publicKey: ensurePublicKey(hexToUint8Array(publicEncryptionKey)),
+                secretKey: ensureSecretKey(hexToUint8Array(secretEncryptionKey))
+            },
+        publicSignKey &&
+            secretSignKey && {
+                publicKey: ensurePublicSignKey(hexToUint8Array(publicSignKey)),
+                secretKey: ensureSecretSignKey(hexToUint8Array(secretSignKey))
+            }
+    );
 
     // ----------------------------------------------------
     // INSTANCE
@@ -181,20 +169,14 @@ export async function createObjects(
         enabledReverseMapTypesForIdObjects: initiallyEnabledReverseMapTypesForIdObjects
     } as Instance);
 
-    // ----------------------------------------------------
-    // PUBLIC AND PRIVATE INSTANCE KEYS
-    // ----------------------------------------------------
-
-    if (!(await hasInstanceSecretKeys(instance.idHash))) {
-        await createInstanceKeyPair(
-            instance.idHash,
-            publicInstanceEncryptionKey &&
-                secretInstanceEncryptionKey && {
-                    publicKey: ensurePublicKey(hexToUint8Array(publicInstanceEncryptionKey)),
-                    secretKey: ensureSecretKey(hexToUint8Array(secretInstanceEncryptionKey))
-                }
-        );
-    }
+    await createDefaultKeysIfNotExist(
+        instance.idHash,
+        publicInstanceEncryptionKey &&
+            secretInstanceEncryptionKey && {
+                publicKey: ensurePublicKey(hexToUint8Array(publicInstanceEncryptionKey)),
+                secretKey: ensureSecretKey(hexToUint8Array(secretInstanceEncryptionKey))
+            }
+    );
 
     return instance;
 }

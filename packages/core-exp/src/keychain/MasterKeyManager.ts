@@ -16,7 +16,7 @@ import {
 } from '../crypto/encryption';
 import {createError} from '../errors';
 import {deleteFile} from '../system/storage-base-delete-file';
-import {readBinaryPrivateFile, writeBinaryPrivateFile} from './PrivateStorageSectionIO';
+import {readBinaryPrivateFile, writeBinaryPrivateFile} from './storage-private-section-io';
 
 /**
  * This class encapsulates the master key in such a way that it is harder to be leaked.
