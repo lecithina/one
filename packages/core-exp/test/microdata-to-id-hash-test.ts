@@ -122,9 +122,24 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         data: ['Lorem ipsum...']
     });
 
-    const optVersioned = await WriteStorage.storeVersionedObject({
+    const optVersioned1 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id1: 'dummy'
+    });
+
+    const optVersioned2 = await WriteStorage.storeVersionedObject({
         $type$: 'OneTest$TestVersionedOptional',
         id2: 'dummy'
+    });
+
+    const optVersioned3 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id1: 'dummy1',
+        id2: 'dummy2'
+    });
+
+    const optVersioned4 = await WriteStorage.storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional'
     });
 
     return [
@@ -139,7 +154,10 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         r1,
         nestedIdPropName1,
         nestedIdPropName2,
-        optVersioned,
+        optVersioned1,
+        optVersioned2,
+        optVersioned3,
+        optVersioned4,
         u1
     ];
 }
@@ -157,6 +175,9 @@ describe('Microdata to ID-hash tests', () => {
         VersionedObjectResult<OneTest$VersionedReferenceTest>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
         VersionedObjectResult<OneTest$TestVersionedOptional>,
         UnversionedObjectResult<OneTest$TestUnversioned>
     ];
