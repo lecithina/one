@@ -44,6 +44,10 @@ declare module '@OneObjectInterfaces' {
         OneTest$IdPropIsReference: Pick<OneTest$IdPropIsReference, '$type$' | 'id1'>;
         OneTest$TestMapId: Pick<OneTest$TestMapId, '$type$' | 'id'>;
         OneTest$TestVersioned: Pick<OneTest$TestVersioned, '$type$' | 'id'>;
+        OneTest$TestVersionedOptional: Pick<
+            OneTest$TestVersionedOptional,
+            '$type$' | 'id1' | 'id2'
+        >;
         OneTest$IdPropNestedNames: Pick<
             OneTest$IdPropNestedNames,
             '$type$' | 'propertyName' | 'thirdIdProp'
@@ -62,6 +66,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$IdPropIsReference: OneTest$IdPropIsReference;
         OneTest$TestMapId: OneTest$TestMapId;
         OneTest$TestVersioned: OneTest$TestVersioned;
+        OneTest$TestVersionedOptional: OneTest$TestVersionedOptional;
         OneTest$IdPropNestedNames: OneTest$IdPropNestedNames;
         OneTest$VersionedReferenceListTest: OneTest$VersionedReferenceListTest;
     }
@@ -113,6 +118,7 @@ declare module '@OneObjectInterfaces' {
                 VersionedObjectResult<OneTest$VersionedReferenceTest>,
                 VersionedObjectResult<OneTest$IdPropNestedNames>,
                 VersionedObjectResult<OneTest$IdPropNestedNames>,
+                VersionedObjectResult<OneTest$TestVersionedOptional>,
                 UnversionedObjectResult<OneTest$TestUnversioned>
             ];
         };
@@ -321,6 +327,12 @@ export interface OneTest$TestVersioned {
     $type$: 'OneTest$TestVersioned';
     id?: string[];
     data: string[];
+}
+
+export interface OneTest$TestVersionedOptional {
+    $type$: 'OneTest$TestVersionedOptional';
+    id1?: string;
+    id2?: string;
 }
 
 export interface OneTest$TestUnversioned {
@@ -1137,6 +1149,22 @@ export const RECIPES: Recipe[] = [
             {
                 itemprop: 'data',
                 itemtype: {type: 'bag', item: {type: 'stringifiable'}}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$TestVersionedOptional',
+        rule: [
+            {
+                itemprop: 'id1',
+                isId: true,
+                optional: true
+            },
+            {
+                itemprop: 'id2',
+                isId: true,
+                optional: true
             }
         ]
     },
