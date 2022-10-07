@@ -119,6 +119,9 @@ declare module '@OneObjectInterfaces' {
                 VersionedObjectResult<OneTest$IdPropNestedNames>,
                 VersionedObjectResult<OneTest$IdPropNestedNames>,
                 VersionedObjectResult<OneTest$TestVersionedOptional>,
+                VersionedObjectResult<OneTest$TestVersionedOptional>,
+                VersionedObjectResult<OneTest$TestVersionedOptional>,
+                VersionedObjectResult<OneTest$TestVersionedOptional>,
                 UnversionedObjectResult<OneTest$TestUnversioned>
             ];
         };
