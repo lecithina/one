@@ -4,7 +4,6 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
-import {createError} from '../errors';
 import {getObject} from '../storage';
 import type {UnversionedObjectResult} from '../storage';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
@@ -47,10 +46,6 @@ export async function getPublicKeys(
     keysObjHash: SHA256Hash<Keys>
 ): Promise<{publicEncryptionKey: PublicKey; publicSignKey: PublicSignKey}> {
     const keysObj = await getObject(keysObjHash);
-
-    if (keysObj.publicSignKey === undefined) {
-        throw createError('KEYCH-PPK');
-    }
 
     return {
         publicEncryptionKey: ensurePublicKey(hexToUint8Array(keysObj.publicKey)),

@@ -145,7 +145,7 @@ export async function getDefaultKeys(
     const defaultKeys = listOfKeys.filter(keys => keys.default);
 
     if (defaultKeys.length === 0) {
-        throw createError('KEYCH-PCAPI');
+        throw createError('KEYCH-NODEFKEYS');
     }
 
     if (defaultKeys.length > 1) {
@@ -193,7 +193,7 @@ export async function createDefaultKeys(
     masterKeyManager.isMasterKeyLoaded();
 
     if (await hasDefaultKeys(owner)) {
-        throw createError('KEYCH-CPKP');
+        throw createError('KEYCH-HASDEFKEYS');
     }
 
     return (await storeKeys(owner, encryptionKeyPair, signKeyPair, masterKeyManager)).hash;
