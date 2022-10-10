@@ -4,7 +4,6 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
-import {createError} from '../errors';
 import type {UnversionedObjectResult} from '../storage';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import type {Instance, Keys, Person} from '../recipes';
@@ -103,10 +102,5 @@ export async function createCryptoApi(
     masterKeyManager: MasterKeyManager
 ): Promise<CryptoApi> {
     const keyPairs = await getKeyPairs(keys, masterKeyManager);
-
-    try {
-        return new CryptoApi(keyPairs.encryptionKeyPair, keyPairs.signKeyPair);
-    } catch (ignore) {
-        throw createError('KEYCH-PCAPI');
-    }
+    return new CryptoApi(keyPairs.encryptionKeyPair, keyPairs.signKeyPair);
 }
