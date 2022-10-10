@@ -47,17 +47,15 @@ import {
     listAllReverseMapNames,
     writeUTF8TextFile
 } from '../lib/system/storage-base';
-import {
-    hexToUint8ArrayWithCheck,
-    uint8arrayToHexString
-} from '../lib/util/arraybuffer-to-and-from-hex-string';
+import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {serializeWithType} from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string';
 import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain';
+import {ensurePublicKey, ensureSecretKey} from '../lib/crypto/encryption';
+import {ensurePublicSignKey, ensureSecretSignKey} from '../lib/crypto/sign';
 import type {StorageHelpersInitOpts} from './_helpers';
 import * as StorageTestInit from './_helpers';
 import type {
@@ -1026,14 +1024,30 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
-            secretEncryptionKey:
-                'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d' as HexString,
-            secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
-            publicEncryptionKey:
-                '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
-            publicSignKey:
-                'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString
+            personEncryptionKeyPair: {
+                publicKey: ensurePublicKey(
+                    hexToUint8ArrayWithCheck(
+                        '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418'
+                    )
+                ),
+                secretKey: ensureSecretKey(
+                    hexToUint8ArrayWithCheck(
+                        'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d'
+                    )
+                )
+            },
+            personSignKeyPair: {
+                publicKey: ensurePublicSignKey(
+                    hexToUint8ArrayWithCheck(
+                        'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                    )
+                ),
+                secretKey: ensureSecretSignKey(
+                    hexToUint8ArrayWithCheck(
+                        'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                    )
+                )
+            }
         };
 
         const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
@@ -1065,14 +1079,30 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
-            secretEncryptionKey:
-                'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d' as HexString,
-            secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
-            publicEncryptionKey:
-                '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
-            publicSignKey:
-                'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
+            personEncryptionKeyPair: {
+                publicKey: ensurePublicKey(
+                    hexToUint8ArrayWithCheck(
+                        '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418'
+                    )
+                ),
+                secretKey: ensureSecretKey(
+                    hexToUint8ArrayWithCheck(
+                        'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d'
+                    )
+                )
+            },
+            personSignKeyPair: {
+                publicKey: ensurePublicSignKey(
+                    hexToUint8ArrayWithCheck(
+                        'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                    )
+                ),
+                secretKey: ensureSecretSignKey(
+                    hexToUint8ArrayWithCheck(
+                        'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                    )
+                )
+            },
             secret: 'dummy'
         };
 
@@ -1105,14 +1135,30 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         const instanceKeyOptions: StorageHelpersInitOpts = {
             email: 'aqOshJ8q',
-            secretEncryptionKey:
-                'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d' as HexString,
-            secretSignKey:
-                'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
-            publicEncryptionKey:
-                '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418' as HexString,
-            publicSignKey:
-                'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc' as HexString,
+            personEncryptionKeyPair: {
+                publicKey: ensurePublicKey(
+                    hexToUint8ArrayWithCheck(
+                        '9ffd9b93995867f8891452e1a39207be36433fcba9748ae1514d59decd1e2418'
+                    )
+                ),
+                secretKey: ensureSecretKey(
+                    hexToUint8ArrayWithCheck(
+                        'e51e34fbccd5d81071f679a01f3f74392dcfa4f8bc30668adc52a5b6ef6f8d9d'
+                    )
+                )
+            },
+            personSignKeyPair: {
+                publicKey: ensurePublicSignKey(
+                    hexToUint8ArrayWithCheck(
+                        'e14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                    )
+                ),
+                secretKey: ensureSecretSignKey(
+                    hexToUint8ArrayWithCheck(
+                        'e7a860913d7558cbe2c04d3df9fe524ed1cd7cd4d086c4344a67f01df6b2062de14bdcc7efbc41d6afc136fc8397319577288636209ae0657367267ab00e2ebc'
+                    )
+                )
+            },
             secret: 'dummy'
         };
 
@@ -1128,8 +1174,8 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
 
         const cryptoApi = await createCryptoApiFromDefaultKeys(ownerIdHash);
 
-        expect(uint8arrayToHexString(cryptoApi.publicEncryptionKey)).to.equal(
-            instanceKeyOptions.publicEncryptionKey
+        expect(cryptoApi.publicEncryptionKey).to.deep.equal(
+            instanceKeyOptions.personEncryptionKeyPair?.publicKey
         );
 
         const something = hexToUint8ArrayWithCheck('aabb01452cf78a');

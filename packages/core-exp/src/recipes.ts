@@ -772,7 +772,7 @@ export interface Keys {
     $type$: 'Keys';
     owner: SHA256IdHash<Instance | Person>;
     publicKey: HexString;
-    publicSignKey?: HexString;
+    publicSignKey: HexString;
 }
 
 /**
@@ -1707,10 +1707,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 }
             },
             {
-                // ENCRYPTION KEY: Base 64 encoded public key (32 bytes)
+                // ENCRYPTION KEY: Hex encoded public key (64 characters)
                 itemprop: 'publicKey',
-                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
-                // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
                 itemtype: {
                     type: 'string',
@@ -1718,16 +1716,13 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 }
             },
             {
-                // SIGN KEY: Base 64 encoded public key (32 bytes)
+                // SIGN KEY: Hex encoded public key (64 characters)
                 itemprop: 'publicSignKey',
-                // Base 64 character set: https://tools.ietf.org/html/rfc4648#section-4
-                // Base 64 length: https://stackoverflow.com/q/13378815/544779
                 // TweetNaCl length is n=32 bytes
                 itemtype: {
                     type: 'string',
                     regexp: /^[A-Za-z0-9+/]{64}$/
-                },
-                optional: true
+                }
             }
         ]
     },
