@@ -92,7 +92,7 @@ export interface IdFileCreation<
         | OneVersionedObjectTypes
         | OneIdObjectTypes
 > {
-    idHash: SHA256IdHash<T>;
+    idHash: SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>;
     status: FileCreationStatus;
 }
 
@@ -595,6 +595,7 @@ export interface WriteStorageApi {
     ): Promise<PlanReturnTypeMany<M>>;
 }
 
+import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import type {PlanReturnTypeMany, PlanReturnTypeSingle} from './plan';
 import {
     createManyObjectsThroughImpurePlan,
