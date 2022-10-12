@@ -211,10 +211,20 @@ export async function createDefaultKeysIfNotExist(
     owner: SHA256IdHash<Person | Instance>,
     encryptionKeyPair: KeyPair = createKeyPair(),
     signKeyPair: SignKeyPair = createSignKeyPair()
-): Promise<SHA256Hash<Keys>> {
+): Promise<{keys: SHA256Hash<Keys>; exists: boolean}> {
     if (await hasDefaultKeys(owner)) {
-        return getDefaultKeys(owner);
-    }
+        const keys = await getDefaultKeys(owner);
 
-    return (await storeKeys(owner, encryptionKeyPair, signKeyPair, masterKeyManager)).hash;
+        return {
+            keys,
+            exists: true
+        };
+    } else {
+        const keysResult = await storeKeys(owner, encryptionKeyPair, signKeyPair, masterKeyManager);
+
+        return {
+            keys: keysResult.hash,
+            exists: false
+        };
+    }
 }
