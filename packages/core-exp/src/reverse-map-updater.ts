@@ -64,7 +64,8 @@ const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
  */
 const CORE_RVMAPSIDOBJS: ReadonlyArray<[OneVersionedObjectTypeNames, Set<string>]> = [
     ['Access', new Set(['*'])],
-    ['IdAccess', new Set(['*'])]
+    ['IdAccess', new Set(['*'])],
+    ['Instance', new Set(['*'])]
 ];
 
 /**
