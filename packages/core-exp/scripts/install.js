@@ -43,7 +43,10 @@ async function preparePublishedPkg() {
 
     console.log(`Platform: "${system}"`);
 
-    if (!(await fileExists(join('lib', 'system')))) {
+    if (
+        (await fileExists(join('lib', `system-${system}`))) &&
+        !(await fileExists(join('lib', 'system')))
+    ) {
         console.log(`=> Moving lib/system-${system} => lib/system`);
 
         await rename(join('lib', `system-${system}`), join('lib', 'system'));
