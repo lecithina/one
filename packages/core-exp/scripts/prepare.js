@@ -43,12 +43,8 @@
 const fs = require('fs');
 const {join} = require('path');
 const {execSync} = require('child_process');
-
-const {rename, rm} = fs.promises;
-
-const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
+const {rm} = fs.promises;
 const {addBabelPlugin, createDeclarationFiles, processAllFiles} = require('./_build-common');
-const {fileExists} = require('./_helpers.js');
 
 const MODULE_SYSTEM = 'commonjs';
 
@@ -86,39 +82,6 @@ async function buildForPublishing() {
 }
 
 /**
- * ### GitHub repository installation: `npm install refinio/one.core[#branch]`
- *
- * Installation from a Guthub repository. npm first installs the repo into a temporary directory
- * and runs the installation script(s) there. Then it copies everything listed in the package.json
- * `"files"` section over into `node_modules` and runs the installation scripts *again*.
- *
- * We remove the `"files"` section so that everything is copied. The `git` files will not be copied.
- * @returns {Promise<void>}
- */
-async function prepareRepoInstall() {
-    console.log('\n=> Begin building one.core installation from GitHub repo ==========');
-
-    const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
-
-    addBabelPlugin(MODULE_SYSTEM);
-
-    await rm('lib', {recursive: true, force: true});
-    await processAllFiles('src', 'lib', system, MODULE_SYSTEM);
-    await createDeclarationFiles('src', 'lib');
-    await rm(join('lib', 'system'), {recursive: true, force: true});
-    await rename(join('lib', `system-${system}`), join('lib', 'system'));
-
-    for (const p of ['nodejs', 'browser']) {
-        await rm(join('lib', `system-${p}`), {recursive: true, force: true});
-    }
-
-    await processAllFiles('test', 'test', system, MODULE_SYSTEM);
-    await createDeclarationFiles('test', 'test');
-
-    console.log(`=Y Done building one.core for platform "${system}" ==========`);
-}
-
-/**
  * Two options: package.json pointed to
  *
  * * The GitHub source repository.
@@ -138,21 +101,7 @@ async function prepareRepoInstall() {
  */
 async function run() {
     console.log('========== Prepare one.core ==========');
-
-    if (process.env.npm_command === 'publish' || process.env.npm_command === 'pack') {
-        // Run from a full development one.core repository.
-        // Removes and recreates an already existing lib/ folder, if one exists
-        await buildForPublishing();
-    } else if ((await fileExists('src')) && !(await fileExists('lib'))) {
-        // Installation into node_moduls of a clone of the one.core GitHub repository.
-        // The lib/ folder needs to be built.
-        // First pass - we are in the temporary directory. Second pass is when everything was
-        // copied over to node_modules of the parent project, at that point lib/ already exists.
-        await prepareRepoInstall();
-    } else {
-        console.log('DO NOTHING');
-    }
-
+    await buildForPublishing();
     console.log('========== End prepare one.core ==========');
 }
 

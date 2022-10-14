@@ -60,15 +60,7 @@ async function preparePublishedPkg() {
 
 async function run() {
     console.log('========== Install one.core ==========');
-
-    if (!(await fileExists('src')) && (await fileExists('lib'))) {
-        // Installation into node_moduls of one.core from a package.
-        // Selects the lib/system/ folder to use.
-        await preparePublishedPkg();
-    } else {
-        console.log('DO NOTHING');
-    }
-
+    await preparePublishedPkg();
     console.log('========== End install one.core ==========');
 }
 
