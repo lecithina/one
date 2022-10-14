@@ -60,7 +60,7 @@ async function preparePublishedPkg() {
 
 async function run() {
     console.log('========== Install one.core ==========');
-    await preparePublishedPkg();
+    //await preparePublishedPkg();
     console.log('========== End install one.core ==========');
 }
 
