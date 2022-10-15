@@ -22,10 +22,13 @@ const fs = require('fs');
 const {join} = require('path');
 const {execSync} = require('child_process');
 
-const {mkdir, readdir, readFile, writeFile, unlink} = fs.promises;
+const {rename, rm, mkdir, readdir, readFile, writeFile, unlink} = fs.promises;
 
 // @ts-ignore
 const babel = require('@babel/core');
+const {fileExists} = require('./_helpers');
+
+const MODULE_SYSTEM = 'commonjs';
 
 /**
  * @type {{
@@ -89,8 +92,6 @@ function addBabelPlugin(plugin) {
             );
     }
 }
-
-exports.addBabelPlugin = addBabelPlugin;
 
 /**
  * babel.transform returns
@@ -176,8 +177,6 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
     }
 }
 
-exports.transformAndWriteJsFile = transformAndWriteJsFile;
-
 /**
  * @param {string} srcDir
  * @param {string} targetDir
@@ -213,8 +212,6 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
     }
 }
 
-exports.processAllFiles = processAllFiles;
-
 /**
  * @param {string} srcDir
  * @param {string} targetDir
@@ -246,4 +243,95 @@ async function createDeclarationFiles(srcDir, targetDir) {
     }
 }
 
-exports.createDeclarationFiles = createDeclarationFiles;
+/**
+ * ### Publishing the one.core package: `npm publish` or `npm pack`
+ *
+ * Different from normal builds, this does not create a `lib/system/` folder from
+ * `lib/system-browser/` or `lib/system-nodejs`. Instead, the resulting package will contain both
+ * those system folders.
+ *
+ * The selection of the system will be done when somebody installs that package and this prepare
+ * script is called through `npm install` and finds a `lib/` folder already present but no
+ * `src/` folder.
+ * @returns {Promise<void>}
+ */
+async function build() {
+    console.log('\n=> Begin building one.core ==========');
+
+    addBabelPlugin(MODULE_SYSTEM);
+
+    // Step 1: Remove library
+    /** await rm('lib', {recursive: true, force: true}); */
+
+    // Step 2: Build src/ and test/ folders and create declaration files
+    await processAllFiles('src', 'lib', undefined, MODULE_SYSTEM);
+    await createDeclarationFiles('src', 'lib');
+    await processAllFiles('test', 'test', undefined, MODULE_SYSTEM);
+    await createDeclarationFiles('test', 'test');
+
+    // Step 3: Remove the system folder
+    await rm(join('lib', 'system'), {recursive: true, force: true});
+
+    // Step 4: Build documentation
+    console.log('=> Generating doc/API/ using "jsdoc3"...');
+    await rm(join('doc', 'API'), {recursive: true, force: true});
+    execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
+        stdio: 'inherit'
+    });
+
+    console.log('=> Done building one.core ==========\n');
+}
+
+/**
+ * @param {string} system
+ * @returns {Promise<void>}
+ */
+async function moveTargetSystemFolder(system) {
+    console.log('=> Begin setting up installation from package ==========');
+    console.log(`Platform: "${system}"`);
+
+    if (
+        (await fileExists(join('lib', `system-${system}`))) &&
+        !(await fileExists(join('lib', 'system')))
+    ) {
+        console.log(`=> Moving lib/system-${system} => lib/system`);
+
+        await rename(join('lib', `system-${system}`), join('lib', 'system'));
+
+        console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
+
+        for (const p of ['nodejs', 'browser']) {
+            await rm(join('lib', `system-${p}`), {recursive: true, force: true});
+        }
+    }
+
+    console.log(`=> Done setting up package for platform "${system}" ==========`);
+}
+
+/**
+ * @param {string} system
+ * @returns {Promise<void>}
+ */
+async function moveTargetSystemFolderIfNotMoved(system) {
+    if (
+        (await fileExists(join('lib', `system-${system}`))) &&
+        !(await fileExists(join('lib', 'system')))
+    ) {
+        await moveTargetSystemFolder(system);
+    }
+}
+
+/**
+ *
+ * @returns {Promise<void>}
+ */
+async function buildIfNotBuilt() {
+    if (!(await fileExists(join('lib', 'system')))) {
+        await build();
+    }
+}
+
+exports.build = build;
+exports.buildIfNotBuilt = buildIfNotBuilt;
+exports.moveTargetSystemFolder = moveTargetSystemFolder;
+exports.moveTargetSystemFolderIfNotMoved = moveTargetSystemFolderIfNotMoved;
