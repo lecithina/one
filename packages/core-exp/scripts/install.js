@@ -16,58 +16,25 @@
   @typescript-eslint/no-unsafe-call
  */
 
-/**
- * @file Build project files for nodejs, React-Native or for browsers, and strip type annotations.
- */
-
-const fs = require('fs');
-const {join} = require('path');
-
-const {rename, rm} = fs.promises;
-
-const {fileExists} = require('./_helpers');
+const {buildIfNotBuilt, moveTargetSystemFolderIfNotMoved} = require('./_build-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
-/**
- * ### Package installation: `npm install @refinio/one.core[@version]`
- *
- * This function handles installations of the package. The package only includes files listed in
- * the `"files"` section of `package.json`, which prepublishOnly.js adds to package.json before
- * publishing.
- * @returns {Promise<void>}
- */
-async function preparePublishedPkg() {
-    console.log('=> Begin setting up installation from package ==========');
+async function run() {
+    console.log('========== one.core: Install ==========');
 
-    const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
+    let system = await findHighestPkgJsonRefinioPlatform();
 
-    console.log(`Platform: "${system}"`);
-
-    if (
-        (await fileExists(join('lib', `system-${system}`))) &&
-        !(await fileExists(join('lib', 'system')))
-    ) {
-        console.log(`=> Moving lib/system-${system} => lib/system`);
-
-        await rename(join('lib', `system-${system}`), join('lib', 'system'));
-
-        console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
-
-        for (const p of ['nodejs', 'browser']) {
-            await rm(join('lib', `system-${p}`), {recursive: true, force: true});
-        }
+    if (system === undefined) {
+        console.log('Nobody defined for which platform to build');
+        system = 'nodejs';
     }
 
-    console.log(`=> Done setting up package for platform "${system}" ==========`);
+    await buildIfNotBuilt();
+    await moveTargetSystemFolderIfNotMoved(system);
+    console.log('========== one.core: End install ==========');
 }
 
-async function run() {
-    console.log('========== Install one.core ==========');
-    await preparePublishedPkg();
-    console.log('========== End install one.core ==========');
-}
-
-process.chdir(join(__dirname, '..'));
+/** process.chdir(join(__dirname, '..')); */
 
 run().catch(err => {
     console.log(err.message);
