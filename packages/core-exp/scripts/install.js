@@ -29,7 +29,7 @@ console.log = (...args) => {
   @typescript-eslint/no-unsafe-call
  */
 
-const {buildIfNotBuilt, moveTargetSystemFolderIfNotMoved} = require('./_build-common');
+const {buildIfNotBuilt, moveTargetSystemFolder} = require('./_build-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
 async function run() {
@@ -43,7 +43,7 @@ async function run() {
     }
 
     await buildIfNotBuilt();
-    await moveTargetSystemFolderIfNotMoved(system);
+    await moveTargetSystemFolder(system);
     console.log('========== one.core: End install ==========');
 }
 
