@@ -16,7 +16,7 @@ console.log = (...args) => {
 };
 
 console.log(`CWD: ${process.cwd()}`);
-console.log(`ARGS: ${JSON.stringify(process.argv)`);
+console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
 /*
   eslint-disable
