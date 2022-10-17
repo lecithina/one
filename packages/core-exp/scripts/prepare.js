@@ -16,6 +16,20 @@
   @typescript-eslint/no-unsafe-call
  */
 
+const fs = require('fs');
+
+const reallog = console.log;
+
+console.log = (...args) => {
+    reallog(...args);
+
+    for (const arg of args) {
+        fs.writeFileSync('/tmp/log.txt', arg + '\n', {
+            flag: 'a'
+        });
+    }
+};
+
 const {buildIfNotBuilt} = require('./_build-common');
 
 async function run() {
