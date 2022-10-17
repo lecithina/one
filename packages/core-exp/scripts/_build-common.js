@@ -290,19 +290,17 @@ async function moveTargetSystemFolder(system) {
     console.log('=> Begin setting up installation from package ==========');
     console.log(`Platform: "${system}"`);
 
-    if (
-        (await fileExists(join('lib', `system-${system}`))) &&
-        !(await fileExists(join('lib', 'system')))
-    ) {
+    if (await fileExists(join('lib', `system-${system}`))) {
         console.log(`=> Moving lib/system-${system} => lib/system`);
 
+        await rm(join('lib', 'system'), {recursive: true, force: true});
         await rename(join('lib', `system-${system}`), join('lib', 'system'));
 
-        console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
+        //console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
 
-        for (const p of ['nodejs', 'browser']) {
+        /*for (const p of ['nodejs', 'browser']) {
             await rm(join('lib', `system-${p}`), {recursive: true, force: true});
-        }
+        }*/
     }
 
     console.log(`=> Done setting up package for platform "${system}" ==========`);
