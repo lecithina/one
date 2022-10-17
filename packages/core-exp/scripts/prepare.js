@@ -30,6 +30,8 @@ console.log = (...args) => {
     }
 };
 
+console.log(`CWD: ${process.cwd()}`);
+
 const {buildIfNotBuilt} = require('./_build-common');
 
 async function run() {
