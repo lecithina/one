@@ -15,6 +15,8 @@ console.log = (...args) => {
     }
 };
 
+console.log(`CWD: ${process.cwd()}`);
+
 /*
   eslint-disable
   global-require,
