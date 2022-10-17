@@ -2,6 +2,19 @@
 
 'use strict';
 
+const fs = require('fs');
+
+const reallog = console.log;
+console.log = (...args) => {
+    reallog(...args);
+
+    for (const arg of args) {
+        fs.writeFileSync('/tmp/log.txt', arg + '\n', {
+            flag: 'a'
+        });
+    }
+};
+
 /*
   eslint-disable
   global-require,
