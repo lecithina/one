@@ -535,7 +535,8 @@ const ERRORS = {
     'SET-LOCK1': 'Could not write SettingsStore key $key - Lock is active',
     'SET-SET': 'Could not write SettingsStore Entry due to "$reason"',
     'SET-LOCK2': 'Could not remove SettingsStore key $key - Lock is active',
-    'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"'
+    'SET-RMV': 'Could not remove SettingsStore Entry due to "$reason"',
+    'SET-CLR': 'Could not remove/clear SettingsStore: $err'
 } as const;
 
 /**
