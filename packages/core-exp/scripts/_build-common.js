@@ -22,13 +22,11 @@ const fs = require('fs');
 const {join} = require('path');
 const {execSync} = require('child_process');
 
-const {rename, rm, mkdir, readdir, readFile, writeFile, unlink} = fs.promises;
+const {cp, rm, mkdir, readdir, readFile, writeFile, unlink} = fs.promises;
 
 // @ts-ignore
 const babel = require('@babel/core');
 const {fileExists} = require('./_helpers');
-
-const MODULE_SYSTEM = 'commonjs';
 
 /**
  * @type {{
@@ -243,93 +241,147 @@ async function createDeclarationFiles(srcDir, targetDir) {
     }
 }
 
+exports.addBabelPlugin = addBabelPlugin;
+exports.createDeclarationFiles = createDeclarationFiles;
+exports.processAllFiles = processAllFiles;
+exports.transformAndWriteJsFile = transformAndWriteJsFile;
+
 /**
- * ### Publishing the one.core package: `npm publish` or `npm pack`
+ * Redirects output to a file for easier debugging npm stuff.
  *
- * Different from normal builds, this does not create a `lib/system/` folder from
- * `lib/system-browser/` or `lib/system-nodejs`. Instead, the resulting package will contain both
- * those system folders.
+ * @param {string} file
+ */
+function redirectOutputToFile(file) {
+    const reallog = console.log;
+
+    console.log = (...args) => {
+        reallog(...args);
+
+        for (const arg of args) {
+            fs.writeFileSync(file, arg + '\n', {
+                flag: 'a'
+            });
+        }
+    };
+}
+
+/**
+ * Build all ts files.
  *
- * The selection of the system will be done when somebody installs that package and this prepare
- * script is called through `npm install` and finds a `lib/` folder already present but no
- * `src/` folder.
+ * This creates the *.js, *.d.ts and map files.
+ *
+ * @param {string} moduleSystem
  * @returns {Promise<void>}
  */
-async function build() {
-    console.log('\n=> Begin building one.core ==========');
+async function build(moduleSystem) {
+    console.log('========== Begin building one.core ==========');
 
-    addBabelPlugin(MODULE_SYSTEM);
+    addBabelPlugin(moduleSystem);
 
-    // Step 1: Remove library
-    /** await rm('lib', {recursive: true, force: true}); */
+    // Step 1: Remove all output
+    await rm('lib', {recursive: true, force: true});
 
     // Step 2: Build src/ and test/ folders and create declaration files
-    await processAllFiles('src', 'lib', undefined, MODULE_SYSTEM);
+    await processAllFiles('src', 'lib', undefined, moduleSystem);
     await createDeclarationFiles('src', 'lib');
-    await processAllFiles('test', 'test', undefined, MODULE_SYSTEM);
+    await processAllFiles('test', 'test', undefined, moduleSystem);
     await createDeclarationFiles('test', 'test');
 
     // Step 3: Remove the system folder
     await rm(join('lib', 'system'), {recursive: true, force: true});
 
-    // Step 4: Build documentation
-    console.log('=> Generating doc/API/ using "jsdoc3"...');
+    console.log('========== Done building one.core ==========');
+}
+
+/**
+ * @param {string} moduleSystem
+ * @returns {Promise<void>}
+ */
+async function buildIfNotBuilt(moduleSystem) {
+    if (!(await fileExists('lib'))) {
+        await build(moduleSystem);
+    }
+}
+
+/**
+ * Generate documentation in doc/ folder.
+ *
+ * @returns {Promise<void>}
+ */
+async function generateDocumentation() {
+    console.log('========== Generating doc/API/ using "jsdoc3"... ==========');
+
     await rm(join('doc', 'API'), {recursive: true, force: true});
     execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
         stdio: 'inherit'
     });
 
-    console.log('=> Done building one.core ==========\n');
+    console.log('========== Done generating doc/API/ using "jsdoc3"... ==========');
 }
 
 /**
- * @param {string} system
- * @returns {Promise<void>}
- */
-async function moveTargetSystemFolder(system) {
-    console.log('=> Begin setting up installation from package ==========');
-    console.log(`Platform: "${system}"`);
-
-    if (await fileExists(join('lib', `system-${system}`))) {
-        console.log(`=> Moving lib/system-${system} => lib/system`);
-
-        await rm(join('lib', 'system'), {recursive: true, force: true});
-        await rename(join('lib', `system-${system}`), join('lib', 'system'));
-
-        //console.log('=> Remove remaining lib/system-$PLATFORM folders PERMANENTLY');
-
-        /*for (const p of ['nodejs', 'browser']) {
-            await rm(join('lib', `system-${p}`), {recursive: true, force: true});
-        }*/
-    }
-
-    console.log(`=> Done setting up package for platform "${system}" ==========`);
-}
-
-/**
- * @param {string} system
- * @returns {Promise<void>}
- */
-async function moveTargetSystemFolderIfNotMoved(system) {
-    if (
-        (await fileExists(join('lib', `system-${system}`))) &&
-        !(await fileExists(join('lib', 'system')))
-    ) {
-        await moveTargetSystemFolder(system);
-    }
-}
-
-/**
+ * Generate documentation in doc/ folder.
  *
  * @returns {Promise<void>}
  */
-async function buildIfNotBuilt() {
-    if (!(await fileExists(join('lib', 'system')))) {
-        await build();
+async function generateDocumentationIfNotExist() {
+    if (!(await fileExists(join('doc', 'API')))) {
+        await generateDocumentation();
     }
 }
 
+/**
+ * Copy the system-${system}/ folder to system/ and overwrite system/ if it exists.
+ *
+ * @param {'browser' | 'nodejs'} system
+ * @returns {Promise<void>}
+ */
+async function copyPlatformSystemToSystemFolder(system) {
+    const source = join('lib', `system-${system}`);
+    const target = join('lib', 'system');
+
+    console.log(`========== Copy system folder ${source} to ${target} ==========`);
+
+    await cp(source, target, {
+        recursive: true,
+        force: true
+    });
+}
+
+/**
+ * Copy the system-${system}/ folder to system/ and overwrite system/ if it exists.
+ *
+ * Does nothing if system-${system} folder does not exist.
+ *
+ * @param {'browser' | 'nodejs'} system
+ * @returns {Promise<void>}
+ */
+async function copyPlatformSystemToSystemFolderIfExists(system) {
+    const source = join('lib', `system-${system}`);
+
+    if (!(await fileExists(source))) {
+        return;
+    }
+
+    await copyPlatformSystemToSystemFolder(system);
+}
+
+/**
+ * Remove the system-nodejs and system-browser.
+ *
+ * @returns {Promise<void>}
+ */
+async function removePlatformSystemFolders() {
+    for (const system of ['nodejs', 'browser']) {
+        await rm(join('lib', `system-${system}`), {recursive: true, force: true});
+    }
+}
+
+exports.redirectOutputToFile = redirectOutputToFile;
 exports.build = build;
 exports.buildIfNotBuilt = buildIfNotBuilt;
-exports.moveTargetSystemFolder = moveTargetSystemFolder;
-exports.moveTargetSystemFolderIfNotMoved = moveTargetSystemFolderIfNotMoved;
+exports.generateDocumentation = generateDocumentation;
+exports.generateDocumentationIfNotExist = generateDocumentationIfNotExist;
+exports.copyPlatformSystemToSystemFolder = copyPlatformSystemToSystemFolder;
+exports.copyPlatformSystemToSystemFolderIfExists = copyPlatformSystemToSystemFolderIfExists;
+exports.removePlatformSystemFolders = removePlatformSystemFolders;

@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-
-'use strict';
-
-const fs = require('fs');
-
-const reallog = console.log;
-console.log = (...args) => {
-    reallog(...args);
-
-    for (const arg of args) {
-        fs.writeFileSync('/tmp/log.txt', arg + '\n', {
-            flag: 'a'
-        });
-    }
-};
-
-console.log(`CWD: ${process.cwd()}`);
-console.log(`ARGS: ${JSON.stringify(process.argv)}`);
-
 /*
   eslint-disable
   global-require,
@@ -32,25 +13,31 @@ console.log(`ARGS: ${JSON.stringify(process.argv)}`);
   @typescript-eslint/no-unsafe-call
  */
 
-const {buildIfNotBuilt, moveTargetSystemFolder} = require('./_build-common');
+'use strict';
+
+const {
+    buildIfNotBuilt,
+    copyPlatformSystemToSystemFolderIfExists,
+    redirectOutputToFile
+} = require('./_build-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
+// #### Debug Start - Remove me ####
+redirectOutputToFile('/tmp/log.txt');
+// #### Debug End - Remove me ####
+
 async function run() {
-    console.log('========== one.core: Install ==========');
+    const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
 
-    let system = await findHighestPkgJsonRefinioPlatform();
+    console.log(`========== one.core: Install (${system}) ==========`);
+    console.log(`CWD:  ${process.cwd()}`);
+    console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
-    if (system === undefined) {
-        console.log('Nobody defined for which platform to build');
-        system = 'nodejs';
-    }
+    await buildIfNotBuilt('commonjs');
+    await copyPlatformSystemToSystemFolderIfExists(system);
 
-    await buildIfNotBuilt();
-    await moveTargetSystemFolder(system);
     console.log('========== one.core: End install ==========');
 }
-
-/** process.chdir(join(__dirname, '..')); */
 
 run().catch(err => {
     console.log(err.message);
