@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-
-'use strict';
-
 /*
   eslint-disable
   global-require,
@@ -16,29 +13,25 @@
   @typescript-eslint/no-unsafe-call
  */
 
-const fs = require('fs');
+'use strict';
 
-const reallog = console.log;
+const {
+    buildIfNotBuilt,
+    redirectOutputToFile,
+    generateDocumentationIfNotExist
+} = require('./_build-common');
 
-console.log = (...args) => {
-    reallog(...args);
-
-    for (const arg of args) {
-        fs.writeFileSync('/tmp/log.txt', arg + '\n', {
-            flag: 'a'
-        });
-    }
-};
-
-console.log(`CWD: ${process.cwd()}`);
-console.log(`ARGS: ${JSON.stringify(process.argv)}`);
-
-const {buildIfNotBuilt} = require('./_build-common');
+// #### Debug Start - Remove me ####
+redirectOutputToFile('/tmp/log.txt');
+// #### Debug End - Remove me ####
 
 async function run() {
-    console.log('========== one.core: Move system folder ==========');
-    await buildIfNotBuilt();
-    console.log('========== one.core: End move system folder ==========');
+    console.log('========== one.core: Prepare ==========');
+    console.log(`CWD:  ${process.cwd()}`);
+    console.log(`ARGS: ${JSON.stringify(process.argv)}`);
+    await buildIfNotBuilt('commonjs');
+    await generateDocumentationIfNotExist();
+    console.log('========== one.core: End Prepare ==========');
 }
 
 run().catch(err => {
