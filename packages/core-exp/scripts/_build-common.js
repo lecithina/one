@@ -323,6 +323,12 @@ async function generateDocumentation() {
  * @returns {Promise<void>}
  */
 async function generateDocumentationIfNotExist() {
+    try {
+        console.log(JSON.stringify(await readdir('doc')));
+    } catch (e) {
+        console.log('readdir failed', e);
+    }
+
     if (!(await fileExists(join('doc', 'API')))) {
         await generateDocumentation();
     }
