@@ -274,7 +274,7 @@ function redirectOutputToFile(file) {
  * @returns {Promise<void>}
  */
 async function build(moduleSystem) {
-    console.log('========== Begin building one.core ==========');
+    console.log('==== Begin building one.core ====');
 
     addBabelPlugin(moduleSystem);
 
@@ -290,7 +290,7 @@ async function build(moduleSystem) {
     // Step 3: Remove the system folder
     await rm(join('lib', 'system'), {recursive: true, force: true});
 
-    console.log('========== Done building one.core ==========');
+    console.log('==== Done building one.core ====');
 }
 
 /**
@@ -309,14 +309,14 @@ async function buildIfNotBuilt(moduleSystem) {
  * @returns {Promise<void>}
  */
 async function generateDocumentation() {
-    console.log('========== Generating doc/API/ using "jsdoc3"... ==========');
+    console.log('==== Generating doc/API/ using "jsdoc3"... ====');
 
     await rm(join('doc', 'API'), {recursive: true, force: true});
     execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
         stdio: 'inherit'
     });
 
-    console.log('========== Done generating doc/API/ using "jsdoc3"... ==========');
+    console.log('==== Done generating doc/API/ using "jsdoc3"... ====');
 }
 
 /**
@@ -340,7 +340,7 @@ async function copyPlatformSystemToSystemFolder(system) {
     const source = join('lib', `system-${system}`);
     const target = join('lib', 'system');
 
-    console.log(`========== Copy system folder ${source} to ${target} ==========`);
+    console.log(`=> Copy folder ${source} to ${target}`);
 
     await cp(source, target, {
         recursive: true,
