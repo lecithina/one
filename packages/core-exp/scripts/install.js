@@ -29,14 +29,14 @@ redirectOutputToFile('/tmp/log.txt');
 async function run() {
     const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
 
-    // console.log(`========== one.core: Install (${system}) ==========`);
-    // console.log(`CWD:  ${process.cwd()}`);
-    // console.log(`ARGS: ${JSON.stringify(process.argv)}`);
+    console.log(`########## one.core: Install (${system}) ##########`);
+    console.log(`CWD:  ${process.cwd()}`);
+    console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
     await buildIfNotBuilt('commonjs');
     await copyPlatformSystemToSystemFolderIfExists(system);
 
-    // console.log('========== one.core: End install ==========');
+    console.log('########## one.core: End install ##########\n');
 }
 
 run().catch(err => {
