@@ -26,12 +26,12 @@ redirectOutputToFile('/tmp/log.txt');
 // #### Debug End - Remove me ####
 
 async function run() {
-    // console.log('========== one.core: Prepare ==========');
-    // console.log(`CWD:  ${process.cwd()}`);
-    // console.log(`ARGS: ${JSON.stringify(process.argv)}`);
+    console.log('########## one.core: Prepare ##########');
+
     await buildIfNotBuilt('commonjs');
     await generateDocumentationIfNotExist();
-    // console.log('========== one.core: End Prepare ==========');
+
+    console.log('########## one.core: End Prepare ##########\n');
 }
 
 run().catch(err => {
