@@ -27,6 +27,8 @@ redirectOutputToFile('/tmp/log.txt');
 
 async function run() {
     console.log('########## one.core: Prepare ##########');
+    console.log(`CWD:  ${process.cwd()}`);
+    console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
     await buildIfNotBuilt('commonjs');
     await generateDocumentationIfNotExist();
