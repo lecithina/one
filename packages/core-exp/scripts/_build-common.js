@@ -338,7 +338,7 @@ async function copyPlatformSystemToSystemFolder(system) {
     const source = join('lib', `system-${system}`);
     const target = join('lib', 'system');
 
-    console.log(`=> Copy system folder ${source} to ${target}`);
+    console.log(`=> Copy folder ${source} to ${target}`);
 
     await cp(source, target, {
         recursive: true,
@@ -371,20 +371,38 @@ async function copyPlatformSystemToSystemFolderIfExists(system) {
  */
 async function removePlatformSystemFolders() {
     for (const system of ['nodejs', 'browser']) {
-        await rm(join('lib', `system-${system}`), {recursive: true, force: true});
+        const folder = `system-${system}`;
+        console.log(`=> Remove folder ${folder}`);
+        await rm(join('lib', folder), {recursive: true, force: true});
     }
 }
 
 /**
  *
  * @param {string} expectedLibPath
- * @return {Promise<boolean>}
+ * @returns {Promise<boolean>}
  */
 async function isCwdInsideNodeModules(expectedLibPath) {
-    const expected = join('node_modules', normalize(expectedLibPath));
+    const expected = join('node_modules', normalize(expectedLibPath)).split(sep);
     const cwd = normalize(process.cwd()).split(sep);
 
-    if (cwd.length < expected.length) cwd.spli;
+    console.log('#1', expected, cwd);
+
+    if (cwd.length < expected.length) {
+        return false;
+    }
+
+    const cwdLast = cwd.slice(-expected.length);
+
+    console.log('#2', expected, cwdLast);
+
+    for (let i = 0; i < cwdLast.length; ++i) {
+        if (cwdLast[i] !== expected[i]) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 exports.redirectOutputToFile = redirectOutputToFile;
@@ -395,3 +413,4 @@ exports.generateDocumentationIfNotExist = generateDocumentationIfNotExist;
 exports.copyPlatformSystemToSystemFolder = copyPlatformSystemToSystemFolder;
 exports.copyPlatformSystemToSystemFolderIfExists = copyPlatformSystemToSystemFolderIfExists;
 exports.removePlatformSystemFolders = removePlatformSystemFolders;
+exports.isCwdInsideNodeModules = isCwdInsideNodeModules;
