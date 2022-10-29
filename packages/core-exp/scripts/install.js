@@ -19,7 +19,8 @@ const {
     buildIfNotBuilt,
     copyPlatformSystemToSystemFolderIfExists,
     redirectOutputToFile,
-    removePlatformSystemFolders
+    removePlatformSystemFolders,
+    isCwdInsideNodeModules
 } = require('./_build-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
@@ -37,7 +38,7 @@ async function run() {
     await buildIfNotBuilt('commonjs');
     await copyPlatformSystemToSystemFolderIfExists(system);
 
-    if (await isCwdInsideNodeModules()) {
+    if (await isCwdInsideNodeModules('@refinio/one.core')) {
         await removePlatformSystemFolders();
     }
 
