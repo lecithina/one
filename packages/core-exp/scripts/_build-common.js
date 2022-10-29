@@ -19,7 +19,7 @@
  */
 
 const fs = require('fs');
-const {join} = require('path');
+const {join, normalize, sep} = require('path');
 const {execSync} = require('child_process');
 
 const {cp, rm, mkdir, readdir, readFile, writeFile, unlink} = fs.promises;
@@ -373,6 +373,18 @@ async function removePlatformSystemFolders() {
     for (const system of ['nodejs', 'browser']) {
         await rm(join('lib', `system-${system}`), {recursive: true, force: true});
     }
+}
+
+/**
+ *
+ * @param {string} expectedLibPath
+ * @return {Promise<boolean>}
+ */
+async function isCwdInsideNodeModules(expectedLibPath) {
+    const expected = join('node_modules', normalize(expectedLibPath));
+    const cwd = normalize(process.cwd()).split(sep);
+
+    if (cwd.length < expected.length) cwd.spli;
 }
 
 exports.redirectOutputToFile = redirectOutputToFile;

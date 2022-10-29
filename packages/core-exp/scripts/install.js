@@ -18,7 +18,8 @@
 const {
     buildIfNotBuilt,
     copyPlatformSystemToSystemFolderIfExists,
-    redirectOutputToFile
+    redirectOutputToFile,
+    removePlatformSystemFolders
 } = require('./_build-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
@@ -35,6 +36,10 @@ async function run() {
 
     await buildIfNotBuilt('commonjs');
     await copyPlatformSystemToSystemFolderIfExists(system);
+
+    if (await isCwdInsideNodeModules()) {
+        await removePlatformSystemFolders();
+    }
 
     console.log('########## one.core: End install ##########\n');
 }
