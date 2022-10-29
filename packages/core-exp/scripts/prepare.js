@@ -15,15 +15,7 @@
 
 'use strict';
 
-const {
-    buildIfNotBuilt,
-    redirectOutputToFile,
-    generateDocumentationIfNotExist
-} = require('./_build-common');
-
-// #### Debug Start - Remove me ####
-redirectOutputToFile('/tmp/log.txt');
-// #### Debug End - Remove me ####
+const {buildIfNotBuilt, generateDocumentationIfNotExist} = require('./_build-common');
 
 async function run() {
     console.log('########## one.core: Prepare ##########');

@@ -386,15 +386,11 @@ async function isCwdInsideNodeModules(expectedLibPath) {
     const expected = join('node_modules', normalize(expectedLibPath)).split(sep);
     const cwd = normalize(process.cwd()).split(sep);
 
-    console.log('#1', expected, cwd);
-
     if (cwd.length < expected.length) {
         return false;
     }
 
     const cwdLast = cwd.slice(-expected.length);
-
-    console.log('#2', expected, cwdLast);
 
     for (let i = 0; i < cwdLast.length; ++i) {
         if (cwdLast[i] !== expected[i]) {

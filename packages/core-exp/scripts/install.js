@@ -18,15 +18,10 @@
 const {
     buildIfNotBuilt,
     copyPlatformSystemToSystemFolderIfExists,
-    redirectOutputToFile,
     removePlatformSystemFolders,
     isCwdInsideNodeModules
 } = require('./_build-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
-
-// #### Debug Start - Remove me ####
-redirectOutputToFile('/tmp/log.txt');
-// #### Debug End - Remove me ####
 
 async function run() {
     const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
