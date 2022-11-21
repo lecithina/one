@@ -21,15 +21,16 @@
  */
 
 const fs = require('fs');
-const {basename, dirname, join, sep} = require('path');
+const {basename, dirname, join, sep, normalize} = require('path');
 
-const {rename, rm} = fs.promises;
+const {rm} = fs.promises;
 
 const {
     addBabelPlugin,
-    createDeclarationFiles,
-    processAllFiles,
-    transformAndWriteJsFile
+    transformAndWriteJsFile,
+    build,
+    copyPlatformSystemToSystemFolder,
+    removePlatformSystemFolders
 } = require('./_build-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
 
@@ -52,7 +53,6 @@ Options:
 
   nodejs     Build for node.js
   browser    Build for webbrowsers
-  rn         Build for React Native
 
   The target can also be given in package.json's refinio.platform.
   All package.json starting from the current project root to the highest
@@ -99,10 +99,9 @@ async function getSystem() {
  * GLOBAL SIDE EFFECT: Possibly mutates BABEL_OPTS
  * @returns {string}
  */
-function setModuleTarget() {
+function determineModuleTarget() {
     const mIndex = process.argv.findIndex(arg => arg.startsWith('-m'));
     const moduleTarget = mIndex >= 0 ? process.argv[mIndex + 1].toLocaleLowerCase() : 'commonjs';
-    addBabelPlugin(moduleTarget);
     return moduleTarget;
 }
 
@@ -152,10 +151,21 @@ function calledForSingleFile() {
 async function run() {
     const system = await getSystem();
     const targetDir = getTargetDir();
-    const moduleTarget = setModuleTarget(); // Call with side effect
+    const moduleTarget = determineModuleTarget(); // Call with side effect
     const singleFile = calledForSingleFile();
+    const singleFileLog = singleFile === '' ? '*' : singleFile;
 
-    if (singleFile !== '') {
+    console.log(
+        `########## one.core: Build ${singleFileLog} (${moduleTarget}/${system}) ##########`
+    );
+
+    if (singleFile === '') {
+        await build(moduleTarget);
+        await copyPlatformSystemToSystemFolder(system);
+        await removePlatformSystemFolders();
+    } else {
+        addBabelPlugin(moduleTarget);
+
         if (singleFile.startsWith('src/system') && !singleFile.startsWith(`src/system-${system}`)) {
             return;
         }
@@ -166,7 +176,7 @@ async function run() {
             destination = destination.replace(targetDir + sep, '');
         }
 
-        if (singleFile.startsWith(`src${sep}system-${system}${sep}`)) {
+        if (normalize(singleFile).startsWith(normalize(join('src', `system-${system}`)))) {
             destination = join(targetDir, 'system');
         }
 
@@ -179,26 +189,11 @@ async function run() {
         );
 
         await rm(join(targetDir, `system-${system}`), {recursive: true, force: true});
-
-        return;
     }
 
-    console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
-
-    await rm(targetDir, {recursive: true, force: true});
-    await processAllFiles('src', targetDir, system, moduleTarget);
-    await createDeclarationFiles('src', targetDir);
-    await rm(join(targetDir, 'system'), {recursive: true, force: true});
-    await rename(join(targetDir, `system-${system}`), join(targetDir, 'system'));
-
-    for (const p of ['nodejs', 'browser']) {
-        await rm(join(targetDir, `system-${p}`), {recursive: true, force: true});
-    }
-
-    await processAllFiles('test', 'test', system, moduleTarget);
-    await createDeclarationFiles('test', 'test');
-
-    console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
+    console.log(
+        `########## one.core: End build ${singleFileLog} (${moduleTarget}/${system}) ##########`
+    );
 }
 
 if (
