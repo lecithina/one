@@ -379,11 +379,11 @@ async function removePlatformSystemFolders() {
 
 /**
  *
- * @param {string} expectedLibPath
+ * @param {string} endsWithPath
  * @returns {Promise<boolean>}
  */
-async function isCwdInsideNodeModules(expectedLibPath) {
-    const expected = join('node_modules', normalize(expectedLibPath)).split(sep);
+async function cwdEndsWith(endsWithPath) {
+    const expected = normalize(endsWithPath).split(sep);
     const cwd = normalize(process.cwd()).split(sep);
 
     if (cwd.length < expected.length) {
@@ -409,4 +409,4 @@ exports.generateDocumentationIfNotExist = generateDocumentationIfNotExist;
 exports.copyPlatformSystemToSystemFolder = copyPlatformSystemToSystemFolder;
 exports.copyPlatformSystemToSystemFolderIfExists = copyPlatformSystemToSystemFolderIfExists;
 exports.removePlatformSystemFolders = removePlatformSystemFolders;
-exports.isCwdInsideNodeModules = isCwdInsideNodeModules;
+exports.cwdEndsWith = cwdEndsWith;
