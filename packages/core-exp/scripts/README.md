@@ -141,7 +141,7 @@ Since _scenario 3 - phase 1_ is exactly the same as _scenario 1_ and we cannot d
 difference, the standalone build needs to keep the platform sepecific files, so that the install
 step in _scenario 3 - phase 2_ can select the files for the correct target.
 
-### FInal design
+### Final design
 
 So in the end we opted for the following solution (there might be others)
 
@@ -161,3 +161,13 @@ This solution has drawbacks:
   initial install. But since we have a separate build script (npm run build) those folders will 
   be removed if you do another build by yourself
 - Everything is very convoluted and a large readme is required to explain it all
+
+## Debugging this stuff
+
+When you want to debug this stuff stdout is not a good choice, because npm hides some output. 
+You can redirect the console.log output to a file by calling
+
+`redirectOutputToFile('/tmp/log.txt');`
+
+This way everything is logged to this file. Put this line before the `run()` function in the 
+`scripts/prepare.js`, `scripts/install.js` and `scripts/prepublishOnly.js` files.
