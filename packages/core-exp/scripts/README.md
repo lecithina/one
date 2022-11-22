@@ -50,13 +50,15 @@ does not exist. `npm install github:/refinio/one.core` in a project will lead to
 steps:
 
 - **Phase 1**: build dependency in temporary directory (e.g. 
-- npm-cache_cacache\tmp\git-clone<random>). Same as in a [standalone install](#scenario-1-standalone))
+  npm-cache_cacache\tmp\git-clone<random>). Same as in a 
+  [standalone install](#scenario-1-standalone))
     -   `git clone git@github.com:refinio/one.core.git` to **tempdir**
     -   `npm install` in **tempdir**
         -   execute `install` script
         -   execute `prepare` script
 - **Phase 2**: install as dependency from **tempdir** to **node_modules/@refinio/one.core**.
-- Same steps as [installing a package](#installing a package) but from **tempdir** instead of registry.
+  Same steps as [installing a package](#installing a package) but from **tempdir** instead of 
+  registry.
     -   copy content from **tempdir** filtered by _files_ section of _package.json_
     -   execute `install` script in **node_modules/@refinio/one.core**
 
