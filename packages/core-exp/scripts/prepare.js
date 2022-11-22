@@ -15,7 +15,7 @@
 
 'use strict';
 
-const {buildIfNotBuilt, generateDocumentationIfNotExist} = require('./_build-common');
+const {buildIfNotBuilt} = require('./_build-common');
 
 async function run() {
     console.log('########## one.core: Prepare ##########');
@@ -23,7 +23,6 @@ async function run() {
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
     await buildIfNotBuilt('commonjs');
-    await generateDocumentationIfNotExist();
 
     console.log('########## one.core: End Prepare ##########\n');
 }
