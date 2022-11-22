@@ -57,7 +57,7 @@ steps:
         -   execute `install` script
         -   execute `prepare` script
 - **Phase 2**: install as dependency from **tempdir** to **node_modules/@refinio/one.core**.
-  Same steps as [installing a package](#installing a package) but from **tempdir** instead of 
+  Same steps as [installing a package](#installing-a-package) but from **tempdir** instead of 
   registry.
     -   copy content from **tempdir** filtered by _files_ section of _package.json_
     -   execute `install` script in **node_modules/@refinio/one.core**
