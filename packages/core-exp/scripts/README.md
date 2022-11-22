@@ -51,7 +51,7 @@ steps:
 
 - **Phase 1**: build dependency in temporary directory (e.g. 
   npm-cache_cacache\tmp\git-clone<random>). Same as in a 
-  [standalone install](#scenario-1-standalone))
+  [standalone install](#scenario-1-standalone)
     -   `git clone git@github.com:refinio/one.core.git` to **tempdir**
     -   `npm install` in **tempdir**
         -   execute `install` script
