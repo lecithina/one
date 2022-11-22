@@ -15,7 +15,7 @@
 
 'use strict';
 
-const {buildIfNotBuilt} = require('./_build-common');
+const {buildIfNotBuilt} = require('./_install-common');
 
 async function run() {
     console.log('########## one.core: Prepare ##########');

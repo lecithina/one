@@ -25,13 +25,11 @@ const {basename, dirname, join, sep, normalize} = require('path');
 
 const {rm} = fs.promises;
 
+const {addBabelPlugin, transformAndWriteJsFile, build} = require('./_build-common');
 const {
-    addBabelPlugin,
-    transformAndWriteJsFile,
-    build,
     copyPlatformSystemToSystemFolder,
     removePlatformSystemFolders
-} = require('./_build-common');
+} = require('./_install-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
 
 /**

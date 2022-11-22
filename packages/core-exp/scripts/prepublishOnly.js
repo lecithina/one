@@ -15,7 +15,7 @@
 
 'use strict';
 
-const {generateDocumentation} = require('./_build-common');
+const {generateDocumentation} = require('./_install-common');
 
 async function run() {
     console.log('########## one.core: PrepublishOnly ##########');

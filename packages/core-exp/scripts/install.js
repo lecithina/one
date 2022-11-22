@@ -16,11 +16,11 @@
 'use strict';
 
 const {
-    buildIfNotBuilt,
     copyPlatformSystemToSystemFolderIfExists,
     removePlatformSystemFolders,
-    cwdEndsWith
-} = require('./_build-common');
+    cwdEndsWith,
+    buildIfNotBuilt
+} = require('./_install-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
 async function run() {
