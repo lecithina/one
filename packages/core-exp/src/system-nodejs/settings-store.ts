@@ -14,7 +14,7 @@
  * @module
  */
 
-import {promises} from 'fs';
+import {unlink, readFile, writeFile} from 'fs/promises';
 import {join} from 'path';
 
 import {createError} from '../errors';
@@ -22,8 +22,6 @@ import type {SettingStoreApi} from '../storage-base-common';
 import type {AnyObject} from '../util/object';
 import {stringify} from '../util/sorted-stringify';
 import {getBaseDirOrName} from './storage-base';
-
-const {readFile, writeFile} = promises;
 
 const SETTINGS_FILE = 'SettingsStore';
 
@@ -117,11 +115,23 @@ async function removeItem(key: string): Promise<void> {
 }
 
 /**
+ * Removes the Settings Store file entirely.
+ */
+async function clear(): Promise<void> {
+    await unlink(join(getBaseDirOrName(), SETTINGS_FILE)).catch((err: NodeJS.ErrnoException) => {
+        if (err.code !== 'ENOENT') {
+            throw createError('SET-CLR', err);
+        }
+    });
+}
+
+/**
  * Settings storage for {@link PLATFORMS.NODE_JS}
  * @type {SettingStoreApi}
  */
 export const SettingsStore: SettingStoreApi = {
     getItem,
     setItem,
-    removeItem
+    removeItem,
+    clear
 };

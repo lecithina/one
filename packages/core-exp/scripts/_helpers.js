@@ -39,4 +39,24 @@ async function fileExists(file) {
         });
 }
 
+/**
+ * Redirects output to a file for easier debugging npm stuff.
+ *
+ * @param {string} file
+ */
+function redirectOutputToFile(file) {
+    const reallog = console.log;
+
+    console.log = (...args) => {
+        reallog(...args);
+
+        for (const arg of args) {
+            fs.writeFileSync(file, arg + '\n', {
+                flag: 'a'
+            });
+        }
+    };
+}
+
 exports.fileExists = fileExists;
+exports.redirectOutputToFile = redirectOutputToFile;
