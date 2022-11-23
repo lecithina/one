@@ -21,17 +21,15 @@
  */
 
 const fs = require('fs');
-const {basename, dirname, join, sep} = require('path');
+const {basename, dirname, join, sep, normalize} = require('path');
 
 const {rm} = fs.promises;
 
+const {addBabelPlugin, transformAndWriteJsFile, build} = require('./_build-common');
 const {
-    addBabelPlugin,
-    transformAndWriteJsFile,
-    build,
     copyPlatformSystemToSystemFolder,
     removePlatformSystemFolders
-} = require('./_build-common');
+} = require('./_install-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
 
 /**
@@ -153,8 +151,17 @@ async function run() {
     const targetDir = getTargetDir();
     const moduleTarget = determineModuleTarget(); // Call with side effect
     const singleFile = calledForSingleFile();
+    const singleFileLog = singleFile === '' ? '*' : singleFile;
 
-    if (singleFile !== '') {
+    console.log(
+        `########## one.core: Build ${singleFileLog} (${moduleTarget}/${system}) ##########`
+    );
+
+    if (singleFile === '') {
+        await build(moduleTarget);
+        await copyPlatformSystemToSystemFolder(system);
+        await removePlatformSystemFolders();
+    } else {
         addBabelPlugin(moduleTarget);
 
         if (singleFile.startsWith('src/system') && !singleFile.startsWith(`src/system-${system}`)) {
@@ -167,7 +174,7 @@ async function run() {
             destination = destination.replace(targetDir + sep, '');
         }
 
-        if (singleFile.startsWith(`src${sep}system-${system}${sep}`)) {
+        if (normalize(singleFile).startsWith(normalize(join('src', `system-${system}`)))) {
             destination = join(targetDir, 'system');
         }
 
@@ -180,17 +187,11 @@ async function run() {
         );
 
         await rm(join(targetDir, `system-${system}`), {recursive: true, force: true});
-
-        return;
     }
 
-    console.log(`\n========== Begin building one.core (${moduleTarget}/${system}) ==========`);
-
-    await build(moduleTarget);
-    await copyPlatformSystemToSystemFolder(system);
-    await removePlatformSystemFolders();
-
-    console.log(`========== Done building one.core (${moduleTarget}/${system}) ==========\n`);
+    console.log(
+        `########## one.core: End build ${singleFileLog} (${moduleTarget}/${system}) ##########`
+    );
 }
 
 if (

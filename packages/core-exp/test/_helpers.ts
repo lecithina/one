@@ -25,6 +25,7 @@ import {isNumber} from '../lib/util/type-checks-basic';
 import type {KeyPair} from '../lib/crypto/encryption';
 import type {SignKeyPair} from '../lib/crypto/sign';
 import * as TestTypes from './_register-types';
+import {SettingsStore} from '../lib/system/settings-store';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
@@ -157,6 +158,8 @@ export async function remove(instanceName = 'test', email = 'test@test.com'): Pr
     } catch (_) {
         // Ignore
     }
+
+    SettingsStore.clear();
 }
 
 /**

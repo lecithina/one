@@ -42,5 +42,12 @@ export const SettingsStore: SettingStoreApi = {
     removeItem: async (key: string) => {
         localStorage.removeItem(key);
         await wait(1);
+    },
+    // This is async because the node.js API is asynchronous. Also, localStorage gives no
+    // guarantee about the value having been written to disk, so we give it a minimum amount
+    // of time to be somewhat more sure (of course we cannot check from Javascript).
+    clear: async (): Promise<void> => {
+        localStorage.clear();
+        await wait(1);
     }
 };

@@ -16,11 +16,11 @@
 'use strict';
 
 const {
-    buildIfNotBuilt,
     copyPlatformSystemToSystemFolderIfExists,
     removePlatformSystemFolders,
-    cwdEndsWith
-} = require('./_build-common');
+    cwdEndsWith,
+    buildIfNotBuilt
+} = require('./_install-common');
 const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
 
 async function run() {
@@ -37,7 +37,7 @@ async function run() {
         await removePlatformSystemFolders();
     }
 
-    console.log('########## one.core: End install ##########\n');
+    console.log(`########## one.core: End install (${system}) ##########\n`);
 }
 
 run().catch(err => {
