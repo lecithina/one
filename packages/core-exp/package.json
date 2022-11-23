@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.3.24",
+    "version": "0.3.24-eriktest",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
@@ -23,6 +23,14 @@
         "test": "npx --no-install mocha test/*-test.js --exit",
         "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
     },
+    "files": [
+        "scripts/**",
+        "lib/**",
+        "doc/**",
+        "package.json",
+        "tsconfig.json",
+        "README.md"
+    ],
     "mocha": {
         "require": [
             "source-map-support/register"
