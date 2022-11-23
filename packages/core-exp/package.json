@@ -24,16 +24,17 @@
         "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
     },
     "files": [
+        "LICENSE.md",
+        "README.md",
+        "doc/**",
+        "lib/**",
+        "package.json",
+        "scripts/_detect-platform.js",
         "scripts/_helpers.js",
         "scripts/_install-common.js",
         "scripts/install.js",
         "scripts/storageStatistics.js",
-        "lib/**",
-        "doc/**",
-        "package.json",
-        "tsconfig.json",
-        "README.md",
-        "LICENSE.md"
+        "tsconfig.json"
     ],
     "mocha": {
         "require": [
