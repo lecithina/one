@@ -63,6 +63,7 @@ async function copyPlatformSystemToSystemFolder(system) {
 
     console.log(`=> Copy folder ${source} to ${target}`);
 
+    await rm(target, {recursive: true, force: true});
     await cp(source, target, {
         recursive: true,
         force: true
