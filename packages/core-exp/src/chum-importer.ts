@@ -44,17 +44,10 @@ export interface ChumimporterOptions {
  */
 type ProcessHashesFn = (data: unknown) => Promise<void>;
 
-/**
- * Type of the function called for incoming websocket "ExporterEvent" event messages
- * @typedef {function(*):undefined} ProcessExporterEventsFn
- */
-type ProcessExporterEventsFn = (data: unknown) => void;
-
 import type {AccessibleObjectsEventData} from './chum-base';
-import {isExporterEventObj, MESSAGE_TYPES} from './chum-base';
+import {MESSAGE_TYPES} from './chum-base';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createRequestFunctions} from './chum-importer-request-functions';
-import type {ChumSyncOptions} from './chum-sync';
 import {createError} from './errors';
 import {registerRecipes} from './instance';
 import {createMessageBus} from './message-bus';
@@ -65,7 +58,7 @@ import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isHash} from './util/type-checks';
-import {isFunction, isInteger, isObject, isString} from './util/type-checks-basic';
+import {isInteger, isObject, isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 const MessageBus = createMessageBus('chum-importer');
