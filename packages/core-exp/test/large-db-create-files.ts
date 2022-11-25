@@ -156,7 +156,8 @@ async function setupStorage(name: string, nrOfTrees: number, depthOfTrees: numbe
         email: CONFIGURATION.alice.initialDataObj.email,
         name: CONFIGURATION.alice.initialDataObj.instanceName + name,
         deleteDb: false,
-        initiallyEnabledReverseMapTypes: []
+        initiallyEnabledReverseMapTypes: [],
+        initiallyEnabledReverseMapTypesForIdObjects: []
     });
 
     // Crude method to prevent recreating already existing files - to spare SSDs from
