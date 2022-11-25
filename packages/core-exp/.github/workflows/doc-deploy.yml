@@ -40,7 +40,7 @@ jobs:
 
             # push to deployment repo
             - name: Push docs to one.devops
-              uses: Tonacatecuhtli/github-action-push-to-another-repository@master
+              uses: refinio-devops/github-action-push-to-another-repository@master
               with:
                   source-directory: doc
                   destination-github-repository-username: refinio

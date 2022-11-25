@@ -23,7 +23,6 @@ module.exports = {
         browser: true
     },
     globals: {
-        NodeJS: 'readonly',
         name: 'off',
         self: 'off',
         status: 'off',
@@ -302,8 +301,8 @@ module.exports = {
         'no-template-curly-in-string': 'error',
         'no-trailing-spaces': 'error',
         'no-throw-literal': 'error',
-        // Disallow Undeclared Variables
-        'no-undef': 'error',
+        // Disallow Undeclared Variables: OFF - TypeScript handles them
+        'no-undef': 'off',
         'no-underscore-dangle': 'off',
         // Avoid code that looks like two expressions but is actually one
         'no-unexpected-multiline': 'error',

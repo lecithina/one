@@ -178,7 +178,7 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 /**
  * @private
  * @param {ChumSyncOptions} options - An object with options
- * @param {ChumApi} events - The Chum API object, passed through for the OneEventSource objects, to
+ * @param {ChumApi} _events - The Chum API object, passed through for the OneEventSource objects, to
  * dispatch the events from the proper places in the various Chum modules
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
@@ -194,7 +194,7 @@ async function init(
         initialRequestRetryDelay,
         nrOfInitialRequestRetries
     }: ChumSyncOptions,
-    events: Omit<ChumApi, 'promise'>
+    _events: Omit<ChumApi, 'promise'>
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',

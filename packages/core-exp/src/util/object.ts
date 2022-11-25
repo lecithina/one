@@ -92,7 +92,7 @@ export async function calculateHashOfObj<T extends OneObjectTypes>(obj: T): Prom
 
 /**
  * This function takes a ONE object in Javascript object representation, converts it into an
- * ID object (i.e. it only has fields defined as "ID fields in object-recipes.js for the given
+ * ID object (i.e. it only has fields defined as ID fields in object-recipes.js for the given
  * type of ONE object), converts that into a microdata string, and then calculates the
  * crypto-hash of that string.
  * @static

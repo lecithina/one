@@ -58,11 +58,13 @@ export interface InitStorageOptions {
  * @property {function(string):Promise<string|AnyObject|undefined>} getItem
  * @property {function(string,(string|AnyObject)):Promise<undefined>} setItem
  * @property {function(string):Promise<undefined>} removeItem
+ * @property {function():Promise<undefined>} clear
  */
 export interface SettingStoreApi {
     getItem: (key: string) => Promise<string | AnyObject | undefined>;
     setItem: (key: string, value: string | AnyObject) => Promise<void>;
     removeItem: (key: string) => Promise<void>;
+    clear: () => Promise<void>;
 }
 
 /**
