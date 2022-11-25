@@ -255,16 +255,16 @@ export async function getOnlyLatestReferencingObjsHash<T extends OneVersionedObj
  */
 async function _getAllEntries(mapName: string): Promise<Array<SHA256Hash<OneObjectTypes>>> {
     const isHash = looksLikeHash(mapName.substr(0, 64));
-    const hasDot = mapName.charAt(64) === '.';
-    const isValidType = hasRecipe(mapName.substr(65));
+    const hasObject = mapName.substr(64, 8) === '.Object.';
+    const isValidType = hasRecipe(mapName.substr(72));
 
-    if (!isHash || !hasDot || !isValidType) {
+    if (!isHash || !hasObject || !isValidType) {
         throw createError('RMQ-AE1', {
             mapName,
             isHash,
-            hasDot,
+            hasObject,
             isValidType,
-            type: mapName.substr(65)
+            type: mapName.substr(72)
         });
     }
 
@@ -343,7 +343,7 @@ export function getAllEntries<T extends OneObjectTypeNames>(
  * given reverse map is for.
  *
  * The given reverse map filename is checked against the expected pattern for these files, which is
- * Hash-of-object-the-map-is-for.[H|I].ReferencingOneObjectTypeName
+ * Hash-of-object-the-map-is-for.Object.ReferencingOneObjectTypeName
  * and an `Error` is thrown if the pattern does not fit.
  * @static
  * @async
@@ -358,7 +358,7 @@ export function getAllEntries(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
     typeOfReferencingObj: OneObjectTypeNames
 ): Promise<Array<SHA256Hash<OneObjectTypes>>> {
-    const mapName = targetHash + '.' + typeOfReferencingObj;
+    const mapName = targetHash + '.Object.' + typeOfReferencingObj;
     return serializeWithType('ReverseMap ' + mapName, () => _getAllEntries(mapName));
 }
 

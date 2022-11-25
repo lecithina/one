@@ -104,32 +104,26 @@ const ERRORS = {
 
     'INCR-WPK2':
         'Instance "$iName" initialization aborted.' +
-        'When one of secretEncryptionKey, publicEncryptionKey, secretSignKey, publicSignKey ' +
+        'When one of personEncryptionKeyPair, personSignKeyPair ' +
         'is provided *all* must be provided, but one or more are undefined:\n' +
-        'Type of secretEncryptionKey is $sekType\n' +
-        'Type of publicEncryptionKey is $pekType\n' +
-        'Type of secretSignKey is $sskType\n' +
-        'Type of publicSignKey is $pskTypen',
+        'Type of personEncryptionKeyPair is $encType\n' +
+        'Type of personSignKeyPair is $sigTypen',
     'INCR-WPK3':
         'Instance "$iName" initialization aborted.' +
-        'When one of secretInstanceEncryptionKey, publicInstanceEncryptionKey ' +
+        'When one of instanceEncryptionKeyPair, instanceSignKeyPair ' +
         'is provided *all* must be provided, but one or more are undefined:\n' +
-        'Type of secretInstanceEncryptionKey is $sekType\n' +
-        'Type of publicInstanceEncryptionKey is $pekType\n',
+        'Type of instanceEncryptionKeyPair is $encType\n' +
+        'Type of instanceSignKeyPair is $sigTypen\n',
 
     'INU-CRO1': 'Expected Array of Module objects: $modules',
 
-    'KEYCH-CIKP': 'Multiple secret keys for the same instance are not supported, yet',
-    'KEYCH-CPKP': 'Multiple secret keys for the same person are not supported, yet',
-    'KEYCH-ICAPI': 'You do not have private keys for this instance',
-    'KEYCH-IPK': 'An instance Keys object has no sign key',
-    'KEYCH-PCAPI': 'You do not have private keys for this person',
-    'KEYCH-PPK': 'A person Keys object needs a sign key',
+    'KEYCH-NODEFKEYS': 'You do not have default keys for this person or instance',
+    'KEYCH-HASDEFKEYS': 'You already have default keys for this person or instance',
 
-    'KEYMKM-DDWMK': 'No masterkey available for decryption',
-    'KEYMKM-EDWMK': 'No masterkey available for encryption',
-    'KEYMKM-IMKL': 'No masterkey available',
-    'KEYMKM-LOCMK': 'Master key is already loaded',
+    'KEYMKM-HASKEY': 'Master key is already loaded',
+    'KEYMKM-NOKEY': 'No masterkey available',
+    'KEYMKM-NOKEYDEC': 'No masterkey available for decryption',
+    'KEYMKM-NOKEYENC': 'No masterkey available for encryption',
 
     'M2J-PV1': 'Expected end tag $endStr not found at $nr',
     'M2J-PND1': 'Value for property "$itemprop" is missing but "optional" flag is not set',
@@ -269,9 +263,9 @@ const ERRORS = {
 
     'RMQ-AE1':
         'The given mapName "$mapName" is invalid:\n' +
-        'Expecting {SHA-256-Hex}.{ONE-Object-Type-Name}\n' +
+        'Expecting {SHA-256-Hex}.Object.{ONE-Object-Type-Name}\n' +
         'Looks like hash: $isHash,\n' +
-        'Has "." between hash and type at position 64: $hasDot,\n' +
+        'Has ".Object." between hash and type at position 64: $hasDot,\n' +
         'Valid ONE object type "$type", hasRecipe: $isValidType',
     'RMQ-AE2':
         'The given mapName "$mapName" is invalid:\n' +

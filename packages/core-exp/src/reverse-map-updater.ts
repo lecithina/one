@@ -64,7 +64,8 @@ const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
  */
 const CORE_RVMAPSIDOBJS: ReadonlyArray<[OneVersionedObjectTypeNames, Set<string>]> = [
     ['Access', new Set(['*'])],
-    ['IdAccess', new Set(['*'])]
+    ['IdAccess', new Set(['*'])],
+    ['Instance', new Set(['*'])]
 ];
 
 /**
@@ -217,7 +218,7 @@ export async function reverseMapUpdater(
         concatArrays(allLinks.references, allLinks.idReferences, allLinks.blobs, allLinks.clobs)
             .filter(({itemprop}) => rvMapEnabledProps.has('*') || rvMapEnabledProps.has(itemprop))
             .map(async ({hash}) => {
-                const mapName = hash + '.' + obj.$type$;
+                const mapName = hash + '.Object.' + obj.$type$;
 
                 // Yes - the return value is not used.
                 await serializeWithType(
