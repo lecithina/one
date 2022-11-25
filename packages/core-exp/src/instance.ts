@@ -54,10 +54,18 @@
  * existing instance.
  * @property {Map<OneObjectTypeNames,null|Set<string>>} [initiallyEnabledReverseMapTypes] - A Map
  * object with ONE object type names as keys and an array of "itemprop" properties from the
- * recipe for that particular ONE object type for which  reverse maps should be written. For all
+ * recipe for that particular ONE object type for which reverse maps should be written. For all
  * other types and/or properties not mentioned in this Map reverse map entries are not created.
  * **This option is only used for initial Instance object creation.** If there is an existing
  * Instance it is simply ignored. **Right now this option cannot be changed after instance
+ * creation.** This is a feature to be added later, when this is changed the whole storage has
+ * to be iterated over to create any missing reverse maps if they are added later.
+ * @property {Map<OneObjectTypeNamesForIdObjects,null|Set<string>>} [initiallyEnabledReverseMapTypesForIdObjects] -
+ * A Map object with ONE object type names as keys and an array of "itemprop" properties from the
+ * recipe for that particular ONE object type for which ID object reverse maps should be written.
+ * For all other types and/or properties not mentioned in this Map reverse map entries are not
+ * created. **This option is only used for initial Instance object creation.** If there is an
+ * existing Instance it is simply ignored. **Right now this option cannot be changed after instance
  * creation.** This is a feature to be added later, when this is changed the whole storage has
  * to be iterated over to create any missing reverse maps if they are added later.
  */
@@ -79,6 +87,7 @@ export interface InstanceOptions {
     storageInitTimeout?: number;
     initialRecipes?: readonly Recipe[];
     initiallyEnabledReverseMapTypes?: Map<OneObjectTypeNames, Set<string>>;
+    initiallyEnabledReverseMapTypesForIdObjects?: Map<OneVersionedObjectTypeNames, Set<string>>;
 }
 
 // NOOP TS-only import - that is a .d.ts file - so that when tsc checks declaration files in
@@ -100,8 +109,18 @@ import {
 } from './object-recipes';
 import type {PlanReturnTypeSingle} from './plan';
 import {createSingleObjectThroughImpurePlan} from './plan';
-import type {Instance, OneObjectTypeNames, Person, Recipe} from './recipes';
-import {addEnabledRvMapType, clearRvMapTypes} from './reverse-map-updater';
+import type {
+    Instance,
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames,
+    Person,
+    Recipe
+} from './recipes';
+import {
+    addEnabledRvMapType,
+    addEnabledRvMapTypeForIdObjects,
+    clearRvMapTypes
+} from './reverse-map-updater';
 import type {VersionedObjectResult} from './storage';
 import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -194,7 +213,8 @@ export async function initInstance({
     nHashCharsForSubDirs = 0,
     storageInitTimeout = 1000,
     initialRecipes = [],
-    initiallyEnabledReverseMapTypes
+    initiallyEnabledReverseMapTypes,
+    initiallyEnabledReverseMapTypesForIdObjects
 }: InstanceOptions): Promise<Instance> {
     // Our architecture is set up so that one Javascript runtime environment can run one
     // instance. It is not possible to have two different ONE instances in the same Javascript
@@ -243,8 +263,8 @@ export async function initInstance({
         }
 
         // Why impure-Plan function:
-        // 1. "recipes" and "enabledReverseMapTypes" would alter an existing object (of there
-        //    was one)
+        // 1. "recipes" and "enabledReverseMapTypes[ForIdObjects]" would alter an existing
+        // object (of there was one)
         // 2. Since there is no existing Instance object we can skip the search for an already
         //    existing Plan because there is guaranteed not to be one, so calling the impure
         //    Plan function saves time
@@ -262,7 +282,8 @@ export async function initInstance({
                 publicInstanceEncryptionKey,
                 secret,
                 initialRecipes,
-                initiallyEnabledReverseMapTypes
+                initiallyEnabledReverseMapTypes,
+                initiallyEnabledReverseMapTypesForIdObjects
             }
         );
     }
@@ -278,6 +299,9 @@ export async function initInstance({
     recipes.map(recipe => addRecipeToRuntime(recipe));
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
+    instance.obj.enabledReverseMapTypesForIdObjects.forEach((props, type) =>
+        addEnabledRvMapTypeForIdObjects(type, props)
+    );
 
     InstanceName = name;
     InstanceOwnerIdHash = instance.obj.owner;

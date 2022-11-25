@@ -109,7 +109,8 @@ async function chumTest(name: string): Promise<void> {
             email: CONFIGURATION.alice.initialDataObj.email,
             name: CONFIGURATION.alice.initialDataObj.instanceName + name,
             deleteDb: false,
-            initiallyEnabledReverseMapTypes: []
+            initiallyEnabledReverseMapTypes: [],
+            initiallyEnabledReverseMapTypesForIdObjects: []
         })
     ]);
 
