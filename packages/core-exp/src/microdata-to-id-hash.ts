@@ -140,7 +140,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
 
             if (foundPos === -1) {
                 if (rule.optional === true) {
-                    break;
+                    continue;
                 }
 
                 // ID properties are "must have" and never optional.

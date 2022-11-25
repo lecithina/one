@@ -27,5 +27,8 @@ export const SettingsStore: SettingStoreApi = {
     },
     removeItem: (_key: string): Promise<void> => {
         throw createError('DUMMY');
+    },
+    clear: (): Promise<void> => {
+        throw createError('DUMMY');
     }
 };
