@@ -8,7 +8,13 @@
 
 import {closeInstance, deleteInstance, initInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
-import type {Instance, Module, OneObjectTypeNames, Recipe} from '../lib/recipes';
+import type {
+    Instance,
+    Module,
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames,
+    Recipe
+} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
 import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import {platform} from '../lib/system/platform';
@@ -69,6 +75,7 @@ export interface StorageHelpersInitOpts {
     encryptStorage?: boolean;
     initialRecipes?: readonly Recipe[];
     initiallyEnabledReverseMapTypes?: Array<[OneObjectTypeNames, Set<string>]>;
+    initiallyEnabledReverseMapTypesForIdObjects?: Array<[OneVersionedObjectTypeNames, Set<string>]>;
 }
 
 /**
@@ -81,6 +88,7 @@ export interface StorageHelpersInitOpts {
  * @param {boolean} [options.deleteDb=true]
  * @param {boolean} [options.encryptStorage=false]
  * @param {Array} [options.initiallyEnabledReverseMapTypes]
+ * @param {Array} [options.initiallyEnabledReverseMapTypesForIdObjects]
  * @param {string|undefined} [options.publicEncryptionKey]
  * @param {string|undefined} [options.publicSignKey]
  * @param {string|undefined} [options.secretInstanceEncryptionKey]
@@ -108,6 +116,9 @@ export async function init({
         ['OneTest$ReferenceTest', new Set(['*'])],
         ['OneTest$VersionedReferenceTest', new Set(['*'])],
         ['Plan', new Set(['*'])]
+    ],
+    initiallyEnabledReverseMapTypesForIdObjects = [
+        ['OneTest$VersionedReferenceTestAllId', new Set(['*'])]
     ]
 }: StorageHelpersInitOpts = {}): Promise<Instance> {
     const instanceObj = await initInstance({
@@ -124,7 +135,10 @@ export async function init({
         encryptStorage,
         directory: isBrowser ? dbKey : 'test/' + dbKey,
         initialRecipes,
-        initiallyEnabledReverseMapTypes: new Map(initiallyEnabledReverseMapTypes)
+        initiallyEnabledReverseMapTypes: new Map(initiallyEnabledReverseMapTypes),
+        initiallyEnabledReverseMapTypesForIdObjects: new Map(
+            initiallyEnabledReverseMapTypesForIdObjects
+        )
     });
 
     if (addTypes) {

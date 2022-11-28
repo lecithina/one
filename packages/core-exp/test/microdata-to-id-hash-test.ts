@@ -57,7 +57,8 @@ async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
         owner: p1.idHash,
         recipe: [],
         module: [],
-        enabledReverseMapTypes: new Map()
+        enabledReverseMapTypes: new Map(),
+        enabledReverseMapTypesForIdObjects: new Map()
     });
 
     // Tests an id property that is an array
