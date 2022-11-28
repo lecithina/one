@@ -41,6 +41,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$ImapAccount: Pick<OneTest$ImapAccount, '$type$' | 'host' | 'user'>;
         OneTest$Mailbox: Pick<OneTest$Mailbox, '$type$' | 'account' | 'name'>;
         OneTest$VersionedReferenceTest: Pick<OneTest$VersionedReferenceTest, '$type$' | 'name'>;
+        OneTest$VersionedReferenceTestAllId: OneTest$VersionedReferenceTestAllId;
         OneTest$IdPropIsReference: Pick<OneTest$IdPropIsReference, '$type$' | 'id1'>;
         OneTest$TestMapId: Pick<OneTest$TestMapId, '$type$' | 'id'>;
         OneTest$TestVersioned: Pick<OneTest$TestVersioned, '$type$' | 'id'>;
@@ -63,6 +64,7 @@ declare module '@OneObjectInterfaces' {
         OneTest$ImapAccount: OneTest$ImapAccount;
         OneTest$Mailbox: OneTest$Mailbox;
         OneTest$VersionedReferenceTest: OneTest$VersionedReferenceTest;
+        OneTest$VersionedReferenceTestAllId: OneTest$VersionedReferenceTestAllId;
         OneTest$IdPropIsReference: OneTest$IdPropIsReference;
         OneTest$TestMapId: OneTest$TestMapId;
         OneTest$TestVersioned: OneTest$TestVersioned;
@@ -297,6 +299,16 @@ export interface OneTest$ReferenceTest {
 
 export interface OneTest$VersionedReferenceTest {
     $type$: 'OneTest$VersionedReferenceTest';
+    name: string;
+    versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
+    unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
+    idRef?: SHA256IdHash[];
+    clob?: string[];
+    blob?: string[];
+}
+
+export interface OneTest$VersionedReferenceTestAllId {
+    $type$: 'OneTest$VersionedReferenceTestAllId';
     name: string;
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
@@ -1058,6 +1070,74 @@ export const RECIPES: Recipe[] = [
                     }
                 },
                 optional: true
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$VersionedReferenceTestAllId',
+        rule: [
+            {
+                itemprop: 'name',
+                isId: true
+            },
+            {
+                itemprop: 'versionedRef',
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['*'])
+                    }
+                },
+                optional: true,
+                isId: true
+            },
+            {
+                itemprop: 'unversionedRef',
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['*'])
+                    }
+                },
+                optional: true,
+                isId: true
+            },
+            {
+                itemprop: 'idRef',
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['*'])
+                    }
+                },
+                optional: true,
+                isId: true
+            },
+            {
+                itemprop: 'clob',
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'referenceToClob'
+                    }
+                },
+                optional: true,
+                isId: true
+            },
+            {
+                itemprop: 'blob',
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'referenceToBlob'
+                    }
+                },
+                optional: true,
+                isId: true
             }
         ]
     },
