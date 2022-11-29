@@ -19,17 +19,16 @@
  * @property {string} secret - A secret used to authenticate the given email ID. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @property {string} [ownerName] - The name of the owner (optional)
- * @property {HexString} [secretEncryptionKey] - Hex string format secret encryption key of the
- * instance owner. If provided, **all four keys** must be provided together. In that case no new
- * keys will be created upon instance creation, instead these keys will be used. The keys are
- * only used for a new instance. If they are provided but an instance already exists nothing
- * will happen.
- * @property {HexString} [publicEncryptionKey] - Hex string format public encryption key of the
- * instance owner. Also see the description for `secretEncryptionKey`.
- * @property {HexString} [secretSignKey] - Hex string format secret sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
- * @property {HexString} [publicSignKey] - Hex string format public sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
+ * @property {KeyPair} [personEncryptionKeyPair] - Encryption keypair used for instance owner.
+ * If provided, **all four keys** must be provided together. In that case no new keys will be
+ * created upon instance creation, instead these keys will be used. The keys are only used for a
+ * new instance. If they are provided but an instance already exists nothing will happen.
+ * @property {SignKeyPair} [personSignKeyPair] - Sign keypair used for instance owner.
+ * Also see the description for `personEncryptionKeyPair`.
+ * @property {KeyPair} [instanceEncryptionKeyPair] - Encryption keypair used for instance.
+ * Also see the description for `personEncryptionKeyPair`.
+ * @property {SignKeyPair} [instanceSignKeyPair] - Sign keypair used for instance.
+ * Also see the description for `personEncryptionKeyPair`.
  * @property {boolean} [wipeStorage] - If `true` **all files in storage will be deleted** when
  * the instance is initialized. All files means *every single file*. Storage is wiped clean.
  * @property {boolean} [encryptStorage] - On supporting platforms (browser) filenames and
@@ -43,7 +42,8 @@
  * subdirectory of that name. For example, if a file name (hash) starts with "0fe123...." and
  * n=2, then the file will be located not in directory `objects/` but in directory
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
- * this option has a number higher than 0 on a platform that does not support it an Error is thrown.
+ * this option has a number higher than 0 on a platform that does not support it an Error is
+ *     thrown.
  * @property {number} [storageInitTimeout] - The browser platform accepts this parameter to time
  * out the `indexedDB.open()` attempt in case the request blocks (found on Safari). Default is
  * 1000ms. This can or should be used together with `one.core/util/promise method` `retry`. On
@@ -60,26 +60,25 @@
  * Instance it is simply ignored. **Right now this option cannot be changed after instance
  * creation.** This is a feature to be added later, when this is changed the whole storage has
  * to be iterated over to create any missing reverse maps if they are added later.
- * @property {Map<OneObjectTypeNamesForIdObjects,null|Set<string>>} [initiallyEnabledReverseMapTypesForIdObjects] -
- * A Map object with ONE object type names as keys and an array of "itemprop" properties from the
- * recipe for that particular ONE object type for which ID object reverse maps should be written.
- * For all other types and/or properties not mentioned in this Map reverse map entries are not
- * created. **This option is only used for initial Instance object creation.** If there is an
- * existing Instance it is simply ignored. **Right now this option cannot be changed after instance
- * creation.** This is a feature to be added later, when this is changed the whole storage has
- * to be iterated over to create any missing reverse maps if they are added later.
+ * @property {Map<OneObjectTypeNamesForIdObjects,null|Set<string>>}
+ *     [initiallyEnabledReverseMapTypesForIdObjects] - A Map object with ONE object type names as
+ *     keys and an array of "itemprop" properties from the recipe for that particular ONE object
+ *     type for which ID object reverse maps should be written. For all other types and/or
+ *     properties not mentioned in this Map reverse map entries are not created. **This option is
+ *     only used for initial Instance object creation.** If there is an existing Instance it is
+ *     simply ignored. **Right now this option cannot be changed after instance creation.** This is
+ *     a feature to be added later, when this is changed the whole storage has to be iterated over
+ *     to create any missing reverse maps if they are added later.
  */
 export interface InstanceOptions {
     name: string;
     email: string;
     secret: string;
     ownerName?: string;
-    secretEncryptionKey?: HexString;
-    publicEncryptionKey?: HexString;
-    secretSignKey?: HexString;
-    publicSignKey?: HexString;
-    secretInstanceEncryptionKey?: HexString;
-    publicInstanceEncryptionKey?: HexString;
+    personEncryptionKeyPair?: KeyPair;
+    personSignKeyPair?: SignKeyPair;
+    instanceEncryptionKeyPair?: KeyPair;
+    instanceSignKeyPair?: SignKeyPair;
     wipeStorage?: boolean;
     encryptStorage?: boolean;
     directory?: string;
@@ -98,6 +97,8 @@ export interface InstanceOptions {
 // import './@OneObjectInterfaces';
 
 import {clearCrdtRuntimeSets} from './crdt-recipes';
+import type {KeyPair} from './crypto/encryption';
+import type {SignKeyPair} from './crypto/sign';
 import {createError} from './errors';
 import {lockKeyChain, unlockOrCreateKeyChain} from './keychain/keychain';
 import {createMessageBus} from './message-bus';
@@ -127,7 +128,6 @@ import {getObjectWithType} from './storage-unversioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './system/storage-base';
-import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
 import {ID_OBJECT_ATTR} from './util/object';
 import type {SHA256IdHash} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
@@ -201,12 +201,10 @@ export async function initInstance({
     email,
     secret,
     ownerName,
-    secretEncryptionKey,
-    publicEncryptionKey,
-    secretSignKey,
-    publicSignKey,
-    secretInstanceEncryptionKey,
-    publicInstanceEncryptionKey,
+    personEncryptionKeyPair,
+    personSignKeyPair,
+    instanceEncryptionKeyPair,
+    instanceSignKeyPair,
     wipeStorage = false,
     encryptStorage = false,
     directory,
@@ -274,13 +272,11 @@ export async function initInstance({
                 name,
                 email,
                 ownerName,
-                secretEncryptionKey,
-                publicEncryptionKey,
-                secretSignKey,
-                publicSignKey,
-                secretInstanceEncryptionKey,
-                publicInstanceEncryptionKey,
                 secret,
+                personEncryptionKeyPair,
+                personSignKeyPair,
+                instanceEncryptionKeyPair,
+                instanceSignKeyPair,
                 initialRecipes,
                 initiallyEnabledReverseMapTypes,
                 initiallyEnabledReverseMapTypesForIdObjects
