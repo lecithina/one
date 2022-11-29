@@ -423,15 +423,3 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         promise: streamTracker.promise
     };
 }
-
-/**
- * **This method is available on node.js only**
- *
- * This method stores streams in binary format. While this is a very low-level function it still
- * belongs here and not into low-level storage module. Direct access to (potentially large)
- * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
- * should not be imported by apps.
- * @static
- * @type {undefined}
- */
-export const storeNodeJSReadStream = undefined;
