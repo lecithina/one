@@ -16,7 +16,7 @@ import {
     symmetricEncryptAndEmbedNonce
 } from '../lib/crypto/encryption';
 import type {SymmetricKey} from '../lib/crypto/encryption';
-import {instanceCryptoApi, personCryptoApi} from '../lib/keychain/keychain';
+import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
@@ -80,8 +80,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
             return;
         }
 
-        instanceACrypto = await instanceCryptoApi(instanceAIdHash);
-        personACrypto = await personCryptoApi(personAIdHash);
+        instanceACrypto = await createCryptoApiFromDefaultKeys(instanceAIdHash);
+        personACrypto = await createCryptoApiFromDefaultKeys(personAIdHash);
         closeInstance();
 
         // initialise PersonB instance
@@ -99,8 +99,8 @@ describe('Send encrypted message and decrypt it at destination', function crypto
             return;
         }
 
-        instanceBCrypto = await instanceCryptoApi(instanceBIdHash);
-        personBCrypto = await personCryptoApi(personBIdHash);
+        instanceBCrypto = await createCryptoApiFromDefaultKeys(instanceBIdHash);
+        personBCrypto = await createCryptoApiFromDefaultKeys(personBIdHash);
         closeInstance();
     });
 

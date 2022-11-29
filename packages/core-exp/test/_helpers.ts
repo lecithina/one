@@ -22,7 +22,8 @@ import * as StorageBase from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber} from '../lib/util/type-checks-basic';
-import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string';
+import type {KeyPair} from '../lib/crypto/encryption';
+import type {SignKeyPair} from '../lib/crypto/sign';
 import * as TestTypes from './_register-types';
 import {SettingsStore} from '../lib/system/settings-store';
 
@@ -62,12 +63,10 @@ export function createCodeModule(
 export interface StorageHelpersInitOpts {
     email?: string;
     secret?: string;
-    secretEncryptionKey?: HexString;
-    publicEncryptionKey?: HexString;
-    secretSignKey?: HexString;
-    publicSignKey?: HexString;
-    secretInstanceEncryptionKey?: HexString;
-    publicInstanceEncryptionKey?: HexString;
+    personEncryptionKeyPair?: KeyPair;
+    personSignKeyPair?: SignKeyPair;
+    instanceEncryptionKeyPair?: KeyPair;
+    instanceSignKeyPair?: SignKeyPair;
     name?: string;
     dbKey?: string;
     addTypes?: boolean;
@@ -89,22 +88,20 @@ export interface StorageHelpersInitOpts {
  * @param {boolean} [options.encryptStorage=false]
  * @param {Array} [options.initiallyEnabledReverseMapTypes]
  * @param {Array} [options.initiallyEnabledReverseMapTypesForIdObjects]
- * @param {string|undefined} [options.publicEncryptionKey]
- * @param {string|undefined} [options.publicSignKey]
- * @param {string|undefined} [options.secretInstanceEncryptionKey]
- * @param {string|undefined} [options.publicInstanceEncryptionKey]
+ * @param {KeyPair|undefined} [options.personEncryptionKeyPair]
+ * @param {SignKeyPair|undefined} [options.personSignKeyPair]
+ * @param {KeyPair|undefined} [options.instanceEncryptionKeyPair]
+ * @param {SignKeyPair|undefined} [options.instanceSignKeyPair]
  * @param {Recipe[]} [options.initialRecipes]
  * @returns {Promise<Instance>}
  */
 export async function init({
     email = 'test@test.com',
     secret = 'SECRET PASSWORD',
-    secretEncryptionKey,
-    publicEncryptionKey,
-    secretSignKey,
-    publicSignKey,
-    secretInstanceEncryptionKey,
-    publicInstanceEncryptionKey,
+    personEncryptionKeyPair,
+    personSignKeyPair,
+    instanceEncryptionKeyPair,
+    instanceSignKeyPair,
     name = 'test',
     dbKey = 'testDb',
     addTypes = true,
@@ -125,12 +122,10 @@ export async function init({
         name,
         email,
         secret,
-        secretEncryptionKey,
-        publicEncryptionKey,
-        secretSignKey,
-        publicSignKey,
-        secretInstanceEncryptionKey,
-        publicInstanceEncryptionKey,
+        personEncryptionKeyPair,
+        personSignKeyPair,
+        instanceEncryptionKeyPair,
+        instanceSignKeyPair,
         wipeStorage: deleteDb,
         encryptStorage,
         directory: isBrowser ? dbKey : 'test/' + dbKey,

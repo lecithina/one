@@ -16,7 +16,7 @@ import {
 } from '../crypto/encryption';
 import {createError} from '../errors';
 import {deleteFile} from '../system/storage-base-delete-file';
-import {readBinaryPrivateFile, writeBinaryPrivateFile} from './PrivateStorageSectionIO';
+import {readBinaryPrivateFile, writeBinaryPrivateFile} from './storage-private-section-io';
 
 /**
  * This class encapsulates the master key in such a way that it is harder to be leaked.
@@ -68,7 +68,7 @@ export class MasterKeyManager {
      */
     public async loadOrCreateMasterKey(secret: string): Promise<void> {
         if (this.#masterKey !== null) {
-            throw createError('KEYMKM-LOCMK');
+            throw createError('KEYMKM-HASKEY');
         }
 
         try {
@@ -110,7 +110,7 @@ export class MasterKeyManager {
      */
     public isMasterKeyLoaded(): void {
         if (this.#masterKey === null) {
-            throw createError('KEYMKM-IMKL');
+            throw createError('KEYMKM-NOKEY');
         }
     }
 
@@ -149,7 +149,7 @@ export class MasterKeyManager {
      */
     public encryptDataWithMasterKey(data: Uint8Array): Uint8Array {
         if (this.#masterKey === null) {
-            throw createError('KEYMKM-EDWMK');
+            throw createError('KEYMKM-NOKEYENC');
         }
 
         return symmetricEncryptAndEmbedNonce(data, this.#masterKey);
@@ -165,7 +165,7 @@ export class MasterKeyManager {
      */
     public decryptDataWithMasterKey(cypherAndNonce: Uint8Array): Uint8Array {
         if (this.#masterKey === null) {
-            throw createError('KEYMKM-DDWMK');
+            throw createError('KEYMKM-NOKEYDEC');
         }
 
         return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, this.#masterKey);

@@ -17,17 +17,16 @@
  * @property {string} name - The name given to the instance is part of the instance ID
  * @property {string} email - The uniquely identifying email address of the instance owner
  * @property {string} [ownerName] - The name of the owner (optional)
- * @property {HexString} [secretEncryptionKey] - Hex string format secret encryption key of the
- * instance owner. If provided, **all four keys** must be provided together. In that case no new
- * keys will be created upon instance creation, instead these keys will be used. The keys are
- * only used for a new instance. If they are provided but an instance already exists nothing
- * will happen.
- * @property {HexString} [publicEncryptionKey] - Hex string format public encryption key of the
- * instance owner. Also see the description for `secretEncryptionKey`.
- * @property {HexString} [secretSignKey] - Hex string format secret sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
- * @property {HexString} [publicSignKey] - Hex string format public sign key of the instance owner.
- * Also see the description for `secretEncryptionKey`.
+ * @property {KeyPair} [personEncryptionKeyPair] - Encryption keypair used for instance owner.
+ * If provided, **all four keys** must be provided together. In that case no new keys will be
+ * created upon instance creation, instead these keys will be used. The keys are only used for a
+ * new instance. If they are provided but an instance already exists nothing will happen.
+ * @property {SignKeyPair} [personSignKeyPair] - Sign keypair used for instance owner.
+ * Also see the description for `personEncryptionKeyPair`.
+ * @property {KeyPair} [instanceEncryptionKeyPair] - Encryption keypair used for instance.
+ * Also see the description for `personEncryptionKeyPair`.
+ * @property {SignKeyPair} [instanceSignKeyPair] - Sign keypair used for instance.
+ * Also see the description for `personEncryptionKeyPair`.
  * @property {string} secret - A secret known to the owner. It is used to derive a key to
  * encrypt the private keys created (only!) during initial instance creation. The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
@@ -39,33 +38,24 @@ export interface InstanceCreatorOptions {
     name: InstanceOptions['name'];
     email: string;
     ownerName?: string;
-    secretEncryptionKey?: HexString;
-    publicEncryptionKey?: HexString;
-    secretSignKey?: HexString;
-    publicSignKey?: HexString;
-    secretInstanceEncryptionKey?: HexString;
-    publicInstanceEncryptionKey?: HexString;
+    personEncryptionKeyPair?: KeyPair;
+    personSignKeyPair?: SignKeyPair;
+    instanceEncryptionKeyPair?: KeyPair;
+    instanceSignKeyPair?: SignKeyPair;
     initialRecipes: InstanceOptions['initialRecipes'];
     initiallyEnabledReverseMapTypes: InstanceOptions['initiallyEnabledReverseMapTypes'];
     initiallyEnabledReverseMapTypesForIdObjects: InstanceOptions['initiallyEnabledReverseMapTypesForIdObjects'];
 }
 
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
-import {ensurePublicKey, ensureSecretKey} from './crypto/encryption';
-import {ensurePublicSignKey, ensureSecretSignKey} from './crypto/sign';
+import type {KeyPair} from './crypto/encryption';
+import type {SignKeyPair} from './crypto/sign';
 
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
-import {
-    createInstanceKeyPair,
-    createPersonKeyPair,
-    hasInstanceSecretKeys,
-    hasPersonSecretKeys
-} from './keychain/keychain';
+import {createDefaultKeysIfNotExist} from './keychain/keychain';
 import type {Instance} from './recipes';
 import type {VersionedObjectResult, WriteStorageApi} from './storage';
-import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
-import {hexToUint8Array} from './util/arraybuffer-to-and-from-hex-string';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -90,12 +80,10 @@ export async function createObjects(
         name,
         email,
         ownerName,
-        secretEncryptionKey,
-        publicEncryptionKey,
-        secretSignKey,
-        publicSignKey,
-        secretInstanceEncryptionKey,
-        publicInstanceEncryptionKey,
+        personEncryptionKeyPair,
+        personSignKeyPair,
+        instanceEncryptionKeyPair,
+        instanceSignKeyPair,
         initialRecipes = [],
         initiallyEnabledReverseMapTypes = new Map(),
         initiallyEnabledReverseMapTypesForIdObjects = new Map()
@@ -103,35 +91,27 @@ export async function createObjects(
 ): Promise<VersionedObjectResult<Instance>> {
     if (
         // If any key is provided...
-        (secretEncryptionKey !== undefined ||
-            publicEncryptionKey !== undefined ||
-            secretSignKey !== undefined ||
-            publicSignKey !== undefined) &&
+        (personEncryptionKeyPair !== undefined || personSignKeyPair !== undefined) &&
         // ... then *all* must be provided.
-        (secretEncryptionKey === undefined ||
-            publicEncryptionKey === undefined ||
-            secretSignKey === undefined ||
-            publicSignKey === undefined)
+        (personEncryptionKeyPair === undefined || personSignKeyPair === undefined)
     ) {
         throw createError('INCR-WPK2', {
             iName: name,
-            sekType: typeof secretEncryptionKey,
-            pekType: typeof publicEncryptionKey,
-            sskType: typeof secretSignKey,
-            pskType: typeof publicSignKey
+            encType: typeof personEncryptionKeyPair,
+            sigType: typeof personSignKeyPair
         });
     }
 
     if (
         // If any key is provided...
-        (secretInstanceEncryptionKey !== undefined || publicInstanceEncryptionKey !== undefined) &&
+        (instanceEncryptionKeyPair !== undefined || instanceSignKeyPair !== undefined) &&
         // ... then *all* must be provided.
-        (secretInstanceEncryptionKey === undefined || publicInstanceEncryptionKey === undefined)
+        (instanceEncryptionKeyPair === undefined || instanceSignKeyPair === undefined)
     ) {
         throw createError('INCR-WPK3', {
             iName: name,
-            sekType: typeof secretInstanceEncryptionKey,
-            pekType: typeof publicInstanceEncryptionKey
+            encType: typeof instanceEncryptionKeyPair,
+            sigType: typeof instanceSignKeyPair
         });
     }
 
@@ -145,26 +125,7 @@ export async function createObjects(
         name: ownerName
     });
 
-    // ----------------------------------------------------
-    // PUBLIC AND PRIVATE PERSON KEYS (SIGN+ENCRYPTION)
-    // ----------------------------------------------------
-
-    // Check if the given Person already has keys or not
-    if (!(await hasPersonSecretKeys(owner.idHash))) {
-        await createPersonKeyPair(
-            owner.idHash,
-            publicEncryptionKey &&
-                secretEncryptionKey && {
-                    publicKey: ensurePublicKey(hexToUint8Array(publicEncryptionKey)),
-                    secretKey: ensureSecretKey(hexToUint8Array(secretEncryptionKey))
-                },
-            publicSignKey &&
-                secretSignKey && {
-                    publicKey: ensurePublicSignKey(hexToUint8Array(publicSignKey)),
-                    secretKey: ensureSecretSignKey(hexToUint8Array(secretSignKey))
-                }
-        );
-    }
+    await createDefaultKeysIfNotExist(owner.idHash, personEncryptionKeyPair, personSignKeyPair);
 
     // ----------------------------------------------------
     // INSTANCE
@@ -181,20 +142,11 @@ export async function createObjects(
         enabledReverseMapTypesForIdObjects: initiallyEnabledReverseMapTypesForIdObjects
     } as Instance);
 
-    // ----------------------------------------------------
-    // PUBLIC AND PRIVATE INSTANCE KEYS
-    // ----------------------------------------------------
-
-    if (!(await hasInstanceSecretKeys(instance.idHash))) {
-        await createInstanceKeyPair(
-            instance.idHash,
-            publicInstanceEncryptionKey &&
-                secretInstanceEncryptionKey && {
-                    publicKey: ensurePublicKey(hexToUint8Array(publicInstanceEncryptionKey)),
-                    secretKey: ensureSecretKey(hexToUint8Array(secretInstanceEncryptionKey))
-                }
-        );
-    }
+    await createDefaultKeysIfNotExist(
+        instance.idHash,
+        instanceEncryptionKeyPair,
+        instanceSignKeyPair
+    );
 
     return instance;
 }
