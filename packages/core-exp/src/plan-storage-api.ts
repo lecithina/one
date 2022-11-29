@@ -75,10 +75,8 @@ import {
     storeVersionedObjectOmitVersionMap as internalStoreVersionedObjectOmitVersionMapFn
 } from './storage-versioned-objects';
 import {storeUTF8Clob} from './system/storage-base';
-import {createFileWriteStream, storeNodeJSReadStream} from './system/storage-streams';
-import type {AnyFunction} from './util/function';
+import {createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash} from './util/type-checks';
-import {isFunction} from './util/type-checks-basic';
 
 /**
  * Helper function for the plan module's internal function `createPlanResult()` that creates a
@@ -284,17 +282,7 @@ export function createPlanStorageAPI(
         createSingleObjectThroughPureSubPlan: createSingleObjectFn(true),
         createManyObjectsThroughPureSubPlan: createManyObjectsFn(true),
         createSingleObjectThroughImpureSubPlan: createSingleObjectFn(false),
-        createManyObjectsThroughImpureSubPlan: createManyObjectsFn(false),
-
-        storeNodeJSReadStream: isFunction(storeNodeJSReadStream)
-            ? function wrappedStoreNodeJSReadStream(
-                  readStream: NodeJS.ReadStream
-              ): Promise<FileCreation<BLOB>> {
-                  const stream = (storeNodeJSReadStream as unknown as AnyFunction)(readStream);
-                  writers.blobs.push(stream);
-                  return stream;
-              }
-            : undefined
+        createManyObjectsThroughImpureSubPlan: createManyObjectsFn(false)
     };
 
     return {
