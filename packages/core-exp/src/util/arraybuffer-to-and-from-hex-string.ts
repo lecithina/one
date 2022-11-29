@@ -58,9 +58,13 @@ export function ensureHexString(input: string): HexString {
  * @returns {HexString}
  */
 export function uint8arrayToHexString(buffer: Uint8Array): HexString {
-    return [...new Uint8Array(buffer)]
-        .map(x => x.toString(16).padStart(2, '0'))
-        .join('') as HexString;
+    let hex = '';
+
+    for (const x of buffer) {
+        hex += x.toString(16).padStart(2, '0');
+    }
+
+    return hex as HexString;
 }
 
 /**
