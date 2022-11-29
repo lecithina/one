@@ -14,18 +14,15 @@
  * The values of the key/value store are the secret encryption key and the secret sign key
  * encrypted with a master key.
  */
-import type {SHA256Hash} from '../util/type-checks';
-import type {Keys} from '../recipes';
 import type {SecretKey} from '../crypto/encryption';
 import {ensureSecretKey} from '../crypto/encryption';
 import type {SecretSignKey} from '../crypto/sign';
 import {ensureSecretSignKey} from '../crypto/sign';
+import type {Keys} from '../recipes';
+import {exists} from '../system/storage-base';
+import type {SHA256Hash} from '../util/type-checks';
 import type {MasterKeyManager} from './MasterKeyManager';
-import {
-    hasBinaryPrivateFile,
-    readBinaryPrivateFile,
-    writeBinaryPrivateFile
-} from './storage-private-section-io';
+import {readBinaryPrivateFile, writeBinaryPrivateFile} from './storage-private-section-io';
 
 /**
  * Stores the secret keys encrypted with the master key in the private section of the OneDb.
@@ -84,8 +81,8 @@ export async function getSecretKeys(
  * @returns {Promise<boolean>}
  */
 export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<boolean> {
-    const hasEncryptionKeyFile = await hasBinaryPrivateFile(filenameForEncryptionKey(keysObjHash));
-    const hasSignKeyFile = await hasBinaryPrivateFile(filenameForSignKey(keysObjHash));
+    const hasEncryptionKeyFile = await exists(filenameForEncryptionKey(keysObjHash), 'private');
+    const hasSignKeyFile = await exists(filenameForSignKey(keysObjHash), 'private');
     return hasEncryptionKeyFile && hasSignKeyFile;
 }
 
