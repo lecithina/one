@@ -36,7 +36,7 @@ const BLOB_STORAGE_TYPE = 'objects';
  * @param {ArrayBuffer} buf
  * @returns {Promise<SHA256Hash>}
  */
-async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<BLOB>> {
+async function createSHA256FromArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<BLOB>> {
     const hashBuffer = await crypto.subtle.digest('SHA-256', buf);
     const hashArray = new Uint8Array(hashBuffer);
 
@@ -385,7 +385,9 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
 
                 hash = (
-                    isString(filename) ? filename : await createSHA256ofArrayBuffer(totalBinaryFile)
+                    isString(filename)
+                        ? filename
+                        : await createSHA256FromArrayBuffer(totalBinaryFile)
                 ) as SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
 
                 // TYPE HACK: If it weren't for the static types that function would not care
