@@ -17,13 +17,25 @@
     "types": "./lib/@OneObjectInterfaces.d.ts",
     "scripts": {
         "prepublishOnly": "node scripts/prepublishOnly.js",
-        "postpublish": "node scripts/postpublish.js",
         "install": "node scripts/install.js",
         "prepare": "node scripts/prepare.js",
         "build": "node ./scripts/build.js",
         "test": "npx --no-install mocha test/*-test.js --exit",
         "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
     },
+    "files": [
+        "LICENSE.md",
+        "README.md",
+        "doc/**",
+        "lib/**",
+        "package.json",
+        "scripts/_detect-platform.js",
+        "scripts/_helpers.js",
+        "scripts/_install-common.js",
+        "scripts/install.js",
+        "scripts/storageStatistics.js",
+        "tsconfig.json"
+    ],
     "mocha": {
         "require": [
             "source-map-support/register"
