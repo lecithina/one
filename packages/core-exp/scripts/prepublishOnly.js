@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-
-'use strict';
-
 /*
   eslint-disable
   global-require,
@@ -16,31 +13,19 @@
   @typescript-eslint/no-unsafe-call
  */
 
-const fs = require('fs');
-const {join} = require('path');
+'use strict';
 
-const {readFile, writeFile} = fs.promises;
-
-const FILES = ['lib/', 'test/*.js', 'doc/', 'scripts/', 'package.json', 'LICENSE.md', 'README.md'];
+const {generateDocumentation} = require('./_install-common');
 
 async function run() {
-    console.log('========== PrepublishOnly one.core ==========');
-    console.log('Create backup of package.json and add a "files" section');
+    console.log('########## one.core: PrepublishOnly ##########');
+    console.log(`CWD:  ${process.cwd()}`);
+    console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
-    const packageJsonOrigTxt = await readFile('./package.json', 'utf8');
+    await generateDocumentation();
 
-    // The .ORIG backup package.json will be used to restore package.json  after publishiing,
-    // using lifecycle script postpublish.js
-    await writeFile('package.json.ORIG', packageJsonOrigTxt);
-
-    const packageJson = JSON.parse(packageJsonOrigTxt);
-    packageJson.files = FILES;
-    await writeFile('package.json', JSON.stringify(packageJson, null, 4) + '\n');
-
-    console.log('========== End PrepublishOnly one.core ==========');
+    console.log('########## one.core: End PrepublishOnly ##########\n');
 }
-
-process.chdir(join(__dirname, '..'));
 
 run().catch(err => {
     console.log(err.message);
