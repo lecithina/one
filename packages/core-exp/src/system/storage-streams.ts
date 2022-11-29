@@ -21,19 +21,23 @@ import type {SHA256Hash} from '../util/type-checks';
 export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: undefined
+    encoding: undefined,
+    type?: StorageDirTypes
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'base64'
+    encoding: 'base64',
+    type?: StorageDirTypes
 ): SimpleReadStream<'base64'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'utf8'
+    encoding: 'utf8',
+    type?: StorageDirTypes
 ): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding?: undefined | 'base64' | 'utf8'
+    encoding?: undefined | 'base64' | 'utf8',
+    type?: StorageDirTypes
 ): SimpleReadStream;
 
 /**
@@ -57,11 +61,13 @@ export function createFileReadStream(
  * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
+ * @param {StorageDirTypes} [type='objects']
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding?: undefined | 'base64' | 'utf8'
+    encoding?: undefined | 'base64' | 'utf8',
+    type: StorageDirTypes = 'objects'
 ): SimpleReadStream {
     throw createError('DUMMY');
 }
@@ -73,23 +79,23 @@ export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8
 export function createFileWriteStream(
     encoding: undefined,
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream<undefined>;
 export function createFileWriteStream(
     encoding: 'base64',
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(
     encoding: 'utf8',
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream<'utf8'>;
 export function createFileWriteStream(encoding: undefined | 'base64' | 'utf8'): SimpleWriteStream;
 export function createFileWriteStream(
     encoding: undefined | 'base64' | 'utf8',
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream;
 
 /**
