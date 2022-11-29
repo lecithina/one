@@ -127,7 +127,7 @@ async function emitFileInSingleChunk(
         const chunk = await readStringOrBuffer(hash);
 
         if (isString(chunk)) {
-            // This is a text file: it is saved inside IndexedDB as string. By convention we
+            // This is a text file: it is saved inside IndexedDB as string. By convention, we
             // require (UTF-8) text files to always be streamed with "utf8" encoding to
             // accommodate the various quirks of the platforms and to save on conversions
             // that are unnecessary since in ONE the requester knows the type (ONE object,
@@ -218,7 +218,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
         // handler is removed. Disallowing more than one handler is  especially necessary for
         // this implementation, because each time a handler is subscribed all current
         // subscribers receive the entire file, and this should definitely only happen once
-        // (even if we used chunks). Sorting it out for more than one subscribers is without use
+        // (even if we used chunks). Sorting it out for more than one subscriber is without use
         // case at the moment.
         if (newSize > 1) {
             throw createError('SST-CR2');
@@ -391,7 +391,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 ) as SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
 
                 // TYPE HACK: If it weren't for the static types that function would not care
-                // what it writes. It simply does a add() operation to add the data to the
+                // what it writes. It simply does an add() operation to add the data to the
                 // IndexedDB object store.
                 status = await writeUTF8TextFile(totalBinaryFile as any, hash, type);
 
