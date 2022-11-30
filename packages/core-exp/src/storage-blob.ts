@@ -7,7 +7,7 @@
 
 /**
  * This module contains functions that help with BLOBs. Normally BLOBs are written and read
- * using streams but sometimes you want to get the full BLOB into an ArrayBuffer or a
+ * using streams, but sometimes you want to get the full BLOB into an ArrayBuffer or a
  * Base64-encoded string.
  * @module
  */
