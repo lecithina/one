@@ -25,6 +25,26 @@ import type {MasterKeyManager} from './MasterKeyManager';
 import {readBinaryPrivateFile, writeBinaryPrivateFile} from './storage-private-section-io';
 
 /**
+ * Filename for a secret encryption key of a person.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {string}
+ */
+function filenameForEncryptionKey(keysObjHash: SHA256Hash<Keys>): string {
+    return `${keysObjHash}.encrypt`;
+}
+
+/**
+ * Filename for a secret sign key of a person.
+ *
+ * @param {SHA256Hash<Keys>} keysObjHash
+ * @returns {string}
+ */
+function filenameForSignKey(keysObjHash: SHA256Hash<Keys>): string {
+    return `${keysObjHash}.sign`;
+}
+
+/**
  * Stores the secret keys encrypted with the master key in the private section of the OneDb.
  *
  * @param {SHA256Hash<Keys>} keysObjHash
@@ -87,26 +107,4 @@ export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<bool
     ]);
 
     return hasEncryptionKeyFile && hasSignKeyFile;
-}
-
-// ######## Private interface - filenames ########
-
-/**
- * Filename for a secret encryption key of a person.
- *
- * @param {SHA256Hash<Keys>} keysObjHash
- * @returns {string}
- */
-function filenameForEncryptionKey(keysObjHash: SHA256Hash<Keys>): string {
-    return `${keysObjHash}.encrypt`;
-}
-
-/**
- * Filename for a secret sign key of a person.
- *
- * @param {SHA256Hash<Keys>} keysObjHash
- * @returns {string}
- */
-function filenameForSignKey(keysObjHash: SHA256Hash<Keys>): string {
-    return `${keysObjHash}.sign`;
 }
