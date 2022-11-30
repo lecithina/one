@@ -124,23 +124,19 @@ async function moveFromTempToObjectSpace(
 export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: undefined,
-    type?: StorageDirTypes
+    encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'base64',
-    type?: StorageDirTypes
+    encoding: 'base64'
 ): SimpleReadStream<'base64'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'utf8',
-    type?: StorageDirTypes
+    encoding: 'utf8'
 ): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding?: undefined | 'base64' | 'utf8',
-    type?: StorageDirTypes
+    encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream;
 
 /**
@@ -159,7 +155,6 @@ export function createFileReadStream(
  *
  * For ONE objects and CLOBs:
  * - 'utf8': UTF-8 string stream of UTF-8 contents
- * @param {StorageDirTypes} [type='objects']
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Throws an Error whose name is `FileNotFoundError` if the version map does not
@@ -167,15 +162,14 @@ export function createFileReadStream(
  */
 export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     hash: SHA256Hash<HashTypes>,
-    encoding?: E,
-    type: StorageDirTypes = 'objects'
+    encoding?: E
 ): SimpleReadStream<E> {
     if (hash === undefined) {
         throw createError('SST-CR1');
     }
 
     // node.js default highWaterMark of 64 kb; autoClose default: true
-    const stream = createReadStream(join(normalizeFilename(hash, type)), {encoding});
+    const stream = createReadStream(join(normalizeFilename(hash)), {encoding});
 
     const streamTracker = createTrackingPromise<void>();
     const onDataEvents = createEventSource<E extends undefined ? ArrayBuffer : string>();
