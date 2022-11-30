@@ -81,8 +81,11 @@ export async function getSecretKeys(
  * @returns {Promise<boolean>}
  */
 export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<boolean> {
-    const hasEncryptionKeyFile = await exists(filenameForEncryptionKey(keysObjHash), 'private');
-    const hasSignKeyFile = await exists(filenameForSignKey(keysObjHash), 'private');
+    const [hasEncryptionKeyFile, hasSignKeyFile] = await Promise.all([
+        exists(filenameForEncryptionKey(keysObjHash), 'private'),
+        exists(filenameForSignKey(keysObjHash), 'private')
+    ]);
+
     return hasEncryptionKeyFile && hasSignKeyFile;
 }
 
