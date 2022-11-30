@@ -29,6 +29,8 @@ import {createCryptoHash} from './crypto-helpers';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
 import {decrypt, encryptKey, getEncryptAllStorageFlag} from './storage-crypto';
 
+const BLOB_STORAGE_TYPE = 'objects';
+
 /**
  * @private
  * @param {ArrayBuffer} buf
@@ -59,19 +61,15 @@ async function createSHA256FromArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash
  * other even by accident.
  * @private
  * @param {string} filename
- * @param {StorageDirTypes} type
  * @returns {Promise<string|ArrayBuffer>}
  */
-function readStringOrBuffer(
-    filename: string,
-    type: StorageDirTypes
-): Promise<string | ArrayBuffer> {
+function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
-        const transaction = getDbInstance().transaction(type);
+        const transaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
 
         transaction.onerror = () => reject(createError('SST-RSB', transaction.error));
 
-        const objectStore = transaction.objectStore(type);
+        const objectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
         const request = objectStore.get(
             getEncryptAllStorageFlag() ? encryptKey(filename) : filename
         );
@@ -89,7 +87,7 @@ function readStringOrBuffer(
                     createError('SST-RSB', {
                         name: 'FileNotFoundError',
                         filename,
-                        type
+                        type: BLOB_STORAGE_TYPE
                     })
                 );
             } else {
@@ -115,7 +113,6 @@ function readStringOrBuffer(
  * @private
  * @param {SHA256Hash} hash
  * @param {("base64"|"utf8"|undefined)} encoding
- * @param {StorageDirTypes} type
  * @param {TrackingPromiseObj<void>} streamTracker
  * @param {Function} dispatch - A function: `(param: string | ArrayBuffer) => void`
  * @returns {Promise<undefined>}
@@ -123,12 +120,11 @@ function readStringOrBuffer(
 async function emitFileInSingleChunk(
     hash: SHA256Hash<HashTypes>,
     encoding: undefined | 'base64' | 'utf8',
-    type: StorageDirTypes,
     streamTracker: TrackingPromiseObj<void>,
     dispatch: OneEventSource<string | ArrayBuffer>['dispatch']
 ): Promise<void> {
     try {
-        const chunk = await readStringOrBuffer(hash, type);
+        const chunk = await readStringOrBuffer(hash);
 
         if (isString(chunk)) {
             // This is a text file: it is saved inside IndexedDB as string. By convention, we
@@ -161,23 +157,19 @@ async function emitFileInSingleChunk(
 export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: undefined,
-    type?: StorageDirTypes
+    encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'base64',
-    type?: StorageDirTypes
+    encoding: 'base64'
 ): SimpleReadStream<'base64'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'utf8',
-    type?: StorageDirTypes
+    encoding: 'utf8'
 ): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding?: undefined | 'base64' | 'utf8',
-    type?: StorageDirTypes
+    encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream;
 
 /**
@@ -203,7 +195,6 @@ export function createFileReadStream(
  * ENCODING ERROR CONDITIONS: This is why this platform has unique error conditions. On node.js
  * you could deliver a UTF-8 file as binary (buffer), on React Native as base64 encoded binary.
  * On the browser we insist they are only sent with "utf8" encoding to avoid conversions.
- * @param {StorageDirTypes} [type='objects']
  * @returns {SimpleReadStream} Returns a simple platform-independent readable stream.
  * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
@@ -211,8 +202,7 @@ export function createFileReadStream(
  */
 export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     hash: SHA256Hash<HashTypes>,
-    encoding?: E,
-    type: StorageDirTypes = 'objects'
+    encoding?: E
 ): SimpleReadStream<E> {
     if (hash === undefined) {
         throw createError('SST-CR1');
@@ -234,15 +224,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
             throw createError('SST-CR2');
         }
 
-        setTimeout(
-            emitFileInSingleChunk,
-            0,
-            hash,
-            encoding,
-            type,
-            streamTracker,
-            onDataEvents.dispatch
-        );
+        setTimeout(emitFileInSingleChunk, 0, hash, encoding, streamTracker, onDataEvents.dispatch);
     };
 
     return {

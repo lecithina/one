@@ -21,23 +21,19 @@ import type {SHA256Hash} from '../util/type-checks';
 export function createFileReadStream(hash: SHA256Hash<HashTypes>): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: undefined,
-    type?: StorageDirTypes
+    encoding: undefined
 ): SimpleReadStream<undefined>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'base64',
-    type?: StorageDirTypes
+    encoding: 'base64'
 ): SimpleReadStream<'base64'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding: 'utf8',
-    type?: StorageDirTypes
+    encoding: 'utf8'
 ): SimpleReadStream<'utf8'>;
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding?: undefined | 'base64' | 'utf8',
-    type?: StorageDirTypes
+    encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream;
 
 /**
@@ -61,13 +57,11 @@ export function createFileReadStream(
  * @throws {Error} Throws a synchronous `Error` if no filename is given
  * @throws {Error} Rejects with an Error whose name property is set to `FileNotFoundError` if the
  * file cannot be found
- * @param {StorageDirTypes} [type='objects']
  * @returns {SimpleReadStream} Returns a system-dependent readable stream.
  */
 export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
-    encoding?: undefined | 'base64' | 'utf8',
-    type: StorageDirTypes = 'objects'
+    encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream {
     throw createError('DUMMY');
 }
