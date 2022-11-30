@@ -30,6 +30,7 @@
 
 import type {OneVersionedObjectTypes} from './recipes';
 import type {VersionMapEntry} from './storage';
+import {STORAGE} from './storage-base-common';
 import {readASCIITextFileSection, readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
@@ -60,7 +61,7 @@ const LINE_LENGTH = TIMESTAMP_LENGTH + 66;
  */
 function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise<string> {
     return serializeWithType('VersionMap ' + idHash, () =>
-        readASCIITextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, 'version-maps')
+        readASCIITextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, STORAGE.VMAPS)
     );
 }
 
@@ -125,7 +126,7 @@ export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>
 ): Promise<Array<VersionMapEntry<T>>> {
     async function getEntries(): Promise<Array<VersionMapEntry<T>>> {
-        const mapData = await readUTF8TextFile(idHash, 'version-maps');
+        const mapData = await readUTF8TextFile(idHash, STORAGE.VMAPS);
 
         return mapData
             .slice(0, -1) // Remove the final newline character

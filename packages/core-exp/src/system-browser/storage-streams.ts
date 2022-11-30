@@ -18,6 +18,7 @@ import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
+import {STORAGE} from '../storage-base-common';
 import {concatenateArrayBuffers} from '../storage-blob';
 import type {OneEventSource} from '../util/one-event-source';
 import {createEventSource} from '../util/one-event-source';
@@ -28,8 +29,6 @@ import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
 import {getDbInstance, writeUTF8TextFile} from './storage-base';
 import {decrypt, encryptKey, getEncryptAllStorageFlag} from './storage-crypto';
-
-const BLOB_STORAGE_TYPE = 'objects';
 
 /**
  * @private
@@ -65,11 +64,11 @@ async function createSHA256FromArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash
  */
 function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
-        const transaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
+        const transaction = getDbInstance().transaction(STORAGE.OBJECTS);
 
         transaction.onerror = () => reject(createError('SST-RSB', transaction.error));
 
-        const objectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
+        const objectStore = transaction.objectStore(STORAGE.OBJECTS);
         const request = objectStore.get(
             getEncryptAllStorageFlag() ? encryptKey(filename) : filename
         );
@@ -87,7 +86,7 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
                     createError('SST-RSB', {
                         name: 'FileNotFoundError',
                         filename,
-                        type: BLOB_STORAGE_TYPE
+                        type: STORAGE.OBJECTS
                     })
                 );
             } else {
@@ -280,9 +279,9 @@ export function createFileWriteStream(
 export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     encoding?: E,
     filename?: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): SimpleWriteStream<E> {
-    if (isString(filename) && type === 'objects') {
+    if (isString(filename) && type === STORAGE.OBJECTS) {
         throw createError('SST-PARA1', {filename});
     }
 

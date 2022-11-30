@@ -23,6 +23,7 @@ export interface StorageObjectsOverview {
 }
 
 import type {Plan} from './recipes';
+import {STORAGE} from './storage-base-common';
 import {exists, getFileType, listAllObjectHashes} from './system/storage-base';
 import type {SHA256Hash} from './util/type-checks';
 
@@ -66,7 +67,7 @@ export async function storageObjectsOverview(): Promise<StorageObjectsOverview> 
     ) as Array<SHA256Hash<Plan>>;
 
     const planEndObjectExists = await Promise.all(
-        planHashes.map(planHash => exists(planHash, 'tmp'))
+        planHashes.map(planHash => exists(planHash, STORAGE.TMP))
     );
 
     // TODO Find all Plan hashes for which there is no Plan object

@@ -37,7 +37,7 @@ export interface CreateVersionMapEntryResult {
 
 import {createError} from './errors';
 import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
+import {CREATION_STATUS, STORAGE, VERSION_UPDATES} from './storage-base-common';
 import {appendUTF8SystemMapFile, readASCIITextFileSection} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
@@ -125,7 +125,7 @@ export function createVersionMapOrAppendEntry(
         // "Always" is the default policy when none is set, or a new object is created, or the
         // Plan set it explicitly.
         if (policy === VERSION_UPDATES.ALWAYS) {
-            const vmapStatus = await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+            const vmapStatus = await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
             return {status: vmapStatus, timestamp: timestampNumeric};
         }
 
@@ -140,17 +140,17 @@ export function createVersionMapOrAppendEntry(
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
             // Hash length is 64 and skip the "\n" at the end of the file
-            const lastHash = await readASCIITextFileSection(idHash, -65, 64, 'version-maps');
+            const lastHash = await readASCIITextFileSection(idHash, -65, 64, STORAGE.VMAPS);
 
             if (lastHash === objectHash) {
                 return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
             } else {
-                await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+                await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
                 return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
             }
         }
 
-        await appendUTF8SystemMapFile(newEntry, idHash, 'version-maps');
+        await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
 
         return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
     }

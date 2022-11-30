@@ -34,6 +34,7 @@ import {promises} from 'fs';
 import {join} from 'path';
 
 import {createError} from '../errors';
+import {STORAGE} from '../storage-base-common';
 import type {StorageDirTypes} from '../storage-base-common';
 import {getStorageDirForFileType} from './storage-base';
 
@@ -50,7 +51,7 @@ const {unlink} = promises;
  */
 export async function deleteFile(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<void> {
     if (filename === undefined) {
         throw createError('SBD-DEL1', {type});

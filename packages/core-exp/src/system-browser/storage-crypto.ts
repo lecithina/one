@@ -13,6 +13,7 @@
 import {randomBytes, secretbox} from 'tweetnacl';
 
 import {createError} from '../errors';
+import {STORAGE} from '../storage-base-common';
 import {isString} from '../util/type-checks-basic';
 import {deriveBinaryKey} from './crypto-scrypt';
 import {getDbInstance} from './storage-base';
@@ -220,17 +221,14 @@ export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
         : message.buffer.slice(message.byteOffset, message.byteOffset + message.byteLength);
 }
 
-// Avoid having to repeat the string constant used multiple times in readPrivate/writePrivate
-const PRIVATE = 'private';
-
 function readPrivate(filename: string): Promise<ArrayBuffer> {
     return new Promise((resolve, reject) => {
-        const transaction = getDbInstance().transaction(PRIVATE);
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
 
         transaction.onerror = () =>
             reject(createError('SC-READ1', {err: transaction.error, filename}));
 
-        const objectStore = transaction.objectStore(PRIVATE);
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
         const request = objectStore.get(filename);
 
         request.onerror = () => reject(createError('SC-READ2', {err: transaction.error, filename}));
@@ -241,7 +239,7 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
                       createError('SC-READ3', {
                           name: 'FileNotFoundError',
                           filename,
-                          type: PRIVATE
+                          type: STORAGE.PRIVATE
                       })
                   )
                 : resolve(request.result);
@@ -250,11 +248,11 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
 
 function writePrivate(contents: ArrayBuffer, filename: string): Promise<void> {
     return new Promise((resolve, reject) => {
-        const transaction = getDbInstance().transaction(PRIVATE, 'readwrite');
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(createError('SC-WRITE1', transaction.error));
 
-        const objectStore = transaction.objectStore(PRIVATE);
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
         objectStore.add(contents, filename);
     });
 }
@@ -446,11 +444,11 @@ function executePwChange(
     sk: Uint8Array
 ): Promise<void> {
     return new Promise((resolve, reject) => {
-        const transaction = getDbInstance().transaction(PRIVATE, 'readwrite');
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(createError('SC-SAVE1', transaction.error));
 
-        const objectStore = transaction.objectStore(PRIVATE);
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
 
         saveEncrypted(derivedKey, fk, 'FK', objectStore, () =>
             saveEncrypted(derivedKey, fn, 'FN', objectStore, () =>

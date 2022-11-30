@@ -32,7 +32,7 @@ import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
-import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
+import {createTempFileName, CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
 import type {SHA256Hash} from '../util/type-checks';
@@ -58,13 +58,13 @@ const {rename, stat, unlink} = promises;
 async function moveFromTempToObjectSpace(
     oldName: string,
     newName: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
     if (oldName === undefined || newName === undefined) {
         throw createError('SST-MV1', {oldName, newName});
     }
 
-    const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
+    const oldWithPath = join(getStorageDirForFileType(STORAGE.TMP), oldName);
     const newWithPath = join(normalizeFilename(newName, type));
 
     // If renaming fails because the file already exists we delete the temporary file. The
@@ -86,7 +86,7 @@ async function moveFromTempToObjectSpace(
                             throw createError('SST-MV2', {
                                 name: 'FileNotFoundError',
                                 filename: oldName,
-                                type: 'tmp'
+                                type: STORAGE.TMP
                             });
                         }
 
@@ -107,7 +107,7 @@ async function moveFromTempToObjectSpace(
                             throw createError('SST-MV3', {
                                 name: 'FileNotFoundError',
                                 filename: oldName,
-                                type: 'tmp'
+                                type: STORAGE.TMP
                             });
                         }
 
@@ -217,7 +217,11 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     stream.on('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
-                createError('SST-CR3', {name: 'FileNotFoundError', filename: hash, type: 'objects'})
+                createError('SST-CR3', {
+                    name: 'FileNotFoundError',
+                    filename: hash,
+                    type: STORAGE.OBJECTS
+                })
             );
         } else {
             streamTracker.reject(createError('SST-CR4', err));
@@ -290,9 +294,9 @@ export function createFileWriteStream(
 export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     encoding?: E,
     filename?: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): SimpleWriteStream<E> {
-    if (isString(filename) && type === 'objects') {
+    if (isString(filename) && type === STORAGE.OBJECTS) {
         throw createError('SST-PARA1', {filename});
     }
 
@@ -306,7 +310,9 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     // it is consistent.
     const cryptoHashObj = createHash('sha256');
 
-    const stream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile), {encoding});
+    const stream = createWriteStream(join(getStorageDirForFileType(STORAGE.TMP), tmpFile), {
+        encoding
+    });
     const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>();
 
     stream.once('error', (err: NodeJS.ErrnoException) => {
@@ -322,7 +328,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
 
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
-        deleteFile(tmpFile, 'tmp')
+        deleteFile(tmpFile, STORAGE.TMP)
             .finally(() => streamTracker.reject(err))
             // Promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
@@ -368,7 +374,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             // Orderly end: Just finish with whatever we got thus far and then remove the
             // temporary stream file
             stream.end(() => {
-                deleteFile(tmpFile, 'tmp')
+                deleteFile(tmpFile, STORAGE.TMP)
                     .then(() => resolve())
                     .catch((err: Error) => {
                         reject(createError('SST-CAN2', err));
