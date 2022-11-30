@@ -15,6 +15,7 @@
 
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
+import {STORAGE} from './storage-base-common';
 import {fileSize} from './system/storage-base';
 import {createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash} from './util/type-checks';
@@ -23,7 +24,7 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
     // Maps each hash to the line-number for its entry in the meta-data file
     // const hashMap: Map<SHA256Hash | SHA256IdHash, number> = new Map();
 
-    const stream = createFileWriteStream('utf8', hash, 'acache');
+    const stream = createFileWriteStream('utf8', hash, STORAGE.ACACHE);
 
     stream.write('[');
 

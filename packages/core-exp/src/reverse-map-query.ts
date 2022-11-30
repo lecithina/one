@@ -74,6 +74,7 @@ import type {
     OneVersionedObjectTypes
 } from './recipes';
 import type {VersionMapEntry} from './storage';
+import {STORAGE} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
 import type {LruMapObj} from './util/lru-map';
@@ -271,7 +272,7 @@ async function _getAllEntries(mapName: string): Promise<Array<SHA256Hash<OneObje
     let mapData;
 
     try {
-        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
+        mapData = await readUTF8TextFile(mapName, STORAGE.RMAPS);
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             return [];
@@ -310,7 +311,7 @@ async function _getAllIdObjectEntries(
     let mapData;
 
     try {
-        mapData = await readUTF8TextFile(mapName, 'reverse-maps');
+        mapData = await readUTF8TextFile(mapName, STORAGE.RMAPS);
     } catch (err) {
         if (err.name === 'FileNotFoundError') {
             return [];

@@ -32,7 +32,7 @@ import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
-import {CREATION_STATUS} from '../storage-base-common';
+import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
@@ -48,17 +48,19 @@ const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 /**
  * Points to the subdirectories used to store data. The initStorage() method sets the concrete
  * values and prepends the parent directory received from the outside.
+ * objects: '',
+ * tmp: '',
+ * 'reverse-maps': '',
+ * 'version-maps': '',
+ * acache: '',
+ * private: ''
  * @private
  * @type {object}
  */
-const STORAGE_DIR = {
-    objects: '',
-    tmp: '',
-    'reverse-maps': '',
-    'version-maps': '',
-    acache: '',
-    private: ''
-};
+const STORAGE_DIRS = Object.values(STORAGE).reduce((accumulator, type) => {
+    accumulator[type] = '';
+    return accumulator;
+}, {} as Record<StorageDirTypes, string>);
 
 /**
  * The directory given to initInstance() that holds all instance directories. The directory for
@@ -143,11 +145,11 @@ export function getBaseDirOrName(): string {
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getStorageDirForFileType(type: StorageDirTypes): string {
-    if (STORAGE_DIR.objects === '') {
+    if (STORAGE_DIRS.objects === '') {
         throw createError('SB-NO-INIT2');
     }
 
-    return STORAGE_DIR[type];
+    return STORAGE_DIRS[type];
 }
 
 /**
@@ -170,14 +172,14 @@ async function fileExists(file: string): Promise<boolean> {
 }
 
 /**
- * USES MODULE-LEVEL VARIABLE `STORAGE_DIR` (because all functions do anyway and are impure)
+ * USES MODULE-LEVEL VARIABLE `STORAGE_DIRS` (because all functions do anyway and are impure)
  * @private
  * @param {number} levels - The number from instanceInit property `nHashCharsForSubDirs` (see there)
  * @returns {Promise<undefined>}
  */
 async function createStorageDirs(levels: number): Promise<void> {
     await Promise.all(
-        Object.values(STORAGE_DIR).map(dir =>
+        Object.values(STORAGE_DIRS).map(dir =>
             // See the note at the top about the use of .catch()
             mkdir(dir, {recursive: true}).catch((err: NodeJS.ErrnoException) => {
                 if (err.code !== 'EEXIST') {
@@ -190,7 +192,7 @@ async function createStorageDirs(levels: number): Promise<void> {
     // On Windows only the write-permission can be changed, and the distinction among the
     // permissions of group, owner or others is not implemented.
     // https://nodejs.org/dist/latest-v12.x/docs/api/fs.html#fs_file_modes
-    await chmod(STORAGE_DIR.private, 0o700);
+    await chmod(STORAGE_DIRS.private, 0o700);
 
     // From here on it's only about the "objects" directory
 
@@ -206,7 +208,7 @@ async function createStorageDirs(levels: number): Promise<void> {
 
     for (let i = 0; i < 16 ** levels; i++) {
         // eslint-disable-next-line no-await-in-loop
-        await mkdir(join(STORAGE_DIR.objects, i.toString(16).padStart(levels, '0')));
+        await mkdir(join(STORAGE_DIRS.objects, i.toString(16).padStart(levels, '0')));
     }
 }
 
@@ -220,15 +222,18 @@ async function createStorageDirs(levels: number): Promise<void> {
  * @param {StorageDirTypes} [type='objects']
  * @returns {string}
  */
-export function normalizeFilename(filename: string, type: StorageDirTypes = 'objects'): string {
-    if (STORAGE_DIR.objects === '') {
+export function normalizeFilename(
+    filename: string,
+    type: StorageDirTypes = STORAGE.OBJECTS
+): string {
+    if (STORAGE_DIRS.objects === '') {
         // Storage has not been initialized, so we don't have a directory
         throw createError('SB-NORM_FN1');
     }
 
-    return type === 'objects' && SUB_DIR_LVL > 0
-        ? join(STORAGE_DIR[type], filename.substring(0, SUB_DIR_LVL), filename)
-        : join(STORAGE_DIR[type], filename);
+    return type === STORAGE.OBJECTS && SUB_DIR_LVL > 0
+        ? join(STORAGE_DIRS[type], filename.substring(0, SUB_DIR_LVL), filename)
+        : join(STORAGE_DIRS[type], filename);
 }
 
 /**
@@ -289,11 +294,11 @@ export async function initStorage({
 
     // Prepend the given directory to the already chosen subdirectory names. The storage space
     // for BLOBs is shared across all instances, all others are per Instance ID hash.
-    // NOTE: We use the existing object already assigned to STORAGE_DIR instead of assigning a
+    // NOTE: We use the existing object already assigned to STORAGE_DIRS instead of assigning a
     // new object deliberately to avoid problems with other modules' imports of that
     // object reference.
-    for (const key of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key as keyof typeof STORAGE_DIR] = join(instanceDir, key);
+    for (const key of Object.keys(STORAGE_DIRS)) {
+        STORAGE_DIRS[key as keyof typeof STORAGE_DIRS] = join(instanceDir, key);
     }
 
     // Assumption: If the instance directory exists then the entire directory structure exists.
@@ -316,8 +321,8 @@ export async function initStorage({
  * @returns {undefined}
  */
 export function closeStorage(): void {
-    for (const key of Object.keys(STORAGE_DIR)) {
-        STORAGE_DIR[key as keyof typeof STORAGE_DIR] = '';
+    for (const key of Object.keys(STORAGE_DIRS)) {
+        STORAGE_DIRS[key as keyof typeof STORAGE_DIRS] = '';
     }
 }
 
@@ -394,7 +399,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
  */
 export async function readUTF8TextFile(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     if (filename === undefined) {
         throw createError('SB-READ1');
@@ -437,7 +442,7 @@ export async function readASCIITextFileSection(
     filename: string,
     offset: number,
     length: number,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     if (!isString(filename) || !isInteger(offset) || !isInteger(length)) {
         throw createError('SB-RASEC1', {filename, type, offset, length});
@@ -484,7 +489,7 @@ export async function readASCIITextFileSection(
  * @static
  * @async
  * @param {string} contents
- * @param {string} filename - Plain filename relative to STORAGE_DIR
+ * @param {string} filename - Plain filename relative to STORAGE_DIRS
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new, exists).
@@ -493,7 +498,7 @@ export async function readASCIITextFileSection(
 export async function writeUTF8TextFile(
     contents: string,
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-WRITE1');
@@ -526,7 +531,7 @@ export async function writeUTF8TextFile(
  * @static
  * @async
  * @param {string} contents
- * @param {string} filename - Plain filename relative to STORAGE_DIR
+ * @param {string} filename - Plain filename relative to STORAGE_DIRS
  * @param {('version-maps'|'reverse-maps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
@@ -536,7 +541,7 @@ export async function writeUTF8TextFile(
 export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-WRITEM1');
@@ -546,13 +551,13 @@ export async function writeUTF8SystemMapFile(
         throw createError('SB-WRITEM2');
     }
 
-    if (type !== 'reverse-maps' && type !== 'version-maps') {
+    if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
         throw createError('SB-WRITEM3', {type});
     }
 
     // 'w' - Override existing file
     // See the note at the top about the use of .catch()
-    return await writeFile(join(STORAGE_DIR[type], filename), contents)
+    return await writeFile(join(STORAGE_DIRS[type], filename), contents)
         .then(() => CREATION_STATUS.NEW)
         .catch((err: NodeJS.ErrnoException) => {
             throw createError('SB-WRITEM', err);
@@ -579,7 +584,7 @@ export async function writeUTF8SystemMapFile(
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-APPEND1');
@@ -589,14 +594,14 @@ export async function appendUTF8SystemMapFile(
         throw createError('SB-APPEND2');
     }
 
-    if (type !== 'reverse-maps' && type !== 'version-maps') {
+    if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
         throw createError('SB-APPEND3', {type});
     }
 
     let status: FileCreationStatus = CREATION_STATUS.EXISTS;
 
     try {
-        await appendFile(join(STORAGE_DIR[type], filename), contents, {flag: O_APPEND | O_WRONLY});
+        await appendFile(join(STORAGE_DIRS[type], filename), contents, {flag: O_APPEND | O_WRONLY});
     } catch (err) {
         if (err.code === 'ENOENT') {
             status = CREATION_STATUS.NEW;
@@ -607,7 +612,7 @@ export async function appendUTF8SystemMapFile(
 
     if (status === CREATION_STATUS.NEW) {
         try {
-            await appendFile(join(STORAGE_DIR[type], filename), contents, {
+            await appendFile(join(STORAGE_DIRS[type], filename), contents, {
                 flag: O_APPEND | O_CREAT | O_WRONLY
             });
         } catch (err) {
@@ -654,7 +659,11 @@ function getNCharacters(
         stream.on('error', (err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
                 reject(
-                    createError('SB-GETN2', {name: 'FileNotFoundError', filename, type: 'objects'})
+                    createError('SB-GETN2', {
+                        name: 'FileNotFoundError',
+                        filename,
+                        type: STORAGE.OBJECTS
+                    })
                 );
             } else {
                 reject(createError('SB-GETN5', err));
@@ -684,7 +693,7 @@ function getNCharacters(
  */
 export async function exists(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<boolean> {
     if (filename === undefined) {
         throw createError('SB-EXISTS');
@@ -704,7 +713,7 @@ export async function exists(
  */
 export async function fileSize(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<number> {
     if (filename === undefined) {
         throw createError('SB-FSIZE1');
@@ -732,18 +741,18 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
     // See the note at the top about the use of .catch()
 
     if (SUB_DIR_LVL === 0) {
-        return (await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+        return (await readdir(STORAGE_DIRS.objects).catch((err: NodeJS.ErrnoException) => {
             throw createError('SB-LH', err);
         })) as Array<SHA256Hash<HashTypes>>;
     }
 
-    const subdirs = await readdir(STORAGE_DIR.objects).catch((err: NodeJS.ErrnoException) => {
+    const subdirs = await readdir(STORAGE_DIRS.objects).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LH', err);
     });
 
     const files = await Promise.all(
         subdirs.map(subdir =>
-            readdir(join(STORAGE_DIR.objects, subdir)).catch((err: NodeJS.ErrnoException) => {
+            readdir(join(STORAGE_DIRS.objects, subdir)).catch((err: NodeJS.ErrnoException) => {
                 throw createError('SB-LH', err);
             })
         )
@@ -759,7 +768,7 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
  */
 export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
     // See the note at the top about the use of .catch()
-    return (await readdir(STORAGE_DIR['version-maps']).catch((err: NodeJS.ErrnoException) => {
+    return (await readdir(STORAGE_DIRS[STORAGE.VMAPS]).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LIH', err);
     })) as SHA256IdHash[];
 }
@@ -771,7 +780,7 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
  */
 export async function listAllReverseMapNames(): Promise<string[]> {
     // See the note at the top about the use of .catch()
-    return await readdir(STORAGE_DIR['reverse-maps']).catch((err: NodeJS.ErrnoException) => {
+    return await readdir(STORAGE_DIRS[STORAGE.RMAPS]).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LM', err);
     });
 }

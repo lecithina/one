@@ -15,6 +15,7 @@ import {
     symmetricEncryptAndEmbedNonce
 } from '../crypto/encryption';
 import {createError} from '../errors';
+import {STORAGE} from '../storage-base-common';
 import {deleteFile} from '../system/storage-base-delete-file';
 import {readBinaryPrivateFile, writeBinaryPrivateFile} from './storage-private-section-io';
 
@@ -182,7 +183,7 @@ export class MasterKeyManager {
         const salt = await MasterKeyManager.createSaltFile(saltFileName);
         const derivedKey = await deriveSymmetricKeyFromSecret(secret, salt);
         const masterKeyEncrypted = symmetricEncryptAndEmbedNonce(masterKey, derivedKey);
-        await deleteFile(masterKeyFileName, 'private');
+        await deleteFile(masterKeyFileName, STORAGE.PRIVATE);
         await writeBinaryPrivateFile(masterKeyFileName, masterKeyEncrypted);
     }
 
@@ -201,7 +202,7 @@ export class MasterKeyManager {
 
     private static async createSaltFile(saltFileName: string): Promise<Salt> {
         const salt = createRandomSalt();
-        await deleteFile(saltFileName, 'private');
+        await deleteFile(saltFileName, STORAGE.PRIVATE);
         await writeBinaryPrivateFile(saltFileName, salt);
         return salt;
     }

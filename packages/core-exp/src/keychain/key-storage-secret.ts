@@ -19,6 +19,7 @@ import {ensureSecretKey} from '../crypto/encryption';
 import type {SecretSignKey} from '../crypto/sign';
 import {ensureSecretSignKey} from '../crypto/sign';
 import type {Keys} from '../recipes';
+import {STORAGE} from '../storage-base-common';
 import {exists} from '../system/storage-base';
 import type {SHA256Hash} from '../util/type-checks';
 import type {MasterKeyManager} from './MasterKeyManager';
@@ -102,8 +103,8 @@ export async function getSecretKeys(
  */
 export async function hasSecretKeys(keysObjHash: SHA256Hash<Keys>): Promise<boolean> {
     const [hasEncryptionKeyFile, hasSignKeyFile] = await Promise.all([
-        exists(filenameForEncryptionKey(keysObjHash), 'private'),
-        exists(filenameForSignKey(keysObjHash), 'private')
+        exists(filenameForEncryptionKey(keysObjHash), STORAGE.PRIVATE),
+        exists(filenameForSignKey(keysObjHash), STORAGE.PRIVATE)
     ]);
 
     return hasEncryptionKeyFile && hasSignKeyFile;

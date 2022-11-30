@@ -10,11 +10,12 @@
  * @version 0.0.1
  */
 import type {FileCreationStatus} from '../storage';
+import {STORAGE} from '../storage-base-common';
+import {readUTF8TextFile, writeUTF8TextFile} from '../system/storage-base';
 import {
     hexToUint8ArrayWithCheck,
     uint8arrayToHexString
 } from '../util/arraybuffer-to-and-from-hex-string';
-import {readUTF8TextFile, writeUTF8TextFile} from '../system/storage-base';
 
 /**
  * Store binary data in the 'private' section of ONE storage.
@@ -31,7 +32,7 @@ export async function writeBinaryPrivateFile(
     content: Uint8Array
 ): Promise<FileCreationStatus> {
     const valueAsString = uint8arrayToHexString(content);
-    return writeUTF8TextFile(valueAsString, filename, 'private');
+    return writeUTF8TextFile(valueAsString, filename, STORAGE.PRIVATE);
 }
 
 /**
@@ -44,6 +45,6 @@ export async function writeBinaryPrivateFile(
  * @returns {Promise<Uint8Array>}
  */
 export async function readBinaryPrivateFile(filename: string): Promise<Uint8Array> {
-    const value = await readUTF8TextFile(filename, 'private');
+    const value = await readUTF8TextFile(filename, STORAGE.PRIVATE);
     return hexToUint8ArrayWithCheck(value);
 }

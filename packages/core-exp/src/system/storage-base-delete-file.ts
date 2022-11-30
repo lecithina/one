@@ -27,6 +27,7 @@
  */
 
 import {createError} from '../errors';
+import {STORAGE} from '../storage-base-common';
 import type {StorageDirTypes} from '../storage-base-common';
 
 /**
@@ -41,6 +42,9 @@ import type {StorageDirTypes} from '../storage-base-common';
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`.
  * @throws {Error} Throws an `Error` if no filename is given
  */
-export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
+export function deleteFile(
+    filename: string,
+    type: StorageDirTypes = STORAGE.OBJECTS
+): Promise<void> {
     return Promise.reject(createError('DUMMY'));
 }

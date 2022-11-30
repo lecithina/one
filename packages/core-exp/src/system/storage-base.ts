@@ -14,6 +14,7 @@
 import {createError} from '../errors';
 import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
+import {STORAGE} from '../storage-base-common';
 import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
@@ -121,7 +122,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
  */
 export async function readUTF8TextFile(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     throw createError('DUMMY');
 }
@@ -151,7 +152,7 @@ export async function readASCIITextFileSection(
     filename: string,
     offset: number,
     length: number,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     throw createError('DUMMY');
 }
@@ -172,7 +173,7 @@ export async function readASCIITextFileSection(
 export async function writeUTF8TextFile(
     contents: string,
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }
@@ -199,7 +200,7 @@ export async function writeUTF8TextFile(
 export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }
@@ -223,7 +224,7 @@ export async function writeUTF8SystemMapFile(
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }
@@ -264,7 +265,7 @@ export async function getNCharacters(
  */
 export async function exists(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<boolean> {
     throw createError('DUMMY');
 }
@@ -292,7 +293,7 @@ export async function exists(
  */
 export async function fileSize(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<number> {
     throw createError('DUMMY');
 }

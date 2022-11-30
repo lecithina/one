@@ -12,20 +12,6 @@
  */
 
 /**
- * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps' |
- * 'private'`
- * @global
- * @typedef {'objects'|'tmp'|'version-maps'|'reverse-maps'|'acache'|'private'} StorageDirTypes
- */
-export type StorageDirTypes =
-    | 'objects'
-    | 'tmp'
-    | 'version-maps'
-    | 'reverse-maps'
-    | 'acache'
-    | 'private';
-
-/**
  * Options for the {@link initStorage} function in module `system/storage-base`. The function is
  * called by `initInstance`.
  * @global
@@ -130,7 +116,7 @@ export interface SimpleReadStream<
  *
  * - An arbitrary number of instances of code not involved with the stream but interested in its
  *   final result. An example is the Plan that provides an object-creating module write-access
- *   functions to create files in ONE storage: It is not involved with the object creation but
+ *   functions to create files in ONE storage: It is not involved with the object creation, but
  *   it wants to know the results, so that successes can be logged in the PlanEnd ONE object
  *   written at the end of a Plan.
  *
@@ -241,6 +227,31 @@ export const SET_ACCESS_MODE = {
 } as const;
 
 /**
+ * String constants for the storage types.
+ * Avoid having to repeat the string constant
+ * @static
+ * @type {object}
+ * @property {OBJECTS} "objects"
+ * @property {PRIVATE} "private"
+ */
+export const STORAGE = {
+    OBJECTS: 'objects',
+    TMP: 'tmp',
+    RMAPS: 'rmaps',
+    VMAPS: 'vmaps',
+    ACACHE: 'acache',
+    PRIVATE: 'private'
+} as const;
+
+/**
+ * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps' |
+ * 'private'`
+ * @global
+ * @typedef {'objects'|'tmp'|'rmaps'|'vmaps'|'acache'|'private'} StorageDirTypes
+ */
+export type StorageDirTypes = typeof STORAGE[keyof typeof STORAGE];
+
+/**
  * Used to ensure createTempFileName() creates unique names.
  * @private
  * @type {number}
@@ -253,7 +264,7 @@ let tempFileNameCounter = 0;
  * completely.
  *
  * **NOTE:** This function cannot be replaced by system/crypto-helpers createRandomString. We
- * need this to be a synchronous function or we would have to return SimpleWriteStream API
+ * need this to be a synchronous function, or we would have to return SimpleWriteStream API
  * objects asynchronously (undesirable because illogical).
  * @static
  * @returns {string} A randomly created temporary filename
