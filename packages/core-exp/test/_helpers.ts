@@ -159,7 +159,7 @@ export async function remove(instanceName = 'test', email = 'test@test.com'): Pr
         // Ignore
     }
 
-    SettingsStore.clear();
+    await SettingsStore.clear();
 }
 
 /**
