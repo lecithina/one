@@ -22,7 +22,8 @@
  */
 
 import type {BLOB} from './recipes';
-import {createFileReadStream} from './system/storage-streams';
+import type {FileCreation} from './storage';
+import {createFileReadStream, createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash} from './util/type-checks';
 
 /**
@@ -92,4 +93,28 @@ export async function readBlobAsBase64(hash: SHA256Hash<BLOB>): Promise<string> 
     await stream.promise;
 
     return data.join('');
+}
+
+/**
+ * Writes an ArrayBuffer to a file in object storage.
+ * @static
+ * @param {ArrayBuffer} arrayBuffer
+ * @returns {Promise<FileCreation>} Returns a promise that resolvs with a {@link FileCreation}
+ */
+export function storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
+    const stream = createFileWriteStream();
+    stream.write(arrayBuffer);
+    return stream.end();
+}
+
+/**
+ * Writes a Base64 string to a file in object storage.
+ * @static
+ * @param {string} base64Str
+ * @returns {Promise<FileCreation>} Returns a promise that resolvs with a {@link FileCreation}
+ */
+export function storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<BLOB>> {
+    const stream = createFileWriteStream('base64');
+    stream.write(base64Str);
+    return stream.end();
 }
