@@ -156,7 +156,7 @@ async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreati
     let mapContents = '';
 
     try {
-        mapContents = await readUTF8TextFile(mapName, STORAGE['RMAPS']);
+        mapContents = await readUTF8TextFile(mapName, STORAGE.RMAPS);
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
