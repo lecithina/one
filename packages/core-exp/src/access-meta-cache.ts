@@ -20,10 +20,19 @@ import {fileSize} from './system/storage-base';
 import {createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash} from './util/type-checks';
 
+/**
+ * Iterate the object graph top-down starting from the given hash. For each object reached,
+ * write a line into a meta access-cache file. The file is a JSON format array of 4-tuples (array).
+ * Each line has the format `["hash",path-length,"type",size]`
+ * - Hash of the current object (string)
+ * - Length of the path that it took to get to this object in the graph starting from the
+ * starting hash
+ * - ONE object type of the object, or "BLIB" or "CLOB"
+ * - Size in bytes of the file
+ * @param {SHA256Hash} hash
+ * @returns {Promise<void>}
+ */
 export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
-    // Maps each hash to the line-number for its entry in the meta-data file
-    // const hashMap: Map<SHA256Hash | SHA256IdHash, number> = new Map();
-
     const stream = createFileWriteStream('utf8', hash, STORAGE.ACACHE);
 
     stream.write('[');
