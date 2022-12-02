@@ -888,6 +888,67 @@ export function appendUTF8SystemMapFile(
 }
 
 /**
+ * Reads a binary file from storage space "private". Storage encryption is ignored, the raw file is
+ * returned.
+ *
+ * On web browser platforms, using IndexeddDB as backend, we store either strings or `ArrayBuffer`
+ * and get exactly that back. To ensure the function always returns only `ArryBuffer`,
+ * on that platform the function includes a check of the type of the returned object and reject
+ * with an Error if it is not `ArrayBuffer`.
+ * @static
+ * @async
+ * @param {string} filename
+ * @returns {Promise<ArrayBuffer>}
+ */
+export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
+
+        transaction.onerror = () =>
+            reject(createError('SC-RPBR1', {err: transaction.error, filename}));
+
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
+        const request = objectStore.get(filename);
+
+        request.onerror = () => reject(createError('SC-RPBR2', {err: transaction.error, filename}));
+
+        request.onsuccess = () =>
+            request.result === undefined
+                ? reject(
+                      createError('SC-RPBR3', {
+                          name: 'FileNotFoundError',
+                          filename,
+                          type: STORAGE.PRIVATE
+                      })
+                  )
+                : request.result instanceof ArrayBuffer
+                ? resolve(request.result)
+                : reject(createError('SC-RPBR4', {filename}));
+    });
+}
+
+/**
+ *
+ * @param {ArrayBuffer} contents
+ * @param {string} filename
+ * @returns {Promise<void>}
+ */
+export function writePrivateBinaryRaw(contents: ArrayBuffer, filename: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        if (!(contents instanceof ArrayBuffer)) {
+            throw createError('SC-WPBR1');
+        }
+
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(createError('SC-WPBR2', transaction.error));
+
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
+        objectStore.add(contents, filename);
+    });
+}
+
+/**
  * This function supports the higher-level storage function that determines a stored files type.
  * By default, the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.

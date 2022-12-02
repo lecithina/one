@@ -230,6 +230,36 @@ export async function appendUTF8SystemMapFile(
 }
 
 /**
+ * Reads a binary file from storage space "private". Storage encryption is ignored, the raw file is
+ * returned.
+ *
+ * ### Platform difference
+ *
+ * On node.js the file's contents always is returned as `ArrayBuffer`, even if it is a UTF-8 text
+ * file. On web browser platforms, using IndexeddDB as backend, we store either strings or
+ * `ArrayBuffer` and get exactly that back. To ensure the function always returns only `ArryBuffer`,
+ * on that platform the function includes a check of the type of the returned object and rejects
+ * with an Error if it is not `ArrayBuffer`.
+ * @static
+ * @async
+ * @param {string} filename
+ * @returns {Promise<ArrayBuffer>}
+ */
+export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
+    throw createError('DUMMY');
+}
+
+/**
+ *
+ * @param {ArrayBuffer} contents
+ * @param {string} filename
+ * @returns {Promise<void>}
+ */
+export function writePrivateBinaryRaw(contents: ArrayBuffer, filename: string): Promise<void> {
+    throw createError('DUMMY');
+}
+
+/**
  * This function supports the higher-level storage function that determines a stored files type.
  * By default, the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.

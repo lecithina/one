@@ -625,6 +625,77 @@ export async function appendUTF8SystemMapFile(
 }
 
 /**
+ * Reads a binary file from storage space "private". Storage encryption is ignored, the raw file is
+ * returned.
+ *
+ * On node.js the file's contents always is returned as `ArrayBuffer`, even if it is a UTF-8 text
+ * file.
+ * @static
+ * @async
+ * @param {string} filename
+ * @returns {Promise<ArrayBuffer>}
+ */
+export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
+    if (filename === undefined) {
+        throw createError('SB-READ1');
+    }
+
+    // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
+    // See the note at the top about the use of .catch()
+    return await readFile(normalizeFilename(filename, STORAGE.PRIVATE)).catch(
+        (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT') {
+                throw createError('SB-READ2', {
+                    name: 'FileNotFoundError',
+                    filename,
+                    type: STORAGE.PRIVATE
+                });
+            }
+
+            throw createError('SB-READ', err);
+        }
+    );
+}
+
+/**
+ *
+ * @param {ArrayBuffer} contents
+ * @param {string} filename
+ * @returns {Promise<void>}
+ */
+export async function writePrivateBinaryRaw(
+    contents: ArrayBuffer,
+    filename: string
+): Promise<void> {
+    if (!(contents instanceof ArrayBuffer)) {
+        throw createError('SC-WPBR1');
+    }
+
+    if (filename === undefined) {
+        throw createError('SB-WPBR2');
+    }
+
+    // Flag 'wx' - Like 'w' but fails if path exists
+    // See the note at the top about the use of .catch()
+    // Usage of Buffer.from(): "This creates a view of the ArrayBuffer without copying the
+    // underlying memor" (from the node.js docs)
+    // Also see https://github.com/nodejs/node/issues/42228
+    await writeFile(normalizeFilename(filename, STORAGE.PRIVATE), Buffer.from(contents), {
+        flag: 'wx'
+    })
+        .then(() => CREATION_STATUS.NEW)
+        .catch((err: NodeJS.ErrnoException) => {
+            if (err.code === 'EEXIST') {
+                // Only in "objects" storage, where the filename is the hash of the contents,
+                // can this be ignored. Here, overwriting existing files is a problem.
+                throw createError('SB-WPBR5', err);
+            }
+
+            throw createError('SB-WPBR6', err);
+        });
+}
+
+/**
  * This function supports the higher-level storage function that determines a stored files type.
  * By default, the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
  * position as well as the number of bytes can be adjusted.
