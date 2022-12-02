@@ -148,7 +148,7 @@ export async function readUTF8TextFile(
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export async function readASCIITextFileSection(
+export async function readTextFileSection(
     filename: string,
     offset: number,
     length: number,
