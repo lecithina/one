@@ -244,8 +244,7 @@ export const STORAGE = {
 } as const;
 
 /**
- * One of these fixed strings: `'objects' | 'tmp' | 'reverse-maps' | 'version-maps' |
- * 'private'`
+ * One of these fixed strings: `'objects' | 'tmp' | rmaps | vmaps | 'acache', 'private'`
  * @global
  * @typedef {'objects'|'tmp'|'rmaps'|'vmaps'|'acache'|'private'} StorageDirTypes
  */

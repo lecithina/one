@@ -48,12 +48,14 @@ const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 /**
  * Points to the subdirectories used to store data. The initStorage() method sets the concrete
  * values and prepends the parent directory received from the outside.
- * objects: '',
- * tmp: '',
- * 'reverse-maps': '',
- * 'version-maps': '',
- * acache: '',
- * private: ''
+ * ```
+ *   objects: '',
+ *   tmp: '',
+ *   rmaps: '',
+ *   vmaps: '',
+ *   acache: '',
+ *   private: ''
+ * ```
  * @private
  * @type {object}
  */
@@ -532,11 +534,11 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIRS
- * @param {('version-maps'|'reverse-maps')} type
+ * @param {('vmaps'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "reverse-maps" or "version-maps"
+ * parameter is not "rmaps" or "vmaps"
  */
 export async function writeUTF8SystemMapFile(
     contents: string,
@@ -574,12 +576,12 @@ export async function writeUTF8SystemMapFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('version-maps'|'reverse-maps')} type
+ * @param {('vmaps'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "reverse-maps" or "version-maps"
+ * parameter is not "rmaps" or "vmaps"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,
