@@ -2,6 +2,7 @@
   <dictionary name="other">
     <words>
       <w>abstractor</w>
+      <w>acache</w>
       <w>arraybuffer</w>
       <w>asynchronicity</w>
       <w>attribs</w>
@@ -63,6 +64,7 @@
       <w>recursing</w>
       <w>refinio</w>
       <w>reinman</w>
+      <w>rmaps</w>
       <w>runtimes</w>
       <w>seqno</w>
       <w>sequentialization</w>
@@ -87,6 +89,7 @@
       <w>unstringifiable</w>
       <w>unversioned</w>
       <w>versioning</w>
+      <w>vmaps</w>
       <w>webserver</w>
       <w>websocket</w>
       <w>webstorm</w>
