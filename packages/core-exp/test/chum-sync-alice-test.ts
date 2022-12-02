@@ -20,7 +20,7 @@ import type {Chum, CLOB, Person} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage';
 import {createManyObjectsThroughPurePlan, exists, VERSION_UPDATES} from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
-import {storeUTF8Clob} from '../lib/system/storage-base';
+import {storeUTF8Clob} from '../lib/storage-blob';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import type {AnyFunction} from '../lib/util/function';
 import {calculateIdHashOfObj} from '../lib/util/object';
