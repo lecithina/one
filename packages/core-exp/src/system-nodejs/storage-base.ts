@@ -29,8 +29,8 @@
 import {constants, createReadStream, promises} from 'fs';
 import {join, sep} from 'path';
 import {createError} from '../errors';
-import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
-import type {FileCreation, FileCreationStatus} from '../storage';
+import type {HashTypes, Instance} from '../recipes';
+import type {FileCreationStatus} from '../storage';
 import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {flat} from '../util/function';
@@ -38,7 +38,6 @@ import {getTypeFromMicrodata} from '../util/object';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
-import {createCryptoHash} from './crypto-helpers';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, stat, writeFile} = promises;
@@ -799,35 +798,6 @@ export async function listAllReverseMapNames(): Promise<string[]> {
 export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
     const firstChars = await getNCharacters(hash);
     return getTypeFromMicrodata(firstChars);
-}
-
-/**
- * The string will be stored under the name resulting from calculation of a crypto-hash over the
- * string.
- *
- * This function is safe to be used in multistep asynchronous writing operations: It only
- * writes files using their contents' SHA-256 as filename. That means even if, as part
- * of a parent function, we have a pattern of 1) read, 2) process, 3) write a file it is not
- * possible to lose anything.
- * @static
- * @async
- * @param {string} str - A UTF-8 string
- * @returns {Promise<FileCreation>} A promise with the result of the object creation.
- */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
-    str: string
-): Promise<FileCreation<T>> {
-    if (str === undefined || str.length === 0) {
-        throw createError('SB-STORE');
-    }
-
-    const hash = await createCryptoHash<T>(str);
-    const status = await writeUTF8TextFile(str, hash);
-
-    return {
-        hash,
-        status
-    };
 }
 
 /**

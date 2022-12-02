@@ -21,8 +21,11 @@
  *  storage-stream module(s).
  */
 
-import type {BLOB} from './recipes';
+import {createError} from './errors';
+import type {BLOB, CLOB, OneObjectTypes} from './recipes';
 import type {FileCreation} from './storage';
+import {createCryptoHash} from './system/crypto-helpers';
+import {writeUTF8TextFile} from './system/storage-base';
 import {createFileReadStream, createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash} from './util/type-checks';
 
@@ -117,4 +120,37 @@ export function storeBase64StringAsBlob(base64Str: string): Promise<FileCreation
     const stream = createFileWriteStream('base64');
     stream.write(base64Str);
     return stream.end();
+}
+
+/**
+ * The string will be stored under the name resulting from calculation of a crypto-hash over the
+ * string.
+ *
+ * This function is safe to be used in multistep asynchronous writing operations: It only
+ * writes to files using their contents' SHA-256 as filename. That means even if, as part
+ * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
+ * possible to lose anything.
+ *
+ * **This function is not atomic.** Its two steps of creating the SHA-256 hash and of storing
+ * the string are independent "await"-ed asynchronous operations, another store operation could
+ * take place in between, if scheduled.
+ * @static
+ * @async
+ * @param {string} str - A UTF-8 string
+ * @returns {Promise<FileCreation>} A promise with the result of the object creation.
+ */
+export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
+    str: string
+): Promise<FileCreation<T>> {
+    if (str === undefined || str.length === 0) {
+        throw createError('SB-STORE');
+    }
+
+    const hash = await createCryptoHash<T>(str);
+    const status = await writeUTF8TextFile(str, hash);
+
+    return {
+        hash,
+        status
+    };
 }

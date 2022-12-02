@@ -1130,35 +1130,6 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
 }
 
 /**
- * The string will be stored under the name resulting from calculation of a crypto-hash over the
- * string.
- *
- * This function is safe to be used in multistep asynchronous writing operations: It only
- * writes to files using their contents' SHA-256 as filename. That means even if, as part
- * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
- * possible to lose anything.
- * @static
- * @async
- * @param {string} str - A UTF-8 string
- * @returns {Promise<FileCreation>} A promise with the result of the object creation.
- */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
-    str: string
-): Promise<FileCreation<T>> {
-    if (str === undefined || str.length === 0) {
-        throw createError('SB-STORE');
-    }
-
-    const hash = await createCryptoHash<T>(str);
-    const status = await writeUTF8TextFile(str, hash);
-
-    return {
-        hash,
-        status
-    };
-}
-
-/**
  * @static
  * @async
  * @param {string} oldSecret

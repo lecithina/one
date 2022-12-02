@@ -18,10 +18,11 @@ import type {
 } from '../lib/storage';
 import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
+import {storeUTF8Clob} from '../lib/storage-blob';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {createRandomString} from '../lib/system/crypto-helpers';
-import {listAllIdHashes, storeUTF8Clob} from '../lib/system/storage-base';
+import {listAllIdHashes} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import {isInteger, isString} from '../lib/util/type-checks-basic';
 // import {createCryptoHash} from '../lib/system/crypto-helpers';

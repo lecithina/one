@@ -29,10 +29,11 @@ import type {
     VersionUpdatePolicyValues
 } from './storage';
 import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
+import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
-import {readUTF8TextFile, storeUTF8Clob, writeUTF8TextFile} from './system/storage-base';
+import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {clone} from './util/clone-object';
 import {calculateIdHashOfObj} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';

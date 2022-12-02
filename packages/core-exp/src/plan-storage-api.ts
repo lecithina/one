@@ -74,7 +74,7 @@ import {
     storeVersionedObject as internalStoreVersionedObjectFn,
     storeVersionedObjectOmitVersionMap as internalStoreVersionedObjectOmitVersionMapFn
 } from './storage-versioned-objects';
-import {storeUTF8Clob} from './system/storage-base';
+import {storeUTF8Clob} from './storage-blob';
 import {createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash} from './util/type-checks';
 
