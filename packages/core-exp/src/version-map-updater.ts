@@ -38,7 +38,7 @@ export interface CreateVersionMapEntryResult {
 import {createError} from './errors';
 import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, STORAGE, VERSION_UPDATES} from './storage-base-common';
-import {appendUTF8SystemMapFile, readASCIITextFileSection} from './system/storage-base';
+import {appendUTF8SystemMapFile, readTextFileSection} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {looksLikeHash} from './util/type-checks';
@@ -140,7 +140,7 @@ export function createVersionMapOrAppendEntry(
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
             // Hash length is 64 and skip the "\n" at the end of the file
-            const lastHash = await readASCIITextFileSection(idHash, -65, 64, STORAGE.VMAPS);
+            const lastHash = await readTextFileSection(idHash, -65, 64, STORAGE.VMAPS);
 
             if (lastHash === objectHash) {
                 return {status: CREATION_STATUS.EXISTS, timestamp: undefined};

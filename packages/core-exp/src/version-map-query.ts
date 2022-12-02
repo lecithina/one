@@ -31,7 +31,7 @@
 import type {OneVersionedObjectTypes} from './recipes';
 import type {VersionMapEntry} from './storage';
 import {STORAGE} from './storage-base-common';
-import {readASCIITextFileSection, readUTF8TextFile} from './system/storage-base';
+import {readTextFileSection, readUTF8TextFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
@@ -61,7 +61,7 @@ const LINE_LENGTH = TIMESTAMP_LENGTH + 66;
  */
 function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise<string> {
     return serializeWithType('VersionMap ' + idHash, () =>
-        readASCIITextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, STORAGE.VMAPS)
+        readTextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, STORAGE.VMAPS)
     );
 }
 
