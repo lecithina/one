@@ -357,6 +357,14 @@ const ERRORS = {
     'SC-READ2': 'Reading private file $filename failed, Error: $err',
     'SC-READ3': 'File not found: $filename [private]',
     'SC-LDENC': 'Decryption of private file $filename failed',
+    'SC-RPBR1': 'Parameter "filename" is not a string: $filename',
+    'SC-RPBR2': 'Error reading private file "filename": $err',
+    'SC-RPBR3': 'File $filename not found in storage space "private"',
+    'SC-RPBR4': 'File $filename is not an ArrayBuffer (Browser/IndexedDB-storage-only error)',
+    'SC-WPBR1': 'Parameter "contents" for file $filename is not an ArrayBuffer: $type',
+    'SC-WPBR2': 'Parameter "filename" is not a string: $filename',
+    'SC-WPBR3': 'File $filename in private storage space already exists',
+    'SC-WPBR4': 'Error writing file $filename in private storage space: $err',
 
     'SBD-DEL1': 'No filename given [$type]',
 

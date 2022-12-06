@@ -88,8 +88,8 @@ export interface IndexedDBEvent {
 }
 
 import {createError} from '../errors';
-import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
-import type {FileCreation, FileCreationStatus} from '../storage';
+import type {HashTypes, Instance} from '../recipes';
+import type {FileCreationStatus} from '../storage';
 import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
@@ -101,7 +101,6 @@ import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
-import {createCryptoHash} from './crypto-helpers';
 import {
     _changeStoragePassword,
     decrypt,
@@ -902,15 +901,16 @@ export function appendUTF8SystemMapFile(
  */
 export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
     return new Promise((resolve, reject) => {
+        if (!isString(filename)) {
+            throw createError('SC-RPBR1', {filename});
+        }
+
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
 
-        transaction.onerror = () =>
-            reject(createError('SC-RPBR1', {err: transaction.error, filename}));
+        transaction.onerror = () => reject(createError('SC-RPBR2', {err: transaction.error}));
 
         const objectStore = transaction.objectStore(STORAGE.PRIVATE);
         const request = objectStore.get(filename);
-
-        request.onerror = () => reject(createError('SC-RPBR2', {err: transaction.error, filename}));
 
         request.onsuccess = () =>
             request.result === undefined
@@ -928,7 +928,8 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
 }
 
 /**
- *
+ * Write a binary file from storage space "private". Storage encryption is ignored, the raw
+ * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
  * @param {ArrayBuffer} contents
  * @param {string} filename
  * @returns {Promise<void>}
@@ -936,12 +937,24 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
 export function writePrivateBinaryRaw(contents: ArrayBuffer, filename: string): Promise<void> {
     return new Promise((resolve, reject) => {
         if (!(contents instanceof ArrayBuffer)) {
-            throw createError('SC-WPBR1');
+            throw createError('SC-WPBR1', {type: typeof contents, filename});
+        }
+
+        if (!isString(filename)) {
+            throw createError('SC-WPBR2', filename);
         }
 
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
+
         transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(createError('SC-WPBR2', transaction.error));
+
+        transaction.onerror = () => {
+            if ((transaction.error as DOMException).name === 'ConstraintError') {
+                reject(createError('SB-WPBR3', {filename}));
+            } else {
+                reject(createError('SB-WPBR4', {err: transaction.error, filename}));
+            }
+        };
 
         const objectStore = transaction.objectStore(STORAGE.PRIVATE);
         objectStore.add(contents, filename);
