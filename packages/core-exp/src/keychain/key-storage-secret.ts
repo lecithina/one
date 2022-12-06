@@ -14,16 +14,16 @@
  * The values of the key/value store are the secret encryption key and the secret sign key
  * encrypted with a master key.
  */
+
 import type {SecretKey} from '../crypto/encryption';
 import {ensureSecretKey} from '../crypto/encryption';
 import type {SecretSignKey} from '../crypto/sign';
 import {ensureSecretSignKey} from '../crypto/sign';
 import type {Keys} from '../recipes';
 import {STORAGE} from '../storage-base-common';
-import {exists} from '../system/storage-base';
+import {exists, readPrivateBinaryRaw, writePrivateBinaryRaw} from '../system/storage-base';
 import type {SHA256Hash} from '../util/type-checks';
 import type {MasterKeyManager} from './MasterKeyManager';
-import {readBinaryPrivateFile, writeBinaryPrivateFile} from './storage-private-section-io';
 
 /**
  * Filename for a secret encryption key of a person.
@@ -60,13 +60,13 @@ export async function storeSecretKeys(
     secretSignKey: SecretSignKey,
     masterKeyManager: MasterKeyManager
 ): Promise<void> {
-    await writeBinaryPrivateFile(
+    await writePrivateBinaryRaw(
         filenameForEncryptionKey(keysObjHash),
-        masterKeyManager.encryptDataWithMasterKey(secretEncryptionKey)
+        masterKeyManager.encryptDataWithMasterKey(secretEncryptionKey).buffer
     );
-    await writeBinaryPrivateFile(
+    await writePrivateBinaryRaw(
         filenameForSignKey(keysObjHash),
-        masterKeyManager.encryptDataWithMasterKey(secretSignKey)
+        masterKeyManager.encryptDataWithMasterKey(secretSignKey).buffer
     );
 }
 
@@ -84,12 +84,12 @@ export async function getSecretKeys(
     return {
         secretEncryptionKey: ensureSecretKey(
             masterKeyManager.decryptDataWithMasterKey(
-                await readBinaryPrivateFile(filenameForEncryptionKey(keysObjHash))
+                new Uint8Array(await readPrivateBinaryRaw(filenameForEncryptionKey(keysObjHash)))
             )
         ),
         secretSignKey: ensureSecretSignKey(
             masterKeyManager.decryptDataWithMasterKey(
-                await readBinaryPrivateFile(filenameForSignKey(keysObjHash))
+                new Uint8Array(await readPrivateBinaryRaw(filenameForSignKey(keysObjHash)))
             )
         )
     };
