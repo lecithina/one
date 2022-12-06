@@ -9,7 +9,7 @@
 import {expect} from 'chai';
 import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
-import {promises} from 'fs';
+import {readFile} from 'fs/promises';
 
 import type {ChumSyncOptions} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
@@ -42,8 +42,6 @@ import type {
 start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
-
-const readFile = promises.readFile;
 
 describe('ChumSync Alice tests', () => {
     const defaultInitialChumObj: ChumSyncOptions = {

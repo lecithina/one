@@ -25,7 +25,8 @@
  */
 
 import {createHash} from 'crypto';
-import {createReadStream, createWriteStream, promises} from 'fs';
+import {createReadStream, createWriteStream} from 'fs';
+import {rename, stat, unlink} from 'fs/promises';
 import {join} from 'path';
 
 import {createError} from '../errors';
@@ -39,8 +40,6 @@ import type {SHA256Hash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
-
-const {rename, stat, unlink} = promises;
 
 /**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an

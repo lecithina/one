@@ -30,15 +30,13 @@
  *    does not have it. Our createError() method always creates a createError.
  */
 
-import {promises} from 'fs';
+import {unlink} from 'fs/promises';
 import {join} from 'path';
 
 import {createError} from '../errors';
 import {STORAGE} from '../storage-base-common';
 import type {StorageDirTypes} from '../storage-base-common';
 import {getStorageDirForFileType} from './storage-base';
-
-const {unlink} = promises;
 
 /**
  * This method removes a file from storage. If the file does not exist nothing happens, no error
