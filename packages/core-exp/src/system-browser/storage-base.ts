@@ -930,11 +930,11 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
 /**
  * Write a binary file from storage space "private". Storage encryption is ignored, the raw
  * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
- * @param {ArrayBuffer} contents
  * @param {string} filename
+ * @param {ArrayBuffer} contents
  * @returns {Promise<void>}
  */
-export function writePrivateBinaryRaw(contents: ArrayBuffer, filename: string): Promise<void> {
+export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
     return new Promise((resolve, reject) => {
         if (!(contents instanceof ArrayBuffer)) {
             throw createError('SC-WPBR1', {type: typeof contents, filename});
