@@ -26,7 +26,19 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {constants, createReadStream, promises} from 'fs';
+import {constants, createReadStream} from 'fs';
+import {
+    access,
+    appendFile,
+    chmod,
+    mkdir,
+    open,
+    readFile,
+    readdir,
+    rm,
+    stat,
+    writeFile
+} from 'fs/promises';
 import {join, sep} from 'path';
 import {createError} from '../errors';
 import type {HashTypes, Instance} from '../recipes';
@@ -40,7 +52,6 @@ import {isHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
-const {access, appendFile, chmod, mkdir, open, readFile, readdir, rm, stat, writeFile} = promises;
 
 const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
