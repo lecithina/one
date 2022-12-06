@@ -245,8 +245,8 @@ async function createRandomBufAndSaveEncrypted(
     box.set(encrypted, nonce.byteLength);
 
     await writePrivateBinaryRaw(
-        box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength),
-        name
+        name,
+        box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength)
     );
 
     return msg;
@@ -301,11 +301,11 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
 
     // SN, Nonce for the secret-derived key, remains unencrypted, by necessity
     await writePrivateBinaryRaw(
+        'SN',
         nonceForKeyFromSecret.buffer.slice(
             nonceForKeyFromSecret.byteOffset,
             nonceForKeyFromSecret.byteOffset + nonceForKeyFromSecret.byteLength
-        ),
-        'SN'
+        )
     );
 
     // SK, FN, FK are stored encrypted using the secret-derived key
