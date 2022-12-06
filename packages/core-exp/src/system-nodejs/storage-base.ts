@@ -647,8 +647,8 @@ export async function appendUTF8SystemMapFile(
  * @returns {Promise<ArrayBuffer>}
  */
 export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
-    if (filename === undefined) {
-        throw createError('SB-READ1');
+    if (!isString(filename)) {
+        throw createError('SC-RPBR1', {filename});
     }
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
@@ -656,20 +656,21 @@ export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffe
     return await readFile(normalizeFilename(filename, STORAGE.PRIVATE)).catch(
         (err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
-                throw createError('SB-READ2', {
+                throw createError('SB-READ3', {
                     name: 'FileNotFoundError',
                     filename,
                     type: STORAGE.PRIVATE
                 });
             }
 
-            throw createError('SB-READ', err);
+            throw createError('SB-READ2', err);
         }
     );
 }
 
 /**
- *
+ * Write a binary file from storage space "private". Storage encryption is ignored, the raw
+ * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
  * @param {ArrayBuffer} contents
  * @param {string} filename
  * @returns {Promise<void>}
@@ -679,11 +680,11 @@ export async function writePrivateBinaryRaw(
     filename: string
 ): Promise<void> {
     if (!(contents instanceof ArrayBuffer)) {
-        throw createError('SC-WPBR1');
+        throw createError('SC-WPBR1', {type: typeof contents, filename});
     }
 
-    if (filename === undefined) {
-        throw createError('SB-WPBR2');
+    if (!isString(filename)) {
+        throw createError('SC-WPBR2', filename);
     }
 
     // Flag 'wx' - Like 'w' but fails if path exists
@@ -693,17 +694,15 @@ export async function writePrivateBinaryRaw(
     // Also see https://github.com/nodejs/node/issues/42228
     await writeFile(normalizeFilename(filename, STORAGE.PRIVATE), Buffer.from(contents), {
         flag: 'wx'
-    })
-        .then(() => CREATION_STATUS.NEW)
-        .catch((err: NodeJS.ErrnoException) => {
-            if (err.code === 'EEXIST') {
-                // Only in "objects" storage, where the filename is the hash of the contents,
-                // can this be ignored. Here, overwriting existing files is a problem.
-                throw createError('SB-WPBR5', err);
-            }
+    }).catch((err: NodeJS.ErrnoException) => {
+        if (err.code === 'EEXIST') {
+            // Only in "objects" storage, where the filename is the hash of the contents,
+            // can this be ignored. Here, overwriting existing files is a problem.
+            throw createError('SB-WPBR3', {filename});
+        }
 
-            throw createError('SB-WPBR6', err);
-        });
+        throw createError('SB-WPBR4', {err, filename});
+    });
 }
 
 /**
