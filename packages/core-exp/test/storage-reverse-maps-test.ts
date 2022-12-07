@@ -465,7 +465,7 @@ describe('Storage reverse map test', () => {
             '<div itemscope itemtype="//refin.io/Plan">' +
                 '<span itemprop="parameters">[]</span>' +
                 '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' +
-                '<a itemprop="moduleHash" data-type="obj">68f2e9dc0e3670f6681a996daf73710052d3b8dd2247faebf33ed9987acf5837</a>' +
+                '<a itemprop="moduleHash" data-type="obj">9e93cb64d307ff80e0ce67ebfd80889e92b5770ef48470bd48156ef85491e9ec</a>' +
                 '<ul itemprop="moduleDependency"></ul>' +
                 '<ul itemprop="namedDependency"></ul>' +
                 `<span itemprop="startTime">${actualPlanObj.startTime}</span>` +
