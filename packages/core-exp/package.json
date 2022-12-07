@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.3.25",
+    "version": "0.3.26",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
@@ -69,7 +69,7 @@
         "eslint-plugin-jsdoc": "*",
         "eslint-plugin-node": "*",
         "eslint-plugin-prettier": "*",
-        "jsdoc": "*",
+        "jsdoc": "^3.6.11",
         "jsdoc-babel": "*",
         "mocha": "*",
         "prettier": "*",
