@@ -15,9 +15,13 @@
 
 'use strict';
 
+const {rm} = require('fs/promises');
+
 const {generateDocumentation} = require('./_install-common');
 
 async function run() {
+    await rm('lib', {recursive: true, force: true});
+
     console.log('########## one.core: PrepublishOnly ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
