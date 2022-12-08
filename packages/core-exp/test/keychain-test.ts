@@ -1,5 +1,10 @@
 import {expect} from 'chai';
-import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
+import {
+    getInstanceIdHash,
+    getInstanceOwnerIdHash,
+    initInstance,
+    closeAndDeleteCurrentInstance
+} from '../lib/instance';
 import * as Logger from '../lib/logger';
 import {createRandomNonce} from '../lib/crypto/encryption';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
@@ -7,6 +12,7 @@ import {
     changeKeyChainSecret,
     createCryptoApiFromDefaultKeys,
     createDefaultKeys,
+    hasDefaultKeys,
     lockKeyChain,
     unlockOrCreateKeyChain
 } from '../lib/keychain/keychain';
@@ -30,6 +36,24 @@ describe('keychain unlock test', function cryptoTests() {
         await closeAndDeleteCurrentInstance();
     });
 
+    it('check owner keys', async () => {
+        const owner = getInstanceOwnerIdHash();
+        const instance = getInstanceIdHash();
+
+        if (owner === undefined) {
+            throw new Error('Instance owner is not initialized');
+        }
+
+        if (instance === undefined) {
+            throw new Error('Instance is not initialized');
+        }
+
+        const hasOwnerDefaultKeys = await hasDefaultKeys(owner);
+        const hasInstanceDefaultKeys = await hasDefaultKeys(instance);
+        expect(hasOwnerDefaultKeys).to.be.equal(true);
+        expect(hasInstanceDefaultKeys).to.be.equal(true);
+    });
+
     it('create keys and exchange encrypted messages', async () => {
         const person1Result = await storeVersionedObject({
             $type$: 'Person',
@@ -40,8 +64,18 @@ describe('keychain unlock test', function cryptoTests() {
             email: 'p2'
         });
 
+        const hasPerson1DefaultKeysBefore = await hasDefaultKeys(person1Result.idHash);
+        const hasPerson2DefaultKeysBefore = await hasDefaultKeys(person2Result.idHash);
+        expect(hasPerson1DefaultKeysBefore).to.be.equal(false);
+        expect(hasPerson2DefaultKeysBefore).to.be.equal(false);
+
         const person1Keys = await getPublicKeys(await createDefaultKeys(person1Result.idHash));
         const person2Keys = await getPublicKeys(await createDefaultKeys(person2Result.idHash));
+
+        const hasPerson1DefaultKeysAfter = await hasDefaultKeys(person1Result.idHash);
+        const hasPerson2DefaultKeysAfter = await hasDefaultKeys(person2Result.idHash);
+        expect(hasPerson1DefaultKeysAfter).to.be.equal(true);
+        expect(hasPerson2DefaultKeysAfter).to.be.equal(true);
 
         const person1CryptoApi = await createCryptoApiFromDefaultKeys(person1Result.idHash);
         const person2CryptoApi = await createCryptoApiFromDefaultKeys(person2Result.idHash);
