@@ -14,7 +14,8 @@ import {
     createDefaultKeys,
     hasDefaultKeys,
     lockKeyChain,
-    unlockOrCreateKeyChain
+    unlockOrCreateKeyChain,
+    getDefaultKeys
 } from '../lib/keychain/keychain';
 import {getPublicKeys} from '../lib/keychain/key-storage-public';
 
@@ -52,6 +53,9 @@ describe('keychain unlock test', function cryptoTests() {
         const hasInstanceDefaultKeys = await hasDefaultKeys(instance);
         expect(hasOwnerDefaultKeys).to.be.equal(true);
         expect(hasInstanceDefaultKeys).to.be.equal(true);
+
+        await getDefaultKeys(owner);
+        await getDefaultKeys(instance);
     });
 
     it('create keys and exchange encrypted messages', async () => {
