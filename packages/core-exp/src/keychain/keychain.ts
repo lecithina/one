@@ -145,7 +145,7 @@ export async function getDefaultKeys(
     const defaultKeys = listOfKeys.filter(keys => keys.default);
 
     if (defaultKeys.length === 0) {
-        throw createError('KEYCH-NODEFKEYS');
+        throw createError('KEYCH-NODEFKEYS', {owner});
     }
 
     if (defaultKeys.length > 1) {
