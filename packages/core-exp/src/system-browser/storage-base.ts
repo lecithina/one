@@ -171,22 +171,6 @@ export function getDbInstance(): IDBDatabase {
 }
 
 /**
- * **BROWSER ONLY**
- * This function is not part of the public ONE API. It is exported for other one.core system-browser
- * storage modules, mostly for the delete-db module.
- * @static
- * @returns {string} Returns the database name
- * @throws {Error} Throws an error if the database has not yet been initialized
- */
-export function getDbName(): string {
-    if (BASE_NAME === undefined) {
-        throw createError('SB-NO-INIT2');
-    }
-
-    return `${BASE_NAME}#${INSTANCE_ID}`;
-}
-
-/**
  * @private
  * @static
  * @returns {Promise<undefined>}
