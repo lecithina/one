@@ -147,7 +147,7 @@ export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = indexedDbEven
  */
 export function setBaseDirOrName(name: string = DEFAULT_BASE_NAME): void {
     if (BASE_NAME !== undefined && BASE_NAME !== name) {
-        throw createError('SB-SETDIR', {dir: BASE_NAME});
+        throw createError('SB-SETDIR', {oldDir: BASE_NAME, newDir: name});
     }
 
     BASE_NAME = name;
@@ -928,16 +928,16 @@ export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): 
 
         transaction.oncomplete = () => resolve();
 
-        transaction.onerror = () => {
-            if ((transaction.error as DOMException).name === 'ConstraintError') {
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
+        const request = objectStore.add(contents, filename);
+
+        request.onerror = () => {
+            if ((request.error as DOMException).name === 'ConstraintError') {
                 reject(createError('SB-WPBR3', {filename}));
             } else {
-                reject(createError('SB-WPBR4', {err: transaction.error, filename}));
+                reject(createError('SB-WPBR4', {err: request.error, filename}));
             }
         };
-
-        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
-        objectStore.add(contents, filename);
     });
 }
 
