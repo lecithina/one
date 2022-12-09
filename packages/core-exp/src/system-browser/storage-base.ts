@@ -119,7 +119,6 @@ const STORAGE_TYPES = Object.values(STORAGE);
 const DEFAULT_BASE_NAME = 'OneDB';
 
 let BASE_NAME: undefined | string;
-let INSTANCE_ID: undefined | SHA256IdHash<Instance>;
 let DB: undefined | IDBDatabase;
 
 /**
@@ -410,7 +409,6 @@ export function initStorage({
             // instance are already available so this is semantically correct - but if either of
             // those functions fail we must reset those values to undefined again.
             DB = db;
-            INSTANCE_ID = instanceIdHash;
 
             (wipeStorage ? wipeStorageFn() : Promise.resolve())
                 .then(() =>
@@ -434,7 +432,6 @@ export function initStorage({
                 .catch(err => {
                     db.close();
                     DB = undefined;
-                    INSTANCE_ID = undefined;
                     reject(err);
                 });
         };
@@ -466,7 +463,6 @@ export function closeStorage(): void {
     }
 
     DB = undefined;
-    INSTANCE_ID = undefined;
 }
 
 /**
