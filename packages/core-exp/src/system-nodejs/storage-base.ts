@@ -135,6 +135,9 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
 }
 
 /**
+ * Used by module settings-store at least, meant for any module that needs to write outside and
+ * above the instance storage directories under BASE_DIR/INSTANCE_ID/[objects|tmp|vmap|rmap|...].
+ *
  * NODE.JS ONLY - This function is only used within system-nodejs modules.
  * Returns the directory given to initInstance() that holds all instance directories. The
  * directory for the current instance named with its Instance ID hash is in this directory, and
