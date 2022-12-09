@@ -22,7 +22,7 @@ describe('masterkeymanager test', function cryptoTests() {
         await closeAndDeleteCurrentInstance();
     });
 
-    it('change password and tryp decryption afterwards', async () => {
+    it('change password and try decryption afterwards', async () => {
         const message = new Uint8Array([255, 0, 127, 128, 10]);
 
         // Create a master key encrypt and decrypt something
