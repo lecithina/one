@@ -690,7 +690,7 @@ export async function writePrivateBinaryRaw(
     // Flag 'wx' - Like 'w' but fails if path exists
     // See the note at the top about the use of .catch()
     // Usage of Buffer.from(): "This creates a view of the ArrayBuffer without copying the
-    // underlying memor" (from the node.js docs)
+    // underlying memory" (from the node.js docs)
     // Also see https://github.com/nodejs/node/issues/42228
     await writeFile(normalizeFilename(filename, STORAGE.PRIVATE), Buffer.from(contents), {
         flag: 'wx'
