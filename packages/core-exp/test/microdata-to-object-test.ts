@@ -6,7 +6,6 @@ import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/micro
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneObjectTypes} from '../lib/recipes';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
-import {isBrowser} from './_helpers';
 
 import {addTestTypes} from './_register-types';
 
@@ -231,12 +230,7 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        expect(objFn).to.throw(
-            SyntaxError,
-            isBrowser
-                ? "Expected property name or '}' in JSON at position 1"
-                : 'Unexpected token n in JSON at position 1'
-        );
+        expect(objFn).to.throw(SyntaxError);
     });
 
     it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
