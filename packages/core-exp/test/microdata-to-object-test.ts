@@ -6,6 +6,7 @@ import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/micro
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneObjectTypes} from '../lib/recipes';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
+import {isBrowser} from './_helpers';
 
 import {addTestTypes} from './_register-types';
 
@@ -230,7 +231,12 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        expect(objFn).to.throw(SyntaxError, 'Unexpected token n in JSON at position 1');
+        expect(objFn).to.throw(
+            SyntaxError,
+            isBrowser
+                ? "Expected property name or '}' in JSON at position 1"
+                : 'Unexpected token n in JSON at position 1'
+        );
     });
 
     it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {
@@ -351,16 +357,16 @@ describe('Microdata to Object conversion tests', () => {
             [
                 '<div itemscope itemtype="//refin.io/OneTest$ImapAccount">',
                     '<span itemprop="email">tester@demo.org</span>',
-                    `<span itemprop="host">${host}</span>`,
-                    `<span itemprop="user">${user}</span>`,
+                    `<span itemprop='host'>${host}</span>`,
+                    `<span itemprop='user'>${user}</span>`,
                     '<span itemprop="password">topsekret</span>',
                     '<span itemprop="port">993</span>',
                     '<span itemprop="tls">true</span>',
                     '<span itemprop="tlsOptions">{"rejectUnauthorized":false}</span>',
                     '<span itemprop="delimiter">/</span>',
                     '<ul itemprop="mailbox">',
-                        `<li><a data-type="id">${inboxIdHash}</a></li>`,
-                        `<li><a data-type="id">${sentIdHash}</a></li>`,
+                        `<li><a data-type='id'>${inboxIdHash}</a></li>`,
+                        `<li><a data-type='id'>${sentIdHash}</a></li>`,
                     '</ul>',
                 '</div>'
             ].join('')
@@ -491,7 +497,7 @@ describe('Microdata to Object conversion tests', () => {
             values[type as keyof typeof values].forEach((v: any, idx: number) => {
                 const microdata = [
                     '<div itemscope itemtype="//refin.io/OneTest$TypeTest">',
-                    `<span itemprop="object">${v}</span>`,
+                    `<span itemprop='object'>${v}</span>`,
                     '</div>'
                 ].join('');
 
@@ -979,7 +985,7 @@ describe('Microdata to Object conversion tests', () => {
         const obj = convertIdMicrodataToObject(
             // prettier-ignore
             [
-                `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/Person">`,
+                `<div ${ID_OBJECT_ATTR} itemscope itemtype='//refin.io/Person'>`,
                     '<span itemprop="email">winfried@mail.com</span>',
                 '</div>'
             ].join('')
