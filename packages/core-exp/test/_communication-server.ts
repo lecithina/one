@@ -143,6 +143,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (currentMembers === undefined) {
+        log(`Add 1st member to group ${groupName}`);
         Groups.set(groupName, new Set([ws]));
         // Still waiting for the 2nd group member
         return groupName;
@@ -160,6 +161,8 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     }
 
     currentMembers.add(ws);
+
+    log(`Add member nr. ${currentMembers.size} to group ${groupName}`);
 
     broadcastMessageToGroup(
         groupName,
@@ -191,7 +194,9 @@ function broadcastMessageToGroup(
         throw new Error(`No member Set object for group ${groupName}`);
     }
 
-    log('Broadcast: ' + message);
+    if (logMessages) {
+        log('Broadcast: ' + message);
+    }
 
     for (const memberWs of allMemberWs.values()) {
         // Don't send the message to the client that sent it in the first place - unless
@@ -255,10 +260,6 @@ function onConnection(ws: WebSocket): void {
 
     ws.onmessage = (ev: {data: WebSocket.Data; type: string; target: WebSocket}) => {
         const message = ev.data as any;
-
-        if (logMessages) {
-            log(message);
-        }
 
         if (isString(groupName)) {
             broadcastMessageToGroup(groupName, message, ws);
