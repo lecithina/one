@@ -30,6 +30,7 @@
 
 import {spawn} from 'child_process';
 import {openSync, closeSync, unlinkSync} from 'fs';
+import {createServer} from 'http';
 import {join} from 'path';
 import {parse} from 'url';
 
@@ -427,15 +428,16 @@ if (require.main === module) {
     // Executed by the BACKGROUND CHILD
     // This additional dummy WebSocket server can be used by the browser test page to signal
     // to the comm.server to exit. The test index.html file uses the 'beforeunload' event to
-    // open a new websocket to this address.
+    // send a request using navogator.sendBeacon(), which in unaffected by the page closing.
     if (process.argv.includes('background')) {
         log(
             `Spawned in the background: Exit by connecting a websocket to ${hostname}:${+port + 1}`
         );
 
-        const stopWss = new WebSocketServer({host: hostname, port: +port + 1});
+        const server = createServer((_req, res) => {
+            res.writeHead(200, {'Content-Type': 'text/plain'});
+            res.end('Shutting down comm.server!\n');
 
-        stopWss.on('connection', () => {
             stop();
 
             if (outLog !== undefined) {
@@ -445,6 +447,7 @@ if (require.main === module) {
 
             process.exit(0);
         });
+        server.listen(+port + 1);
     }
 
     start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
