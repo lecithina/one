@@ -187,6 +187,15 @@
                 });
             })();
 
+            // Tell the comm-server that it can exit. See there.
+            addEventListener('beforeunload', () => {
+              try {
+                void new WebSocket('ws:localhost:8001');
+              } catch(_e) {
+                // Do nothing.
+              }
+            });
+
             mocha.setup({
                 ui: 'bdd',
                 bail: false,
