@@ -438,6 +438,7 @@ if (require.main === module) {
             res.writeHead(200, {'Content-Type': 'text/plain'});
             res.end('Shutting down comm.server!\n');
             stop();
+            log('Background comm.server shut down, now exiting.');
             process.exit(0);
         });
         server.listen(+port + 1);
