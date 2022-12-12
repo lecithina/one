@@ -431,7 +431,7 @@ if (require.main === module) {
     // send a request using navogator.sendBeacon(), which in unaffected by the page closing.
     if (process.argv.includes('background')) {
         log(
-            `Spawned in the background: Exit by connecting a websocket to ${hostname}:${+port + 1}`
+            `Spawned in the background: Exit by sending an HTTP request to ${hostname}:${+port + 1}`
         );
 
         const server = createServer((_req, res) => {
