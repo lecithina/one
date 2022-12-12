@@ -28,7 +28,11 @@
 
 /* eslint-disable no-console */
 
+import {spawn} from 'child_process';
+import {openSync, unlinkSync} from 'fs';
+import {join} from 'path';
 import {parse} from 'url';
+
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
@@ -55,13 +59,17 @@ interface RegistrationRequestMsg {
  */
 const Groups: Map<string, Set<WebSocket>> = new Map();
 
+let wss: undefined | WebSocket.Server = undefined;
+let verbose = true;
+let logMessages = false;
+
 /**
  * @private
  * @param {...*} args
  * @returns {undefined}
  */
 function log(...args: unknown[]): void {
-    if (!suppressLogs) {
+    if (verbose) {
         console.log(...args);
     }
 }
@@ -194,9 +202,6 @@ function broadcastMessageToGroup(
     }
 }
 
-let wss: undefined | WebSocket.Server = undefined;
-let suppressLogs = false;
-
 /**
  * @private
  * @param {WebSocket} ws
@@ -251,7 +256,9 @@ function onConnection(ws: WebSocket): void {
     ws.onmessage = (ev: {data: WebSocket.Data; type: string; target: WebSocket}) => {
         const message = ev.data as any;
 
-        log(message);
+        if (logMessages) {
+            log(message);
+        }
 
         if (isString(groupName)) {
             broadcastMessageToGroup(groupName, message, ws);
@@ -272,19 +279,23 @@ function onConnection(ws: WebSocket): void {
  * @param {object} [options]
  * @param {string} options.host
  * @param {number} options.port
- * @param {boolean} [options.silent= false]
+ * @param {boolean} [options.silent=false]
+ * @param {boolean} [options.logMsgs=false]
  * @returns {undefined}
  */
 export function start({
     host = 'localhost',
     port = 8000,
-    silent = false
+    silent = false,
+    logMsgs = false
 }: {
     host?: string;
     port?: number;
     silent?: boolean;
+    logMsgs?: boolean;
 } = {}): void {
-    suppressLogs = silent;
+    verbose = !silent;
+    logMessages = logMsgs;
 
     log(`Starting WebSocket server at ${host}:${port}`);
 
@@ -310,16 +321,56 @@ const defaultServerUrl = 'ws://localhost:8000';
 
 function printUsage(): void {
     console.log(`
-Usage: node test/_communication-server.js  
+Usage: node test/_communication-server.js
 
 Options:
 
-  h | help | -h | --help    Show this usage text.    
+  h | help | -h | --help    Show this usage text.
+  -b                     Start in the background and detach
   -url [URL]             Communication server url,   Default: ${defaultServerUrl}
-  -verbose               Prints console messages, Default: false
-    `);
+  -silent                Do not print any console status messages
+  -logMessages           Print (console) every single message event (can be a lot)
+`);
 }
 
+/**
+ * For command line arguments with two parts like `./script.js -name value`, when given the name
+ * this function returns the value string part of the given argument, or undefined if the name
+ * is not part of the argument array.
+ *
+ * Example of argument array:
+ *
+ * ```
+ * $  node ./script.js -b -url localhost:8000
+ * [
+ *   'C:\\Program Files\\nodejs\\node.exe',
+ *   'C:\\Users\\user\\path\\script.js',
+ *   '-b',
+ *   '-url',
+ *   'localhost:8000'
+ ]
+ * ```
+ *
+ * The result of calling `getArgValue('-url')` would be 'localhost:8000'.
+ * @param {string} name
+ * @returns {string | void}
+ */
+function getArgValue(name: string): string | void {
+    if (process.argv.includes(name)) {
+        const value = process.argv[process.argv.findIndex(arg => arg === name) + 1];
+
+        if (value.startsWith('-')) {
+            throw new Error(
+                `Parameter for argument "${name}" mssing, instead found next argument "${value}"`
+            );
+        }
+
+        return value;
+    }
+}
+
+// Started from the command line?
+// https://stackoverflow.com/a/45137096/544779
 if (require.main === module) {
     if (
         process.argv.includes('h') ||
@@ -331,20 +382,62 @@ if (require.main === module) {
         process.exit(0);
     }
 
-    let commServerUrl;
+    const commServerUrl = getArgValue('-url') || defaultServerUrl;
 
-    if (process.argv.includes('-url')) {
-        commServerUrl = process.argv[process.argv.findIndex(arg => arg.startsWith('-url')) + 1];
-    } else {
-        commServerUrl = defaultServerUrl;
+    verbose = !process.argv.includes('-silent');
+    logMessages = process.argv.includes('-logMessages');
+
+    const backgroundLog = join(__dirname, 'comm-server.log');
+
+    if (process.argv.includes('-b')) {
+        log('Respawning in the background (output written to PROJECT_DIR/test/comm-server.log)...');
+
+        const outLog = openSync(backgroundLog, 'a');
+
+        const subprocess = spawn(
+            'node',
+            [
+                __filename,
+                `-url ${commServerUrl}`,
+                verbose ? '' : '-silent',
+                logMessages ? '-logMessages' : '',
+                'background' // Flag for the spawn
+            ],
+            {
+                detached: true,
+                stdio: ['ignore', outLog, outLog]
+            }
+        );
+
+        // Don't wait for the spawned process to exit
+        subprocess.unref();
+
+        process.exit(0);
     }
-
-    const silent = !process.argv.includes('-verbose');
 
     const urlObj = parse(commServerUrl);
     const {hostname, port} = urlObj;
 
-    if (hostname && port) {
-        start({host: hostname, port: parseInt(port, 10), silent});
+    if (!hostname || !port) {
+        throw new Error(`No hostname or port, ${hostname}:${port}`);
+    }
+
+    start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
+
+    // This additional dummy WebSocket server can be used by the browser test page to signal
+    // to the comm.server to exit. The test index.html file uses the 'beforeunload' event to
+    // open a new websocket to this address.
+    if (process.argv.includes('background')) {
+        log(
+            `Spawned in the background: Exit by connecting a websocket to ${hostname}:${+port + 1}`
+        );
+
+        const stopWss = new WebSocketServer({host: hostname, port: +port + 1});
+
+        stopWss.on('connection', () => {
+            stop();
+            unlinkSync(backgroundLog);
+            process.exit(0);
+        });
     }
 }
