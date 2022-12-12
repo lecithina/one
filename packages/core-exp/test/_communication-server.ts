@@ -29,7 +29,7 @@
 /* eslint-disable no-console */
 
 import {spawn} from 'child_process';
-import {openSync, closeSync, unlinkSync} from 'fs';
+import {openSync} from 'fs';
 import {createServer} from 'http';
 import {join} from 'path';
 import {parse} from 'url';
@@ -391,11 +391,11 @@ if (require.main === module) {
 
     const backgroundLog = join(__dirname, 'comm-server.log');
 
-    const outLog = process.argv.includes('-b') ? openSync(backgroundLog, 'a') : undefined;
-
     // Executed by the PARENT
     if (process.argv.includes('-b')) {
         log('Respawning in the background (output written to PROJECT_DIR/test/comm-server.log)...');
+
+        const outLog = process.argv.includes('-b') ? openSync(backgroundLog, 'a') : undefined;
 
         const subprocess = spawn(
             'node',
@@ -437,14 +437,7 @@ if (require.main === module) {
         const server = createServer((_req, res) => {
             res.writeHead(200, {'Content-Type': 'text/plain'});
             res.end('Shutting down comm.server!\n');
-
             stop();
-
-            if (outLog !== undefined) {
-                closeSync(outLog);
-                unlinkSync(backgroundLog);
-            }
-
             process.exit(0);
         });
         server.listen(+port + 1);
