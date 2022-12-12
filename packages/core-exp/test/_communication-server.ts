@@ -29,7 +29,7 @@
 /* eslint-disable no-console */
 
 import {spawn} from 'child_process';
-import {openSync, unlinkSync} from 'fs';
+import {openSync, closeSync, unlinkSync} from 'fs';
 import {join} from 'path';
 import {parse} from 'url';
 
@@ -390,10 +390,11 @@ if (require.main === module) {
 
     const backgroundLog = join(__dirname, 'comm-server.log');
 
+    const outLog = process.argv.includes('-b') ? openSync(backgroundLog, 'a') : undefined;
+
+    // Executed by the PARENT
     if (process.argv.includes('-b')) {
         log('Respawning in the background (output written to PROJECT_DIR/test/comm-server.log)...');
-
-        const outLog = openSync(backgroundLog, 'a');
 
         const subprocess = spawn(
             'node',
@@ -423,8 +424,7 @@ if (require.main === module) {
         throw new Error(`No hostname or port, ${hostname}:${port}`);
     }
 
-    start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
-
+    // Executed by the BACKGROUND CHILD
     // This additional dummy WebSocket server can be used by the browser test page to signal
     // to the comm.server to exit. The test index.html file uses the 'beforeunload' event to
     // open a new websocket to this address.
@@ -437,8 +437,15 @@ if (require.main === module) {
 
         stopWss.on('connection', () => {
             stop();
-            unlinkSync(backgroundLog);
+
+            if (outLog !== undefined) {
+                closeSync(outLog);
+                unlinkSync(backgroundLog);
+            }
+
             process.exit(0);
         });
     }
+
+    start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
 }
