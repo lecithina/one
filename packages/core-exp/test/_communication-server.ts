@@ -30,9 +30,8 @@
 
 import {spawn} from 'child_process';
 import {openSync} from 'fs';
-import {createServer} from 'http';
 import {join} from 'path';
-import {parse} from 'url';
+import {URL} from 'url';
 
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
@@ -270,7 +269,7 @@ function onConnection(ws: WebSocket): void {
     };
 
     ws.onerror = (ev: {error: any; message: string; type: string; target: WebSocket}): void => {
-        console.error('Client error:', ev);
+        log('Client error:', ev);
         ws.close(4003);
     };
 }
@@ -371,6 +370,44 @@ function getArgValue(name: string): string | void {
     }
 }
 
+// For browser tests mostly, which cannot communicate with the comm.server to shut it down after
+// the tests are done and the test index.html file is closed.
+// The index.html page starts an unused WebSocket connection to the special WS server. If there
+// is no "pong" reaction it means there is no connection to any client, and the comm.server will
+// auto-shutdown after a while.
+let autoExitTimeout: NodeJS.Timeout;
+
+function resetAutoExitTimer(): void {
+    clearTimeout(autoExitTimeout);
+    autoExitTimeout = setTimeout(() => {
+        stop();
+        log('Background comm.server auto-exit timeout, now exiting.');
+        process.exit(0);
+    }, 60000);
+}
+
+function onKeepAliveConnection(ws: WebSocket): void {
+    log('A keep-alive client connected.');
+
+    const interval = setInterval(() => {
+        ws.ping();
+    }, 5000);
+
+    ws.on('pong', (): void => {
+        resetAutoExitTimer();
+    });
+
+    ws.onclose = () => {
+        log('Keep-alive client disconnected.');
+        clearInterval(interval);
+    };
+
+    ws.onerror = (ev: {error: any; message: string; type: string; target: WebSocket}): void => {
+        log('Keep-alive client error:', ev);
+        ws.close(4003);
+    };
+}
+
 // Started from the command line?
 // https://stackoverflow.com/a/45137096/544779
 if (require.main === module) {
@@ -418,30 +455,26 @@ if (require.main === module) {
         process.exit(0);
     }
 
-    const urlObj = parse(commServerUrl);
-    const {hostname, port} = urlObj;
+    const {hostname, port} = new URL(commServerUrl);
 
-    if (!hostname || !port) {
+    if (hostname === '' || port === '') {
         throw new Error(`No hostname or port, ${hostname}:${port}`);
     }
 
-    // Executed by the BACKGROUND CHILD
-    // This additional dummy WebSocket server can be used by the browser test page to signal
-    // to the comm.server to exit. The test index.html file uses the 'beforeunload' event to
-    // send a request using navogator.sendBeacon(), which in unaffected by the page closing.
     if (process.argv.includes('background')) {
-        log(
-            `Spawned in the background: Exit by sending an HTTP request to ${hostname}:${+port + 1}`
-        );
-
-        const server = createServer((_req, res) => {
-            res.writeHead(200, {'Content-Type': 'text/plain'});
-            res.end('Shutting down comm.server!\n');
-            stop();
-            log('Background comm.server shut down, now exiting.');
-            process.exit(0);
+        // Automatic shutdown of the comm.server after a minute of not having any browser-test
+        // client. It is independent of any test actually using the comm.server - the index.html
+        // test page opens an otherwise unused WebSocket to a special "keep-alive ws server"
+        // whose only job is to ping-pong to keep the automatic shutdown delayed with each
+        // successful pong.
+        const keepAliveConnection = new WebSocketServer({
+            host: hostname,
+            port: parseInt(port, 10) + 1
         });
-        server.listen(+port + 1);
+        keepAliveConnection.on('connection', onKeepAliveConnection);
+        log(`Spawned in the background: Keep-alive service ${commServerUrl} started`);
+
+        resetAutoExitTimer();
     }
 
     start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});

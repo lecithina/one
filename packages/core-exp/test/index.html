@@ -4,7 +4,7 @@
     <head>
         <meta charset="UTF-8" />
         <title>Browser Tests</title>
-        <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+        <link rel="icon" href="data:;base64,iVBORw0KGgo=" />
         <link
             href="https://cdnjs.cloudflare.com/ajax/libs/mocha/10.1.0/mocha.css"
             rel="stylesheet"
@@ -13,7 +13,9 @@
         <script src="https://sinonjs.org/releases/sinon-11.1.2.js"></script>
         <script src="../node_modules/systemjs/dist/system.js"></script>
         <script src="../node_modules/source-map-support/browser-source-map-support.js"></script>
-        <script>sourceMapSupport.install();</script>
+        <script>
+            sourceMapSupport.install();
+        </script>
         <style>
             #errors pre {
                 width: 50em;
@@ -187,14 +189,11 @@
                 });
             })();
 
-            // Tell the comm-server that it can exit. See there.
-            addEventListener('beforeunload', () => {
-              try {
-                navigator.sendBeacon('http:localhost:8001');
-              } catch(_e) {
-                // Do nothing.
-              }
-            });
+            // The entire function of this WS is to exist. It is kept alive by the comm.server
+            // with ping/pong, and is used to determine if there is a browser test page (this one).
+            // If not, i.e. this connection does not exist and therefore there are no pong
+            // responses, the comm.server will auto-shutdown after a minute.
+            void new WebSocket('ws://localhost:8001');
 
             mocha.setup({
                 ui: 'bdd',
