@@ -230,7 +230,7 @@ function onConnection(ws: WebSocket): void {
         log(`Terminate a client in group ${groupName}.`);
 
         ws.terminate();
-    }, 30000);
+    }, 10000);
 
     ws.on('pong', (): void => {
         isAlive = true;
