@@ -887,10 +887,10 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
 
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
 
-        transaction.onerror = () => reject(createError('SC-RPBR2', {err: transaction.error}));
-
         const objectStore = transaction.objectStore(STORAGE.PRIVATE);
         const request = objectStore.get(filename);
+
+        request.onerror = () => reject(createError('SC-RPBR2', {err: request.error}));
 
         request.onsuccess = () =>
             request.result === undefined
