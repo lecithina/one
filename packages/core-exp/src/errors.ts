@@ -282,7 +282,7 @@ const ERRORS = {
     'SB-NO-INIT1': 'Storage not initialized',
     'SB-NO-INIT2': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
-    'SB-INIT2': 'IndexedDB with name "$name" is already open, close it first',
+    'SB-INIT2': 'IndexedDB with name "$dbName" is already open, close it first',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
     'SB-INIT4':
         'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +

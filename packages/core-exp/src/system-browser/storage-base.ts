@@ -304,7 +304,7 @@ export function initStorage({
         }
 
         if (DB !== undefined) {
-            throw createError('SB-INIT2', {name: DB.name});
+            throw createError('SB-INIT2', {dbName: DB.name});
         }
 
         setBaseDirOrName(name);
