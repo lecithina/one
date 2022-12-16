@@ -64,12 +64,7 @@ import type {
     OneVersionedObjectTypes
 } from './recipes';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
-import type {
-    AnyObjectCreation,
-    FileCreation,
-    IdFileCreation,
-    VersionedObjectResult
-} from './storage';
+import type {AnyObjectCreation, FileCreation, IdFileCreation} from './storage';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {concatArrays} from './util/function';
@@ -293,14 +288,18 @@ export function createRequestFunctions(
 
         // CRDT Case
         if (isCrdtObject(obj)) {
-            // Write the versioned object without updating the version map
-            const objResult = await storeVersionedObjectOmitVersionMap(obj);
-
             // Request the CRDT meta-object and write the merged result in the version map
-            const metaObjResult = await sendGetCrdtMetaObjectRequest(
+            const metaObj = await sendGetCrdtMetaObjectRequest(
                 hash as SHA256Hash<typeof obj>,
                 obj.$type$
             );
+
+            // We need to do this without any chum interaction in between, because it is
+            // imperative, that either both wirtes happen, or none. This is not completely
+            // foolproof, but it is better than the version before, that first wrote the object
+            // and then requested the meta object
+            const objResult = await storeVersionedObjectOmitVersionMap(obj);
+            const metaObjResult = await storeVersionedObjectCRDTMergeOnly(metaObj);
 
             // Create a fake object creation result
             // The object was written with the specified hash, but it was not added to the
@@ -375,7 +374,7 @@ export function createRequestFunctions(
     async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
         hash: SHA256Hash<T>,
         crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
-    ): Promise<VersionedObjectResult<T>> {
+    ): Promise<CRDTMetaData<T>> {
         MessageBus.send('log', `sendGetCrdtMetaObjectRequest for ${hash}`);
 
         const microdataMetaObj = await wsSend(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
@@ -401,7 +400,7 @@ export function createRequestFunctions(
             // This 'as' cast is weird. It should in theory work to directly cast to
             // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
             // necessary altogether ...
-            return storeVersionedObjectCRDTMergeOnly(metaObj as unknown as CRDTMetaData<T>);
+            return metaObj as unknown as CRDTMetaData<T>;
         }
         throw createError('CIRF-GOR5');
     }
