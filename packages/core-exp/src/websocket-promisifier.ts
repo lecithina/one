@@ -55,8 +55,6 @@ export interface WebsocketPromisifierAPI {
     send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
     close: () => void;
     stats: Readonly<WebsocketStatistics>;
-    localPersonIdHash?: SHA256IdHash<Person>;
-    remotePersonIdHash?: SHA256IdHash<Person>;
 }
 
 export interface MsgResponseObject {
@@ -114,7 +112,9 @@ export type FindServiceByChannelAndId = (id: number) => void | AnyFunction;
 
 export interface EncryptedConnectionInterface {
     close(reason?: string): void;
+
     send(message: Uint8Array | string): void;
+
     bufferedAmount: number;
     state: {
         onEnterState: {
@@ -128,12 +128,12 @@ export interface EncryptedConnectionInterface {
 
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
-import type {Person, WebsocketStatistics} from './recipes';
+import type {WebsocketStatistics} from './recipes';
 import type {AnyFunction} from './util/function';
 import {createReadonlyTrackingObj} from './util/object';
 import type {PromiseRejectCb, PromiseResolveCb} from './util/promise';
 import {createTrackingPromise} from './util/promise';
-import type {ElementType, SHA256IdHash} from './util/type-checks';
+import type {ElementType} from './util/type-checks';
 import {isFunction, isInteger, isObject, isString, isSymbol} from './util/type-checks-basic';
 import type {WebsocketRequestHandler} from './websocket-request-handler';
 import {createRequestHandler} from './websocket-request-handler';
