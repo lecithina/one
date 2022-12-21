@@ -103,7 +103,7 @@ describe('Promise helpers tests', () => {
     it('should timeout a 5ms delayed promise with 1ms timeout', async () => {
         let result;
 
-        result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(5)).catch(err => ({
+        result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(10)).catch(err => ({
             isError: err instanceof Error,
             name: err.name,
             msg: err.message
@@ -114,7 +114,7 @@ describe('Promise helpers tests', () => {
             msg: 'UPR-TO: Timeout: [1 ms]'
         });
 
-        result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(5)).catch(err => ({
+        result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(10)).catch(err => ({
             isError: err instanceof Error,
             name: err.name,
             msg: err.message
@@ -215,6 +215,9 @@ describe('Promise helpers tests', () => {
             ),
             expect(await promises[5]).to.equal(4),
             expect(await promises[6]).to.equal(5),
+            // TODO Refactor, occasionally results in
+            //   AssertionError: expected [ 1, 3, 4, 7, 9 ] to deeply equal [ 1, 3, 5, 7, 9 ]
+            //   at n.eval (util-promise-test.ts:218:62)
             expect(await Promise.all(morePromisesA)).to.deep.equal([1, 3, 5, 7, 9]),
             expect(await Promise.all(morePromisesB)).to.deep.equal([2, 4, 6, 8, 10])
         ]);
