@@ -3,7 +3,9 @@
  * @copyright REFINIO GmbH 2022
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
- *
+ */
+
+/**
  * This file implements a set of functions that store secret keys in a key/value store. The key
  * of this store is the hash of a 'Keys' object (that holds the public keys) plus a suffix that
  * indicates if the stored secret key is an encryption key or a sign key.
@@ -13,6 +15,8 @@
  *
  * The values of the key/value store are the secret encryption key and the secret sign key
  * encrypted with a master key.
+ * @private
+ * @module
  */
 
 import type {SecretKey} from '../crypto/encryption';
@@ -60,14 +64,16 @@ export async function storeSecretKeys(
     secretSignKey: SecretSignKey,
     masterKeyManager: MasterKeyManager
 ): Promise<void> {
-    await writePrivateBinaryRaw(
-        filenameForEncryptionKey(keysObjHash),
-        masterKeyManager.encryptDataWithMasterKey(secretEncryptionKey).buffer
-    );
-    await writePrivateBinaryRaw(
-        filenameForSignKey(keysObjHash),
-        masterKeyManager.encryptDataWithMasterKey(secretSignKey).buffer
-    );
+    await Promise.all([
+        writePrivateBinaryRaw(
+            filenameForEncryptionKey(keysObjHash),
+            masterKeyManager.encryptDataWithMasterKey(secretEncryptionKey).buffer
+        ),
+        writePrivateBinaryRaw(
+            filenameForSignKey(keysObjHash),
+            masterKeyManager.encryptDataWithMasterKey(secretSignKey).buffer
+        )
+    ]);
 }
 
 /**
@@ -81,16 +87,17 @@ export async function getSecretKeys(
     keysObjHash: SHA256Hash<Keys>,
     masterKeyManager: MasterKeyManager
 ): Promise<{secretEncryptionKey: SecretKey; secretSignKey: SecretSignKey}> {
+    const [encKey, signKey] = await Promise.all([
+        await readPrivateBinaryRaw(filenameForEncryptionKey(keysObjHash)),
+        await readPrivateBinaryRaw(filenameForSignKey(keysObjHash))
+    ]);
+
     return {
         secretEncryptionKey: ensureSecretKey(
-            masterKeyManager.decryptDataWithMasterKey(
-                new Uint8Array(await readPrivateBinaryRaw(filenameForEncryptionKey(keysObjHash)))
-            )
+            masterKeyManager.decryptDataWithMasterKey(new Uint8Array(encKey))
         ),
         secretSignKey: ensureSecretSignKey(
-            masterKeyManager.decryptDataWithMasterKey(
-                new Uint8Array(await readPrivateBinaryRaw(filenameForSignKey(keysObjHash)))
-            )
+            masterKeyManager.decryptDataWithMasterKey(new Uint8Array(signKey))
         )
     };
 }
