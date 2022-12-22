@@ -23,7 +23,7 @@ import type {Keys} from '../recipes';
 import {STORAGE} from '../storage-base-common';
 import {exists, readPrivateBinaryRaw, writePrivateBinaryRaw} from '../system/storage-base';
 import type {SHA256Hash} from '../util/type-checks';
-import type {MasterKeyManager} from './MasterKeyManager';
+import type {MasterKeyManager} from './master-key-manager';
 
 /**
  * Filename for a secret encryption key of a person.

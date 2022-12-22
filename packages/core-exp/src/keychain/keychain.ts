@@ -16,7 +16,7 @@ import type {KeyPair} from '../crypto/encryption';
 import type {SignKeyPair} from '../crypto/sign';
 import {createCryptoApi, storeKeys} from './key-storage';
 import {hasSecretKeys} from './key-storage-secret';
-import {MasterKeyManager} from './MasterKeyManager';
+import {MasterKeyManager} from './master-key-manager';
 
 const MessageBus = createMessageBus('keychain-person');
 const masterKeyManager = new MasterKeyManager('keychain_masterkey', 'keychain_salt');
