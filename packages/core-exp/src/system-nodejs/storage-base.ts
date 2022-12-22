@@ -651,7 +651,7 @@ export async function appendUTF8SystemMapFile(
  */
 export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
     if (!isString(filename)) {
-        throw createError('SC-RPBR1', {filename});
+        throw createError('SB-RPBR1', {filename});
     }
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
@@ -683,11 +683,11 @@ export async function writePrivateBinaryRaw(
     contents: ArrayBuffer
 ): Promise<void> {
     if (!(contents instanceof ArrayBuffer)) {
-        throw createError('SC-WPBR1', {type: typeof contents, filename});
+        throw createError('SB-WPBR1', {type: typeof contents, filename});
     }
 
     if (!isString(filename)) {
-        throw createError('SC-WPBR2', filename);
+        throw createError('SB-WPBR2', filename);
     }
 
     // Flag 'wx' - Like 'w' but fails if path exists
