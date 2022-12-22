@@ -191,7 +191,7 @@ export async function createDefaultKeys(
     encryptionKeyPair: KeyPair = createKeyPair(),
     signKeyPair: SignKeyPair = createSignKeyPair()
 ): Promise<SHA256Hash<Keys>> {
-    masterKeyManager.isMasterKeyLoaded();
+    masterKeyManager.ensureMasterKeyLoaded();
 
     if (await hasDefaultKeys(owner)) {
         throw createError('KEYCH-HASDEFKEYS');
