@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as Logger from '../lib/logger';
-import {MasterKeyManager} from '../lib/keychain/MasterKeyManager';
+import {MasterKeyManager} from '../lib/keychain/master-key-manager';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 

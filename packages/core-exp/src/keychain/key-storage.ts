@@ -14,7 +14,7 @@ import {createSignKeyPair} from '../crypto/sign';
 import {CryptoApi} from '../crypto/CryptoApi';
 import {getPublicKeys, storePublicKeys} from './key-storage-public';
 import {getSecretKeys, storeSecretKeys} from './key-storage-secret';
-import type {MasterKeyManager} from './MasterKeyManager';
+import type {MasterKeyManager} from './master-key-manager';
 
 /**
  * Store the passed keypairs in the key storage.
