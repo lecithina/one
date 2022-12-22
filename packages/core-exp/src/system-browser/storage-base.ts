@@ -882,7 +882,7 @@ export function appendUTF8SystemMapFile(
 export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
     return new Promise((resolve, reject) => {
         if (!isString(filename)) {
-            throw createError('SC-RPBR1', {filename});
+            throw createError('SB-RPBR1', {filename});
         }
 
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
@@ -890,12 +890,12 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
         const objectStore = transaction.objectStore(STORAGE.PRIVATE);
         const request = objectStore.get(filename);
 
-        request.onerror = () => reject(createError('SC-RPBR2', {err: request.error}));
+        request.onerror = () => reject(createError('SB-RPBR2', {err: request.error}));
 
         request.onsuccess = () =>
             request.result === undefined
                 ? reject(
-                      createError('SC-RPBR3', {
+                      createError('SB-RPBR3', {
                           name: 'FileNotFoundError',
                           filename,
                           type: STORAGE.PRIVATE
@@ -903,7 +903,7 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
                   )
                 : request.result instanceof ArrayBuffer
                 ? resolve(request.result)
-                : reject(createError('SC-RPBR4', {filename}));
+                : reject(createError('SB-RPBR4', {filename}));
     });
 }
 
@@ -917,11 +917,11 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
 export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
     return new Promise((resolve, reject) => {
         if (!(contents instanceof ArrayBuffer)) {
-            throw createError('SC-WPBR1', {type: typeof contents, filename});
+            throw createError('SB-WPBR1', {type: typeof contents, filename});
         }
 
         if (!isString(filename)) {
-            throw createError('SC-WPBR2', filename);
+            throw createError('SB-WPBR2', filename);
         }
 
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
