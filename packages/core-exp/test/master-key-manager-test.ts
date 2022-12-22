@@ -5,7 +5,7 @@ import {MasterKeyManager} from '../lib/keychain/master-key-manager';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
-describe('masterkeymanager test', function cryptoTests() {
+describe('Test the master key manager', function cryptoTests() {
     const instanceOptions = {
         name: 'personA',
         email: 'personA',
