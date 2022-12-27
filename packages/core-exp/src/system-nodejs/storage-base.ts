@@ -659,14 +659,14 @@ export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffe
     return await readFile(normalizeFilename(filename, STORAGE.PRIVATE)).catch(
         (err: NodeJS.ErrnoException) => {
             if (err.code === 'ENOENT') {
-                throw createError('SB-READ3', {
+                throw createError('SB-RPBR3', {
                     name: 'FileNotFoundError',
                     filename,
                     type: STORAGE.PRIVATE
                 });
             }
 
-            throw createError('SB-READ2', err);
+            throw createError('SB-RPBR2', {err, filename});
         }
     );
 }
