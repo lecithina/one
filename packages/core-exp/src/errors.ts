@@ -342,6 +342,10 @@ const ERRORS = {
     'SB-EXISTS': 'No filename given',
     'SB-STORE': 'String undefined or it has zero length',
     'SB-STUV': 'Not implemented',
+    'SB-RPBR1': 'Parameter "filename" is not a string: $filename',
+    'SB-RPBR2': 'Error reading private file "$filename": $err',
+    'SB-RPBR3': 'File $filename not found in storage space "private"',
+    'SB-RPBR4': 'File $filename is not an ArrayBuffer (Browser/IndexedDB-storage-only error)',
     'SB-WPBR1': 'Contents argument (2nd) must be ArrayBuffer, but is $type. File: "$filename"',
     'SB-WPBR2': 'Filename argument (1st) is not a string, value: "$filename"',
     'SB-WPBR3': 'File "$filename" in private storage space already exists',
@@ -362,10 +366,6 @@ const ERRORS = {
     'SC-READ2': 'Reading private file $filename failed, Error: $err',
     'SC-READ3': 'File not found: $filename [private]',
     'SC-LDENC': 'Decryption of private file $filename failed',
-    'SC-RPBR1': 'Parameter "filename" is not a string: $filename',
-    'SC-RPBR2': 'Error reading private file "filename": $err',
-    'SC-RPBR3': 'File $filename not found in storage space "private"',
-    'SC-RPBR4': 'File $filename is not an ArrayBuffer (Browser/IndexedDB-storage-only error)',
 
     'SBD-DEL1': 'No filename given [$type]',
 
