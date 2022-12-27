@@ -21,7 +21,7 @@ import {getPublicKeys} from '../lib/keychain/key-storage-public';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
-describe('keychain unlock test', function cryptoTests() {
+describe('Default keys keychain unlock test', function cryptoTests() {
     const instanceAOptions = {
         name: 'personA',
         email: 'personA',
