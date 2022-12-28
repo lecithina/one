@@ -21,7 +21,7 @@ const instanceOptions: InstanceOptions = {
     initialRecipes: []
 };
 
-describe('ONE instance setup tests', async () => {
+describe('Instance tests', async () => {
     it('should fail to find the instance', async () => {
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.false;
