@@ -888,7 +888,7 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
 
         const objectStore = transaction.objectStore(STORAGE.PRIVATE);
-        const request = objectStore.get(filename);
+        const request = objectStore.get(encryptKey(filename));
 
         request.onerror = () => reject(createError('SB-RPBR2', {err: request.error}));
 
@@ -902,7 +902,7 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
                       })
                   )
                 : request.result instanceof ArrayBuffer
-                ? resolve(request.result)
+                ? resolve(decrypt(request.result) as ArrayBuffer)
                 : reject(createError('SB-RPBR4', {filename}));
     });
 }
@@ -929,7 +929,7 @@ export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): 
         transaction.oncomplete = () => resolve();
 
         const objectStore = transaction.objectStore(STORAGE.PRIVATE);
-        const request = objectStore.add(contents, filename);
+        const request = objectStore.add(encrypt(contents), encryptKey(filename));
 
         request.onerror = () => {
             if ((request.error as DOMException).name === 'ConstraintError') {

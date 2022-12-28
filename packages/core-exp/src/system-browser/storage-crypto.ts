@@ -16,7 +16,7 @@ import {createError} from '../errors';
 import {STORAGE} from '../storage-base-common';
 import {isString} from '../util/type-checks-basic';
 import {deriveBinaryKey} from './crypto-scrypt';
-import {getDbInstance, readPrivateBinaryRaw, writePrivateBinaryRaw} from './storage-base';
+import {getDbInstance} from './storage-base';
 
 /**
  * @private
@@ -221,6 +221,42 @@ export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
         : message.buffer.slice(message.byteOffset, message.byteOffset + message.byteLength);
 }
 
+function readPrivate(filename: string): Promise<ArrayBuffer> {
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
+
+        transaction.onerror = () =>
+            reject(createError('SC-READ1', {err: transaction.error, filename}));
+
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
+        const request = objectStore.get(filename);
+
+        request.onerror = () => reject(createError('SC-READ2', {err: transaction.error, filename}));
+
+        request.onsuccess = () =>
+            request.result === undefined
+                ? reject(
+                      createError('SC-READ3', {
+                          name: 'FileNotFoundError',
+                          filename,
+                          type: STORAGE.PRIVATE
+                      })
+                  )
+                : resolve(request.result);
+    });
+}
+
+function writePrivate(filename: string, contents: ArrayBuffer): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(createError('SC-WRITE1', transaction.error));
+
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
+        objectStore.add(contents, filename);
+    });
+}
+
 /**
  * Used to create a new random key or nonce, and then save them in the IndexedDB under the given
  * name, encrypted using the given secret-derived symmetric key.
@@ -244,10 +280,7 @@ async function createRandomBufAndSaveEncrypted(
     box.set(nonce, 0);
     box.set(encrypted, nonce.byteLength);
 
-    await writePrivateBinaryRaw(
-        name,
-        box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength)
-    );
+    await writePrivate(name, box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength));
 
     return msg;
 }
@@ -260,7 +293,7 @@ async function createRandomBufAndSaveEncrypted(
  * @returns {Promise<Uint8Array>}
  */
 async function loadKey(keyFromSecret: Uint8Array, filename: string): Promise<Uint8Array> {
-    const box = new Uint8Array(await readPrivateBinaryRaw(filename));
+    const box = new Uint8Array(await readPrivate(filename));
     const nonce = box.slice(0, secretbox.nonceLength);
     const encrypted = box.slice(secretbox.nonceLength);
     const decrypted = secretbox.open(encrypted, nonce, keyFromSecret);
@@ -279,7 +312,7 @@ async function loadKey(keyFromSecret: Uint8Array, filename: string): Promise<Uin
  * @returns {Promise<KeysAndNonce>}
  */
 async function loadKeys(secret: string): Promise<KeysAndNonce> {
-    const nonceForKeyFromSecret = new Uint8Array(await readPrivateBinaryRaw('SN'));
+    const nonceForKeyFromSecret = new Uint8Array(await readPrivate('SN'));
     const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
 
     return {
@@ -300,7 +333,7 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
     const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
 
     // SN, Nonce for the secret-derived key, remains unencrypted, by necessity
-    await writePrivateBinaryRaw(
+    await writePrivate(
         'SN',
         nonceForKeyFromSecret.buffer.slice(
             nonceForKeyFromSecret.byteOffset,
@@ -439,7 +472,7 @@ export async function _changeStoragePassword(oldSecret: string, newSecret: strin
         storageEncryptionKey: sk
     } = await loadKeys(oldSecret);
 
-    const nonceForKeyFromSecret = new Uint8Array(await readPrivateBinaryRaw('SN'));
+    const nonceForKeyFromSecret = new Uint8Array(await readPrivate('SN'));
     const derivedKey = await deriveBinaryKey(newSecret, nonceForKeyFromSecret, secretbox.keyLength);
 
     await executePwChange(derivedKey, fk, fn, sk);
