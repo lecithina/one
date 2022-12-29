@@ -282,7 +282,7 @@ const ERRORS = {
     'SB-NO-INIT1': 'Storage not initialized',
     'SB-NO-INIT2': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
-    'SB-INIT2': 'IndexedDB with name "$name" is already open, close it first',
+    'SB-INIT2': 'IndexedDB with name "$dbName" is already open, close it first',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
     'SB-INIT4':
         'Parameter nHashCharsForSubDirs is $nHashCharsForSubDirs - but only 0 (or undefined) is ' +
@@ -342,6 +342,14 @@ const ERRORS = {
     'SB-EXISTS': 'No filename given',
     'SB-STORE': 'String undefined or it has zero length',
     'SB-STUV': 'Not implemented',
+    'SB-RPBR1': 'Parameter "filename" is not a string: $filename',
+    'SB-RPBR2': 'Error reading private file "$filename": $err',
+    'SB-RPBR3': 'File $filename not found in storage space "private"',
+    'SB-RPBR4': 'File $filename is not an ArrayBuffer (Browser/IndexedDB-storage-only error)',
+    'SB-WPBR1': 'Contents argument (2nd) must be ArrayBuffer, but is $type. File: "$filename"',
+    'SB-WPBR2': 'Filename argument (1st) is not a string, value: "$filename"',
+    'SB-WPBR3': 'File "$filename" in private storage space already exists',
+    'SB-WPBR4': 'Error writing file "$filename" in private storage space: $err',
 
     'SC-EK1': 'filenameEncryptionKey is null',
     'SC-EK2': 'filenameNonce is null',
@@ -353,18 +361,11 @@ const ERRORS = {
     'SC-DEC2': '"contents" is not an ArrayBuffer, is typeof $type',
     'SC-DEC3': 'Decryption of the inner box failed (result is null)',
     'SC-DEC4': 'Expected text flag to be either string: $S or binary: $B, but found $textFlag',
+    'SC-INIT1': 'File not found: $filename',
     'SC-READ1': 'Reading private file $filename failed, Error: $err',
     'SC-READ2': 'Reading private file $filename failed, Error: $err',
     'SC-READ3': 'File not found: $filename [private]',
     'SC-LDENC': 'Decryption of private file $filename failed',
-    'SC-RPBR1': 'Parameter "filename" is not a string: $filename',
-    'SC-RPBR2': 'Error reading private file "filename": $err',
-    'SC-RPBR3': 'File $filename not found in storage space "private"',
-    'SC-RPBR4': 'File $filename is not an ArrayBuffer (Browser/IndexedDB-storage-only error)',
-    'SC-WPBR1': 'Parameter "contents" for file $filename is not an ArrayBuffer: $type',
-    'SC-WPBR2': 'Parameter "filename" is not a string: $filename',
-    'SC-WPBR3': 'File $filename in private storage space already exists',
-    'SC-WPBR4': 'Error writing file $filename in private storage space: $err',
 
     'SBD-DEL1': 'No filename given [$type]',
 

@@ -10,6 +10,7 @@ import {
     deleteInstance,
     instanceExists
 } from '../lib/instance';
+import * as StorageTestInit from './_helpers';
 
 const instanceOptions: InstanceOptions = {
     name: 'instance-function-tests',
@@ -21,7 +22,10 @@ const instanceOptions: InstanceOptions = {
     initialRecipes: []
 };
 
-describe('ONE instance setup tests', async () => {
+describe('Instance tests', async () => {
+    before(() => StorageTestInit.remove());
+    after(() => StorageTestInit.remove());
+
     it('should fail to find the instance', async () => {
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.false;
