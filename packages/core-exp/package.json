@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.3.26",
+    "version": "0.3.27",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
@@ -21,7 +21,8 @@
         "prepare": "node scripts/prepare.js",
         "build": "node ./scripts/build.js",
         "test": "npx --no-install mocha test/*-test.js --exit",
-        "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json"
+        "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json",
+        "comm-server": "node ./test/_communication-server.js -b"
     },
     "files": [
         "LICENSE.md",
