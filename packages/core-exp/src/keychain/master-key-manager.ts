@@ -110,7 +110,7 @@ export class MasterKeyManager {
     /**
      * Ensures, that the master is loaded, if not it throws.
      */
-    public isMasterKeyLoaded(): void {
+    public ensureMasterKeyLoaded(): void {
         if (this.#masterKey === null) {
             throw createError('KEYMKM-NOKEY');
         }

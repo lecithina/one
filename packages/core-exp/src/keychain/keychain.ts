@@ -4,6 +4,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import type {CryptoApi} from '../crypto/CryptoApi';
 import {createKeyPair} from '../crypto/encryption';
 import {createSignKeyPair} from '../crypto/sign';
@@ -16,7 +17,7 @@ import type {KeyPair} from '../crypto/encryption';
 import type {SignKeyPair} from '../crypto/sign';
 import {createCryptoApi, storeKeys} from './key-storage';
 import {hasSecretKeys} from './key-storage-secret';
-import {MasterKeyManager} from './MasterKeyManager';
+import {MasterKeyManager} from './master-key-manager';
 
 const MessageBus = createMessageBus('keychain-person');
 const masterKeyManager = new MasterKeyManager('keychain_masterkey', 'keychain_salt');
@@ -190,7 +191,7 @@ export async function createDefaultKeys(
     encryptionKeyPair: KeyPair = createKeyPair(),
     signKeyPair: SignKeyPair = createSignKeyPair()
 ): Promise<SHA256Hash<Keys>> {
-    masterKeyManager.isMasterKeyLoaded();
+    masterKeyManager.ensureMasterKeyLoaded();
 
     if (await hasDefaultKeys(owner)) {
         throw createError('KEYCH-HASDEFKEYS');
