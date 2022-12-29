@@ -28,6 +28,7 @@
         "outDir": "../lib",
         "removeComments": true,
         "sourceMap": true,
+        "stripInternal": true,
         "strict": true,
         "target": "ESNext",
         "tsBuildInfoFile": "../tsconfig.src.tsbuildinfo",
