@@ -13,8 +13,8 @@
 import {createError} from '../errors';
 import {STORAGE} from '../storage-base-common';
 import type {StorageDirTypes} from '../storage-base-common';
-import {getDbInstance} from './storage-base';
-import {getEncryptAllStorageFlag, encryptKey} from './storage-crypto';
+import {getDbInstance, shouldBeEncrypted} from './storage-base';
+import {encryptKey} from './storage-crypto';
 
 /**
  * This method removes an entry from the IndexedDB database. If the key does not exist nothing
@@ -49,7 +49,7 @@ export function deleteFile(
         // According to https://stackoverflow.com/a/14636293/544779 there will be no error if
         // the key does not exist - which is what we want.
         const request = objectStore.delete(
-            getEncryptAllStorageFlag() || type === STORAGE.PRIVATE ? encryptKey(filename) : filename
+            shouldBeEncrypted(type) ? encryptKey(filename) : filename
         );
 
         request.onerror = () => reject(createError('SBD-DEL2', request.error));

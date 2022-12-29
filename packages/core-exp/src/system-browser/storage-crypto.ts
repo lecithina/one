@@ -31,9 +31,6 @@ interface KeysAndNonce {
     filenameNonce: Uint8Array;
 }
 
-// "private" is always encrypted
-let encryptAllStorage = false;
-
 // Loaded by initEncryption(), kept in RAM
 let storageEncryptionKey: null | Uint8Array = null;
 let filenameEncryptionKey: null | Uint8Array = null;
@@ -44,16 +41,6 @@ let filenameNonce: null | Uint8Array = null;
 // every time.
 const ENCODER = new TextEncoder();
 const DECODER = new TextDecoder();
-
-/**
- * Returns the value of the boolean flag for storage encryption. This function allows other
- * storage modules that read or write objects to query the flag.
- * @static
- * @returns {boolean}
- */
-export function getEncryptAllStorageFlag(): boolean {
-    return encryptAllStorage;
-}
 
 // Because of encryption everything is stored as ArrayBuffer inside the IndexedDB. We need to
 // return the contents in the original form - strings or ArrayBuffer, so we add a flag to the
@@ -372,14 +359,9 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
  * @static
  * @param {string} secret - The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
- * @param {boolean} encryptStorage
  * @returns {Promise<undefined>}
  */
-export async function initEncryption(secret: string, encryptStorage: boolean): Promise<void> {
-    // Note: Storage area "private" is always encrypted (browser), so we always have to set up and
-    // load keys even if this is set to `false`.
-    encryptAllStorage = encryptStorage;
-
+export async function initEncryption(secret: string): Promise<void> {
     try {
         ({storageEncryptionKey, filenameEncryptionKey, filenameNonce} = await loadKeys(secret));
     } catch (err) {
@@ -460,6 +442,7 @@ function executePwChange(
 
 /**
  * @private
+ * @internal
  * @async
  * @param {string} oldSecret
  * @param {string} newSecret

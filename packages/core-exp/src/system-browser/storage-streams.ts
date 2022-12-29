@@ -27,8 +27,8 @@ import {createTrackingPromise} from '../util/promise';
 import type {SHA256Hash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
-import {getDbInstance, writeUTF8TextFile} from './storage-base';
-import {decrypt, encryptKey, getEncryptAllStorageFlag} from './storage-crypto';
+import {getDbInstance, shouldBeEncrypted, writeUTF8TextFile} from './storage-base';
+import {decrypt, encryptKey} from './storage-crypto';
 
 /**
  * @private
@@ -69,9 +69,7 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
         transaction.onerror = () => reject(createError('SST-RSB', transaction.error));
 
         const objectStore = transaction.objectStore(STORAGE.OBJECTS);
-        const request = objectStore.get(
-            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
-        );
+        const request = objectStore.get(shouldBeEncrypted() ? encryptKey(filename) : filename);
 
         request.onerror = () => reject(createError('SST-RSB', request.error));
 
@@ -95,7 +93,7 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
                 // The try/catch is for the decrypt(), without it any errors thrown from there
                 // would be uncaught
                 try {
-                    r = getEncryptAllStorageFlag() ? decrypt(request.result) : request.result;
+                    r = shouldBeEncrypted() ? decrypt(request.result) : request.result;
                 } catch (err) {
                     reject(err);
                 }
