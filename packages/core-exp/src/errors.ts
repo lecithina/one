@@ -265,7 +265,7 @@ const ERRORS = {
         'The given mapName "$mapName" is invalid:\n' +
         'Expecting {SHA-256-Hex}.Object.{ONE-Object-Type-Name}\n' +
         'Looks like hash: $isHash,\n' +
-        'Has ".Object." between hash and type at position 64: $hasDot,\n' +
+        'Has ".Object." between hash and type at position 64: $hasObject,\n' +
         'Valid ONE object type "$type", hasRecipe: $isValidType',
     'RMQ-AE2':
         'The given mapName "$mapName" is invalid:\n' +
