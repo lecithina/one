@@ -295,7 +295,7 @@ export function createRequestFunctions(
             );
 
             // We need to do this without any chum interaction in between, because it is
-            // imperative, that either both wirtes happen, or none. This is not completely
+            // imperative, that either both writes happen, or none. This is not completely
             // foolproof, but it is better than the version before, that first wrote the object
             // and then requested the meta object
             const objResult = await storeVersionedObjectOmitVersionMap(obj);
