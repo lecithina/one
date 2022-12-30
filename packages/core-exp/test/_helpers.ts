@@ -128,7 +128,7 @@ export async function init({
         instanceSignKeyPair,
         wipeStorage: deleteDb,
         encryptStorage,
-        directory: isBrowser ? dbKey : 'test/' + dbKey,
+        directory: 'test/' + dbKey,
         initialRecipes,
         initiallyEnabledReverseMapTypes: new Map(initiallyEnabledReverseMapTypes),
         initiallyEnabledReverseMapTypesForIdObjects: new Map(
@@ -159,7 +159,7 @@ export async function remove(instanceName = 'test', email = 'test@test.com'): Pr
         // Ignore
     }
 
-    SettingsStore.clear();
+    await SettingsStore.clear();
 }
 
 /**

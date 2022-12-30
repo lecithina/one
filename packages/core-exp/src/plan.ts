@@ -232,7 +232,7 @@ import type {
     UnversionedObjectResult,
     VersionedObjectResult
 } from './storage';
-import {CREATION_STATUS} from './storage-base-common';
+import {CREATION_STATUS, STORAGE} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {writeUTF8TextFile} from './system/storage-base';
 import {deleteFile} from './system/storage-base-delete-file';
@@ -355,7 +355,7 @@ async function createNewPlanResult<M extends string>(
     args: readonly any[]
 ): Promise<PlanResult<M>> {
     const initialPlanObjMicrodata = convertObjToMicrodata(planObj);
-    const planStatus = await writeUTF8TextFile(initialPlanObjMicrodata, planHash, 'tmp');
+    const planStatus = await writeUTF8TextFile(initialPlanObjMicrodata, planHash, STORAGE.TMP);
 
     // Unexpected: This should never happen if temp. storage was cleaned and aborted Plans
     // handled on instance initialization.
@@ -439,7 +439,7 @@ async function createNewPlanResult<M extends string>(
             // reported by the outer code. In either case we can ignore this inner error.
         }
 
-        await deleteFile(planHash, 'tmp');
+        await deleteFile(planHash, STORAGE.TMP);
 
         err.planHash = planHash;
 
@@ -508,7 +508,7 @@ async function createNewPlanResult<M extends string>(
 
     // Those two can safely run in parallel.
     await Promise.all([
-        deleteFile(planHash, 'tmp'),
+        deleteFile(planHash, STORAGE.TMP),
         // Since the Plan object contains hash links we need to call the handler that writes
         // or updates the reverse maps for the target objects to point to the Plan object, something
         // the regular object storing functions for both versioned and unversioned objects does too

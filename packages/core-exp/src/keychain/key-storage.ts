@@ -4,6 +4,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import type {UnversionedObjectResult} from '../storage';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import type {Instance, Keys, Person} from '../recipes';
@@ -14,7 +15,7 @@ import {createSignKeyPair} from '../crypto/sign';
 import {CryptoApi} from '../crypto/CryptoApi';
 import {getPublicKeys, storePublicKeys} from './key-storage-public';
 import {getSecretKeys, storeSecretKeys} from './key-storage-secret';
-import type {MasterKeyManager} from './MasterKeyManager';
+import type {MasterKeyManager} from './master-key-manager';
 
 /**
  * Store the passed keypairs in the key storage.

@@ -26,15 +26,13 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
-import {promises} from 'fs';
+import {readdir, readFile} from 'fs/promises';
 import {join} from 'path';
 
 import type {Module} from '../recipes';
 import {createError} from '../errors';
 import {createSingleObjectThroughPurePlan} from '../plan';
 import type {VersionedObjectResult} from '../storage';
-
-const {readdir, readFile} = promises;
 
 /**
  * Look at the JS files in the given directory, or under ../modules/ of none is given, and

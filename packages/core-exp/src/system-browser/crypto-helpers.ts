@@ -11,16 +11,8 @@
  */
 
 import type {CLOB, OneObjectTypes} from '../recipes';
+import {uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string';
 import type {SHA256Hash} from '../util/type-checks';
-
-/**
- * @private
- * @param {Uint8Array} array
- * @returns {string}
- */
-function uint8ArrayToHex(array: Uint8Array): string {
-    return array.reduce((prev, curr) => prev + curr.toString(16).padStart(2, '0'), '');
-}
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -38,7 +30,7 @@ export async function createCryptoHash<T extends OneObjectTypes | CLOB>(
     const encoder = new TextEncoder();
     const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(s));
     const hashArray = new Uint8Array(hashBuffer);
-    return uint8ArrayToHex(hashArray) as SHA256Hash<T>;
+    return uint8arrayToHexString(hashArray) as unknown as SHA256Hash<T>;
 }
 
 /**

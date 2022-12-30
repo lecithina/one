@@ -6,6 +6,7 @@
  */
 
 import {createMessageBus} from './message-bus';
+import {STORAGE} from './storage-base-common';
 // import * as PromiseUtils from './promise';
 // import * as VersionMapQuery from './version-map-query';
 // import * as ReverseMapQuery from './reverse-map-query';
@@ -48,7 +49,7 @@ const MessageBus = createMessageBus('plan-rollback');
 //     const allHashes = await StorageBase.listAllObjectHashes();
 //
 //     // "allSettled" because there may be unknown types for which we don't know the recipes,
-//     // which is okay because we only care about Plan objects but they cause a rejected
+//     // which is okay because we only care about Plan objects, but they cause a rejected
 //     // promise.
 //     const types = await PromiseUtils.allSettled(
 //         // We assume it's okay to start a huge amount of I/O requests in parallel, that the
@@ -156,7 +157,7 @@ export async function rollback(planHash: SHA256Hash): Promise<void> {
 
     // At the very least remove the Plan file if it exists in object storage as well as the one
     // in temporary storage. If the Plan finished only the former exists, otherwise only the latter.
-    await Promise.all([deleteFile(planHash, 'objects'), deleteFile(planHash, 'tmp')]);
+    await Promise.all([deleteFile(planHash, STORAGE.OBJECTS), deleteFile(planHash, STORAGE.TMP)]);
 
     // // Versioned objects can be rolled back easily because through their ReverseMaps we know if
     // // they are referenced from somewhere else. THE OBJECTS MAY POINT TO EACH OTHER! The objects

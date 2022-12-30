@@ -28,7 +28,11 @@
 
 /* eslint-disable no-console */
 
-import {parse} from 'url';
+import {spawn} from 'child_process';
+import {openSync} from 'fs';
+import {join} from 'path';
+import {URL} from 'url';
+
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
@@ -55,13 +59,17 @@ interface RegistrationRequestMsg {
  */
 const Groups: Map<string, Set<WebSocket>> = new Map();
 
+let wss: undefined | WebSocket.Server = undefined;
+let verbose = true;
+let logMessages = false;
+
 /**
  * @private
  * @param {...*} args
  * @returns {undefined}
  */
 function log(...args: unknown[]): void {
-    if (!suppressLogs) {
+    if (verbose) {
         console.log(...args);
     }
 }
@@ -135,6 +143,7 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     const currentMembers: undefined | Set<WebSocket> = Groups.get(groupName);
 
     if (currentMembers === undefined) {
+        log(`Add 1st member to group ${groupName}`);
         Groups.set(groupName, new Set([ws]));
         // Still waiting for the 2nd group member
         return groupName;
@@ -152,6 +161,8 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
     }
 
     currentMembers.add(ws);
+
+    log(`Add member nr. ${currentMembers.size} to group ${groupName}`);
 
     broadcastMessageToGroup(
         groupName,
@@ -183,7 +194,9 @@ function broadcastMessageToGroup(
         throw new Error(`No member Set object for group ${groupName}`);
     }
 
-    log('Broadcast: ' + message);
+    if (logMessages) {
+        log('Broadcast: ' + message);
+    }
 
     for (const memberWs of allMemberWs.values()) {
         // Don't send the message to the client that sent it in the first place - unless
@@ -193,9 +206,6 @@ function broadcastMessageToGroup(
         }
     }
 }
-
-let wss: undefined | WebSocket.Server = undefined;
-let suppressLogs = false;
 
 /**
  * @private
@@ -219,7 +229,7 @@ function onConnection(ws: WebSocket): void {
         log(`Terminate a client in group ${groupName}.`);
 
         ws.terminate();
-    }, 30000);
+    }, 10000);
 
     ws.on('pong', (): void => {
         isAlive = true;
@@ -251,8 +261,6 @@ function onConnection(ws: WebSocket): void {
     ws.onmessage = (ev: {data: WebSocket.Data; type: string; target: WebSocket}) => {
         const message = ev.data as any;
 
-        log(message);
-
         if (isString(groupName)) {
             broadcastMessageToGroup(groupName, message, ws);
         } else {
@@ -261,7 +269,7 @@ function onConnection(ws: WebSocket): void {
     };
 
     ws.onerror = (ev: {error: any; message: string; type: string; target: WebSocket}): void => {
-        console.error('Client error:', ev);
+        log('Client error:', ev);
         ws.close(4003);
     };
 }
@@ -272,19 +280,23 @@ function onConnection(ws: WebSocket): void {
  * @param {object} [options]
  * @param {string} options.host
  * @param {number} options.port
- * @param {boolean} [options.silent= false]
+ * @param {boolean} [options.silent=false]
+ * @param {boolean} [options.logMsgs=false]
  * @returns {undefined}
  */
 export function start({
     host = 'localhost',
     port = 8000,
-    silent = false
+    silent = false,
+    logMsgs = false
 }: {
     host?: string;
     port?: number;
     silent?: boolean;
+    logMsgs?: boolean;
 } = {}): void {
-    suppressLogs = silent;
+    verbose = !silent;
+    logMessages = logMsgs;
 
     log(`Starting WebSocket server at ${host}:${port}`);
 
@@ -310,16 +322,94 @@ const defaultServerUrl = 'ws://localhost:8000';
 
 function printUsage(): void {
     console.log(`
-Usage: node test/_communication-server.js  
+Usage: node test/_communication-server.js
 
 Options:
 
-  h | help | -h | --help    Show this usage text.    
+  h | help | -h | --help    Show this usage text.
+  -b                     Start in the background and detach
   -url [URL]             Communication server url,   Default: ${defaultServerUrl}
-  -verbose               Prints console messages, Default: false
-    `);
+  -silent                Do not print any console status messages
+  -logMessages           Print (console) every single message event (can be a lot)
+`);
 }
 
+/**
+ * For command line arguments with two parts like `./script.js -name value`, when given the name
+ * this function returns the value string part of the given argument, or undefined if the name
+ * is not part of the argument array.
+ *
+ * Example of argument array:
+ *
+ * ```
+ * $  node ./script.js -b -url localhost:8000
+ * [
+ *   'C:\\Program Files\\nodejs\\node.exe',
+ *   'C:\\Users\\user\\path\\script.js',
+ *   '-b',
+ *   '-url',
+ *   'localhost:8000'
+ ]
+ * ```
+ *
+ * The result of calling `getArgValue('-url')` would be 'localhost:8000'.
+ * @param {string} name
+ * @returns {string | void}
+ */
+function getArgValue(name: string): string | void {
+    if (process.argv.includes(name)) {
+        const value = process.argv[process.argv.findIndex(arg => arg === name) + 1];
+
+        if (value.startsWith('-')) {
+            throw new Error(
+                `Parameter for argument "${name}" mssing, instead found next argument "${value}"`
+            );
+        }
+
+        return value;
+    }
+}
+
+// For browser tests mostly, which cannot communicate with the comm.server to shut it down after
+// the tests are done and the test index.html file is closed.
+// The index.html page starts an unused WebSocket connection to the special WS server. If there
+// is no "pong" reaction it means there is no connection to any client, and the comm.server will
+// auto-shutdown after a while.
+let autoExitTimeout: NodeJS.Timeout;
+
+function resetAutoExitTimer(): void {
+    clearTimeout(autoExitTimeout);
+    autoExitTimeout = setTimeout(() => {
+        stop();
+        log('Background comm.server auto-exit timeout, now exiting.');
+        process.exit(0);
+    }, 60000);
+}
+
+function onKeepAliveConnection(ws: WebSocket): void {
+    log('A keep-alive client connected.');
+
+    const interval = setInterval(() => {
+        ws.ping();
+    }, 5000);
+
+    ws.on('pong', (): void => {
+        resetAutoExitTimer();
+    });
+
+    ws.onclose = () => {
+        log('Keep-alive client disconnected.');
+        clearInterval(interval);
+    };
+
+    ws.onerror = (ev: {error: any; message: string; type: string; target: WebSocket}): void => {
+        log('Keep-alive client error:', ev);
+        ws.close(4003);
+    };
+}
+
+// Started from the command line?
+// https://stackoverflow.com/a/45137096/544779
 if (require.main === module) {
     if (
         process.argv.includes('h') ||
@@ -331,20 +421,61 @@ if (require.main === module) {
         process.exit(0);
     }
 
-    let commServerUrl;
+    const commServerUrl = getArgValue('-url') || defaultServerUrl;
 
-    if (process.argv.includes('-url')) {
-        commServerUrl = process.argv[process.argv.findIndex(arg => arg.startsWith('-url')) + 1];
-    } else {
-        commServerUrl = defaultServerUrl;
+    verbose = !process.argv.includes('-silent');
+    logMessages = process.argv.includes('-logMessages');
+
+    const backgroundLog = join(__dirname, 'comm-server.log');
+
+    // Executed by the PARENT
+    if (process.argv.includes('-b')) {
+        log('Respawning in the background (output written to PROJECT_DIR/test/comm-server.log)...');
+
+        const outLog = process.argv.includes('-b') ? openSync(backgroundLog, 'a') : undefined;
+
+        const subprocess = spawn(
+            'node',
+            [
+                __filename,
+                `-url ${commServerUrl}`,
+                verbose ? '' : '-silent',
+                logMessages ? '-logMessages' : '',
+                'background' // Flag for the spawn
+            ],
+            {
+                detached: true,
+                stdio: ['ignore', outLog, outLog]
+            }
+        );
+
+        // Don't wait for the spawned process to exit
+        subprocess.unref();
+
+        process.exit(0);
     }
 
-    const silent = !process.argv.includes('-verbose');
+    const {hostname, port} = new URL(commServerUrl);
 
-    const urlObj = parse(commServerUrl);
-    const {hostname, port} = urlObj;
-
-    if (hostname && port) {
-        start({host: hostname, port: parseInt(port, 10), silent});
+    if (hostname === '' || port === '') {
+        throw new Error(`No hostname or port, ${hostname}:${port}`);
     }
+
+    if (process.argv.includes('background')) {
+        // Automatic shutdown of the comm.server after a minute of not having any browser-test
+        // client. It is independent of any test actually using the comm.server - the index.html
+        // test page opens an otherwise unused WebSocket to a special "keep-alive ws server"
+        // whose only job is to ping-pong to keep the automatic shutdown delayed with each
+        // successful pong.
+        const keepAliveConnection = new WebSocketServer({
+            host: hostname,
+            port: parseInt(port, 10) + 1
+        });
+        keepAliveConnection.on('connection', onKeepAliveConnection);
+        log(`Spawned in the background: Keep-alive service ${commServerUrl} started`);
+
+        resetAutoExitTimer();
+    }
+
+    start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
 }

@@ -4,6 +4,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import type {CryptoApi} from '../crypto/CryptoApi';
 import {createKeyPair} from '../crypto/encryption';
 import {createSignKeyPair} from '../crypto/sign';
@@ -16,7 +17,7 @@ import type {KeyPair} from '../crypto/encryption';
 import type {SignKeyPair} from '../crypto/sign';
 import {createCryptoApi, storeKeys} from './key-storage';
 import {hasSecretKeys} from './key-storage-secret';
-import {MasterKeyManager} from './MasterKeyManager';
+import {MasterKeyManager} from './master-key-manager';
 
 const MessageBus = createMessageBus('keychain-person');
 const masterKeyManager = new MasterKeyManager('keychain_masterkey', 'keychain_salt');
@@ -115,7 +116,7 @@ export async function getListOfIncompleteKeys(
 /**
  * Get a list of complete keys associated with a person.
  *
- * Note: You can trost complete keys, because the secret part can only be written by yourself.
+ * Note: You can trust complete keys, because the secret part can only be written by yourself.
  *
  * @param {SHA256IdHash<Person | Instance>} owner
  * @returns {Promise<Array<{keys: SHA256Hash<Keys>, default: boolean}>>}
@@ -145,7 +146,7 @@ export async function getDefaultKeys(
     const defaultKeys = listOfKeys.filter(keys => keys.default);
 
     if (defaultKeys.length === 0) {
-        throw createError('KEYCH-NODEFKEYS');
+        throw createError('KEYCH-NODEFKEYS', {owner});
     }
 
     if (defaultKeys.length > 1) {
@@ -174,7 +175,7 @@ export async function hasDefaultKeys(owner: SHA256IdHash<Person | Instance>): Pr
 // ######## Keys creation ########
 
 /**
- * Create new default encryption and sign keypairs for a person.
+ * Create new default encryption and sign key pairs for a person.
  *
  * If a default keypair already exists, this function will fail. At the moment this is to ensure,
  * that we only have a single private key for a person (will change in the future - but makes things
@@ -190,7 +191,7 @@ export async function createDefaultKeys(
     encryptionKeyPair: KeyPair = createKeyPair(),
     signKeyPair: SignKeyPair = createSignKeyPair()
 ): Promise<SHA256Hash<Keys>> {
-    masterKeyManager.isMasterKeyLoaded();
+    masterKeyManager.ensureMasterKeyLoaded();
 
     if (await hasDefaultKeys(owner)) {
         throw createError('KEYCH-HASDEFKEYS');

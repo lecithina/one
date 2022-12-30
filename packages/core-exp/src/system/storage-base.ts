@@ -12,8 +12,9 @@
  */
 
 import {createError} from '../errors';
-import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
-import type {FileCreation, FileCreationStatus} from '../storage';
+import type {HashTypes, Instance} from '../recipes';
+import type {FileCreationStatus} from '../storage';
+import {STORAGE} from '../storage-base-common';
 import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
@@ -121,7 +122,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
  */
 export async function readUTF8TextFile(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     throw createError('DUMMY');
 }
@@ -147,11 +148,11 @@ export async function readUTF8TextFile(
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export async function readASCIITextFileSection(
+export async function readTextFileSection(
     filename: string,
     offset: number,
     length: number,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     throw createError('DUMMY');
 }
@@ -172,7 +173,7 @@ export async function readASCIITextFileSection(
 export async function writeUTF8TextFile(
     contents: string,
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }
@@ -190,16 +191,16 @@ export async function writeUTF8TextFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('version-maps'|'reverse-maps')} type
+ * @param {('vmaps'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "reverse-maps" or "version-maps"
+ * parameter is not "rmaps" or "vmaps"
  */
 export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
     throw createError('DUMMY');
 }
@@ -213,18 +214,49 @@ export async function writeUTF8SystemMapFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('version-maps'|'reverse-maps')} type
+ * @param {('vmaps'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "reverse-maps" or "version-maps"
+ * parameter is not "rmaps" or "vmaps"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
+    throw createError('DUMMY');
+}
+
+/**
+ * Reads a binary file from storage space "private". Storage encryption is ignored, the raw file is
+ * returned.
+ *
+ * ### Platform difference
+ *
+ * On node.js the file's contents always is returned as `ArrayBuffer`, even if it is a UTF-8 text
+ * file. On web browser platforms, using IndexeddDB as backend, we store either strings or
+ * `ArrayBuffer` and get exactly that back. To ensure the function always returns only `ArryBuffer`,
+ * on that platform the function includes a check of the type of the returned object and rejects
+ * with an Error if it is not `ArrayBuffer`.
+ * @static
+ * @async
+ * @param {string} filename
+ * @returns {Promise<ArrayBuffer>}
+ */
+export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
+    throw createError('DUMMY');
+}
+
+/**
+ * Write a binary file from storage space "private". Storage encryption is ignored, the raw
+ * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
+ * @param {string} filename
+ * @param {ArrayBuffer} contents
+ * @returns {Promise<void>}
+ */
+export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
     throw createError('DUMMY');
 }
 
@@ -264,7 +296,7 @@ export async function getNCharacters(
  */
 export async function exists(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<boolean> {
     throw createError('DUMMY');
 }
@@ -292,7 +324,7 @@ export async function exists(
  */
 export async function fileSize(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<number> {
     throw createError('DUMMY');
 }
@@ -334,29 +366,6 @@ export async function listAllReverseMapNames(): Promise<string[]> {
  * if the given string does not look like ONE object microdata
  */
 export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
-    throw createError('DUMMY');
-}
-
-/**
- * The string will be stored under the name resulting from calculation of a crypto-hash over the
- * string.
- *
- * This function is safe to be used in multi-step asynchronous writing operations: It only
- * writes to files using their contents' SHA-256 as filename. That means even if, as part
- * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
- * possible to lose anything.
- *
- * **This function is not atomic.** Its two steps of creating the SHA-256 hash and of storing
- * the string are independent "await"-ed asynchronous operations, another store operation could
- * take place in between, if scheduled.
- * @static
- * @async
- * @param {string} str - A UTF-8 string
- * @returns {Promise<FileCreation>} A promise with the result of the object creation.
- */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
-    str: string
-): Promise<FileCreation<T>> {
     throw createError('DUMMY');
 }
 

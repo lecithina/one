@@ -16,12 +16,10 @@
  * of always reading the entire version map followed by a string operation to get the desired line.
  */
 
-import {promises} from 'fs';
+import {access, mkdir, open, rm, readFile, writeFile} from 'fs/promises';
 import {basename, join} from 'path';
 import {createRandomSHA256Hash} from '../../lib/system/crypto-helpers';
 import {serializeWithType} from '../../lib/util/promise';
-
-const {access, mkdir, open, rm, readFile, writeFile} = promises;
 
 const TEST_DIR = join(__dirname, basename(__filename, '.js') + '.FILES');
 

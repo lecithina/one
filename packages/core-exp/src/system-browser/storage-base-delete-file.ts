@@ -11,9 +11,10 @@
  */
 
 import {createError} from '../errors';
+import {STORAGE} from '../storage-base-common';
 import type {StorageDirTypes} from '../storage-base-common';
-import {getDbInstance} from './storage-base';
-import {getEncryptAllStorageFlag, encryptKey} from './storage-crypto';
+import {getDbInstance, shouldBeEncrypted} from './storage-base';
+import {encryptKey} from './storage-crypto';
 
 /**
  * This method removes an entry from the IndexedDB database. If the key does not exist nothing
@@ -27,7 +28,10 @@ import {getEncryptAllStorageFlag, encryptKey} from './storage-crypto';
  * @throws {Error} Throws an `Error` if no filename is given of the IndexedDB database
  * has not yet been initialized
  */
-export function deleteFile(filename: string, type: StorageDirTypes = 'objects'): Promise<void> {
+export function deleteFile(
+    filename: string,
+    type: StorageDirTypes = STORAGE.OBJECTS
+): Promise<void> {
     return new Promise((resolve, reject) => {
         if (filename === undefined) {
             throw createError('SBD-DEL1', {type});
@@ -45,7 +49,7 @@ export function deleteFile(filename: string, type: StorageDirTypes = 'objects'):
         // According to https://stackoverflow.com/a/14636293/544779 there will be no error if
         // the key does not exist - which is what we want.
         const request = objectStore.delete(
-            getEncryptAllStorageFlag() || type === 'private' ? encryptKey(filename) : filename
+            shouldBeEncrypted(type) ? encryptKey(filename) : filename
         );
 
         request.onerror = () => reject(createError('SBD-DEL2', request.error));

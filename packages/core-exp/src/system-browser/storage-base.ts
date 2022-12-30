@@ -88,10 +88,10 @@ export interface IndexedDBEvent {
 }
 
 import {createError} from '../errors';
-import type {CLOB, HashTypes, Instance, OneObjectTypes} from '../recipes';
-import type {FileCreation, FileCreationStatus} from '../storage';
+import type {HashTypes, Instance} from '../recipes';
+import type {FileCreationStatus} from '../storage';
 import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
-import {CREATION_STATUS} from '../storage-base-common';
+import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source';
 import {createEventSource} from '../util/one-event-source';
@@ -101,7 +101,6 @@ import {substrForceMemCopy} from '../util/string';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {isHash} from '../util/type-checks';
 import {isInteger, isString} from '../util/type-checks-basic';
-import {createCryptoHash} from './crypto-helpers';
 import {
     _changeStoragePassword,
     decrypt,
@@ -109,19 +108,20 @@ import {
     encrypt,
     encryptKey,
     getApproxSize,
-    getEncryptAllStorageFlag,
     initEncryption
 } from './storage-crypto';
 
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the
-const STORAGE_TYPES = ['objects', 'tmp', 'version-maps', 'reverse-maps', 'acache', 'private'];
+const STORAGE_TYPES = Object.values(STORAGE);
 
 const DEFAULT_BASE_NAME = 'OneDB';
 
 let BASE_NAME: undefined | string;
-let INSTANCE_ID: undefined | SHA256IdHash<Instance>;
 let DB: undefined | IDBDatabase;
+
+// "private" is always encrypted
+let encryptAllStorage = false;
 
 /**
  * @private
@@ -137,6 +137,21 @@ const indexedDbEvent: OneEventSource<IndexedDBEvent> = createEventSource();
 export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = indexedDbEvent.consumer;
 
 /**
+ * Internal function used by other browser storage modules (delete-file, streams) to know if
+ * filenames and contents should be en- or decrypted, respectively, or not.
+ *
+ * Creates a single point to decide - originally created to help to turn off encryption in a
+ * single place completely, including for "private" storage space where it is always on.
+ * @private
+ * @internal
+ * @param {StorageDirTypes} type
+ * @returns {boolean}
+ */
+export function shouldBeEncrypted(type: StorageDirTypes = STORAGE.OBJECTS): boolean {
+    return encryptAllStorage || type === STORAGE.PRIVATE;
+}
+
+/**
  * Set the base DB name, but it can only be set once. Calling this function again with a
  * different value than the first time causes an error. This exists for compatibility with the
  * node.js storage-base, where this is the base directory, and it can be set before storageInti
@@ -149,7 +164,7 @@ export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = indexedDbEven
  */
 export function setBaseDirOrName(name: string = DEFAULT_BASE_NAME): void {
     if (BASE_NAME !== undefined && BASE_NAME !== name) {
-        throw createError('SB-SETDIR', {dir: BASE_NAME});
+        throw createError('SB-SETDIR', {oldDir: BASE_NAME, newDir: name});
     }
 
     BASE_NAME = name;
@@ -169,22 +184,6 @@ export function getDbInstance(): IDBDatabase {
     }
 
     return DB;
-}
-
-/**
- * **BROWSER ONLY**
- * This function is not part of the public ONE API. It is exported for other one.core system-browser
- * storage modules, mostly for the delete-db module.
- * @static
- * @returns {string} Returns the database name
- * @throws {Error} Throws an error if the database has not yet been initialized
- */
-export function getDbName(): string {
-    if (BASE_NAME === undefined) {
-        throw createError('SB-NO-INIT2');
-    }
-
-    return `${BASE_NAME}#${INSTANCE_ID}`;
 }
 
 /**
@@ -322,12 +321,16 @@ export function initStorage({
         }
 
         if (DB !== undefined) {
-            throw createError('SB-INIT2', {name: DB.name});
+            throw createError('SB-INIT2', {dbName: DB.name});
         }
 
         setBaseDirOrName(name);
 
         const dbName = `${BASE_NAME}#${instanceIdHash}`;
+
+        // Note: Storage area "private" is always encrypted (browser), so we always have to set up and
+        // load keys even if this is set to `false`.
+        encryptAllStorage = encryptStorage;
 
         // https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest
         const dbOpenRequest = indexedDB.open(dbName, 1);
@@ -423,15 +426,14 @@ export function initStorage({
                 });
             };
 
-            // Needs to be set for wipeStorage and initEncryption. At this poin storage and
+            // Needs to be set for wipeStorage and initEncryption. At this point storage and
             // instance are already available so this is semantically correct - but if either of
             // those functions fail we must reset those values to undefined again.
             DB = db;
-            INSTANCE_ID = instanceIdHash;
 
             (wipeStorage ? wipeStorageFn() : Promise.resolve())
                 .then(() =>
-                    initEncryption(secretForStorageKey, encryptStorage).then(() => {
+                    initEncryption(secretForStorageKey).then(() => {
                         // Firefox does not have this call implemented
                         // Reference (https://bugzilla.mozilla.org/show_bug.cgi?id=934640)
                         // We need to manually store each DB to be able to know which ones
@@ -451,7 +453,6 @@ export function initStorage({
                 .catch(err => {
                     db.close();
                     DB = undefined;
-                    INSTANCE_ID = undefined;
                     reject(err);
                 });
         };
@@ -483,7 +484,6 @@ export function closeStorage(): void {
     }
 
     DB = undefined;
-    INSTANCE_ID = undefined;
 }
 
 /**
@@ -566,7 +566,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
  */
 export function readUTF8TextFile(
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     return new Promise((resolve, reject) => {
         if (filename === undefined) {
@@ -581,10 +581,9 @@ export function readUTF8TextFile(
             reject(createError('SB-READ4', {err: transaction.error, filename, type}));
 
         const objectStore = transaction.objectStore(type);
-        const request =
-            getEncryptAllStorageFlag() || type === 'private'
-                ? objectStore.get(encryptKey(filename))
-                : objectStore.get(filename);
+        const request = shouldBeEncrypted(type)
+            ? objectStore.get(encryptKey(filename))
+            : objectStore.get(filename);
 
         request.onerror = () =>
             reject(createError('SB-READ5', {err: transaction.error, filename, type}));
@@ -599,7 +598,7 @@ export function readUTF8TextFile(
                 return reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
             }
 
-            if (getEncryptAllStorageFlag() || type === 'private') {
+            if (shouldBeEncrypted(type)) {
                 try {
                     const contents = decrypt(request.result);
 
@@ -637,11 +636,11 @@ export function readUTF8TextFile(
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found
  */
-export async function readASCIITextFileSection(
+export async function readTextFileSection(
     filename: string,
     offset: number,
     length: number,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     if (!isString(filename) || !isInteger(offset) || !isInteger(length)) {
         throw createError('SB-RASEC1', {filename, type, offset, length});
@@ -679,7 +678,7 @@ export async function readASCIITextFileSection(
 export function writeUTF8TextFile(
     contents: string,
     filename: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -706,10 +705,9 @@ export function writeUTF8TextFile(
         //    used, and if a record with the key already exists the request will fail, with
         //    request’s error set to a "ConstraintError" DOMException.
         //    If successful, request’s result will be the record's key."
-        const request =
-            getEncryptAllStorageFlag() || type === 'private'
-                ? objectStore.add(encrypt(contents), encryptKey(filename))
-                : objectStore.add(contents, filename);
+        const request = shouldBeEncrypted(type)
+            ? objectStore.add(encrypt(contents), encryptKey(filename))
+            : objectStore.add(contents, filename);
 
         // We report success from "oncomplete" of the transaction, but we can report failure
         // from the request event.
@@ -739,16 +737,16 @@ export function writeUTF8TextFile(
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('version-maps'|'reverse-maps')} type
+ * @param {('vmaps'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "reverse-maps" or "version-maps"
+ * the 3rd parameter is not "rmaps" or "vmaps"
  */
 export function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -759,7 +757,7 @@ export function writeUTF8SystemMapFile(
             throw createError('SB-WRITEM2');
         }
 
-        if (type !== 'reverse-maps' && type !== 'version-maps') {
+        if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
             throw createError('SB-WRITEM3', {type});
         }
 
@@ -780,8 +778,8 @@ export function writeUTF8SystemMapFile(
         //    request’s error set to a "ConstraintError" DOMException.
         //    If successful, request’s result will be the record's key."
         const request = objectStore.put(
-            getEncryptAllStorageFlag() ? encrypt(contents) : contents,
-            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+            shouldBeEncrypted(type) ? encrypt(contents) : contents,
+            shouldBeEncrypted(type) ? encryptKey(filename) : filename
         );
 
         // We report success from "oncomplete" of the transaction, but we can report failure
@@ -802,17 +800,17 @@ export function writeUTF8SystemMapFile(
  * @static
  * @param {string} contents - The string to append
  * @param {string} filename - Plain filename
- * @param {('version-maps'|'reverse-maps')} type
+ * @param {('vmaps'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "reverse-maps" or "version-maps"
+ * parameter is not "rmaps" or "vmaps"
  */
 export function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: 'version-maps' | 'reverse-maps'
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -823,7 +821,7 @@ export function appendUTF8SystemMapFile(
             throw createError('SB-APPEND2');
         }
 
-        if (type !== 'version-maps' && type !== 'reverse-maps') {
+        if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
             throw createError('SB-APPEND3', {type});
         }
 
@@ -848,7 +846,7 @@ export function appendUTF8SystemMapFile(
         // We don't save "undefined" as object contents so for us undefined as result always
         // means "file not found".
         const readRequest = objectStore.get(
-            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+            shouldBeEncrypted(type) ? encryptKey(filename) : filename
         );
 
         readRequest.onerror = () => reject(createError('SB-APPEND', readRequest.error));
@@ -862,7 +860,7 @@ export function appendUTF8SystemMapFile(
                 const prevContents =
                     readRequest.result === undefined
                         ? ''
-                        : getEncryptAllStorageFlag()
+                        : shouldBeEncrypted(type)
                         ? (decrypt(readRequest.result) as string)
                         : (readRequest.result as string);
 
@@ -874,14 +872,89 @@ export function appendUTF8SystemMapFile(
                 //   database, or inserts a new record if the given item does not already exist."
                 const writeRequest = objectStore.put(
                     // undefined: "File not found" - that's okay
-                    getEncryptAllStorageFlag() ? encrypt(contentsRaw) : contentsRaw,
-                    getEncryptAllStorageFlag() ? encryptKey(filename) : filename
+                    shouldBeEncrypted(type) ? encrypt(contentsRaw) : contentsRaw,
+                    shouldBeEncrypted(type) ? encryptKey(filename) : filename
                 );
 
                 writeRequest.onerror = _ev => reject(createError('SB-APPEND', writeRequest.error));
                 // writeRequest.onsuccess is unused because success is reported from the transaction
             } catch (err) {
                 reject(err);
+            }
+        };
+    });
+}
+
+/**
+ * Reads a binary file from storage space "private". Storage encryption is ignored, the raw file is
+ * returned.
+ *
+ * On web browser platforms, using IndexedDB as backend, we store either strings or `ArrayBuffer`
+ * and get exactly that back. To ensure the function always returns only `ArrayBuffer`,
+ * on that platform the function includes a check of the type of the returned object and reject
+ * with an Error if it is not `ArrayBuffer`.
+ * @static
+ * @async
+ * @param {string} filename
+ * @returns {Promise<ArrayBuffer>}
+ */
+export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
+    return new Promise((resolve, reject) => {
+        if (!isString(filename)) {
+            throw createError('SB-RPBR1', {filename});
+        }
+
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE);
+
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
+        const request = objectStore.get(encryptKey(filename));
+
+        request.onerror = () => reject(createError('SB-RPBR2', {err: request.error}));
+
+        request.onsuccess = () =>
+            request.result === undefined
+                ? reject(
+                      createError('SB-RPBR3', {
+                          name: 'FileNotFoundError',
+                          filename,
+                          type: STORAGE.PRIVATE
+                      })
+                  )
+                : request.result instanceof ArrayBuffer
+                ? resolve(decrypt(request.result) as ArrayBuffer)
+                : reject(createError('SB-RPBR4', {filename}));
+    });
+}
+
+/**
+ * Write a binary file from storage space "private". Storage encryption is ignored, the raw
+ * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
+ * @param {string} filename
+ * @param {ArrayBuffer} contents
+ * @returns {Promise<void>}
+ */
+export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
+    return new Promise((resolve, reject) => {
+        if (!(contents instanceof ArrayBuffer)) {
+            throw createError('SB-WPBR1', {type: typeof contents, filename});
+        }
+
+        if (!isString(filename)) {
+            throw createError('SB-WPBR2', filename);
+        }
+
+        const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
+
+        transaction.oncomplete = () => resolve();
+
+        const objectStore = transaction.objectStore(STORAGE.PRIVATE);
+        const request = objectStore.add(encrypt(contents), encryptKey(filename));
+
+        request.onerror = () => {
+            if ((request.error as DOMException).name === 'ConstraintError') {
+                reject(createError('SB-WPBR3', {filename}));
+            } else {
+                reject(createError('SB-WPBR4', {err: request.error, filename}));
             }
         };
     });
@@ -928,7 +1001,10 @@ export async function getNCharacters(
  * @returns {Promise<boolean>}
  * @throws {Error} Throws an `Error` if no filename is given
  */
-export function exists(filename: string, type: StorageDirTypes = 'objects'): Promise<boolean> {
+export function exists(
+    filename: string,
+    type: StorageDirTypes = STORAGE.OBJECTS
+): Promise<boolean> {
     return new Promise((resolve, reject) => {
         if (filename === undefined) {
             throw createError('SB-EXISTS');
@@ -940,7 +1016,7 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
 
         const objectStore = transaction.objectStore(type);
         const request = objectStore.openCursor(
-            getEncryptAllStorageFlag() || type === 'private' ? encryptKey(filename) : filename
+            shouldBeEncrypted(type) ? encryptKey(filename) : filename
         );
 
         request.onerror = () => reject(createError('SB-EXISTS2', request.error));
@@ -955,7 +1031,10 @@ export function exists(filename: string, type: StorageDirTypes = 'objects'): Pro
  * @returns {Promise<number>}
  * @throws {Error} Throws an `Error` if no filename is given
  */
-export function fileSize(filename: string, type: StorageDirTypes = 'objects'): Promise<number> {
+export function fileSize(
+    filename: string,
+    type: StorageDirTypes = STORAGE.OBJECTS
+): Promise<number> {
     return new Promise((resolve, reject) => {
         if (filename === undefined) {
             throw createError('SB-EXISTS');
@@ -967,10 +1046,9 @@ export function fileSize(filename: string, type: StorageDirTypes = 'objects'): P
             reject(createError('SB-READ4', {err: transaction.error, filename, type}));
 
         const objectStore = transaction.objectStore(type);
-        const request =
-            getEncryptAllStorageFlag() || type === 'private'
-                ? objectStore.get(encryptKey(filename))
-                : objectStore.get(filename);
+        const request = shouldBeEncrypted(type)
+            ? objectStore.get(encryptKey(filename))
+            : objectStore.get(filename);
 
         request.onerror = () =>
             reject(createError('SB-READ5', {err: transaction.error, filename, type}));
@@ -985,7 +1063,7 @@ export function fileSize(filename: string, type: StorageDirTypes = 'objects'): P
                 return reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
             }
 
-            if (getEncryptAllStorageFlag() || type === 'private') {
+            if (shouldBeEncrypted(type)) {
                 try {
                     return resolve(getApproxSize(request.result));
                 } catch (err) {
@@ -1009,11 +1087,11 @@ export function fileSize(filename: string, type: StorageDirTypes = 'objects'): P
  */
 export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
     return new Promise((resolve, reject) => {
-        const transaction = getDbInstance().transaction('objects');
+        const transaction = getDbInstance().transaction(STORAGE.OBJECTS);
 
         transaction.onerror = () => reject(createError('SB-LH', transaction.error));
 
-        const objectStore = transaction.objectStore('objects');
+        const objectStore = transaction.objectStore(STORAGE.OBJECTS);
         const request = objectStore.getAllKeys();
 
         request.onerror = () => reject(createError('SB-LH', request.error));
@@ -1024,7 +1102,7 @@ export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
             try {
                 resolve(
                     request.result.map(k =>
-                        getEncryptAllStorageFlag() ? decryptKey(k as ArrayBuffer) : k
+                        shouldBeEncrypted() ? decryptKey(k as ArrayBuffer) : k
                     ) as Array<SHA256Hash<HashTypes>>
                 );
             } catch (err) {
@@ -1041,11 +1119,11 @@ export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
  */
 export function listAllIdHashes(): Promise<SHA256IdHash[]> {
     return new Promise((resolve, reject) => {
-        const transaction = getDbInstance().transaction('version-maps');
+        const transaction = getDbInstance().transaction(STORAGE.VMAPS);
 
         transaction.onerror = () => reject(createError('SB-LIH', transaction.error));
 
-        const objectStore = transaction.objectStore('version-maps');
+        const objectStore = transaction.objectStore(STORAGE.VMAPS);
         const request = objectStore.getAllKeys();
 
         request.onerror = () => reject(createError('SB-LIH', request.error));
@@ -1056,7 +1134,7 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
             try {
                 resolve(
                     request.result.map(k =>
-                        getEncryptAllStorageFlag() ? decryptKey(k as ArrayBuffer) : k
+                        shouldBeEncrypted(STORAGE.VMAPS) ? decryptKey(k as ArrayBuffer) : k
                     ) as SHA256IdHash[]
                 );
             } catch (err) {
@@ -1073,11 +1151,11 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
  */
 export function listAllReverseMapNames(): Promise<string[]> {
     return new Promise((resolve, reject) => {
-        const transaction = getDbInstance().transaction('reverse-maps');
+        const transaction = getDbInstance().transaction(STORAGE.RMAPS);
 
         transaction.onerror = () => reject(createError('SB-LM', transaction.error));
 
-        const objectStore = transaction.objectStore('reverse-maps');
+        const objectStore = transaction.objectStore(STORAGE.RMAPS);
         const request = objectStore.getAllKeys();
 
         request.onerror = () => reject(createError('SB-LM', request.error));
@@ -1088,7 +1166,9 @@ export function listAllReverseMapNames(): Promise<string[]> {
             try {
                 resolve(
                     request.result.map(k =>
-                        getEncryptAllStorageFlag() ? decryptKey(k as ArrayBuffer) : (k as string)
+                        shouldBeEncrypted(STORAGE.RMAPS)
+                            ? decryptKey(k as ArrayBuffer)
+                            : (k as string)
                     )
                 );
             } catch (err) {
@@ -1121,35 +1201,6 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
     }
 
     return getTypeFromMicrodata(firstChars);
-}
-
-/**
- * The string will be stored under the name resulting from calculation of a crypto-hash over the
- * string.
- *
- * This function is safe to be used in multistep asynchronous writing operations: It only
- * writes to files using their contents' SHA-256 as filename. That means even if, as part
- * of a parent function, we have a pattern of 1) read file, 2) process, 3) write file it is not
- * possible to lose anything.
- * @static
- * @async
- * @param {string} str - A UTF-8 string
- * @returns {Promise<FileCreation>} A promise with the result of the object creation.
- */
-export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
-    str: string
-): Promise<FileCreation<T>> {
-    if (str === undefined || str.length === 0) {
-        throw createError('SB-STORE');
-    }
-
-    const hash = await createCryptoHash<T>(str);
-    const status = await writeUTF8TextFile(str, hash);
-
-    return {
-        hash,
-        status
-    };
 }
 
 /**
