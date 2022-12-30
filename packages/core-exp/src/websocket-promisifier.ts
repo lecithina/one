@@ -37,6 +37,7 @@
  * Note that none of the API functions need to be bound (they don't use `this`).
  * @typedef {object} WebsocketPromisifierAPI
  * @property {Promise<{code:number,reason:string}>} promise - Promise tracking the websocket state
+ * @property {number} connId - The ID of the underlying `Connection`
  * @property {function(number,AnyFunction):void} addService
  * @property {function(number):void} removeService
  * @property {function():void} clearServices
@@ -49,6 +50,7 @@
  */
 export interface WebsocketPromisifierAPI {
     promise: Promise<WebsocketStatistics>;
+    connId: number;
     addService: (id: number, fn: AnyFunction) => void;
     removeService: (id: number) => void;
     clearServices: () => void;
@@ -111,6 +113,8 @@ export type MsgRequestTypes = MsgRequestObject | MsgRequestErrorObject;
 export type FindServiceByChannelAndId = (id: number) => void | AnyFunction;
 
 export interface EncryptedConnectionInterface {
+    id: number;
+
     close(reason?: string): void;
 
     send(message: Uint8Array | string): void;
@@ -523,6 +527,7 @@ export function createWebsocketPromisifier(
     // the WebSocket "onopen" event handler below.
     return {
         promise: wsTracker.promise,
+        connId: connection.id,
         addService,
         removeService,
         clearServices,
