@@ -230,7 +230,7 @@ describe('Microdata to Object conversion tests', () => {
             );
         }
 
-        expect(objFn).to.throw(SyntaxError, 'Unexpected token n in JSON at position 1');
+        expect(objFn).to.throw(SyntaxError);
     });
 
     it('should FAIL to convert broken HTML in a microdata "OneTest$Email" object to a JS object', () => {

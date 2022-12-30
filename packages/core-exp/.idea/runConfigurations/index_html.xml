@@ -1,0 +1,16 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="index.html" type="JavascriptDebugType" nameIsGenerated="true" uri="http://localhost:63342/core/test/index.html" useBuiltInWebServerPort="true">
+    <method v="2">
+      <option name="ToolBeforeRunTask" enabled="true" actionId="Tool_Build_build for browser" />
+      <option name="NpmBeforeRunTask" enabled="true">
+        <package-json value="$PROJECT_DIR$/package.json" />
+        <command value="run" />
+        <scripts>
+          <script value="comm-server" />
+        </scripts>
+        <node-interpreter value="project" />
+        <envs />
+      </option>
+    </method>
+  </configuration>
+</component>

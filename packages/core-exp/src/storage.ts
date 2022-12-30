@@ -525,12 +525,8 @@ export interface SetAccessParam {
  * current one: `(planOptions:PlanOptions, ...args:Array) => Promise<AnyObjectCreation>`
  * @property {Function} createManyObjectsThroughImpureSubPlan - Create a sub-Plan under the
  * current one: `(planOptions:PlanOptions, ...args:Array<*>) => Promise<AnyObjectCreation[]>`
- * @property {Function} storeNodeJSReadStream - `(NodeJsReadStream) => Promise<FileCreation>`
- *   **AVAILABLE ONLY ON NODE.JS**
  */
 export interface WriteStorageApi {
-    storeNodeJSReadStream?: (readStream: NodeJS.ReadStream) => Promise<FileCreation<BLOB>>;
-
     storeUTF8Clob(str: string): Promise<FileCreation<CLOB>>;
 
     storeArrayBufferAsBlob(aBuf: ArrayBuffer): Promise<FileCreation<BLOB>>;

@@ -55,7 +55,7 @@ describe('Change password of existing instance', function changePwTests() {
             {
                 name,
                 email,
-                directory: StorageTestInit.isBrowser ? dbKey : 'test/' + dbKey,
+                directory: 'test/' + dbKey,
                 encryptStorage: isBrowser,
                 secret: initialSecret
             },

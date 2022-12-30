@@ -4,6 +4,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import type {Salt, SymmetricKey} from '../crypto/encryption';
 import {
     createRandomSalt,
@@ -15,8 +16,9 @@ import {
     symmetricEncryptAndEmbedNonce
 } from '../crypto/encryption';
 import {createError} from '../errors';
+import {STORAGE} from '../storage-base-common';
+import {readPrivateBinaryRaw, writePrivateBinaryRaw} from '../system/storage-base';
 import {deleteFile} from '../system/storage-base-delete-file';
-import {readBinaryPrivateFile, writeBinaryPrivateFile} from './storage-private-section-io';
 
 /**
  * This class encapsulates the master key in such a way that it is harder to be leaked.
@@ -108,7 +110,7 @@ export class MasterKeyManager {
     /**
      * Ensures, that the master is loaded, if not it throws.
      */
-    public isMasterKeyLoaded(): void {
+    public ensureMasterKeyLoaded(): void {
         if (this.#masterKey === null) {
             throw createError('KEYMKM-NOKEY');
         }
@@ -160,7 +162,7 @@ export class MasterKeyManager {
      *
      * Only works if the master key was previously set.
      *
-     * @param {Uint8Array} cypherAndNonce - The data to decrpyt
+     * @param {Uint8Array} cypherAndNonce - The data to decrypt
      * @returns {Uint8Array}
      */
     public decryptDataWithMasterKey(cypherAndNonce: Uint8Array): Uint8Array {
@@ -182,8 +184,8 @@ export class MasterKeyManager {
         const salt = await MasterKeyManager.createSaltFile(saltFileName);
         const derivedKey = await deriveSymmetricKeyFromSecret(secret, salt);
         const masterKeyEncrypted = symmetricEncryptAndEmbedNonce(masterKey, derivedKey);
-        await deleteFile(masterKeyFileName, 'private');
-        await writeBinaryPrivateFile(masterKeyFileName, masterKeyEncrypted);
+        await deleteFile(masterKeyFileName, STORAGE.PRIVATE);
+        await writePrivateBinaryRaw(masterKeyFileName, masterKeyEncrypted.buffer);
     }
 
     private static async loadAndDecodeMasterKey(
@@ -193,7 +195,7 @@ export class MasterKeyManager {
     ): Promise<SymmetricKey> {
         const salt = await MasterKeyManager.loadSaltFile(saltFileName);
         const derivedKey = await deriveSymmetricKeyFromSecret(secret, salt);
-        const masterKeyEncrypted = await readBinaryPrivateFile(masterKeyFileName);
+        const masterKeyEncrypted = new Uint8Array(await readPrivateBinaryRaw(masterKeyFileName));
         return ensureSymmetricKey(
             symmetricDecryptWithEmbeddedNonce(masterKeyEncrypted, derivedKey)
         );
@@ -201,13 +203,13 @@ export class MasterKeyManager {
 
     private static async createSaltFile(saltFileName: string): Promise<Salt> {
         const salt = createRandomSalt();
-        await deleteFile(saltFileName, 'private');
-        await writeBinaryPrivateFile(saltFileName, salt);
+        await deleteFile(saltFileName, STORAGE.PRIVATE);
+        await writePrivateBinaryRaw(saltFileName, salt.buffer);
         return salt;
     }
 
     private static async loadSaltFile(saltFileName: string): Promise<Salt> {
-        const salt = await readBinaryPrivateFile(saltFileName);
+        const salt = new Uint8Array(await readPrivateBinaryRaw(saltFileName));
         return ensureSalt(salt);
     }
 }

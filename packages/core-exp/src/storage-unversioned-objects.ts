@@ -22,8 +22,9 @@ import type {
 } from './recipes';
 import {reverseMapUpdater} from './reverse-map-updater';
 import type {UnversionedObjectResult} from './storage';
+import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
-import {readUTF8TextFile, storeUTF8Clob} from './system/storage-base';
+import {readUTF8TextFile} from './system/storage-base';
 import {clone} from './util/clone-object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';

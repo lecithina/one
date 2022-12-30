@@ -12,7 +12,7 @@ module.exports = {
     ],
     parser: '@typescript-eslint/parser',
     parserOptions: {
-        ecmaVersion: 2020,
+        ecmaVersion: 2022,
         ecmaFeatures: {impliedStrict: true},
         project: ['./tsconfig.json', './src/tsconfig.json', './test/tsconfig.json']
     },
@@ -56,7 +56,9 @@ module.exports = {
         'jsdoc/require-param-name': 'error',
         'jsdoc/require-param-type': 'error',
         'jsdoc/require-param': 'error',
-        'jsdoc/require-returns-check': 'error',
+        // Disabled because it showed error where non was in microdata-to-id-hash.ts function
+        // extractIdObject()
+        'jsdoc/require-returns-check': 'off',
         'jsdoc/require-returns-description': 'off',
         'jsdoc/require-returns-type': 'error',
         'jsdoc/require-returns': 'error',

@@ -18,6 +18,7 @@ import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
+import {STORAGE} from '../storage-base-common';
 import {concatenateArrayBuffers} from '../storage-blob';
 import type {OneEventSource} from '../util/one-event-source';
 import {createEventSource} from '../util/one-event-source';
@@ -26,17 +27,15 @@ import {createTrackingPromise} from '../util/promise';
 import type {SHA256Hash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {createCryptoHash} from './crypto-helpers';
-import {getDbInstance, writeUTF8TextFile} from './storage-base';
-import {decrypt, encryptKey, getEncryptAllStorageFlag} from './storage-crypto';
-
-const BLOB_STORAGE_TYPE = 'objects';
+import {getDbInstance, shouldBeEncrypted, writeUTF8TextFile} from './storage-base';
+import {decrypt, encryptKey} from './storage-crypto';
 
 /**
  * @private
  * @param {ArrayBuffer} buf
  * @returns {Promise<SHA256Hash>}
  */
-async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<BLOB>> {
+async function createSHA256FromArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<BLOB>> {
     const hashBuffer = await crypto.subtle.digest('SHA-256', buf);
     const hashArray = new Uint8Array(hashBuffer);
 
@@ -65,14 +64,12 @@ async function createSHA256ofArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<B
  */
 function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
     return new Promise((resolve, reject): void => {
-        const transaction = getDbInstance().transaction(BLOB_STORAGE_TYPE);
+        const transaction = getDbInstance().transaction(STORAGE.OBJECTS);
 
         transaction.onerror = () => reject(createError('SST-RSB', transaction.error));
 
-        const objectStore = transaction.objectStore(BLOB_STORAGE_TYPE);
-        const request = objectStore.get(
-            getEncryptAllStorageFlag() ? encryptKey(filename) : filename
-        );
+        const objectStore = transaction.objectStore(STORAGE.OBJECTS);
+        const request = objectStore.get(shouldBeEncrypted() ? encryptKey(filename) : filename);
 
         request.onerror = () => reject(createError('SST-RSB', request.error));
 
@@ -87,7 +84,7 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
                     createError('SST-RSB', {
                         name: 'FileNotFoundError',
                         filename,
-                        type: BLOB_STORAGE_TYPE
+                        type: STORAGE.OBJECTS
                     })
                 );
             } else {
@@ -96,7 +93,7 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
                 // The try/catch is for the decrypt(), without it any errors thrown from there
                 // would be uncaught
                 try {
-                    r = getEncryptAllStorageFlag() ? decrypt(request.result) : request.result;
+                    r = shouldBeEncrypted() ? decrypt(request.result) : request.result;
                 } catch (err) {
                     reject(err);
                 }
@@ -127,7 +124,7 @@ async function emitFileInSingleChunk(
         const chunk = await readStringOrBuffer(hash);
 
         if (isString(chunk)) {
-            // This is a text file: it is saved inside IndexedDB as string. By convention we
+            // This is a text file: it is saved inside IndexedDB as string. By convention, we
             // require (UTF-8) text files to always be streamed with "utf8" encoding to
             // accommodate the various quirks of the platforms and to save on conversions
             // that are unnecessary since in ONE the requester knows the type (ONE object,
@@ -218,7 +215,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
         // handler is removed. Disallowing more than one handler is  especially necessary for
         // this implementation, because each time a handler is subscribed all current
         // subscribers receive the entire file, and this should definitely only happen once
-        // (even if we used chunks). Sorting it out for more than one subscribers is without use
+        // (even if we used chunks). Sorting it out for more than one subscriber is without use
         // case at the moment.
         if (newSize > 1) {
             throw createError('SST-CR2');
@@ -280,9 +277,9 @@ export function createFileWriteStream(
 export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     encoding?: E,
     filename?: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): SimpleWriteStream<E> {
-    if (isString(filename) && type === 'objects') {
+    if (isString(filename) && type === STORAGE.OBJECTS) {
         throw createError('SST-PARA1', {filename});
     }
 
@@ -385,11 +382,13 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
 
                 hash = (
-                    isString(filename) ? filename : await createSHA256ofArrayBuffer(totalBinaryFile)
+                    isString(filename)
+                        ? filename
+                        : await createSHA256FromArrayBuffer(totalBinaryFile)
                 ) as SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
 
                 // TYPE HACK: If it weren't for the static types that function would not care
-                // what it writes. It simply does a add() operation to add the data to the
+                // what it writes. It simply does an add() operation to add the data to the
                 // IndexedDB object store.
                 status = await writeUTF8TextFile(totalBinaryFile as any, hash, type);
 
@@ -421,15 +420,3 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         promise: streamTracker.promise
     };
 }
-
-/**
- * **This method is available on node.js only**
- *
- * This method stores streams in binary format. While this is a very low-level function it still
- * belongs here and not into low-level storage module. Direct access to (potentially large)
- * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
- * should not be imported by apps.
- * @static
- * @type {undefined}
- */
-export const storeNodeJSReadStream = undefined;

@@ -37,7 +37,7 @@ import type {
     OneVersionedObjectTypes
 } from './recipes';
 import type {FileCreation, FileCreationStatus, IdFileCreation} from './storage';
-import {CREATION_STATUS} from './storage-base-common';
+import {CREATION_STATUS, STORAGE} from './storage-base-common';
 import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base';
 import {concatArrays} from './util/function';
 import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
@@ -156,7 +156,7 @@ async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreati
     let mapContents = '';
 
     try {
-        mapContents = await readUTF8TextFile(mapName, 'reverse-maps');
+        mapContents = await readUTF8TextFile(mapName, STORAGE.RMAPS);
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;
@@ -169,7 +169,7 @@ async function addEntryIfNew(mapName: string, entry: string): Promise<FileCreati
 
     // We ignore the result of the write operation because this function returns EXISTS not based
     // on if the file exists, but if the entry already exists.
-    await appendUTF8SystemMapFile(entry, mapName, 'reverse-maps');
+    await appendUTF8SystemMapFile(entry, mapName, STORAGE.RMAPS);
 
     return CREATION_STATUS.NEW;
 }

@@ -4,14 +4,18 @@
     <head>
         <meta charset="UTF-8" />
         <title>Browser Tests</title>
-        <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+        <link rel="icon" href="data:;base64,iVBORw0KGgo=" />
         <link
-            href="https://cdnjs.cloudflare.com/ajax/libs/mocha/9.2.2/mocha.css"
+            href="https://cdnjs.cloudflare.com/ajax/libs/mocha/10.1.0/mocha.css"
             rel="stylesheet"
         />
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/mocha/9.2.2/mocha.min.js"></script>
-        <script src="http://sinonjs.org/releases/sinon-7.2.2.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mocha/10.1.0/mocha.min.js"></script>
+        <script src="https://sinonjs.org/releases/sinon-11.1.2.js"></script>
         <script src="../node_modules/systemjs/dist/system.js"></script>
+        <script src="../node_modules/source-map-support/browser-source-map-support.js"></script>
+        <script>
+            sourceMapSupport.install();
+        </script>
         <style>
             #errors pre {
                 width: 50em;
@@ -185,6 +189,12 @@
                 });
             })();
 
+            // The entire function of this WS is to exist. It is kept alive by the comm.server
+            // with ping/pong, and is used to determine if there is a browser test page (this one).
+            // If not, i.e. this connection does not exist and therefore there are no pong
+            // responses, the comm.server will auto-shutdown after a minute.
+            void new WebSocket('ws://localhost:8001');
+
             mocha.setup({
                 ui: 'bdd',
                 bail: false,
@@ -220,10 +230,19 @@
 
             const mochaTestScripts = [
                 'crdt-async',
+                'crdt-instances-up-down',
+                'crdt-metadata-generation',
+                'crdt-orregister',
+                'crdt-orset',
+                'crdt-recursive',
+                'crdt-rule-inheritance',
+                'crdt-sync',
                 'crypto-helpers',
                 'encryption-decryption',
                 'instance-change-password',
                 'instance',
+                'keychain',
+                'master-key-manager',
                 'microdata-exploder',
                 'microdata-imploder',
                 'microdata-to-id-hash',

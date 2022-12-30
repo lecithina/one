@@ -103,7 +103,7 @@ describe('Promise helpers tests', () => {
     it('should timeout a 5ms delayed promise with 1ms timeout', async () => {
         let result;
 
-        result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(5)).catch(err => ({
+        result = await PromiseUtils.timeout(1, makeDelayedResolvingPromise(10)).catch(err => ({
             isError: err instanceof Error,
             name: err.name,
             msg: err.message
@@ -114,7 +114,7 @@ describe('Promise helpers tests', () => {
             msg: 'UPR-TO: Timeout: [1 ms]'
         });
 
-        result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(5)).catch(err => ({
+        result = await PromiseUtils.timeout(1, makeDelayedRejectingPromise(10)).catch(err => ({
             isError: err instanceof Error,
             name: err.name,
             msg: err.message
@@ -180,30 +180,6 @@ describe('Promise helpers tests', () => {
         // resulting promises.
         const promises = functions.map(fn => PromiseUtils.serializeWithType('testType', fn));
 
-        // Create 5 serializer entries (different keys - two of the same type) to test that the
-        // number of stored entries is reduced when a type/promise is the last one and
-        // fulfilled, to prevent eternal growth when type-strings keep changing (e.g. when
-        // hashes are used)
-        let counter2 = 1;
-
-        // noinspection IncrementDecrementResultUsedJS
-        const morePromisesA = new Array(5).fill(0).map((_val, idx) =>
-            PromiseUtils.serializeWithType(`test-${idx}`, () =>
-                // Absolute start time ms: 10, 60, 110, 160, 210
-                // Expected counter value: 1,  3,  5,   7,   9
-                PromiseUtils.wait(10 + idx * 50).then(() => counter2++)
-            )
-        );
-        // noinspection IncrementDecrementResultUsedJS
-        const morePromisesB = new Array(5).fill(0).map((_val, idx) =>
-            PromiseUtils.serializeWithType(`test-${idx}`, () =>
-                // START TIME NOT EARLIER THAN FIRST PROMISE ABOVE
-                // Absolute start time ms: 15, 70, 125, 180, 235
-                // Expected counter value: 2,  4,  6,   8,   10
-                PromiseUtils.wait(5 + 5 * idx).then(() => counter2++)
-            )
-        );
-
         await Promise.all([
             expect(await promises[0]).to.equal(0),
             expect(await promises[1]).to.equal(1),
@@ -214,9 +190,63 @@ describe('Promise helpers tests', () => {
                 'Error: foo2'
             ),
             expect(await promises[5]).to.equal(4),
-            expect(await promises[6]).to.equal(5),
-            expect(await Promise.all(morePromisesA)).to.deep.equal([1, 3, 5, 7, 9]),
-            expect(await Promise.all(morePromisesB)).to.deep.equal([2, 4, 6, 8, 10])
+            expect(await promises[6]).to.equal(5)
+        ]);
+    });
+
+    it('should serialize sequentially added functions and keep order', async () => {
+        // Create 5 pairs of promises with the same ID that are inserted and also run at
+        // different times.
+        // The second one must always come after the first one (serialization call sequence).
+
+        const results = [] as string[];
+
+        const promises = [
+            ...new Array(5).fill(0).map((_val, idx) => {
+                const id = idx + 1;
+                return PromiseUtils.serializeWithType(`test-${id}`, async () => {
+                    await PromiseUtils.wait(20);
+                    results.push(`1-${id}`);
+                    return `1-${id}`;
+                });
+            }),
+            ...new Array(5).fill(0).map((_val, idx) => {
+                // ID REVERSED
+                const id = 5 - idx;
+                return PromiseUtils.serializeWithType(`test-${id}`, async () => {
+                    await PromiseUtils.wait(1);
+                    results.push(`2-${id}`);
+                    return `2-${id}`;
+                });
+            })
+        ];
+
+        // Just to make sure.
+        expect(await Promise.all(promises)).to.deep.equal([
+            '1-1',
+            '1-2',
+            '1-3',
+            '1-4',
+            '1-5',
+            '2-5',
+            '2-4',
+            '2-3',
+            '2-2',
+            '2-1'
+        ]);
+
+        // The actual test - what sequence did they run in?
+        expect(results).to.deep.equal([
+            '1-1',
+            '1-2',
+            '1-3',
+            '1-4',
+            '1-5',
+            '2-1',
+            '2-2',
+            '2-3',
+            '2-4',
+            '2-5'
         ]);
     });
 

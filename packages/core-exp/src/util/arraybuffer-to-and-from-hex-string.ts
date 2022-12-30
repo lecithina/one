@@ -12,12 +12,12 @@
 /**
  * This type represents a hexadecimal string.
  *
- * This hexadecimal string is expected to have an even number of elements, so
- * that it can be converted to binary representation (2 hexadecimal bytes result
- * in one byte in binary representation
+ * This hexadecimal string is expected to have an even number of elements, so that it can be
+ * converted to binary representation: Two hexadecimal bytes result in one byte in binary
+ * representation.
  *
- * Note that this is a type that cannot be constructed, just cast to. (string is
- * not an object). This is a Typescript trick to have a special kind of strings.
+ * Note that this is a type that cannot be constructed, just cast to. This is a Typescript trick
+ * to have a special kind of string.
  * @global
  * @typedef {string} HexString
  */
@@ -58,9 +58,13 @@ export function ensureHexString(input: string): HexString {
  * @returns {HexString}
  */
 export function uint8arrayToHexString(buffer: Uint8Array): HexString {
-    return [...new Uint8Array(buffer)]
-        .map(x => x.toString(16).padStart(2, '0'))
-        .join('') as HexString;
+    let hex = '';
+
+    for (const x of buffer) {
+        hex += x.toString(16).padStart(2, '0');
+    }
+
+    return hex as HexString;
 }
 
 /**

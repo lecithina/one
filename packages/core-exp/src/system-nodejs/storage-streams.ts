@@ -25,22 +25,21 @@
  */
 
 import {createHash} from 'crypto';
-import {createReadStream, createWriteStream, promises} from 'fs';
+import {createReadStream, createWriteStream} from 'fs';
+import {rename, stat, unlink} from 'fs/promises';
 import {join} from 'path';
 
 import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
 import type {FileCreation, FileCreationStatus} from '../storage';
 import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
-import {createTempFileName, CREATION_STATUS} from '../storage-base-common';
+import {createTempFileName, CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';
 import type {SHA256Hash} from '../util/type-checks';
 import {isString} from '../util/type-checks-basic';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base';
 import {deleteFile} from './storage-base-delete-file';
-
-const {rename, stat, unlink} = promises;
 
 /**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an
@@ -58,13 +57,13 @@ const {rename, stat, unlink} = promises;
 async function moveFromTempToObjectSpace(
     oldName: string,
     newName: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
     if (oldName === undefined || newName === undefined) {
         throw createError('SST-MV1', {oldName, newName});
     }
 
-    const oldWithPath = join(getStorageDirForFileType('tmp'), oldName);
+    const oldWithPath = join(getStorageDirForFileType(STORAGE.TMP), oldName);
     const newWithPath = join(normalizeFilename(newName, type));
 
     // If renaming fails because the file already exists we delete the temporary file. The
@@ -86,7 +85,7 @@ async function moveFromTempToObjectSpace(
                             throw createError('SST-MV2', {
                                 name: 'FileNotFoundError',
                                 filename: oldName,
-                                type: 'tmp'
+                                type: STORAGE.TMP
                             });
                         }
 
@@ -107,7 +106,7 @@ async function moveFromTempToObjectSpace(
                             throw createError('SST-MV3', {
                                 name: 'FileNotFoundError',
                                 filename: oldName,
-                                type: 'tmp'
+                                type: STORAGE.TMP
                             });
                         }
 
@@ -217,7 +216,11 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     stream.on('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'ENOENT') {
             streamTracker.reject(
-                createError('SST-CR3', {name: 'FileNotFoundError', filename: hash, type: 'objects'})
+                createError('SST-CR3', {
+                    name: 'FileNotFoundError',
+                    filename: hash,
+                    type: STORAGE.OBJECTS
+                })
             );
         } else {
             streamTracker.reject(createError('SST-CR4', err));
@@ -254,23 +257,23 @@ export function createFileWriteStream(encoding: 'utf8'): SimpleWriteStream<'utf8
 export function createFileWriteStream(
     encoding: undefined,
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream<undefined>;
 export function createFileWriteStream(
     encoding: 'base64',
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream<'base64'>;
 export function createFileWriteStream(
     encoding: 'utf8',
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream<'utf8'>;
 export function createFileWriteStream(encoding: undefined | 'base64' | 'utf8'): SimpleWriteStream;
 export function createFileWriteStream(
     encoding: undefined | 'base64' | 'utf8',
     filename: string,
-    type: StorageDirTypes
+    type?: StorageDirTypes
 ): SimpleWriteStream;
 
 /**
@@ -290,9 +293,9 @@ export function createFileWriteStream(
 export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     encoding?: E,
     filename?: string,
-    type: StorageDirTypes = 'objects'
+    type: StorageDirTypes = STORAGE.OBJECTS
 ): SimpleWriteStream<E> {
-    if (isString(filename) && type === 'objects') {
+    if (isString(filename) && type === STORAGE.OBJECTS) {
         throw createError('SST-PARA1', {filename});
     }
 
@@ -306,7 +309,9 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     // it is consistent.
     const cryptoHashObj = createHash('sha256');
 
-    const stream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile), {encoding});
+    const stream = createWriteStream(join(getStorageDirForFileType(STORAGE.TMP), tmpFile), {
+        encoding
+    });
     const streamTracker = createTrackingPromise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>();
 
     stream.once('error', (err: NodeJS.ErrnoException) => {
@@ -322,7 +327,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
 
         // Remove the temporary file and ignore errors occurring during that step - that error
         // would be secondary to the one we are already dealing with
-        deleteFile(tmpFile, 'tmp')
+        deleteFile(tmpFile, STORAGE.TMP)
             .finally(() => streamTracker.reject(err))
             // Promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
@@ -368,7 +373,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             // Orderly end: Just finish with whatever we got thus far and then remove the
             // temporary stream file
             stream.end(() => {
-                deleteFile(tmpFile, 'tmp')
+                deleteFile(tmpFile, STORAGE.TMP)
                     .then(() => resolve())
                     .catch((err: Error) => {
                         reject(createError('SST-CAN2', err));
@@ -421,69 +426,4 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         end: endFn,
         promise: streamTracker.promise
     };
-}
-
-/**
- * This method stores streams in binary format. While this is a very low-level function it still
- * belongs here and not into low-level storage module. Direct access to (potentially large)
- * files is sometimes needed by apps, but the low-level storage module is for "internal use" and
- * should not be imported by apps.
- * @static
- * @async
- * @param {stream$Readable} readStream
- * @returns {Promise<FileCreation>} A promise with the result of the object creation
- */
-export function storeNodeJSReadStream(readStream: NodeJS.ReadStream): Promise<FileCreation<BLOB>> {
-    return new Promise((resolve, reject) => {
-        // Generate a random name for the temporary file by creating a random number sequence of
-        // bytes and converting it to a hex string (string length will be twice the number of
-        // bytes).
-        const tmpFile = createTempFileName();
-
-        // Since we will only know the name for the blob to be stored after we have fully
-        // received it and have its crypto hash we store the stream under a temporary name, to
-        // be moved and renamed afterwards.
-        const writeStream = createWriteStream(join(getStorageDirForFileType('tmp'), tmpFile));
-
-        // By definition ONE saves everything using the crypto-hash over the entire buffer (or
-        // string) as identifier. Which crypto hash function is used does not matter as long as
-        // it is consistent.
-        const cryptoHashObj = createHash('sha256');
-
-        // Each I/O operation can result in an error: the incoming stream, the write-stream, and
-        // at the end the renaming of the file we have just written.
-        writeStream.once('error', err => reject(createError('SST-STS1', err)));
-        // Second error possibility: the stream we read from.
-        readStream.once('error', err => reject(createError('SST-STS2', err)));
-
-        // Now we can determine the crypto-hash name for the blob (file):
-        writeStream.once('finish', () => {
-            const hash = cryptoHashObj.digest('hex') as SHA256Hash<BLOB>;
-
-            // I saw EPERM errors on MS Windows when the storage area was a directory that is being
-            // synced by a background process. Wrapping the operation in PromiseUtils.retry()
-            // helped.
-            moveFromTempToObjectSpace(tmpFile, hash)
-                .then(status =>
-                    resolve({
-                        hash,
-                        status
-                    })
-                )
-                .catch(err => reject(createError('SST-STNODE', err)));
-        });
-
-        // Create two consumers for the ReadableStream, either one switches the stream to
-        // "flowing mode":
-
-        // 1 - Calculate a crypto hash over the stream's data. I could also pipe the stream to
-        // the Hash object, but then I need to listen to the 'end' event and use read() and set
-        // another outer-scope variable because reading the Hash object anywhere but in the
-        // 'end' event handler didn't return anything in my experiments - so overall this more
-        // old-fashioned method here is simpler and safer.
-        readStream.on('data', (data: Buffer) => cryptoHashObj.update(data));
-
-        // 2 - Pipe it to be written to disk
-        readStream.pipe(writeStream);
-    });
 }

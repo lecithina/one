@@ -1,11 +1,11 @@
 import {expect} from 'chai';
 import {initInstance, closeAndDeleteCurrentInstance} from '../lib/instance';
 import * as Logger from '../lib/logger';
-import {MasterKeyManager} from '../lib/keychain/MasterKeyManager';
+import {MasterKeyManager} from '../lib/keychain/master-key-manager';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
-describe('masterkeymanager test', function cryptoTests() {
+describe('Test the master key manager', function cryptoTests() {
     const instanceOptions = {
         name: 'personA',
         email: 'personA',
@@ -22,7 +22,7 @@ describe('masterkeymanager test', function cryptoTests() {
         await closeAndDeleteCurrentInstance();
     });
 
-    it('change password and tryp decryption afterwards', async () => {
+    it('change password and try decryption afterwards', async () => {
         const message = new Uint8Array([255, 0, 127, 128, 10]);
 
         // Create a master key encrypt and decrypt something

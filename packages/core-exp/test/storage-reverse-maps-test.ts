@@ -11,15 +11,16 @@ import {convertMicrodataToObject} from '../lib/microdata-to-object';
 import {ensureValidTypeName} from '../lib/object-recipes';
 import {calculatePlanHash} from '../lib/plan-hash';
 import type {BLOB} from '../lib/recipes';
-import {getAllVersionMapEntries} from '../lib/version-map-query';
 import {
     getAllEntries,
     getAllIdObjectEntries,
     getOnlyLatestReferencingObjsHash
 } from '../lib/reverse-map-query';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
-import {readBlobAsArrayBuffer} from '../lib/storage-blob';
 import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
+import {STORAGE} from '../lib/storage-base-common';
+import {readBlobAsArrayBuffer} from '../lib/storage-blob';
+import {storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {
     listAllIdHashes,
@@ -30,7 +31,7 @@ import {
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {ensureHash, isHash} from '../lib/util/type-checks';
 import {isString} from '../lib/util/type-checks-basic';
-import {storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
+import {getAllVersionMapEntries} from '../lib/version-map-query';
 
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email} from './_register-types';
@@ -226,7 +227,7 @@ describe('Storage reverse map test', () => {
         const actualVersionMaps = new Map(
             (
                 await Promise.all(
-                    versionMapFilesAfterPlan.map(file => readUTF8TextFile(file, 'version-maps'))
+                    versionMapFilesAfterPlan.map(file => readUTF8TextFile(file, STORAGE.VMAPS))
                 )
             ).map((obj, index) => [versionMapFilesAfterPlan[index], obj])
         );
@@ -234,7 +235,7 @@ describe('Storage reverse map test', () => {
         const actualReverseMaps = new Map(
             (
                 await Promise.all(
-                    reverseMapFilesAfterPlan.map(file => readUTF8TextFile(file, 'reverse-maps'))
+                    reverseMapFilesAfterPlan.map(file => readUTF8TextFile(file, STORAGE.RMAPS))
                 )
             ).map((obj, index) => [reverseMapFilesAfterPlan[index], obj])
         );
@@ -464,7 +465,7 @@ describe('Storage reverse map test', () => {
             '<div itemscope itemtype="//refin.io/Plan">' +
                 '<span itemprop="parameters">[]</span>' +
                 '<span itemprop="moduleName">@module/StorageReverseMapReferenceTestPlan</span>' +
-                '<a itemprop="moduleHash" data-type="obj">68f2e9dc0e3670f6681a996daf73710052d3b8dd2247faebf33ed9987acf5837</a>' +
+                '<a itemprop="moduleHash" data-type="obj">9e93cb64d307ff80e0ce67ebfd80889e92b5770ef48470bd48156ef85491e9ec</a>' +
                 '<ul itemprop="moduleDependency"></ul>' +
                 '<ul itemprop="namedDependency"></ul>' +
                 `<span itemprop="startTime">${actualPlanObj.startTime}</span>` +
