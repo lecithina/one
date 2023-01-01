@@ -25,7 +25,7 @@ import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-c
  * @param {Map<*,null|string>} seenObjects - Here it is never `null` because this function only is
  * called for objects, and when the thing to stringify is an object there always is a `Set` on
  * this parameter in the parent function `actualStringify`
- * @param {boolean} convertUnconvertibles - When `true` circles, promises, functions and symbols
+ * @param {boolean} convertUnconvertible - When `true` circles, promises, functions and symbols
  * are meta-encoded instead of reported with an error
  * @param {string} property - When called for a nested sub-object this is the property name of
  * the parent object. It is `null` when called for the root object.
@@ -35,7 +35,7 @@ function buildObjString(
     obj: Readonly<AnyObject>,
     keys: string[],
     seenObjects: Map<unknown, null | string>,
-    convertUnconvertibles: boolean,
+    convertUnconvertible: boolean,
     property: null | string
 ): string {
     // Leads to predictable insertion-order independent iteration sequence
@@ -46,7 +46,7 @@ function buildObjString(
     for (const key of keys) {
         // Compatibility with JSON.stringify: object properties that are undefined or point to a
         // symbol are excluded
-        if (obj[key] !== undefined && (!isSymbol(obj[key]) || convertUnconvertibles)) {
+        if (obj[key] !== undefined && (!isSymbol(obj[key]) || convertUnconvertible)) {
             // If a property is undefined it is skipped, so checking what we added to the JSON
             // string thus far is a better option than the others that I thought of, including
             // building an array and then calling join(',') on it (wasted memory allocation).
@@ -60,7 +60,7 @@ function buildObjString(
                 '":' +
                 actualStringify(
                     obj[key],
-                    convertUnconvertibles,
+                    convertUnconvertible,
                     // BRANCHING: Each item creates a different branch and therefore needs a
                     // copy, otherwise the branches would detect objects in another branch which
                     // are not a circle.
@@ -86,7 +86,7 @@ function buildObjString(
  * Inner stringify function: The "seenObjects" parameter is not visible in the public function.
  * @private
  * @param {*} obj - A value or an object.
- * @param {boolean} convertUnconvertibles - When `true` circles, promises, functions and symbols
+ * @param {boolean} convertUnconvertible - When `true` circles, promises, functions and symbols
  * are meta-encoded instead of reported with an error
  * @param {Map<*,null|string>|null} seenObjects - This is set to `null` when the `obj` parameter
  * is not an object, otherwise it is a Set
@@ -106,7 +106,7 @@ function buildObjString(
  */
 function actualStringify(
     obj: unknown,
-    convertUnconvertibles: boolean,
+    convertUnconvertible: boolean,
     seenObjects: null | Map<unknown, null | string>,
     property: null | string,
     unorderedArray: boolean = false
@@ -123,7 +123,7 @@ function actualStringify(
         // obj is an object and not a simple value, and it could lead to a circle through its
         // sub-items (array items or object properties can be objects we already encountered)
         if (seen !== undefined) {
-            if (convertUnconvertibles) {
+            if (convertUnconvertible) {
                 return `"$$CIRCLE:${seen === null ? '/' : seen}$$"`;
             } else {
                 throw createError('USS-STR1', {property});
@@ -147,7 +147,7 @@ function actualStringify(
                 stringifiedItems.push(
                     actualStringify(
                         item,
-                        convertUnconvertibles,
+                        convertUnconvertible,
                         // BRANCHING: Each item creates a different branch and therefore needs a
                         // copy, otherwise the branches would detect objects in another branch which
                         // are not a circle.
@@ -171,7 +171,7 @@ function actualStringify(
 
         case 'Object':
             // 1. toJSON() does *not* have to return a string, so its return value still has to be
-            // stringified. However, it can be anything so we have to call the main stringifier
+            // stringified. However, it can be anything, so we have to call the main stringifier
             // can can't call buildObjString in case toJSON() does not return an object.
             // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#toJSON()_behavior
             // 2. Note about circle detection: The object returned by toJSON() will probably be a
@@ -180,7 +180,7 @@ function actualStringify(
             return isFunction((obj as AnyObject).toJSON)
                 ? actualStringify(
                       (obj as AnyObject).toJSON(),
-                      convertUnconvertibles,
+                      convertUnconvertible,
                       seenObjects,
                       property
                   )
@@ -188,7 +188,7 @@ function actualStringify(
                       obj as AnyObject,
                       Reflect.ownKeys(obj as AnyObject).filter(isString),
                       seenObjects as Map<unknown, null | string>,
-                      convertUnconvertibles,
+                      convertUnconvertible,
                       property
                   );
 
@@ -209,7 +209,7 @@ function actualStringify(
                     ...Reflect.ownKeys(obj as Error).filter(isString)
                 ].filter((item, index, arr) => arr.indexOf(item) === index),
                 seenObjects as Map<unknown, null | string>,
-                convertUnconvertibles,
+                convertUnconvertible,
                 property
             );
 
@@ -222,7 +222,7 @@ function actualStringify(
             // seenObjects always is a Set when obj is an object (null only for primitive types)
             return actualStringify(
                 Array.from(obj as Set<any>),
-                convertUnconvertibles,
+                convertUnconvertible,
                 seenObjects as Map<unknown, null | string>,
                 property,
                 true
@@ -231,7 +231,7 @@ function actualStringify(
         case 'Map':
             return actualStringify(
                 Array.from(obj as Map<any, any>),
-                convertUnconvertibles,
+                convertUnconvertible,
                 seenObjects as Map<unknown, null | string>,
                 property,
                 true
@@ -252,7 +252,7 @@ function actualStringify(
             return '';
 
         case 'Symbol': {
-            if (convertUnconvertibles) {
+            if (convertUnconvertible) {
                 return `"$$$SYMBOL:${String(obj)}$$$"`;
             } else {
                 // Error message parameter: We cannot pass the entire object - createError() will
@@ -312,7 +312,7 @@ function actualStringify(
  *   long.
  *
  * See {@link https://abdulapopoola.com/2017/02/27/what-you-didnt-know-about-json-stringify/}
- * for information about some of the idiosyncrasies of JSON conversion in JavaScript.
+ * for information about some idiosyncrasies of JSON conversion in JavaScript.
  * @static
  * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
