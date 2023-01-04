@@ -49,8 +49,18 @@ declare var WorkerGlobalScope: any;
 // @ts-ignore - To TS this will always be either true or false when it checks the values
 const isBrowser = platform === PLATFORMS.BROWSER;
 
-// ANSI terminal codes to turn on certain font effects
-const COLOR = isBrowser
+/**
+ * A selection of colors and text effects for console output.
+ *
+ * - browser: Terminal colors for the browser console
+ * See {@link https://stackoverflow.com/q/7505623/544779}
+ *
+ * - node.js: ANSI terminal codes to turn on certain font effects
+ * See {@link https://stackoverflow.com/q/4842424/544779}
+ * @global
+ * @type {object}
+ */
+export const COLOR = isBrowser
     ? ({
           OFF: '',
           BOLD_ON: 'font-weight: bold;',
