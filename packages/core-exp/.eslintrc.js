@@ -177,7 +177,8 @@ module.exports = {
         // Enforce “for” loop update clause moving the counter in the right direction
         'for-direction': 'error',
         'func-call-spacing': 'off',
-        'func-style': ['error', 'declaration'],
+        // We allow arrow function expressions for use inside classes, to preserve "this"
+        'func-style': ['error', 'declaration', {allowArrowFunctions: true}],
         // Enforce consistent line breaks inside function parentheses - off, conflicts with prettier
         'function-paren-newline': ['off'],
         'generator-star-spacing': ['error', {before: false, after: true}],
