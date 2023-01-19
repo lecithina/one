@@ -101,10 +101,12 @@ const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
 /**
  * @static
  * @param {function(number,*):Promise<*>} wsSend
+ * @param {number} connId
  * @returns {ImporterRequestFunctions}
  */
 export function createRequestFunctions(
-    wsSend: WebsocketPromisifierAPI['send']
+    wsSend: WebsocketPromisifierAPI['send'],
+    connId: number
 ): ImporterRequestFunctions {
     // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
     // Entries are removed for all hashes for which "acknowledge" messages where sent.
@@ -252,7 +254,7 @@ export function createRequestFunctions(
     async function sendGetObjectRequest<T extends OneObjectTypes>(
         hash: SHA256Hash<T>
     ): Promise<AnyObjectCreation<T>> {
-        MessageBus.send('log', `sendGetObjectRequest for ${hash}`);
+        MessageBus.send('log', `[${connId}] sendGetObjectRequest for ${hash}`);
 
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
@@ -332,7 +334,7 @@ export function createRequestFunctions(
     async function sendGetIdObjectRequest<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ): Promise<IdFileCreation<T>> {
-        MessageBus.send('log', `sendGetObIdjectRequest for ${idHash}`);
+        MessageBus.send('log', `[${connId}] sendGetObIdjectRequest for ${idHash}`);
 
         const microdata = await wsSend(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
 
@@ -375,7 +377,7 @@ export function createRequestFunctions(
         hash: SHA256Hash<T>,
         crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
     ): Promise<CRDTMetaData<T>> {
-        MessageBus.send('log', `sendGetCrdtMetaObjectRequest for ${hash}`);
+        MessageBus.send('log', `[${connId}] sendGetCrdtMetaObjectRequest for ${hash}`);
 
         const microdataMetaObj = await wsSend(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
 
@@ -425,7 +427,10 @@ export function createRequestFunctions(
         hash: SHA256Hash<BLOB | CLOB>,
         clob: boolean = false
     ): Promise<FileCreation<BLOB | CLOB>> {
-        MessageBus.send('log', `sendGet[C|B]lobRequest for ${hash} (CLOB flag: ${clob})`);
+        MessageBus.send(
+            'log',
+            `[${connId}] sendGet[C|B]lobRequest for ${hash} (CLOB flag: ${clob})`
+        );
 
         // Default: undefined, which leads to binary streams (ArrayBuffer chunks)
         let encoding;

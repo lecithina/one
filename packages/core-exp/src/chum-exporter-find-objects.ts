@@ -411,6 +411,7 @@ function createProcessAccessObjDataFn(
  * rejected when there is an exception in this function (caught by the parent function that
  * called us using an error wrapper function) or in the decoupled queue processor function
  * @param {function (Error):void} logError
+ * @param {number} connId
  * @returns {FindAccessibleObjectsFn} Returns a function that handles the decoupled part of the
  * remote request to send accessible object events
  */
@@ -421,7 +422,8 @@ export function createFindAccessibleObjects(
     subscribeToOnAcknowledgeMsg: (fn: (a: number, b: number) => void) => void,
     exporterTracker: TrackingPromiseObj<void>,
     findObjectsTracker: TrackingPromiseObj<void>,
-    logError: (error: Error) => void
+    logError: (error: Error) => void,
+    connId: number
 ): FindAccessibleObjectsFn {
     return async function findAccessibleObjects(createdAfter, keepRunning, maxNotificationDelay) {
         // Mark the time when we start looking for all currently accessible objects. If we manage
@@ -516,7 +518,8 @@ export function createFindAccessibleObjects(
             remotePersonIdHash,
             isMonitoredIdHash,
             processAccessObjData,
-            onIteratorObject
+            onIteratorObject,
+            connId
         });
 
         try {
@@ -555,7 +558,7 @@ export function createFindAccessibleObjects(
                 }
             }
 
-            MessageBus.send('debug', 'END of exporter-iterator, cleaning up');
+            MessageBus.send('debug', `[${connId}] END of exporter-iterator, cleaning up`);
 
             // Wait for any remaining and still unfulfilled websocket "send accessible hashes"
             // functions to finish

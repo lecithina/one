@@ -20,6 +20,7 @@
  * @property {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @property {ProcessAccessObjsDataFn} processAccessObjData
  * @property {HashesCollectorFn} onIteratorObject
+ * @property {number} connId
  */
 export interface StorageMonitorOptions {
     keepRunning: boolean;
@@ -28,6 +29,7 @@ export interface StorageMonitorOptions {
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean;
     processAccessObjData: ProcessAccessObjsDataFn;
     onIteratorObject: HashesCollectorFn;
+    connId: number;
 }
 
 /**
@@ -109,14 +111,19 @@ async function isAccessObjectForPerson(
  * @private
  * @param {SHA256IdHash} remotePersonIdHash
  * @param {ProcessAccessObjsDataFn} processAccessObjData
+ * @param {number} connId
  * @returns {ProcessNewGroupObjFn} Returns a function used to subscribe to version map updates
  */
 function createOnNewGroupObjectFn(
     remotePersonIdHash: SHA256IdHash<Person>,
-    processAccessObjData: ProcessAccessObjsDataFn
+    processAccessObjData: ProcessAccessObjsDataFn,
+    connId: number
 ): ProcessNewGroupObjFn {
     return async function ProcessNewGroupObj(newGroupObjectData) {
-        MessageBus.send('log', 'onNewGroupObjectFn: ' + JSON.stringify(newGroupObjectData));
+        MessageBus.send(
+            'log',
+            `[${connId}] onNewGroupObjectFn: ${JSON.stringify(newGroupObjectData)}`
+        );
 
         if (!newGroupObjectData.obj.person.some(ref => ref === remotePersonIdHash)) {
             return;
@@ -133,11 +140,13 @@ function createOnNewGroupObjectFn(
  * @private
  * @param {SHA256IdHash} remotePersonIdHash
  * @param {ProcessAccessObjsDataFn} processAccessObjData
+ * @param {number} connId
  * @returns {ProcessNewAccessObjFn} Returns a function used to subscribe to version map updates
  */
 function createOnNewAccessObjectFn(
     remotePersonIdHash: SHA256IdHash<Person>,
-    processAccessObjData: ProcessAccessObjsDataFn
+    processAccessObjData: ProcessAccessObjsDataFn,
+    connId: number
 ): ProcessNewAccessObjFn {
     return async function ProcessNewAccessObj(newAccessObjectData) {
         const isForPerson = await isAccessObjectForPerson(
@@ -151,7 +160,9 @@ function createOnNewAccessObjectFn(
 
         MessageBus.send(
             'log',
-            'onNewAccessObjectFn (for logged-in person ID): ' + JSON.stringify(newAccessObjectData)
+            `[${connId}] onNewAccessObjectFn (for logged-in person ID): ${JSON.stringify(
+                newAccessObjectData
+            )}`
         );
 
         await processAccessObjData([
@@ -210,6 +221,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Grap
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
  * @param {GraphIteratorFn} iterateOverAccessibleGraph
  * @param {function(SHA256IdHash):boolean} isMonitoredIdHash
+ * @param {number} connId
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
  */
@@ -217,7 +229,8 @@ function createOnNewVersionedObjectFn(
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
     iterateOverAccessibleGraph: GraphIteratorFn,
-    isMonitoredIdHash: (hash: SHA256IdHash) => boolean
+    isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
+    connId: number
 ): ProcessNewObjFn {
     // Only include objects created after this timestamp, which is the time when the storage
     // monitor is initialized (subtracting 1 millisecond just to be safe, it does not matter if
@@ -226,7 +239,7 @@ function createOnNewVersionedObjectFn(
     const createdAfter = Date.now() - 1;
 
     return async function ProcessNewObj(newObjectData) {
-        MessageBus.send('log', 'onNewObjectFn: ' + JSON.stringify(newObjectData));
+        MessageBus.send('log', `[${connId}] onNewObjectFn: ${JSON.stringify(newObjectData)}`);
 
         // Regardless of whether this is a Group, Access or new version of an ID-hash linked
         // versioned object of an object graph to which the remote has access, if the object already
@@ -282,7 +295,8 @@ export function initStorageMonitor({
     remotePersonIdHash,
     isMonitoredIdHash,
     processAccessObjData,
-    onIteratorObject
+    onIteratorObject,
+    connId
 }: StorageMonitorOptions): () => void {
     if (!keepRunning) {
         // Nothing to do => nothing to undo
@@ -290,8 +304,16 @@ export function initStorageMonitor({
     }
 
     const errorWrapper = createNeverFailAsyncErrorWrapper(onError);
-    const onNewGroupObject = createOnNewGroupObjectFn(remotePersonIdHash, processAccessObjData);
-    const onNewAccessObject = createOnNewAccessObjectFn(remotePersonIdHash, processAccessObjData);
+    const onNewGroupObject = createOnNewGroupObjectFn(
+        remotePersonIdHash,
+        processAccessObjData,
+        connId
+    );
+    const onNewAccessObject = createOnNewAccessObjectFn(
+        remotePersonIdHash,
+        processAccessObjData,
+        connId
+    );
     const iterateOverAccessibleGraph = createIterateOverNewObjectVersionFn(onIteratorObject);
 
     // While we are connected any new objects created by this instance that are accessible to
@@ -308,7 +330,8 @@ export function initStorageMonitor({
             onNewGroupObject,
             onNewAccessObject,
             iterateOverAccessibleGraph,
-            isMonitoredIdHash
+            isMonitoredIdHash,
+            connId
         )
     );
 
