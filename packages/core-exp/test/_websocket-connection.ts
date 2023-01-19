@@ -5,6 +5,8 @@ import {createWebSocket} from '../lib/system/websocket';
 import {isString} from '../lib/util/type-checks-basic';
 import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier';
 
+let id = 0;
+
 export async function createTestConnection(
     commServerUrl: string,
     connectionPartner: string,
@@ -15,6 +17,7 @@ export async function createTestConnection(
     const messageListeners: Set<(message: Uint8Array | string) => void> = new Set();
 
     const API = {
+        id: id++,
         close: (reason?: string): void => {
             websocket?.close(isString(reason) ? 4000 : 1000, reason);
         },
