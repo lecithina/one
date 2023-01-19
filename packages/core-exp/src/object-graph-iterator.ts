@@ -22,7 +22,7 @@
  * @module
  */
 
-export interface IteratorCbParamHash {
+export interface IteratorCbParamHashType {
     type: 'hash';
     hash: SHA256Hash;
     obj: OneObjectTypes;
@@ -32,7 +32,7 @@ export interface IteratorCbParamHash {
     size?: number;
 }
 
-export interface IteratorCbParamIdHash {
+export interface IteratorCbParamIdType {
     type: 'id';
     hash: SHA256IdHash;
     obj: OneIdObjectTypes;
@@ -42,7 +42,7 @@ export interface IteratorCbParamIdHash {
     size?: number;
 }
 
-export interface IteratorCbParamBlob {
+export interface IteratorCbParamBlobType {
     type: 'blob';
     hash: SHA256Hash<BLOB>;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
@@ -50,7 +50,7 @@ export interface IteratorCbParamBlob {
     size?: number;
 }
 
-export interface IteratorCbParamClob {
+export interface IteratorCbParamClobType {
     type: 'clob';
     hash: SHA256Hash<CLOB>;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
@@ -64,9 +64,9 @@ export interface IteratorCbParamClob {
  * @typedef {object} IteratorCbParam
  * @property {('hash'|'id'|'blob'|'clob')} type
  */
-export type IteratorCbParam = IteratorCbParamHash | IteratorCbParamIdHash;
-// | IteratorCbParamBlob
-// | IteratorCbParamClob;
+export type IteratorCbParam = IteratorCbParamHashType | IteratorCbParamIdType;
+// | IteratorCbParamBlobType
+// | IteratorCbParamClobType;
 
 /**
  * This object provides human-readable names for constants used in {@link
@@ -120,7 +120,7 @@ const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
  */
 export interface ObjectGraphIteratorOptions {
     topDown?: boolean;
-    idLinkIteration?: typeof ID_LINK_ITERATION[keyof typeof ID_LINK_ITERATION];
+    idLinkIteration?: (typeof ID_LINK_ITERATION)[keyof typeof ID_LINK_ITERATION];
     rootCreationTimestamp?: number;
     includeFileSize?: boolean;
 }
@@ -128,7 +128,7 @@ export interface ObjectGraphIteratorOptions {
 interface WalkerOptions {
     cb: (param: IteratorCbParam) => void | Promise<void>;
     topDown: boolean;
-    idLinkIteration: typeof ID_LINK_ITERATION[keyof typeof ID_LINK_ITERATION];
+    idLinkIteration: (typeof ID_LINK_ITERATION)[keyof typeof ID_LINK_ITERATION];
     rootCreationTimestamp: undefined | number;
     includeFileSize: boolean;
 }
