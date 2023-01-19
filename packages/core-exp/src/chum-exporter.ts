@@ -158,7 +158,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     function addAccessible(hash: SHA256Hash<HashTypes> | SHA256IdHash): boolean {
         // Duplicates are possible because the object graph iterator only prevents duplicates
         // within each graph, but a new iterator is created for each Access object, and the
-        // object graphs they point to may overlap
+        // object graphs they point to, may overlap
         if (accessibleHashes.has(hash)) {
             return false; // Hash was not added
         }
@@ -196,7 +196,10 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     }
 
     function onAcknowledgeMsg(hashesAcknowledgedByRemote: Array<SHA256Hash<HashTypes>>): void {
-        MessageBus.send('log', 'onAcknowledgeMsg: [' + hashesAcknowledgedByRemote.join(',') + ']');
+        MessageBus.send(
+            'log',
+            `[${WebsocketObj.connId}] onAcknowledgeMsg: [${hashesAcknowledgedByRemote.join(',')}]`
+        );
 
         hashesAcknowledgedByRemote.forEach(hash => {
             exporterStats.sentWaitingForImporterAck.delete(hash);
@@ -269,32 +272,60 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             subscribeToOnAcknowledgeMsg,
             exporterTracker,
             findObjectsTracker,
-            logError
+            logError,
+            WebsocketObj.connId
         )
     );
 
     const services: Array<[number, AnyFunction]> = [
         [
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
-            createRunFindAccessibleObjectsFn(detachedFindAccessibleObjFn, localKeepRunningSetting)
+            createRunFindAccessibleObjectsFn(
+                detachedFindAccessibleObjFn,
+                localKeepRunningSetting,
+                options.WebsocketObj.connId
+            )
         ],
         [
             MESSAGE_TYPES.GET_OBJECT,
-            createSendObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
+            createSendObjectFn(
+                logSentObject,
+                getAccessibleHashStatus,
+                addUnacknowledged,
+                options.WebsocketObj.connId
+            )
         ],
         [
             MESSAGE_TYPES.GET_ID_OBJECT,
-            createSendIdObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
+            createSendIdObjectFn(
+                logSentObject,
+                getAccessibleHashStatus,
+                addUnacknowledged,
+                options.WebsocketObj.connId
+            )
         ],
         [
             MESSAGE_TYPES.GET_BLOB,
-            createSendBlobFn(logSentBlob, getAccessibleHashStatus, addUnacknowledged)
+            createSendBlobFn(
+                logSentBlob,
+                getAccessibleHashStatus,
+                addUnacknowledged,
+                options.WebsocketObj.connId
+            )
         ],
         [
             MESSAGE_TYPES.GET_CRDT_META_OBJECT,
-            createSendCrdtMetaObjectFn(logSentObject, getAccessibleHashStatus, addUnacknowledged)
+            createSendCrdtMetaObjectFn(
+                logSentObject,
+                getAccessibleHashStatus,
+                addUnacknowledged,
+                options.WebsocketObj.connId
+            )
         ],
-        [MESSAGE_TYPES.ACKNOWLEDGE, createAcknowledgeFn(onAcknowledgeMsg)]
+        [
+            MESSAGE_TYPES.ACKNOWLEDGE,
+            createAcknowledgeFn(onAcknowledgeMsg, options.WebsocketObj.connId)
+        ]
     ];
 
     services.forEach(([id, fn]) => WebsocketObj.addService(id, serviceFnErrorWrapper(fn)));
@@ -303,7 +334,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // This tracking promise lets us wait for one of the exporter's end conditions.
     // End conditions #3 and #4 - Success: full sync. done, Failure: Error
     try {
-        MessageBus.send('log', 'AWAIT EXPORTER PROMISE');
+        MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT EXPORTER PROMISE`);
 
         await Promise.race([
             // End condition #2 - This also is the main end condition when keepRunning
@@ -312,7 +343,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             exporterTracker.promise
         ]);
     } finally {
-        MessageBus.send('log', 'AWAIT EXPORTER PROMISE - DONE');
+        MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT EXPORTER PROMISE - DONE`);
 
         [
             MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
@@ -325,7 +356,8 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     MessageBus.send(
         'debug',
-        'END OF EXPORTER, statistics:\n' +
+        `[${WebsocketObj.connId}] ` +
+            'END OF EXPORTER, statistics:\n' +
             '  nrOfAccessible: ' +
             exporterStats.nrOfAccessible +
             '\n' +

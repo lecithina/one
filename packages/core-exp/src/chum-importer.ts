@@ -115,6 +115,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * @param {function(number):void} onTimestampReceived
  * @param {function(SHA256Hash=):void} onObjectSaved
  * @param {function(SHA256Hash):void} onBlobSaved
+ * @param {number} connId
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
  */
@@ -122,14 +123,15 @@ function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
     onObjectSaved: (hash: SHA256Hash | SHA256IdHash) => void,
-    onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void
+    onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void,
+    connId: number
 ): ProcessHashesFn {
     return async function processHashes(data) {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
-        MessageBus.send('log', 'Process received hashes ' + JSON.stringify(data));
+        MessageBus.send('log', `[${connId}] Process received hashes ${JSON.stringify(data)}`);
 
-        // Results not needed because they are logged a) into the Chum object, b) by the Plan
+        // Results not needed because they are logged A into the Chum object, B by the Plan
         await Promise.all(
             list.map(async ([objHash, type]) => {
                 if (await exists(objHash)) {
@@ -252,7 +254,7 @@ export async function createChumImporter({
         importerTracker.reject(err);
     }
 
-    const RequestFunctions = createRequestFunctions(WebsocketObj.send);
+    const RequestFunctions = createRequestFunctions(WebsocketObj.send, WebsocketObj.connId);
 
     // When we need to retrieve a recipe from the remote it is only registered with the running
     // instance in memory. We collect all recipes and only at the end register them with the
@@ -270,7 +272,13 @@ export async function createChumImporter({
     // be created each time. The function is run decoupled from the event handler (through
     // setTimeout(..., 0)).
     const processHashesDETACHED = detachedFnErrorWrapper(
-        createProcessHashesFn(RequestFunctions, onTimestampReceived, logSavedObject, logSavedBlob)
+        createProcessHashesFn(
+            RequestFunctions,
+            onTimestampReceived,
+            logSavedObject,
+            logSavedBlob,
+            WebsocketObj.connId
+        )
     );
 
     WebsocketObj.addService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {
@@ -298,7 +306,7 @@ export async function createChumImporter({
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
-    MessageBus.send('debug', 'sendAccessibleObjectsEventsRequest');
+    MessageBus.send('debug', `[${WebsocketObj.connId}] sendAccessibleObjectsEventsRequest`);
     await retry(
         () =>
             RequestFunctions.sendAccessibleObjectsEventsRequest({
@@ -313,7 +321,7 @@ export async function createChumImporter({
 
     // This tracking promise lets us wait for one of the end conditions
     try {
-        MessageBus.send('log', 'AWAIT IMPORTER PROMISE');
+        MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT IMPORTER PROMISE`);
 
         await Promise.race([
             // End condition #1 - This also is the end condition when keepRunning
@@ -332,7 +340,7 @@ export async function createChumImporter({
         // be saved first.
         importerError = err;
     } finally {
-        MessageBus.send('log', 'AWAIT IMPORTER PROMISE - DONE');
+        MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT IMPORTER PROMISE - DONE`);
 
         // Cleanup: Disable the event handler. This should not be necessary, but just in case there
         // is an error somewhere, and we continue to get accessible-objects events when we no longer
@@ -359,7 +367,10 @@ export async function createChumImporter({
         throw importerError;
     }
 
-    MessageBus.send('log', 'END OF IMPORTER, timestamp: ' + remoteTimestamp);
+    MessageBus.send(
+        'log',
+        `[${WebsocketObj.connId}] END OF IMPORTER, timestamp: ${remoteTimestamp}`
+    );
 
     return remoteTimestamp;
 }

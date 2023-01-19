@@ -68,16 +68,18 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
  * @param {boolean} keepRunningLocalSetting - The local instance's `keepRunning` setting to
  * compare against the one received from the remote instance. They must be equal because both
  * instances should have the same expectation about the connection.
+ * @param {number} connId
  * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
  * Chum importer requests and accepts an {@link AccessibleObjectsRequestOptions} object as its
  * single argument (received over the network), which is type-checked before use.
  */
 export function createRunFindAccessibleObjectsFn(
     findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn>,
-    keepRunningLocalSetting: boolean
+    keepRunningLocalSetting: boolean,
+    connId: number
 ): RunFindAccessibleObjectsFn {
     return function RunFindAccessibleObjects(options) {
-        MessageBus.send('log', 'FIND-ACCESSIBLE-OBJECTS: ' + JSON.stringify(options));
+        MessageBus.send('log', `[${connId}] FIND-ACCESSIBLE-OBJECTS: ${JSON.stringify(options)}`);
 
         // RECEIVES NETWORK DATA
         if (!isObject(options)) {
@@ -127,16 +129,18 @@ export function createRunFindAccessibleObjectsFn(
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
  * @param {function(SHA256Hash):void} addToUnacknowledgedList
+ * @param {number} connId
  * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise<SimpleReadStream>} Returns an
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
 export function createSendBlobFn(
     logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void,
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void
+    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
+    connId: number
 ): SendBlobFn {
     return function SendBlob(data, encoding) {
-        MessageBus.send('log', 'SEND-BLOB: ' + JSON.stringify(data));
+        MessageBus.send('log', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA
         const hash = ensureHash<BLOB>(data);
@@ -192,6 +196,7 @@ export function createSendBlobFn(
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
  * @param {function(SHA256Hash):void} addToUnacknowledgedList
+ * @param {number} connId
  * @returns {function(SHA256Hash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
@@ -199,10 +204,11 @@ export function createSendBlobFn(
 export function createSendObjectFn(
     logSentObject: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void
+    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
+    connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', 'SEND-OBJECT: ' + JSON.stringify(data));
+        MessageBus.send('log', `[${connId}] SEND-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
@@ -243,6 +249,7 @@ export function createSendObjectFn(
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
  * @param {function(SHA256IdHash):void} addToUnacknowledgedList
+ * @param {number} connId
  * @returns {function(SHA256IdHash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 ID hash and returns a promise that resolves with the ONE ID
  * object microdata string of the ONE object identified by the given SHA-256 ID hash
@@ -250,10 +257,11 @@ export function createSendObjectFn(
 export function createSendIdObjectFn(
     logSentObject: (idHash: SHA256IdHash) => void,
     getAccessibleHashStatus: (idHash: SHA256IdHash) => void | boolean,
-    addToUnacknowledgedList: (idHash: SHA256IdHash) => void
+    addToUnacknowledgedList: (idHash: SHA256IdHash) => void,
+    connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', 'SEND-ID-OBJECT: ' + JSON.stringify(data));
+        MessageBus.send('log', `[${connId}] SEND-ID-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const idHash = ensureIdHash(data);
@@ -294,6 +302,7 @@ export function createSendIdObjectFn(
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
  * hash in the map of accessible objects.
  * @param {function(SHA256Hash):void} addToUnacknowledgedList
+ * @param {number} connId
  * @returns {function(SHA256Hash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
  * microdata string of the ONE object identified by the given SHA-256 hash
@@ -301,10 +310,11 @@ export function createSendIdObjectFn(
 export function createSendCrdtMetaObjectFn(
     logSentObject: (hash: SHA256Hash) => void,
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void
+    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
+    connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', 'SEND-CRDT-META-OBJECT: ' + JSON.stringify(data));
+        MessageBus.send('log', `[${connId}] SEND-CRDT-META-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
@@ -371,13 +381,15 @@ export function createSendCrdtMetaObjectFn(
  * @static
  * @function
  * @param {function(SHA256Hash[]):void} onAcknowledgeMsg
+ * @param {number} connId
  * @returns {AcknowledgeFn} Returns a function that handles ACKNOWLEDGE requests
  */
 export function createAcknowledgeFn(
-    onAcknowledgeMsg: (hashes: Array<SHA256Hash<HashTypes>>) => void
+    onAcknowledgeMsg: (hashes: Array<SHA256Hash<HashTypes>>) => void,
+    connId: number
 ): AcknowledgeFn {
     return function Acknowledge(data) {
-        MessageBus.send('log', 'ACKNOWLEDGE: ' + JSON.stringify(data));
+        MessageBus.send('log', `[${connId}] ACKNOWLEDGE: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
         onAcknowledgeMsg(ensureArrayOfSHA256Hash(data));

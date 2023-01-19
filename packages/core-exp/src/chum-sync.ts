@@ -198,7 +198,7 @@ async function init(
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
-        'CHUM SYNC START, local: ' + localInstanceName + ', remote: ' + remoteInstanceName
+        `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}`
     );
 
     if (remotePersonId === undefined) {
@@ -244,7 +244,11 @@ async function init(
         if (chumEnded) {
             // _Somebody_ should notice this asynchronously thrown uncaught error. This can only
             // mean there is a code logic error.
-            return MessageBus.send('error', 'Received Error after Chum ended', err);
+            return MessageBus.send(
+                'error',
+                `[${connection.connId}] Received Error after Chum ended`,
+                err
+            );
         }
 
         chumObj.errors.push(err);
@@ -281,7 +285,7 @@ async function init(
     // 3. Any error independently ends (only) importer or exporter (incl. errors in detached
     //    functions)
     try {
-        MessageBus.send('log', 'AWAIT IMPORTER AND EXPORTER PROMISE');
+        MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE`);
 
         const [exporterStats, highestRemoteTimestamp] = await Promise.all([
             exporterPromise,
@@ -303,7 +307,7 @@ async function init(
         // Logging here would only log the first error coming from either the importer or the
         // exporter but not both, if they both fail.
     } finally {
-        MessageBus.send('log', 'AWAIT IMPORTER AND EXPORTER PROMISE - DONE');
+        MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
 
         // For callbacks called after this point by still running asynchronous code
         chumEnded = true;
@@ -335,7 +339,12 @@ async function init(
         }
     }
 
-    MessageBus.send('log', 'END of chum-sync, writing new Chum object: ' + JSON.stringify(chumObj));
+    MessageBus.send(
+        'log',
+        `[${connection.connId}] END of chum-sync, writing new Chum object: ${JSON.stringify(
+            chumObj
+        )}`
+    );
 
     return await storeVersionedObject(chumObj);
 }
