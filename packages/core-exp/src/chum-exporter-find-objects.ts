@@ -326,7 +326,7 @@ function createIterateOverAccessibleGraphFn(
         }
 
         const options: ObjectGraphIteratorOptions = {
-            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+            // IMPORTANT - leaf nodes first. This means that the remote importer that asks for
             // a ONE object can be sure that it already received at least all the hashes of all
             // dependencies, because the parent will come _after_all its direct and indirect
             // children in the flat array of hashes of accessible objects. This means the remote
