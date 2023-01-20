@@ -1,3 +1,5 @@
+/* eslint-disable no-await-in-loop */
+
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2017
@@ -64,9 +66,11 @@ export interface IteratorCbParamClobType {
  * @typedef {object} IteratorCbParam
  * @property {('hash'|'id'|'blob'|'clob')} type
  */
-export type IteratorCbParam = IteratorCbParamHashType | IteratorCbParamIdType;
-// | IteratorCbParamBlobType
-// | IteratorCbParamClobType;
+export type IteratorCbParam =
+    | IteratorCbParamHashType
+    | IteratorCbParamIdType
+    | IteratorCbParamBlobType
+    | IteratorCbParamClobType;
 
 /**
  * This object provides human-readable names for constants used in {@link
@@ -266,7 +270,7 @@ async function walk(
     // Optimization: Create a copy only once.
     // WARNING: This array could be mutated by the callback if it's called. If we want a
     // guarantee we would have to copy this array. I'm not doing that now to save the memory.
-    const newPath = [...path, hash];
+    const newPath = [...path, hash] as const;
 
     const nodeData = isId
         ? ({
@@ -291,6 +295,36 @@ async function walk(
     // Parent before children (top down)
     if (topDown) {
         await cb(nodeData);
+
+        // Instead of walk() into the BLOB/CLOB leaf nodes we save the additional recursion step
+        // and simply handle them from here. They would require additional logic in the walk()
+        // function because they are not walk()-able themselves. Having these simple additional
+        // for loops seems much easier and cleaner.
+
+        for (const blobHash of links.blobs) {
+            // Interesting little problem: It would probably save a bit of memory if we only
+            // created one object outside the loop and here only change the props that are
+            // different for each hash. Probably not worth it.
+            // THe "as const" does not really serve a purpose, I just donÄt *want* anyone to
+            // write code that changes the object given to their callback function. Overzealous?
+            await cb({
+                type: 'blob',
+                hash: blobHash,
+                path: newPath,
+                createdAtOrBefore: rootCreationTimestamp,
+                size: includeFileSize ? await fileSize(blobHash) : undefined
+            } as const);
+        }
+
+        for (const clobHash of links.clobs) {
+            await cb({
+                type: 'clob',
+                hash: clobHash,
+                path: newPath,
+                createdAtOrBefore: rootCreationTimestamp,
+                size: includeFileSize ? await fileSize(clobHash) : undefined
+            } as const);
+        }
     }
 
     // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
@@ -346,6 +380,26 @@ async function walk(
     // Parent after children (bottom up)
     if (!topDown) {
         await cb(nodeData);
+
+        for (const blobHash of links.blobs) {
+            await cb({
+                type: 'blob',
+                hash: blobHash,
+                path: newPath,
+                createdAtOrBefore: rootCreationTimestamp,
+                size: includeFileSize ? await fileSize(blobHash) : undefined
+            } as const);
+        }
+
+        for (const clobHash of links.clobs) {
+            await cb({
+                type: 'clob',
+                hash: clobHash,
+                path: newPath,
+                createdAtOrBefore: rootCreationTimestamp,
+                size: includeFileSize ? await fileSize(clobHash) : undefined
+            } as const);
+        }
     }
 }
 
@@ -376,8 +430,9 @@ async function walk(
  * - Versioned and unversioned concrete object hash links: The callback is called for both kinds
  *   of ONE objects. The objects are loaded from storage and the callback is called.
  *
- * - Clob/Blob hash links: Those are ignored, i.e. the callback is NOT called and those files
- *   are not loaded.
+ * - Clob/Blob hash links: Those are iterated over just like the ONE object and ONE ID object
+ *   nodes. That means that the callback **is** called, but the data it receives is slightly
+ *   different from the one for ONE [ID] objects, see {@link IteratorCbParam} union type.
  *
  * - ID object links: The behavior when iterating over ID links is configurable (option
  *   parameter). The callback function is called for each version or only for the latest
@@ -392,9 +447,9 @@ async function walk(
  * @param {SHA256Hash} hash - The SHA-256 hash of the ONE object in storage that is to be used as
  * root node
  * @param {function(IteratorCbParam):undefined|Promise<undefined>} cb - Callback function called
- * for each ONE object node. It receives the ONE object and an object with lists of hash links
- * found in the object as arguments. If the callback function returns a promise the iteration
- * waits until the promise resolves before proceeding. Return values are ignored.
+ * for each node (ONE object, ONE ID object if ID object iteration is enabled, BLOB or CLOB). If
+ * the callback function returns a promise the iteration waits until the promise resolves before
+ * proceeding. Return values are ignored.
  * @param {ObjectGraphIteratorOptions} [options] - An optional options object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were

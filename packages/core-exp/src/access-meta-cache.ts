@@ -16,7 +16,6 @@
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import {STORAGE} from './storage-base-common';
-import {fileSize} from './system/storage-base';
 import {createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash} from './util/type-checks';
 
@@ -27,7 +26,7 @@ import type {SHA256Hash} from './util/type-checks';
  * - Hash of the current object (string)
  * - Length of the path that it took to get to this object in the graph starting from the
  * starting hash
- * - ONE object type of the object, or "BLIB" or "CLOB"
+ * - ONE object type of the object, or "BLOB" or "CLOB"
  * - Size in bytes of the file
  * @param {SHA256Hash} hash
  * @returns {Promise<void>}
@@ -53,14 +52,14 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
         // });
 
         const type =
+            // Four options according to IteratorCbParam union type
             data.type === 'hash'
                 ? data.obj.$type$
                 : data.type === 'id'
                 ? `[ID] ${data.obj.$type$}`
-                : '';
-        // : data.type === 'blob'
-        // ? 'BLOB'
-        // : 'CLOB';
+                : data.type === 'blob'
+                ? 'BLOB'
+                : 'CLOB';
 
         // Write line for the hash:
         //   [hash,path.length,type,size]
@@ -69,30 +68,14 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
         );
 
         // lineNrPath.push(lineNr);
-        // hashMap.set(data.hash, lineNr);
 
-        // TODO Temporary - Until the iterator is changed to iterate over BLOBs and CLOBs nodes
+        // BLOBs and CLOBs do NOT need to be added to the hash => lineNr conversion hashMap - they
+        // don't have descendants so no need to remember the hashes:lineNr mapping used for paths.
+        // if (data.type === 'hash' || data.type === 'id') {
+        //     hashMap.set(data.hash, lineNr);
+        // }
 
-        // The lines for BLOB and CLOB *always* require a "," in front of the 4-tuple since they
-        // are never the first line.
-        // BLOBs and CLOBs are NOT added to the hash => lineNr conversion hashMap - they don't have
-        // descendants so no need to remember the hashes:lineNr mapping used for paths.
-
-        await Promise.all(
-            data.links.blobs.map(async h => {
-                const bSize = await fileSize(h);
-                stream.write(`,["${h}",${data.path.length},"BLOB",${bSize}]`);
-            })
-        );
-
-        await Promise.all(
-            data.links.clobs.map(async h => {
-                const cSize = await fileSize(h);
-                stream.write(`,["${h}",${data.path.length},"CLOB",${cSize}]`);
-            })
-        );
-
-        lineNr += data.links.blobs.length + data.links.clobs.length + 1;
+        lineNr += 1;
     }
 
     await iterateGraphFromObject(hash, collector, {

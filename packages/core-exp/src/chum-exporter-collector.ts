@@ -283,19 +283,13 @@ export function createChumExporterCollector(
             collectedHashes.push([data.hash, 'ID', data.path.length, -1]);
         }
 
-        // TODO The iterator does not (cannot) descend into BLOB/CLOB links (yet)
+        if (data.type === 'blob') {
+            collectedHashes.push([data.hash, BINARY, data.path.length, -1]);
+        }
 
-        data.links.blobs.forEach(blobHash => {
-            if (addAccessibleHashToCache(blobHash)) {
-                collectedHashes.push([blobHash, BINARY, data.path.length, -1]);
-            }
-        });
-
-        data.links.clobs.forEach(clobHash => {
-            if (addAccessibleHashToCache(clobHash)) {
-                collectedHashes.push([clobHash, UTF8, data.path.length, -1]);
-            }
-        });
+        if (data.type === 'clob') {
+            collectedHashes.push([data.hash, UTF8, data.path.length, -1]);
+        }
 
         sendThrottled();
     }
