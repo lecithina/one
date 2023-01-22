@@ -413,6 +413,9 @@ const ERRORS = {
     'VMU-CP1':
         'Required parameters should be hashes, mapHash: $idHash, planHash: $planHash, ' +
         'objectHash: $objectHash',
+    'VMU-CAVM1':
+        'Version map update policy is NONE, but there seems to be no previous vmap entry for ' +
+        'ID $idHash, hash $objectHash, creation status $status',
 
     'WSP-EWSNN': 'Websocket (ws) is undefined or null',
     'WSP-ESV': 'Key "$key" value $value ("$typeofValue") is not allowed',
