@@ -139,3 +139,38 @@ export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
 
     return serializeWithType('VersionMap ' + idHash, getEntries);
 }
+
+/**
+ * Reads the version map with the given ID hash
+ * @static
+ * @async
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @param {SHA256Hash} hash - The hash under the given ID hash for which the creation timestamp
+ * should be returned.
+ * @returns {Promise<number|undefined>} Returns a promise resolving with the timestamp of the
+ * given hash under the given ID hash, or `undefined` if no entry was found for the given hash
+ * in the given version map identified by the given ID hash.
+ */
+export function getTimestampForHash<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>,
+    hash: SHA256Hash<T>
+): Promise<number | void> {
+    async function getTimestamp(): Promise<number | void> {
+        const mapData = await readUTF8TextFile(idHash, STORAGE.VMAPS);
+
+        // Start from the end to get the latest, instead of the first, entry for that hash
+        let pos = mapData.length;
+
+        while (pos > 0) {
+            // Each entry is: "timestamp,hash\n"
+            pos -= TIMESTAMP_LENGTH + 66;
+
+            if (mapData.substr(pos + TIMESTAMP_LENGTH + 1, 64) === hash) {
+                return +mapData.substr(pos, TIMESTAMP_LENGTH);
+            }
+        }
+    }
+
+    return serializeWithType('VersionMap ' + idHash, getTimestamp);
+}
