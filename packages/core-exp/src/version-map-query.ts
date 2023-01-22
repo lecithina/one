@@ -7,9 +7,9 @@
 
 /**
  * System-internal version maps for versioned objects are CSV files with LF (Unix style newline)
- * line endings and comma-separated pairs of Plan-hash, object-hash. The Plan hash shows which
- * Plan created the object whose hash is on the right side. All object hashes in a given version
- * map are versions of the same ID object.
+ * line endings and comma-separated pairs of timestamp (left-padded with "0"s to always use 16
+ * characters), object-hash. All object hashes in a given version map are versions of the same
+ * ID object.
  *
  * Since we only append to the file the latest version can be found at the very end, and the
  * order is a chronological log of version creation.
@@ -105,7 +105,7 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>,
     index: number = -1
 ): Promise<VersionMapEntry<T>> {
-    // timestamp,Plan-hash,object-hash\n
+    // timestamp,object-hash\n
     const entry = await getNthLineSerialized(idHash, index);
     return {
         timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
