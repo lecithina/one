@@ -152,7 +152,7 @@ function createProcessHashesFn(
                     return;
                 }
 
-                if (type === 'ID') {
+                if (type.startsWith('[ID] ')) {
                     const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
                     onObjectSaved(idHash);
                     return;

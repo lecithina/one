@@ -16,7 +16,7 @@
  * @param {IteratorCbParam} iteratorCbParam
  * @returns {undefined} Returns `undefined`
  */
-export type AddHashToCollection = (param: IteratorCbParam) => void;
+export type AddHashToCollection = (param: AccessCacheIteratorCbParam) => void;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
@@ -24,7 +24,7 @@ export type AddHashToCollection = (param: IteratorCbParam) => void;
  * @param {IteratorCbParam} iteratorCbParam
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
-export type AddHashToCollectionAndWait = (param: IteratorCbParam) => Promise<void>;
+export type AddHashToCollectionAndWait = (param: AccessCacheIteratorCbParam) => Promise<void>;
 
 /**
  * @typedef {object} HashesCollectionApi
@@ -55,12 +55,11 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
+import type {AccessCacheIteratorCbParam} from './access-cache-iterator';
 import type {AccessibleObjectsEventData, AccessibleObjectsTuple} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {createError} from './errors';
-import type {IteratorCbParam} from './object-graph-iterator';
-import {BINARY, UTF8} from './object-recipes';
 import type {HashTypes} from './recipes';
 import type {ThrottledFunction} from './util/function';
 import {throttleWithFixedDelay} from './util/function';
@@ -269,27 +268,13 @@ export function createChumExporterCollector(
      * @param {IteratorCbParam} data
      * @returns {undefined}
      */
-    function addHash(data: IteratorCbParam): void {
+    function addHash(data: AccessCacheIteratorCbParam): void {
         if (!addAccessibleHashToCache(data.hash)) {
             // Duplicate: This object was already collected earlier
             return;
         }
 
-        if (data.type === 'hash') {
-            collectedHashes.push([data.hash, data.obj.$type$, data.path.length, -1]);
-        }
-
-        if (data.type === 'id') {
-            collectedHashes.push([data.hash, 'ID', data.path.length, -1]);
-        }
-
-        if (data.type === 'blob') {
-            collectedHashes.push([data.hash, BINARY, data.path.length, -1]);
-        }
-
-        if (data.type === 'clob') {
-            collectedHashes.push([data.hash, UTF8, data.path.length, -1]);
-        }
+        collectedHashes.push([data.hash, data.type, data.distance, data.size]);
 
         sendThrottled();
     }
@@ -298,7 +283,7 @@ export function createChumExporterCollector(
      * @param {IteratorCbParam} data
      * @returns {Promise<void>}
      */
-    async function addHashAndWaitForRemote(data: IteratorCbParam): Promise<void> {
+    async function addHashAndWaitForRemote(data: AccessCacheIteratorCbParam): Promise<void> {
         addHash(data);
         await waitForRemoteToCatchUp();
     }
