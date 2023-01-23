@@ -38,15 +38,15 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 
 /**
  * Chum exporter callback function for the
- * {@link object-graph-iterator.module:ts|object graph iterator} iterating over all accessible
+ * {@link access-cache-iterator.module:ts|access-cache iterator} iterating over all accessible
  * objects starting from reference object links in {@link Access} objects.
  * The function collects hashes of accessible objects as well as ID object link hashes. It does
  * not collect created before a cutoff timestamp sent by the remote instance.
  * @typedef {Function} HashesCollectorFn
- * @param {IteratorCbParam} iteratorCbParam
+ * @param {AccessCacheIteratorCbParam} iteratorCbParam
  * @returns {undefined} Returns a promise that resolves with `undefined`
  */
-export type HashesCollectorFn = (it: IteratorCbParam) => Promise<void>;
+export type HashesCollectorFn = (it: AccessCacheIteratorCbParam) => Promise<void>;
 
 /**
  * This structure is used to return values obtained from parsing the version map of a versioned
@@ -64,12 +64,12 @@ export interface HashAndTimestamp<T extends OneVersionedObjectTypes = OneVersion
 /**
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
- * {@link object-graph-iterator.iterate} function.
- * @typedef {Function} GraphIteratorFn
+ * {@link access-cache-iterator.iterate} function.
+ * @typedef {Function} AccessCacheIteratorFn
  * @param {(HashAndIdHashAndTimestamp)} hashAndTimestamp
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-export type GraphIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>;
+export type AccessCacheIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>;
 
 /**
  * @typedef {Function} ProcessAccessObjsDataFn
@@ -81,21 +81,14 @@ export type ProcessAccessObjsDataFn = (
     ...accessObjData: Array<Array<HashAndIdHashAndTimestamp<Access | IdAccess>>>
 ) => Promise<boolean>;
 
+import type {AccessCacheIteratorCbParam} from './access-cache-iterator';
+import {iterateGraphUsingAccessCache} from './access-cache-iterator';
 import type {AddHashToCollectionAndWait} from './chum-exporter-collector';
 import {createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
 import {createMessageBus} from './message-bus';
-import type {
-    HashAndIdHashAndTimestamp,
-    IteratorCbParam,
-    ObjectGraphIteratorOptions
-} from './object-graph-iterator';
-import {
-    createStopIteratorError,
-    ID_LINK_ITERATION,
-    iterateGraphFromObject,
-    STOP_ITERATOR_ERROR
-} from './object-graph-iterator';
+import type {HashAndIdHashAndTimestamp} from './object-graph-iterator';
+import {createStopIteratorError, STOP_ITERATOR_ERROR} from './object-graph-iterator';
 import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -204,10 +197,7 @@ function createCollectHashesCb(
         // object, i.e. usually the timestamp is even later than the actual creation date of the
         // object, which is the right direction. We would not err towards the other side, making an
         // object older than it is so that we erroneously assume the other instance already got it.
-        if (
-            isInteger(objectData.createdAtOrBefore) &&
-            objectData.createdAtOrBefore < cutoffTimestamp
-        ) {
+        if (isInteger(objectData.createdAfter) && objectData.createdAfter < cutoffTimestamp) {
             return;
         }
 
@@ -235,7 +225,6 @@ function createCollectHashesCb(
  * for each ONE object node. It receives the ONE object and an object with lists of hash links
  * found in the object as arguments. If the callback function returns a promise the iteration
  * waits until the promise resolves before proceeding. Return values are ignored.
- * @param {ObjectGraphIteratorOptions} options - An optional options object
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
@@ -244,8 +233,7 @@ function createCollectHashesCb(
 async function iterateGraphFromAllVersionsOfIdObject(
     idHash: SHA256IdHash,
     createdAfter: number,
-    cb: (param: IteratorCbParam) => void | Promise<void>,
-    {idLinkIteration, topDown}: ObjectGraphIteratorOptions
+    cb: (param: AccessCacheIteratorCbParam) => void | Promise<void>
 ): Promise<boolean> {
     // The function is called "From All Versions Of ID Object" so the idLinkIteration parameter
     // does not apply for what root objects we start from.
@@ -264,11 +252,7 @@ async function iterateGraphFromAllVersionsOfIdObject(
         for (const {hash: childHash, timestamp} of hashesForIdReferences) {
             if (timestamp > createdAfter) {
                 // eslint-disable-next-line no-await-in-loop
-                await iterateGraphFromObject(childHash, cb, {
-                    idLinkIteration,
-                    topDown,
-                    rootCreationTimestamp: timestamp
-                });
+                await iterateGraphUsingAccessCache(childHash, cb, timestamp);
             }
         }
     } catch (err) {
@@ -298,7 +282,7 @@ async function iterateGraphFromAllVersionsOfIdObject(
  * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {number} createdAfter
- * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
+ * @returns {AccessCacheIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using an error with its `name` property set to
@@ -308,7 +292,7 @@ function createIterateOverAccessibleGraphFn(
     collector: HashesCollectorFn,
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     createdAfter: number
-): GraphIteratorFn {
+): AccessCacheIteratorFn {
     return async function iterateOverAccessibleGraph({hash, timestamp}) {
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
@@ -325,42 +309,32 @@ function createIterateOverAccessibleGraphFn(
             addIdLinkHashes([accessObj.id]);
         }
 
-        const options: ObjectGraphIteratorOptions = {
-            // IMPORTANT - leaf nodes first. This means that the remote importer that asks for
-            // a ONE object can be sure that it already received at least all the hashes of all
-            // dependencies, because the parent will come _after_all its direct and indirect
-            // children in the flat array of hashes of accessible objects. This means the remote
-            // importer can rely on either having the dependency, just retrieved or it already
-            // had it previously, or that there is an active transfer and an unfulfilled
-            // promise for the transfer to wait for. This is to ensure that the importer does
-            // not write an object until all dependencies have been saved: While we create a
-            // flat list and perform all transfers in parallel the partial sequentialization is
-            // implemented per received object on the side of the importer.
-            topDown: false,
-            idLinkIteration: ID_LINK_ITERATION.ID_OBJECT,
-            rootCreationTimestamp: timestamp // Ignored for ID object iteration ("IdAccess")
-        };
+        // IMPORTANT - leaf nodes first. This means that the remote importer that asks for
+        // a ONE object can be sure that it already received at least all the hashes of all
+        // dependencies, because the parent will come _after_all its direct and indirect
+        // children in the flat array of hashes of accessible objects. This means the remote
+        // importer can rely on either having the dependency, just retrieved or it already
+        // had it previously, or that there is an active transfer and an unfulfilled
+        // promise for the transfer to wait for. This is to ensure that the importer does
+        // not write an object until all dependencies have been saved: While we create a
+        // flat list and perform all transfers in parallel the partial sequentialization is
+        // implemented per received object on the side of the importer.
 
         return accessObj.$type$ === 'IdAccess'
-            ? await iterateGraphFromAllVersionsOfIdObject(
-                  accessObj.id,
-                  createdAfter,
-                  collector,
-                  options
-              )
-            : await iterateGraphFromObject(accessObj.object, collector, options);
+            ? await iterateGraphFromAllVersionsOfIdObject(accessObj.id, createdAfter, collector)
+            : await iterateGraphUsingAccessCache(accessObj.object, collector, timestamp);
     };
 }
 
 /**
  * @private
- * @param {GraphIteratorFn} iterateOverAccessibleGraph
+ * @param {AccessCacheIteratorFn} iterateOverAccessibleGraph
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
  * not, i.e. if all objects in the accessible graphs where visited
  */
 function createProcessAccessObjDataFn(
-    iterateOverAccessibleGraph: GraphIteratorFn
+    iterateOverAccessibleGraph: AccessCacheIteratorFn
 ): ProcessAccessObjsDataFn {
     return async function processAccessObjData(...accessObjectData) {
         // If an iterator does not complete we want to stop altogether, because it means a
