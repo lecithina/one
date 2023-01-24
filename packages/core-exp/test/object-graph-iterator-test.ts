@@ -1,9 +1,11 @@
 /* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
 import {expect} from 'chai';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import {start} from '../lib/logger';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from '../lib/object-graph-iterator';
+import type {HashTypes} from '../lib/recipes';
 import type {AnyObjectCreation, WriteStorageApi} from '../lib/storage';
 import {createManyObjectsThroughPurePlan, getHashByIdHash, VERSION_UPDATES} from '../lib/storage';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
@@ -11,7 +13,6 @@ import {createCryptoHash} from '../lib/system/crypto-helpers';
 // to access the functions
 import * as ObjectUtils from '../lib/util/object';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {createCodeModule, init} from './_helpers';
 import type {OneTest$VersionedReferenceTest} from './_register-types';
 
@@ -260,10 +261,13 @@ async function createTestObjects(WriteStorage: WriteStorageApi): Promise<AnyObje
 }
 
 describe('Object graph iterator test', () => {
-    const testObjsByName: Map<string, Array<{hash: SHA256Hash; idHash?: SHA256IdHash}>> = new Map();
-    const testObjsByHash: Map<SHA256Hash | SHA256IdHash, string> = new Map();
+    const testObjsByName: Map<
+        string,
+        Array<{hash: SHA256Hash<HashTypes>; idHash?: SHA256IdHash}>
+    > = new Map();
+    const testObjsByHash: Map<SHA256Hash<HashTypes> | SHA256IdHash, string> = new Map();
 
-    function getHash(name: string, idx: number = 0): null | SHA256Hash {
+    function getHash(name: string, idx: number = 0): null | SHA256Hash<HashTypes> {
         const objects = testObjsByName.get(name);
         return Array.isArray(objects) ? objects[idx].hash : null;
     }
@@ -273,7 +277,7 @@ describe('Object graph iterator test', () => {
         return Array.isArray(objects) ? objects[idx].idHash : null;
     }
 
-    function getNameFromHash(hash: SHA256Hash | SHA256IdHash): string {
+    function getNameFromHash(hash: SHA256Hash<HashTypes> | SHA256IdHash): string {
         const name = testObjsByHash.get(hash);
 
         if (name === undefined) {
@@ -340,18 +344,22 @@ describe('Object graph iterator test', () => {
         });
         const rootHash = await getHashByIdHash(rootIdHash);
 
-        const seqBottomUp: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
+        const seqBottomUp: Array<
+            [SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]
+        > = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({hash, links, path}) => {
-                seqBottomUp.push([hash, path.map(h => getNameFromHash(h))]);
+            o => {
+                seqBottomUp.push([o.hash, o.path.map(h => getNameFromHash(h))]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
                 // create loops back to a higher level object.
-                for (const h of links.references) {
-                    expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
+                if (o.type === 'hash' || o.type === 'id') {
+                    for (const h of o.links.references) {
+                        expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
+                    }
                 }
             },
             {
@@ -362,7 +370,8 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
+        const seqTopDown: Array<[SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]> =
+            [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,
@@ -442,18 +451,22 @@ describe('Object graph iterator test', () => {
         });
         const rootHash = await getHashByIdHash(rootIdHash);
 
-        const seqBottomUp: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
+        const seqBottomUp: Array<
+            [SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]
+        > = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
-            ({hash, links, path}) => {
-                seqBottomUp.push([hash, path.map(h => getNameFromHash(h))]);
+            o => {
+                seqBottomUp.push([o.hash, o.path.map(h => getNameFromHash(h))]);
 
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
                 // create loops back to a higher level object.
-                for (const h of links.references) {
-                    expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
+                if (o.type === 'hash' || o.type === 'id') {
+                    for (const h of o.links.references) {
+                        expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
+                    }
                 }
             },
             {
@@ -464,7 +477,8 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
+        const seqTopDown: Array<[SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]> =
+            [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,
@@ -553,7 +567,9 @@ describe('Object graph iterator test', () => {
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
         const rootHash = await getHashByIdHash(rootIdHash);
 
-        const seqBottomUp: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
+        const seqBottomUp: Array<
+            [SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]
+        > = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
@@ -568,7 +584,8 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown: Array<[SHA256Hash | SHA256IdHash, Array<undefined | string>]> = [];
+        const seqTopDown: Array<[SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]> =
+            [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,
@@ -659,8 +676,9 @@ describe('Object graph iterator test', () => {
         const rootIdHash = await ObjectUtils.calculateIdHashOfObj(idObj);
         const rootHash = await getHashByIdHash(rootIdHash);
 
-        const seqBottomUp: Array<[string, SHA256Hash | SHA256IdHash, Array<undefined | string>]> =
-            [];
+        const seqBottomUp: Array<
+            [string, SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]
+        > = [];
 
         const status1 = await iterateGraphFromObject(
             rootHash,
@@ -675,8 +693,9 @@ describe('Object graph iterator test', () => {
 
         expect(status1).to.be.true;
 
-        const seqTopDown: Array<[string, SHA256Hash | SHA256IdHash, Array<undefined | string>]> =
-            [];
+        const seqTopDown: Array<
+            [string, SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]
+        > = [];
 
         const status2 = await iterateGraphFromObject(
             rootHash,

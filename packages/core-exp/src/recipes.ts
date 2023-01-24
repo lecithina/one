@@ -459,17 +459,6 @@ export type OneIdObjectTypes = OneIdObjectInterfaces[keyof OneIdObjectInterfaces
 export type OneObjectTypeNames = OneUnversionedObjectTypeNames | OneVersionedObjectTypeNames;
 
 /**
- * Static strings: One of {@link OneObjectTypeNames} or "`BINARY`" for binary (BLOB) files that
- * are not ONE objects (which are UTF-8 too). The storage function `getFileType` uses this type,
- * while Chums use {@OneObjectTypeNamesAndBinaryAndUTF8} because they don't check the filesystem
- * but get their type information from object recipes, which have a different marker for BLOBS
- * and (UTF8) CLOBs.
- * @global
- * @typedef {(OneObjectTypeNames|'BINARY')} OneObjectTypeNamesAndBinary
- */
-export type OneObjectTypeNamesAndBinary = OneObjectTypeNames | 'BLOB';
-
-/**
  * The union of all interfaces of ONE object types used by one.core and the application. The
  * type is created as union of {@link OneUnversionedObjectTypes} and
  * {@link OneVersionedObjectTypes}.
@@ -542,7 +531,6 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * @global
  * @typedef {object} Access
  * @property {'Access'} type Fixed string 'Access'
- * depending on if the directed graph of ONE objects it points to contains any ID object links.
  * @property {SHA256Hash} object A versioned or unversioned object link to a concrete
  * versioned or unversioned object that the access rights are being set for.
  * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.
@@ -563,8 +551,8 @@ export interface Access {
  * @global
  * @typedef {object} IdAccess
  * @property {'IdAccess'} $type$ Fixed string 'IdAccess' (which is mutable, since the ID
- *     reference also points to any future versions of the object) depending on if the directed
- *     graph of ONE objects it points to contains any ID object links.
+ * reference also points to any future versions of the object) depending on if the directed
+ * graph of ONE objects it points to contains any ID object links.
  * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
  * rights are being set for.
  * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.

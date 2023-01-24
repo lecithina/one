@@ -10,7 +10,7 @@
  * @module
  */
 
-import {createCachedMetaDataForObj} from './access-meta-cache';
+import {createCachedMetaDataForObj} from './access-cache';
 import {createError} from './errors';
 import type {Access, IdAccess} from './recipes';
 import {getAllVersionMapEntries} from './storage';

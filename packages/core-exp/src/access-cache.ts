@@ -13,11 +13,15 @@
  * @module
  */
 
+export type AccessCacheData = Array<
+    [hash: SHA256Hash | SHA256IdHash, type: string, distance: number, size: number]
+>;
+
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import {STORAGE} from './storage-base-common';
 import {createFileWriteStream} from './system/storage-streams';
-import type {SHA256Hash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
  * Iterate the object graph top-down starting from the given hash. For each object reached,
@@ -61,10 +65,9 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
                 ? 'BLOB'
                 : 'CLOB';
 
-        // Write line for the hash:
-        //   [hash,path.length,type,size]
+        // Type AccessCacheData: [hash, type, path.length, size]
         stream.write(
-            `${lineNr > 0 ? ',' : ''}["${data.hash}",${data.path.length},"${type}",${data.size}]`
+            `${lineNr > 0 ? ',' : ''}["${data.hash}","${type}",${data.path.length},${data.size}]`
         );
 
         // lineNrPath.push(lineNr);
