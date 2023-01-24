@@ -62,7 +62,7 @@ const MessageBus = createMessageBus('plan-rollback');
 //
 //     // Find all hashes that are Plan objects (Error values from unknown types can simply be
 // ignored) const versionMapHashes: SHA256Hash[] = types.reduce( (prev: SHA256Hash[], curr:
-// OneObjectTypeNamesAndBinary | Error, index: number) => curr === 'Plan' ?
+// OneObjectTypeNames | 'BLOB' | Error, index: number) => curr === 'Plan' ?
 // prev.concat(allHashes[index]) : prev, [] );  }
 
 /**

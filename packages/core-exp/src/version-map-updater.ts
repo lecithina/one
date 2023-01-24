@@ -28,20 +28,22 @@
  * @private
  * @typedef {object} CreateVersionMapEntryResult
  * @property {FileCreationStatus} status
- * @property {number|undefined} timestamp
+ * @property {number} timestamp
  */
 export interface CreateVersionMapEntryResult {
     status: FileCreationStatus;
-    timestamp: undefined | number;
+    timestamp: number;
 }
 
 import {createError} from './errors';
+import type {OneVersionedObjectTypes} from './recipes';
 import type {FileCreationStatus, VersionUpdatePolicyValues} from './storage';
 import {CREATION_STATUS, STORAGE, VERSION_UPDATES} from './storage-base-common';
-import {appendUTF8SystemMapFile, readTextFileSection} from './system/storage-base';
+import {appendUTF8SystemMapFile} from './system/storage-base';
 import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {looksLikeHash} from './util/type-checks';
+import {getNthVersionMapEntry, getTimestampForHash} from './version-map-query';
 
 /**
  * (Millisecond) Timestamps converted to strings can be of variable length. We left-pad such
@@ -57,11 +59,11 @@ import {looksLikeHash} from './util/type-checks';
 export const TIMESTAMP_LENGTH = 16;
 
 /**
- * The append and remove functions have these three parameters in common. Deliberately not a
+ * The "append" and "remove" functions have these three parameters in common. Deliberately not a
  * complete check (no regex test of the hashes, only test those three parameters). The purpose
- * only is to a) have a minimum guard against programmer error, but b) not waste CPU on regex
- * checks since this is only called from other ONE code so its pretty static and errors
- * unlikely, c) these are the core parameters with meta data ending up in critical system files
+ * only is to A have a minimum guard against programmer error, but B not waste CPU on regex
+ * checks since this is only called from other ONE code, so it is pretty static and errors
+ * unlikely, c) these are the core parameters with meta-data ending up in critical system files
  * @private
  * @param {SHA256IdHash} idHash - The filename of the version map, which is an ID hash
  * @param {SHA256Hash} objectHash
@@ -83,14 +85,13 @@ function checkHashParameters(idHash: SHA256IdHash, objectHash: SHA256Hash): void
  * @param {SHA256Hash} objectHash - The hash of the object itself
  * @param {FileCreationStatus} status
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
- * @returns {Promise<FileCreationStatus|number>} Returns a {@link CreateVersionMapEntryResult}
- * object. The timestamp for the version map entry or undefined if no entry was added as well
- * as if the version map had to be created or if it already existed.
+ * @returns {Promise<CreateVersionMapEntryResult>} Returns a {@link CreateVersionMapEntryResult}
+ * object.
  * @throws {Error} Throws an `Error` if any of the three required parameters are missing
  */
 export function createVersionMapOrAppendEntry(
     idHash: SHA256IdHash,
-    objectHash: SHA256Hash,
+    objectHash: SHA256Hash<OneVersionedObjectTypes>,
     status: FileCreationStatus,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
 ): Promise<CreateVersionMapEntryResult> {
@@ -101,13 +102,18 @@ export function createVersionMapOrAppendEntry(
         const policy =
             status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
 
-        // If we get here and VERSION_UPDATES.NONE is the policy we know that the object already
-        // existed when it was attempted to be written, and therefore there is at least the
-        // entry of its first creation in the map because when the object is new the policy is
-        // set to "ALWAYS" no matter what policy the Plan had for the object. Therefore we can
-        // safely return from here without even looking at the version map.
         if (policy === VERSION_UPDATES.NONE) {
-            return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
+            const timestamp = await getTimestampForHash(idHash, objectHash);
+
+            // If we get here we know that the object already existed when it was attempted to
+            // be written, and therefore there is at least the entry of its first creation in
+            // the map, because when the object is new the policy is set to "ALWAYS", so at least
+            // one entry is created for all hashes under the ID.
+            if (timestamp === undefined) {
+                throw createError('VMU-CAVM1', {idHash, objectHash, status});
+            }
+
+            return {status: CREATION_STATUS.EXISTS, timestamp};
         }
 
         checkHashParameters(idHash, objectHash);
@@ -139,11 +145,10 @@ export function createVersionMapOrAppendEntry(
         // the version map already exists too.)
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
-            // Hash length is 64 and skip the "\n" at the end of the file
-            const lastHash = await readTextFileSection(idHash, -65, 64, STORAGE.VMAPS);
+            const lastEntry = await getNthVersionMapEntry(idHash);
 
-            if (lastHash === objectHash) {
-                return {status: CREATION_STATUS.EXISTS, timestamp: undefined};
+            if (lastEntry.hash === objectHash) {
+                return {status: CREATION_STATUS.EXISTS, timestamp: lastEntry.timestamp};
             } else {
                 await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
                 return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};

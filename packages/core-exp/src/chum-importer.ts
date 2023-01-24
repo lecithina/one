@@ -49,10 +49,9 @@ import {MESSAGE_TYPES} from './chum-base';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
-import {registerRecipes} from './instance';
 import {createMessageBus} from './message-bus';
 import {BINARY, hasRecipe, UTF8} from './object-recipes';
-import type {BLOB, CLOB, Recipe} from './recipes';
+import type {BLOB, CLOB} from './recipes';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import {createTrackingPromise, retry, serializeWithType} from './util/promise';
@@ -69,7 +68,10 @@ const MessageBus = createMessageBus('chum-importer');
  * ```
  * {
  *   list: [
- *     [hash | idHash, OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID'],
+ *     [
+ *         hash | idHash,
+ *         OneObjectTypeNames | 'BLOB' | 'CLOB' | `[ID] ${OneVersionedObjectTypeNames}`
+ *     ],
  *     ...
  *   ],
  *   timestamp: integer | undefined
@@ -150,7 +152,7 @@ function createProcessHashesFn(
                     return;
                 }
 
-                if (type === 'ID') {
+                if (type.startsWith('[ID] ')) {
                     const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
                     onObjectSaved(idHash);
                     return;
@@ -256,11 +258,6 @@ export async function createChumImporter({
 
     const RequestFunctions = createRequestFunctions(WebsocketObj.send, WebsocketObj.connId);
 
-    // When we need to retrieve a recipe from the remote it is only registered with the running
-    // instance in memory. We collect all recipes and only at the end register them with the
-    // Instance object in storage.
-    const newRecipes: Recipe[] = [];
-
     // A second error wrapper function that prevents exceptions from being thrown. This is
     // for fully detached functions started by service functions, whose exceptions would
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
@@ -348,18 +345,6 @@ export async function createChumImporter({
         // while the behavior if we leave the event handler attached is undefined (it would do
         // its normal job, but we don't want that).
         WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
-    }
-
-    try {
-        await registerRecipes(newRecipes);
-    } catch (err) {
-        // Logging is done here because the caller waits for both importer and exporter and could
-        // log only one error if both fail
-        logError(err);
-
-        // In this "happy path" we can (re)throw errors happening here because there is no other
-        // chum-importer error that takes priority
-        throw err;
     }
 
     if (importerError) {

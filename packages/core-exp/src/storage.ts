@@ -12,7 +12,7 @@
  * observe what objects (including CLOBs/BLOBs and non-versioned objects, i.e. Map objects as
  * the only non-versioned type allowed to be created by apps) are created and include their
  * hashes in the final Plan object written at the end of a Plan. Apps or modules can use this API
- * to a) load objects, CLOBs and BLOBs, b) create Plans.
+ * to A load objects, CLOBs and BLOBs, B create Plans.
  *
  * ## Writing to storage
  *
@@ -40,13 +40,13 @@
 
 /**
  * This defines the creation status string constants for files such as ONE microdata files,
- * CLOBs and BLOBs). This overlaps with the status for unversioned ONE objects because those are
+ * CLOBs and BLOBs. This overlaps with the status for unversioned ONE objects because those are
  * simple text files for the low-level storage API that does not deal with ONE objects but
  * simple with "files" in the most general sense.
  *
  * To check a status don't use the string constants directly (they could be changed!). Use
- * storage.js's exported CREATION_STATUS enum (static frozen object) with the properties NEW and
- * EXISTS.
+ * storage module's exported `CREATION_STATUS` enum (static frozen object) with the properties
+ * `NEW` and `EXISTS`.
  *
  * ### Usage
  *
@@ -63,7 +63,7 @@
  * @global
  * @typedef {("new"|"exists")} FileCreationStatus
  */
-export type FileCreationStatus = typeof CREATION_STATUS[keyof typeof CREATION_STATUS];
+export type FileCreationStatus = (typeof CREATION_STATUS)[keyof typeof CREATION_STATUS];
 
 /**
  * Return result object of creating CLOB and BLOB file objects.
@@ -278,13 +278,13 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * both simultaneously):
  *
  * - **Versions in time** means there is exactly one "current" version and all others are
- *   just "historic record".
+ *   just "historical record".
  *
  * - **Versions in space** means that all versions are equally valid (and current).
  *
  * Applications have to decide which of those two meanings they want for any one versioned ONE
  * object. You cannot have an object with versions in both time and space unless the application
- * provides that interpretation itself using additional meta data (for example an additional
+ * provides that interpretation itself using additional meta-data (for example an additional
  * ONE object versioned (in time) with a list of versions (in space) that are considered
  * "current"). We cannot have a situation where the 4th and 6th version (by version map
  * position) are "current" and the other versions are "history".
@@ -305,7 +305,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * The implicit condition is that the object already exists or these options are not even
  * considered.
  *
- * The first option is the most simple one:
+ * The first option is the simplest one:
  *
  * 1. **Skip the version map update &mdash; no additional checks**
  *
@@ -339,7 +339,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * 3. **Skip version map update if the object was created by this Plan**
  *
  *    This option is to ensure at least one record exists that this Plan created this object. We
- *    don't need to record if it happens again but we want at least one entry per Plan creating
+ *    don't need to record if it happens again, but we want at least one entry per Plan creating
  *    an object.
  *
  *    If we want every Plan object creation to be recorded we would not use any of these options
@@ -363,7 +363,7 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * types the option is a Javascript object where the keys are ONE object type names or '*' for
  * "any ONE object type" and the value is a string describing the version map update policy
  * for the type. The '*' type is consulted last, i.e. if there is an entry for the concrete type
- * it is used and only if no entry for the type of an object can be found is the '*' entry used.
+ * it is used and only if no entry for the type of object can be found is the '*' entry used.
  *
  * ## Cost
  *
@@ -400,8 +400,8 @@ export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
  * ## Example
  *
  * ```javascript
- * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects (the
- * // latter for each email address in From/To/Cc headers of the emails)
+ * // This Plan creates a variable number of "OneTest$Mailbox", "Email" and "Person" objects
+ * // (the latter for each email address in From/To/Cc headers of the emails)
  * const planResults = Storage.createManyObjectsThroughImpurePlan(
  *     {
  *         module: '@module/imap-mailbox-handler',
@@ -465,7 +465,7 @@ export interface PlanOptions<M extends string = string> {
  * @global
  * @typedef {('replace'|'add')} SetAccessMode
  */
-export type SetAccessMode = typeof SET_ACCESS_MODE[keyof typeof SET_ACCESS_MODE];
+export type SetAccessMode = (typeof SET_ACCESS_MODE)[keyof typeof SET_ACCESS_MODE];
 
 /**
  * An array of `SetAccessParam` objects is expected by the {@link access.module:ts|"Lib/access"}
@@ -807,7 +807,7 @@ export {getObject};
  * the microdata-to-object converter checks the type. This is especially useful when
  * programming with a type checker. Unlike not statically checking types or using type-casts and
  * assuming the loaded object has the correct type using this function provides both static
- * development-time type checks (if the type checker "TypeScript" is used) as well as runtime type
+ * development-time type checks (if the type checker "TypeScript" is used) and runtime type
  * checks, which catches errors when the code is wrong about what kind of ONE object it expects
  * from a given hash.
  * @static

@@ -60,13 +60,13 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
+import {iterateGraphUsingAccessCache} from './access-cache-iterator';
 import type {
-    GraphIteratorFn,
+    AccessCacheIteratorFn,
     HashesCollectorFn,
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
 import {createMessageBus} from './message-bus';
-import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import type {VersionedObjectResult} from './storage';
@@ -190,28 +190,24 @@ function createOnNewAccessObjectFn(
  * concrete object, never with an ID object (IdAccess object).
  * @private
  * @param {HashesCollectorFn} collector
- * @returns {GraphIteratorFn} Returns a function that takes a data object and returns
+ * @returns {AccessCacheIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using a `StopIteratorError`.
  */
-function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): GraphIteratorFn {
+function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): AccessCacheIteratorFn {
     return async function GraphIteratorFunc({hash, timestamp}) {
-        return await iterateGraphFromObject(hash, collector, {
-            // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-            // a ONE object can be sure that it already received at least all the hashes of all
-            // dependencies, because the parent will come _after_all its direct and indirect
-            // children in the flat array of hashes of accessible objects. This means the remote
-            // importer can rely on either having the dependency (just retrieved or it already
-            // had it previously), or that there is an active transfer and an unfulfilled
-            // promise for the transfer to wait for. This is to ensure that the importer does
-            // not write an object until all dependencies have been saved: While we create a
-            // flat list and perform all transfers in parallel the partial sequentialization is
-            // implemented per received object on the side of the importer.
-            topDown: false,
-            idLinkIteration: ID_LINK_ITERATION.ID_OBJECT,
-            rootCreationTimestamp: timestamp
-        });
+        // IMPORTANT - leave nodes first. This means that the remote importer that asks for
+        // a ONE object can be sure that it already received at least all the hashes of all
+        // dependencies, because the parent will come _after_all its direct and indirect
+        // children in the flat array of hashes of accessible objects. This means the remote
+        // importer can rely on either having the dependency (just retrieved or it already
+        // had it previously), or that there is an active transfer and an unfulfilled
+        // promise for the transfer to wait for. This is to ensure that the importer does
+        // not write an object until all dependencies have been saved: While we create a
+        // flat list and perform all transfers in parallel the partial sequentialization is
+        // implemented per received object on the side of the importer.
+        return await iterateGraphUsingAccessCache(hash, collector, timestamp);
     };
 }
 
@@ -219,7 +215,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Grap
  * @private
  * @param {ProcessNewGroupObjFn} onNewGroupObjFn
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
- * @param {GraphIteratorFn} iterateOverAccessibleGraph
+ * @param {AccessCacheIteratorFn} iterateOverAccessibleGraph
  * @param {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @param {number} connId
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
@@ -228,7 +224,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Grap
 function createOnNewVersionedObjectFn(
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
-    iterateOverAccessibleGraph: GraphIteratorFn,
+    iterateOverAccessibleGraph: AccessCacheIteratorFn,
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
     connId: number
 ): ProcessNewObjFn {

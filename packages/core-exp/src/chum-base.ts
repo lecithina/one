@@ -48,14 +48,14 @@ export interface AccessibleObjectsRequestOptions {
  * Element [0] - The hash or the ID hash (for ID objects)
  * Element [1] - The type of the object pointed to by the hash, and the type of hash (regular, ID)
  * Element [2] - The distance of the hash from the root node
- * Element [3] - The size of the subtree, or -1 if it is not known
+ * Element [3] - The size of the object
  * @typedef {Array<SHA256Hash,HashTypes,number>} AccessibleObjectsTuple
  */
 export type AccessibleObjectsTuple = [
-    SHA256Hash<HashTypes> | SHA256IdHash,
-    OneObjectTypeNames | 'BLOB' | 'CLOB' | 'ID',
-    number,
-    number
+    hash: SHA256Hash<HashTypes> | SHA256IdHash,
+    type: OneObjectTypeNames | `[ID] ${OneVersionedObjectTypeNames}` | typeof BINARY | typeof UTF8,
+    distance: number,
+    size: number
 ];
 
 /**
@@ -113,7 +113,8 @@ export interface ExporterEventError {
  */
 export type ExporterEvent = ExporterEventFullSync | ExporterEventError;
 
-import type {HashTypes, OneObjectTypeNames} from './recipes';
+import type {BINARY, UTF8} from './object-recipes';
+import type {HashTypes, OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {countEnumerableProperties} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';

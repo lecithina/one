@@ -434,6 +434,7 @@ const SharedNamedRuleRef1: RecipeRule = {
         ]
     }
 };
+
 const SharedNamedRuleRef2: RecipeRule = {
     itemprop: 'inheritRuleProp2',
     itemtype: {
