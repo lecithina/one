@@ -369,7 +369,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             // significant space.
 
             if (isString(chunks[0])) {
-                totalUTF8File = chunks.join();
+                totalUTF8File = chunks.join('');
                 chunks.length = 0;
                 hash = (
                     isString(filename) ? filename : await createCryptoHash(totalUTF8File)
