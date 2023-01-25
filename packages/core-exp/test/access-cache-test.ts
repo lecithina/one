@@ -7,15 +7,12 @@ import {expect} from 'chai';
 import {start} from '../lib/logger';
 import {createManyObjectsThroughPurePlan, SET_ACCESS_MODE} from '../lib/storage';
 import {STORAGE} from '../lib/storage-base-common';
-import {
-    readBlobAsBase64,
-    storeArrayBufferAsBlob,
-    storeBase64StringAsBlob
-} from '../lib/storage-blob';
+import {storeArrayBufferAsBlob} from '../lib/storage-blob';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {readUTF8TextFile} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
+import {convertObjToMicrodata} from '../lib/object-to-microdata';
 
 import * as StorageTestInit from './_helpers';
 
@@ -27,6 +24,8 @@ describe('Access cache test', () => {
             email: 'test@test.com',
             name: 'test',
             addTypes: true,
+            // With encryption on we only get approximate results on the browser
+            encryptStorage: false,
             deleteDb: true
         })
     );
@@ -38,6 +37,8 @@ describe('Access cache test', () => {
 
         blobStream.promise.catch((err: any) => console.log(err));
 
+        let blob1Length = 0;
+
         // LENGTH IS CHECKED SO MUST BE THIS: 16*64*1002
         for (let i = 0; i < 16; i++) {
             const uint8Array = new Uint8Array(64 * 100); // ca. 1 MB - but not exactly
@@ -46,6 +47,7 @@ describe('Access cache test', () => {
                 uint8Array[j] = Math.floor(Math.random() * 255) + 1;
             }
 
+            blob1Length += uint8Array.buffer.byteLength;
             blobStream.write(uint8Array.buffer);
         }
 
@@ -60,18 +62,15 @@ describe('Access cache test', () => {
 
         const blobResult2 = await storeArrayBufferAsBlob(uint8Array2);
 
-        // BLOB AS Base64
-        const blob2AsBase64Result = await storeBase64StringAsBlob(
-            await readBlobAsBase64(blobResult2.hash)
-        );
-
-        const testObj = await storeUnversionedObject({
+        const testObjChild = await storeUnversionedObject({
             $type$: 'OneTest$ReferenceTest',
-            blob: [
-                blobResult.hash, // stream
-                blobResult2.hash, // ArrayBuffer
-                blob2AsBase64Result.hash // Base64
-            ]
+            blob: [blobResult2.hash]
+        });
+
+        const testObjRoot = await storeUnversionedObject({
+            $type$: 'OneTest$ReferenceTest',
+            unversionedRef: [testObjChild.hash],
+            blob: [blobResult.hash]
         });
 
         const testperson = await storeVersionedObject({
@@ -81,23 +80,26 @@ describe('Access cache test', () => {
 
         await createManyObjectsThroughPurePlan({module: '@one/access'}, [
             {
-                object: testObj.hash,
+                object: testObjRoot.hash,
                 person: [testperson.idHash],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
 
+        const rootObjMicrodataLength = convertObjToMicrodata(testObjRoot.obj).length;
+        const childObjMicrodataLength = convertObjToMicrodata(testObjChild.obj).length;
+
         const expectedAcacheFile = JSON.stringify([
-            [testObj.hash, testObj.obj.$type$, 0, 381],
-            [blobResult.hash, 'BLOB', 1, 102400],
-            [blobResult2.hash, 'BLOB', 1, 4096],
-            [blob2AsBase64Result.hash, 'BLOB', 1, 4096]
+            [testObjRoot.hash, testObjRoot.obj.$type$, 0, rootObjMicrodataLength],
+            [blobResult.hash, 'BLOB', 1, blob1Length],
+            [testObjChild.hash, testObjChild.obj.$type$, 1, childObjMicrodataLength],
+            [blobResult2.hash, 'BLOB', 2, 4096]
         ]);
 
-        const acacheFile = await readUTF8TextFile(testObj.hash, STORAGE.ACACHE);
+        const acacheFile = await readUTF8TextFile(testObjRoot.hash, STORAGE.ACACHE);
 
-        expect(acacheFile, `\nExpect: ${acacheFile}\nActual: ${expectedAcacheFile}\n`).to.equal(
+        expect(acacheFile, `\nExpect: ${expectedAcacheFile}\nActual: ${acacheFile}\n`).to.equal(
             expectedAcacheFile
         );
     });
