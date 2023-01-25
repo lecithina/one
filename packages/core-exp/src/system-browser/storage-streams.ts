@@ -359,9 +359,6 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         let status: undefined | FileCreationStatus;
 
         try {
-            let totalUTF8File: undefined | null | string;
-            let totalBinaryFile: undefined | null | ArrayBuffer;
-
             // ALLOW GC TO RECLAIM SPACE
             // "chunks" as well as the respective variable holding the concatenated file is cleared
             // to enable garbage collection, in case the stream object is kept around by the
@@ -369,17 +366,16 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             // significant space.
 
             if (isString(chunks[0])) {
-                totalUTF8File = chunks.join('');
+                const totalUTF8File = chunks.join('');
                 chunks.length = 0;
                 hash = (
                     isString(filename) ? filename : await createCryptoHash(totalUTF8File)
                 ) as SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
                 status = await writeUTF8TextFile(totalUTF8File, hash, type);
-                totalUTF8File = null;
             } else {
                 // "chunks" array is deliberately emptied in the process of concatenating the
                 // buffers!
-                totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
+                const totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
 
                 hash = (
                     isString(filename)
@@ -391,8 +387,6 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 // what it writes. It simply does an add() operation to add the data to the
                 // IndexedDB object store.
                 status = await writeUTF8TextFile(totalBinaryFile as any, hash, type);
-
-                totalBinaryFile = null;
             }
         } catch (err) {
             const e = createError('SST-END', err);
