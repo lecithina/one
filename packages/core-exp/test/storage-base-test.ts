@@ -38,7 +38,6 @@ import {
     listVersionsByIdObj,
     readBlobAsArrayBuffer,
     readBlobAsBase64,
-    SET_ACCESS_MODE,
     VERSION_UPDATES
 } from '../lib/storage';
 import {getIdHash} from '../lib/storage-id-hash-cache';
@@ -59,7 +58,6 @@ import {serializeWithType} from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
-import {createObj} from './_chum-sync-common';
 import type {StorageHelpersInitOpts} from './_helpers';
 import * as StorageTestInit from './_helpers';
 import type {
@@ -100,7 +98,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    // after(() => StorageTestInit.remove());
+    after(() => StorageTestInit.remove());
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {
