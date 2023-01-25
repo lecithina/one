@@ -539,7 +539,9 @@ const ERRORS = {
     'URC-CIT1': '"$itemprop" found more than once in rules',
     'URC-ERCP1': 'Not an object but "$type"',
     'URC-ERCP2': 'Not a "Recipe" object but "$type"',
-    'URC-ERCP3': 'Type "$recipeName" must not be empty or contain <, >, ., or whitespace',
+    'URC-ERCP3':
+        'Type "$recipeName" must not be empty, must not contain <, >, ., or whitespace, and ' +
+        'JSON.stringify(recipeName) must equal the recipe-name surrounded by quotes',
     'URC-ERCP4': 'Recipe for "$recipeName" must be array of RecipeRule',
 
     'SET-READ': 'Could not read SettingsStore file due to "$err"',

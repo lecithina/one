@@ -695,7 +695,12 @@ export function ensureRecipeObj(thing: unknown): Recipe {
     // Very basic check: We only guard against HTML-breaking characters "<", ">", whitespace and
     // ".". The dot is used in some pieces of code to express a path to an itemprop through a
     // nested object, where it is used to separate the "itemprop"s of each level.
-    if (!isString(recipeName) || recipeName === '' || /[<>.\s]+/.test(recipeName)) {
+    if (
+        !isString(recipeName) ||
+        recipeName === '' ||
+        /[<>.\s]+/.test(recipeName) ||
+        JSON.stringify(recipeName) !== `"${recipeName}"`
+    ) {
         throw createError('URC-ERCP3', {recipeName});
     }
 
