@@ -19,7 +19,11 @@ export type AccessCacheData = Array<
 
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
+import type {CLOB} from './recipes';
+import {CREATION_STATUS} from './storage';
+import type {FileCreation} from './storage';
 import {STORAGE} from './storage-base-common';
+import {exists} from './system/storage-base';
 import {createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
@@ -32,10 +36,21 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
  * starting hash
  * - ONE object type of the object, or "BLOB" or "CLOB"
  * - Size in bytes of the file
+ *
+ * **Note** that already existing access cache files will not be overwritten. With the root hash
+ * pointing to a concrete object, the accessible tree underneath it is constant, because ID
+ * objects are not resolved but added as actual ID objects, disregarding any concrete versions.
  * @param {SHA256Hash} hash
  * @returns {Promise<void>}
  */
-export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void> {
+export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<FileCreation<CLOB>> {
+    if (await exists(hash, STORAGE.ACACHE)) {
+        return {
+            hash: hash as unknown as SHA256Hash<CLOB>,
+            status: CREATION_STATUS.EXISTS
+        };
+    }
+
     const stream = createFileWriteStream('utf8', hash, STORAGE.ACACHE);
 
     stream.write('[');
@@ -67,6 +82,8 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
 
         // Type AccessCacheData: [hash, type, path.length, size]
         stream.write(
+            // "type" is JSON-safe because in util/recipe-checks we test exactly that for
+            // type-names in recipes. Hashes and numbers are always JSON safe.
             `${lineNr > 0 ? ',' : ''}["${data.hash}","${type}",${data.path.length},${data.size}]`
         );
 
@@ -89,5 +106,5 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<void
 
     stream.write(']');
 
-    await stream.end();
+    return await stream.end();
 }
