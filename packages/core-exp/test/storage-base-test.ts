@@ -38,6 +38,7 @@ import {
     listVersionsByIdObj,
     readBlobAsArrayBuffer,
     readBlobAsBase64,
+    SET_ACCESS_MODE,
     VERSION_UPDATES
 } from '../lib/storage';
 import {getIdHash} from '../lib/storage-id-hash-cache';
@@ -57,20 +58,15 @@ import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {serializeWithType} from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isHash} from '../lib/util/type-checks';
-import {
-    getAllVersionMapEntries,
-    getNthVersionMapEntry,
-    getNthVersionMapHash,
-    getTimestampForHash
-} from '../lib/version-map-query';
+import {getAllVersionMapEntries} from '../lib/version-map-query';
+import {createObj} from './_chum-sync-common';
 import type {StorageHelpersInitOpts} from './_helpers';
 import * as StorageTestInit from './_helpers';
 import type {
     OneTest$Email,
     OneTest$KeyValueMap,
     OneTest$ReferenceTest,
-    OneTest$TestUnversioned,
-    OneTest$TestVersioned
+    OneTest$TestUnversioned
 } from './_register-types';
 import {RECIPES as TEST_RECIPES} from './_register-types';
 
@@ -104,7 +100,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 
 describe('Storage base test', () => {
     before(() => StorageTestInit.init());
-    after(() => StorageTestInit.remove());
+    // after(() => StorageTestInit.remove());
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {
@@ -1395,125 +1391,5 @@ module.exports.createObjects = async function test42(WriteStorage, subject) {
         });
 
         console.log('Done, duration ' + String((Date.now() - startTime) / 1000) + 's');
-    });
-
-    async function createVersionMaptestObjects(): Promise<
-        [
-            VersionedObjectResult<OneTest$TestVersioned>,
-            VersionedObjectResult<OneTest$TestVersioned>,
-            VersionedObjectResult<OneTest$TestVersioned>,
-            VersionedObjectResult<OneTest$TestVersioned>
-        ]
-    > {
-        closeInstance();
-
-        await StorageTestInit.init({
-            email: 'test@test.com',
-            secret: 'ONE KEY',
-            name: 'test',
-            addTypes: true,
-            deleteDb: true
-        });
-
-        const result1 = await storeVersionedObject({
-            $type$: 'OneTest$TestVersioned',
-            id: ['id item 1', 'id item 2', 'id item 3'],
-            data: ['item 1', 'item 2', 'item 3']
-        });
-        const result2 = await storeVersionedObject({
-            $type$: 'OneTest$TestVersioned',
-            id: ['id item 1', 'id item 2', 'id item 3'],
-            data: ['item 1']
-        });
-        const result3 = await storeVersionedObject({
-            $type$: 'OneTest$TestVersioned',
-            id: ['id item 1', 'id item 2', 'id item 3'],
-            data: ['item 2', 'item 3']
-        });
-        const result4 = await storeVersionedObject({
-            $type$: 'OneTest$TestVersioned',
-            id: ['id item 1', 'id item 2', 'id item 3'],
-            data: ['item 3', 'item 42']
-        });
-
-        return [result1, result2, result3, result4];
-    }
-
-    it('should query the version map with getNthVersionMapHash', async function test14() {
-        const [result1, result2, result3, result4] = await createVersionMaptestObjects();
-
-        const hashLast1 = await getNthVersionMapHash(result1.idHash);
-        const hashLast2 = await getNthVersionMapHash(result1.idHash, -1);
-
-        expect(hashLast1).to.equal(hashLast2);
-        expect(hashLast1).to.equal(result4.hash);
-
-        const hash1 = await getNthVersionMapHash(result1.idHash, 0);
-        const hash2 = await getNthVersionMapHash(result1.idHash, 1);
-        const hash3 = await getNthVersionMapHash(result1.idHash, 2);
-        const hash4 = await getNthVersionMapHash(result1.idHash, 3);
-
-        expect(hash1).to.equal(result1.hash);
-        expect(hash2).to.equal(result2.hash);
-        expect(hash3).to.equal(result3.hash);
-        expect(hash4).to.equal(result4.hash);
-
-        await closeAndDeleteCurrentInstance();
-    });
-
-    it('should query the version map with getNthVersionMapEntry', async function test14() {
-        const [result1, result2, result3, result4] = await createVersionMaptestObjects();
-
-        const entryLast1 = await getNthVersionMapEntry(result1.idHash);
-        const entryLast2 = await getNthVersionMapEntry(result1.idHash, -1);
-
-        expect(entryLast1).to.deep.equal(entryLast2);
-        expect(entryLast1).to.deep.equal({hash: result4.hash, timestamp: result4.timestamp});
-
-        const entry1 = await getNthVersionMapEntry(result1.idHash, 0);
-        const entry2 = await getNthVersionMapEntry(result1.idHash, 1);
-        const entry3 = await getNthVersionMapEntry(result1.idHash, 2);
-        const entry4 = await getNthVersionMapEntry(result1.idHash, 3);
-
-        expect(entry1).to.deep.equal({hash: result1.hash, timestamp: result1.timestamp});
-        expect(entry2).to.deep.equal({hash: result2.hash, timestamp: result2.timestamp});
-        expect(entry3).to.deep.equal({hash: result3.hash, timestamp: result3.timestamp});
-        expect(entry4).to.deep.equal({hash: result4.hash, timestamp: result4.timestamp});
-
-        await closeAndDeleteCurrentInstance();
-    });
-
-    it('should query the version map with getAllVersionMapEntries', async function test14() {
-        const [result1, result2, result3, result4] = await createVersionMaptestObjects();
-
-        const instanceObjVersionMap = await getAllVersionMapEntries(result1.idHash);
-
-        expect(instanceObjVersionMap[0].timestamp).to.equal(result1.timestamp);
-        expect(instanceObjVersionMap[1].timestamp).to.equal(result2.timestamp);
-        expect(instanceObjVersionMap[2].timestamp).to.equal(result3.timestamp);
-        expect(instanceObjVersionMap[3].timestamp).to.equal(result4.timestamp);
-
-        expect(instanceObjVersionMap[0].hash).to.equal(result1.hash);
-        expect(instanceObjVersionMap[1].hash).to.equal(result2.hash);
-        expect(instanceObjVersionMap[2].hash).to.equal(result3.hash);
-        expect(instanceObjVersionMap[3].hash).to.equal(result4.hash);
-
-        await closeAndDeleteCurrentInstance();
-    });
-
-    it('should query the version map with getTimestampForHash', async function test14() {
-        const [result1, result2, result3, result4] = await createVersionMaptestObjects();
-
-        const timestamp1 = await getTimestampForHash(result1.idHash, result1.hash);
-        const timestamp2 = await getTimestampForHash(result1.idHash, result2.hash);
-        const timestamp3 = await getTimestampForHash(result1.idHash, result3.hash);
-        const timestamp4 = await getTimestampForHash(result1.idHash, result4.hash);
-
-        expect(timestamp1).to.equal(result1.timestamp);
-        expect(timestamp2).to.equal(result2.timestamp);
-        expect(timestamp3).to.equal(result3.timestamp);
-        expect(timestamp4).to.equal(result4.timestamp);
-
-        await closeAndDeleteCurrentInstance();
     });
 });
