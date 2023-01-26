@@ -33,7 +33,7 @@
       <option name="USE_CHAINED_CALLS_GROUP_INDENTS" value="true" />
       <option name="SPACES_WITHIN_OBJECT_TYPE_BRACES" value="false" />
       <option name="IMPORT_SORT_MODULE_NAME" value="true" />
-      <option name="USE_PATH_MAPPING" value="DIFFERENT_PATHS" />
+      <option name="IMPORT_USE_NODE_RESOLUTION" value="GLOBAL" />
     </TypeScriptCodeStyleSettings>
     <codeStyleSettings language="EditorConfig">
       <option name="SPACE_AFTER_COLON" value="true" />
