@@ -27,11 +27,11 @@
  */
 
 import {createError} from '../errors';
-import {STORAGE} from '../storage-base-common';
 import type {StorageDirTypes} from '../storage-base-common';
+import {STORAGE} from '../storage-base-common';
 
 /**
- * This method removes an entry from storage. If the key does not exist nothing happens, no
+ * This method removes an entry from storage. If the key does not exist, nothing happens, no
  * error is thrown.
  *
  * **Note:** There will be no error if the file to be deleted does not exist to begin with.

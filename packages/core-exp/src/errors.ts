@@ -305,8 +305,8 @@ const ERRORS = {
         'type: $type, ' +
         'offset: $offset, ' +
         'length: $length',
-    // 'SB-RASEC2' is FileNotFound
     'SB-RASEC3':
+        // This is a FileNotFound error
         'Length is greater than the negative offset, ' +
         'filename: $filename, ' +
         'type: $type, ' +

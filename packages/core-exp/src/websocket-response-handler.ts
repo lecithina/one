@@ -49,8 +49,7 @@ export interface WebsocketResponseHandler {
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {BLOB} from './recipes';
-import type {FileCreation} from './storage';
-import type {SimpleWriteStream} from './storage-base-common';
+import type {FileCreation, SimpleWriteStream} from './storage-base-common';
 import {createFileWriteStream} from './system/storage-streams';
 import type {AnyFunction} from './util/function';
 import {isFunction, isObject} from './util/type-checks-basic';

@@ -11,8 +11,7 @@
 
 /**
  * Type of the values returned by module
- * {@link microdata-imploder.module:ts|microdata-imploder's}
- * `findAllReferenceHashes` function.
+ * {@link microdata-imploder.module:ts|microdata-imploder}'s `findAllReferenceHashes` function.
  * @typedef {object} ImploderSectionWithReference
  * @property {number} start
  * @property {number} end
@@ -89,9 +88,6 @@ import {getNthVersionMapEntry} from './version-map-query';
  * ```
  * <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
  * ```
- *
- * We use a search string that is part of the above to have a starting point, and IMPORTANT, which
- * includes a "<" character guaranteed not be be mimicked by any string in the data.
  * @static
  * @param {string} microdata
  * @returns {Map<string, ImploderSectionWithReference[]>} Returns a Map with "itemprop"

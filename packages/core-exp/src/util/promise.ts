@@ -47,7 +47,7 @@ export interface TrackingPromiseObj<T> {
  * Return value of promises passed through
  * [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled)
  * The `status` is 'fulfilled' and there is `value` with the value the promise resolved with, or
- * the `status` is 'rejected' and there is a `reason` with the value of the promises rejection,
+ * the `status` is 'rejected' and there is a `reason` with the value of the promise's rejection,
  * usually an `Error` object.
  * @global
  * @typedef {object} AllSettled
@@ -120,8 +120,8 @@ export function wait<T>(delay: number = 0, passThroughArg?: T): Promise<T> {
  * useless to even start the timer.<br>
  * **Note #1:** A timeout of 0 is not allowed and will result in an error because that value is
  * unpredictable. Does it mean to fail right away? If it really does is not certain because it
- * depends on which task is in front in the JS runtime internal microtask or in the event loop
- * queue. We don't know where the promise we received will end up, it may already be resolved or
+ * depends on which task is in front of the JS runtime internal microtask- or in the event loop
+ * queue. We don't know where the promise we received will end up, it may already be resolved, or
  * it may be scheduled later in the event queue.<br>
  * **Note #2:** The actual delay may be longer than intended (it uses `setTimeout` which does not
  * make any guarantees).
@@ -160,11 +160,11 @@ export async function timeout<T>(
 /*
  * CURRENTLY UNUSED
  *
- * Promises are missing an "any" function that resolves with the first success of any of the
- * given promises, and fails if all promises fail.
+ * Promises are missing an "any" function that resolves with the first success of the given
+ *  promises, and fails if all promises fail.
  * Note: I tried "fancier" versions of Promise.any that can be found on the web. They had issues
- * and were less readable. I create an additional promise which is a little bit of waste but I
- * prefer that for clarity, time is no issue anyway since async code is used for slow I/O
+ * and were less readable. I create an additional promise which is a bit of waste, but I prefer
+ * that for clarity, time is no issue anyway since async code is used for slow I/O
  * operations.
  * @static
  * @async
@@ -191,8 +191,7 @@ export async function timeout<T>(
 //             // then the local promise's resolve() is called.
 //             .then(resolve)
 //             // On the other hand, reject() is basically disabled by the countDown,
-//             // and can only be called if each and every one of the promises in the
-//             // given array fails.
+//             // and can only be called if each one of the promises in the given array fails.
 //             .catch((err: Error) => {
 //                 pending -= 1;
 //                 if (pending === 0) {
@@ -201,7 +200,7 @@ export async function timeout<T>(
 //                     // just create our own error message. Using this function shows errors are
 //                     // expected, so knowing the message(s) is unlikely to have any benefit.
 //                     // ERROR TEXT 'Cannot get fulfillment value from any promise'
-//                     reject(createError('UP-ANYP1'));
+//                     reject(createError('UP-ANY-P1'));
 //                 }
 //             });
 //         });
@@ -246,7 +245,7 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
     // below: Stripping rejections is essential when we get multiple functions, since we
     // declared the purpose of serialization merely is to ensure they are not executed at the
     // same time - the functions themselves are *not* considered a chain though! The
-    // serialization often is for technical reasons, not logical ones. Therefore we will not
+    // serialization often is for technical reasons, not logical ones. Therefore, we will not
     // stop the chain we produce for serialization when a member rejects!
     let lastPromise: Promise<any> = p;
 
@@ -312,7 +311,7 @@ export async function serializeWithType<T>(
     if (p instanceof Promise) {
         // Add new elements to an existing serialization chain's last promise-producing element.
         // They may all have resolved already or not, the promises take care of that for us.
-        // "serialize" expects only functions so we have to wrap the last promise in one - it
+        // "serialize" expects only functions, so we have to wrap the last promise in one - it
         // will immediately be unwrapped by serialize(), which executes the first function, before
         // adding the new function(s) to the chain. This function-returning function fixes p in
         // its scope, so that the function it creates always returns the current value of p.
@@ -390,7 +389,7 @@ export async function serializeWithType<T>(
 /**
  * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
  * This function never rejects and all promises fulfill, the fulfilled/rejected status is
- * instead supplied in a meta object of the always-fulfilled promise.
+ * instead supplied in a metaobject of the always-fulfilled promise.
  * **NOTE:** Unlike the proposed function our implementation *guarantees* that rejection values
  * are instances of `Error`. By invoking our centralized `createError()` when the value is not
  * an `Error` we have a special error (with unique code) to get notified of such issues -
@@ -509,7 +508,7 @@ export async function retry<T>(
  *
  * Tracking promises are useful when a "3rd party" otherwise not involved with direct control
  * wants to know the final outcome of an asynchronous procedure. For example, if we have a
- * stream the code controlling the stream will not use a promise. There may however be a 2rd
+ * stream the code controlling the stream will not use a promise. There may however be a third
  * party that only wants to know when the stream ends but does not care what happens during the
  * stream.
  *
@@ -526,7 +525,7 @@ export async function retry<T>(
  * one, after all, code using the tracking promise is not involved in any details.
  *
  * The procedure to create a tracking promise is bloody: The visceral functions usually hidden
- * deep inside the promises's peritoneum are forcefully exposed to the outside, one might say the
+ * deep inside the promise's peritoneum are forcefully exposed to the outside, one might say the
  * whole promise is turned inside out. We know this is not "standard" but after giving it a lot
  * of thought we still find the concept appealing for the given use case.
  *

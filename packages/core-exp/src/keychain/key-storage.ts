@@ -5,20 +5,20 @@
  * @version 0.0.1
  */
 
-import type {UnversionedObjectResult} from '../storage';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import type {Instance, Keys, Person} from '../recipes';
+import {CryptoApi} from '../crypto/CryptoApi';
 import type {KeyPair} from '../crypto/encryption';
 import {createKeyPair} from '../crypto/encryption';
 import type {SignKeyPair} from '../crypto/sign';
 import {createSignKeyPair} from '../crypto/sign';
-import {CryptoApi} from '../crypto/CryptoApi';
+import type {Instance, Keys, Person} from '../recipes';
+import type {UnversionedObjectResult} from '../storage-unversioned-objects';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {getPublicKeys, storePublicKeys} from './key-storage-public';
 import {getSecretKeys, storeSecretKeys} from './key-storage-secret';
 import type {MasterKeyManager} from './master-key-manager';
 
 /**
- * Store the passed keypairs in the key storage.
+ * Store the passed key pairs in the key storage.
  *
  * The public keys will be stores as 'Keys' object, the secret keys will be stored in the
  * 'private' section of the OneDb.
@@ -52,7 +52,7 @@ export async function storeKeys(
 }
 
 /**
- * Create a new random set of keys for the secified owner.
+ * Create a new random set of keys for the specified owner.
  *
  * @param {SHA256IdHash<Person | Instance>} owner
  * @param {MasterKeyManager} masterKeyManager

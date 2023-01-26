@@ -31,8 +31,13 @@ import {join} from 'path';
 
 import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
-import type {FileCreation, FileCreationStatus} from '../storage';
-import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
+import type {
+    FileCreation,
+    FileCreationStatus,
+    SimpleReadStream,
+    SimpleWriteStream,
+    StorageDirTypes
+} from '../storage-base-common';
 import {createTempFileName, CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {createEventSource} from '../util/one-event-source';
 import {createTrackingPromise} from '../util/promise';

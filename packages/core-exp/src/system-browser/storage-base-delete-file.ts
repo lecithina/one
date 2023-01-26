@@ -11,13 +11,13 @@
  */
 
 import {createError} from '../errors';
-import {STORAGE} from '../storage-base-common';
 import type {StorageDirTypes} from '../storage-base-common';
+import {STORAGE} from '../storage-base-common';
 import {getDbInstance, shouldBeEncrypted} from './storage-base';
 import {encryptKey} from './storage-crypto';
 
 /**
- * This method removes an entry from the IndexedDB database. If the key does not exist nothing
+ * This method removes an entry from the IndexedDB database. If the key does not exist, nothing
  * happens, no error is thrown.
  *
  * **Note:** There will be no error if the file to be deleted does not exist to begin with.
@@ -54,7 +54,8 @@ export function deleteFile(
 
         request.onerror = () => reject(createError('SBD-DEL2', request.error));
 
-        // Unused, because the delete is not final yet, only when the transaction is complete.
+        // Unused, because the delete-operation is not final yet, only  transaction completion is
+        // the sign of completion.
         // request.onsuccess = event => {};
     });
 }

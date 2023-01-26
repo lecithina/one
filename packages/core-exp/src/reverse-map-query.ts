@@ -73,7 +73,6 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
 } from './recipes';
-import type {VersionMapEntry} from './storage';
 import {STORAGE} from './storage-base-common';
 import {getIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
@@ -83,6 +82,7 @@ import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {looksLikeHash} from './util/type-checks';
 import {getNthVersionMapEntry} from './version-map-query';
+import type {VersionMapEntry} from './version-map-updater';
 
 async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,

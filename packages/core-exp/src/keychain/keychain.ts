@@ -6,15 +6,15 @@
  */
 
 import type {CryptoApi} from '../crypto/CryptoApi';
+import type {KeyPair} from '../crypto/encryption';
 import {createKeyPair} from '../crypto/encryption';
+import type {SignKeyPair} from '../crypto/sign';
 import {createSignKeyPair} from '../crypto/sign';
 import {createError} from '../errors';
 import {createMessageBus} from '../message-bus';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import type {Instance, Keys, Person} from '../recipes';
 import {getAllEntries} from '../reverse-map-query';
-import type {KeyPair} from '../crypto/encryption';
-import type {SignKeyPair} from '../crypto/sign';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 import {createCryptoApi, storeKeys} from './key-storage';
 import {hasSecretKeys} from './key-storage-secret';
 import {MasterKeyManager} from './master-key-manager';

@@ -1120,7 +1120,6 @@ export function parseObject(
     return obj;
 }
 
-// OVERLOADED DEFINITIONS for this functions different parameter options
 export function convertMicrodataToObject(html: string): OneObjectTypes;
 export function convertMicrodataToObject<T extends OneObjectTypeNames>(
     html: string,
@@ -1144,7 +1143,7 @@ export function convertMicrodataToObject<T extends OneObjectTypeNames>(
  * back to parse what is in between.
  *
  * Another optimization is that the original HTML string is kept unaltered and no new strings
- * containing parts of the original string are created. Instead we keep track of the
+ * containing parts of the original string are created. Instead, we keep track of the
  * ever-advancing position that our parsing has reached. Each sub-function returns 1) its result
  * and 2) the new position within the original string that has been reached successfully.
  *
@@ -1152,7 +1151,7 @@ export function convertMicrodataToObject<T extends OneObjectTypeNames>(
  * We have to use one of the high-level Javascript methods (here: String.prototype.slice)
  * without knowing how it is implemented in the respective Javascript runtime (and version).
  *
- * While V8 (and probably other JS engines too) have an internal optimised representation of
+ * While V8 (and probably other JS engines too) have an internal optimized representation of
  * sub-strings using pointers we don't want to rely on that. For some background see:
  *   http://mrale.ph/blog/2016/11/23/making-less-dart-faster.html
  *
@@ -1163,7 +1162,7 @@ export function convertMicrodataToObject<T extends OneObjectTypeNames>(
  * @static
  * @param {string} html - One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
- * type or an array of expected type names which if not matched by the microdata leads to a
+ * type, or an array of expected type names, which when not matched by the microdata leads to a
  * `Error` when attempting to parse the microdata. Leaving this parameter undefined or setting
  * it to '*' disables the type check.
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata
@@ -1198,7 +1197,6 @@ export function convertMicrodataToObject(html: string, expectedType: any = '*'):
     return obj;
 }
 
-// OVERLOADED DEFINITIONS for this functions different parameter options
 export function convertIdMicrodataToObject(html: string): OneIdObjectTypes;
 export function convertIdMicrodataToObject<T extends OneVersionedObjectTypeNames>(
     html: string
@@ -1235,7 +1233,7 @@ export function convertIdMicrodataToObject<T extends OneObjectTypeNames>(
  * @static
  * @param {string} html - One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
- * type or an array of expected type names which if not matched by the microdata leads to a
+ * type or an array of expected type names which when not matched by the microdata leads to a
  * `Error` when attempting to parse the microdata. Leaving this parameter undefined or setting
  * it to '*' disables the type check.
  * @returns {OneObjectTypes} Returns the Javascript object version of the parsed microdata

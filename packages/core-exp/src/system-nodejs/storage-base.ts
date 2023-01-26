@@ -33,8 +33,8 @@ import {
     chmod,
     mkdir,
     open,
-    readFile,
     readdir,
+    readFile,
     rm,
     stat,
     writeFile
@@ -42,8 +42,7 @@ import {
 import {join, sep} from 'path';
 import {createError} from '../errors';
 import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus} from '../storage';
-import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
+import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';

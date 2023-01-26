@@ -91,7 +91,7 @@ export interface InstanceOptions {
 
 // NOOP TS-only import - that is a .d.ts file - so that when tsc checks declaration files in
 // lib/ this file is included. It looks like it was not when running tsc with the top level
-// tsconfig.json, which only checks scripts/*.js but apparently it also checked lib even with
+// tsconfig.json, which only checks scripts/*.js, but apparently it also checked lib even with
 // the references to src/ and test/ removed and explicitly told (via "exclude") to ignore that
 // folder. This line tells tsc to include this file so that there are no problems.
 // import './@OneObjectInterfaces';
@@ -100,6 +100,8 @@ import {clearCrdtRuntimeSets} from './crdt-recipes';
 import type {KeyPair} from './crypto/encryption';
 import type {SignKeyPair} from './crypto/sign';
 import {createError} from './errors';
+import {createInstance} from './instance-creator';
+import {updateInstance} from './instance-updater';
 import {lockKeyChain, unlockOrCreateKeyChain} from './keychain/keychain';
 import {createMessageBus} from './message-bus';
 import {
@@ -108,8 +110,6 @@ import {
     clearRuntimeRecipes,
     hasRecipe
 } from './object-recipes';
-import type {PlanReturnTypeSingle} from './plan';
-import {createSingleObjectThroughImpurePlan} from './plan';
 import type {
     Instance,
     OneObjectTypeNames,
@@ -122,9 +122,8 @@ import {
     addEnabledRvMapTypeForIdObjects,
     clearRvMapTypes
 } from './reverse-map-updater';
-import type {VersionedObjectResult} from './storage';
-import {VERSION_UPDATES} from './storage-base-common';
 import {getObjectWithType} from './storage-unversioned-objects';
+import type {VersionedObjectResult} from './storage-versioned-objects';
 import {getObjectByIdHash} from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './system/storage-base';
@@ -266,22 +265,18 @@ export async function initInstance({
         // 2. Since there is no existing Instance object we can skip the search for an already
         //    existing Plan because there is guaranteed not to be one, so calling the impure
         //    Plan function saves time
-        instance = await createSingleObjectThroughImpurePlan(
-            {module: '@one/instance-creator'},
-            {
-                name,
-                email,
-                ownerName,
-                secret,
-                personEncryptionKeyPair,
-                personSignKeyPair,
-                instanceEncryptionKeyPair,
-                instanceSignKeyPair,
-                initialRecipes,
-                initiallyEnabledReverseMapTypes,
-                initiallyEnabledReverseMapTypesForIdObjects
-            }
-        );
+        instance = await createInstance({
+            name,
+            email,
+            ownerName,
+            personEncryptionKeyPair,
+            personSignKeyPair,
+            instanceEncryptionKeyPair,
+            instanceSignKeyPair,
+            initialRecipes,
+            initiallyEnabledReverseMapTypes,
+            initiallyEnabledReverseMapTypesForIdObjects
+        });
     }
 
     // add all recipes to runtime which weren't supplied by initialRecipes but added to the
@@ -373,7 +368,7 @@ export async function initInstance({
  */
 export async function registerRecipes(
     recipes: Recipe[]
-): Promise<PlanReturnTypeSingle<'@one/instance-updater'>> {
+): Promise<ReturnType<typeof updateInstance>> {
     // If we are given a storage write API-object from a running Plan we will use its Plan
     // function instead of the global one, so that the Plan executed to update the instance
     // appears as sub-Plan in the results of the calling Plan.
@@ -381,18 +376,12 @@ export async function registerRecipes(
     // programmer provides this parameter. We have to believe what we are told.
     // This plan is NOT pure - the returned Instance object is not an observed parameter but can
     //  be anything
-    return await createSingleObjectThroughImpurePlan(
-        {
-            module: '@one/instance-updater',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-        },
-        {recipes}
-    );
+    return await updateInstance({recipes});
 }
 
 /**
  * If initInstance() is to be called more than once close() must be called first. There can be
- * only one ONE instance in a runtime environment. This is used by mocha storage tests which do
+ * only a single ONE instance in a runtime environment. This is used by mocha storage tests which do
  * the same storage-init followed by storage-deletion for each test file.
  * @static
  * @returns {undefined}

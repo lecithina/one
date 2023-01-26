@@ -136,9 +136,9 @@ import {createError} from '../errors';
 import {isFunction} from './type-checks-basic';
 
 /**
- * Creates an {@link OneEventSource} with an {@link OneEventSourceConsumer} object with public methods
- * for consumers of the event, and non-public methods for the code that is the source of the
- * events and is publishing the interface.
+ * Creates an {@link OneEventSource} with an {@link OneEventSourceConsumer} object with public
+ * methods for consumers of the event, and non-public methods for the code that is the source of
+ * the events and is publishing the interface.
  * @static
  * @returns {OneEventSource} Returns an {@link OneEventSource} object
  */

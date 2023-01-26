@@ -3,9 +3,9 @@
  *
  * Usually you won't use those directly, because you don't have access to the private keys.
  *
- * Everything is build on-top of tweetnacl. So you need to be familiar with how tweetnacl works in order to use this
- * safely. Symmetric encryption is done with tweetnacl.secretbox and asymmetric encryption (attention: not asymmetric in the
- * RSA sense) with tweetnacl.box.
+ * Everything is build on-top of tweetnacl. So you need to be familiar with how tweetnacl works in
+ * order to use this safely. Symmetric encryption is done with tweetnacl.secretbox and asymmetric
+ * encryption (attention: not asymmetric in the RSA sense) with tweetnacl.box.
  *
  * At the time of writing this, the 'tweetnacl.box' encryption had two steps:
  * 1) Derive symmetric key from asymmetric keys
@@ -19,6 +19,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import * as tweetnacl from 'tweetnacl';
 import {createError} from '../errors';
 import {deriveBinaryKey} from '../system/crypto-scrypt';
@@ -86,8 +87,8 @@ export function createRandomSalt(n: number = 16): Salt {
 /**
  * Ensure that it is a public key by comparing the length of the data.
  *
- * Note that we cannot really check that it is a public key, we can just check that the single requirement is met -
- * the length. If the length is right we cast it to the right type.
+ * Note that we cannot really check that it is a public key, we can just check that the single
+ * requirement is met - the length. If the length is right we cast it to the right type.
  *
  * @param {Uint8Array} data - The Uint8Array with the public key in it.
  * @returns {SymmetricKey}
@@ -103,8 +104,8 @@ export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
 /**
  * Ensure that it is a secret key by comparing the length of the data.
  *
- * Note that we cannot really check that it is a secret key, we can just check that the single requirement is met -
- * the length. If the length is right we cast it to the right type.
+ * Note that we cannot really check that it is a secret key, we can just check that the single
+ * requirement is met - the length. If the length is right we cast it to the right type.
  *
  * @param {Uint8Array} data - The Uint8Array with the secret key in it.
  * @returns {SecretKey}
@@ -120,8 +121,8 @@ export function ensureSecretKey(data: Uint8Array): SecretKey {
 /**
  * Ensure that it is a public key by comparing the length of the data.
  *
- * Note that we cannot really check that it is a public key, we can just check that the single requirement is met -
- * the length. If the length is right we cast it to the right type.
+ * Note that we cannot really check that it is a public key, we can just check that the single
+ * requirement is met - the length. If the length is right we cast it to the right type.
  *
  * @param {Uint8Array} data - The Uint8Array with the public key in it.
  * @returns {PublicKey}
@@ -137,8 +138,8 @@ export function ensurePublicKey(data: Uint8Array): PublicKey {
 /**
  * Ensure that it is a nonce by comparing the length of the data.
  *
- * Note that we cannot really check that it is a nonce, we can just check that the single requirement is met -
- * the length. If the length is right we cast it to the right type.
+ * Note that we cannot really check that it is a nonce, we can just check that the single
+ * requirement is met - the length. If the length is right we cast it to the right type.
  *
  * @param {Uint8Array} data - The Uint8Array with the nonce in it.
  * @returns {Nonce}
