@@ -13,9 +13,8 @@
 
 import {createError} from '../errors';
 import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus} from '../storage';
+import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {STORAGE} from '../storage-base-common';
-import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
@@ -236,10 +235,10 @@ export async function appendUTF8SystemMapFile(
  * ### Platform difference
  *
  * On node.js the file's contents always is returned as `ArrayBuffer`, even if it is a UTF-8 text
- * file. On web browser platforms, using IndexeddDB as backend, we store either strings or
- * `ArrayBuffer` and get exactly that back. To ensure the function always returns only `ArryBuffer`,
- * on that platform the function includes a check of the type of the returned object and rejects
- * with an Error if it is not `ArrayBuffer`.
+ * file. On web browser platforms, using IndexedDB as backend, we store either strings or
+ * `ArrayBuffer` and get exactly that back. To ensure the function always returns only
+ * `ArrayBuffer`, on that platform the function includes a check of the type of the returned
+ * object and rejects with an Error if it is not `ArrayBuffer`.
  * @static
  * @async
  * @param {string} filename

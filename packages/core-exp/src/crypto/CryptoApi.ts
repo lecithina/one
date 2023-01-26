@@ -4,6 +4,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import {createError} from '../errors';
 import type {KeyPair, Nonce, PublicKey} from './encryption';
 import {
@@ -20,9 +21,9 @@ import {SymmetricCryptoApi} from './SymmetricCryptoApi';
 /**
  * This api is a wrapper for crypto functions that operate on secret keys.
  *
- * Through this wrapper you can expose crypto functionality without exposing the private key. This is exactly what the
- * keychain implementation does. It will never give you direct access to private keys, only the functions needed to work
- * with those keys.
+ * Through this wrapper you can expose crypto functionality without exposing the private key. This
+ * is exactly what the keychain implementation does. It will never give you direct access to
+ * private keys, only the functions needed to work with those keys.
  */
 export class CryptoApi {
     readonly #encryptionKeyPair: KeyPair;

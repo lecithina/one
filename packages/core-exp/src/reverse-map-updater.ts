@@ -36,8 +36,9 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
 } from './recipes';
-import type {FileCreation, FileCreationStatus, IdFileCreation} from './storage';
+import type {FileCreation, FileCreationStatus} from './storage-base-common';
 import {CREATION_STATUS, STORAGE} from './storage-base-common';
+import type {IdFileCreation} from './storage-versioned-objects';
 import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base';
 import {concatArrays} from './util/function';
 import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';

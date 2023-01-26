@@ -5,16 +5,15 @@
  * @version 0.0.1
  */
 
-import {getObject} from '../storage';
-import type {UnversionedObjectResult} from '../storage';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import type {Instance, Keys, Person} from '../recipes';
-import {hexToUint8Array, uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string';
-import {storeUnversionedObject} from '../storage-unversioned-objects';
 import type {PublicKey} from '../crypto/encryption';
 import {ensurePublicKey} from '../crypto/encryption';
 import type {PublicSignKey} from '../crypto/sign';
 import {ensurePublicSignKey} from '../crypto/sign';
+import type {Instance, Keys, Person} from '../recipes';
+import type {UnversionedObjectResult} from '../storage-unversioned-objects';
+import {getObject, storeUnversionedObject} from '../storage-unversioned-objects';
+import {hexToUint8Array, uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 /**
  * Stores the public part of the keys.

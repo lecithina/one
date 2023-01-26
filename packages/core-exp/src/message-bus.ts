@@ -7,7 +7,7 @@
 
 /**
  * This module implements a very simple message bus system for loose coupling of components. It
- * is only used for logging initially but we keep it in case there is a good reason for loose
+ * is only used for logging initially, but we keep it in case there is a good reason for loose
  * coupling, which may include communication between different instances. Messages are sent on a
  * "bus" and any other module can subscribe to messages of certain types.
  * The {@link logger.module:ts|logger} module is an example for a message consumer.
@@ -75,8 +75,8 @@ const persistedMessageBusesIds: string[] = [];
  * This function is available on the {@link MessageBusObj} API-object returned by the
  * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
- * Note that if you call "on" more than once with the same callback function a) there will be no
- * warning (no collision detection), and b) **the callback will still be called just once**.
+ * Note that if you call "on" more than once with the same callback function A, there will be no
+ * warning (no collision detection), and B, **the callback will still be called just once**.
  *
  * ## Event types (examples)
  *
@@ -131,7 +131,7 @@ function on(type: string, fn: MessageHandlerCb): void {
  * {@link message-bus.module:ts.createMessageBus|createMessageBus} function.
  *
  * Note that unlike with "on", when you call "once" more than once with the same callback
- * function a) just like with "on" there will be no warning, but b) unlike "on" the callback
+ * function A, just like with "on" there will be no warning, but B, unlike "on" the callback
  * function will be called as many times as you called "once" to register it (albeit just once
  * each time, of course).
  * @see {@link message-bus.module:ts#on|on}

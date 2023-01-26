@@ -1,3 +1,5 @@
+// noinspection RedundantIfStatementJS
+
 /**
  * @author Maximilian Kallert <max@refinio.net>
  * @author Eduard Reimer <eduard@refinio.net>
@@ -6,12 +8,12 @@
  * @version 1.0.0
  */
 
+import {convertValue} from '../object-to-microdata';
 /**
  * This module implements the CRDT ORRegister algorithm.
  * @module
  */
 import type {RecipeRule} from '../recipes';
-import {convertValue} from '../object-to-microdata';
 import {createRandomString} from '../system/crypto-helpers';
 import {isInteger, isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';

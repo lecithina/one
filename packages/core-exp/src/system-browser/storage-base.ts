@@ -89,8 +89,7 @@ export interface IndexedDBEvent {
 
 import {createError} from '../errors';
 import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus} from '../storage';
-import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
+import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source';

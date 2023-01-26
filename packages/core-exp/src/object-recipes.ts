@@ -20,7 +20,6 @@
  */
 
 import {createError} from './errors';
-import {CORE_RECIPES} from './recipes';
 import type {
     OneObjectTypeNames,
     OneObjectTypes,
@@ -29,6 +28,7 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
+import {CORE_RECIPES} from './recipes';
 import {clone} from './util/clone-object';
 import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks';
 import {isObject} from './util/type-checks-basic';
@@ -234,8 +234,8 @@ export function addRecipeToRuntime(uncheckedRecipe: Readonly<Recipe>): void {
     // Throws an Error if it is not a valid Recipe object
     const recipe = ensureRecipeObj(uncheckedRecipe);
 
-    // We could ignore this because it has no immediate effect, but code that avoids it usually
-    // is noticeable better - cleaner, more logical, easier to maintain.
+    // We could ignore this because it has no immediate effect, but code that avoids it is usually
+    // noticeable better - cleaner, more logical, easier to maintain.
     if (recipes.has(recipe.name)) {
         throw createError('OR-ADDR1', {rName: recipe.name});
     }
@@ -285,7 +285,7 @@ export function addCoreRecipesToRuntime(): void {
  * @static
  * @param {string} type - A ONE object type string (or any string really)
  * @returns {boolean} Returns `true` and a type refinement to {@link OneVersionedObjectTypeNames}
- * if the given type is the type name of a versioned ONE object, false 8and no type refinement
+ * if the given type is the type name of a versioned ONE object, false (and no type refinement
  * from `string`) otherwise.
  */
 export function isVersionedObjectType(type: string): type is OneVersionedObjectTypeNames {

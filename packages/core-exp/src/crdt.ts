@@ -17,21 +17,6 @@
  */
 
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import type {
-    Recipe,
-    CRDTMetaData,
-    MetaObjectList,
-    OneCrdtMetaObjectTypes,
-    OneCrdtObjectTypeNames,
-    OneCrdtObjectTypes,
-    RecipeRule,
-    OneObjectTypeNames,
-    OneUnversionedObjectTypes,
-    OneObjectTypes
-} from './recipes';
-import {iterateArrayFromEnd} from './util/function';
-import {ensureHash, ruleHasItemType, isListItemType} from './util/type-checks';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
     adjustCrdtConfig,
@@ -44,16 +29,32 @@ import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
-import type {VersionedObjectResult} from './storage';
-import {getObject, getObjectByIdHash, getObjectByIdObj, getObjectWithType} from './storage';
-import {storeUnversionedObject} from './storage-unversioned-objects';
+import type {
+    CRDTMetaData,
+    MetaObjectList,
+    OneCrdtMetaObjectTypes,
+    OneCrdtObjectTypeNames,
+    OneCrdtObjectTypes,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    Recipe,
+    RecipeRule
+} from './recipes';
+import {getObject, getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects';
+import type {VersionedObjectResult} from './storage-versioned-objects';
 import {
+    getObjectByIdHash,
+    getObjectByIdObj,
     storeVersionedObject,
     storeVersionedObjectOmitVersionMap
 } from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
+import {iterateArrayFromEnd} from './util/function';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {serializeWithType} from './util/promise';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
@@ -203,19 +204,6 @@ export async function generateCrdtMetadataForRule(
     if (objChild === undefined && objBaseChild === undefined) {
         return;
     }
-
-    // Here we have three classes of data:
-    // 1) Containers of datatype in (2)
-    //    * rule.list ordered by one
-    //    * rule.list ordered by app
-    // 2) Data types
-    //    * rule.referenceToObj (1 reference constrained by unversioned type)
-    //    * rule.referenceToId (1 reference constrained by versioned type)
-    //    * rule.referenceToClob (1 reference to CLOB)
-    //    * rule.referenceToBlob (1 reference to BLOB)
-    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-    //    -> valueType can be constrained by a regular expression (rule.regex)
-    // 3) Reference to another type
 
     if (ruleHasItemType(actualRule)) {
         // Handle lists by choosing the default list crdt
@@ -381,19 +369,6 @@ export async function mergeCRDTDataForRule(
         return;
     }
 
-    // Here we have three classes of data:
-    // 1) Containers of datatype in (2)
-    //    * rule.list ordered by one
-    //    * rule.list ordered by app
-    // 2) Data types
-    //    * rule.referenceToObj (1 reference constrained by unversioned type)
-    //    * rule.referenceToId (1 reference constrained by versioned type)
-    //    * rule.referenceToClob (1 reference to CLOB)
-    //    * rule.referenceToBlob (1 reference to BLOB)
-    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-    //    -> valueType can be constrained by a regular expression (rule.regex)
-    // 3) Reference to another type
-
     // Handle lists by choosing the default list crdt
     if (ruleHasItemType(rule) && isListItemType(rule.itemtype)) {
         return await mergeCRDTDataForListRule(
@@ -499,7 +474,6 @@ async function getCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
 
 /**
  * Obtain the meta-object of a certain type for the passed object hash.
- *
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneUnversionedObjectTypes>}
@@ -532,7 +506,6 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
 
 /**
  * Obtain the meta-object for the passed object hash.
- *
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneCrdtMetaObjectTypes>}

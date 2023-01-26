@@ -8,15 +8,15 @@
 /**
  * All functions in this module
  *
- * a) are exported,
- * b) are function-creating functions that pre-apply context for the respective Chum exporter
+ * A. are exported,
+ * B. are function-creating functions that pre-apply context for the respective Chum exporter
  *    instance they belong to when run,
- * c) provide services to remote ONE instances' Chum importer,
- * d) are in the end called from websocket-promisifier in response to incoming requests,
- * e) have their return values sent back over the network to the remote instance,
- * f) have their error message, if any, replaced by a generic text before it is sent over the
+ * C. provide services to remote ONE instance Chum importers,
+ * D. are in the end called from websocket-promisifier in response to incoming requests,
+ * E. have their return values sent back over the network to the remote instance,
+ * F. have their error message, if any, replaced by a generic text before it is sent over the
  *    network,
- * g) are (or should be) wrapped by a function that catches all errors to also inform the main Chum
+ * G. are (or should be) wrapped by a function that catches all errors to also inform the main Chum
  *    exporter function that, while not running the service functions, still is responsible for
  *    them and needs to react to errors they cause.
  *

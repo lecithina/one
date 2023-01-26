@@ -32,7 +32,8 @@
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
  * @property {Recipe[]} [recipes=[]]
  * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
- * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypesForIdObjects=new Map()]
+ * @property {Map<OneObjectTypeNames,undefined|string[]>}
+ * [enabledReverseMapTypesForIdObjects=new Map()]
  */
 export interface InstanceCreatorOptions {
     name: InstanceOptions['name'];
@@ -55,7 +56,8 @@ import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import {createDefaultKeysIfNotExist} from './keychain/keychain';
 import type {Instance} from './recipes';
-import type {VersionedObjectResult, WriteStorageApi} from './storage';
+import type {VersionedObjectResult} from './storage-versioned-objects';
+import {storeVersionedObject} from './storage-versioned-objects';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -66,7 +68,6 @@ import type {VersionedObjectResult, WriteStorageApi} from './storage';
  * Instance object.
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {InstanceUpdaterOptions} options
  * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
  * if provided Recipe and Module objects. The Instance object creation result always is in the
@@ -74,21 +75,18 @@ import type {VersionedObjectResult, WriteStorageApi} from './storage';
  * place, but it only exists if the Person object had to be created. {@link Recipe} and
  * {@link Module} creation results only exist if any recipes or modules were provided.
  */
-export async function createObjects(
-    WriteStorage: WriteStorageApi,
-    {
-        name,
-        email,
-        ownerName,
-        personEncryptionKeyPair,
-        personSignKeyPair,
-        instanceEncryptionKeyPair,
-        instanceSignKeyPair,
-        initialRecipes = [],
-        initiallyEnabledReverseMapTypes = new Map(),
-        initiallyEnabledReverseMapTypesForIdObjects = new Map()
-    }: InstanceCreatorOptions
-): Promise<VersionedObjectResult<Instance>> {
+export async function createInstance({
+    name,
+    email,
+    ownerName,
+    personEncryptionKeyPair,
+    personSignKeyPair,
+    instanceEncryptionKeyPair,
+    instanceSignKeyPair,
+    initialRecipes = [],
+    initiallyEnabledReverseMapTypes = new Map(),
+    initiallyEnabledReverseMapTypesForIdObjects = new Map()
+}: InstanceCreatorOptions): Promise<VersionedObjectResult<Instance>> {
     if (
         // If any key is provided...
         (personEncryptionKeyPair !== undefined || personSignKeyPair !== undefined) &&
@@ -119,7 +117,7 @@ export async function createObjects(
     // PERSON (instance owner)
     // ----------------------------------------------------
 
-    const owner = await WriteStorage.storeVersionedObject({
+    const owner = await storeVersionedObject({
         $type$: 'Person',
         email,
         name: ownerName
@@ -130,9 +128,9 @@ export async function createObjects(
     // ----------------------------------------------------
     // INSTANCE
     // ----------------------------------------------------
-    const recipeResults = await addRecipesToRuntimeAndStorage(initialRecipes, WriteStorage);
+    const recipeResults = await addRecipesToRuntimeAndStorage(initialRecipes);
 
-    const instance = await WriteStorage.storeVersionedObject({
+    const instance = await storeVersionedObject({
         $type$: 'Instance',
         name,
         owner: owner.idHash,

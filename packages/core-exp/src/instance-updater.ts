@@ -20,8 +20,8 @@
  * @property {Module[]} [modules=[]]
  */
 export interface InstanceUpdaterOptions {
-    recipes: InstanceOptions['initialRecipes'];
-    modules: readonly Module[];
+    recipes?: InstanceOptions['initialRecipes'];
+    modules?: readonly Module[];
 }
 
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
@@ -29,8 +29,8 @@ import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import {getInstanceIdHash} from './instance';
 import type {Instance, Module} from './recipes';
-import type {VersionedObjectResult, WriteStorageApi} from './storage';
-import {getObjectByIdHash} from './storage-versioned-objects';
+import type {VersionedObjectResult} from './storage-versioned-objects';
+import {getObjectByIdHash, storeVersionedObject} from './storage-versioned-objects';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -41,18 +41,17 @@ import {getObjectByIdHash} from './storage-versioned-objects';
  * Instance object.
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {InstanceUpdaterOptions} options
  * @returns {Promise<ObjectCreation[]>} Returns the result of creating the Instance object and,
  * if provided Recipe and Module objects. The Instance object creation result always is in the
  * first position and always exists. The {@link Person} object creation result is in second
- * place, but it only exist if the Person object had to be created. {@link Recipe} and
+ * place, but it only exists if the Person object had to be created. {@link Recipe} and
  * {@link Module} creation results only exist if any recipes or modules were provided.
  */
-export async function createObjects(
-    WriteStorage: WriteStorageApi,
-    {recipes = [], modules = []}: InstanceUpdaterOptions
-): Promise<VersionedObjectResult<Instance>> {
+export async function updateInstance({
+    recipes = [],
+    modules = []
+}: InstanceUpdaterOptions): Promise<VersionedObjectResult<Instance>> {
     const instanceIdHash = getInstanceIdHash();
 
     if (instanceIdHash === undefined) {
@@ -66,7 +65,7 @@ export async function createObjects(
     const existingRecipeObjHashes = new Set(instanceObj.recipe);
     const existingModuleObjHashes = new Set(instanceObj.module);
 
-    const recipeResults = await addRecipesToRuntimeAndStorage(recipes, WriteStorage);
+    const recipeResults = await addRecipesToRuntimeAndStorage(recipes);
 
     const moduleCreation = await Promise.all(
         modules.map(module => {
@@ -78,7 +77,7 @@ export async function createObjects(
                 throw createError('INU-CRO1', {modules});
             }
 
-            return WriteStorage.storeVersionedObject(module);
+            return storeVersionedObject(module);
         })
     );
 
@@ -94,5 +93,5 @@ export async function createObjects(
             .map(result => result.hash)
     );
 
-    return await WriteStorage.storeVersionedObject(instanceObj);
+    return await storeVersionedObject(instanceObj);
 }

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-empty-interface */
+
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
@@ -34,7 +35,6 @@
  * - OneUnversionedObjectInterfaces
  * - OneIdObjectInterfaces
  * - OneVersionedObjectInterfaces
- * - PlanResultTypes
  *
  * See one.core's src/recipes.ts and src/plan.ts for how one.core adds types.
  */
@@ -50,6 +50,4 @@ declare module '@OneObjectInterfaces' {
     export interface OneVersionedObjectInterfaces {}
 
     export interface OneCrdtObjectInterfaces {}
-
-    export interface PlanResultTypes {}
 }
