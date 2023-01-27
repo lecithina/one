@@ -1,26 +1,24 @@
-import {expect} from 'chai';
-import {start} from '../lib/logger';
-import {getObjectByIdObj} from '../lib/storage';
-import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe, CRDTMetaData} from '../lib/recipes';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {storeVersionedObjectOmitVersionMap} from '../lib/storage-versioned-objects';
-import * as StorageTestInit from './_helpers';
-import {
-    initCrdtModules,
-    storeVersionedObjectCRDT,
-    storeVersionedObjectCRDTMergeOnly
-} from './_helpers-crdt';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-
 /**
- *  These CRDT tests are intended to test the synchronous use cases.
- *  e.g. Some UI client fetches a CRDT object from the db and the performs multiple update calls.
+ * These CRDT tests are intended to test the synchronous use cases.
+ * e.g. Some UI client fetches a CRDT object from the db and the performs multiple update calls.
+ * @file
  */
 
-// Load the logger module - it will listen on the MessageBus and log certain events
+import {expect} from 'chai';
+import {storeVersionedObjectCRDT, storeVersionedObjectCRDTMergeOnly} from '../lib/crdt';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
+import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import type {CRDTMetaData, Recipe} from '../lib/recipes';
+import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import {
+    getObjectByIdObj,
+    storeVersionedObjectOmitVersionMap
+} from '../lib/storage-versioned-objects';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import * as StorageTestInit from './_helpers';
+
 start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
@@ -235,11 +233,9 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneSyncTest$OptionalUnversionedLvl2Recipe
 ];
 
-// ---------------------- Tests ----------------------
 describe('CRDT sychronous test suite', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-        await initCrdtModules();
     });
 
     after(closeAndDeleteCurrentInstance);

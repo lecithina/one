@@ -1,15 +1,16 @@
-import {expect} from 'chai';
-import {start} from '../lib/logger';
-import type {Recipe} from '../lib/recipes';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import * as StorageTestInit from './_helpers';
-import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
 /**
- *  These CRDT tests check that the CRDT recipe and metadata generation works as expected.
+ * These CRDT tests check that the CRDT recipe and metadata generation works as expected.
+ * @file
  */
 
-// Load the logger module - it will listen on the MessageBus and log certain events
+import {expect} from 'chai';
+import {storeVersionedObjectCRDT} from '../lib/crdt';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import type {Recipe} from '../lib/recipes';
+import * as StorageTestInit from './_helpers';
+
 start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
@@ -48,11 +49,9 @@ const OneTest$CRDTOrRegisterRecipe: CrdtRecipe = {
 
 const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTOrRegisterRecipe];
 
-// ---------------------- Tests ----------------------
 describe('CRDT ORRegister test.', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-        await initCrdtModules();
     });
 
     after(closeAndDeleteCurrentInstance);

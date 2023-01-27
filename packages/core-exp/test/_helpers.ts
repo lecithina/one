@@ -6,26 +6,23 @@
   @typescript-eslint/no-unsafe-call
  */
 
+import type {KeyPair} from '../lib/crypto/encryption';
+import type {SignKeyPair} from '../lib/crypto/sign';
 import {closeInstance, deleteInstance, initInstance} from '../lib/instance';
 import {PLATFORMS} from '../lib/platforms';
 import type {
     Instance,
-    Module,
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
     Recipe
 } from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage';
-import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
 import {platform} from '../lib/system/platform';
+import {SettingsStore} from '../lib/system/settings-store';
 import * as StorageBase from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber} from '../lib/util/type-checks-basic';
-import type {KeyPair} from '../lib/crypto/encryption';
-import type {SignKeyPair} from '../lib/crypto/sign';
 import * as TestTypes from './_register-types';
-import {SettingsStore} from '../lib/system/settings-store';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
@@ -37,28 +34,6 @@ declare var WorkerGlobalScope: any;
 //     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
 // @ts-ignore - To TS this will always be either true or false when it checks the values
 export const isBrowser = platform === PLATFORMS.BROWSER;
-
-/**
- * @param {string} name
- * @param {string} code
- * @returns {Promise<VersionedObjectResult<Module>>}
- */
-export function createCodeModule(
-    name: string,
-    code: string
-): Promise<VersionedObjectResult<Module>> {
-    return createSingleObjectThroughPurePlan(
-        {
-            module: '@one/module-importer',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        },
-        {
-            moduleName: name,
-            version: '1.0',
-            code
-        }
-    );
-}
 
 export interface StorageHelpersInitOpts {
     email?: string;
@@ -111,8 +86,7 @@ export async function init({
     initiallyEnabledReverseMapTypes = [
         ['OneTest$Email', new Set(['*'])],
         ['OneTest$ReferenceTest', new Set(['*'])],
-        ['OneTest$VersionedReferenceTest', new Set(['*'])],
-        ['Plan', new Set(['*'])]
+        ['OneTest$VersionedReferenceTest', new Set(['*'])]
     ],
     initiallyEnabledReverseMapTypesForIdObjects = [
         ['OneTest$VersionedReferenceTestAllId', new Set(['*'])]
