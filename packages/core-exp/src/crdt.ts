@@ -83,7 +83,7 @@ const DUMMY_RULE_ITEMPROP = 'DUMMY';
  */
 export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     obj: T,
-    objBase: SHA256Hash<T> | undefined
+    objBase?: SHA256Hash<T>
 ): Promise<VersionedObjectResult<T>> {
     // Calculate the new metadata by
     // 1) grabbing the old metadata (from objBase)
@@ -180,16 +180,16 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
  * objects.
  * @param {RecipeRule} rule
  * @param {Record<string, any>} obj
- * @param {Record<string, any> | undefined} objBase
- * @param {Record<string, any> | undefined} metadataBase
- * @param {Recipe.crdtConfig} crdtConfig
+ * @param {Record<string, any>} [objBase]
+ * @param {Record<string, any>} [metadataBase]
+ * @param {Recipe.crdtConfig} [crdtConfig]
  * @returns {Promise<undefined|{itemprop:string, metaDataPart:*}>}
  */
 export async function generateCrdtMetadataForRule(
     rule: RecipeRule,
     obj: Record<string, any>,
-    objBase: Record<string, any> | undefined,
-    metadataBase: Record<string, any> | undefined,
+    objBase?: Record<string, any>,
+    metadataBase?: Record<string, any>,
     crdtConfig?: Recipe['crdtConfig']
 ): Promise<undefined | ReturnType<typeof generateMetadataForListRule>> {
     const actualRule = resolveRuleInheritance(rule);
