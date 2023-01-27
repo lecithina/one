@@ -1,23 +1,20 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
+import {createAccess} from '../lib/access';
 import type {ChumSyncOptions} from '../lib/chum-sync';
 import {createChum} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import {load, requireModule} from '../lib/module-loader';
 import type {Chum} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage';
-import {
-    createManyObjectsThroughPurePlan,
-    exists,
-    getAllVersionMapEntries,
-    VERSION_UPDATES
-} from '../lib/storage';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {exists} from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
+import {getAllVersionMapEntries} from '../lib/version-map-query';
 
 import {CONFIGURATION, createObj, errObjConverter, FUNCTION} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
@@ -52,14 +49,10 @@ async function init(): Promise<void> {
     });
 
     // need to store both users for the authentication to work
-    await createManyObjectsThroughPurePlan(
-        {
-            module: '@one/identity',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-        },
-        CONFIGURATION.alice.person,
-        CONFIGURATION.bob.person
-    );
+    await Promise.all([
+        storeVersionedObject(CONFIGURATION.alice.person),
+        storeVersionedObject(CONFIGURATION.bob.person)
+    ]);
 }
 
 /**
@@ -149,7 +142,7 @@ process.on('message', (msg: {type: string; id: number; data: any}) => {
             case FUNCTION.grantAccess: {
                 MessageBus.send('log', 'Running "grantAccess"');
 
-                createManyObjectsThroughPurePlan({module: '@one/access'}, [msg.data])
+                createAccess([msg.data])
                     .then(result => send({id: msg.id, data: result}))
                     .catch(err => {
                         MessageBus.send('error', err);
@@ -185,27 +178,6 @@ process.on('message', (msg: {type: string; id: number; data: any}) => {
             case FUNCTION.onGoingChum: {
                 onGoingChum()
                     .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.moduleTest: {
-                const {moduleName, fnName} = msg.data;
-
-                load(moduleName)
-                    .then(() => {
-                        const module = requireModule(moduleName) as AnyObject;
-                        // module[fnName]('blob');
-                        return send({
-                            id: msg.id,
-                            data:
-                                Object.prototype.hasOwnProperty.call(module, fnName) &&
-                                isFunction(module[fnName])
-                        });
-                    })
                     .catch(err => {
                         MessageBus.send('error', err);
                         return send({id: msg.id, error: err});

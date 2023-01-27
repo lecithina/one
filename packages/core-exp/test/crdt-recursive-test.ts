@@ -1,29 +1,28 @@
-import {expect} from 'chai';
-import {start} from '../lib/logger';
-import {getObjectByIdObj} from '../lib/storage';
-import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe} from '../lib/recipes';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import * as StorageTestInit from './_helpers';
-import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
-
 /**
  *  These CRDT tests check that the CRDT algorithm is handling the unversioned children as CRDTs.
- *  The recursivity does apply only if the child rule of the CRDT recipe respects the following
+ *  The recursion does apply only if the child rule of the CRDT recipe respects the following
  *  conditions:
  *  - the reference is to an unversioned object
  *  - the reference is to an object with a concrete type ( '*' not accepted)
  *  - the reference is to an object with a single type
  *  - the rule is not a list (it will be handled by the CRDT-Set algorithm)
- *  - the rule is not optional (it will be handlded by the CRDT-Register algorithm)
+ *  - the rule is not optional (it will be handled by the CRDT-Register algorithm)
+ *  @file
  */
 
-// Load the logger module - it will listen on the MessageBus and log certain events
+import {expect} from 'chai';
+import {storeVersionedObjectCRDT} from '../lib/crdt';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import type {Recipe} from '../lib/recipes';
+import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import {getObjectByIdObj} from '../lib/storage-versioned-objects';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import * as StorageTestInit from './_helpers';
+
 start({types: ['error']});
 
-// -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
         OneTest$RecursiveUnversionedLvl1: OneTest$RecursiveUnversionedLvl1;
@@ -150,14 +149,12 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneTest$RecursiveUnversionedLvl1Recipe
 ];
 
-// ---------------------- Tests ----------------------
 describe(
     'CRDT recursive suite. The purpose of the suite is to check rather the CRDT' +
         ' implementation works recursively in the desired use-cases.',
     () => {
         before(async () => {
             await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-            await initCrdtModules();
         });
 
         after(closeAndDeleteCurrentInstance);

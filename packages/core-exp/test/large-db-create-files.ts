@@ -3,60 +3,39 @@
 /*
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
  * Conf.NAME.initialDataObj.directory
+ * @file
  */
 
-import {createObjects as createAccessObjects} from '../lib/access';
+import {createAccess} from '../lib/access';
 import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
 import type {BLOB, CLOB} from '../lib/recipes';
-import type {
-    FileCreation,
-    PlanOptions,
-    UnversionedObjectResult,
-    VersionedObjectResult,
-    WriteStorageApi
-} from '../lib/storage';
-import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
+import type {FileCreation} from '../lib/storage-base-common';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUTF8Clob} from '../lib/storage-blob';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {createRandomString} from '../lib/system/crypto-helpers';
 import {listAllIdHashes} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import {isInteger, isString} from '../lib/util/type-checks-basic';
-// import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {CONFIGURATION} from './_chum-sync-common';
-import {createCodeModule, init, objWithNumberValuesToReadableStr} from './_helpers';
+import {init, objWithNumberValuesToReadableStr} from './_helpers';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
-
-const FAKE_STORAGE_WRITE_API = {
-    storeUnversionedObject,
-    createFileWriteStream,
-    storeVersionedObject: obj => storeVersionedObject(obj),
-    storeUTF8Clob,
-    // createManyObjectsThroughPureSubPlan<M extends string>(
-    //     planOptions: PlanOptions<M>,
-    //     ...args: readonly any[]
-    // ): Promise<PlanReturnTypeMany<M>>;
-    createManyObjectsThroughPureSubPlan: <M extends string>(
-        planOptions: PlanOptions<M>,
-        ...args: readonly any[]
-    ) => createManyObjectsThroughPurePlan(planOptions, args)
-} as WriteStorageApi;
 
 /* ========================================================================================
  * LEAF NODE OBJECTS
  * ======================================================================================== */
 
 async function createTestFiles(
-    WriteStorage: WriteStorageApi,
     moduleCreateRandomString: typeof createRandomString,
     depth: number = 1000,
     previousLastRoot?: UnversionedObjectResult<OneTest$ReferenceTest>
 ): Promise<UnversionedObjectResult<OneTest$ReferenceTest>> {
     function createRandKVMapObj(): Promise<UnversionedObjectResult<OneTest$KeyValueMap>> {
-        return WriteStorage.storeUnversionedObject({
+        return storeUnversionedObject({
             $type$: 'OneTest$KeyValueMap',
             name: `Demo Map ${Math.floor(Math.random() * 10000)}`,
             keyJsType: 'string',
@@ -76,7 +55,7 @@ async function createTestFiles(
         // To create "many" for ID references; will not run when creating only 1 email object
         for (let i = 0; i < versionCount - 1; i++) {
             // eslint-disable-next-line no-await-in-loop
-            await WriteStorage.storeVersionedObject({
+            await storeVersionedObject({
                 $type$: 'OneTest$Email',
                 messageID: messageId,
                 date: Date.now() - Math.floor(Math.random() * 10000),
@@ -87,7 +66,7 @@ async function createTestFiles(
 
         // The only object created when versionCount is 1. When creating many, any of them can
         // be returned, because the ID hash is the same.
-        return await WriteStorage.storeVersionedObject({
+        return await storeVersionedObject({
             $type$: 'OneTest$Email',
             messageID: messageId,
             date: Date.now() - Math.floor(Math.random() * 10000),
@@ -96,7 +75,7 @@ async function createTestFiles(
     }
 
     async function createRandomBlob(): Promise<FileCreation<BLOB>> {
-        const blob1Stream = WriteStorage.createFileWriteStream();
+        const blob1Stream = createFileWriteStream();
         blob1Stream.promise.catch(err => console.log(err));
 
         for (let i = 1; i < Math.floor(Math.random() * 32) + 2; i++) {
@@ -113,7 +92,7 @@ async function createTestFiles(
     }
 
     async function createRandomClob(): Promise<FileCreation<CLOB>> {
-        return await WriteStorage.storeUTF8Clob(
+        return await storeUTF8Clob(
             await moduleCreateRandomString(Math.floor(Math.random() * 2049) + 100)
         );
     }
@@ -121,7 +100,7 @@ async function createTestFiles(
     let lastRoot: UnversionedObjectResult<OneTest$ReferenceTest> | undefined = previousLastRoot;
 
     for (let i = 0; i < depth; i++) {
-        lastRoot = await WriteStorage.storeUnversionedObject({
+        lastRoot = await storeUnversionedObject({
             $type$: 'OneTest$ReferenceTest',
             versionedRef: Math.random() < 0.6 ? [(await createRandEmailObj()).hash] : undefined,
             unversionedRef: lastRoot ? [lastRoot.hash] : [(await createRandKVMapObj()).hash],
@@ -170,19 +149,10 @@ async function setupStorage(name: string, nrOfTrees: number, depthOfTrees: numbe
         return;
     }
 
-    const [, bobCreationResult] = await createManyObjectsThroughPurePlan(
-        {
-            module: '@one/identity',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-        },
-        CONFIGURATION.alice.person,
-        CONFIGURATION.bob.person
-    );
-
-    const fileCreationCode = `'use strict;'
-            module.exports.createObjects = ${createTestFiles.toString()}`;
-
-    await createCodeModule('LargeTestFileCreation', fileCreationCode);
+    const [, bobCreationResult] = await Promise.all([
+        storeVersionedObject(CONFIGURATION.alice.person),
+        storeVersionedObject(CONFIGURATION.bob.person)
+    ]);
 
     console.log(
         'TEST FILE CREATION [START]: ',
@@ -200,34 +170,23 @@ async function setupStorage(name: string, nrOfTrees: number, depthOfTrees: numbe
      * over by the chum-exporter: EDIT NR OF ITERATIONS
      * =================================================================== */
     for (let nrAccessibleGraphs = 0; nrAccessibleGraphs < nrOfTrees; nrAccessibleGraphs++) {
-        // const root = await createSingleObjectThroughPurePlan(
-        //     {
-        //         module: '@module/LargeTestFileCreation',
-        //         versionMapPolicy: {'*': VERSION_UPDATES.ALWAYS}
-        //     },
+        // const root = await createTestFiles(
         //     createRandomString,
         //     /* ===================================================================
         //      * EDIT GRAPH DEPTH HERE
         //      * =================================================================== */
         //     15000
         // );
+        // await createAccess([{
+        //     object: root.hash,
+        //     person: [bobIdRef],
+        //     group: [],
+        //     mode: SET_ACCESS_MODE.REPLACE
+        // });
 
-        // await createSingleObjectThroughPurePlan({module: '@one/access'}, [
-        //     {
-        //         object: root.hash,
-        //         person: [bobIdRef],
-        //         group: [],
-        //         mode: SET_ACCESS_MODE.REPLACE
-        //     }
-        // ]);
-        // WriteStorage: WriteStorageApi, accessRequests: SetAccessParam[]
-        const root = await createTestFiles(
-            FAKE_STORAGE_WRITE_API,
-            createRandomString,
-            depthOfTrees
-        );
+        const root = await createTestFiles(createRandomString, depthOfTrees);
 
-        await createAccessObjects(FAKE_STORAGE_WRITE_API, [
+        await createAccess([
             {
                 object: root.hash,
                 person: [bobCreationResult.idHash],

@@ -1,17 +1,17 @@
-import {expect} from 'chai';
-import {start} from '../lib/logger';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe, RecipeRule} from '../lib/recipes';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {resolveRuleInheritance} from '../lib/object-recipes';
-import * as StorageTestInit from './_helpers';
-import {initCrdtModules} from './_helpers-crdt';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-/**
- *  These CRDT tests check that the CRDT recipe and metadata CRDTRuleInheritance works as expected.
+/*
+ * These CRDT tests check that the CRDT recipe and metadata CRDTRuleInheritance works as expected.
+ * @file
  */
 
-// Load the logger module - it will listen on the MessageBus and log certain events
+import {expect} from 'chai';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import {resolveRuleInheritance} from '../lib/object-recipes';
+import type {Recipe, RecipeRule} from '../lib/recipes';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import * as StorageTestInit from './_helpers';
+
 start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
@@ -89,11 +89,9 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneTest$CRDTRuleInheritanceUnversionedLevel1Recipe
 ];
 
-// ---------------------- Tests ----------------------
 describe('CRDTs check recipe rule inheritance', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-        await initCrdtModules();
     });
 
     after(closeAndDeleteCurrentInstance);

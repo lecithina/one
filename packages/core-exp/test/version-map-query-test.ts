@@ -3,9 +3,9 @@
  @typescript-eslint/no-unsafe-return,@typescript-eslint/ban-ts-comment */
 
 import {expect} from 'chai';
-// Load the logger module - it will listen on the MessageBus and log certain events
+
 import {start} from '../lib/logger';
-import type {VersionedObjectResult} from '../lib/storage';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {
     getAllVersionMapEntries,

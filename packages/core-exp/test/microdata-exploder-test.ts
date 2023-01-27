@@ -2,40 +2,24 @@
 
 import {expect} from 'chai';
 
-import {start} from '../lib/logger';
-import * as MicrodataExploder from '../lib/microdata-exploder';
-import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import {escapeForHtml} from '../lib/object-to-microdata';
-import {calculatePlanHash} from '../lib/plan-hash';
-import type {BLOB, Module, Plan, Recipe, Person} from '../lib/recipes';
-import type {
-    AnyObjectCreation,
-    UnversionedObjectResult,
-    VersionedObjectResult,
-    WriteStorageApi
-} from '../lib/storage';
-import {
-    createManyObjectsThroughPurePlan,
-    createSingleObjectThroughPurePlan,
-    getTextFile,
-    VERSION_UPDATES
-} from '../lib/storage';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import * as StorageBase from '../lib/system/storage-base';
-import {createFileReadStream} from '../lib/system/storage-streams';
-import {stringify as sortedStringify} from '../lib/util/sorted-stringify';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import {explode} from '../lib/microdata-exploder';
+import {escapeForHtml} from '../lib/object-to-microdata';
+import type {BLOB, Person, Recipe} from '../lib/recipes';
+import {storeUTF8Clob} from '../lib/storage-blob';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {readUTF8TextFile} from '../lib/system/storage-base';
+import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {VERSION_UPDATES} from '../lib/version-map-updater';
 import * as StorageTestInit from './_helpers';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
 
 start({includeInstanceName: true, types: ['error']});
-
-// Plan options to call the "identity" Plan module that stores the given objects
-const identity = {
-    module: '@one/identity',
-    versionMapPolicy: {Access: VERSION_UPDATES.NONE}
-} as const;
 
 /**
  * Reads a binary file in its entirety and returns it as Base64 encoded string.
@@ -57,14 +41,16 @@ function readBlobAsBase64(hash: SHA256Hash<BLOB>): Promise<string> {
     });
 }
 
-const moduleCodeForExploderTestFileCreation =
-    `
-'use strict;'
-
-module.exports.createObjects = ` +
-    async function createTestObjects(WriteStorage: WriteStorageApi) {
-        const clobResult = await WriteStorage.storeUTF8Clob(
-            `
+async function createTestObjects(): Promise<
+    [
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<OneTest$Email>
+    ]
+> {
+    const clobResult = await storeUTF8Clob(
+        `
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
 
 <p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -85,81 +71,68 @@ are required. For fine motor control, as in playing the piano or speaking, small
 receptive fields are required.</p>
 
 `.repeat(5)
-        );
+    );
 
-        const blob1Stream = WriteStorage.createFileWriteStream();
-        blob1Stream.promise.catch(err => console.log(err));
+    const blob1Stream = createFileWriteStream();
+    blob1Stream.promise.catch(err => console.log(err));
 
-        for (let i = 0; i < 10; i++) {
-            const uint8Array = new Uint8Array(64 * 1002);
-
-            for (let j = 0; j < uint8Array.byteLength; j++) {
-                uint8Array[j] = (i * j) % 255;
-            }
-
-            blob1Stream.write(uint8Array.buffer);
-        }
-
-        const blob1Result = await blob1Stream.end();
-
-        const blob2Stream = WriteStorage.createFileWriteStream();
-        blob2Stream.promise.catch(err => console.log(err));
-
-        const uint8Array = new Uint8Array(256);
+    for (let i = 0; i < 10; i++) {
+        const uint8Array = new Uint8Array(64 * 1002);
 
         for (let j = 0; j < uint8Array.byteLength; j++) {
-            uint8Array[j] = (j * j) % 255;
+            uint8Array[j] = (i * j) % 255;
         }
 
-        blob2Stream.write(uint8Array.buffer);
+        blob1Stream.write(uint8Array.buffer);
+    }
 
-        const blob2Result = await blob2Stream.end();
+    const blob1Result = await blob1Stream.end();
 
-        const objCreationResults = [];
+    const blob2Stream = createFileWriteStream();
+    blob2Stream.promise.catch(err => console.log(err));
 
-        for (const p of [
-            {$type$: 'Person', email: 'Asomeone@somewhere.org'},
-            {$type$: 'Person', email: 'Bsomeother@someother.com'},
-            {$type$: 'Person', email: 'Cyetanother@somewhereelse.com'}
-        ] as const) {
-            objCreationResults.push(
-                // eslint-disable-next-line no-await-in-loop
-                await WriteStorage.storeVersionedObject(p)
-            );
-        }
+    const uint8Array = new Uint8Array(256);
 
-        const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
+    for (let j = 0; j < uint8Array.byteLength; j++) {
+        uint8Array[j] = (j * j) % 255;
+    }
 
-        const attachments = [blob1Result.hash, blob2Result.hash];
+    blob2Stream.write(uint8Array.buffer);
 
-        objCreationResults.push(
-            await WriteStorage.storeVersionedObject({
-                $type$: 'OneTest$Email',
-                messageID: 'dummy-123.123@dummy.com',
-                subject:
-                    'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-                from: [objCreationResults[0].idHash],
-                to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
-                date: 1438418318011,
-                html: clobResult.hash,
-                attachment: [attachments[idx1], attachments[idx2]]
-            })
-        );
+    const blob2Result = await blob2Stream.end();
 
-        return objCreationResults;
-    }.toString();
+    const person1 = await storeVersionedObject(
+        {$type$: 'Person', email: 'Asomeone@somewhere.org'},
+        VERSION_UPDATES.NONE
+    );
+    const person2 = await storeVersionedObject(
+        {$type$: 'Person', email: 'Bsomeother@someother.com'},
+        VERSION_UPDATES.NONE
+    );
+    const person3 = await storeVersionedObject(
+        {$type$: 'Person', email: 'Cyetanother@somewhereelse.com'},
+        VERSION_UPDATES.NONE
+    );
 
-/**
- * STUB FUNCTION - in real code the module is expected to contain the code that obtains the
- * microdata in the first place - otherwise we could have made the exploder into a Plan module
- * if we wanted to allow it to be called to do nothing but explode an object. The Plan should
- * encapsulate ALL code though, including the code that lead to the object.
- * @param {object} WriteStorage
- * @param {string} microdata
- * @returns {Promise<AnyObjectCreation>}
- */
-function explode(WriteStorage: WriteStorageApi, microdata: string): Promise<AnyObjectCreation> {
-    return MicrodataExploder.explode(WriteStorage, microdata);
+    const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
+
+    const attachments = [blob1Result.hash, blob2Result.hash];
+
+    const email = await storeVersionedObject(
+        {
+            $type$: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com',
+            subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
+            from: [person1.idHash],
+            to: [person2.idHash, person3.idHash],
+            date: 1438418318011,
+            html: clobResult.hash,
+            attachment: [attachments[idx1], attachments[idx2]]
+        },
+        VERSION_UPDATES.NONE
+    );
+
+    return [person1, person2, person3, email];
 }
 
 function createNaschaImploded(
@@ -211,6 +184,7 @@ function createNaschaImploded(
         '</div>'
     );
 }
+
 declare module '@OneObjectInterfaces' {
     export interface OneIdObjectInterfaces {
         MiniProfile: Pick<MiniProfile, '$type$' | 'owner'>;
@@ -245,13 +219,10 @@ describe('Microdata Exploder tests', () => {
         email: VersionedObjectResult<OneTest$Email>,
         emailImploded: string,
         nascha: UnversionedObjectResult<OneTest$Matryoschka>,
-        // naschaImploded: string,
         mascha: UnversionedObjectResult<OneTest$Matryoschka>,
         wascha: UnversionedObjectResult<OneTest$Matryoschka>,
         sascha: UnversionedObjectResult<OneTest$Matryoschka>,
-        tascha: UnversionedObjectResult<OneTest$Matryoschka>,
-        codeCreationResult: VersionedObjectResult<Module>,
-        expectedPlanObjHash;
+        tascha: UnversionedObjectResult<OneTest$Matryoschka>;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
@@ -259,15 +230,7 @@ describe('Microdata Exploder tests', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: [MiniProfileRecipe]});
 
-        await StorageTestInit.createCodeModule(
-            'ExploderTestFileCreation',
-            moduleCodeForExploderTestFileCreation
-        );
-
-        [_person1, _person2, _person3, email] = await createManyObjectsThroughPurePlan({
-            module: '@module/ExploderTestFileCreation',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        });
+        [_person1, _person2, _person3, email] = await createTestObjects();
 
         if (email.obj.attachment === undefined) {
             throw new Error('no attachment');
@@ -313,7 +276,7 @@ describe('Microdata Exploder tests', () => {
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
                 '</span>' +
                 `<span itemprop="html" data-hash="${email.obj.html}">` +
-                    escapeForHtml(await getTextFile(email.obj.html)) +
+                    escapeForHtml(await readUTF8TextFile(email.obj.html)) +
                 '</span>' +
                 '<ul itemprop="attachment">' +
                     '<li>' +
@@ -329,26 +292,30 @@ describe('Microdata Exploder tests', () => {
                 '</ul>' +
             '</div>';
 
-        [mascha, wascha] = await createManyObjectsThroughPurePlan(
-            identity,
-            {$type$: 'OneTest$Matryoschka', name: 'Mascha', child: []},
-            {$type$: 'OneTest$Matryoschka', name: 'Wascha', child: []}
-        );
+        mascha = await storeUnversionedObject({
+            $type$: 'OneTest$Matryoschka',
+            name: 'Mascha',
+            child: []
+        });
+        wascha = await storeUnversionedObject({
+            $type$: 'OneTest$Matryoschka',
+            name: 'Wascha',
+            child: []
+        });
 
-        [sascha] = await createManyObjectsThroughPurePlan(identity, {
+        sascha = await storeUnversionedObject({
             $type$: 'OneTest$Matryoschka',
             name: 'Sascha',
             child: [mascha.hash, wascha.hash]
         });
 
-        [tascha] = await createManyObjectsThroughPurePlan(identity, {
+        tascha = await storeUnversionedObject({
             $type$: 'OneTest$Matryoschka',
             name: 'Tascha',
             child: [sascha.hash]
         });
 
-        [nascha] = await createManyObjectsThroughPurePlan(
-            identity,
+        nascha = await storeUnversionedObject(
             {
                 $type$: 'OneTest$Matryoschka',
                 name: 'Nascha',
@@ -372,102 +339,18 @@ describe('Microdata Exploder tests', () => {
             //     ]
             // }
         );
-
-        const moduleCode =
-            '"use strict;"\n' +
-            "const MicrodataExploder = require('@one/microdata-exploder.js');\n" +
-            "const ObjectToMicrodata = require('@one/object-to-microdata.js');\n" +
-            'module.exports.createObjects = ' +
-            explode.toString();
-
-        codeCreationResult = await StorageTestInit.createCodeModule(
-            'ExploderExplodeObj',
-            moduleCode
-        );
-
-        expect(codeCreationResult.obj.$type$).to.equal('Module');
-        expect(codeCreationResult.obj.name).to.equal('@module/ExploderExplodeObj');
-        expect(codeCreationResult.obj.requires).to.deep.equal([
-            '@one/microdata-exploder.js',
-            '@one/object-to-microdata.js'
-        ]);
-        expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
     });
 
     after(closeAndDeleteCurrentInstance);
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
-        const planResults = (await createSingleObjectThroughPurePlan(
-            {
-                module: '@module/ExploderExplodeObj',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-            },
-            emailImploded
-        )) as VersionedObjectResult<OneTest$Email>;
+        const planResults = await explode(emailImploded);
         expect(planResults.obj).to.deep.equal(email.obj);
-
-        const expectedPlanObj: Plan = {
-            $type$: 'Plan',
-            parameters: sortedStringify([emailImploded]),
-            moduleName: '@module/ExploderExplodeObj',
-            moduleHash: codeCreationResult.hash,
-            namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
-        };
-
-        expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
-
-        const planObj = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash),
-            'Plan'
-        );
-
-        if (!planObj.object || !planObj.clob || !planObj.blob) {
-            throw new Error('No object, clob or blob');
-        }
-
-        expect(planObj.object.length).to.equal(4);
-        expect(planObj.clob.length).to.equal(1);
-        expect(planObj.blob.length).to.equal(2);
-
-        // console.log(JSON.stringify(planEnd, null, 4));
     });
 
-    it('should explode an object AND recurse to to save included objects', async function testFn() {
-        const planResults = await createSingleObjectThroughPurePlan(
-            {
-                module: '@module/ExploderExplodeObj',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-            },
-            createNaschaImploded(tascha, sascha, wascha, mascha)
-        );
+    it('should explode an object AND recurse to to save included objects', async () => {
+        const planResults = await explode(createNaschaImploded(tascha, sascha, wascha, mascha));
         expect(planResults.obj).to.deep.equal(nascha.obj);
-
-        const expectedPlanObj: Plan = {
-            $type$: 'Plan',
-            parameters: sortedStringify([createNaschaImploded(tascha, sascha, wascha, mascha)]),
-            moduleName: '@module/ExploderExplodeObj',
-            moduleHash: codeCreationResult.hash,
-            namedDependency: ['@one/microdata-exploder', '@one/object-to-microdata']
-        };
-
-        expectedPlanObjHash = await calculatePlanHash(expectedPlanObj);
-
-        const planObj = convertMicrodataToObject(
-            await StorageBase.readUTF8TextFile(expectedPlanObjHash),
-            'Plan'
-        );
-
-        if (!planObj.object) {
-            throw new Error('No object, clob or blob');
-        }
-
-        expect(planObj.object.length).to.equal(5);
-        expect(planObj.clob).to.be.empty;
-        expect(planObj.blob).to.be.empty;
-
-        // console.log(JSON.stringify(planEnd, null, 4));
     });
 
     it('should explode the included object from microdata', async () => {
@@ -482,13 +365,7 @@ describe('Microdata Exploder tests', () => {
                 '<span itemprop="str">Some String</span>' +
             '</div>';
 
-        const exploded = await createSingleObjectThroughPurePlan(
-            {
-                module: '@module/ExploderExplodeObj',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            microdata
-        );
+        const exploded = await explode(microdata);
 
         expect(exploded).to.deep.equal({
             obj: {
@@ -529,13 +406,7 @@ describe('Microdata Exploder tests', () => {
                 '</span>' +
             '</div>';
 
-        const explodedMiniProfile = await createSingleObjectThroughPurePlan(
-            {
-                module: '@module/ExploderExplodeObj',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            implodedMiniProfileMicrodata
-        );
+        const explodedMiniProfile = await explode(implodedMiniProfileMicrodata);
 
         expect(explodedMiniProfile).to.deep.equal({
             obj: {

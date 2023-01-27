@@ -13,14 +13,14 @@ import {closeInstance} from '../lib/instance';
 import {start as startLogger} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import type {Chum} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage';
-import {createWsPromiObj} from './_chum-test-create-ws';
-import * as CommunicationServer from './_communication-server';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
 import type {AnyFunction} from '../lib/util/function';
 import type {AnyObject} from '../lib/util/object';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
+import {createWsPromiObj} from './_chum-test-create-ws';
+import * as CommunicationServer from './_communication-server';
 import {init, objWithNumberValuesToReadableStr} from './_helpers';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');

@@ -9,8 +9,8 @@ import {expect} from 'chai';
 import * as sinon from 'sinon';
 
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
-
-import type {BLOB, CLOB, Person} from '../lib/recipes';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
+import type {BLOB, CLOB} from '../lib/recipes';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import {createCryptoHash} from '../lib/system/crypto-helpers';
 import {
@@ -19,8 +19,7 @@ import {
 } from '../lib/util/object-find-links';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {ensureHash, ensureIdHash} from '../lib/util/type-checks';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
-import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
+import type {OneTest$Email, OneTest$ReferenceTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
 // The simulated filesystem
@@ -230,207 +229,7 @@ describe('Object find references tests', () => {
     });
 
     // Test nested object
-    it('should find all links in a Plan object (hash)', () => {
-        expect(
-            findLinkedHashesInObject({
-                $type$: 'Plan',
-                parameters: '',
-                moduleName: 'nothing',
-                startTime: 1522098919543,
-                endTime: 1522098919575,
-                child: [],
-                object: [
-                    {
-                        reference: ensureHash<Person>(
-                            '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
-                        ),
-                        type: 'Person',
-                        status: 'new',
-                        timestamp: 1522098919563
-                    },
-                    {
-                        reference: ensureHash<OneTest$KeyValueMap>(
-                            '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
-                        ),
-                        type: 'OneTest$KeyValueMap',
-                        status: 'new'
-                    },
-                    {
-                        reference: ensureHash<OneTest$ReferenceTest>(
-                            'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
-                        ),
-                        type: 'OneTest$ReferenceTest',
-                        status: 'new'
-                    }
-                ],
-                clob: [
-                    {
-                        reference: ensureHash<CLOB>(
-                            '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b'
-                        ),
-                        status: 'new'
-                    }
-                ],
-                blob: [
-                    {
-                        reference: ensureHash<BLOB>(
-                            '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                        ),
-                        status: 'new'
-                    },
-                    {
-                        reference: ensureHash<BLOB>(
-                            '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                        ),
-                        status: 'new'
-                    },
-                    {
-                        reference: ensureHash<BLOB>(
-                            '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                        ),
-                        status: 'new'
-                    }
-                ],
-                errors: [],
-                returns: [
-                    ensureHash('96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544')
-                ]
-            })
-        ).to.deep.equal({
-            references: [
-                '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
-                '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
-                'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
-            ],
-            idReferences: [],
-            blobs: [
-                '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
-                '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890',
-                '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-            ],
-            clobs: ['123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b']
-        });
-    });
-
     // Test nested object
-    it('should find all links in a Plan object (hash and itemprop)', () => {
-        expect(
-            findLinkedHashesAndItempropsInObject({
-                $type$: 'Plan',
-                parameters: '',
-                moduleName: 'nothing',
-                startTime: 1522098919543,
-                endTime: 1522098919575,
-                child: [],
-                object: [
-                    {
-                        reference: ensureHash<Person>(
-                            '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
-                        ),
-                        type: 'Person',
-                        status: 'new',
-                        timestamp: 1522098919563
-                    },
-                    {
-                        reference: ensureHash<OneTest$KeyValueMap>(
-                            '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
-                        ),
-                        type: 'OneTest$KeyValueMap',
-                        status: 'new'
-                    },
-                    {
-                        reference: ensureHash<OneTest$ReferenceTest>(
-                            'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
-                        ),
-                        type: 'OneTest$ReferenceTest',
-                        status: 'new'
-                    }
-                ],
-                clob: [
-                    {
-                        reference: ensureHash<CLOB>(
-                            '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b'
-                        ),
-                        status: 'new'
-                    }
-                ],
-                blob: [
-                    {
-                        reference: ensureHash<BLOB>(
-                            '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                        ),
-                        status: 'new'
-                    },
-                    {
-                        reference: ensureHash<BLOB>(
-                            '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                        ),
-                        status: 'new'
-                    },
-                    {
-                        reference: ensureHash<BLOB>(
-                            '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                        ),
-                        status: 'new'
-                    }
-                ],
-                errors: [],
-                returns: [
-                    ensureHash('96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544')
-                ]
-            })
-        ).to.deep.equal({
-            references: [
-                {
-                    itemprop: 'object.reference',
-                    hash: ensureHash(
-                        '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544'
-                    )
-                },
-                {
-                    itemprop: 'object.reference',
-                    hash: ensureHash(
-                        '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
-                    )
-                },
-                {
-                    itemprop: 'object.reference',
-                    hash: ensureHash(
-                        'd16431b5e357d403df5c0721810745f962fa0cc23d52f225bd2072f31b6a0e1b'
-                    )
-                }
-            ],
-            idReferences: [],
-            blobs: [
-                {
-                    itemprop: 'blob.reference',
-                    hash: ensureHash<BLOB>(
-                        '1962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                    )
-                },
-                {
-                    itemprop: 'blob.reference',
-                    hash: ensureHash<BLOB>(
-                        '2962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                    )
-                },
-                {
-                    itemprop: 'blob.reference',
-                    hash: ensureHash<BLOB>(
-                        '3962fa0cc23d52f225bd2072f31b6a0e1b123456789012345678901234567890'
-                    )
-                }
-            ],
-            clobs: [
-                {
-                    itemprop: 'clob.reference',
-                    hash: ensureHash<CLOB>(
-                        '123456789012345678901234567890f962fa0cc23d52f225bd2072f31b6a0e1b'
-                    )
-                }
-            ]
-        });
-    });
 
     it('should extract Reference objects from OneTest$Email object (hash)', async () => {
         const obj = await StorageUnversionedObjects.getObject(testMicrodataHash);
