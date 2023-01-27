@@ -464,7 +464,13 @@ export async function readTextFileSection(
 
     const fd = await open(normalizeFilename(filename, type), 'r').catch(err => {
         if (err.code === 'ENOENT') {
-            throw createError('SB-RASEC2', {name: 'FileNotFoundError', filename, type});
+            throw createError('SB-RASEC2', {
+                name: 'FileNotFoundError',
+                filename,
+                type,
+                offset,
+                length
+            });
         }
 
         throw err;
