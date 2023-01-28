@@ -93,18 +93,17 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     //       The next merge step then will integrate it.
     const metaData = await generateCrdtMetaData(obj, objBase);
 
-    // Now write the versioned object without updating the version map
-    const objHash: SHA256Hash<T> = (await storeVersionedObjectOmitVersionMap(obj)).hash;
+    const {hash} = await storeVersionedObjectOmitVersionMap(obj);
 
-    // Create the metadata object
-    const wholeMetaData: CRDTMetaData<T> = {
-        $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
-        data: objHash,
-        crdt: metaData
-    };
-
-    // Now merge the object into the version
-    return mergeCRDTData(obj, wholeMetaData, 'local');
+    return mergeCRDTData(
+        obj,
+        {
+            $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
+            data: hash,
+            crdt: metaData
+        } as CRDTMetaData<T>,
+        'local'
+    );
 }
 
 /**
@@ -635,7 +634,8 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     //       1) Pass the object as argument to this function (bad: caller might make an error)
     //       2) Implement a storeVersionedObject function that can accept a hash instead of an
     //          object.
-    const obj = await getObject(metadata.data as unknown as SHA256Hash<T>);
+    const obj = await getObject(metadata.data);
+
     return await storeVersionedObject(obj);
 }
 
