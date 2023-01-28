@@ -10,9 +10,9 @@ import {
     closeAndDeleteCurrentInstance,
     closeInstance,
     getInstanceOwnerIdHash,
-    initInstance,
-    registerRecipes
+    initInstance
 } from '../lib/instance';
+import {updateInstance} from '../lib/instance-updater';
 import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain';
 import {start} from '../lib/logger';
 import * as ObjectRecipes from '../lib/object-recipes';
@@ -815,7 +815,7 @@ describe('Storage base test', () => {
         expect(instanceObj1.obj.recipe.length).to.equal(0);
         expect(instanceObj1.obj.module.length).to.equal(0);
 
-        const r1 = await registerRecipes(TEST_RECIPES);
+        const r1 = await updateInstance({recipes: TEST_RECIPES});
         expect(r1.obj.$type$).to.equal('Instance');
         expect(r1.obj.recipe.length).to.equal(TEST_RECIPES.length);
 
