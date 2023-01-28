@@ -348,11 +348,9 @@ export async function serializeWithType<T>(
         // In those runtimes that support zero-cost async stack traces with async/await, the
         // serializer interrupts the chain. Since it's really cheap and easy and with no cost
         // for the happy path we help this process along. This might end up being called
-        // multiple times, for example when a test runs a plan which loads modules and that
-        // module does not exist the serializer will be called twice (one for the module loader,
-        // one for the version map access). The stack trace in each case will consist of the
-        // section of the call chain that lies between the original call and the call to the
-        // serializer. Here we assemble them into one stack trace.
+        // multiple times. The stack trace in each case will consist of the section of the call
+        // chain that lies between the original call and the call to the serializer. Here we
+        // assemble them into one stack trace.
         // Example for the scenario I just described:
         //
         // FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [vmaps]
@@ -372,9 +370,6 @@ export async function serializeWithType<T>(
         // at /home/mha/Projects/core/lib/util/promise.js:102:15
         // at async serializeWithType (lib/util/promise.js:101:10)
         // at async load (lib/module-loader.js:177:10)
-        // at async buildInitialPlanObj (lib/plan.js:175:24)
-        // at async createObjectsWithPurePlan (lib/plan.js:189:19)
-        // at async createSingleObjectThroughPurePlan (lib/plan.js:234:22)
         // at async Context.testFn (test/microdata-exploder-test.js:216:25)
         const e = new Error(err);
 

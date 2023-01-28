@@ -542,12 +542,7 @@ export async function writeUTF8TextFile(
 }
 
 /**
- * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
- * of Plan rollback.
- *
- * **Note that existing files will be overwritten!** That is because this function is made
- * for our special context, where all files are stored under their SHA-256 hash as name, so
- * overwriting a file would make no sense.
+ * **Note that existing files will be overwritten!**
  * @static
  * @async
  * @param {string} contents
@@ -585,9 +580,7 @@ export async function writeUTF8SystemMapFile(
 }
 
 /**
- * **This function is reserved for system internal version-map and reverse-map files.** All other
- * files written by ONE are static, and apart from Plan object files saved under the SHA-256
- * hash of their initial temporary pre-Plan-execution version.
+ * **This function is reserved for system internal version-map and reverse-map files.**
  * @see {@link
  *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static

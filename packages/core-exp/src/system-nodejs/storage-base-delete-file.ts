@@ -6,10 +6,6 @@
  */
 
 /**
- * ONE does not normally delete anything from its storage. Plan rollbacks, "garbage collection"
- * that scans the entire storage for abandoned files (e.g. BLOBs or CLOBs not linked to from any
- * ONE object) and utility functions not part of the core ONE library may delete files.
- *
  * The delete function is in its own module to underline the exceptional nature of removing
  * files from ONE.
  * @private

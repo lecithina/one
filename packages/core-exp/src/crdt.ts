@@ -109,9 +109,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
 
 /**
  * Generate a new version of the versioned object by merging the passed information.
- *
  * The data is referenced by the metadata object, so effectively you pass in metadata and data.
- *
  * @param {CRDTMetaData<T.$type$>} metadata
  * @returns {Promise<VersionedObjectResult<T>>}
  */
@@ -280,7 +278,6 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
     const versionIdHash = await calculateIdHashOfObj(obj);
 
     return serializeWithType(`crdtmerge_${versionIdHash}`, async () => {
-        // Step 1: Load the latest version & recipe
         let latestVersion;
 
         try {
@@ -304,7 +301,6 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
             throw new Error('Object CRDT implementation not found.');
         }
 
-        // Step 2: Iterate the object / recipe and then call the crdt implementations
         const mergedData = await objectCRDT.mergeMetaData(
             latestVersion.data,
             latestVersion.metadata.crdt,
@@ -323,10 +319,8 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 
         (mergedData.data as T).$type$ = obj.$type$;
 
-        // Create the object for the hash on disk
         const objResult = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
 
-        // Store the new version
         return storeCrdtAndMetaObject({
             $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
             data: objResult.hash,

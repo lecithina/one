@@ -6,9 +6,8 @@
  */
 
 /**
- * **This is a module that is used with a Plan creation function.** It creates the initial
- * {@link Instance} and {@link Person} (for the instance owner) objects.
- * @private
+ * This module creates the initial {@link Instance} and {@link Person} (for the instance owner)
+ * objects.
  * @module
  */
 

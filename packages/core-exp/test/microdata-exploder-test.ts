@@ -379,19 +379,13 @@ describe('Microdata Exploder tests', () => {
     });
 
     it('should explode the included ID object from microdata', async () => {
-        // const testPersonResult = await createSingleObjectThroughPurePlan(
-        //     {module: '@one/identity'},
+        // const testPersonResult = await storeVersionedObject(
         //     {$type$: 'Person', email: 'randomEmail'}
         // );
-        //
-        // const miniProfile: MiniProfile = {
+        // const miniProfileResult = await storeUnversionedObject({
         //     $type$: 'MiniProfile',
         //     owner: testPersonResult.idHash
-        // };
-        // const miniProfileResult = await createSingleObjectThroughPurePlan(
-        //     {module: '@one/identity'},
-        //     miniProfile
-        // );
+        // });
         // const implodedMiniProfileMicrodata = await implode(miniProfileResult.hash);
 
         const implodedMiniProfileMicrodata =

@@ -697,14 +697,8 @@ describe('ChumSync Alice tests', () => {
         // CREATE A BLOB
         // ##################################################################################
 
-        // eslint-disable-next-line no-path-concat
         const blobBuffer = await readFile(__dirname + '/index.html');
 
-        /**
-         * This method (createFileWriteStream) should not be called directly except for
-         * through the Plan, which wraps it to intercept the result (error or success)
-         * to put it into the PlanEnd object logging the Plan's file-creating actions.
-         */
         const rStream = createFileWriteStream();
         rStream.write(blobBuffer);
 
@@ -731,14 +725,8 @@ describe('ChumSync Alice tests', () => {
         // CREATE BIG (13.9 MB) BLOB
         // ##################################################################################
 
-        // eslint-disable-next-line no-path-concat
         const bigBlobBuffer = await readFile(__dirname + '/heic1501a.jpg');
 
-        /**
-         * This method (createFileWriteStream) should not be called directly except for
-         * through the Plan, which wraps it to intercept the result (error or success)
-         * to put it into the PlanEnd object logging the Plan's file-creating actions.
-         */
         const bigBlobStream = createFileWriteStream();
         bigBlobStream.write(bigBlobBuffer);
 

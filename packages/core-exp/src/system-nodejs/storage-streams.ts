@@ -282,10 +282,6 @@ export function createFileWriteStream(
 ): SimpleWriteStream;
 
 /**
- * This method should not be called directly except for through the Plan, which wraps it to
- * intercept the result (error or success) to put it into the Plan object logging the Plan's
- * file-creating actions.
- *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  * @static

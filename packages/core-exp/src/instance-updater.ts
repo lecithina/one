@@ -6,14 +6,11 @@
  */
 
 /**
- * **This is a module that is used with a Plan creation function.**
- * @private
  * @module
  */
 
 /**
- * Options object for the Plan module "@one/instance-updater", which updates the currently
- * active instance.
+ * Options object for instance-updater, which updates the currently active instance.
  * @global
  * @typedef {object} InstanceUpdateOptions
  * @property {Recipe[]} [recipes=[]]
