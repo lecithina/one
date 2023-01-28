@@ -6,13 +6,14 @@
  */
 
 /**
- * This is a module that is used with a Plan creation function.
+ * Create Access or IdAccess objects giving Chum-sync access for a Person or a group to that
+ * object or ID object (all versions).
  * @module
  */
 
 /**
- * An `enum` to be used when calling the {@link access.module:ts} `access` Plan module to set
- * access rights and create {@link IdAccess} or {@link Access} ONE objects.
+ * An `enum` to be used when calling the {@link access.module:ts} `access` module to set access
+ * rights and create {@link IdAccess} or {@link Access} ONE objects.
  * @global
  * @typedef {('replace'|'add')} SetAccessMode
  */
@@ -20,7 +21,7 @@ export type SetAccessMode = (typeof SET_ACCESS_MODE)[keyof typeof SET_ACCESS_MOD
 
 /**
  * An array of `SetAccessParam` objects is expected by the {@link access.module:ts|"Lib/access"}
- * Plan module.
+ * module.
  * @global
  * @typedef {object} SetAccessParam
  * @property {Reference} [object] - A reference to the unversioned or versioned object for which
@@ -92,8 +93,8 @@ function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAc
     // revokes any grants set in the previous version of the Access object. We place no
     // restriction on the `mode`, so it is possible to use mode="add" and an empty array to
     // create a new Access object that is exactly the same as the last one. Whether this writes
-    // anything to storage - it would only affect the version map - depends on the Plan's
-    // `versionMapPolicy`.
+    // anything to storage - it would only affect the version map - depends on the version map
+    // policy (`storeVersionedObject` parameter).
 
     if (
         accessRequest.person !== undefined &&
@@ -190,34 +191,27 @@ async function setAccessForOneObject(
  * If the `person` or `group` array is empty an Access object without grants is created if no
  * previous Access object existed for the given object. If there already is one and `mode` is
  * `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version map entry is
- * created (depending on the Plan's options), if `mode` is "replace" a new most current Access
- * object version is created without grants, thereby revoking any access rights that may
- * previously have existed.
+ * created, if `mode` is "replace" a new most current Access object version is created without
+ * grants, thereby revoking any access rights that may previously have existed.
  *
  * @example
  *
  * // Set access right for two objects (Array of two SetAccessParam objects)
  * // Result: Array with two VersionedObjectResult<Access> objects
- * const access: ObjectCreation = await Storage.createManyObjectsThroughPlan(
+ * const access: ObjectCreation = await createAccess([
  *     {
- *         module: '@one/access',
- *         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+ *         object: objectHash,
+ *         person: [personIdHash, anotherPersonIdHash],
+ *         group: [],
+ *         mode: Storage.SET_ACCESS_MODE.ADD
  *     },
- *     [
- *         {
- *             object: objectHash,
- *             person: [personIdHash, anotherPersonIdHash],
- *             group: [],
- *             mode: Storage.SET_ACCESS_MODE.ADD
- *         },
- *         {
- *             object: objectHash,
- *             person: personIdHash,
- *             group: [],
- *             mode: Storage.SET_ACCESS_MODE.REPLACE
- *         }
- *     ]
- * );
+ *     {
+ *         object: objectHash,
+ *         person: personIdHash,
+ *         group: [],
+ *         mode: Storage.SET_ACCESS_MODE.REPLACE
+ *     }
+ * ]);
  *
  * @static
  * @async

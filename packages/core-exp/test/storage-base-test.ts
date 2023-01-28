@@ -45,8 +45,7 @@ import {
     getFileType,
     initStorage,
     listAllIdHashes,
-    listAllObjectHashes,
-    listAllReverseMapNames
+    listAllObjectHashes
 } from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string';
@@ -94,10 +93,10 @@ describe('Storage base test', () => {
             email: 'test@test.com'
         };
 
-        // 4 objects for Person (includes Plan, and version map)
+        // 3 objects for Person (includes version map)
         const ownerIdHash = await calculateIdHashOfObj(ownerId);
 
-        // 4 objects for Instance (includes Plan, and version map)
+        // 3 objects for Instance (includes version map)
         const instanceIdHash = await calculateIdHashOfObj({
             $type$: 'Instance',
             owner: ownerIdHash,
@@ -157,51 +156,6 @@ describe('Storage base test', () => {
             $type$: 'Person',
             email: 'test@test.com'
         });
-
-        // TODO
-        // Plan property "object" is a list sorted alphabetically, so sequence depends on the
-        // hash (string) at the start of the microdata string of each object
-        // const objLink1 = {
-        //     reference: instanceObjVersionMap[0].hash,
-        //     $type$: 'Instance',
-        //     status: 'new',
-        //     idHash: instanceIdHash,
-        //     timestamp: planObj.object![0].timestamp
-        // };
-        // const objLink2 = {
-        //     reference: ownerResult.hash,
-        //     $type$: 'Person',
-        //     status: 'new',
-        //     idHash: ownerIdHash,
-        //     timestamp: ownerResult.timestamp
-        // };
-        // const objLink3 = {
-        //     reference: '',
-        //     $type$: 'Keys',
-        //     status: 'new'
-        // };
-        //
-        // expect(planObj).to.deep.equal({
-        //     $type$: 'Plan',
-        //     parameters:
-        //         '["test",{"email":"test@test.com","type":"Person"},[],[],' +
-        //         '[["OneTest$Email",null],["OneTest$ReferenceTest",null],["Plan",null]]]',
-        //     moduleName: '@one/instance-updater',
-        //     startTime: planObj.startTime, // i.e. no check - unpredictable value
-        //     endTime: planObj.endTime, // i.e. no check - unpredictable value
-        //     object: [objLink1, objLink2, objLink3].sort(() => 0),
-        //     errors: [],
-        //     returns: [instanceObjVersionMap[0].hash]
-        // });
-        // VersionMap and Plan objects are FIXED HASH, so the unpredictable final Plan properties
-        // startTime, endTime and object creation results don't matter
-        // expect((await StorageBase.listAllObjectHashes()).sort()).to.deep.equal(
-        //     [
-        //         '07f6e8c7c6a9c55687c589752c90ec21daf389ae3fd1d0345d0773cfd7861b53',
-        //         '9fe0dc7ab6df18f0ccf1bba1821df2c59101997a0c55fcdc5eaaf980ccaf632b',
-        //         instanceObjVersionMap[0].hash
-        //     ].sort()
-        // );
 
         expect((await listAllIdHashes()).sort()).to.deep.equal(
             [instanceIdHash, ownerResult.idHash].sort()
@@ -491,12 +445,9 @@ describe('Storage base test', () => {
 
         const versions: VersionMapEntry[] = await listVersionsByIdObj(obj);
 
-        // Total: 4 version entries...
         expect(versions.length).to.equal(4);
 
-        // ...but those entries should all be the exact same key (Plan hash) and value (object hash)
-        // Take the first key/value pair and then use it to compare with all the others
-        const {/* timestamp, */ hash} = versions.shift() || ({} as VersionMapEntry);
+        const {hash} = versions.shift() || ({} as VersionMapEntry);
 
         expect(versions.reduce((_prev: any, {hash: hash2}) => hash2 === hash, true)).to.be.true;
     });
@@ -531,13 +482,7 @@ describe('Storage base test', () => {
     it('should test all version map policies using existing objects', async () => {
         let versions;
 
-        // The two Plans used to create the objects will not be executed again, all subsequent
-        // calls retrieve existing Plan results.
-
-        // WE ONLY HAVE THE IDENTITY MODULE AS PLAN MODULE AND CANNOT PRODUCE THE SAME OBJECT(S)
-        // USING DIFFERENT PLANS
-
-        // PLAN #1
+        // #1
         // Create a starting point for the tests so that the object already exists
         const obj1: OneTest$Email = {
             $type$: 'OneTest$Email',
@@ -548,7 +493,7 @@ describe('Storage base test', () => {
 
         const obj1Result = await storeVersionedObject(obj1);
 
-        // PLAN #2
+        // #2
         // Create a second version so that there are two different versions so that the last
         // version is not the only one
         const obj2: OneTest$Email = Object.assign({}, obj1, {
@@ -586,7 +531,7 @@ describe('Storage base test', () => {
         expect(versions[2].hash).to.equal(obj1Result.hash);
     });
 
-    it('should create a Module obj. and code CLOB using Plan module module-importer', async () => {
+    it('should create an Email object', async () => {
         const planResult = await storeVersionedObject({
             $type$: 'OneTest$Email',
             messageID: (await createRandomString(15)) + '@' + (await createRandomString(15)),
@@ -602,78 +547,6 @@ describe('Storage base test', () => {
         expect(isHash(planResult.idHash)).to.be.true;
         expect(planResult.status).to.equal('new');
         expect(typeof planResult.timestamp).to.equal('number');
-    });
-
-    it('should rollback a Plan that crashes after creating versioned objects', async () => {
-        async function crashingFunc(): Promise<any> {
-            const fromPersonResult = await storeVersionedObject(
-                {
-                    $type$: 'Person',
-                    email: 'from@plan.com'
-                },
-                VERSION_UPDATES.NONE
-            );
-
-            const toPersonResult = await storeVersionedObject(
-                {
-                    $type$: 'Person',
-                    email: 'to@plan.com'
-                },
-                VERSION_UPDATES.NONE
-            );
-
-            /* ignore result */
-            await storeVersionedObject(
-                {
-                    $type$: 'OneTest$Email',
-                    messageID: 'xyz123-123.123@plan.com',
-                    from: [fromPersonResult.idHash],
-                    to: [toPersonResult.idHash],
-                    subject: 'Rollback Plan',
-                    date: 1438418318001
-                },
-                VERSION_UPDATES.NONE
-            );
-
-            return Promise.reject(new Error('CRASH'));
-        }
-
-        const filesBeforePlan = new Set(await listAllObjectHashes());
-        const versionMapsBeforePlan = new Set(await listAllIdHashes());
-        const reverseMapsBeforePlan = new Set(await listAllReverseMapNames());
-
-        // Creates
-        // - 2 Person objects
-        // - 1 OneTest$Email object referencing the Person objects
-        // - 2 version map objects (1 + 1, one Person object already exists)
-        // - 2 reverse map objects (for each Person object => OneTest$Email)
-        const failure = await crashingFunc()
-            .then(() => ({isError: false, message: ''}))
-            .catch((err: any) => ({isError: err instanceof Error, message: err.message}));
-        expect(failure.isError).to.equal(true);
-        expect(failure.message).to.equal('CRASH');
-
-        const filesAfterPlan = new Set(await listAllObjectHashes());
-        const versionMapsAfterPlan = new Set(await listAllIdHashes());
-        const reverseMapsAfterPlan = new Set(await listAllReverseMapNames());
-
-        // Find the difference
-        filesBeforePlan.forEach(file => filesAfterPlan.delete(file));
-        versionMapsBeforePlan.forEach(file => versionMapsAfterPlan.delete(file));
-        reverseMapsBeforePlan.forEach(file => reverseMapsAfterPlan.delete(file));
-
-        // TODO: bring down to 0 by rolling back all versioned object related writes
-        // Remaining files:
-        // - 1 Email
-        // - 1 ID Email
-        // - 2 Person
-        // - 2 ID Person
-        expect(filesAfterPlan.size).to.equal(6);
-        // - 1 version map for new Email
-        // - 2 version maps for new Persons
-        expect(versionMapsAfterPlan.size).to.equal(3);
-        // - 2 reverse maps for Person => Email
-        expect(reverseMapsAfterPlan.size).to.equal(2);
     });
 
     it('should refuse to start instance if "secret" is wrong', async () => {

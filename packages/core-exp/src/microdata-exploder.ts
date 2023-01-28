@@ -890,7 +890,6 @@ async function parseInnerObject(
     }
 
     if (referenceTo === 'id' && idHash === undefined) {
-        // Doing a rollback of saving the object is up to the Plan
         throw createError('MEX-PIO3', {type: obj.$type$});
     }
 

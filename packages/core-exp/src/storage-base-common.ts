@@ -115,10 +115,7 @@ export interface SimpleReadStream<
  * - A single instance of code that actually uses and manages the stream
  *
  * - An arbitrary number of instances of code not involved with the stream but interested in its
- *   final result. An example is the Plan that provides an object-creating module write-access
- *   functions to create files in ONE storage: It is not involved with the object creation, but
- *   it wants to know the results, so that successes can be logged in the PlanEnd ONE object
- *   written at the end of a Plan.
+ *   final result.
  *
  * The active code gets functions to control the stream.
  *

@@ -36,7 +36,7 @@ import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './
 
 start({types: ['error']});
 
-async function fn(): Promise<
+async function createTestObjects(): Promise<
     [
         UnversionedObjectResult<OneTest$KeyValueMap>,
         VersionedObjectResult<OneTest$Email>,
@@ -142,9 +142,9 @@ describe('Storage reverse map test', () => {
     after(closeAndDeleteCurrentInstance);
 
     it('should create cross-referencing versioned and unversioned objects and reverse maps"', async () => {
-        const filesBeforePlan = new Set(await listAllObjectHashes());
-        const versionMapFilesBeforePlan = new Set(await listAllIdHashes());
-        const reverseMapFilesBeforePlan = new Set(await listAllReverseMapNames());
+        const filesBefore = new Set(await listAllObjectHashes());
+        const versionMapFilesBefore = new Set(await listAllIdHashes());
+        const reverseMapFilesBefore = new Set(await listAllReverseMapNames());
 
         // - 1 unversioned OneTest$KeyValueMap
         // - 1 versioned OneTest$Email object
@@ -157,57 +157,57 @@ describe('Storage reverse map test', () => {
         // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => OneTest$ReferenceTest
         // - 1 reverse map CLOB => OneTest$ReferenceTest
         // - 2 reverse maps BLOB => OneTest$ReferenceTest
-        const [_kvMap, _email, refParent] = await fn();
+        const [_kvMap, _email, refParent] = await createTestObjects();
 
         if (!Array.isArray(refParent.obj.blob) || !Array.isArray(refParent.obj.clob)) {
             throw new Error('Object creation must have failed');
         }
 
         // Find the difference
-        const filesAfterPlan = await (async () => {
+        const filesAfter = await (async () => {
             const s = new Set(await listAllObjectHashes());
-            filesBeforePlan.forEach(file => s.delete(file));
+            filesBefore.forEach(file => s.delete(file));
             return Array.from(s);
         })();
 
-        const versionMapFilesAfterPlan = await (async () => {
+        const versionMapFilesAfter = await (async () => {
             const s = new Set(await listAllIdHashes());
-            versionMapFilesBeforePlan.forEach(file => s.delete(file));
+            versionMapFilesBefore.forEach(file => s.delete(file));
             return Array.from(s);
         })();
 
-        const reverseMapFilesAfterPlan = await (async () => {
+        const reverseMapFilesAfter = await (async () => {
             const s = new Set(await listAllReverseMapNames());
-            reverseMapFilesBeforePlan.forEach(file => s.delete(file));
+            reverseMapFilesBefore.forEach(file => s.delete(file));
             return Array.from(s);
         })();
 
         const actualObjects = new Map(
             (
                 await Promise.all(
-                    filesAfterPlan.map(async file => {
+                    filesAfter.map(async file => {
                         return (refParent.obj.blob || []).includes(file as any)
                             ? await readBlobAsArrayBuffer(file as SHA256Hash<BLOB>)
                             : await readUTF8TextFile(file);
                     })
                 )
-            ).map((obj, index) => [filesAfterPlan[index], obj])
+            ).map((obj, index) => [filesAfter[index], obj])
         );
 
         const actualVersionMaps = new Map(
             (
                 await Promise.all(
-                    versionMapFilesAfterPlan.map(file => readUTF8TextFile(file, STORAGE.VMAPS))
+                    versionMapFilesAfter.map(file => readUTF8TextFile(file, STORAGE.VMAPS))
                 )
-            ).map((obj, index) => [versionMapFilesAfterPlan[index], obj])
+            ).map((obj, index) => [versionMapFilesAfter[index], obj])
         );
 
         const actualReverseMaps = new Map(
             (
                 await Promise.all(
-                    reverseMapFilesAfterPlan.map(file => readUTF8TextFile(file, STORAGE.RMAPS))
+                    reverseMapFilesAfter.map(file => readUTF8TextFile(file, STORAGE.RMAPS))
                 )
-            ).map((obj, index) => [reverseMapFilesAfterPlan[index], obj])
+            ).map((obj, index) => [reverseMapFilesAfter[index], obj])
         );
 
         // The sequence of the two BLOB references in the ReferenceTest object depends on

@@ -149,6 +149,7 @@ describe('CRDT async test suite', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
+
     after(closeAndDeleteCurrentInstance);
 
     it(

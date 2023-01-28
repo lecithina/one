@@ -184,12 +184,6 @@ export function getInstanceOwnerEmail(): undefined | string {
 /**
  * Load the map files used by the app. If bootstrapping fails because the bootstrap objects
  * don't exist they are silently created.
- *
- * Required files - created if they don't exist, 8 in total:
- *
- * - Person object (instance owner) incl. Object map and Plan (4)
- * - Instance object, incl. Object map and Plan (4)
- *
  * @static
  * @async
  * @param {InstanceOptions} options - A mandatory object with options properties
@@ -259,12 +253,6 @@ export async function initInstance({
             throw err;
         }
 
-        // Why impure-Plan function:
-        // 1. "recipes" and "enabledReverseMapTypes[ForIdObjects]" would alter an existing
-        // object (of there was one)
-        // 2. Since there is no existing Instance object we can skip the search for an already
-        //    existing Plan because there is guaranteed not to be one, so calling the impure
-        //    Plan function saves time
         instance = await createInstance({
             name,
             email,
@@ -279,8 +267,6 @@ export async function initInstance({
         });
     }
 
-    // add all recipes to runtime which weren't supplied by initialRecipes but added to the
-    // instance at one point
     const recipes = (
         await Promise.all(
             (instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))
@@ -307,6 +293,9 @@ export async function initInstance({
 }
 
 /**
+ * @TODO REMOVE THIS FUNCTION - Just call instance-updater directly. This is a remnant from when
+ * calling that module was cumbersome because it was a Plan module.
+ *
  * Adds a recipe consisting of an array of objects of type RecipeRule for the given type
  * string. The recipe's rules are checked for the property names and the corresponding types but
  * no further: For example, if you forget "itemprop" (mandatory, a string) in a rule, or if you
@@ -369,13 +358,6 @@ export async function initInstance({
 export async function registerRecipes(
     recipes: Recipe[]
 ): Promise<ReturnType<typeof updateInstance>> {
-    // If we are given a storage write API-object from a running Plan we will use its Plan
-    // function instead of the global one, so that the Plan executed to update the instance
-    // appears as sub-Plan in the results of the calling Plan.
-    // NOTE: We have no way to detect if this is run from a Plan, this requires that the
-    // programmer provides this parameter. We have to believe what we are told.
-    // This plan is NOT pure - the returned Instance object is not an observed parameter but can
-    //  be anything
     return await updateInstance({recipes});
 }
 

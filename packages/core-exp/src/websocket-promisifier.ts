@@ -330,8 +330,6 @@ function createJsonMessageHandler(
 }
 
 /**
- * The function requires a {@link WriteStorageApi} object provided to object-creating functions
- * run through a Plan creation storage method. Write access is only possible through a Plan.
  * @static
  * @param {EncryptedConnectionInterface} connection
  * @returns {WebsocketPromisifierAPI} Returns a {@link WebsocketPromisifierAPI} object

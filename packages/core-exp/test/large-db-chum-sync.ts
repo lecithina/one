@@ -122,10 +122,7 @@ async function chumTest(name: string): Promise<void> {
 
     console.log('\n\nALICE [START]: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
 
-    // const alice = await createSingleObjectThroughImpurePlan(
-    //     {module: '@one/chum-sync'},
-    //     chumConf
-    // );
+    // const alice = await createChum(chumConf);
     const alicePromise = createChum({
         connection: await createWsPromiObj(),
         remotePersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
