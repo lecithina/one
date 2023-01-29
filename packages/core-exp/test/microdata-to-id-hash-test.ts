@@ -1,147 +1,209 @@
 /* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
 import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
 import * as ObjectToMicrodata from '../lib/object-to-microdata';
 import type {Instance, Person} from '../lib/recipes';
-import type {UnversionedObjectResult, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createManyObjectsThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {readUTF8TextFile} from '../lib/system/storage-base';
 import * as ObjectUtils from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {VERSION_UPDATES} from '../lib/version-map-updater';
 import * as StorageTestInit from './_helpers';
 import type {
     OneTest$Email,
     OneTest$IdPropNestedNames,
-    OneTest$TestUnversioned,
     OneTest$TestMapId,
+    OneTest$TestUnversioned,
     OneTest$TestVersioned,
-    OneTest$VersionedReferenceTest,
-    OneTest$TestVersionedOptional
+    OneTest$TestVersionedOptional,
+    OneTest$VersionedReferenceTest
 } from './_register-types';
-import {readUTF8TextFile} from '../lib/system/storage-base';
 
-/**
- * @param {object} WriteStorage
- * @returns {Promise<Array<*>>}
- */
-async function fn(WriteStorage: WriteStorageApi): Promise<any[]> {
-    const p1 = await WriteStorage.storeVersionedObject({
-        $type$: 'Person',
-        email: 'Asomeone@somewhere.org'
-    });
-    const p2 = await WriteStorage.storeVersionedObject({
-        $type$: 'Person',
-        email: 'Bsomeother@someother.com'
-    });
-    const p3 = await WriteStorage.storeVersionedObject({
-        $type$: 'Person',
-        email: 'Cyetanother@somewhereelse.com'
-    });
+async function createTestObjects(): Promise<
+    [
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<OneTest$Email>,
+        VersionedObjectResult<Instance>,
+        VersionedObjectResult<OneTest$TestMapId>,
+        VersionedObjectResult<OneTest$TestVersioned>,
+        VersionedObjectResult<OneTest$TestVersioned>,
+        VersionedObjectResult<OneTest$VersionedReferenceTest>,
+        VersionedObjectResult<OneTest$IdPropNestedNames>,
+        VersionedObjectResult<OneTest$IdPropNestedNames>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        VersionedObjectResult<OneTest$TestVersionedOptional>,
+        UnversionedObjectResult<OneTest$TestUnversioned>
+    ]
+> {
+    const p1 = await storeVersionedObject(
+        {
+            $type$: 'Person',
+            email: 'Asomeone@somewhere.org'
+        },
+        VERSION_UPDATES.NONE
+    );
+    const p2 = await storeVersionedObject(
+        {
+            $type$: 'Person',
+            email: 'Bsomeother@someother.com'
+        },
+        VERSION_UPDATES.NONE
+    );
+    const p3 = await storeVersionedObject(
+        {
+            $type$: 'Person',
+            email: 'Cyetanother@somewhereelse.com'
+        },
+        VERSION_UPDATES.NONE
+    );
 
-    const v1 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$Email',
-        messageID: 'dummy-123.123@dummy.com',
-        from: [p1.idHash],
-        to: [p2.idHash, p3.idHash],
-        subject: 'Dummy email',
-        date: 1438418318011
-    });
+    const v1 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com',
+            from: [p1.idHash],
+            to: [p2.idHash, p3.idHash],
+            subject: 'Dummy email',
+            date: 1438418318011
+        },
+        VERSION_UPDATES.NONE
+    );
 
     // This object has an ID property that is a reference
-    const v2 = await WriteStorage.storeVersionedObject({
-        $type$: 'Instance',
-        name: 'Instance Name',
-        owner: p1.idHash,
-        recipe: [],
-        module: [],
-        enabledReverseMapTypes: new Map(),
-        enabledReverseMapTypesForIdObjects: new Map()
-    });
+    const v2 = await storeVersionedObject(
+        {
+            $type$: 'Instance',
+            name: 'Instance Name',
+            owner: p1.idHash,
+            recipe: [],
+            module: [],
+            enabledReverseMapTypes: new Map(),
+            enabledReverseMapTypesForIdObjects: new Map()
+        },
+        VERSION_UPDATES.NONE
+    );
 
     // Tests an id property that is an array
-    const v3 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$TestMapId',
-        id: new Map([
-            ['id item 1', 'value 1'],
-            ['id item 2', 'value 2'],
-            ['id item 3', 'value 3']
-        ]),
-        data: ['item 1', 'item 2', 'item 3']
-    });
+    const v3 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$TestMapId',
+            id: new Map([
+                ['id item 1', 'value 1'],
+                ['id item 2', 'value 2'],
+                ['id item 3', 'value 3']
+            ]),
+            data: ['item 1', 'item 2', 'item 3']
+        },
+        VERSION_UPDATES.NONE
+    );
 
     // Tests an id property that is an array (bag of values actually)
-    const v4 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$TestVersioned',
-        id: ['id item 1', 'id item 2', 'id item 3'],
-        data: ['item 1', 'item 2', 'item 3']
-    });
+    const v4 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$TestVersioned',
+            id: ['id item 1', 'id item 2', 'id item 3'],
+            data: ['item 1', 'item 2', 'item 3']
+        },
+        VERSION_UPDATES.NONE
+    );
 
     // Tests an id property that is missing (recipe says it's optional)
-    const v5 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$TestVersioned',
-        data: ['item 1', 'item 2', 'item 3']
-    });
+    const v5 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$TestVersioned',
+            data: ['item 1', 'item 2', 'item 3']
+        },
+        VERSION_UPDATES.NONE
+    );
 
-    const r1 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$VersionedReferenceTest',
-        name: 'Test',
-        versionedRef: [p1.hash, p2.hash, p3.hash]
-    });
+    const r1 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'Test',
+            versionedRef: [p1.hash, p2.hash, p3.hash]
+        },
+        VERSION_UPDATES.NONE
+    );
 
-    const nestedIdPropName1 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$IdPropNestedNames',
-        propertyName: ['something', 'something two'],
-        otherName: 'something else',
-        nested: [
-            {
-                nestedItem: 'foo',
-                propertyName: 'name1'
-            }
-        ],
-        thirdIdProp: ['nothing', 'more nothing']
-    });
+    const nestedIdPropName1 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$IdPropNestedNames',
+            propertyName: ['something', 'something two'],
+            otherName: 'something else',
+            nested: [
+                {
+                    nestedItem: 'foo',
+                    propertyName: 'name1'
+                }
+            ],
+            thirdIdProp: ['nothing', 'more nothing']
+        },
+        VERSION_UPDATES.NONE
+    );
 
-    const nestedIdPropName2 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$IdPropNestedNames',
-        propertyName: ['something'], // Only one item!
-        otherName: 'something else',
-        nested: [
-            {
-                nestedItem: 'foo',
-                propertyName: 'name1'
-            }
-        ],
-        thirdIdProp: ['nothing']
-    });
+    const nestedIdPropName2 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$IdPropNestedNames',
+            propertyName: ['something'], // Only one item!
+            otherName: 'something else',
+            nested: [
+                {
+                    nestedItem: 'foo',
+                    propertyName: 'name1'
+                }
+            ],
+            thirdIdProp: ['nothing']
+        },
+        VERSION_UPDATES.NONE
+    );
 
     // THE LAST OBJECT is an unversioned object (causes error, the test relies on this position)
-    const u1 = await WriteStorage.storeUnversionedObject({
+    const u1 = await storeUnversionedObject({
         $type$: 'OneTest$TestUnversioned',
         data: ['Lorem ipsum...']
     });
 
-    const optVersioned1 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$TestVersionedOptional',
-        id1: 'dummy'
-    });
+    const optVersioned1 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$TestVersionedOptional',
+            id1: 'dummy'
+        },
+        VERSION_UPDATES.NONE
+    );
 
-    const optVersioned2 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$TestVersionedOptional',
-        id2: 'dummy'
-    });
+    const optVersioned2 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$TestVersionedOptional',
+            id2: 'dummy'
+        },
+        VERSION_UPDATES.NONE
+    );
 
-    const optVersioned3 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$TestVersionedOptional',
-        id1: 'dummy1',
-        id2: 'dummy2'
-    });
+    const optVersioned3 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$TestVersionedOptional',
+            id1: 'dummy1',
+            id2: 'dummy2'
+        },
+        VERSION_UPDATES.NONE
+    );
 
-    const optVersioned4 = await WriteStorage.storeVersionedObject({
-        $type$: 'OneTest$TestVersionedOptional'
-    });
+    const optVersioned4 = await storeVersionedObject(
+        {
+            $type$: 'OneTest$TestVersionedOptional'
+        },
+        VERSION_UPDATES.NONE
+    );
 
     return [
         p1,
@@ -172,7 +234,7 @@ describe('Microdata to ID-hash tests', () => {
         VersionedObjectResult<Instance>,
         VersionedObjectResult<OneTest$TestMapId>,
         VersionedObjectResult<OneTest$TestVersioned>,
-        VersionedObjectResult<OneTest$VersionedReferenceTest>,
+        VersionedObjectResult<OneTest$TestVersioned>,
         VersionedObjectResult<OneTest$VersionedReferenceTest>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
         VersionedObjectResult<OneTest$IdPropNestedNames>,
@@ -185,27 +247,7 @@ describe('Microdata to ID-hash tests', () => {
 
     before(async () => {
         await StorageTestInit.init();
-
-        const moduleCode = `'use strict;'
-            module.exports.createObjects = ${fn.toString()}`;
-
-        const codeCreationResult = await StorageTestInit.createCodeModule(
-            'MicrodataToIdHashTestObjsCreation',
-            moduleCode
-        );
-
-        expect(codeCreationResult.obj.$type$).to.equal('Module');
-        expect(codeCreationResult.obj.name).to.equal('@module/MicrodataToIdHashTestObjsCreation');
-        // @ts-ignore "requires" is not undefined
-        expect(codeCreationResult.obj.requires.length).to.equal(0);
-        expect(codeCreationResult.obj.code).to.equal(
-            await CryptoHelpers.createCryptoHash(moduleCode)
-        );
-
-        testObjs = await createManyObjectsThroughPurePlan({
-            module: '@module/MicrodataToIdHashTestObjsCreation',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        });
+        testObjs = await createTestObjects();
     });
 
     after(closeAndDeleteCurrentInstance);

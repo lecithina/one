@@ -4,6 +4,7 @@
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import type {Nonce, SymmetricKey} from './encryption';
 import {
     symmetricDecrypt,

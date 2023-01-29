@@ -2,14 +2,15 @@ import {expect} from 'chai';
 
 import type {InstanceOptions} from '../lib/instance';
 import {
-    initInstance,
-    getInstanceIdHash,
     calculateInstanceIdHash,
     closeAndDeleteCurrentInstance,
     closeInstance,
     deleteInstance,
+    getInstanceIdHash,
+    initInstance,
     instanceExists
 } from '../lib/instance';
+import {setBaseDirOrName} from '../lib/system/storage-base';
 import * as StorageTestInit from './_helpers';
 
 const instanceOptions: InstanceOptions = {
@@ -23,7 +24,10 @@ const instanceOptions: InstanceOptions = {
 };
 
 describe('Instance tests', async () => {
-    before(() => StorageTestInit.remove());
+    before(async () => {
+        setBaseDirOrName(instanceOptions.directory);
+        await StorageTestInit.remove();
+    });
     after(() => StorageTestInit.remove());
 
     it('should fail to find the instance', async () => {

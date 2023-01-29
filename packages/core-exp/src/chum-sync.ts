@@ -22,7 +22,7 @@
  * object, any new versions written while the synchronization is running *may* be
  * transferred (or not) depending on if the object was written before that particular object
  * was transferred or after. In mode "keepRunning = true" it will be transferred for certain if
- * the write occurs before the synchronization is explicitly ended.
+ * the write-operation occurs before the synchronization is explicitly ended.
  *
  * ## keepRunning = false
  *
@@ -114,17 +114,13 @@ import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
 import {getInstanceOwnerIdHash} from './instance';
 import {createMessageBus} from './message-bus';
-import type {BLOB, CLOB, Chum, Person} from './recipes';
-import type {
-    AnyObjectCreation,
-    FileCreation,
-    IdFileCreation,
-    VersionedObjectResult
-} from './storage';
+import type {BLOB, Chum, CLOB, Person} from './recipes';
+import type {AnyObjectCreation, FileCreation} from './storage-base-common';
+import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects';
 import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects';
 import type {AnyObject} from './util/object';
-import {createEventSource} from './util/one-event-source';
 import type {OneEventSource} from './util/one-event-source';
+import {createEventSource} from './util/one-event-source';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
@@ -333,7 +329,7 @@ async function init(
             // that the connection was closed. That means we have to treat errors here (by
             // logging them in the Chum object). There is no action, we don't really care much
             // why a connection was closed, the synchronization attempts to do what it can and
-            // when it's over it's over. We assume the connection _always_ is unreliable to
+            // when it's over, it's over. We assume the connection _always_ is unreliable to
             // begin with.
             chumObj.errors.push(err);
         }

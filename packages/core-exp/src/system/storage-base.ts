@@ -13,9 +13,8 @@
 
 import {createError} from '../errors';
 import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus} from '../storage';
+import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {STORAGE} from '../storage-base-common';
-import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
 
 const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
@@ -179,13 +178,7 @@ export async function writeUTF8TextFile(
 }
 
 /**
- * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
- * of Plan rollback.
- *
- * **Note that existing files will be overwritten!** That is because this function is made
- * for our special context, where all files are stored under their SHA-256 hash as name, so
- * overwriting a file would make no sense.
- *
+ * **Note that existing files will be overwritten!**
  * The file is silently created if it does not exist.
  * @static
  * @async
@@ -206,10 +199,8 @@ export async function writeUTF8SystemMapFile(
 }
 
 /**
- * **This function is reserved for system internal version-map and reverse-map files.** All other
- * files written by ONE are static, and apart from Plan object files saved under the SHA-256
- * hash of their contents.
- * **Note:** This function silently creates the file if it does not exist.
+ * **This function is reserved for system internal version-map and reverse-map files.**
+ * This function silently creates the file if it does not exist.
  * @static
  * @async
  * @param {string} contents
@@ -236,10 +227,10 @@ export async function appendUTF8SystemMapFile(
  * ### Platform difference
  *
  * On node.js the file's contents always is returned as `ArrayBuffer`, even if it is a UTF-8 text
- * file. On web browser platforms, using IndexeddDB as backend, we store either strings or
- * `ArrayBuffer` and get exactly that back. To ensure the function always returns only `ArryBuffer`,
- * on that platform the function includes a check of the type of the returned object and rejects
- * with an Error if it is not `ArrayBuffer`.
+ * file. On web browser platforms, using IndexedDB as backend, we store either strings or
+ * `ArrayBuffer` and get exactly that back. To ensure the function always returns only
+ * `ArrayBuffer`, on that platform the function includes a check of the type of the returned
+ * object and rejects with an Error if it is not `ArrayBuffer`.
  * @static
  * @async
  * @param {string} filename

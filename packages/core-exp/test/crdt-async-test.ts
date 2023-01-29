@@ -1,23 +1,23 @@
-import {expect} from 'chai';
-import {start} from '../lib/logger';
-import {getObjectByIdObj} from '../lib/storage';
-import type {Recipe} from '../lib/recipes';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import * as StorageTestInit from './_helpers';
-import {initCrdtModules, storeVersionedObjectCRDT} from './_helpers-crdt';
-
 /**
- *  These CRDT tests are intended to test the asynchronous use cases.
- *  e.g.: When to use the instances modify the same CRDT object, the first one writes the
- *  update, but the second one will come later and will have the base-hash reference to the
- *  first version of the object.
+ * These CRDT tests are intended to test the asynchronous use cases.
+ * e.g.: When to use the instances modify the same CRDT object, the first one writes the
+ * update, but the second one will come later and will have the base-hash reference to the
+ * first version of the object.
  *
- *  If a CRDT metadata comes from another instance and that instance did updates on an older
- *  version, the merge shouldn't delete elements which were unknown to it.
+ * If a CRDT metadata comes from another instance and that instance did updates on an older
+ * version, the merge shouldn't delete elements which were unknown to it.
+ * @file
  */
 
-// Load the logger module - it will listen on the MessageBus and log certain events
+import {expect} from 'chai';
+import {storeVersionedObjectCRDT} from '../lib/crdt';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import type {Recipe} from '../lib/recipes';
+import {getObjectByIdObj} from '../lib/storage-versioned-objects';
+import * as StorageTestInit from './_helpers';
+
 start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
@@ -145,12 +145,11 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneTest$CRDTObjectListRecipe
 ];
 
-// ---------------------- Tests ----------------------
 describe('CRDT async test suite', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-        await initCrdtModules();
     });
+
     after(closeAndDeleteCurrentInstance);
 
     it(

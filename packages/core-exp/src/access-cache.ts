@@ -20,9 +20,8 @@ export type AccessCacheData = Array<
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
 import type {CLOB} from './recipes';
-import {CREATION_STATUS} from './storage';
-import type {FileCreation} from './storage';
-import {STORAGE} from './storage-base-common';
+import type {FileCreation} from './storage-base-common';
+import {CREATION_STATUS, STORAGE} from './storage-base-common';
 import {exists} from './system/storage-base';
 import {createFileWriteStream} from './system/storage-streams';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';

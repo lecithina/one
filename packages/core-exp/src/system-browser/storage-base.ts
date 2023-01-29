@@ -27,12 +27,7 @@
  * ## Transactions in IndexedDB
  *
  * In this module each function uses exactly one transaction, and each call produces a new one.
- * There are no transactions that spans across functions. The only place where transactions
- * across several writes would be useful would be to catch Plans that end up with a rejected
- * promise, because then we would not have to roll back that Plan. However, the difficulty is
- * that object creation within the Plan is asynchronous and can take a long time. Therefore, it
- * is not possible to use IndexedDB transactions for ONE Plans, it all depends on the individual
- * application and use case.
+ * There are no transactions that spans across functions.
  *
  * IndexedDB transactions auto-commit when the last success/error callback fires and
  * that callback schedules no more requests. It is not related to scope of any variables
@@ -89,8 +84,7 @@ export interface IndexedDBEvent {
 
 import {createError} from '../errors';
 import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus} from '../storage';
-import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
+import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {getTypeFromMicrodata} from '../util/object';
 import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source';
@@ -728,12 +722,7 @@ export function writeUTF8TextFile(
 }
 
 /**
- * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
- * of Plan rollback.
- *
- * **Note that existing files will be overwritten!** That is because this function is made
- * for our special context, where all files are stored under their SHA-256 hash as name, so
- * overwriting a file would make no sense.
+ * **Note that existing files will be overwritten!**
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
@@ -794,9 +783,7 @@ export function writeUTF8SystemMapFile(
 }
 
 /**
- * **This function is reserved for system internal version-map and reverse-map files.** All other
- * files written by ONE are static, and apart from Plan object files saved under the SHA-256
- * hash of the initial temporary Plan object.
+ * **This function is reserved for system internal version-map and reverse-map files.**
  * @static
  * @param {string} contents - The string to append
  * @param {string} filename - Plain filename

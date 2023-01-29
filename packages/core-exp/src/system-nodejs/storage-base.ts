@@ -33,8 +33,8 @@ import {
     chmod,
     mkdir,
     open,
-    readFile,
     readdir,
+    readFile,
     rm,
     stat,
     writeFile
@@ -42,8 +42,7 @@ import {
 import {join, sep} from 'path';
 import {createError} from '../errors';
 import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus} from '../storage';
-import type {InitStorageOptions, StorageDirTypes} from '../storage-base-common';
+import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
 import {CREATION_STATUS, STORAGE} from '../storage-base-common';
 import {flat} from '../util/function';
 import {getTypeFromMicrodata} from '../util/object';
@@ -465,7 +464,13 @@ export async function readTextFileSection(
 
     const fd = await open(normalizeFilename(filename, type), 'r').catch(err => {
         if (err.code === 'ENOENT') {
-            throw createError('SB-RASEC2', {name: 'FileNotFoundError', filename, type});
+            throw createError('SB-RASEC2', {
+                name: 'FileNotFoundError',
+                filename,
+                type,
+                offset,
+                length
+            });
         }
 
         throw err;
@@ -537,12 +542,7 @@ export async function writeUTF8TextFile(
 }
 
 /**
- * Used in version-map-updater and reverse-map-updater when removing entries from maps as part
- * of Plan rollback.
- *
- * **Note that existing files will be overwritten!** That is because this function is made
- * for our special context, where all files are stored under their SHA-256 hash as name, so
- * overwriting a file would make no sense.
+ * **Note that existing files will be overwritten!**
  * @static
  * @async
  * @param {string} contents
@@ -580,9 +580,7 @@ export async function writeUTF8SystemMapFile(
 }
 
 /**
- * **This function is reserved for system internal version-map and reverse-map files.** All other
- * files written by ONE are static, and apart from Plan object files saved under the SHA-256
- * hash of their initial temporary pre-Plan-execution version.
+ * **This function is reserved for system internal version-map and reverse-map files.**
  * @see {@link
  *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
  * @static

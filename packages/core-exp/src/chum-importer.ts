@@ -133,7 +133,6 @@ function createProcessHashesFn(
 
         MessageBus.send('log', `[${connId}] Process received hashes ${JSON.stringify(data)}`);
 
-        // Results not needed because they are logged A into the Chum object, B by the Plan
         await Promise.all(
             list.map(async ([objHash, type]) => {
                 if (await exists(objHash)) {

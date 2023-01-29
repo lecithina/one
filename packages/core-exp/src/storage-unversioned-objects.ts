@@ -10,6 +10,31 @@
  * @module
  */
 
+/**
+ * The type returned by SET operation(s) for ONE objects written without version history
+ * mechanism. Exactly one file is created. This type is only used for write operations because
+ * read operations of objects directly return the object.
+ * @global
+ * @typedef {object} UnversionedObjectResult
+ * @property {OneObjectTypes} [obj] - The ONE object that was stored. This is only set for ONE
+ * objects representable as Javascript objects. It is undefined for CLOBs and BLOBs. This link
+ * to the original object is included for easier chaining of promises when the next one in the
+ * chain also needs access to the object and not just the result of storing it.
+ * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
+ * and also the filename.
+ * @property {FileCreationStatus} status - A string constant showing whether the file
+ * already existed or if it had to be created.
+ */
+export interface UnversionedObjectResult<
+    T extends OneUnversionedObjectTypes = OneUnversionedObjectTypes
+> {
+    readonly obj: T;
+    hash: SHA256Hash<T>;
+    idHash?: void;
+    status: FileCreationStatus;
+    timestamp?: void;
+}
+
 import {createError} from './errors';
 import {convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
@@ -21,7 +46,7 @@ import type {
     OneUnversionedObjectTypes
 } from './recipes';
 import {reverseMapUpdater} from './reverse-map-updater';
-import type {UnversionedObjectResult} from './storage';
+import type {FileCreationStatus} from './storage-base-common';
 import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';

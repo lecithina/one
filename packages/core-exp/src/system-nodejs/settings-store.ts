@@ -14,7 +14,7 @@
  * @module
  */
 
-import {unlink, readFile, writeFile} from 'fs/promises';
+import {readFile, unlink, writeFile} from 'fs/promises';
 import {join} from 'path';
 
 import {createError} from '../errors';

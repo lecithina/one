@@ -29,13 +29,14 @@
  */
 
 import type {OneVersionedObjectTypes} from './recipes';
-import type {VersionMapEntry} from './storage';
 import {STORAGE} from './storage-base-common';
 import {readTextFileSection, readUTF8TextFile} from './system/storage-base';
+import {calculateIdHashOfObj} from './util/object';
 import {serializeWithType} from './util/promise';
 import {substrForceMemCopy} from './util/string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureHash} from './util/type-checks';
+import type {VersionMapEntry} from './version-map-updater';
 import {TIMESTAMP_LENGTH} from './version-map-updater';
 
 /**
@@ -173,4 +174,25 @@ export function getTimestampForHash<T extends OneVersionedObjectTypes>(
     }
 
     return serializeWithType('VersionMap ' + idHash, getTimestamp);
+}
+
+/**
+ * Frontend for
+ * {@link storage.module:ts.getAllVersionMapEntries|`getAllVersionMapEntries`} that accepts an ID
+ * object and calculates its crypto hash before calling that function. This function allows to
+ * retrieve a list of available versions for a given object ID. It returns an array of numbers
+ * (dates in milliseconds since 1/1/1970) and object hashes which can then be used to retrieve a
+ * specific version.
+ * @static
+ * @async
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object which is used to create its ID
+ * hash. Note that it does not have to be an ID object, i.e. it can have more properties than
+ * just ID properties, they will be ignored.
+ * @returns {Promise<VersionMapEntry[]>} An array of {@link VersionMapEntry} objects
+ */
+export async function listVersionsByIdObj(
+    obj: Readonly<OneVersionedObjectTypes>
+): Promise<VersionMapEntry[]> {
+    const idHash = await calculateIdHashOfObj(obj);
+    return await getAllVersionMapEntries(idHash);
 }

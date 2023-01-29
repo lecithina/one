@@ -17,21 +17,6 @@
  */
 
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import type {
-    Recipe,
-    CRDTMetaData,
-    MetaObjectList,
-    OneCrdtMetaObjectTypes,
-    OneCrdtObjectTypeNames,
-    OneCrdtObjectTypes,
-    RecipeRule,
-    OneObjectTypeNames,
-    OneUnversionedObjectTypes,
-    OneObjectTypes
-} from './recipes';
-import {iterateArrayFromEnd} from './util/function';
-import {ensureHash, ruleHasItemType, isListItemType} from './util/type-checks';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 import {
     adjustCrdtConfig,
@@ -44,17 +29,35 @@ import {getCrdtImplementation} from './crdt/CRDTRegistry';
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
-import type {VersionedObjectResult} from './storage';
-import {getObject, getObjectByIdHash, getObjectByIdObj, getObjectWithType} from './storage';
-import {storeUnversionedObject} from './storage-unversioned-objects';
+import type {
+    CRDTMetaData,
+    MetaObjectList,
+    OneCrdtMetaObjectTypes,
+    OneCrdtObjectTypeNames,
+    OneCrdtObjectTypes,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    Recipe,
+    RecipeRule
+} from './recipes';
+import {CREATION_STATUS} from './storage-base-common';
+import {getObject, getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects';
+import type {VersionedObjectResult} from './storage-versioned-objects';
 import {
+    getObjectByIdHash,
+    getObjectByIdObj,
     storeVersionedObject,
     storeVersionedObjectOmitVersionMap
 } from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
+import {iterateArrayFromEnd} from './util/function';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import {serializeWithType} from './util/promise';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
+import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
@@ -82,7 +85,7 @@ const DUMMY_RULE_ITEMPROP = 'DUMMY';
  */
 export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     obj: T,
-    objBase: SHA256Hash<T> | undefined
+    objBase?: SHA256Hash<T>
 ): Promise<VersionedObjectResult<T>> {
     // Calculate the new metadata by
     // 1) grabbing the old metadata (from objBase)
@@ -92,25 +95,22 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     //       The next merge step then will integrate it.
     const metaData = await generateCrdtMetaData(obj, objBase);
 
-    // Now write the versioned object without updating the version map
-    const objHash: SHA256Hash<T> = (await storeVersionedObjectOmitVersionMap(obj)).hash;
+    const {hash} = await storeVersionedObjectOmitVersionMap(obj);
 
-    // Create the metadata object
-    const wholeMetaData: CRDTMetaData<T> = {
-        $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
-        data: objHash,
-        crdt: metaData
-    };
-
-    // Now merge the object into the version
-    return mergeCRDTData(obj, wholeMetaData, 'local');
+    return mergeCRDTData(
+        obj,
+        {
+            $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
+            data: hash,
+            crdt: metaData
+        } as CRDTMetaData<T>,
+        'local'
+    );
 }
 
 /**
  * Generate a new version of the versioned object by merging the passed information.
- *
  * The data is referenced by the metadata object, so effectively you pass in metadata and data.
- *
  * @param {CRDTMetaData<T.$type$>} metadata
  * @returns {Promise<VersionedObjectResult<T>>}
  */
@@ -179,16 +179,16 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
  * objects.
  * @param {RecipeRule} rule
  * @param {Record<string, any>} obj
- * @param {Record<string, any> | undefined} objBase
- * @param {Record<string, any> | undefined} metadataBase
- * @param {Recipe.crdtConfig} crdtConfig
+ * @param {Record<string, any>} [objBase]
+ * @param {Record<string, any>} [metadataBase]
+ * @param {Recipe.crdtConfig} [crdtConfig]
  * @returns {Promise<undefined|{itemprop:string, metaDataPart:*}>}
  */
 export async function generateCrdtMetadataForRule(
     rule: RecipeRule,
     obj: Record<string, any>,
-    objBase: Record<string, any> | undefined,
-    metadataBase: Record<string, any> | undefined,
+    objBase?: Record<string, any>,
+    metadataBase?: Record<string, any>,
     crdtConfig?: Recipe['crdtConfig']
 ): Promise<undefined | ReturnType<typeof generateMetadataForListRule>> {
     const actualRule = resolveRuleInheritance(rule);
@@ -203,19 +203,6 @@ export async function generateCrdtMetadataForRule(
     if (objChild === undefined && objBaseChild === undefined) {
         return;
     }
-
-    // Here we have three classes of data:
-    // 1) Containers of datatype in (2)
-    //    * rule.list ordered by one
-    //    * rule.list ordered by app
-    // 2) Data types
-    //    * rule.referenceToObj (1 reference constrained by unversioned type)
-    //    * rule.referenceToId (1 reference constrained by versioned type)
-    //    * rule.referenceToClob (1 reference to CLOB)
-    //    * rule.referenceToBlob (1 reference to BLOB)
-    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-    //    -> valueType can be constrained by a regular expression (rule.regex)
-    // 3) Reference to another type
 
     if (ruleHasItemType(actualRule)) {
         // Handle lists by choosing the default list crdt
@@ -292,7 +279,6 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
     const versionIdHash = await calculateIdHashOfObj(obj);
 
     return serializeWithType(`crdtmerge_${versionIdHash}`, async () => {
-        // Step 1: Load the latest version & recipe
         let latestVersion;
 
         try {
@@ -316,7 +302,6 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
             throw new Error('Object CRDT implementation not found.');
         }
 
-        // Step 2: Iterate the object / recipe and then call the crdt implementations
         const mergedData = await objectCRDT.mergeMetaData(
             latestVersion.data,
             latestVersion.metadata.crdt,
@@ -335,10 +320,8 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 
         (mergedData.data as T).$type$ = obj.$type$;
 
-        // Create the object for the hash on disk
         const objResult = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
 
-        // Store the new version
         return storeCrdtAndMetaObject({
             $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
             data: objResult.hash,
@@ -380,19 +363,6 @@ export async function mergeCRDTDataForRule(
     if (objLatestVersionChild === undefined && objToMergeChild === undefined) {
         return;
     }
-
-    // Here we have three classes of data:
-    // 1) Containers of datatype in (2)
-    //    * rule.list ordered by one
-    //    * rule.list ordered by app
-    // 2) Data types
-    //    * rule.referenceToObj (1 reference constrained by unversioned type)
-    //    * rule.referenceToId (1 reference constrained by versioned type)
-    //    * rule.referenceToClob (1 reference to CLOB)
-    //    * rule.referenceToBlob (1 reference to BLOB)
-    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-    //    -> valueType can be constrained by a regular expression (rule.regex)
-    // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
     if (ruleHasItemType(rule) && isListItemType(rule.itemtype)) {
@@ -499,7 +469,6 @@ async function getCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
 
 /**
  * Obtain the meta-object of a certain type for the passed object hash.
- *
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneUnversionedObjectTypes>}
@@ -532,7 +501,6 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
 
 /**
  * Obtain the meta-object for the passed object hash.
- *
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneCrdtMetaObjectTypes>}
@@ -668,8 +636,23 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     //       1) Pass the object as argument to this function (bad: caller might make an error)
     //       2) Implement a storeVersionedObject function that can accept a hash instead of an
     //          object.
-    const obj = await getObject(metadata.data as unknown as SHA256Hash<T>);
-    return await storeVersionedObject(obj);
+    const obj = await getObject(metadata.data);
+    const objId = await calculateIdHashOfObj(obj);
+
+    const vmapResult = await createVersionMapOrAppendEntry(
+        objId,
+        metadata.data,
+        CREATION_STATUS.NEW,
+        VERSION_UPDATES.NONE_IF_LATEST
+    );
+
+    return {
+        obj,
+        status: vmapResult.status,
+        timestamp: vmapResult.timestamp,
+        hash: metadata.data,
+        idHash: objId as any // TODO THIS TS ERROR IS SO USELESS!
+    };
 }
 
 /**

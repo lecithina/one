@@ -10,6 +10,69 @@
  * @module
  */
 
+/**
+ * The type returned by *write* operation(s) for *versioned* ONE objects as well as by
+ * {@link getObjectByIdHash} and {@link getObjectByIdObject}. This is similar to
+ * {@link UnversionedObjectResult} except that it also includes the `idHash` property which
+ * identifies all versions of a versioned object as well as the timestamp written into the
+ * version map.
+ *
+ * @global
+ * @typedef {object} VersionedObjectResult
+ * @property {OneVersionedObjectTypes} obj - The versioned ONE object that was stored. This is only
+ * set for ONE objects representable as Javascript objects.
+ * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
+ * and also the filename.
+ * @property {SHA256IdHash} idHash - The crypto hash of the ID-object of the ONE object.
+ * @property {number} [timestamp] - Creation date-time of the version-map entry for the object.
+ * This is not the creation date-time of the object! The timestamp is only provided if a version
+ * map entry was made. Version map entries can be made repeatedly for already existing objects
+ * to make an already existing object the most current version without creating it (since it
+ * already exists...)
+ * @property {FileCreationStatus} status - A string constant showing whether the file
+ * already existed or if it had to be created or if a new version was added.
+ */
+export interface VersionedObjectResult<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> {
+    readonly obj: T;
+    hash: SHA256Hash<T>;
+    idHash: SHA256IdHash<T>;
+    status: FileCreationStatus;
+    timestamp: undefined | number;
+}
+
+/**
+ * Result value for storing versioned objects without altering the version map.
+ */
+export interface VersionedObjectOmitVersionMapResult<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> {
+    readonly obj: T;
+    hash: SHA256Hash<T>;
+    idHash?: void;
+    status: FileCreationStatus;
+    timestamp?: void;
+}
+
+/**
+ * Return result object of creating ID objects with function
+ * `storeIdObject(obj: OneVersionedObjectTypes | OneIdObjectTypes)`.
+ * @global
+ * @typedef {object} IdFileCreation
+ * @property {SHA256IdHash} idHash - The SHA-256 hash of the ID ONE object
+ * @property {FileCreationStatus} status - A string constant showing whether the file
+ * already existed or if it had to be created.
+ */
+export interface IdFileCreation<
+    T extends OneVersionedObjectTypes | OneIdObjectTypes =
+        | OneVersionedObjectTypes
+        | OneIdObjectTypes
+> {
+    idHash: SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>;
+    status: FileCreationStatus;
+}
+
 import type {OneIdObjectInterfaces, OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
@@ -22,13 +85,8 @@ import type {
     OneVersionedObjectTypes
 } from './recipes';
 import {reverseMapUpdater, reverseMapUpdaterForIdObject} from './reverse-map-updater';
-import type {
-    IdFileCreation,
-    VersionedObjectOmitVersionMapResult,
-    VersionedObjectResult,
-    VersionUpdatePolicyValues
-} from './storage';
-import {CREATION_STATUS, VERSION_UPDATES} from './storage-base-common';
+import type {FileCreationStatus} from './storage-base-common';
+import {CREATION_STATUS} from './storage-base-common';
 import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -38,10 +96,11 @@ import {clone} from './util/clone-object';
 import {calculateIdHashOfObj} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
-import type {SHA256IdHash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
-import {createVersionMapOrAppendEntry} from './version-map-updater';
+import type {VersionUpdatePolicyValues} from './version-map-updater';
+import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -148,7 +207,7 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
-    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
+    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<VersionedObjectResult<T>> {
     if (!isObject(obj)) {
         throw createError('SVO-SO1', {type: obj === null ? 'null' : typeof obj, obj});
@@ -298,7 +357,7 @@ export async function getObjectByIdHash(
     // When checking the type TypeScript says obj is "any", but it really does find the right
     // type when this function is actually called, using the overloaded definitions for this
     // function.
-    const obj = await getObjectWithType(hash, type);
+    const obj = (await getObjectWithType(hash, type)) as OneVersionedObjectTypes;
 
     return {
         obj,

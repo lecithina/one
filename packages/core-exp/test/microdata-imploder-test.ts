@@ -1,15 +1,20 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
-import type {Group, Person} from '../lib/recipes';
 import * as MicrodataImploder from '../lib/microdata-imploder';
 import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
-import type {UnversionedObjectResult, VersionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {createManyObjectsThroughPurePlan, getTextFile, VERSION_UPDATES} from '../lib/storage';
-import {readBlobAsBase64} from '../lib/storage-blob';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {createCodeModule, init} from './_helpers';
+import type {Group, Person} from '../lib/recipes';
+import {readBlobAsBase64, storeUTF8Clob} from '../lib/storage-blob';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {readUTF8TextFile} from '../lib/system/storage-base';
+import {createFileWriteStream} from '../lib/system/storage-streams';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {init} from './_helpers';
 import type {
     OneTest$Email,
     OneTest$ImploderRecipe,
@@ -17,24 +22,22 @@ import type {
     OneTest$NestedReferenceTest,
     OneTest$UnversionedReferenceTest
 } from './_register-types';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 
 start({includeInstanceName: true, types: ['error']});
 
-// Shortcut to call the identity Plan module
-const identity = {
-    module: '@one/identity',
-    versionMapPolicy: {Access: VERSION_UPDATES.NONE}
-} as const;
-
-const moduleCodeForImploderTestFileCreation =
-    `
-'use strict;'
-
-module.exports.createObjects = ` +
-    async function createTestObjects(WriteStorage: WriteStorageApi) {
-        const clobResult = await WriteStorage.storeUTF8Clob(
-            `
+async function createTestObjects(): Promise<
+    [
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<Person>,
+        VersionedObjectResult<OneTest$Email>,
+        UnversionedObjectResult<OneTest$ImploderRecipe>,
+        VersionedObjectResult<Group>,
+        UnversionedObjectResult<OneTest$UnversionedReferenceTest>
+    ]
+> {
+    const clobResult = await storeUTF8Clob(
+        `
 <h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
 
 <p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -55,99 +58,87 @@ are required. For fine motor control, as in playing the piano or speaking, small
 receptive fields are required.</p>
 
 `.repeat(4)
-        );
+    );
 
-        const blob1Stream = WriteStorage.createFileWriteStream();
-        blob1Stream.promise.catch(err => console.log(err));
+    const blob1Stream = createFileWriteStream();
+    blob1Stream.promise.catch(err => console.log(err));
 
-        for (let i = 0; i < 10; i++) {
-            const uint8Array = new Uint8Array(64 * 1002);
-
-            for (let j = 0; j < uint8Array.byteLength; j++) {
-                uint8Array[j] = (i * j) % 255;
-            }
-
-            blob1Stream.write(uint8Array.buffer);
-        }
-
-        const blob1Result = await blob1Stream.end();
-
-        const blob2Stream = WriteStorage.createFileWriteStream();
-        blob2Stream.promise.catch(err => console.log(err));
-
-        const uint8Array = new Uint8Array(256);
+    for (let i = 0; i < 10; i++) {
+        const uint8Array = new Uint8Array(64 * 1002);
 
         for (let j = 0; j < uint8Array.byteLength; j++) {
-            uint8Array[j] = j % 255;
+            uint8Array[j] = (i * j) % 255;
         }
 
-        blob2Stream.write(uint8Array.buffer);
+        blob1Stream.write(uint8Array.buffer);
+    }
 
-        const blob2Result = await blob2Stream.end();
+    const blob1Result = await blob1Stream.end();
 
-        const objCreationResults = [];
+    const blob2Stream = createFileWriteStream();
+    blob2Stream.promise.catch(err => console.log(err));
 
-        for (const p of [
-            {$type$: 'Person', email: 'Asomeone@somewhere.org'},
-            {$type$: 'Person', email: 'Bsomeother@someother.com'},
-            {$type$: 'Person', email: 'Cyetanother@somewhereelse.com'}
-        ] as const) {
-            objCreationResults.push(
-                // eslint-disable-next-line no-await-in-loop
-                await WriteStorage.storeVersionedObject(p)
-            );
-        }
+    const uint8Array = new Uint8Array(256);
 
-        objCreationResults.push(
-            await WriteStorage.storeVersionedObject({
-                $type$: 'OneTest$Email',
-                messageID: 'dummy-123.123@dummy.com',
-                from: [objCreationResults[0].idHash],
-                to: [objCreationResults[1].idHash, objCreationResults[2].idHash],
-                date: 1438418318011,
-                subject:
-                    'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-                html: clobResult.hash,
-                attachment: [blob1Result.hash, blob2Result.hash]
-            })
-        );
+    for (let j = 0; j < uint8Array.byteLength; j++) {
+        uint8Array[j] = j % 255;
+    }
 
-        const imploderTestPersonResult = await WriteStorage.storeVersionedObject({
-            $type$: 'Person',
-            email: 'imploder@test.com'
-        });
+    blob2Stream.write(uint8Array.buffer);
 
-        objCreationResults.push(
-            await WriteStorage.storeUnversionedObject({
-                $type$: 'OneTest$ImploderRecipe',
-                prop1: 'foobar',
-                nestedObject: [
-                    {
-                        nestedProp1: 'barfoo',
-                        nestedReference: imploderTestPersonResult.hash
-                    }
-                ]
-            })
-        );
+    const blob2Result = await blob2Stream.end();
 
-        objCreationResults.push(
-            await WriteStorage.storeVersionedObject({
-                $type$: 'Group',
-                name: 'TestGroup',
-                person: [objCreationResults[0].idHash as SHA256IdHash<Person>]
-            })
-        );
+    const imploderTestPersonResult = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'imploder@test.com'
+    });
 
-        objCreationResults.push(
-            await WriteStorage.storeUnversionedObject({
-                $type$: 'OneTest$UnversionedReferenceTest',
-                ref: objCreationResults[0].hash,
-                str: 'Some String'
-            })
-        );
+    const person1 = await storeVersionedObject({$type$: 'Person', email: 'Asomeone@somewhere.org'});
+    const person2 = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'Bsomeother@someother.com'
+    });
+    const person3 = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'Cyetanother@somewhereelse.com'
+    });
 
-        return objCreationResults;
-    }.toString();
+    return [
+        person1,
+        person2,
+        person3,
+        await storeVersionedObject({
+            $type$: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com',
+            from: [person1.idHash],
+            to: [person2.idHash, person3.idHash],
+            date: 1438418318011,
+            subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
+            html: clobResult.hash,
+            attachment: [blob1Result.hash, blob2Result.hash]
+        }),
+        await storeUnversionedObject({
+            $type$: 'OneTest$ImploderRecipe',
+            prop1: 'foobar',
+            nestedObject: [
+                {
+                    nestedProp1: 'barfoo',
+                    nestedReference: imploderTestPersonResult.hash
+                }
+            ]
+        }),
+        await storeVersionedObject({
+            $type$: 'Group',
+            name: 'TestGroup',
+            person: [person1.idHash as SHA256IdHash<Person>]
+        }),
+        await storeUnversionedObject({
+            $type$: 'OneTest$UnversionedReferenceTest',
+            ref: person1.hash,
+            str: 'Some String'
+        })
+    ];
+}
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Microdata Imploder tests', () => {
@@ -166,8 +157,8 @@ describe('Microdata Imploder tests', () => {
     //         'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965'
     //     ],
     // };
-    const maschaObj = {$type$: 'OneTest$Matryoschka', name: 'Mascha'};
-    const waschaObj = {$type$: 'OneTest$Matryoschka', name: 'Wascha'};
+    const maschaObj = {$type$: 'OneTest$Matryoschka', name: 'Mascha'} as const;
+    const waschaObj = {$type$: 'OneTest$Matryoschka', name: 'Wascha'} as const;
     // const naschaImplodedObj = {
     //     $type$: 'OneTest$Matryoschka',
     //     name: 'Nascha',
@@ -206,37 +197,30 @@ describe('Microdata Imploder tests', () => {
     before(async () => {
         await init();
 
-        await createCodeModule('ImploderTestFileCreation', moduleCodeForImploderTestFileCreation);
+        [person1, person2, person3, email, imploder, group, ref] = await createTestObjects();
 
-        [person1, person2, person3, email, imploder, group, ref] =
-            await createManyObjectsThroughPurePlan({
-                module: '@module/ImploderTestFileCreation',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-            });
+        mascha = await storeUnversionedObject(maschaObj);
+        wascha = await storeUnversionedObject(waschaObj);
 
-        [mascha, wascha] = await createManyObjectsThroughPurePlan(identity, maschaObj, waschaObj);
-
-        const saschaObj = {
+        sascha = await storeUnversionedObject({
             $type$: 'OneTest$Matryoschka',
             name: 'Sascha',
             child: [mascha.hash, wascha.hash]
-        };
-        [sascha] = await createManyObjectsThroughPurePlan(identity, saschaObj);
+        });
 
-        const taschaObj = {
+        tascha = await storeUnversionedObject({
             $type$: 'OneTest$Matryoschka',
             name: 'Tascha',
             child: [sascha.hash]
-        };
-        [tascha] = await createManyObjectsThroughPurePlan(identity, taschaObj);
+        });
 
-        [nascha] = await createManyObjectsThroughPurePlan(identity, {
+        nascha = await storeUnversionedObject({
             $type$: 'OneTest$Matryoschka',
             name: 'Nascha',
             child: [tascha.hash]
         });
 
-        [nestedTestObj] = await createManyObjectsThroughPurePlan(identity, {
+        nestedTestObj = await storeUnversionedObject({
             $type$: 'OneTest$NestedReferenceTest',
             name: 'Top Level',
             reference: [person1.hash, person2.hash, person3.hash],
@@ -267,7 +251,7 @@ describe('Microdata Imploder tests', () => {
     after(closeAndDeleteCurrentInstance);
 
     it('should find all Reference objects in a nested ONE object', async () => {
-        const microdata1 = await getTextFile(email.hash);
+        const microdata1 = await readUTF8TextFile(email.hash);
         const ref1 = MicrodataImploder.findAllReferenceHashes(microdata1);
 
         if (email.obj.attachment === undefined) {
@@ -338,7 +322,7 @@ describe('Microdata Imploder tests', () => {
             ]
         ]);
 
-        const microdata2 = await getTextFile(nestedTestObj.hash);
+        const microdata2 = await readUTF8TextFile(nestedTestObj.hash);
         const ref2 = MicrodataImploder.findAllReferenceHashes(microdata2);
 
         expect([...ref2.mapObj]).to.deep.equal([
@@ -512,7 +496,7 @@ describe('Microdata Imploder tests', () => {
                     'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f' +
                 '</span>' +
                 `<span itemprop="html" data-hash="${email.obj.html}">` +
-                    escapeForHtml(await getTextFile(email.obj.html)) +
+                    escapeForHtml(await readUTF8TextFile(email.obj.html)) +
                 '</span>' +
                 '<ul itemprop="attachment">' +
                     '<li>' +

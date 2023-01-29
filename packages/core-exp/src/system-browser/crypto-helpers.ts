@@ -40,7 +40,7 @@ export async function createCryptoHash<T extends OneObjectTypes | CLOB>(
  *
  * node.js: crypto.randomBytes()
  * low.js: crypto.randomBytes() (low.js implementation)
- * moddable: NOT SECURE: There is no native method so we use Math.random()
+ * moddable: NOT SECURE: There is no native method, so we use Math.random()
  * browser: crypto.getRandomValues()
  * rn: package LinusU/react-native-get-random-values, i.e.
  *     - iOS: secrandomcopybytes()
