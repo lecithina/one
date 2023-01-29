@@ -41,6 +41,7 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
+import {CREATION_STATUS} from './storage-base-common';
 import {getObject, getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects';
 import type {VersionedObjectResult} from './storage-versioned-objects';
 import {
@@ -56,6 +57,7 @@ import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
+import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
@@ -635,8 +637,22 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     //       2) Implement a storeVersionedObject function that can accept a hash instead of an
     //          object.
     const obj = await getObject(metadata.data);
+    const objId = await calculateIdHashOfObj(obj);
 
-    return await storeVersionedObject(obj);
+    const vmapResult = await createVersionMapOrAppendEntry(
+        objId, // map filename
+        metadata.data, // value
+        CREATION_STATUS.NEW, // 'NEW' or 'EXISTS'
+        VERSION_UPDATES.ALWAYS
+    );
+
+    return {
+        obj,
+        status: vmapResult.status,
+        timestamp: vmapResult.timestamp,
+        hash: metadata.data,
+        idHash: objId as any // TODO THIS TS ERROR IS SO USELESS!
+    };
 }
 
 /**
