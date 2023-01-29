@@ -640,10 +640,10 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     const objId = await calculateIdHashOfObj(obj);
 
     const vmapResult = await createVersionMapOrAppendEntry(
-        objId, // map filename
-        metadata.data, // value
-        CREATION_STATUS.NEW, // 'NEW' or 'EXISTS'
-        VERSION_UPDATES.ALWAYS
+        objId,
+        metadata.data,
+        CREATION_STATUS.NEW,
+        VERSION_UPDATES.NONE_IF_LATEST
     );
 
     return {
