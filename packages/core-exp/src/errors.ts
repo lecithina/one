@@ -89,9 +89,6 @@ const ERRORS = {
     'IC-CPW2': '3rd parameter "newSecret" must be a string',
     'IC-CPW3': 'Instance could not be started (instance ID hash still is undefined)',
 
-    'ID-CO1':
-        'Argument is an array but creation of multiple objects requires spreading; argument: $objs',
-
     'IN-DI1':
         'Tried to delete a non existing instance with:\n' +
         'instanceName: $instanceName\n' +
@@ -188,11 +185,6 @@ const ERRORS = {
     'MIMP-MAPF1': 'No rule for "$itemprop" found in recipe $recipe',
     'MIMP-IMPL1': 'The given parameter does not contain a ONE object',
 
-    'ML-RN': 'Core module with name $module not in switch case statment.',
-    'ML-RM1': 'No exports for $mName ($translatedPath) found.',
-    'ML-LMFS1': '"code" is undefined in Module $moduleObj',
-    'ML-L1': 'Mandatory parameter "name" must be a string',
-
     'OGI-ERR':
         'Object-Graph-Iterator: StopIteratorError stops the iteraton and by itself is not ' +
         'a "real" error',
@@ -235,31 +227,6 @@ const ERRORS = {
         ' nested rule to apply the path to',
     'OR-RSRI1': "The rule itemtype must be one of those: ['bag', 'array', 'set']",
     'OR-RSRI2': 'The rule itemtype must be map',
-    'PER-CPV1':
-        'Expecting a versioned object result, but there is no ID hash in previous ' +
-        'Plan result $previousResult',
-    'PER-EPP1': 'No returns were recorded for plan $planHash',
-    'PER-EPP2': 'No object creation was recorded for plan $planHash',
-    'PER-EPP3':
-        'While recreating the result of Plan $planHash: Hash $objHash not found in the ' +
-        'results of the previous Plan object',
-
-    'PL-NP1':
-        'Previous tmp. Plan $planHash module $module already exists; Either the Plan previously ' +
-        'failed and was aborted, or it is already being run',
-    'PL-NP2': 'In Plan $planHash module $module has no createObjects() function',
-    'PL-NP3':
-        'Result of Plan $planHash not of type AnyObjectCreation[] and/or not found in the ' +
-        'recorded object writes\nPlan result: $returnedResults',
-    'PL-CPLP1': 'Mandatory paremeter "planOptions" (object) is missing',
-    'PL-CPLP2':
-        'Invalid version map policy $policy.\n' +
-        'The version map policy parameter must be an object. The keys must be valid (known)' +
-        'ONE object types or "*" for a default policy.',
-    'PL-SOPP1': 'Plan module $module returned $nr objects instead of 1',
-    'PL-SOIP1': 'Plan module $module returned $nr objects instead of 1',
-
-    'PSA-SO1': 'Plan module $module returned $nrResults objects instead of 1',
 
     'RMQ-AE1':
         'The given mapName "$mapName" is invalid:\n' +
@@ -305,8 +272,14 @@ const ERRORS = {
         'type: $type, ' +
         'offset: $offset, ' +
         'length: $length',
-    // 'SB-RASEC2' is FileNotFound
+    'SB-RASEC2':
+        'File not found: ' +
+        'filename: $filename, ' +
+        'type: $type, ' +
+        'offset: $offset, ' +
+        'length: $length',
     'SB-RASEC3':
+        // This is a FileNotFound error
         'Length is greater than the negative offset, ' +
         'filename: $filename, ' +
         'type: $type, ' +

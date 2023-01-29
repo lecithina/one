@@ -12,14 +12,12 @@ import {expect} from 'chai';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {PLATFORMS} from '../lib/platforms';
-import type {UnversionedObjectResult, WriteStorageApi} from '../lib/storage';
-import {
-    createFileReadStream,
-    createSingleObjectThroughPurePlan,
-    VERSION_UPDATES
-} from '../lib/storage';
 import type {SimpleReadStream} from '../lib/storage-base-common';
+import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import {platform} from '../lib/system/platform';
+import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams';
 import * as PromiseUtils from '../lib/util/promise';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
@@ -61,15 +59,9 @@ const MESSAGE_TYPES = {
     WAIT: 5
 } as const;
 
-// Produce text and binary files for the websocket-stream tests
-const moduleCodeForWsTestFileCreation =
-    `
-'use strict;'
-
-module.exports.createObjects = ` +
-    async function createObjects(WriteStorage: WriteStorageApi) {
-        const clobResult /** FileCreation*/ = await WriteStorage.storeUTF8Clob(
-            `
+async function createObjects() {
+    const clobResult /** FileCreation*/ = await storeUTF8Clob(
+        `
 5.3 Somatosensory Neurons have Receptive Fields
 
 Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
@@ -90,32 +82,32 @@ are required. For fine motor control, as in playing the piano or speaking, small
 receptive fields are required.
 
 `.repeat(100)
-        );
+    );
 
-        const blobStream = WriteStorage.createFileWriteStream();
+    const blobStream = createFileWriteStream();
 
-        blobStream.promise.catch(err => console.log(err));
+    blobStream.promise.catch(err => console.log(err));
 
-        for (let i = 0; i < 16; i++) {
-            const uint8Array = new Uint8Array(64 * 1002); // ca. 1 MB - but not exactly
+    for (let i = 0; i < 16; i++) {
+        const uint8Array = new Uint8Array(64 * 1002); // ca. 1 MB - but not exactly
 
-            for (let j = 0; j < uint8Array.byteLength; j++) {
-                uint8Array[j] = Math.floor(Math.random() * 255) + 1;
-            }
-
-            blobStream.write(uint8Array.buffer);
+        for (let j = 0; j < uint8Array.byteLength; j++) {
+            uint8Array[j] = Math.floor(Math.random() * 255) + 1;
         }
 
-        const blobResult = await blobStream.end();
+        blobStream.write(uint8Array.buffer);
+    }
 
-        const zeroBlob = await WriteStorage.storeArrayBufferAsBlob(new ArrayBuffer(0));
+    const blobResult = await blobStream.end();
 
-        return WriteStorage.storeUnversionedObject({
-            $type$: 'OneTest$ReferenceTest',
-            clob: [clobResult.hash],
-            blob: [blobResult.hash, zeroBlob.hash]
-        });
-    }.toString();
+    const zeroBlob = await storeArrayBufferAsBlob(new ArrayBuffer(0));
+
+    return storeUnversionedObject({
+        $type$: 'OneTest$ReferenceTest',
+        clob: [clobResult.hash],
+        blob: [blobResult.hash, zeroBlob.hash]
+    });
+}
 
 /**
  * The purpose of this function is to silence TypeScript without using "@ts-ignore"
@@ -175,15 +167,7 @@ describe('WebSocket promisifier and Streams tests', () => {
 
         await StorageTestInit.init();
 
-        await StorageTestInit.createCodeModule(
-            'WebsocketPromisifierTestFileCreation',
-            moduleCodeForWsTestFileCreation
-        );
-
-        fileCreationResult = await createSingleObjectThroughPurePlan({
-            module: '@module/WebsocketPromisifierTestFileCreation',
-            versionMapPolicy: {'*': VERSION_UPDATES.NONE}
-        });
+        fileCreationResult = await createObjects();
     });
 
     beforeEach(async () => {

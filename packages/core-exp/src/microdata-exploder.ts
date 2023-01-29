@@ -62,7 +62,12 @@ import {
     findClosingTag,
     unescapeFromHtml
 } from './microdata-to-object';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
+import {
+    ensureValidTypeName,
+    getRecipe,
+    isVersionedObject,
+    resolveRuleInheritance
+} from './object-recipes';
 import type {
     BagValue,
     MapValue,
@@ -73,8 +78,11 @@ import type {
     SetValue,
     ValueType
 } from './recipes';
-
-import type {AnyObjectCreation, WriteStorageApi} from './storage';
+import type {AnyObjectCreation} from './storage-base-common';
+import {storeUTF8Clob} from './storage-blob';
+import {storeUnversionedObject} from './storage-unversioned-objects';
+import {storeVersionedObject} from './storage-versioned-objects';
+import {createFileWriteStream} from './system/storage-streams';
 import {substrForceMemCopy} from './util/string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {ensureHash, ensureIdHash} from './util/type-checks';
@@ -131,15 +139,13 @@ function extractPrimitiveTypeFromMicrodata(
  *     ReferenceToObjValue | ReferenceToIdValue | ReferenceToClobValue | ReferenceToBlobValue |
  *     MapValue | BagValue | ArrayValue | SetValue | ObjectValue} itemType
  * @param {boolean} isNested
- * @param {WriteStorageApi} WriteStorage
  * @returns {unknown[] | undefined}
  */
 async function extractOrderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
     itemType: BagValue['item'] | SetValue['item'],
-    isNested: boolean = false,
-    WriteStorage: WriteStorageApi
+    isNested: boolean = false
 ): Promise<unknown[] | undefined> {
     let startStr;
 
@@ -183,8 +189,7 @@ async function extractOrderedListTypeFromMicrodata(
                     ...CONTEXT,
                     position: 0,
                     html: li
-                },
-                WriteStorage
+                }
             );
         })
     );
@@ -196,15 +201,13 @@ async function extractOrderedListTypeFromMicrodata(
  * @param {RecipeRule.itemprop} rule
  * @param {MapValue} valueType
  * @param {boolean} isNested
- * @param {WriteStorageApi} WriteStorage
  * @returns {Map<unknown, unknown>}
  */
 async function extractMapTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
     valueType: MapValue,
-    isNested: boolean = false,
-    WriteStorage: WriteStorageApi
+    isNested: boolean = false
 ): Promise<Promise<Map<unknown, unknown>> | undefined> {
     let startStr;
 
@@ -253,8 +256,7 @@ async function extractMapTypeFromMicrodata(
                 ...CONTEXT,
                 position: 0,
                 html: extractedValues[i]
-            },
-            WriteStorage
+            }
         );
 
         const value = await parseMicrodataByTheExpectedType(
@@ -265,8 +267,7 @@ async function extractMapTypeFromMicrodata(
                 ...CONTEXT,
                 position: 0,
                 html: extractedValues[i + 1]
-            },
-            WriteStorage
+            }
         );
 
         valueMap.set(key, value);
@@ -283,15 +284,13 @@ async function extractMapTypeFromMicrodata(
  *     ReferenceToObjValue | ReferenceToIdValue | ReferenceToClobValue | ReferenceToBlobValue |
  *     MapValue | BagValue | ArrayValue | SetValue | ObjectValue} itemType
  * @param {boolean} isNested
- * @param {WriteStorageApi} WriteStorage
  * @returns {unknown[] | undefined}
  */
 async function extractUnorderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
     itemType: BagValue['item'] | SetValue['item'],
-    isNested: boolean = false,
-    WriteStorage: WriteStorageApi
+    isNested: boolean = false
 ): Promise<unknown[] | undefined> {
     let startStr;
 
@@ -335,8 +334,7 @@ async function extractUnorderedListTypeFromMicrodata(
                     ...CONTEXT,
                     position: 0,
                     html: li
-                },
-                WriteStorage
+                }
             );
         })
     );
@@ -347,14 +345,12 @@ async function extractUnorderedListTypeFromMicrodata(
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @param {ObjectValue} valueType
- * @param {WriteStorageApi} WriteStorage
  * @returns {unknown}
  */
 async function extracObjectTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    valueType: ObjectValue,
-    WriteStorage: WriteStorageApi
+    valueType: ObjectValue
 ): Promise<unknown> {
     let startStr;
     let endStr;
@@ -372,7 +368,7 @@ async function extracObjectTypeFromMicrodata(
 
     if (
         CONTEXT.html.startsWith(
-            // TODO DIdn't I ask not to use ul for nested objects?
+            // TODO Didn't I ask not to use ul for nested objects?
             `<span itemprop="${rule.itemprop}"><ul></ul></span>`,
             CONTEXT.position
         )
@@ -415,8 +411,7 @@ async function extracObjectTypeFromMicrodata(
                             ...CONTEXT,
                             position: 0,
                             html: microdata
-                        },
-                        WriteStorage
+                        }
                     );
                     break;
                 }
@@ -439,16 +434,11 @@ const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
 /**
  * Parses the base64 encoded string in an imploded ReferenceToBlob <span> tag and saves the BLOB.
  * @private
- * @param {WriteStorageApi} WriteStorage
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @returns {Promise<*>}
  */
-async function parseInnerBlob(
-    WriteStorage: WriteStorageApi,
-    CONTEXT: ParseContext,
-    rule: RecipeRule
-): Promise<unknown> {
+async function parseInnerBlob(CONTEXT: ParseContext, rule: RecipeRule): Promise<unknown> {
     if (
         !CONTEXT.html
             .substr(CONTEXT.position)
@@ -460,7 +450,7 @@ async function parseInnerBlob(
     const start = CONTEXT.position + BLOB_START_LENGTH + rule.itemprop.length;
     const end = CONTEXT.html.indexOf('<', start);
 
-    const stream = WriteStorage.createFileWriteStream('base64');
+    const stream = createFileWriteStream('base64');
 
     stream.write(CONTEXT.html.slice(start, end));
     await stream.end();
@@ -474,16 +464,11 @@ async function parseInnerBlob(
  * Parses the HTML-escaped string in an imploded ReferenceToClob <span> tag and saves the
  * UTF-8 CLOB.
  * @private
- * @param {WriteStorageApi} WriteStorage
  * @param {ParseContext} CONTEXT
  * @param {RecipeRule} rule
  * @returns {Promise<*>}
  */
-async function parseInnerClob(
-    WriteStorage: WriteStorageApi,
-    CONTEXT: ParseContext,
-    rule: RecipeRule
-): Promise<unknown> {
+async function parseInnerClob(CONTEXT: ParseContext, rule: RecipeRule): Promise<unknown> {
     if (
         !CONTEXT.html
             .substr(CONTEXT.position)
@@ -495,9 +480,7 @@ async function parseInnerClob(
     const start = CONTEXT.position + BLOB_START_LENGTH + rule.itemprop.length;
     const end = CONTEXT.html.indexOf('<', start);
 
-    const writeResult = await WriteStorage.storeUTF8Clob(
-        unescapeFromHtml(CONTEXT.html.slice(start, end))
-    );
+    const writeResult = await storeUTF8Clob(unescapeFromHtml(CONTEXT.html.slice(start, end)));
     CONTEXT.position = end + 7; // '</span>'.length
 
     return writeResult.hash;
@@ -508,7 +491,6 @@ async function parseInnerClob(
  * @param {ValueType} valueType
  * @param {RecipeRule} rule
  * @param {ParseContext} CONTEXT
- * @param {WriteStorageApi} WriteStorage
  * @param {boolean} isNested
  * @returns {unknown}
  */
@@ -516,7 +498,6 @@ async function parseMicrodataByTheExpectedType(
     valueType: ValueType = {type: 'string'},
     rule: RecipeRule,
     CONTEXT: ParseContext,
-    WriteStorage: WriteStorageApi,
     isNested: boolean = false
 ): Promise<unknown> {
     switch (valueType.type) {
@@ -555,62 +536,42 @@ async function parseMicrodataByTheExpectedType(
                 : valueStr;
         }
         case 'referenceToObj': {
-            return await parseInnerObject(
-                WriteStorage,
-                CONTEXT,
-                valueType.allowedTypes,
-                rule,
-                'obj'
-            );
+            return await parseInnerObject(CONTEXT, valueType.allowedTypes, rule, 'obj');
         }
         case 'referenceToId': {
-            return await parseInnerObject(
-                WriteStorage,
-                CONTEXT,
-                valueType.allowedTypes,
-                rule,
-                'id'
-            );
+            return await parseInnerObject(CONTEXT, valueType.allowedTypes, rule, 'id');
         }
         case 'referenceToClob': {
-            return await parseInnerClob(WriteStorage, CONTEXT, rule);
+            return await parseInnerClob(CONTEXT, rule);
         }
         case 'referenceToBlob': {
-            return await parseInnerBlob(WriteStorage, CONTEXT, rule);
+            return await parseInnerBlob(CONTEXT, rule);
         }
         case 'array': {
             return await EXTRACT_FUNCTIONS.orderedCollection(
                 CONTEXT,
                 rule,
                 valueType.item,
-                isNested,
-                WriteStorage
+                isNested
             );
         }
         case 'map':
-            return await EXTRACT_FUNCTIONS.map(CONTEXT, rule, valueType, isNested, WriteStorage);
+            return await EXTRACT_FUNCTIONS.map(CONTEXT, rule, valueType, isNested);
         case 'bag': {
             return await EXTRACT_FUNCTIONS.unorderedCollection(
                 CONTEXT,
                 rule,
                 valueType.item,
-                isNested,
-                WriteStorage
+                isNested
             );
         }
         case 'set': {
             return new Set(
-                await EXTRACT_FUNCTIONS.unorderedCollection(
-                    CONTEXT,
-                    rule,
-                    valueType.item,
-                    isNested,
-                    WriteStorage
-                )
+                await EXTRACT_FUNCTIONS.unorderedCollection(CONTEXT, rule, valueType.item, isNested)
             );
         }
         case 'object':
-            return await EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType, WriteStorage);
+            return await EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType);
     }
 }
 
@@ -621,7 +582,6 @@ async function parseMicrodataByTheExpectedType(
  * This function continues until all rules are exhausted and the last rule ended up finding no
  * matching string (i.e. no matching data value in a data tag with the expected itemprop name).
  * @private
- * @param {WriteStorageApi} WriteStorage
  * @param {OneObjectTypeNames} type - The type was already found by the caller. This function
  * expects it so that it can insert it into the returned object before any data properties so
  * that in the iteration order of Javascript objects implicitly set (for non-numerical
@@ -634,7 +594,6 @@ async function parseMicrodataByTheExpectedType(
  * @throws {Error}
  */
 async function parseData(
-    WriteStorage: WriteStorageApi,
     type: OneObjectTypeNames,
     CONTEXT: ParseContext,
     rules: readonly RecipeRule[]
@@ -647,12 +606,7 @@ async function parseData(
     for (const rule of rules) {
         const actualRule = resolveRuleInheritance(rule);
 
-        value = await parseMicrodataByTheExpectedType(
-            actualRule.itemtype,
-            actualRule,
-            CONTEXT,
-            WriteStorage
-        );
+        value = await parseMicrodataByTheExpectedType(actualRule.itemtype, actualRule, CONTEXT);
 
         if (value === undefined && actualRule.optional !== true) {
             throw createError('MEX-PD1', {itemprop: actualRule.itemprop});
@@ -782,8 +736,8 @@ function parseInnerHeader(
     if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
         // ...but if we expect an included object (when "itemprop" exists in the outer
         // span tag of the object) not finding an object is okay, since all properties are
-        // optional (we don't check the mandatory ID-properties because a) we assume such an
-        // object can't be written, and b) we return what we find and leave judgment to the
+        // optional (we don't check the mandatory ID-properties because A., we assume such an
+        // object can't be written, and B., we return what we find and leave judgment to the
         // caller; be strict when writing data but be lenient when reading).
         return undefined;
     }
@@ -867,7 +821,6 @@ function parseHeader(
  * <span itemprop="..."...><div itemscope itemtype="//refin.io/...>...</div></span>
  * ```
  * @private
- * @param {WriteStorageApi} WriteStorage
  * @param {ParseContext} CONTEXT
  * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
@@ -881,7 +834,6 @@ function parseHeader(
  * @returns {Promise<SHA256Hash | SHA256IdHash | undefined>}
  */
 async function parseInnerObject(
-    WriteStorage: WriteStorageApi,
     CONTEXT: ParseContext,
     expectedType: Set<OneObjectTypeNames | '*'>,
     rule: RecipeRule,
@@ -901,7 +853,6 @@ async function parseInnerObject(
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
     const obj = await parseData(
-        WriteStorage,
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.
         type,
@@ -924,7 +875,9 @@ async function parseInnerObject(
 
     // All inner objects are stored and then replaced by a reference object pointing to their
     // representation in storage.
-    const result = await WriteStorage.storeObject(obj);
+    const result = isVersionedObject(obj)
+        ? await storeVersionedObject(obj)
+        : await storeUnversionedObject(obj);
 
     // Microdata attribute data-id-hash of the included object's outer span tag will be undefined
     // unless it was included through ReferenceToId.
@@ -937,7 +890,6 @@ async function parseInnerObject(
     }
 
     if (referenceTo === 'id' && idHash === undefined) {
-        // Doing a rollback of saving the object is up to the Plan
         throw createError('MEX-PIO3', {type: obj.$type$});
     }
 
@@ -971,7 +923,6 @@ async function parseInnerObject(
  * `Set` object because it needs to be more flexible: It uses the recipe rule's `type` property
  * which is a `Set` object.
  * @private
- * @param {WriteStorageApi} WriteStorage
  * @param {ParseContext} CONTEXT
  * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
  * we should accept any ONE object type that we have a recipe for. For included sub-objects this
@@ -980,7 +931,6 @@ async function parseInnerObject(
  * @throws {Error}
  */
 async function parseObject(
-    WriteStorage: WriteStorageApi,
     CONTEXT: ParseContext,
     expectedType: Set<OneObjectTypeNames | '*'>
 ): Promise<AnyObjectCreation> {
@@ -989,7 +939,6 @@ async function parseObject(
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
     const obj = await parseData(
-        WriteStorage,
         // "type" is sent so that it can be inserted right away to be at #1 position in the
         // "order" of properties (when iterating) defined by insertion order.
         type,
@@ -1012,7 +961,9 @@ async function parseObject(
         throw createError('MEX-PO2', {nr: CONTEXT.html.length - CONTEXT.position + endStr.length});
     }
 
-    return await WriteStorage.storeObject(obj);
+    return isVersionedObject(obj)
+        ? await storeVersionedObject(obj)
+        : await storeUnversionedObject(obj);
 }
 
 /**
@@ -1041,10 +992,6 @@ async function parseObject(
  * checks, if the code continues to run we know everything is fine.
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Since this function writes to storage it needs to be
- * called from a module that is run through a {@link Plan|Plan}. The
- * `createObjects` function of that Plan module receives a {@link WriteStorageApi} object with
- * functions that allow writes to ONE storage.
  * @param {string} html - One object in HTML (MicroData) representation
  * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
  * type or an array of expected type names. If it is not matched by the microdata leads to an
@@ -1055,7 +1002,6 @@ async function parseObject(
  * @throws {(Error|Error)}
  */
 export async function explode(
-    WriteStorage: WriteStorageApi,
     html: string,
     expectedType: OneObjectTypeNames | '*' | OneObjectTypeNames[] = '*'
 ): Promise<AnyObjectCreation> {
@@ -1070,7 +1016,6 @@ export async function explode(
     };
 
     return await parseObject(
-        WriteStorage,
         CONTEXT,
         new Set(Array.isArray(expectedType) ? expectedType : [expectedType])
     );

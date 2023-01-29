@@ -1,3 +1,5 @@
+// noinspection RedundantIfStatementJS
+
 /**
  * @author Maximilian Kallert <max@refinio.net>
  * @author Eduard Reimer <eduard@refinio.net>
@@ -11,12 +13,12 @@
  * @module
  */
 import {convertValue} from '../object-to-microdata';
+import type {RecipeRule} from '../recipes';
 import {createRandomString} from '../system/crypto-helpers';
 import {constructItemRuleFromListRule} from '../util/recipe-checks';
-import {ruleHasItemType, isListItemType} from '../util/type-checks';
+import {isListItemType, ruleHasItemType} from '../util/type-checks';
 import {isObject, isString} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
-import type {RecipeRule} from '../recipes';
 
 /**
  * The structure of one metadata list entry of this CRDT.

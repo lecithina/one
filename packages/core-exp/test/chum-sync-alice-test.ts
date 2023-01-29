@@ -10,28 +10,29 @@ import {expect} from 'chai';
 import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
 import {readFile} from 'fs/promises';
+import {createAccess} from '../lib/access';
 
 import type {ChumSyncOptions} from '../lib/chum-sync';
+import {createChum} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import {load, requireModule} from '../lib/module-loader';
 import type {Chum, CLOB, Person} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage';
-import {createManyObjectsThroughPurePlan, exists, VERSION_UPDATES} from '../lib/storage';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUTF8Clob} from '../lib/storage-blob';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {exists} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
 import type {AnyFunction} from '../lib/util/function';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
-import {createChum} from '../lib/chum-sync';
 import {CONFIGURATION, createObj, errObjConverter, FUNCTION} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
-import {createCodeModule, init} from './_helpers';
+import {init} from './_helpers';
 import type {
     OneTest$BlobAttachment,
     OneTest$ClobAttachment,
@@ -180,14 +181,10 @@ describe('ChumSync Alice tests', () => {
             return MessageBus.send('error', err);
         }
 
-        const [alice, bob] = await createManyObjectsThroughPurePlan(
-            {
-                module: '@one/identity',
-                versionMapPolicy: {'*': VERSION_UPDATES.NONE_IF_LATEST}
-            },
-            CONFIGURATION.alice.person,
-            CONFIGURATION.bob.person
-        );
+        const [alice, bob] = await Promise.all([
+            storeVersionedObject(CONFIGURATION.alice.person),
+            storeVersionedObject(CONFIGURATION.bob.person)
+        ]);
 
         defaultInitialChumObj.remotePersonId = await calculateIdHashOfObj(CONFIGURATION.bob.person);
 
@@ -262,7 +259,7 @@ describe('ChumSync Alice tests', () => {
             email: 'testperson@mail.com'
         } as Person);
 
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: testRes.hash,
                 person: [bobIdRef],
@@ -319,9 +316,9 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz Müller'
         } as Person);
 
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
-                id: testRes1.idHash,
+                id: testRes1.idHash as SHA256IdHash<Person>,
                 person: [bobIdRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
@@ -373,7 +370,7 @@ describe('ChumSync Alice tests', () => {
 
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: testPersonObjResult.hash,
                 person: [bobIdRef],
@@ -615,7 +612,7 @@ describe('ChumSync Alice tests', () => {
 
         // Create new Access object for the person ID "Bob" is logged in on "Alice"
         // NOTE: ID hash link so that "new version" updates can be tested
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: testPersonObjResult.hash,
                 person: [bobIdRef],
@@ -687,7 +684,7 @@ describe('ChumSync Alice tests', () => {
             data: clobRes.hash
         } as OneTest$ClobAttachment);
 
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: clobAttachmentRes.hash,
                 person: [bobIdRef],
@@ -700,14 +697,8 @@ describe('ChumSync Alice tests', () => {
         // CREATE A BLOB
         // ##################################################################################
 
-        // eslint-disable-next-line no-path-concat
         const blobBuffer = await readFile(__dirname + '/index.html');
 
-        /**
-         * This method (createFileWriteStream) should not be called directly except for
-         * through the Plan, which wraps it to intercept the result (error or success)
-         * to put it into the PlanEnd object logging the Plan's file-creating actions.
-         */
         const rStream = createFileWriteStream();
         rStream.write(blobBuffer);
 
@@ -721,7 +712,7 @@ describe('ChumSync Alice tests', () => {
 
         const blobAttachmentRes = await createObj(blobAttachment);
 
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: blobAttachmentRes.hash,
                 person: [bobIdRef],
@@ -734,14 +725,8 @@ describe('ChumSync Alice tests', () => {
         // CREATE BIG (13.9 MB) BLOB
         // ##################################################################################
 
-        // eslint-disable-next-line no-path-concat
         const bigBlobBuffer = await readFile(__dirname + '/heic1501a.jpg');
 
-        /**
-         * This method (createFileWriteStream) should not be called directly except for
-         * through the Plan, which wraps it to intercept the result (error or success)
-         * to put it into the PlanEnd object logging the Plan's file-creating actions.
-         */
         const bigBlobStream = createFileWriteStream();
         bigBlobStream.write(bigBlobBuffer);
 
@@ -755,7 +740,7 @@ describe('ChumSync Alice tests', () => {
 
         const bigBlobAttachmentRes = await createObj(bigBlobAttachment);
 
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: bigBlobAttachmentRes.hash,
                 person: [bobIdRef],
@@ -931,7 +916,7 @@ describe('ChumSync Alice tests', () => {
             email: 'onGoingChumtestperson@mail.com'
         } as Person);
 
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: testPersonObjResult.hash,
                 person: [bobIdRef],
@@ -983,68 +968,6 @@ describe('ChumSync Alice tests', () => {
         await wait(1000);
 
         expect(errors.length, errors.join('\n')).to.equal(0);
-    });
-
-    it.skip('should send the module to bob, load it there and check some of the content', async function test34() {
-        // eslint-disable-next-line no-invalid-this
-        this.timeout(10000);
-
-        const fnName = 'someFunction';
-        const code = `module.exports.${fnName} = msg => console.log(msg);`;
-        const moduleName = 'ChumSyncAliceTest';
-        const moduleRef = `@module/${moduleName}`;
-
-        const moduleRes = await createCodeModule(moduleName, code);
-
-        await load(moduleRef);
-
-        const requiredModule = requireModule(moduleRef);
-
-        expect(Object.prototype.hasOwnProperty.call(requiredModule, fnName)).to.be.true;
-
-        // share it with bob
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
-            {
-                object: moduleRes.hash,
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            }
-        ]);
-
-        // Run a chum sync
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
-
-        bobPromise.catch((e: any) => MessageBus.send('error', 'BOB ERROR:', e));
-
-        const alice = await createChum(
-            Object.assign(defaultInitialChumObj, {
-                connection: await createWsPromiObj()
-            })
-        ).promise;
-
-        await wait(500);
-
-        // Tell bob to check for the module hash
-        const existenceCheckResult = await sendToBob(FUNCTION.checkExistence, moduleRes.hash);
-        expect(existenceCheckResult).to.equal(true);
-
-        // Bob will try to load the module and test if it has the same function as the one we
-        // sent
-        const hasSameFunction = await sendToBob(FUNCTION.moduleTest, {
-            moduleName: moduleRef,
-            fnName
-        });
-        expect(hasSameFunction).to.be.true;
-
-        try {
-            const bob = await bobPromise;
-            expect(alice.obj.errors.length).to.equal(0);
-            expect(bob.obj.errors.length).to.equal(0);
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false, err).to.be.true;
-        }
     });
 
     afterEach(async () => {

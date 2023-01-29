@@ -27,7 +27,8 @@ import type {
     Recipe,
     RecipeRule
 } from './recipes';
-import type {VersionedObjectResult, WriteStorageApi} from './storage';
+import type {VersionedObjectResult} from './storage-versioned-objects';
+import {storeVersionedObject} from './storage-versioned-objects';
 import {ensureRecipeObj} from './util/recipe-checks';
 import {ruleHasItemType} from './util/type-checks';
 
@@ -208,12 +209,10 @@ export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
  * If recipes already exist at runtime they aren't added again.
  *
  * @param {Readonly<Recipe[]>} recipes
- * @param {WriteStorageApi} WriteStorage
  * @returns {Promise<Array<VersionedObjectResult<Recipe>>>}
  */
 export async function addRecipesToRuntimeAndStorage(
-    recipes: Readonly<Recipe[]>,
-    WriteStorage: WriteStorageApi
+    recipes: Readonly<Recipe[]>
 ): Promise<Array<VersionedObjectResult<Recipe>>> {
     // Sort recipes so that CRDT recipes are at the end of the array.
     // Prevents errors due to crdt recipes linking to recipes not yet registered.
@@ -233,11 +232,11 @@ export async function addRecipesToRuntimeAndStorage(
             }
 
             recipeResultPromises.push(
-                WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)),
-                WriteStorage.storeVersionedObject(ensureRecipeObj(metaRecipe))
+                storeVersionedObject(ensureRecipeObj(recipe)),
+                storeVersionedObject(ensureRecipeObj(metaRecipe))
             );
         } else {
-            recipeResultPromises.push(WriteStorage.storeVersionedObject(ensureRecipeObj(recipe)));
+            recipeResultPromises.push(storeVersionedObject(ensureRecipeObj(recipe)));
         }
     }
 
@@ -316,19 +315,6 @@ export function generateMetaRecipeForRule(
     if (ruleHasItemType(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type) && rule.optional) {
         throw createError('CRDTR-GM1', rule);
     }
-
-    // Here we have three classes of data:
-    // 1) Containers of datatype in (2)
-    //    * rule.list ordered by one
-    //    * rule.list ordered by app
-    // 2) Data types
-    //    * rule.referenceToObj (1 reference constrained by unversioned type)
-    //    * rule.referenceToId (1 reference constrained by versioned type)
-    //    * rule.referenceToClob (1 reference to CLOB)
-    //    * rule.referenceToBlob (1 reference to BLOB)
-    //    * rule.valueType: string | boolean | number | regexp | object | Map | Set
-    //    -> valueType can be constrained by a regular expression (rule.regex)
-    // 3) Reference to another type
 
     // Handle lists by choosing the default list crdt
     if (ruleHasItemType(rule) && ACCEPTED_RECORD_TYPE.has(rule.itemtype.type)) {

@@ -69,7 +69,7 @@ import type {
 import {createMessageBus} from './message-bus';
 import type {Access, Group, IdAccess, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
-import type {VersionedObjectResult} from './storage';
+import type {VersionedObjectResult} from './storage-versioned-objects';
 import {onVersionedObj} from './storage-versioned-objects';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
 import type {SHA256IdHash} from './util/type-checks';

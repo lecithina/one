@@ -3,16 +3,16 @@
  @typescript-eslint/no-unsafe-return,@typescript-eslint/ban-ts-comment */
 
 import {expect} from 'chai';
+import {createAccess} from '../lib/access';
 
 import {start} from '../lib/logger';
-import {createManyObjectsThroughPurePlan, SET_ACCESS_MODE} from '../lib/storage';
-import {STORAGE} from '../lib/storage-base-common';
+import {convertObjToMicrodata} from '../lib/object-to-microdata';
+import {SET_ACCESS_MODE, STORAGE} from '../lib/storage-base-common';
 import {storeArrayBufferAsBlob} from '../lib/storage-blob';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {readUTF8TextFile} from '../lib/system/storage-base';
 import {createFileWriteStream} from '../lib/system/storage-streams';
-import {convertObjToMicrodata} from '../lib/object-to-microdata';
 
 import * as StorageTestInit from './_helpers';
 
@@ -78,7 +78,7 @@ describe('Access cache test', () => {
             email: 'testperson@mail.com'
         });
 
-        await createManyObjectsThroughPurePlan({module: '@one/access'}, [
+        await createAccess([
             {
                 object: testObjRoot.hash,
                 person: [testperson.idHash],

@@ -48,9 +48,13 @@ export interface ImporterRequestFunctions {
     ) => Promise<IdFileCreation<T>>;
 }
 
+import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 import type {AccessibleObjectsRequestOptions} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
+import {storeVersionedObjectCRDTMergeOnly} from './crdt';
+import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
 import {createError} from './errors';
+import {createMessageBus} from './message-bus';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
 import {isVersionedObject} from './object-recipes';
 import type {
@@ -63,12 +67,17 @@ import type {
     OneObjectTypes,
     OneVersionedObjectTypes
 } from './recipes';
-import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
-import type {AnyObjectCreation, FileCreation, IdFileCreation} from './storage';
+import type {AnyObjectCreation, FileCreation} from './storage-base-common';
+import {storeUnversionedObject} from './storage-unversioned-objects';
+import type {IdFileCreation} from './storage-versioned-objects';
+import {
+    storeIdObject,
+    storeVersionedObject,
+    storeVersionedObjectOmitVersionMap
+} from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists} from './system/storage-base';
 import {concatArrays} from './util/function';
-import {createMessageBus} from './message-bus';
 import {isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import type {TrackingPromiseObj} from './util/promise';
@@ -77,14 +86,6 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
-import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
-import {
-    storeIdObject,
-    storeVersionedObject,
-    storeVersionedObjectOmitVersionMap
-} from './storage-versioned-objects';
-import {storeUnversionedObject} from './storage-unversioned-objects';
-import {storeVersionedObjectCRDTMergeOnly} from './crdt';
 
 const MessageBus = createMessageBus('chum-importer-request-functions');
 
@@ -299,7 +300,7 @@ export function createRequestFunctions(
             // We need to do this without any chum interaction in between, because it is
             // imperative, that either both writes happen, or none. This is not completely
             // foolproof, but it is better than the version before, that first wrote the object
-            // and then requested the meta object
+            // and then requested the meta-object
             const objResult = await storeVersionedObjectOmitVersionMap(obj);
             const metaObjResult = await storeVersionedObjectCRDTMergeOnly(metaObj);
 

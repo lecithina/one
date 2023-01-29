@@ -53,7 +53,7 @@ export function createCryptoHash<T extends OneObjectTypes | CLOB>(
  *
  * node.js: crypto.randomBytes()
  * low.js: crypto.randomBytes() (low.js implementation)
- * moddable: NOT SECURE: There is no native method so we use Math.random()
+ * moddable: NOT SECURE: There is no native method, so we use Math.random()
  * browser: crypto.getRandomValues()
  * rn: package LinusU/react-native-get-random-values, i.e.
  *     - iOS: secrandomcopybytes()
@@ -80,7 +80,7 @@ export async function createRandomString(
     length: number = 64,
     hex: boolean = false
 ): Promise<string> {
-    // The size limitation exists on some of the supported platforms, so we enfroce it on all.
+    // The size limitation exists on some supported platforms, so we enforce it on all.
     if (length > 65536) {
         throw createError('CR-RS1', {length});
     }

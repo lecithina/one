@@ -2,20 +2,12 @@ import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
 import type {
     BLOB,
     CLOB,
-    Group,
-    Instance,
-    OneCrdtObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     Person,
     Recipe,
     RecipeRule
 } from '../lib/recipes';
-import type {
-    AnyObjectCreation,
-    UnversionedObjectResult,
-    VersionedObjectResult
-} from '../lib/storage';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 
@@ -71,107 +63,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$TestVersionedOptional: OneTest$TestVersionedOptional;
         OneTest$IdPropNestedNames: OneTest$IdPropNestedNames;
         OneTest$VersionedReferenceListTest: OneTest$VersionedReferenceListTest;
-    }
-
-    export interface PlanResultTypes {
-        '@module/CreateCRDTsTestObjects': {
-            args: any;
-            result: VersionedObjectResult<OneTest$CRDT | OneTest$NESTED_CRDT>;
-        };
-        '@module/CRDTWriteObject': {
-            args: any;
-            result: VersionedObjectResult<OneCrdtObjectTypes>;
-        };
-        '@module/CRDTWriteObjectMergeOnly': {
-            args: any;
-            result: VersionedObjectResult<OneCrdtObjectTypes>;
-        };
-        '@module/CreateObjGraphIteratorTestObjs': {
-            args: any;
-            result: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>;
-        };
-        '@module/ImploderTestFileCreation': {
-            args: any;
-            result: [
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<OneTest$Email>,
-                UnversionedObjectResult<OneTest$ImploderRecipe>,
-                VersionedObjectResult<Group>,
-                UnversionedObjectResult<OneTest$UnversionedReferenceTest>
-            ];
-        };
-        '@module/LargeTestFileCreation': {
-            args: any;
-            result: UnversionedObjectResult<OneTest$NestedReferenceTest>;
-        };
-        '@module/MicrodataToIdHashTestObjsCreation': {
-            args: any;
-            result: [
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<OneTest$Email>,
-                VersionedObjectResult<Instance>,
-                VersionedObjectResult<OneTest$TestMapId>,
-                VersionedObjectResult<OneTest$TestVersioned>,
-                VersionedObjectResult<OneTest$VersionedReferenceTest>,
-                VersionedObjectResult<OneTest$VersionedReferenceTest>,
-                VersionedObjectResult<OneTest$IdPropNestedNames>,
-                VersionedObjectResult<OneTest$IdPropNestedNames>,
-                VersionedObjectResult<OneTest$TestVersionedOptional>,
-                VersionedObjectResult<OneTest$TestVersionedOptional>,
-                VersionedObjectResult<OneTest$TestVersionedOptional>,
-                VersionedObjectResult<OneTest$TestVersionedOptional>,
-                UnversionedObjectResult<OneTest$TestUnversioned>
-            ];
-        };
-        '@module/StorageBaseTestCreateTestObjects': {
-            args: any;
-            result: [
-                UnversionedObjectResult<OneTest$KeyValueMap>,
-                VersionedObjectResult<OneTest$Email>,
-                UnversionedObjectResult<OneTest$ReferenceTest>
-            ];
-        };
-        '@module/StorageBaseTestCreateUnversionedSingleTest': {
-            args: any;
-            result: Array<UnversionedObjectResult<OneTest$TestUnversioned>>;
-        };
-        '@module/StorageReverseMapReferenceTestPlan': {
-            args: any;
-            result: [
-                UnversionedObjectResult<OneTest$KeyValueMap>,
-                VersionedObjectResult<Person>,
-                UnversionedObjectResult<OneTest$ReferenceTest>
-            ];
-        };
-        '@module/ExploderTestFileCreation': {
-            args: any;
-            result: [
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<Person>,
-                VersionedObjectResult<OneTest$Email>
-            ];
-        };
-        '@module/ChumSyncAliceTest': {
-            args: any;
-            result: void;
-        };
-        '@module/StorageBaseTestCreateRandomPerson': {
-            args: any;
-            result: VersionedObjectResult<OneTest$Email>;
-        };
-        '@module/WebsocketPromisifierTestFileCreation': {
-            args: any;
-            result: UnversionedObjectResult<OneTest$ReferenceTest>;
-        };
-        '@module/ExploderExplodeObj': {
-            args: any;
-            result: AnyObjectCreation;
-        };
     }
 
     export interface OneCrdtObjectInterfaces {

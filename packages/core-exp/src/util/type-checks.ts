@@ -96,8 +96,7 @@ import type {
     SetValue,
     ValueType
 } from '../recipes';
-import type {FileCreation} from '../storage';
-import type {SimpleReadStream} from '../storage-base-common';
+import type {FileCreation, SimpleReadStream} from '../storage-base-common';
 import {CREATION_STATUS} from '../storage-base-common';
 import type {AnyObject} from './object';
 import type {OneEventSource, OneEventSourceConsumer} from './one-event-source';

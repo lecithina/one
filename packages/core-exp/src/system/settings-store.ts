@@ -14,8 +14,8 @@
  * @module
  */
 
-import type {SettingStoreApi} from '../storage-base-common';
 import {createError} from '../errors';
+import type {SettingStoreApi} from '../storage-base-common';
 import type {AnyObject} from '../util/object';
 
 export const SettingsStore: SettingStoreApi = {

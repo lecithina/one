@@ -1,3 +1,5 @@
+// noinspection RedundantIfStatementJS
+
 /**
  * @author Maximilian Kallert <max@refinio.net>
  * @author Eduard Reimer <eduard@refinio.net>
@@ -14,7 +16,7 @@
 import {convertValue} from '../object-to-microdata';
 import type {RecipeRule} from '../recipes';
 import {constructItemRuleFromListRule} from '../util/recipe-checks';
-import {ruleHasItemType, isListItemType} from '../util/type-checks';
+import {isListItemType, ruleHasItemType} from '../util/type-checks';
 import {isInteger, isObject} from '../util/type-checks-basic';
 import type {CRDTImplementation} from './CRDTImplementation';
 
@@ -129,10 +131,8 @@ export class LWWSet implements CRDTImplementation {
     }
 
     /**
-     * Merge sort and and remove duplicates.
-     *
+     * Merge sort and remove duplicates.
      * Unique means that the timestamp and the hash are the same.
-     *
      * @param {MetaListEntryWithHash[]} list1
      * @param {MetaListEntryWithHash[]} list2
      * @returns {MetaListEntryWithHash[]}
@@ -142,7 +142,7 @@ export class LWWSet implements CRDTImplementation {
         list1: MetaListEntryWithHash[],
         list2: MetaListEntryWithHash[]
     ): MetaListEntryWithHash[] {
-        // Merge and tansform the arrays
+        // Merge and transform the arrays
         const mergedList = [...list1, ...list2];
 
         mergedList.sort(comparator);
@@ -167,7 +167,7 @@ export class LWWSet implements CRDTImplementation {
      *       we should rename it. Hashing is CPU
      *
      * @param {MetaListEntry[]} list - List for which to add the hash
-     * @param {Readonly<RecipeRule>} valueRule - Rule used for serilaization
+     * @param {Readonly<RecipeRule>} valueRule - Rule used for serialization
      * @returns {MetaListEntryWithHash[]}
      * @private
      */
@@ -284,7 +284,7 @@ export class LWWSet implements CRDTImplementation {
         // Create maps that have a unique identifier based on the content as key
         // and the value itself as value. They are used to determine added / removed elements
 
-        // #### STEP 2: Convert to 'string content' -> 'jsobject content' ####
+        // #### STEP 2: Convert to 'string content' -> 'js object content' ####
 
         const ruleNoList = constructItemRuleFromListRule(rule);
 

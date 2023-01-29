@@ -3,14 +3,15 @@
  *
  * Usually you won't use those directly, because you don't have access to the private keys.
  *
- * Everything is build on-top of tweetnacl. So you need to be familiar with how tweetnacl works in order to use this
- * safely.
+ * Everything is build on-top of tweetnacl. So you need to be familiar with how tweetnacl works in
+ * order to use this safely.
  *
  * @author Erik Haßlmeyer <erik.hasslmeyer@refinio.net>
  * @copyright REFINIO GmbH 2022
  * @license CC-BY-NC-SA-2.5; portions MIT License
  * @version 0.0.1
  */
+
 import * as tweetnacl from 'tweetnacl';
 import {createError} from '../errors';
 
@@ -37,8 +38,8 @@ export function createSignKeyPair(): SignKeyPair {
 /**
  * Ensure that it is a secret sign key by comparing the length of the data.
  *
- * Note that we cannot really check that it is a secret key, we can just check that the single requirement is met -
- * the length. If the length is right we cast it to the right type.
+ * Note that we cannot really check that it is a secret key, we can just check that the single
+ * requirement is met - the length. If the length is right we cast it to the right type.
  *
  * @param {Uint8Array} data - The Uint8Array with the secret key in it.
  * @returns {SecretSignKey}
@@ -54,8 +55,8 @@ export function ensureSecretSignKey(data: Uint8Array): SecretSignKey {
 /**
  * Ensure that it is a public sign key by comparing the length of the data.
  *
- * Note that we cannot really check that it is a public key, we can just check that the single requirement is met -
- * the length. If the length is right we cast it to the right type.
+ * Note that we cannot really check that it is a public key, we can just check that the single
+ * requirement is met - the length. If the length is right we cast it to the right type.
  *
  * @param {Uint8Array} data - The Uint8Array with the public key in it.
  * @returns {PublicSignKey}
@@ -84,7 +85,8 @@ export function sign(data: Uint8Array, mySecretKey: SecretSignKey): Uint8Array {
  *
  * @param {Uint8Array} data - The data on which the signature was created.
  * @param {Uint8Array} signature - The signature that was created with the sign function
- * @param {PublicSignKey} otherPublicKey - The public key corresponding to the private key used to create the signature
+ * @param {PublicSignKey} otherPublicKey - The public key corresponding to the private key used to
+ *     create the signature
  * @returns {boolean}
  */
 export function signatureVerify(

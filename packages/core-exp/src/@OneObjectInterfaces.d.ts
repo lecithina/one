@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-empty-interface */
+
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
@@ -27,14 +28,10 @@
  * include one.core, such as one.models, and from apps using one.core by direct import or by
  * indirect import e.g. through one.ui (which includes one.models which includes one.core).
  *
- * Any module in any project using one.core directly or indirectly can add their own ONE object
- * and Plan return types by adding to this ambient module name.
- *
  * There are four interface types added to this ambient module namespace:
  * - OneUnversionedObjectInterfaces
  * - OneIdObjectInterfaces
  * - OneVersionedObjectInterfaces
- * - PlanResultTypes
  *
  * See one.core's src/recipes.ts and src/plan.ts for how one.core adds types.
  */
@@ -50,6 +47,4 @@ declare module '@OneObjectInterfaces' {
     export interface OneVersionedObjectInterfaces {}
 
     export interface OneCrdtObjectInterfaces {}
-
-    export interface PlanResultTypes {}
 }

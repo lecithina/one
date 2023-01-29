@@ -45,7 +45,7 @@ import type {
 } from '../recipes';
 import {CORE_RECIPES} from '../recipes';
 import {stringifyWithCircles} from './sorted-stringify';
-import {ruleHasItemType, isListItemType} from './type-checks';
+import {isListItemType, ruleHasItemType} from './type-checks';
 import {getObjTypeName, isInteger, isNumber, isObject, isString} from './type-checks-basic';
 
 /**

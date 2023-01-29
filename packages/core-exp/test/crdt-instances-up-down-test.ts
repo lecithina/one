@@ -1,20 +1,19 @@
-import {expect} from 'chai';
-import {start} from '../lib/logger';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe} from '../lib/recipes';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {getObject} from '../lib/storage';
-import {ensureRecipeObj} from '../lib/util/recipe-checks';
-import * as StorageTestInit from './_helpers';
-import {initCrdtModules} from './_helpers-crdt';
-
 /**
- *  These CRDT tests are intended to test the synchronous use cases.
- *  e.g. Some UI client fetches a CRDT object from the db and the performs multiple update calls.
+ * These CRDT tests are intended to test the synchronous use cases.
+ * e.g. Some UI client fetches a CRDT object from the db and the performs multiple update calls.
+ * @file
  */
 
-// Load the logger module - it will listen on the MessageBus and log certain events
+import {expect} from 'chai';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import type {Recipe} from '../lib/recipes';
+import {getObject} from '../lib/storage-unversioned-objects';
+import {ensureRecipeObj} from '../lib/util/recipe-checks';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import * as StorageTestInit from './_helpers';
+
 start({types: ['error', 'alert']});
 
 // -------------------- Types & Recipes --------------------
@@ -214,17 +213,11 @@ const TEST_RECIPES: Recipe[] = [
     OneSyncTest$OptionalUnversionedLvl2Recipe
 ];
 
-// ---------------------- Tests ----------------------
 describe('CRDT instances up down test suite', () => {
     it('Should initialise instance a second time after closing the first', async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-        await initCrdtModules();
-
         await closeAndDeleteCurrentInstance();
-
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-        await initCrdtModules();
-
         await closeAndDeleteCurrentInstance();
     });
 

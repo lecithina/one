@@ -6,18 +6,58 @@
  */
 
 /**
- * This is a module that is used with a Plan creation function.
+ * Create Access or IdAccess objects giving Chum-sync access for a Person or a group to that
+ * object or ID object (all versions).
  * @module
  */
 
+/**
+ * An `enum` to be used when calling the {@link access.module:ts} `access` module to set access
+ * rights and create {@link IdAccess} or {@link Access} ONE objects.
+ * @global
+ * @typedef {('replace'|'add')} SetAccessMode
+ */
+export type SetAccessMode = (typeof SET_ACCESS_MODE)[keyof typeof SET_ACCESS_MODE];
+
+/**
+ * An array of `SetAccessParam` objects is expected by the {@link access.module:ts|"Lib/access"}
+ * module.
+ * @global
+ * @typedef {object} SetAccessParam
+ * @property {Reference} [object] - A reference to the unversioned or versioned object for which
+ * access rights are set
+ * @property {SHA256IdHash} [id] - An ID reference to the ID object of a versioned object for
+ * which access rights are set *for all current and future versions*
+ * @property {('replace'|'add')} mode - If there already is an Access object, add to its list of
+ * grant hashes or ignore its contents and let the new Access object exclusively use the data
+ * from this new set-access request? The parameter is *mandatory* to force developers to add
+ * this piece of information each time access is set. This is to prevent errors when the code
+ * makes an assumption but during runtime the actual behavior depends on if there is a previous
+ * Access object or not.
+ * @property {SHA256IdHash[]} person - An array of references to Person ID objects to whom
+ * access is granted. All versions of A reference Person ID object are granted access - versions
+ * in space (Person) vs. versions in time (Group) access.
+ * @property {SHA256IdHash[]} group - An array of references to  Group ID objects to whom
+ * access is granted. Only the latest version (at the time of actual access attempt) is granted
+ * access - versions in space (Person) vs. versions in time (Group) access.
+ */
+export interface SetAccessParam {
+    object?: SHA256Hash;
+    id?: SHA256IdHash;
+    person: Array<SHA256IdHash<Person>>;
+    group: Array<SHA256IdHash<Group>>;
+    mode: SetAccessMode;
+}
+
 import {createCachedMetaDataForObj} from './access-cache';
 import {createError} from './errors';
-import type {Access, IdAccess} from './recipes';
-import {getAllVersionMapEntries} from './storage';
-import type {SetAccessParam, VersionedObjectResult, WriteStorageApi} from './storage';
+import type {Access, Group, IdAccess, Person} from './recipes';
 import {SET_ACCESS_MODE} from './storage-base-common';
-import {getObjectByIdObj} from './storage-versioned-objects';
+import type {VersionedObjectResult} from './storage-versioned-objects';
+import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isHash} from './util/type-checks';
+import {getAllVersionMapEntries} from './version-map-query';
 
 /**
  * @private
@@ -53,8 +93,8 @@ function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAc
     // revokes any grants set in the previous version of the Access object. We place no
     // restriction on the `mode`, so it is possible to use mode="add" and an empty array to
     // create a new Access object that is exactly the same as the last one. Whether this writes
-    // anything to storage - it would only affect the version map - depends on the Plan's
-    // `versionMapPolicy`.
+    // anything to storage - it would only affect the version map - depends on the version map
+    // policy (`storeVersionedObject` parameter).
 
     if (
         accessRequest.person !== undefined &&
@@ -93,13 +133,11 @@ async function createCachedMetaData(accessObj: Access | IdAccess): Promise<void>
 /**
  * The function creates an Access object or an IdAccess object
  * @private
- * @param {WriteStorageApi} WriteStorage
  * @param {SetAccessParam} accessRequest
  * @returns {Promise<VersionedObjectResult>}
  * @throws {Error} If there are missing oir conflicting parameters an `Error` is thrown
  */
 async function setAccessForOneObject(
-    WriteStorage: WriteStorageApi,
     accessRequest: SetAccessParam
 ): Promise<VersionedObjectResult<Access | IdAccess>> {
     if (!isSetAccessParam(accessRequest)) {
@@ -136,7 +174,7 @@ async function setAccessForOneObject(
         }
     }
 
-    const acRes = await WriteStorage.storeVersionedObject(accessObj);
+    const acRes = await storeVersionedObject(accessObj);
 
     await createCachedMetaData(accessObj);
 
@@ -153,51 +191,42 @@ async function setAccessForOneObject(
  * If the `person` or `group` array is empty an Access object without grants is created if no
  * previous Access object existed for the given object. If there already is one and `mode` is
  * `mode` is "add" (constant `Storage.SET_ACCESS_MODE.ADD`) only a new version map entry is
- * created (depending on the Plan's options), if `mode` is "replace" a new most current Access
- * object version is created without grants, thereby revoking any access rights that may
- * previously have existed.
+ * created, if `mode` is "replace" a new most current Access object version is created without
+ * grants, thereby revoking any access rights that may previously have existed.
  *
  * @example
  *
  * // Set access right for two objects (Array of two SetAccessParam objects)
  * // Result: Array with two VersionedObjectResult<Access> objects
- * const access: ObjectCreation = await Storage.createManyObjectsThroughPlan(
+ * const access: ObjectCreation = await createAccess([
  *     {
- *         module: '@one/access',
- *         versionMapPolicy: {'*': Storage.VERSION_UPDATES.NONE_IF_LATEST}
+ *         object: objectHash,
+ *         person: [personIdHash, anotherPersonIdHash],
+ *         group: [],
+ *         mode: Storage.SET_ACCESS_MODE.ADD
  *     },
- *     [
- *         {
- *             object: objectHash,
- *             person: [personIdHash, anotherPersonIdHash],
- *             group: [],
- *             mode: Storage.SET_ACCESS_MODE.ADD
- *         },
- *         {
- *             object: objectHash,
- *             person: personIdHash,
- *             group: [],
- *             mode: Storage.SET_ACCESS_MODE.REPLACE
- *         }
- *     ]
- * );
+ *     {
+ *         object: objectHash,
+ *         person: personIdHash,
+ *         group: [],
+ *         mode: Storage.SET_ACCESS_MODE.REPLACE
+ *     }
+ * ]);
  *
  * @static
  * @async
- * @param {WriteStorageApi} WriteStorage - Storage API-object with write functions
  * @param {SetAccessParam[]} accessRequests - An array of object/person-references Reference
  * objects. For each object access rights are created for the corresponding Person objects.
  * @returns {Promise<VersionedObjectResult[]>} Returns the result of writing the Access
  * object.
  */
-export async function createObjects(
-    WriteStorage: WriteStorageApi,
+export async function createAccess(
     accessRequests: SetAccessParam[]
 ): Promise<Array<VersionedObjectResult<Access | IdAccess>>> {
     return await Promise.all(
         accessRequests.map(
             (accessRequest: SetAccessParam): Promise<VersionedObjectResult<Access | IdAccess>> =>
-                setAccessForOneObject(WriteStorage, accessRequest)
+                setAccessForOneObject(accessRequest)
         )
     );
 }

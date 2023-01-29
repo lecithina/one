@@ -84,10 +84,10 @@ type CollectorFn = (
     obj: AnyObject
 ) => void;
 
-import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes';
-import type {SHA256Hash, SHA256IdHash} from './type-checks';
+import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes';
 import type {AnyObject} from './object';
+import type {SHA256Hash, SHA256IdHash} from './type-checks';
 
 /**
  * When encountering nested objects this function concatenates "itemprop" names using "." as

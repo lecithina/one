@@ -112,7 +112,7 @@ export function escapeForHtml(value: string): string {
 
 /**
  * Converts the given array into microdata. Array is ordered by the app.
- * E.g the following array ['string1', 'string2'] will be transformed into this:
+ * E.g. the following array ['string1', 'string2'] will be transformed into this:
  * ```html
  * <ol itemprop="some-item-prop">
  *     <li> string1 </li>
@@ -146,7 +146,7 @@ function convertArrayValueType(newVal: unknown, itemProp: string, valueType: Arr
 
 /**
  * Converts the given bag into microdata. Array is ordered by ONE.
- * E.g the following array ['string1', 'string2'] will be transformed into this:
+ * E.g. the following array ['string1', 'string2'] will be transformed into this:
  * ```html
  * <ul itemprop="some-item-prop">
  *     <li> string1 </li>
@@ -180,7 +180,7 @@ function convertBagType(newVal: unknown, itemProp: string, valueType: BagValue):
 
 /**
  * Converts the given map into microdata.
- * E.g the following map new Map([['key1','string1'],['key2','string2']]) will be transformed into
+ * E.g. the following map new Map([['key1','string1'],['key2','string2']]) will be transformed into
  * this:
  * ```html
  * <dl itemprop="some-item-prop">
@@ -223,7 +223,7 @@ function convertMapType(newVal: unknown, itemProp: string, valueType: MapValue):
 
 /**
  * Converts the given bag into microdata. Array is ordered by ONE.
- * E.g the following set ['string1', 'string2'] will be transformed into this:
+ * E.g. the following set ['string1', 'string2'] will be transformed into this:
  * ```html
  * <ul itemprop="some-item-prop">
  *     <li> string1 </li>
@@ -255,7 +255,7 @@ function convertSetType(newVal: unknown, itemProp: string, valueType: SetValue):
 
 /**
  * Converts the given object into microdata.
- * E.g the following object {foo: 2} will be transformed into this:
+ * E.g. the following object {foo: 2} will be transformed into this:
  * ```html
  * <div itemprop="some-item-prop">
  *     <span itemprop="foo">2</span>
@@ -420,8 +420,9 @@ function convertBooleanType(newVal: unknown, itemProp: string, valueType: Boolea
  * E.g. the following reference 'dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3'
  * will be transformed into this:
  * ```html
- * <a itemprop="some-item-prop" href ="dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3">
- *     dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3
+ * <a itemprop="some-item-prop" href
+ * ="dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3">
+ * dd005c5a25fac365f2d72a113a754a561a9a587530b5a2f1d1ae0ec3874cf5c3
  * </a>
  * ```
  * @param {unknown} newVal

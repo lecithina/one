@@ -1,25 +1,22 @@
-import {expect} from 'chai';
-import {start} from '../lib/logger';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {Recipe} from '../lib/recipes';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {storeUnversionedObject, getObjectWithType} from '../lib/storage-unversioned-objects';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import * as StorageTestInit from './_helpers';
-import {
-    checkLWWSetRecipeRules,
-    checkORSetRecipeRules,
-    initCrdtModules,
-    storeVersionedObjectCRDT
-} from './_helpers-crdt';
-import {getObjectByIdObj} from '../lib/storage';
 /**
- *  These CRDT tests check that the CRDT recipe and metadata generation works as expected.
+ * These CRDT tests check that the CRDT recipe and metadata generation works as expected.
+ * @file
  */
 
-// Load the logger module - it will listen on the MessageBus and log certain events
+import {expect} from 'chai';
+import {storeVersionedObjectCRDT} from '../lib/crdt';
+import type {CrdtRecipe} from '../lib/crdt-recipes';
+import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
+import type {Recipe} from '../lib/recipes';
+import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import {getObjectByIdObj} from '../lib/storage-versioned-objects';
+import type {SHA256Hash} from '../lib/util/type-checks';
+import * as StorageTestInit from './_helpers';
+import {checkLWWSetRecipeRules, checkORSetRecipeRules} from './_helpers-crdt';
+
 start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
@@ -146,11 +143,9 @@ const CRDT_TEST_RECIPES: Recipe[] = [
     OneTest$GenerationUnversionedLevel2Recipe
 ];
 
-// ---------------------- Tests ----------------------
 describe('CRDT check if the metadata generation works.', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
-        await initCrdtModules();
     });
 
     after(closeAndDeleteCurrentInstance);

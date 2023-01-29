@@ -16,8 +16,13 @@ import {
 } from 'base64-js';
 import {createError} from '../errors';
 import type {BLOB, CLOB, HashTypes} from '../recipes';
-import type {FileCreation, FileCreationStatus} from '../storage';
-import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
+import type {
+    FileCreation,
+    FileCreationStatus,
+    SimpleReadStream,
+    SimpleWriteStream,
+    StorageDirTypes
+} from '../storage-base-common';
 import {STORAGE} from '../storage-base-common';
 import {concatenateArrayBuffers} from '../storage-blob';
 import type {OneEventSource} from '../util/one-event-source';
@@ -261,10 +266,6 @@ export function createFileWriteStream(
 ): SimpleWriteStream;
 
 /**
- * This method should not be called directly except for through the Plan, which wraps it to
- * intercept the result (error or success) to put it into the Plan object logging the Plan's
- * file-creating actions.
- *
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
  * @static
@@ -329,7 +330,6 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         } catch (err) {
             const e = createError('SST-CW', err);
             streamEnded = true;
-            // The stream is over, but rethrow to also let the write() as the direct cause fail
             streamTracker.reject(e);
             throw e;
         }
@@ -355,8 +355,10 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             throw err;
         }
 
-        let hash: undefined | SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
-        let status: undefined | FileCreationStatus;
+        // No undefined possible: A failure to computer either value within the try/catch would
+        // lead to the "throw" in the catch handler.
+        let hash: SHA256Hash<E extends 'utf8' ? CLOB : BLOB>;
+        let status: FileCreationStatus;
 
         try {
             // ALLOW GC TO RECLAIM SPACE
@@ -390,7 +392,6 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             }
         } catch (err) {
             const e = createError('SST-END', err);
-            // The stream is over, but rethrow to also let the write() as the direct cause fail
             streamTracker.reject(e);
             throw e;
         } finally {

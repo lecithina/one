@@ -1,10 +1,14 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
+import {isVersionedObject} from '../lib/object-recipes';
 import type {Instance, OneObjectTypes, Person} from '../lib/recipes';
-import type {AnyObjectCreation, VersionUpdatePolicyValues} from '../lib/storage';
-import {createSingleObjectThroughPurePlan, VERSION_UPDATES} from '../lib/storage';
+import type {AnyObjectCreation} from '../lib/storage-base-common';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import type {AnyObject} from '../lib/util/object';
 import {isString} from '../lib/util/type-checks-basic';
+import type {VersionUpdatePolicyValues} from '../lib/version-map-updater';
+import {VERSION_UPDATES} from '../lib/version-map-updater';
 
 // string values because the debug output is much easier to read
 export const FUNCTION = {
@@ -16,7 +20,6 @@ export const FUNCTION = {
     createObj: 'create object',
     getAllVersionMapEntries: 'get all version-map entries',
     onGoingChum: 'forever Chum',
-    moduleTest: 'module test',
     reportMemoryUsage: 'report memory usage'
 } as const;
 
@@ -84,11 +87,9 @@ export async function createObj<T extends OneObjectTypes>(
     object: T,
     policy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<AnyObjectCreation<T>> {
-    return await createSingleObjectThroughPurePlan(
-        {
-            module: '@one/identity',
-            versionMapPolicy: {'*': policy}
-        },
-        object
-    );
+    return (
+        isVersionedObject(object)
+            ? await storeVersionedObject(object, policy)
+            : await storeUnversionedObject(object)
+    ) as AnyObjectCreation<T>;
 }

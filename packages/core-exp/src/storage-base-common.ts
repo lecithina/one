@@ -115,10 +115,7 @@ export interface SimpleReadStream<
  * - A single instance of code that actually uses and manages the stream
  *
  * - An arbitrary number of instances of code not involved with the stream but interested in its
- *   final result. An example is the Plan that provides an object-creating module write-access
- *   functions to create files in ONE storage: It is not involved with the object creation, but
- *   it wants to know the results, so that successes can be logged in the PlanEnd ONE object
- *   written at the end of a Plan.
+ *   final result.
  *
  * The active code gets functions to control the stream.
  *
@@ -153,11 +150,70 @@ export interface SimpleWriteStream<
     promise: Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>;
 }
 
-import type {BLOB, CLOB, Instance} from './recipes';
-import type {FileCreation} from './storage';
+/**
+ * A union type of versioned and unversioned object creation result objects, for any ONE object
+ * type.
+ * @global
+ * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
+ */
+export type AnyObjectCreation<T extends OneObjectTypes = OneObjectTypes> =
+    | UnversionedObjectResult<T extends OneUnversionedObjectTypes ? T : never>
+    | VersionedObjectResult<T extends OneVersionedObjectTypes ? T : never>;
+
+/**
+ * This defines the creation status string constants for files such as ONE microdata files,
+ * CLOBs and BLOBs. This overlaps with the status for unversioned ONE objects because those are
+ * simple text files for the low-level storage API that does not deal with ONE objects but
+ * simple with "files" in the most general sense.
+ *
+ * To check a status don't use the string constants directly (they could be changed!). Use
+ * storage module's exported `CREATION_STATUS` enum (static frozen object) with the properties
+ * `NEW` and `EXISTS`.
+ *
+ * ### Usage
+ *
+ * Instead of using these strings directly please use the
+ * {@link storage-base-common.module:ts.CREATION_STATUS|storage-base-common.CREATION_STATUS}
+ * export of
+ *
+ * ```javascript
+ * import {StorageBaseCommon} from 'storage-base-common');
+ *
+ * // StorageBaseCommon.CREATION_STATUS.NEW
+ * // StorageBaseCommon.CREATION_STATUS.EXISTS
+ * ```
+ * @global
+ * @typedef {("new"|"exists")} FileCreationStatus
+ */
+export type FileCreationStatus = (typeof CREATION_STATUS)[keyof typeof CREATION_STATUS];
+
+/**
+ * Return result object of creating CLOB and BLOB file objects.
+ * @global
+ * @typedef {object} FileCreation
+ * @property {SHA256Hash} hash - The SHA-256 hash of the contents of a versioned ONE object
+ * @property {FileCreationStatus} status - A string constant showing whether the file
+ * already existed or if it had to be created.
+ */
+export interface FileCreation<T extends HashTypes> {
+    hash: SHA256Hash<T>;
+    status: FileCreationStatus;
+}
+
+import type {
+    BLOB,
+    CLOB,
+    HashTypes,
+    Instance,
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypes
+} from './recipes';
+import type {UnversionedObjectResult} from './storage-unversioned-objects';
+import type {VersionedObjectResult} from './storage-versioned-objects';
 import type {AnyObject} from './util/object';
 import type {OneEventSourceConsumer} from './util/one-event-source';
-import type {SHA256IdHash} from './util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 
 /**
  * These static strings describe object creation. If an object did not exist yet - for versioned
@@ -180,38 +236,6 @@ import type {SHA256IdHash} from './util/type-checks';
 export const CREATION_STATUS = {
     NEW: 'new',
     EXISTS: 'exists'
-} as const;
-
-/**
- * This structure provides meaningful names for a set of internal constants used to determine
- * the version map update policy when executing a Plan and creating versioned objects.
- * The meaning of these values is explained under
- * {@link VersionMapUpdatePolicy|`VersionMapUpdatePolicy`}.
- * **Always use the names (keys) on this structure, never use the values themselves!**
- *
- * Enum-symbols for internally used numbers that indicate the desired version map policy for
- * version map updates after object creation or Plan rerun.
- *
- * **Never use the numeric values,** always use the symbol, i.e. the key in `VERSION_UPDATES`
- * exported from here.
- *
- * ```
- * {
- *   ALWAYS: 1,
- *   NONE: 2,
- *   NONE_IF_LATEST: 3,
- * }
- * ```
- * @static
- * @type {object}
- * @property {1} ALWAYS
- * @property {2} NONE
- * @property {3} NONE_IF_LATEST
- */
-export const VERSION_UPDATES = {
-    ALWAYS: 1,
-    NONE: 2,
-    NONE_IF_LATEST: 3
 } as const;
 
 /**
@@ -248,7 +272,7 @@ export const STORAGE = {
  * @global
  * @typedef {'objects'|'tmp'|'rmaps'|'vmaps'|'acache'|'private'} StorageDirTypes
  */
-export type StorageDirTypes = typeof STORAGE[keyof typeof STORAGE];
+export type StorageDirTypes = (typeof STORAGE)[keyof typeof STORAGE];
 
 /**
  * Used to ensure createTempFileName() creates unique names.
