@@ -89,6 +89,19 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
 }
 
 /**
+ * Used by module settings-store at least, meant for any module that needs to write outside and
+ * above the instance storage directories under BASE_DIR/INSTANCE_ID/[objects|tmp|vmap|rmap|...].
+ *
+ * Also useful if setBaseDirOrName was called without a parameter, so that the default name was
+ * used. In that case, if app code wants to find out that default, this function can be called.
+ * @static
+ * @returns {string}
+ */
+export function getBaseDirOrName(): string {
+    throw createError('DUMMY');
+}
+
+/**
  *
  * @static
  * @async
