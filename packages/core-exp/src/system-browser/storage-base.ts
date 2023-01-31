@@ -165,6 +165,23 @@ export function setBaseDirOrName(name: string = DEFAULT_BASE_NAME): void {
 }
 
 /**
+ * Used by module settings-store at least, meant for any module that needs to write outside and
+ * above the instance storage directories under BASE_DIR/INSTANCE_ID/[objects|tmp|vmap|rmap|...].
+ *
+ * Also useful if setBaseDirOrName was called without a parameter, so that the default name was
+ * used. In that case, if app code wants to find out that default, this function can be called.
+ * @static
+ * @returns {string}
+ */
+export function getBaseDirOrName(): string {
+    if (BASE_NAME === undefined) {
+        throw createError('SB-NO-INIT1');
+    }
+
+    return BASE_NAME;
+}
+
+/**
  * **BROWSER ONLY**
  * This function is not part of the public ONE API. It is exported for other one.core system-browser
  * storage modules.
