@@ -181,7 +181,8 @@ module.exports = {
         'func-style': ['error', 'declaration', {allowArrowFunctions: true}],
         // Enforce consistent line breaks inside function parentheses - off, conflicts with prettier
         'function-paren-newline': ['off'],
-        'generator-star-spacing': ['error', {before: false, after: true}],
+        // Handlöed by prettier
+        'generator-star-spacing': ['off', {before: false, after: true}],
         // Disallow require() outside the top-level module scope
         'global-require': 'error',
         'key-spacing': ['error', {beforeColon: false, afterColon: true}],
@@ -397,7 +398,7 @@ module.exports = {
         'space-before-function-paren': [
             'error',
             {
-                anonymous: 'never',
+                anonymous: 'always',
                 named: 'never',
                 asyncArrow: 'always'
             }
