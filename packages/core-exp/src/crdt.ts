@@ -48,7 +48,8 @@ import {
     getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject,
-    storeVersionedObjectOmitVersionMap
+    storeVersionedObjectOmitVersionMap,
+    versionedObjEvent
 } from './storage-versioned-objects';
 import {readUTF8TextFile} from './system/storage-base';
 import {iterateArrayFromEnd} from './util/function';
@@ -646,13 +647,17 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
         VERSION_UPDATES.NONE_IF_LATEST
     );
 
-    return {
+    const objCreationResult = {
         obj,
         status: vmapResult.status,
         timestamp: vmapResult.timestamp,
         hash: metadata.data,
         idHash: objId as any // TODO THIS TS ERROR IS SO USELESS!
     };
+
+    versionedObjEvent.dispatch(objCreationResult);
+
+    return objCreationResult;
 }
 
 /**
