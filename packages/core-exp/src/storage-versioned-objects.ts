@@ -96,6 +96,7 @@ import {clone} from './util/clone-object';
 import {calculateIdHashOfObj} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
+import {serializeWithType} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isObject} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
@@ -228,47 +229,52 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         // This is a string: We know we have a versioned object, so we will not get undefined
         extractIdObject(objMicrodata) as string
     )) as unknown as SHA256IdHash<T>;
-    // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
-    // error, so subsequent "then()" steps chained to this one below are not executed. We don't
-    // check for existence of the object because we subscribe to the node.js philosophy of not
-    // adding a useless I/O call when we get the exact same information when we try to write to
-    // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
-    // already exists we don't want to update the version map, but we simply do nothing.
-    const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
 
-    // Optional, an optimization. If we don't put it into the cache, and it is queried, it would
-    // have to be loaded from storage and calculated. We assume that there is a significant
-    // probability that when we store a versioned object its ID hash will be needed very soon,
-    // for example to write reverse maps when shortly hereafter another object is written
-    // referencing this one.
-    setIdHash(objFileWriteResult.hash, objId);
+    async function serializedStore(): Promise<VersionedObjectResult<T>> {
+        // THE MAIN STEP. If this object already exists the promise will be *rejected* with an
+        // error, so subsequent "then()" steps chained to this one below are not executed. We don't
+        // check for existence of the object because we subscribe to the node.js philosophy of not
+        // adding a useless I/O call when we get the exact same information when we try to write to
+        // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
+        // already exists we don't want to update the version map, but we simply do nothing.
+        const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
 
-    // The reverse and version map updates are independent and can be run in parallel.
-    const [, {status, timestamp}] = await Promise.all([
-        reverseMapUpdater(clonedObj, objFileWriteResult),
-        createVersionMapOrAppendEntry(
-            objId, // map filename
-            objFileWriteResult.hash, // value
-            objFileWriteResult.status, // 'NEW' or 'EXISTS'
-            versionMapUpdatePolicy
-        )
-    ]);
+        // Optional, an optimization. If we don't put it into the cache, and it is queried, it would
+        // have to be loaded from storage and calculated. We assume that there is a significant
+        // probability that when we store a versioned object its ID hash will be needed very soon,
+        // for example to write reverse maps when shortly hereafter another object is written
+        // referencing this one.
+        setIdHash(objFileWriteResult.hash, objId);
 
-    if (status === CREATION_STATUS.NEW) {
-        await storeIdObject(obj);
+        // The reverse and version map updates are independent and can be run in parallel.
+        const [, {status, timestamp}] = await Promise.all([
+            reverseMapUpdater(clonedObj, objFileWriteResult),
+            createVersionMapOrAppendEntry(
+                objId, // map filename
+                objFileWriteResult.hash, // value
+                objFileWriteResult.status, // 'NEW' or 'EXISTS'
+                versionMapUpdatePolicy
+            )
+        ]);
+
+        if (status === CREATION_STATUS.NEW) {
+            await storeIdObject(obj);
+        }
+
+        const objCreationResult: VersionedObjectResult<T> = {
+            obj: clonedObj,
+            hash: objFileWriteResult.hash,
+            idHash: objId,
+            status: objFileWriteResult.status,
+            timestamp
+        };
+
+        versionedObjEvent.dispatch(objCreationResult);
+
+        return objCreationResult;
     }
 
-    const objCreationResult: VersionedObjectResult<T> = {
-        obj: clonedObj,
-        hash: objFileWriteResult.hash,
-        idHash: objId,
-        status: objFileWriteResult.status,
-        timestamp
-    };
-
-    versionedObjEvent.dispatch(objCreationResult);
-
-    return objCreationResult;
+    return serializeWithType(`ID ${objId}`, serializedStore);
 }
 
 /**
