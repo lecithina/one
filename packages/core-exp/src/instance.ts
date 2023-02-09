@@ -293,7 +293,7 @@ export async function initInstance({
 }
 
 /**
- * @TODO REMOVE THIS FUNCTION - Just call instance-updater directly. This is a remnant from when
+ * TODO REMOVE THIS FUNCTION - Just call instance-updater directly. This is a remnant from when
  * calling that module was cumbersome because it was a Plan module.
  *
  * Adds a recipe consisting of an array of objects of type RecipeRule for the given type
