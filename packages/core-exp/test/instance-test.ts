@@ -11,7 +11,9 @@ import {
     instanceExists
 } from '../lib/instance';
 import {setBaseDirOrName} from '../lib/system/storage-base';
+import {wait} from '../lib/util/promise';
 import * as StorageTestInit from './_helpers';
+import {RECIPES} from './_register-types';
 
 const instanceOptions: InstanceOptions = {
     name: 'instance-function-tests',
@@ -110,6 +112,30 @@ describe('Instance tests', async () => {
         const instanceIdHash = getInstanceIdHash();
 
         expect(calculatedInstanceIdHash).to.equal(instanceIdHash);
+
+        await closeAndDeleteCurrentInstance();
+    });
+
+    it('should initialize an instance with duplicated recipes', async () => {
+        // Duplicated recipes lead to an error because storeVersionedObject was not
+        // "transaction-safe" and creating the same object at the same time lead to version map
+        // updater being called with creation status "exists", but no version map for that first
+        // creation had run yet. So for a few milliseconds there was an undefined state -
+        // because whenever creation status is "exists" there MUST already be a version map.
+        // Except for right within the not-a-transaction creation of the very first object under
+        // an ID hash.
+        try {
+            await initInstance(
+                Object.assign({}, instanceOptions, {initialRecipes: [...RECIPES, ...RECIPES]})
+            );
+        } catch (err) {
+            await wait(250);
+            await StorageTestInit.remove(instanceOptions.name, instanceOptions.email);
+            throw err;
+        }
+
+        const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
+        expect(exists).to.be.true;
 
         await closeAndDeleteCurrentInstance();
     });
