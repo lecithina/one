@@ -14,10 +14,7 @@
         "importHelpers": false,
         "importsNotUsedAsValues": "error",
         "isolatedModules": false,
-        "lib": [
-            "esnext",
-            "dom"
-        ],
+        "lib": ["esnext", "dom"],
         "module": "CommonJS",
         "moduleResolution": "node",
         "newLine": "LF",
@@ -36,8 +33,5 @@
         "allowUnreachableCode": false
     },
     "exclude": [],
-    "include": [
-        "./*.ts",
-        "./**/*.ts"
-    ]
+    "include": ["./*.ts", "./**/*.ts"]
 }
