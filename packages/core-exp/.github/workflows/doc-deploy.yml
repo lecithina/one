@@ -1,8 +1,10 @@
 name: Generate & deploy documentation
 
 on:
-    release:
-        types: [published]
+    # release:
+    #     types: [published]
+    push:
+        branches: [master]
 
 jobs:
     documentation:
