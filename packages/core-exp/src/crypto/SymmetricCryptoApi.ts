@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import type {Nonce, SymmetricKey} from './encryption';
+import type {Nonce, SymmetricKey, PublicKey} from './encryption';
 import {
     symmetricDecrypt,
     symmetricDecryptWithEmbeddedNonce,
@@ -64,5 +64,22 @@ export class SymmetricCryptoApi {
      */
     decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array): Uint8Array {
         return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, this.#symmetricKey);
+    }
+}
+
+/**
+ * Stores the keys that were used to derive the symmetric crypto API within this object.
+ *
+ * This convenience wrapper makes many interfaces much easier, because they don't need to pass
+ * around the keys all the time.
+ */
+export class SymmetricCryptoApiWithKeys extends SymmetricCryptoApi {
+    readonly localPublicKey: PublicKey;
+    readonly remotePublicKey: PublicKey;
+
+    constructor(symmetricKey: SymmetricKey, localPublicKey: PublicKey, remotePublicKey: PublicKey) {
+        super(symmetricKey);
+        this.localPublicKey = localPublicKey;
+        this.remotePublicKey = remotePublicKey;
     }
 }

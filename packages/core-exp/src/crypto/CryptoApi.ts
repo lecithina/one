@@ -16,7 +16,7 @@ import {
 } from './encryption';
 import type {PublicSignKey, SignKeyPair} from './sign';
 import {sign} from './sign';
-import {SymmetricCryptoApi} from './SymmetricCryptoApi';
+import {SymmetricCryptoApi, SymmetricCryptoApiWithKeys} from './SymmetricCryptoApi';
 
 /**
  * This api is a wrapper for crypto functions that operate on secret keys.
@@ -114,12 +114,30 @@ export class CryptoApi {
      * @param {PublicKey} otherPublicKey
      * @returns {EncryptionApi}
      */
-    encryptionApiWith(otherPublicKey: PublicKey): SymmetricCryptoApi {
+    createEncryptionApiWith(otherPublicKey: PublicKey): SymmetricCryptoApi {
         const symmetricKey = deriveSymmetricKeyFromKeypair(
             this.#encryptionKeyPair.secretKey,
             otherPublicKey
         );
         return new SymmetricCryptoApi(symmetricKey);
+    }
+
+    /**
+     * Same as createCryptoApiWith, but we also store the public keys of the participants.
+     *
+     * @param {PublicKey} otherPublicKey
+     * @returns {SymmetricCryptoApi}
+     */
+    createEncryptionApiWithKeysWith(otherPublicKey: PublicKey): SymmetricCryptoApiWithKeys {
+        const symmetricKey = deriveSymmetricKeyFromKeypair(
+            this.#encryptionKeyPair.secretKey,
+            otherPublicKey
+        );
+        return new SymmetricCryptoApiWithKeys(
+            symmetricKey,
+            this.publicEncryptionKey,
+            otherPublicKey
+        );
     }
 
     /**
