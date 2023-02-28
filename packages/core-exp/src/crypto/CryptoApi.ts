@@ -114,7 +114,7 @@ export class CryptoApi {
      * @param {PublicKey} otherPublicKey
      * @returns {EncryptionApi}
      */
-    createEncryptionApiWith(otherPublicKey: PublicKey): SymmetricCryptoApi {
+    createEncryptionApiWithPerson(otherPublicKey: PublicKey): SymmetricCryptoApi {
         const symmetricKey = deriveSymmetricKeyFromKeypair(
             this.#encryptionKeyPair.secretKey,
             otherPublicKey
@@ -128,7 +128,7 @@ export class CryptoApi {
      * @param {PublicKey} otherPublicKey
      * @returns {SymmetricCryptoApi}
      */
-    createEncryptionApiWithKeysWith(otherPublicKey: PublicKey): SymmetricCryptoApiWithKeys {
+    createEncryptionApiWithKeysAndPerson(otherPublicKey: PublicKey): SymmetricCryptoApiWithKeys {
         const symmetricKey = deriveSymmetricKeyFromKeypair(
             this.#encryptionKeyPair.secretKey,
             otherPublicKey

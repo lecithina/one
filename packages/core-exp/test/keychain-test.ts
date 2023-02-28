@@ -84,8 +84,12 @@ describe('Default keys keychain unlock test', function cryptoTests() {
         const person1CryptoApi = await createCryptoApiFromDefaultKeys(person1Result.idHash);
         const person2CryptoApi = await createCryptoApiFromDefaultKeys(person2Result.idHash);
 
-        const api1 = person1CryptoApi.createEncryptionApiWith(person2Keys.publicEncryptionKey);
-        const api2 = person2CryptoApi.createEncryptionApiWith(person1Keys.publicEncryptionKey);
+        const api1 = person1CryptoApi.createEncryptionApiWithPerson(
+            person2Keys.publicEncryptionKey
+        );
+        const api2 = person2CryptoApi.createEncryptionApiWithPerson(
+            person1Keys.publicEncryptionKey
+        );
 
         const value1 = new Uint8Array([0, 2, 4]);
         const cypherAndNonce = api1.encryptAndEmbedNonce(value1);
