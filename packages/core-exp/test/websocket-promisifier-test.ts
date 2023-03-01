@@ -156,7 +156,7 @@ describe('WebSocket promisifier and Streams tests', () => {
 
     let fileCreationResult: UnversionedObjectResult<OneTest$ReferenceTest>;
 
-    const commServerUrl = 'ws://127.0.0.1:8000/';
+    const commServerUrl = 'ws://localhost:8000/';
     const connectionPartner = 'tests-' + UUID;
 
     before(async () => {
