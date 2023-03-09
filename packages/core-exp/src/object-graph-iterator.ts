@@ -93,10 +93,11 @@ export const ID_LINK_ITERATION = {
 } as const;
 
 /**
- * @private
+ * The actual numeric values of the {@link ID_LINK_ITERATION} enum (object).
+ * @global
  * @type {Set<0 | 1 | 2 | 3>}
  */
-const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
+export const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
 
 /**
  * The options object parameter of the
