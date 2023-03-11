@@ -96,7 +96,7 @@ export interface InstanceOptions {
 // folder. This line tells tsc to include this file so that there are no problems.
 // import './@OneObjectInterfaces';
 
-import {clearCrdtRuntimeSets} from './crdt-recipes';
+import {clearCrdtRuntimeSets, isCrdtObjectRecipe, registerCrdtRecipeName} from './crdt-recipes';
 import type {KeyPair} from './crypto/encryption';
 import type {SignKeyPair} from './crypto/sign';
 import {createError} from './errors';
@@ -112,6 +112,7 @@ import {
 } from './object-recipes';
 import type {
     Instance,
+    OneCrdtObjectTypeNames,
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
     Person,
@@ -273,7 +274,15 @@ export async function initInstance({
         )
     ).filter(recipe => !hasRecipe(recipe.name));
 
-    recipes.map(recipe => addRecipeToRuntime(recipe));
+    recipes.map(recipe => {
+        // TODO It is a bit of a hack, Reason: REFINIO-675 "CRDT Meta recipes not internally
+        //  registered when loaded from Instance"
+        if (isCrdtObjectRecipe(recipe)) {
+            registerCrdtRecipeName(recipe.name as OneCrdtObjectTypeNames);
+        }
+
+        return addRecipeToRuntime(recipe);
+    });
 
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
     instance.obj.enabledReverseMapTypesForIdObjects.forEach((props, type) =>
