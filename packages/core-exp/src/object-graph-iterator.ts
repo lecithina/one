@@ -220,10 +220,10 @@ export function createStopIteratorError(): StopIteratorError {
  * @param {boolean} isId - If `true` the hash is an ID hash
  * @param {Array<SHA256Hash|SHA256IdHash>} path
  * @param {ObjectGraphIteratorOptions} options
- * @param {Set<SHA256Hash|SHA256IdHash>} [seenHashes] - Internal parameter to avoid duplicates. It
- * is supposed to be set to a new empty Set at the beginning of the iteration, so when calling
- * this function this should be a new empty Set or undefined. Subsequent recursive iteration
- * passes this Set through so that it is "global" for all iterations.
+ * @param {Set<SHA256Hash|SHA256IdHash>} [visited] - Internal parameter to avoid duplicates.
+ * It is supposed to be set to a new empty Set at the beginning of the iteration, so when
+ * calling this function this should be a new empty Set or undefined. Subsequent recursive
+ * iteration passes this Set through so that it is "global" for all iterations.
  * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
  * resolves with `true` when the iteration completed, i.e. all objects in the graph were
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
@@ -234,7 +234,7 @@ async function walk(
     isId: boolean,
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>,
     {cb, idLinkIteration, topDown, rootCreationTimestamp, includeFileSize}: WalkerOptions,
-    seenHashes: Set<SHA256Hash | SHA256IdHash> = new Set()
+    visited: Set<SHA256Hash | SHA256IdHash> = new Set()
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data.
@@ -247,7 +247,7 @@ async function walk(
     }
 
     // Every node is iterated over only once no matter how often it appears in the graph
-    if (seenHashes.has(hash)) {
+    if (visited.has(hash)) {
         return;
     }
 
@@ -259,7 +259,7 @@ async function walk(
         includeFileSize
     } as const;
 
-    seenHashes.add(hash);
+    visited.add(hash);
 
     const obj = isId
         ? await getIdObject(hash as SHA256IdHash)
@@ -335,13 +335,13 @@ async function walk(
     // want a guarantee we would have to copy this array. I'm not doing that now to save the memory.
     for (const childHash of links.references) {
         // eslint-disable-next-line no-await-in-loop
-        await walk(childHash, false, newPath, options, seenHashes);
+        await walk(childHash, false, newPath, options, visited);
     }
 
     if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
         for (const childHash of links.idReferences) {
             // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, true, newPath, options, seenHashes);
+            await walk(childHash, true, newPath, options, visited);
         }
     }
 
@@ -374,7 +374,7 @@ async function walk(
                     rootCreationTimestamp: timestamp,
                     includeFileSize
                 },
-                seenHashes
+                visited
             );
         }
     }
