@@ -133,6 +133,19 @@ export function isCrdtMetaObjectTypeNameForCrdtObjectTypeName(
 }
 
 /**
+ * When loading already installed recipes from the instance on instance startup the names of
+ * CRDT recipes need to be registered in two module-internal sets for teh CRDT and the CRDT-meta
+ * recipe type name.
+ * @param {OneCrdtObjectTypeNames} crdtTypeName
+ * @returns {undefined}
+ */
+export function registerCrdtRecipeName(crdtTypeName: OneCrdtObjectTypeNames): void {
+    const crdtMetaRecipeName: OneCrdtMetaObjectTypeNames = `${crdtTypeName}CrdtMeta`;
+    crdtTypes.add(crdtTypeName);
+    crdtMetaTypes.add(crdtMetaRecipeName);
+}
+
+/**
  * Function for generating the meta recipe for a crdt based recipe.
  *
  * This also registers the passed recipe as CRDT recipe, so that the is* functions in this module
