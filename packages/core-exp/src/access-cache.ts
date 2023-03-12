@@ -19,6 +19,7 @@ export type AccessCacheData = Array<
 
 import type {IteratorCbParam} from './object-graph-iterator';
 import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
+import {HashLinkType} from './object-to-microdata';
 import type {CLOB} from './recipes';
 import type {FileCreation} from './storage-base-common';
 import {CREATION_STATUS, STORAGE} from './storage-base-common';
@@ -71,11 +72,11 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<File
 
         const type =
             // Four options according to IteratorCbParam union type
-            data.type === 'hash'
+            data.type === HashLinkType.OBJ
                 ? data.obj.$type$
-                : data.type === 'id'
+                : data.type === HashLinkType.ID
                 ? `[ID] ${data.obj.$type$}`
-                : data.type === 'blob'
+                : data.type === HashLinkType.BLOB
                 ? 'BLOB'
                 : 'CLOB';
 

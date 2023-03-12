@@ -68,6 +68,8 @@ import {
     isVersionedObject,
     resolveRuleInheritance
 } from './object-recipes';
+import type {HashLinkTypeNames} from './object-to-microdata';
+import {HashLinkType} from './object-to-microdata';
 import type {
     BagValue,
     MapValue,
@@ -536,10 +538,10 @@ async function parseMicrodataByTheExpectedType(
                 : valueStr;
         }
         case 'referenceToObj': {
-            return await parseInnerObject(CONTEXT, valueType.allowedTypes, rule, 'obj');
+            return await parseInnerObject(CONTEXT, valueType.allowedTypes, rule, HashLinkType.OBJ);
         }
         case 'referenceToId': {
-            return await parseInnerObject(CONTEXT, valueType.allowedTypes, rule, 'id');
+            return await parseInnerObject(CONTEXT, valueType.allowedTypes, rule, HashLinkType.ID);
         }
         case 'referenceToClob': {
             return await parseInnerClob(CONTEXT, rule);
@@ -837,7 +839,7 @@ async function parseInnerObject(
     CONTEXT: ParseContext,
     expectedType: Set<OneObjectTypeNames | '*'>,
     rule: RecipeRule,
-    referenceTo: 'obj' | 'id'
+    referenceTo: Extract<'obj' | 'id', HashLinkTypeNames>
 ): Promise<SHA256Hash | SHA256IdHash | undefined> {
     const value = parseInnerHeader(CONTEXT, expectedType, rule.itemprop);
 
