@@ -25,7 +25,7 @@
  */
 
 export interface IteratorCbParamHashType {
-    type: 'hash';
+    type: typeof HashLinkType.OBJ;
     hash: SHA256Hash;
     obj: OneObjectTypes;
     links: LinkedObjectsHashList;
@@ -35,7 +35,7 @@ export interface IteratorCbParamHashType {
 }
 
 export interface IteratorCbParamIdType {
-    type: 'id';
+    type: typeof HashLinkType.ID;
     hash: SHA256IdHash;
     obj: OneIdObjectTypes;
     links: LinkedObjectsHashList;
@@ -45,7 +45,7 @@ export interface IteratorCbParamIdType {
 }
 
 export interface IteratorCbParamBlobType {
-    type: 'blob';
+    type: typeof HashLinkType.BLOB;
     hash: SHA256Hash<BLOB>;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
     createdAtOrBefore?: number;
@@ -53,7 +53,7 @@ export interface IteratorCbParamBlobType {
 }
 
 export interface IteratorCbParamClobType {
-    type: 'clob';
+    type: typeof HashLinkType.CLOB;
     hash: SHA256Hash<CLOB>;
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
     createdAtOrBefore?: number;
@@ -178,6 +178,7 @@ export interface HashAndIdHashAndTimestamp<
 }
 
 import {createError} from './errors';
+import {HashLinkType} from './object-to-microdata';
 import type {
     BLOB,
     CLOB,
@@ -284,7 +285,7 @@ async function walk(
               size
           } as const)
         : ({
-              type: 'hash',
+              type: HashLinkType.OBJ,
               hash: hash as SHA256Hash,
               obj: obj as OneObjectTypes,
               links,
@@ -309,7 +310,7 @@ async function walk(
             // THe "as const" does not really serve a purpose, I just donÄt *want* anyone to
             // write code that changes the object given to their callback function. Overzealous?
             await cb({
-                type: 'blob',
+                type: HashLinkType.BLOB,
                 hash: blobHash,
                 path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,
@@ -319,7 +320,7 @@ async function walk(
 
         for (const clobHash of links.clobs) {
             await cb({
-                type: 'clob',
+                type: HashLinkType.CLOB,
                 hash: clobHash,
                 path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,
@@ -384,7 +385,7 @@ async function walk(
 
         for (const blobHash of links.blobs) {
             await cb({
-                type: 'blob',
+                type: HashLinkType.BLOB,
                 hash: blobHash,
                 path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,
@@ -394,7 +395,7 @@ async function walk(
 
         for (const clobHash of links.clobs) {
             await cb({
-                type: 'clob',
+                type: HashLinkType.CLOB,
                 hash: clobHash,
                 path: newPath,
                 createdAtOrBefore: rootCreationTimestamp,

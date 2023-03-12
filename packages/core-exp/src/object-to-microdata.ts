@@ -63,7 +63,20 @@
  * Hash link type identifier strings returned by {@link getHashLinkTypeFromRule}
  * @typedef {'obj'|'id'|'clob'|'blob'} HashLinkTypeStrings
  */
-export type HashLinkType = 'obj' | 'id' | 'clob' | 'blob';
+export type HashLinkTypeNames = 'obj' | 'id' | 'clob' | 'blob';
+
+/**
+ * Enum for the various reference hash types that can occur in a ONE object. They directly
+ * correspond to the reference types in module object-find-link's {@link LinkedObjectsHashList}
+ * @global
+ * @type {{BLOB: 'blob', CLOB: 'clob', OBJ: 'obj', ID: 'id'}}
+ */
+export const HashLinkType = {
+    OBJ: 'obj',
+    BLOB: 'blob',
+    CLOB: 'clob',
+    ID: 'id'
+} as const;
 
 import {createError} from './errors';
 import {getRecipe, resolveRuleInheritance} from './object-recipes';
@@ -447,15 +460,15 @@ function convertReferenceType(newVal: unknown, itemProp: string): string {
  * @param {RecipeRule} type
  * @returns {"obj" | "id" | "clob" | "blob" | void}
  */
-export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkType | void {
+export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkTypeNames | void {
     return type === 'referenceToObj'
-        ? 'obj'
+        ? HashLinkType.OBJ
         : type === 'referenceToId'
-        ? 'id'
+        ? HashLinkType.ID
         : type === 'referenceToBlob'
-        ? 'blob'
+        ? HashLinkType.BLOB
         : type === 'referenceToClob'
-        ? 'clob'
+        ? HashLinkType.CLOB
         : undefined;
 }
 

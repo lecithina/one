@@ -15,14 +15,14 @@
  * @typedef {object} ImploderSectionWithReference
  * @property {number} start
  * @property {number} end
- * @property {HashLinkType} hashLinkType
+ * @property {HashLinkTypeNames} hashLinkType
  * @property {SHA256Hash|SHA256IdHash} reference
  */
 interface ImploderSectionWithReference {
     start: number;
     end: number;
     hash: SHA256Hash | SHA256IdHash;
-    hashLinkType: HashLinkType;
+    hashLinkType: HashLinkTypeNames;
 }
 
 /**
@@ -42,12 +42,12 @@ interface ImploderSectionWithMicrodata {
 
 /**
  * @private
- * @typedef {function(string,object[],HashLinkType):Promise<string>} GetFileFn
+ * @typedef {function(string,object[],HashLinkTypeNames):Promise<string>} GetFileFn
  */
 type GetFileFn = (
     rule: RecipeRule,
     reference: SHA256Hash | SHA256IdHash,
-    hashLinkType: HashLinkType
+    hashLinkType: HashLinkTypeNames
 ) => Promise<string>;
 
 /**
@@ -62,8 +62,8 @@ type MapFn = (
 import {createError} from './errors';
 import {parseHeader} from './microdata-to-object';
 import {getRecipe} from './object-recipes';
-import type {HashLinkType} from './object-to-microdata';
-import {escapeForHtml} from './object-to-microdata';
+import type {HashLinkTypeNames} from './object-to-microdata';
+import {escapeForHtml, HashLinkType} from './object-to-microdata';
 import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes';
 import {readBlobAsBase64} from './storage-blob';
 import {getIdHash} from './storage-id-hash-cache';
@@ -159,7 +159,7 @@ export function findAllReferenceHashes(
         const hashLinkType = microdata.substring(
             hashLinkBegin,
             microdata.indexOf('"', hashLinkBegin)
-        ) as HashLinkType;
+        ) as HashLinkTypeNames;
 
         // FROM HERE ON ALL LENGTHS ARE FIXED
 
@@ -224,7 +224,7 @@ function createGetFile(
     return async function getFile(
         rule: RecipeRule,
         reference: SHA256Hash | SHA256IdHash,
-        hashLinkType: HashLinkType
+        hashLinkType: HashLinkTypeNames
     ): Promise<string> {
         let microdata = '';
         // If it is an ID reference one concrete version has to be chosen
@@ -233,10 +233,10 @@ function createGetFile(
                 ? await idReferenceCallback(reference as SHA256IdHash)
                 : (reference as SHA256Hash<HashTypes>);
 
-        if (hashLinkType === 'obj' || hashLinkType === 'id') {
+        if (hashLinkType === HashLinkType.OBJ || hashLinkType === HashLinkType.ID) {
             // Recursion: implode the included object itself before including it
             const data = await implodeMicrodata(await readUTF8TextFile(hash), idReferenceCallback);
-            const idHash = hashLinkType === 'id' ? await getIdHash(hash) : undefined;
+            const idHash = hashLinkType === HashLinkType.ID ? await getIdHash(hash) : undefined;
 
             // INJECT the "itemprop" and also attribute(s) with the Reference hash
             // attribute of the property with the reference. This changes the opening tag of
@@ -250,12 +250,12 @@ function createGetFile(
                 (idHash ? ` data-id-hash="${idHash}">` : '>') +
                 data +
                 '</span>';
-        } else if (hashLinkType === 'clob') {
+        } else if (hashLinkType === HashLinkType.CLOB) {
             microdata =
                 `<span itemprop="${rule.itemprop}" data-hash="${hash}">` +
                 escapeForHtml(await readUTF8TextFile(hash)) +
                 '</span>';
-        } else if (hashLinkType === 'blob') {
+        } else if (hashLinkType === HashLinkType.BLOB) {
             microdata =
                 `<span itemprop="${rule.itemprop}" data-hash="${hash}">` +
                 (await readBlobAsBase64(hash as SHA256Hash<BLOB>)) +

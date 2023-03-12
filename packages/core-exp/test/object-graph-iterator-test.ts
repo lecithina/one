@@ -323,7 +323,7 @@ describe('Object graph iterator test', () => {
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
                 // create loops back to a higher level object.
-                if (o.type === 'hash' || o.type === 'id') {
+                if (o.type === 'obj' || o.type === 'id') {
                     for (const h of o.links.references) {
                         expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
                     }
@@ -430,7 +430,7 @@ describe('Object graph iterator test', () => {
                 // Test that all dependencies - excl. ID reference dependencies - have already
                 // been seen. We can make no such guarantee for ID references since they may
                 // create loops back to a higher level object.
-                if (o.type === 'hash' || o.type === 'id') {
+                if (o.type === 'obj' || o.type === 'id') {
                     for (const h of o.links.references) {
                         expect(seqBottomUp.findIndex(item => item[0] === h)).to.be.above(-1);
                     }
@@ -691,26 +691,26 @@ describe('Object graph iterator test', () => {
 
         expect(seqBottomUp.length).to.equal(20);
         expect(seqBottomUp).to.deep.equal([
-            ['hash', getHash('o111'), ['root', 'o1', 'o11']],
+            ['obj', getHash('o111'), ['root', 'o1', 'o11']],
             ['id', getIdHash('o1'), ['root', 'o1', 'o11']],
-            ['hash', getHash('o11'), ['root', 'o1']],
-            ['hash', getHash('o12'), ['root', 'o1']],
-            ['hash', getHash('o1'), ['root']],
-            ['hash', getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
+            ['obj', getHash('o11'), ['root', 'o1']],
+            ['obj', getHash('o12'), ['root', 'o1']],
+            ['obj', getHash('o1'), ['root']],
+            ['obj', getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
             ['id', getIdHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
-            ['hash', getHash('o2111'), ['root', 'o2', 'o21', 'o211']],
-            ['hash', getHash('o211'), ['root', 'o2', 'o21']],
-            ['hash', getHash('o21'), ['root', 'o2']],
-            ['hash', getHash('o22'), ['root', 'o2']],
+            ['obj', getHash('o2111'), ['root', 'o2', 'o21', 'o211']],
+            ['obj', getHash('o211'), ['root', 'o2', 'o21']],
+            ['obj', getHash('o21'), ['root', 'o2']],
+            ['obj', getHash('o22'), ['root', 'o2']],
             ['id', getIdHash('o21111'), ['root', 'o2', 'o23']],
-            ['hash', getHash('o23'), ['root', 'o2']],
-            ['hash', getHash('o24'), ['root', 'o2']],
-            ['hash', getHash('o2'), ['root']],
-            ['hash', getHash('o312'), ['root', 'o3', 'o31']],
+            ['obj', getHash('o23'), ['root', 'o2']],
+            ['obj', getHash('o24'), ['root', 'o2']],
+            ['obj', getHash('o2'), ['root']],
+            ['obj', getHash('o312'), ['root', 'o3', 'o31']],
             ['id', getIdHash('o311'), ['root', 'o3', 'o31']],
-            ['hash', getHash('o31'), ['root', 'o3']],
-            ['hash', getHash('o3'), ['root']],
-            ['hash', getHash('root'), []]
+            ['obj', getHash('o31'), ['root', 'o3']],
+            ['obj', getHash('o3'), ['root']],
+            ['obj', getHash('root'), []]
         ]);
 
         // console.log(
@@ -724,25 +724,25 @@ describe('Object graph iterator test', () => {
 
         expect(seqTopDown.length).to.equal(20);
         expect(seqTopDown).to.deep.equal([
-            ['hash', getHash('root'), []],
-            ['hash', getHash('o1'), ['root']],
-            ['hash', getHash('o11'), ['root', 'o1']],
-            ['hash', getHash('o111'), ['root', 'o1', 'o11']],
+            ['obj', getHash('root'), []],
+            ['obj', getHash('o1'), ['root']],
+            ['obj', getHash('o11'), ['root', 'o1']],
+            ['obj', getHash('o111'), ['root', 'o1', 'o11']],
             ['id', getIdHash('o1'), ['root', 'o1', 'o11']],
-            ['hash', getHash('o12'), ['root', 'o1']],
-            ['hash', getHash('o2'), ['root']],
-            ['hash', getHash('o21'), ['root', 'o2']],
-            ['hash', getHash('o211'), ['root', 'o2', 'o21']],
-            ['hash', getHash('o2111'), ['root', 'o2', 'o21', 'o211']],
-            ['hash', getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
+            ['obj', getHash('o12'), ['root', 'o1']],
+            ['obj', getHash('o2'), ['root']],
+            ['obj', getHash('o21'), ['root', 'o2']],
+            ['obj', getHash('o211'), ['root', 'o2', 'o21']],
+            ['obj', getHash('o2111'), ['root', 'o2', 'o21', 'o211']],
+            ['obj', getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
             ['id', getIdHash('o2111'), ['root', 'o2', 'o21', 'o211', 'o2111']],
-            ['hash', getHash('o22'), ['root', 'o2']],
-            ['hash', getHash('o23'), ['root', 'o2']],
+            ['obj', getHash('o22'), ['root', 'o2']],
+            ['obj', getHash('o23'), ['root', 'o2']],
             ['id', getIdHash('o21111'), ['root', 'o2', 'o23']],
-            ['hash', getHash('o24'), ['root', 'o2']],
-            ['hash', getHash('o3'), ['root']],
-            ['hash', getHash('o31'), ['root', 'o3']],
-            ['hash', getHash('o312'), ['root', 'o3', 'o31']],
+            ['obj', getHash('o24'), ['root', 'o2']],
+            ['obj', getHash('o3'), ['root']],
+            ['obj', getHash('o31'), ['root', 'o3']],
+            ['obj', getHash('o312'), ['root', 'o3', 'o31']],
             ['id', getIdHash('o311'), ['root', 'o3', 'o31']]
         ]);
     });
