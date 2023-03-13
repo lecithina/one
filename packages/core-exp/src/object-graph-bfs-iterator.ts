@@ -89,7 +89,6 @@ async function iterae(
     const visited = new Set<SHA256Hash<HashTypes> | SHA256IdHash>();
     const q = createSimpleQueue<Readonly<QItem>>();
 
-    visited.add(root);
     q.enqueue({
         type: HashLinkType.OBJ,
         hash: root,
@@ -99,6 +98,10 @@ async function iterae(
 
     while (!q.isEmpty()) {
         const {type, hash, path, createdAtOrBefore} = q.dequeue();
+
+        if (visited.has(hash)) {
+            continue;
+        }
 
         visited.add(hash);
 
@@ -131,75 +134,63 @@ async function iterae(
         } as const as IteratorCbParamObjType | IteratorCbParamIdType);
 
         for (const ref of links.references) {
-            if (!visited.has(ref)) {
-                q.enqueue({
-                    type: HashLinkType.OBJ,
-                    hash: ref,
-                    path: [...path, hash],
-                    createdAtOrBefore
-                });
-            }
+            q.enqueue({
+                type: HashLinkType.OBJ,
+                hash: ref,
+                path: [...path, hash],
+                createdAtOrBefore
+            });
         }
 
         if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
             for (const idRef of links.idReferences) {
-                if (!visited.has(idRef)) {
-                    q.enqueue({
-                        type: HashLinkType.ID,
-                        hash: idRef,
-                        path: [...path, hash],
-                        createdAtOrBefore
-                    });
-                }
+                q.enqueue({
+                    type: HashLinkType.ID,
+                    hash: idRef,
+                    path: [...path, hash],
+                    createdAtOrBefore
+                });
             }
         } else if (idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION) {
             const hashesForIdReferences = await getLatestHashesForIdHashes(links.idReferences);
 
             for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-                if (!visited.has(childHash)) {
-                    q.enqueue({
-                        type: HashLinkType.OBJ,
-                        hash: childHash,
-                        path: [...path, hash],
-                        createdAtOrBefore: timestamp
-                    });
-                }
+                q.enqueue({
+                    type: HashLinkType.OBJ,
+                    hash: childHash,
+                    path: [...path, hash],
+                    createdAtOrBefore: timestamp
+                });
             }
         } else if (idLinkIteration === ID_LINK_ITERATION.ALL_VERSIONS) {
             const hashesForIdReferences = await getAllHashesForIdHashes(links.idReferences);
 
             for (const {hash: childHash, timestamp} of hashesForIdReferences) {
-                if (!visited.has(childHash)) {
-                    q.enqueue({
-                        type: HashLinkType.OBJ,
-                        hash: childHash,
-                        path: [...path, hash],
-                        createdAtOrBefore: timestamp
-                    });
-                }
+                q.enqueue({
+                    type: HashLinkType.OBJ,
+                    hash: childHash,
+                    path: [...path, hash],
+                    createdAtOrBefore: timestamp
+                });
             }
         }
 
         for (const ref of links.blobs) {
-            if (!visited.has(ref)) {
-                q.enqueue({
-                    type: HashLinkType.BLOB,
-                    hash: ref,
-                    path: [...path, hash],
-                    createdAtOrBefore
-                });
-            }
+            q.enqueue({
+                type: HashLinkType.BLOB,
+                hash: ref,
+                path: [...path, hash],
+                createdAtOrBefore
+            });
         }
 
         for (const ref of links.clobs) {
-            if (!visited.has(ref)) {
-                q.enqueue({
-                    type: HashLinkType.CLOB,
-                    hash: ref,
-                    path: [...path, hash],
-                    createdAtOrBefore
-                });
-            }
+            q.enqueue({
+                type: HashLinkType.CLOB,
+                hash: ref,
+                path: [...path, hash],
+                createdAtOrBefore
+            });
         }
     }
 }
