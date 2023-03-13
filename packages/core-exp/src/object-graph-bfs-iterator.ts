@@ -20,9 +20,8 @@ import {
 } from './object-graph-iterator';
 import type {HashLinkTypeNames} from './object-to-microdata';
 import {HashLinkType} from './object-to-microdata';
-import type {BLOB, CLOB, HashTypes} from './recipes';
+import type {HashTypes} from './recipes';
 import {getObject} from './storage-unversioned-objects';
-import {getIdObject} from './storage-versioned-objects';
 import {fileSize} from './system/storage-base';
 import {findLinkedHashesInObject} from './util/object-find-links';
 import {createSimpleQueue} from './util/queue';
@@ -72,96 +71,49 @@ async function iterae(
 
         const size = includeFileSize ? await fileSize(hash) : undefined;
 
-        switch (type) {
-            case HashLinkType.BLOB: {
-                await cb({
-                    type,
-                    hash: hash as SHA256Hash<BLOB>,
-                    path,
-                    createdAtOrBefore,
-                    size
-                } as const);
-                break;
-            }
-            case HashLinkType.CLOB: {
-                await cb({
-                    type,
-                    hash: hash as SHA256Hash<CLOB>,
-                    path,
-                    createdAtOrBefore,
-                    size
-                } as const);
-                break;
-            }
-            case HashLinkType.OBJ: {
-                const obj = await getObject(hash as SHA256Hash);
-                const links = findLinkedHashesInObject(obj);
-                await cb({
-                    type,
-                    hash: hash as SHA256Hash,
-                    obj,
-                    links,
-                    path,
-                    createdAtOrBefore,
-                    size
-                } as const);
+        if (type === HashLinkType.BLOB || type === HashLinkType.CLOB) {
+            await cb({
+                type,
+                hash,
+                path,
+                createdAtOrBefore,
+                size
+            } as const as IteratorCbParam);
+            continue;
+        }
 
-                if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
-                    for (const idRef of links.idReferences) {
-                        q.enqueue({
-                            type: HashLinkType.ID,
-                            hash: idRef,
-                            path: [...path, hash as SHA256Hash | SHA256IdHash],
-                            createdAtOrBefore
-                        });
-                    }
-                }
+        if (type === HashLinkType.OBJ || type === HashLinkType.ID) {
+            const obj = await getObject(hash as SHA256Hash);
+            const links = findLinkedHashesInObject(obj);
 
-                for (const ref of links.references) {
+            await cb({
+                type,
+                hash,
+                obj,
+                links,
+                path,
+                createdAtOrBefore,
+                size
+            } as const as IteratorCbParam);
+
+            if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
+                for (const idRef of links.idReferences) {
                     q.enqueue({
-                        type: HashLinkType.OBJ,
-                        hash: ref,
+                        type: HashLinkType.ID,
+                        hash: idRef,
                         path: [...path, hash as SHA256Hash | SHA256IdHash],
                         createdAtOrBefore
                     });
                 }
-
-                break;
             }
-            case HashLinkType.ID: {
-                const obj = await getIdObject(hash as SHA256IdHash);
-                const links = findLinkedHashesInObject(obj);
-                await cb({
-                    type,
-                    hash: hash as SHA256IdHash,
-                    obj,
-                    links,
-                    path,
-                    createdAtOrBefore,
-                    size
-                } as const);
 
-                if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
-                    for (const idRef of links.idReferences) {
-                        q.enqueue({
-                            type: HashLinkType.ID,
-                            hash: idRef,
-                            path: [...path, hash as SHA256Hash | SHA256IdHash],
-                            createdAtOrBefore
-                        });
-                    }
-                }
-
-                for (const ref of links.references) {
-                    q.enqueue({
-                        type: HashLinkType.OBJ,
-                        hash: ref,
-                        path: [...path, hash as SHA256Hash | SHA256IdHash],
-                        createdAtOrBefore
-                    });
-                }
-
-                break;
+            for (const ref of links.references) {
+                q.enqueue({
+                    type: HashLinkType.OBJ,
+                    hash: ref,
+                    path: [...path, hash as SHA256Hash | SHA256IdHash],
+                    createdAtOrBefore
+                });
             }
         }
     }
