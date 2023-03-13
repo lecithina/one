@@ -24,7 +24,7 @@
  * @module
  */
 
-export interface IteratorCbParamHashType {
+export interface IteratorCbParamObjType {
     type: typeof HashLinkType.OBJ;
     hash: SHA256Hash;
     obj: OneObjectTypes;
@@ -67,7 +67,7 @@ export interface IteratorCbParamClobType {
  * @property {('hash'|'id'|'blob'|'clob')} type
  */
 export type IteratorCbParam =
-    | IteratorCbParamHashType
+    | IteratorCbParamObjType
     | IteratorCbParamIdType
     | IteratorCbParamBlobType
     | IteratorCbParamClobType;
