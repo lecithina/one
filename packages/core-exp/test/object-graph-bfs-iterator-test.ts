@@ -1,0 +1,629 @@
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires,quotes */
+
+import {expect} from 'chai';
+
+import {closeAndDeleteCurrentInstance} from '../lib/instance';
+import {start} from '../lib/logger';
+import {iterateGraphFromObjectBFS} from '../lib/object-graph-bfs-iterator';
+import {ID_LINK_ITERATION} from '../lib/object-graph-iterator';
+import type {HashTypes} from '../lib/recipes';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {clone} from '../lib/util/clone-object';
+import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+import {getNthVersionMapHash} from '../lib/version-map-query';
+import {init} from './_helpers';
+import type {OneTest$VersionedReferenceTest} from './_register-types';
+
+start({types: ['error', 'alert']});
+
+/**
+ * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
+ *
+ *                                    root
+ *     o1                   o2                             o3
+ *  o11  o12       o21  o22  o23  o24                     o31
+ * o111           o211                          o311 (2 versions)         o312
+ *                o2111                 o3111  o3112  [o3113-semiOrphan]
+ *                o21111
+ *
+ * PARENT => CHILD
+ * ===============
+ *
+ *   root => o1, o2, o3
+ *
+ *   o1 => o11, o12
+ *   o2 => o21, o22, o23, o24
+ *   o3 => o31
+ *
+ *   o11 => o111, o1 (ID)
+ *   o12 => -
+ *   o21 => o211
+ *   o22 => -
+ *   o23 => o21111 (ID)
+ *   o24 => o1, o1 (ID)
+ *   o31 => o312, o2111 (ID), o311 (ID)
+ *
+ *   o111 => -
+ *   o211 => o2111
+ *   o311[0] => o3113-semiOrphan, o3111, o3112
+ *   o311[1] => o3111, o3112
+ *   o312 => -
+ *
+ *   o2111 => o21111, o2111 (ID)
+ *   o3111 => -
+ *   o3112 => -
+ *   o3113-semiOrphan => -
+ *
+ *   o21111 => o1 (ID)
+ *
+ * @returns {Promise<*>}
+ */
+async function createTestObjects(): Promise<
+    Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>
+> {
+    // TEMPLATE
+    const o: OneTest$VersionedReferenceTest = {
+        $type$: 'OneTest$VersionedReferenceTest',
+        name: '',
+        versionedRef: [],
+        unversionedRef: [],
+        idRef: []
+    };
+
+    // Start with the leaf nodes - we need their hashes to construct the parent
+
+    // o1
+
+    const o111: OneTest$VersionedReferenceTest = clone(o);
+    o111.name = 'o111';
+
+    const o11: OneTest$VersionedReferenceTest = clone(o);
+    o11.name = 'o11';
+    o11.versionedRef = [await calculateHashOfObj(o111)];
+    o11.idRef = [
+        // LOOP
+        // o1 is not yet defined, let's do it manually - we just need the ID hash
+        await calculateIdHashOfObj({
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'o1'
+        })
+    ];
+
+    const o12: OneTest$VersionedReferenceTest = clone(o);
+    o12.name = 'o12';
+
+    const o1: OneTest$VersionedReferenceTest = clone(o);
+    o1.name = 'o1';
+    o1.versionedRef = [await calculateHashOfObj(o11), await calculateHashOfObj(o12)];
+
+    // o2
+
+    const o21111: OneTest$VersionedReferenceTest = clone(o);
+    o21111.name = 'o21111';
+    o21111.idRef = [await calculateIdHashOfObj(o1)];
+
+    const o2111: OneTest$VersionedReferenceTest = clone(o);
+    o2111.name = 'o2111';
+    o2111.versionedRef = [await calculateHashOfObj(o21111)];
+    o2111.idRef = [
+        // ID hash LOOP (to self)
+        await calculateIdHashOfObj(o2111)
+    ];
+
+    const o211: OneTest$VersionedReferenceTest = clone(o);
+    o211.name = 'o211';
+    o211.versionedRef = [await calculateHashOfObj(o2111)];
+
+    const o21: OneTest$VersionedReferenceTest = clone(o);
+    o21.name = 'o21';
+    o21.versionedRef = [await calculateHashOfObj(o211)];
+
+    const o22: OneTest$VersionedReferenceTest = clone(o);
+    o22.name = 'o22';
+
+    const o23: OneTest$VersionedReferenceTest = clone(o);
+    o23.name = 'o23';
+    o23.idRef = [await calculateIdHashOfObj(o21111)];
+
+    const o24: OneTest$VersionedReferenceTest = clone(o);
+    o24.name = 'o24';
+    o24.versionedRef = [await calculateHashOfObj(o1)];
+    o24.idRef = [await calculateIdHashOfObj(o1)];
+
+    const o2: OneTest$VersionedReferenceTest = clone(o);
+    o2.name = 'o2';
+    o2.versionedRef = [
+        await calculateHashOfObj(o21),
+        await calculateHashOfObj(o22),
+        await calculateHashOfObj(o23),
+        await calculateHashOfObj(o24)
+    ];
+
+    // o3
+
+    const o3111: OneTest$VersionedReferenceTest = clone(o);
+    o3111.name = 'o3111';
+
+    const o3112: OneTest$VersionedReferenceTest = clone(o);
+    o3112.name = 'o3112';
+
+    // EXTRA: This will be connected to the graph only by an old version of node o311
+    const o3113SemiOrphan: OneTest$VersionedReferenceTest = clone(o);
+    o3113SemiOrphan.name = 'o3113-semiOrphan';
+
+    const o311v1: OneTest$VersionedReferenceTest = clone(o);
+    o311v1.name = 'o311';
+    // VERSION #1
+    o311v1.versionedRef = [
+        await calculateHashOfObj(o3113SemiOrphan),
+        await calculateHashOfObj(o3111),
+        await calculateHashOfObj(o3112)
+    ];
+
+    // VERSION #2
+    const o311v2: OneTest$VersionedReferenceTest = clone(o311v1);
+    o311v2.versionedRef = [await calculateHashOfObj(o3111), await calculateHashOfObj(o3112)];
+
+    const o312: OneTest$VersionedReferenceTest = clone(o);
+    o312.name = 'o312';
+
+    const o31: OneTest$VersionedReferenceTest = clone(o);
+    o31.name = 'o31';
+    o31.versionedRef = [await calculateHashOfObj(o312)];
+    o31.idRef = [await calculateIdHashOfObj(o2111), await calculateIdHashOfObj(o311v1)];
+
+    const o3: OneTest$VersionedReferenceTest = clone(o);
+    o3.name = 'o3';
+    o3.versionedRef = [await calculateHashOfObj(o31)];
+
+    // ROOT
+
+    const root: OneTest$VersionedReferenceTest = clone(o);
+    root.name = 'root';
+    root.versionedRef = [
+        await calculateHashOfObj(o1),
+        await calculateHashOfObj(o2),
+        await calculateHashOfObj(o3)
+    ];
+
+    const objs = [
+        o3113SemiOrphan,
+        o3111,
+        o3112,
+        o312,
+        o22,
+        o111,
+        o12,
+        o311v1,
+        o311v2,
+        o21111,
+        o2111,
+        o211,
+        o21,
+        o23,
+        o11,
+        o1,
+        o24,
+        o2,
+        o31,
+        o3,
+        root
+    ];
+
+    const results = [];
+
+    // SERIALIZED TO GUARANTEE FIXED SEQUENCE (for version map entries specifically)
+    for (const oo of objs) {
+        results.push(await storeVersionedObject(oo));
+    }
+
+    return results;
+}
+
+describe('Object graph iterator test', () => {
+    const testObjsByName: Map<
+        string,
+        Array<{hash: SHA256Hash<HashTypes>; idHash?: SHA256IdHash}>
+    > = new Map();
+    const testObjsByHash: Map<SHA256Hash<HashTypes> | SHA256IdHash, string> = new Map();
+
+    function getHash(name: string, idx: number = 0): null | SHA256Hash<HashTypes> {
+        const objects = testObjsByName.get(name);
+        return Array.isArray(objects) ? objects[idx].hash : null;
+    }
+
+    function getIdHash(name: string, idx: number = 0): null | undefined | SHA256IdHash {
+        const objects = testObjsByName.get(name);
+        return Array.isArray(objects) ? objects[idx].idHash : null;
+    }
+
+    function getNameFromHash(hash: SHA256Hash<HashTypes> | SHA256IdHash): string {
+        const name = testObjsByHash.get(hash);
+
+        if (name === undefined) {
+            throw new Error(`No name for ${hash}`);
+        }
+
+        return name;
+    }
+
+    before(async () => {
+        await init();
+
+        const results = await createTestObjects();
+
+        expect(results.length).to.equal(21);
+
+        results.forEach(res => {
+            const newItem = {
+                hash: res.hash,
+                idHash: res.idHash
+            };
+
+            const previousByNameEntry = testObjsByName.get(res.obj.name);
+
+            if (Array.isArray(previousByNameEntry)) {
+                previousByNameEntry.push(newItem);
+            } else {
+                testObjsByName.set(res.obj.name, [newItem]);
+            }
+
+            testObjsByHash.set(res.hash, res.obj.name);
+
+            if (res.idHash !== undefined) {
+                testObjsByHash.set(res.idHash, '[ID] ' + res.obj.name);
+            }
+        });
+    });
+
+    after(closeAndDeleteCurrentInstance);
+
+    it('Should ignore duplicates and not iterate past ID links', async () => {
+        const rootIdHash = await calculateIdHashOfObj({
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        });
+        const rootHash = await getNthVersionMapHash(rootIdHash);
+
+        const sequence: Array<[SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]> =
+            [];
+
+        const status2 = await iterateGraphFromObjectBFS(
+            rootHash,
+            ({hash, path}) => {
+                sequence.push([hash, path.map(h => getNameFromHash(h))]);
+            },
+            {
+                idLinkIteration: ID_LINK_ITERATION.NONE
+            }
+        );
+
+        expect(status2).to.be.true;
+
+        // console.log(
+        //     sequence
+        //         .map(
+        //             ([hash, path]) =>
+        //                 `[${getNameFromHash(hash)}, [` +
+        //                 path.map(s => `'${String(s)}'`).join(', ') +
+        //                 ']]'
+        //         )
+        //         .join(',\n')
+        // );
+
+        expect(sequence.length).to.equal(16);
+
+        expect(sequence.map(([hash, path]) => [hash, path])).to.deep.equal([
+            [getHash('root'), []],
+            [getHash('o1'), ['root']],
+            [getHash('o2'), ['root']],
+            [getHash('o3'), ['root']],
+            [getHash('o11'), ['root', 'o1']],
+            [getHash('o12'), ['root', 'o1']],
+            [getHash('o21'), ['root', 'o2']],
+            [getHash('o22'), ['root', 'o2']],
+            [getHash('o23'), ['root', 'o2']],
+            [getHash('o24'), ['root', 'o2']],
+            [getHash('o31'), ['root', 'o3']],
+            [getHash('o111'), ['root', 'o1', 'o11']],
+            [getHash('o211'), ['root', 'o2', 'o21']],
+            [getHash('o312'), ['root', 'o3', 'o31']],
+            [getHash('o2111'), ['root', 'o2', 'o21', 'o211']],
+            [getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111']]
+        ]);
+    });
+
+    it('Should ignore duplicates and use all versions of versioned objects', async () => {
+        const rootIdHash = await calculateIdHashOfObj({
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        });
+        const rootHash = await getNthVersionMapHash(rootIdHash);
+
+        const sequence: Array<[SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]> =
+            [];
+
+        const status2 = await iterateGraphFromObjectBFS(
+            rootHash,
+            ({hash, path}) => {
+                sequence.push([hash, path.map(h => getNameFromHash(h))]);
+            },
+            {
+                idLinkIteration: ID_LINK_ITERATION.ALL_VERSIONS
+            }
+        );
+
+        expect(status2).to.be.true;
+
+        // console.log(
+        //     sequence
+        //         .map(
+        //             ([hash, path]) =>
+        //                 `[${getNameFromHash(hash)}, [` +
+        //                 path.map(s => `'${String(s)}'`).join(', ') +
+        //                 ']]'
+        //         )
+        //         .join(',\n')
+        // );
+
+        expect(sequence.length).to.equal(21);
+        expect(sequence.map(([hash, path]) => [hash, path])).to.deep.equal([
+            [getHash('root'), []],
+            [getHash('o1'), ['root']],
+            [getHash('o2'), ['root']],
+            [getHash('o3'), ['root']],
+            [getHash('o11'), ['root', 'o1']],
+            [getHash('o12'), ['root', 'o1']],
+            [getHash('o21'), ['root', 'o2']],
+            [getHash('o22'), ['root', 'o2']],
+            [getHash('o23'), ['root', 'o2']],
+            [getHash('o24'), ['root', 'o2']],
+            [getHash('o31'), ['root', 'o3']],
+            [getHash('o111'), ['root', 'o1', 'o11']],
+            [getHash('o211'), ['root', 'o2', 'o21']],
+            [getHash('o21111'), ['root', 'o2', 'o23']], // from ID link
+            [getHash('o312'), ['root', 'o3', 'o31']],
+            [getHash('o2111'), ['root', 'o3', 'o31']], // from ID link
+            [getHash('o311', 0), ['root', 'o3', 'o31']], // from ID link
+            [getHash('o311', 1), ['root', 'o3', 'o31']], // from ID link
+            [getHash('o3113-semiOrphan'), ['root', 'o3', 'o31', 'o311']],
+            [getHash('o3111'), ['root', 'o3', 'o31', 'o311']],
+            [getHash('o3112'), ['root', 'o3', 'o31', 'o311']]
+        ]);
+    });
+
+    it('Should ignore duplicates and use only the latest version of versioned objects', async () => {
+        const idObj: OneTest$VersionedReferenceTest = {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await calculateIdHashOfObj(idObj);
+        const rootHash = await getNthVersionMapHash(rootIdHash);
+
+        const sequence: Array<[SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]> =
+            [];
+
+        const status2 = await iterateGraphFromObjectBFS(
+            rootHash,
+            ({hash, path}) => {
+                sequence.push([hash, path.map(h => getNameFromHash(h))]);
+            },
+            {
+                idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
+            }
+        );
+
+        expect(status2).to.be.true;
+
+        // Missing from the 21 total: the first version of "0311" and "o3113-semiOrphan" only
+        // linked from that version
+
+        // console.log(
+        //     sequence
+        //         .map(
+        //             ([hash, path]) =>
+        //                 `[${getNameFromHash(hash)}, [` +
+        //                 path.map(s => `'${String(s)}'`).join(', ') +
+        //                 ']]'
+        //         )
+        //         .join(',\n')
+        // );
+
+        expect(sequence.length).to.equal(19);
+        expect(sequence).to.deep.equal([
+            [getHash('root'), []],
+            [getHash('o1'), ['root']],
+            [getHash('o2'), ['root']],
+            [getHash('o3'), ['root']],
+            [getHash('o11'), ['root', 'o1']],
+            [getHash('o12'), ['root', 'o1']],
+            [getHash('o21'), ['root', 'o2']],
+            [getHash('o22'), ['root', 'o2']],
+            [getHash('o23'), ['root', 'o2']],
+            [getHash('o24'), ['root', 'o2']],
+            [getHash('o31'), ['root', 'o3']],
+            [getHash('o111'), ['root', 'o1', 'o11']],
+            [getHash('o211'), ['root', 'o2', 'o21']],
+            [getHash('o21111'), ['root', 'o2', 'o23']],
+            [getHash('o312'), ['root', 'o3', 'o31']],
+            [getHash('o2111'), ['root', 'o3', 'o31']],
+            [getHash('o311', 1), ['root', 'o3', 'o31']],
+            [getHash('o3111'), ['root', 'o3', 'o31', 'o311']],
+            [getHash('o3112'), ['root', 'o3', 'o31', 'o311']]
+        ]);
+    });
+
+    it('Should ignore duplicates and iterate over ID objects', async () => {
+        const idObj: OneTest$VersionedReferenceTest = {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await calculateIdHashOfObj(idObj);
+        const rootHash = await getNthVersionMapHash(rootIdHash);
+
+        const sequence: Array<
+            [string, SHA256Hash<HashTypes> | SHA256IdHash, Array<undefined | string>]
+        > = [];
+
+        const status2 = await iterateGraphFromObjectBFS(
+            rootHash,
+            ({type, hash, path}) => {
+                sequence.push([type, hash, path.map(h => getNameFromHash(h))]);
+            },
+            {
+                idLinkIteration: ID_LINK_ITERATION.ID_OBJECT
+            }
+        );
+
+        expect(status2).to.be.true;
+
+        // console.log(
+        //     sequence
+        //         .map(
+        //             ([type, hash, path]) =>
+        //                 type +
+        //                 `, [${getNameFromHash(hash)}, [` +
+        //                 path.map(s => `'${String(s)}'`).join(', ') +
+        //                 ']]'
+        //         )
+        //         .join(',\n')
+        // );
+
+        expect(sequence.length).to.equal(20);
+        expect(sequence).to.deep.equal([
+            ['obj', getHash('root'), []],
+            ['obj', getHash('o1'), ['root']],
+            ['obj', getHash('o2'), ['root']],
+            ['obj', getHash('o3'), ['root']],
+            ['obj', getHash('o11'), ['root', 'o1']],
+            ['obj', getHash('o12'), ['root', 'o1']],
+            ['obj', getHash('o21'), ['root', 'o2']],
+            ['obj', getHash('o22'), ['root', 'o2']],
+            ['obj', getHash('o23'), ['root', 'o2']],
+            ['obj', getHash('o24'), ['root', 'o2']],
+            ['obj', getHash('o31'), ['root', 'o3']],
+            ['obj', getHash('o111'), ['root', 'o1', 'o11']],
+            ['id', getIdHash('o1'), ['root', 'o1', 'o11']],
+            ['obj', getHash('o211'), ['root', 'o2', 'o21']],
+            ['id', getIdHash('o21111'), ['root', 'o2', 'o23']],
+            ['obj', getHash('o312'), ['root', 'o3', 'o31']],
+            ['id', getIdHash('o2111'), ['root', 'o3', 'o31']],
+            ['id', getIdHash('o311'), ['root', 'o3', 'o31']],
+            ['obj', getHash('o2111'), ['root', 'o2', 'o21', 'o211']],
+            ['obj', getHash('o21111'), ['root', 'o2', 'o21', 'o211', 'o2111']]
+        ]);
+    });
+
+    it('Should stop iteration with rejection when the callback function throws', async () => {
+        const idObj: OneTest$VersionedReferenceTest = {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await calculateIdHashOfObj(idObj);
+        const rootHash = await getNthVersionMapHash(rootIdHash);
+
+        const sequence: Array<[string, Array<undefined | string>]> = [];
+        let status;
+
+        try {
+            let count = 0;
+            status = await iterateGraphFromObjectBFS(
+                rootHash,
+                ({hash, path}) => {
+                    if (count === 10) {
+                        throw new Error('Stop after 10 iterations');
+                    }
+
+                    sequence.push([hash, path.map(h => getNameFromHash(h))]);
+                    count += 1;
+                },
+                {
+                    idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
+                }
+            );
+        } catch (err) {
+            expect(err).to.be.an.instanceof(Error);
+            expect(err.name).to.equal('Error');
+            expect(err.message).to.equal('Stop after 10 iterations');
+        }
+
+        // Make sure the try/catch had an error
+        expect(status).to.be.undefined;
+
+        // console.log(
+        //     sequence.map(path => '[' + path.map(s => `'${String(s)}'`).join(', ') + ']').join(',\n')
+        // );
+
+        expect(sequence.length).to.equal(10);
+        expect(sequence).to.deep.equal([
+            [getHash('root'), []],
+            [getHash('o1'), ['root']],
+            [getHash('o2'), ['root']],
+            [getHash('o3'), ['root']],
+            [getHash('o11'), ['root', 'o1']],
+            [getHash('o12'), ['root', 'o1']],
+            [getHash('o21'), ['root', 'o2']],
+            [getHash('o22'), ['root', 'o2']],
+            [getHash('o23'), ['root', 'o2']],
+            [getHash('o24'), ['root', 'o2']]
+        ]);
+    });
+
+    it('Should stop iteration without rejection using special Error name in callback', async () => {
+        const idObj: OneTest$VersionedReferenceTest = {
+            $type$: 'OneTest$VersionedReferenceTest',
+            name: 'root'
+        };
+        const rootIdHash = await calculateIdHashOfObj(idObj);
+        const rootHash = await getNthVersionMapHash(rootIdHash);
+
+        const sequence: Array<[string, Array<undefined | string>]> = [];
+        let status;
+
+        try {
+            let count = 0;
+            status = await iterateGraphFromObjectBFS(
+                rootHash,
+                ({hash, path}) => {
+                    if (count === 10) {
+                        const err = new Error();
+                        err.name = 'StopIteratorError';
+                        throw err;
+                    }
+
+                    sequence.push([getNameFromHash(hash), path.map(h => getNameFromHash(h))]);
+                    count += 1;
+                },
+                {
+                    idLinkIteration: ID_LINK_ITERATION.LATEST_VERSION
+                }
+            );
+        } catch (err) {
+            expect(true, err).to.equal(false);
+        }
+
+        expect(status).to.be.false;
+
+        // console.log(
+        //     sequence.map(
+        //         path => '[' + path.map(s => `'${String(s)}'`).join(', ') + ']'
+        //     ).join(',\n')
+        // );
+
+        expect(sequence.length).to.equal(10);
+        expect(sequence).to.deep.equal([
+            ['root', []],
+            ['o1', ['root']],
+            ['o2', ['root']],
+            ['o3', ['root']],
+            ['o11', ['root', 'o1']],
+            ['o12', ['root', 'o1']],
+            ['o21', ['root', 'o2']],
+            ['o22', ['root', 'o2']],
+            ['o23', ['root', 'o2']],
+            ['o24', ['root', 'o2']]
+        ]);
+    });
+});
