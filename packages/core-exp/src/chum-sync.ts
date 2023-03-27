@@ -256,16 +256,16 @@ async function init(
     const exporterPromise = createChumExporter({
         WebsocketObj: connection,
         remotePersonId,
-        logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
-        logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
+        logSentObject: createLogSentObjectFn(chumObj.AtoBObjects),
+        logSentBlob: createLogSentBlobFn(chumObj.AtoBOther),
         logError,
         localKeepRunningSetting: keepRunning
     });
 
     const importerPromise = createChumImporter({
         WebsocketObj: connection,
-        logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
-        logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
+        logSavedObject: createLogSentObjectFn(chumObj.BtoAObjects),
+        logSavedBlob: createLogSentBlobFn(chumObj.BtoAOther),
         logError,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
