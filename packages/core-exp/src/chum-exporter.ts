@@ -204,17 +204,16 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         hashesAcknowledgedByRemote.forEach(hash => {
             exporterStats.sentWaitingForImporterAck.delete(hash);
             accessibleHashes.set(hash, true);
-
             exporterStats.nrOfAcknowledged += 1;
-
-            // Inform subscribers about how many entries there still are
-            onAckSubscribers.forEach(fn =>
-                fn(
-                    exporterStats.nrOfAccessible - exporterStats.nrOfAcknowledged,
-                    exporterStats.sentWaitingForImporterAck.size
-                )
-            );
         });
+
+        // Inform subscribers about how many entries there still are
+        onAckSubscribers.forEach(fn =>
+            fn(
+                exporterStats.nrOfAccessible - exporterStats.nrOfAcknowledged,
+                exporterStats.sentWaitingForImporterAck.size
+            )
+        );
 
         // End condition #3
         // 1. We stop when a full synchronization has been achieved (keepRunning is false)
