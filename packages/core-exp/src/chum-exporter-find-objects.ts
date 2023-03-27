@@ -348,7 +348,7 @@ function createProcessAccessObjDataFn(
             // eslint-disable-next-line no-await-in-loop
             const values = await Promise.all(
                 mutableCloneOfAccessObjectData
-                    .splice(-SIMULTANEOUS_ITERATORS)
+                    .splice(0, SIMULTANEOUS_ITERATORS)
                     .map(data => iterateOverAccessibleGraph(data))
             );
 
