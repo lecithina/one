@@ -133,39 +133,44 @@ function createProcessHashesFn(
 
         MessageBus.send('log', `[${connId}] Process received hashes ${JSON.stringify(data)}`);
 
-        await Promise.all(
-            list.map(async ([objHash, type]) => {
-                if (await exists(objHash)) {
-                    return;
-                }
+        while (list.length > 0) {
+            // eslint-disable-next-line no-await-in-loop
+            await Promise.all(
+                list.splice(-5).map(async ([objHash, type]) => {
+                    if (await exists(objHash)) {
+                        return;
+                    }
 
-                if (type === BINARY) {
-                    const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
-                    onBlobSaved(hash);
-                    return;
-                }
+                    if (type === BINARY) {
+                        const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
+                        onBlobSaved(hash);
+                        return;
+                    }
 
-                if (type === UTF8) {
-                    const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
-                    onBlobSaved(hash);
-                    return;
-                }
+                    if (type === UTF8) {
+                        const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
+                        onBlobSaved(hash);
+                        return;
+                    }
 
-                if (type.startsWith('[ID] ')) {
-                    const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
-                    onObjectSaved(idHash);
-                    return;
-                }
+                    if (type.startsWith('[ID] ')) {
+                        const {idHash} = await RequestFunctions.getIdObject(
+                            objHash as SHA256IdHash
+                        );
+                        onObjectSaved(idHash);
+                        return;
+                    }
 
-                if (!hasRecipe(type)) {
-                    throw createError('CI-PHFN1', {name: 'UnknownRecipeError', type});
-                }
+                    if (!hasRecipe(type)) {
+                        throw createError('CI-PHFN1', {name: 'UnknownRecipeError', type});
+                    }
 
-                const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
+                    const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
 
-                onObjectSaved(hash);
-            })
-        );
+                    onObjectSaved(hash);
+                })
+            );
+        }
 
         // We send an acknowledgement to increase the quality of the data in the remote instance's
         // exporter section of its Chum object transfer log. With the importer's acknowledgement the
