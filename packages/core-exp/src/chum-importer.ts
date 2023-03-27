@@ -136,7 +136,7 @@ function createProcessHashesFn(
         while (list.length > 0) {
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
-                list.splice(-5).map(async ([objHash, type]) => {
+                list.splice(0, 5).map(async ([objHash, type]) => {
                     if (await exists(objHash)) {
                         return;
                     }
