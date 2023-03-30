@@ -134,6 +134,8 @@ function createProcessHashesFn(
 
         MessageBus.send('log', `[${connId}] Process received hashes ${JSON.stringify(data)}`);
 
+        const SentAcksPromises: Array<Promise<void>> = [];
+
         while (list.length > 0) {
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
@@ -171,14 +173,16 @@ function createProcessHashesFn(
                     onObjectSaved(hash);
                 })
             );
+
+            // We send an acknowledgement to increase the quality of the data in the remote instance's
+            // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+            // exporter can be sure files that it sent were successfully imported by the recipient.
+            // The exporter knows if we requested the file. There is no need to differentiate between
+            // "we already have that file" and real transfers.
+            SentAcksPromises.push(RequestFunctions.sendAcknowledgement(hashes));
         }
 
-        // We send an acknowledgement to increase the quality of the data in the remote instance's
-        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-        // exporter can be sure files that it sent were successfully imported by the recipient.
-        // The exporter knows if we requested the file. There is no need to differentiate between
-        // "we already have that file" and real transfers.
-        await RequestFunctions.sendAcknowledgement(hashes);
+        await Promise.all(SentAcksPromises);
 
         if (isInteger(timestamp)) {
             // There may still be new events when keepRunning===true, but the first one is received
