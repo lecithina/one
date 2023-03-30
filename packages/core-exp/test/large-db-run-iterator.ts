@@ -5,13 +5,17 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import {start as startLogger} from '../lib/logger';
-import {ID_LINK_ITERATION, iterateGraphFromObject} from '../lib/object-graph-iterator';
-import {getAllEntries} from '../lib/reverse-map-query';
-import {CONFIGURATION} from './_chum-sync-common';
-import {init, humanReadablyByteCount, objWithNumberValuesToReadableStr} from './_helpers';
-import {calculateIdHashOfObj} from '../lib/util/object';
 import {closeInstance} from '../lib/instance';
+import {start as startLogger} from '../lib/logger';
+import {
+    ID_LINK_ITERATION,
+    iterateGraphFromObjectBottomUp
+} from '../lib/object-graph-bottom-up-iterator';
+import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator';
+import {getAllEntries} from '../lib/reverse-map-query';
+import {calculateIdHashOfObj} from '../lib/util/object';
+import {CONFIGURATION} from './_chum-sync-common';
+import {humanReadablyByteCount, init, objWithNumberValuesToReadableStr} from './_helpers';
 
 // const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -48,7 +52,7 @@ async function iteratorTest(name: string): Promise<void> {
 
     for (const accessObjHash of accessObjHashes) {
         count += 1;
-        await iterateGraphFromObject(
+        await iterateGraphFromObjectBottomUp(
             accessObjHash,
             () => {
                 const {rss, heapUsed, heapTotal} = process.memoryUsage();
@@ -66,7 +70,6 @@ async function iteratorTest(name: string): Promise<void> {
                 }
             },
             {
-                topDown: false,
                 idLinkIteration: ID_LINK_ITERATION.NONE
             }
         );
@@ -87,7 +90,7 @@ async function iteratorTest(name: string): Promise<void> {
 
     for (const accessObjHash of accessObjHashes) {
         count += 1;
-        await iterateGraphFromObject(
+        await iterateGraphFromObjectDFS(
             accessObjHash,
             () => {
                 const {rss, heapUsed, heapTotal} = process.memoryUsage();
@@ -105,7 +108,6 @@ async function iteratorTest(name: string): Promise<void> {
                 }
             },
             {
-                topDown: true,
                 idLinkIteration: ID_LINK_ITERATION.NONE
             }
         );

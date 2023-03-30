@@ -20,7 +20,7 @@
 
 import type {AccessCacheData} from './access-cache';
 import {createCachedMetaDataForObj} from './access-cache';
-import {STOP_ITERATOR_ERROR} from './object-graph-iterator';
+import {STOP_ITERATOR_ERROR} from './object-graph-bottom-up-iterator';
 import type {HashTypes, OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
 import {STORAGE} from './storage-base-common';
 import {readUTF8TextFile} from './system/storage-base';
