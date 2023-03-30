@@ -12,13 +12,10 @@
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "importHelpers": false,
-        "importsNotUsedAsValues": "error",
+        "verbatimModuleSyntax": true,
         "isolatedModules": false,
-        "lib": [
-            "esnext",
-            "dom"
-        ],
-        "module": "CommonJS",
+        "lib": ["esnext", "dom"],
+        "module": "ESNext",
         "moduleResolution": "node",
         "newLine": "LF",
         "noEmit": false,
