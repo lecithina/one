@@ -1,5 +1,5 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="object-graph-iterator-test" type="mocha-javascript-test-runner">
+  <configuration default="false" name="object-graph-dfs-iterator-test" type="mocha-javascript-test-runner">
     <node-interpreter>project</node-interpreter>
     <node-options />
     <mocha-package>$PROJECT_DIR$/node_modules/mocha</mocha-package>
@@ -8,7 +8,7 @@
     <ui>bdd</ui>
     <extra-mocha-options />
     <test-kind>TEST_FILE</test-kind>
-    <test-file>$PROJECT_DIR$/test/object-graph-iterator-test.js</test-file>
+    <test-file>$PROJECT_DIR$/test/object-graph-dfs-iterator-test.js</test-file>
     <method v="2" />
   </configuration>
 </component>
