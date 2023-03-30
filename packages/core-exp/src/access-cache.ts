@@ -17,8 +17,9 @@ export type AccessCacheData = Array<
     [hash: SHA256Hash | SHA256IdHash, type: string, distance: number, size: number]
 >;
 
-import type {IteratorCbParam} from './object-graph-iterator';
-import {ID_LINK_ITERATION, iterateGraphFromObject} from './object-graph-iterator';
+import type {IteratorCbParam} from './object-graph-bottom-up-iterator';
+import {ID_LINK_ITERATION} from './object-graph-bottom-up-iterator';
+import {iterateGraphFromObjectDFS} from './object-graph-dfs-iterator';
 import {HashLinkType} from './object-to-microdata';
 import type {CLOB} from './recipes';
 import type {FileCreation} from './storage-base-common';
@@ -98,9 +99,8 @@ export async function createCachedMetaDataForObj(hash: SHA256Hash): Promise<File
         lineNr += 1;
     }
 
-    await iterateGraphFromObject(hash, collector, {
+    await iterateGraphFromObjectDFS(hash, collector, {
         idLinkIteration: ID_LINK_ITERATION.ID_OBJECT,
-        topDown: true,
         includeFileSize: true
     });
 
