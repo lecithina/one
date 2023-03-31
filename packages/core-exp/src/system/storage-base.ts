@@ -354,9 +354,10 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
 /**
  * @static
  * @async
+ * @param {string} [prefix]
  * @returns {Promise<string[]>}
  */
-export async function listAllReverseMapNames(): Promise<string[]> {
+export async function listAllReverseMapNames(prefix?: string): Promise<string[]> {
     throw createError('DUMMY');
 }
 
