@@ -229,7 +229,6 @@
             SystemJS.registry.set('systemjs', SystemJS.newModule({__useDefault: SystemJS}));
 
             const mochaTestScripts = [
-                'access-cache',
                 'crdt-async',
                 'crdt-instances-up-down',
                 'crdt-metadata-generation',
@@ -249,8 +248,9 @@
                 'microdata-to-id-hash',
                 'microdata-to-json',
                 'microdata-to-object',
-                'object-graph-iterator',
                 'object-graph-bfs-iterator',
+                'object-graph-bottom-up-iterator',
+                'object-graph-dfs-iterator',
                 'object-recipes',
                 'object-to-microdata',
                 'settings-store',
