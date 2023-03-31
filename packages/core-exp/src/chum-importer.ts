@@ -50,7 +50,6 @@ import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
-import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import type {BLOB, CLOB} from './recipes';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
@@ -134,8 +133,6 @@ function createProcessHashesFn(
 
         MessageBus.send('log', `[${connId}] Process received hashes ${JSON.stringify(data)}`);
 
-        const SentAcksPromises: Array<Promise<void>> = [];
-
         while (list.length > 0) {
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
@@ -144,19 +141,19 @@ function createProcessHashesFn(
                         return;
                     }
 
-                    if (type === BINARY) {
+                    if (type === 'blob') {
                         const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
                         onBlobSaved(hash);
                         return;
                     }
 
-                    if (type === UTF8) {
+                    if (type === 'clob') {
                         const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
                         onBlobSaved(hash);
                         return;
                     }
 
-                    if (type.startsWith('[ID] ')) {
+                    if (type === 'id') {
                         const {idHash} = await RequestFunctions.getIdObject(
                             objHash as SHA256IdHash
                         );
@@ -164,25 +161,19 @@ function createProcessHashesFn(
                         return;
                     }
 
-                    if (!hasRecipe(type)) {
-                        throw createError('CI-PHFN1', {name: 'UnknownRecipeError', type});
-                    }
-
                     const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
 
                     onObjectSaved(hash);
                 })
             );
-
-            // We send an acknowledgement to increase the quality of the data in the remote instance's
-            // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-            // exporter can be sure files that it sent were successfully imported by the recipient.
-            // The exporter knows if we requested the file. There is no need to differentiate between
-            // "we already have that file" and real transfers.
-            SentAcksPromises.push(RequestFunctions.sendAcknowledgement(hashes));
         }
 
-        await Promise.all(SentAcksPromises);
+        // We send an acknowledgement to increase the quality of the data in the remote instance's
+        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+        // exporter can be sure files that it sent were successfully imported by the recipient.
+        // The exporter knows if we requested the file. There is no need to differentiate between
+        // "we already have that file" and real transfers.
+        await RequestFunctions.sendAcknowledgement(hashes);
 
         if (isInteger(timestamp)) {
             // There may still be new events when keepRunning===true, but the first one is received
@@ -316,7 +307,7 @@ export async function createChumImporter({
     await retry(
         () =>
             RequestFunctions.sendAccessibleObjectsEventsRequest({
-                createdAfter: highestRemoteTimestamp,
+                lastChumTimestamp: highestRemoteTimestamp,
                 keepRunning,
                 maxNotificationDelay
             }),

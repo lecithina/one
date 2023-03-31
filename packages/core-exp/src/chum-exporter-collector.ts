@@ -16,7 +16,7 @@
  * @param {IteratorCbParam} iteratorCbParam
  * @returns {undefined} Returns `undefined`
  */
-export type AddHashToCollection = (param: AccessCacheIteratorCbParam) => void;
+export type AddHashToCollection = (param: IteratorCbParam) => void;
 
 /**
  * Type of function in {@link HashesCollectionApi} to add hashes to the collection
@@ -24,7 +24,7 @@ export type AddHashToCollection = (param: AccessCacheIteratorCbParam) => void;
  * @param {IteratorCbParam} iteratorCbParam
  * @returns {Promise<undefined>} Returns a promise that resolves with `undefined`
  */
-export type AddHashToCollectionAndWait = (param: AccessCacheIteratorCbParam) => Promise<void>;
+export type AddHashToCollectionAndWait = (param: IteratorCbParam) => Promise<void>;
 
 /**
  * @typedef {object} HashesCollectionApi
@@ -55,17 +55,18 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import type {AccessCacheIteratorCbParam} from './access-cache-iterator';
 import type {AccessibleObjectsEventData, AccessibleObjectsTuple} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
 import type {WaitForRemoteToCatchUpFn} from './chum-exporter-find-objects';
 import {createError} from './errors';
+import type {IteratorCbParam} from './object-graph-bottom-up-iterator';
 import type {HashTypes} from './recipes';
 import type {ThrottledFunction} from './util/function';
 import {throttleWithFixedDelay} from './util/function';
 import type {TrackingPromiseObj} from './util/promise';
 import {createTrackingPromise} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {isNumber} from './util/type-checks-basic';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
 
 /**
@@ -268,13 +269,17 @@ export function createChumExporterCollector(
      * @param {IteratorCbParam} data
      * @returns {undefined}
      */
-    function addHash(data: AccessCacheIteratorCbParam): void {
+    function addHash(data: IteratorCbParam): void {
         if (!addAccessibleHashToCache(data.hash)) {
             // Duplicate: This object was already collected earlier
             return;
         }
 
-        collectedHashes.push([data.hash, data.type, data.distance, data.size]);
+        if (!isNumber(data.size)) {
+            throw createError('CEC-ADDH1', data);
+        }
+
+        collectedHashes.push([data.hash, data.type, data.path.length, data.size]);
 
         sendThrottled();
     }
@@ -283,7 +288,7 @@ export function createChumExporterCollector(
      * @param {IteratorCbParam} data
      * @returns {Promise<void>}
      */
-    async function addHashAndWaitForRemote(data: AccessCacheIteratorCbParam): Promise<void> {
+    async function addHashAndWaitForRemote(data: IteratorCbParam): Promise<void> {
         addHash(data);
         await waitForRemoteToCatchUp();
     }

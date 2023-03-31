@@ -88,7 +88,9 @@ export function createRunFindAccessibleObjectsFn(
 
         // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
 
-        const createdAfter = isInteger(options.createdAfter) ? options.createdAfter : 0;
+        const lastChumTimestamp = isInteger(options.lastChumTimestamp)
+            ? options.lastChumTimestamp
+            : 0;
 
         const keepRunning = typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
 
@@ -105,7 +107,7 @@ export function createRunFindAccessibleObjectsFn(
         setTimeout(
             findAccessibleObjectsDETACHED,
             0,
-            createdAfter,
+            lastChumTimestamp,
             keepRunning,
             maxNotificationDelay
         );
