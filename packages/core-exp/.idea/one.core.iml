@@ -16,6 +16,7 @@
       <excludeFolder url="file://$MODULE_DIR$/.github" />
       <excludeFolder url="file://$MODULE_DIR$/doc/scripts" />
       <excludeFolder url="file://$MODULE_DIR$/test/performance/offsetFileReading.FILES" />
+      <excludeFolder url="file://$MODULE_DIR$/aws" />
     </content>
     <content url="file://$MODULE_DIR$/doc/scripts" />
     <orderEntry type="inheritedJdk" />
