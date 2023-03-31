@@ -60,13 +60,13 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
-import {iterateGraphUsingAccessCache} from './access-cache-iterator';
 import type {
     AccessCacheIteratorFn,
     HashesCollectorFn,
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
 import {createMessageBus} from './message-bus';
+import {iterateGraphFromObjectDFS} from './object-graph-dfs-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import type {VersionedObjectResult} from './storage-versioned-objects';
@@ -189,14 +189,15 @@ function createOnNewAccessObjectFn(
  * object here we may get any kind of object. Another difference is that we always start with a
  * concrete object, never with an ID object (IdAccess object).
  * @private
- * @param {HashesCollectorFn} collector
+ * @param {HashesCollectorFn} collector - TODO The type is wrong!! The given type is only for the
+ * iterator function created in chum-exporter-find-objects
  * @returns {AccessCacheIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using a `StopIteratorError`.
  */
 function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): AccessCacheIteratorFn {
-    return async function GraphIteratorFunc({hash, timestamp}) {
+    return async function GraphIteratorFunc({hash}) {
         // IMPORTANT - leave nodes first. This means that the remote importer that asks for
         // a ONE object can be sure that it already received at least all the hashes of all
         // dependencies, because the parent will come _after_all its direct and indirect
@@ -207,7 +208,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Acce
         // not write an object until all dependencies have been saved: While we create a
         // flat list and perform all transfers in parallel the partial sequentialization is
         // implemented per received object on the side of the importer.
-        return await iterateGraphUsingAccessCache(hash, collector, timestamp);
+        return await iterateGraphFromObjectDFS(hash, collector, {includeFileSize: true});
     };
 }
 
