@@ -23,7 +23,7 @@
  * }
  * // Output: 5 4 3 2 1 (one number per line)
  *````
- * @param {*[]} arr
+ * @param {Array<*>} arr
  * @returns {Iterable}
  */
 export function getReverseIterator<T>(arr: T[]): Iterable<T> {
