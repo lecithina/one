@@ -43,7 +43,7 @@
  * n=2, then the file will be located not in directory `objects/` but in directory
  * `objects/0f/`. This hierarchical storage option is only offered on *some* platforms. When
  * this option has a number higher than 0 on a platform that does not support it an Error is
- *     thrown.
+ * thrown.
  * @property {number} [storageInitTimeout] - The browser platform accepts this parameter to time
  * out the `indexedDB.open()` attempt in case the request blocks (found on Safari). Default is
  * 1000ms. This can or should be used together with `one.core/util/promise method` `retry`. On
@@ -61,14 +61,14 @@
  * creation.** This is a feature to be added later, when this is changed the whole storage has
  * to be iterated over to create any missing reverse maps if they are added later.
  * @property {Map<OneObjectTypeNamesForIdObjects,null|Set<string>>}
- *     [initiallyEnabledReverseMapTypesForIdObjects] - A Map object with ONE object type names as
- *     keys and an array of "itemprop" properties from the recipe for that particular ONE object
- *     type for which ID object reverse maps should be written. For all other types and/or
- *     properties not mentioned in this Map reverse map entries are not created. **This option is
- *     only used for initial Instance object creation.** If there is an existing Instance it is
- *     simply ignored. **Right now this option cannot be changed after instance creation.** This is
- *     a feature to be added later, when this is changed the whole storage has to be iterated over
- *     to create any missing reverse maps if they are added later.
+ * [initiallyEnabledReverseMapTypesForIdObjects] - A Map object with ONE object type names as
+ * keys and an array of "itemprop" properties from the recipe for that particular ONE object
+ * type for which ID object reverse maps should be written. For all other types and/or
+ * properties not mentioned in this Map reverse map entries are not created. **This option is
+ * only used for initial Instance object creation.** If there is an existing Instance it is
+ * simply ignored. **Right now this option cannot be changed after instance creation.** This is
+ * a feature to be added later, when this is changed the whole storage has to be iterated over
+ * to create any missing reverse maps if they are added later.
  */
 export interface InstanceOptions {
     name: string;
@@ -219,7 +219,7 @@ export async function initInstance({
         throw createError('IN-INIT2', {iName: name});
     }
 
-    MessageBus.send('log', `Initializing ${name}`);
+    MessageBus.send('log', `Initializing instance "${name}"`);
 
     // Catch-22: We need the Instance ID hash to initialize storage - but we cannot call the
     // Instance object creating instance-updater that would return that hash until after storage
