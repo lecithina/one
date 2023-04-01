@@ -336,13 +336,25 @@ async function init(
     }
 
     MessageBus.send(
-        'log',
-        `[${connection.connId}] END of chum-sync, writing new Chum object: ${JSON.stringify(
-            chumObj
+        'debug',
+        `[${connection.connId}] FINAL new Chum object: ${JSON.stringify(
+            chumObj,
+            (key, value) =>
+                ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].includes(key)
+                    ? `[${value.length} hashes]`
+                    : value,
+            4
         )}`
     );
 
-    return await storeVersionedObject(chumObj);
+    const storedChumResult = await storeVersionedObject(chumObj);
+
+    MessageBus.send(
+        'log',
+        `[${connection.connId}] END of chum-sync, Chum object HASH ${storedChumResult.hash}`
+    );
+
+    return storedChumResult;
 }
 
 /**
