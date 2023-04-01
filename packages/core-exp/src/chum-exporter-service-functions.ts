@@ -79,7 +79,7 @@ export function createRunFindAccessibleObjectsFn(
     connId: number
 ): RunFindAccessibleObjectsFn {
     return function RunFindAccessibleObjects(options) {
-        MessageBus.send('log', `[${connId}] FIND-ACCESSIBLE-OBJECTS: ${JSON.stringify(options)}`);
+        MessageBus.send('debug', `[${connId}] FIND-ACCESSIBLE-OBJECTS: ${JSON.stringify(options)}`);
 
         // RECEIVES NETWORK DATA
         if (!isObject(options)) {
@@ -142,7 +142,7 @@ export function createSendBlobFn(
     connId: number
 ): SendBlobFn {
     return function SendBlob(data, encoding) {
-        MessageBus.send('log', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA
         const hash = ensureHash<BLOB>(data);
@@ -210,7 +210,7 @@ export function createSendObjectFn(
     connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', `[${connId}] SEND-OBJECT: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
@@ -263,7 +263,7 @@ export function createSendIdObjectFn(
     connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', `[${connId}] SEND-ID-OBJECT: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-ID-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const idHash = ensureIdHash(data);
@@ -316,7 +316,7 @@ export function createSendCrdtMetaObjectFn(
     connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', `[${connId}] SEND-CRDT-META-OBJECT: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-CRDT-META-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
@@ -391,7 +391,7 @@ export function createAcknowledgeFn(
     connId: number
 ): AcknowledgeFn {
     return function Acknowledge(data) {
-        MessageBus.send('log', `[${connId}] ACKNOWLEDGE: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] ACKNOWLEDGE: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
         onAcknowledgeMsg(ensureArrayOfSHA256Hash(data));

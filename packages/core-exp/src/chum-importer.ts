@@ -131,7 +131,10 @@ function createProcessHashesFn(
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
         const hashes = list.map(([hash]) => hash);
 
-        MessageBus.send('log', `[${connId}] Process received hashes ${JSON.stringify(data)}`);
+        MessageBus.send(
+            'log',
+            `[${connId}] Process ${list.length} received hashes, timestamp: ${timestamp}`
+        );
 
         while (list.length > 0) {
             // eslint-disable-next-line no-await-in-loop
