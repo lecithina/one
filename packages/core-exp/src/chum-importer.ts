@@ -136,11 +136,14 @@ function createProcessHashesFn(
             `[${connId}] Process ${list.length} received hashes, timestamp: ${timestamp}`
         );
 
+        let existsCount = 0;
+
         while (list.length > 0) {
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
                 list.splice(0, 5).map(async ([objHash, type]) => {
                     if (await exists(objHash)) {
+                        existsCount += 1;
                         return;
                     }
 
@@ -177,6 +180,11 @@ function createProcessHashesFn(
         // The exporter knows if we requested the file. There is no need to differentiate between
         // "we already have that file" and real transfers.
         await RequestFunctions.sendAcknowledgement(hashes);
+
+        MessageBus.send(
+            'log',
+            `[${connId}] Done processing received hashes: ${existsCount} hashes already existed`
+        );
 
         if (isInteger(timestamp)) {
             // There may still be new events when keepRunning===true, but the first one is received
