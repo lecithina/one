@@ -42,6 +42,7 @@ import type {
     OneTest$VersionedReferenceTest
 } from './_register-types';
 
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 // start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
 start({includeInstanceName: true, types: ['error']});
 
@@ -294,15 +295,13 @@ async function createTestRoot(
     return await storeVersionedObject(o);
 }
 
-async function createTestObjects(): Promise<
-    Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>
-> {
-    const ITERATIONS = [5, 8, 6];
-
+async function createTestObjects(
+    n: number = 3
+): Promise<Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>> {
     const results = [];
 
-    for (let i = 0; i < 1; i++) {
-        results.push(await createTestRoot(`tree-${i}`, ITERATIONS[i]));
+    for (let i = 0; i < n; i++) {
+        results.push(await createTestRoot(`tree-${i}`, i * 2 + 5));
     }
 
     return results;
@@ -385,7 +384,7 @@ describe('ChumSync Alice tests', () => {
                     return resolve();
                 }
 
-                MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
+                MessageBus.send('debug', 'Reply from Bob: ' + JSON.stringify(msg));
 
                 const [msgResolve, msgReject] = requests.get(msg.id) || [undefined, undefined];
 
@@ -1132,9 +1131,11 @@ describe('ChumSync Alice tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const testRes = await createTestObjects();
+        const N = 2;
 
-        for (let i = 1; i < 1; i++) {
+        const testRes = await createTestObjects(N);
+
+        for (let i = 0; i < N; i++) {
             await createAccess([
                 {
                     object: testRes[i].hash,
@@ -1163,8 +1164,6 @@ describe('ChumSync Alice tests', () => {
             const bob = await bobPromise;
             expect(alice.obj.errors.length).to.equal(0);
             expect(bob.obj.errors.length).to.equal(0);
-            console.log('ALICE', alice.obj);
-            console.log('BOB', bob.obj);
             // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
             // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
