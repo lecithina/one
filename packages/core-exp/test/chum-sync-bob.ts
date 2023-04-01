@@ -22,6 +22,7 @@ import * as StorageHelpers from './_helpers';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 // start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
 start({includeInstanceName: true, types: ['error']});
 
