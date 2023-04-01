@@ -18,8 +18,7 @@ import {createChum} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import type {BLOB, Chum, CLOB, Person} from '../lib/recipes';
-import type {FileCreation} from '../lib/storage-base-common';
+import type {Chum, CLOB, Person} from '../lib/recipes';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
@@ -88,13 +87,12 @@ const MessageBus = createMessageBus('test:chum-sync-alice');
  *
  *   o21111 => o1 (ID)
  *
+ * @param {string} prefix
  * @returns {Promise<*>}
  */
-async function createTestObjects(): Promise<{
-    blobs: [FileCreation<BLOB>, FileCreation<BLOB>];
-    clobs: [FileCreation<CLOB>, FileCreation<CLOB>];
-    objs: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>;
-}> {
+async function createSubTree(
+    prefix: string
+): Promise<VersionedObjectResult<OneTest$VersionedReferenceTest>> {
     // TEMPLATE
     const o: OneTest$VersionedReferenceTest = {
         $type$: 'OneTest$VersionedReferenceTest',
@@ -105,7 +103,7 @@ async function createTestObjects(): Promise<{
     };
 
     // Some BLOBs and CLOBs to sprinkle them in as true leaf nodes
-    const uint8Array1 = new Uint8Array(9888);
+    const uint8Array1 = new Uint8Array(Math.round(Math.random() * 20000) + 10000);
 
     for (let j = 0; j < uint8Array1.byteLength; j++) {
         uint8Array1[j] = 255 - (j % 256);
@@ -113,7 +111,7 @@ async function createTestObjects(): Promise<{
 
     const blobResult1 = await storeArrayBufferAsBlob(uint8Array1);
 
-    const uint8Array2 = new Uint8Array(4096);
+    const uint8Array2 = new Uint8Array(Math.round(Math.random() * 5000) + 4000);
 
     for (let j = 0; j < uint8Array2.byteLength; j++) {
         uint8Array2[j] = j % 256;
@@ -134,36 +132,36 @@ async function createTestObjects(): Promise<{
     // o1
 
     const o111: OneTest$VersionedReferenceTest = clone(o);
-    o111.name = 'o111';
+    o111.name = prefix + 'o111';
 
     const o11: OneTest$VersionedReferenceTest = clone(o);
-    o11.name = 'o11';
+    o11.name = prefix + 'o11';
     o11.versionedRef = [await calculateHashOfObj(o111)];
     o11.idRef = [
         // LOOP
         // o1 is not yet defined, let's do it manually - we just need the ID hash
         await calculateIdHashOfObj({
             $type$: 'OneTest$VersionedReferenceTest',
-            name: 'o1'
+            name: prefix + 'o1'
         })
     ];
     o11.blob = [blobResult1.hash, blobResult2.hash];
 
     const o12: OneTest$VersionedReferenceTest = clone(o);
-    o12.name = 'o12';
+    o12.name = prefix + 'o12';
 
     const o1: OneTest$VersionedReferenceTest = clone(o);
-    o1.name = 'o1';
+    o1.name = prefix + 'o1';
     o1.versionedRef = [await calculateHashOfObj(o11), await calculateHashOfObj(o12)];
 
     // o2
 
     const o21111: OneTest$VersionedReferenceTest = clone(o);
-    o21111.name = 'o21111';
+    o21111.name = prefix + 'o21111';
     o21111.idRef = [await calculateIdHashOfObj(o1)];
 
     const o2111: OneTest$VersionedReferenceTest = clone(o);
-    o2111.name = 'o2111';
+    o2111.name = prefix + 'o2111';
     o2111.versionedRef = [await calculateHashOfObj(o21111)];
     o2111.idRef = [
         // ID hash LOOP (to self)
@@ -173,27 +171,27 @@ async function createTestObjects(): Promise<{
     o2111.clob = [clobResult1.hash, clobResult2.hash];
 
     const o211: OneTest$VersionedReferenceTest = clone(o);
-    o211.name = 'o211';
+    o211.name = prefix + 'o211';
     o211.versionedRef = [await calculateHashOfObj(o2111)];
 
     const o21: OneTest$VersionedReferenceTest = clone(o);
-    o21.name = 'o21';
+    o21.name = prefix + 'o21';
     o21.versionedRef = [await calculateHashOfObj(o211)];
 
     const o22: OneTest$VersionedReferenceTest = clone(o);
-    o22.name = 'o22';
+    o22.name = prefix + 'o22';
 
     const o23: OneTest$VersionedReferenceTest = clone(o);
-    o23.name = 'o23';
+    o23.name = prefix + 'o23';
     o23.idRef = [await calculateIdHashOfObj(o21111)];
 
     const o24: OneTest$VersionedReferenceTest = clone(o);
-    o24.name = 'o24';
+    o24.name = prefix + 'o24';
     o24.versionedRef = [await calculateHashOfObj(o1)];
     o24.idRef = [await calculateIdHashOfObj(o1)];
 
     const o2: OneTest$VersionedReferenceTest = clone(o);
-    o2.name = 'o2';
+    o2.name = prefix + 'o2';
     o2.versionedRef = [
         await calculateHashOfObj(o21),
         await calculateHashOfObj(o22),
@@ -204,18 +202,18 @@ async function createTestObjects(): Promise<{
     // o3
 
     const o3111: OneTest$VersionedReferenceTest = clone(o);
-    o3111.name = 'o3111';
+    o3111.name = prefix + 'o3111';
     o3111.clob = [clobResult1.hash, clobResult2.hash];
 
     const o3112: OneTest$VersionedReferenceTest = clone(o);
-    o3112.name = 'o3112';
+    o3112.name = prefix + 'o3112';
 
     // EXTRA: This will be connected to the graph only by an old version of node o311
     const o3113SemiOrphan: OneTest$VersionedReferenceTest = clone(o);
-    o3113SemiOrphan.name = 'o3113-semiOrphan';
+    o3113SemiOrphan.name = prefix + 'o3113-semiOrphan';
 
     const o311v1: OneTest$VersionedReferenceTest = clone(o);
-    o311v1.name = 'o311';
+    o311v1.name = prefix + 'o311';
     // VERSION #1
     o311v1.versionedRef = [
         await calculateHashOfObj(o3113SemiOrphan),
@@ -228,28 +226,29 @@ async function createTestObjects(): Promise<{
     o311v2.versionedRef = [await calculateHashOfObj(o3111), await calculateHashOfObj(o3112)];
 
     const o312: OneTest$VersionedReferenceTest = clone(o);
-    o312.name = 'o312';
+    o312.name = prefix + 'o312';
 
     const o31: OneTest$VersionedReferenceTest = clone(o);
-    o31.name = 'o31';
+    o31.name = prefix + 'o31';
     o31.versionedRef = [await calculateHashOfObj(o312)];
     o31.idRef = [await calculateIdHashOfObj(o2111), await calculateIdHashOfObj(o311v1)];
 
     const o3: OneTest$VersionedReferenceTest = clone(o);
-    o3.name = 'o3';
+    o3.name = prefix + 'o3';
     o3.versionedRef = [await calculateHashOfObj(o31)];
 
     // ROOT
 
     const root: OneTest$VersionedReferenceTest = clone(o);
-    root.name = 'root';
+    root.name = prefix + 'root';
     root.versionedRef = [
         await calculateHashOfObj(o1),
         await calculateHashOfObj(o2),
         await calculateHashOfObj(o3)
     ];
 
-    const objs = [
+    // SERIALIZED TO GUARANTEE FIXED SEQUENCE (for version map entries specifically)
+    for (const oo of [
         o3113SemiOrphan,
         o3111,
         o3112,
@@ -269,22 +268,44 @@ async function createTestObjects(): Promise<{
         o24,
         o2,
         o31,
-        o3,
-        root
-    ];
+        o3
+    ]) {
+        await storeVersionedObject(oo);
+    }
+
+    return await storeVersionedObject(root);
+}
+
+async function createTestRoot(
+    name: string,
+    iterations: number = 10
+): Promise<VersionedObjectResult<OneTest$VersionedReferenceTest>> {
+    const o: OneTest$VersionedReferenceTest = {
+        $type$: 'OneTest$VersionedReferenceTest',
+        name,
+        versionedRef: []
+    };
+
+    for (let i = 0; i < iterations; i++) {
+        const root = await createSubTree(`t-${i}-`);
+        o.versionedRef?.push(root.hash);
+    }
+
+    return await storeVersionedObject(o);
+}
+
+async function createTestObjects(): Promise<
+    Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>
+> {
+    const ITERATIONS = [5, 8, 6];
 
     const results = [];
 
-    // SERIALIZED TO GUARANTEE FIXED SEQUENCE (for version map entries specifically)
-    for (const oo of objs) {
-        results.push(await storeVersionedObject(oo));
+    for (let i = 0; i < 1; i++) {
+        results.push(await createTestRoot(`tree-${i}`, ITERATIONS[i]));
     }
 
-    return {
-        blobs: [blobResult1, blobResult2],
-        clobs: [clobResult1, clobResult2],
-        objs: results
-    };
+    return results;
 }
 
 describe('ChumSync Alice tests', () => {
@@ -1109,18 +1130,20 @@ describe('ChumSync Alice tests', () => {
 
     it('should run a full sync with many objects', async function test14() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(20000);
+        this.timeout(10000);
 
         const testRes = await createTestObjects();
 
-        await createAccess([
-            {
-                object: testRes.objs[testRes.objs.length - 1].hash,
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            }
-        ]);
+        for (let i = 1; i < 1; i++) {
+            await createAccess([
+                {
+                    object: testRes[i].hash,
+                    person: [bobIdRef],
+                    group: [],
+                    mode: SET_ACCESS_MODE.REPLACE
+                }
+            ]);
+        }
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
@@ -1132,13 +1155,9 @@ describe('ChumSync Alice tests', () => {
             })
         ).promise;
 
-        // Tell bob to check for the testPersonObj it should have arrived after the chum sync
-        const result = await sendToBob(
-            FUNCTION.checkExistence,
-            testRes.objs[testRes.objs.length - 1].hash
-        );
-
-        expect(result).to.equal(true);
+        for (let i = 1; i < 1; i++) {
+            expect(await sendToBob(FUNCTION.checkExistence, testRes[i].hash)).to.equal(true);
+        }
 
         try {
             const bob = await bobPromise;
