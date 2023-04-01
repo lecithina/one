@@ -129,7 +129,6 @@ function createProcessHashesFn(
 ): ProcessHashesFn {
     return async function processHashes(data) {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
-        const hashes = list.map(([hash]) => hash);
 
         MessageBus.send(
             'log',
@@ -138,10 +137,13 @@ function createProcessHashesFn(
 
         let existsCount = 0;
 
+        const ackPromises: Array<Promise<void>> = [];
+
         while (list.length > 0) {
+            const chunk = list.splice(0, 5);
             // eslint-disable-next-line no-await-in-loop
             await Promise.all(
-                list.splice(0, 5).map(async ([objHash, type]) => {
+                chunk.map(async ([objHash, type]) => {
                     if (await exists(objHash)) {
                         existsCount += 1;
                         return;
@@ -172,19 +174,26 @@ function createProcessHashesFn(
                     onObjectSaved(hash);
                 })
             );
-        }
 
-        // We send an acknowledgement to increase the quality of the data in the remote instance's
-        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-        // exporter can be sure files that it sent were successfully imported by the recipient.
-        // The exporter knows if we requested the file. There is no need to differentiate between
-        // "we already have that file" and real transfers.
-        await RequestFunctions.sendAcknowledgement(hashes);
+            // We send an acknowledgement to increase the quality of the data in the remote instance's
+            // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+            // exporter can be sure files that it sent were successfully imported by the recipient.
+            // The exporter knows if we requested the file. There is no need to differentiate between
+            // "we already have that file" and real transfers.
+            // eslint-disable-next-line no-await-in-loop
+            ackPromises.push(RequestFunctions.sendAcknowledgement(chunk.map(([hash]) => hash)));
+        }
 
         MessageBus.send(
             'log',
             `[${connId}] Done processing received hashes: ${existsCount} hashes already existed`
         );
+
+        if (ackPromises.length === 0) {
+            await RequestFunctions.sendAcknowledgement([]);
+        } else {
+            await Promise.all(ackPromises);
+        }
 
         if (isInteger(timestamp)) {
             // There may still be new events when keepRunning===true, but the first one is received
