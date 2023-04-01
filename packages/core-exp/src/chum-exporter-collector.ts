@@ -174,6 +174,8 @@ function createWaitForRemoteToCatchUpFn(
     // current state of the wait-condition, we just assume it tells us to wait at least until
     // the next such message. Every call produces a fresh promise.
     return async function waitForRemoteToCatchUpFn() {
+        lastAccessibleObjectsSize += 1;
+
         if (lastAccessibleObjectsSize < RESUME_THRESHOLD) {
             return;
         }
