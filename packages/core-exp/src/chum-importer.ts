@@ -127,7 +127,7 @@ function createProcessHashesFn(
     onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void,
     connId: number
 ): ProcessHashesFn {
-    return async function processHashes(data) {
+    return async function processHashes(data: unknown): Promise<void> {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
         MessageBus.send(
