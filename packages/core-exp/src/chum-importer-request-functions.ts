@@ -76,8 +76,12 @@ import {
     storeVersionedObjectOmitVersionMap
 } from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
+import {exists} from './system/storage-base';
+import {concatArrays} from './util/function';
 import {isIdObjMicrodata} from './util/object';
+import {findLinkedHashesInObject} from './util/object-find-links';
 import type {TrackingPromiseObj} from './util/promise';
+import {createTrackingPromise} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isFileCreationResult} from './util/type-checks';
 import {isString} from './util/type-checks-basic';
@@ -160,32 +164,32 @@ export function createRequestFunctions(
      * @param {SHA256Hash<HashTypes>} hash
      * @returns {Promise<undefined|AnyObjectCreation|FileCreation<BLOB|CLOB>>}
      */
-    // async function getOrCreateTransferPromise(
-    //     hash: SHA256Hash<HashTypes> | SHA256IdHash
-    // ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> {
-    //     const transfer = objectTransfers.get(hash);
-    //
-    //     if (transfer !== undefined) {
-    //         return transfer;
-    //     }
-    //
-    //     if (await exists(hash)) {
-    //         return;
-    //     }
-    //
-    //     const awaitedTransfer = awaitedTransfers.get(hash);
-    //
-    //     if (awaitedTransfer !== undefined) {
-    //         return awaitedTransfer.promise;
-    //     }
-    //
-    //     const p =
-    //         createTrackingPromise<
-    //             Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation>
-    //         >();
-    //     awaitedTransfers.set(hash, p);
-    //     return p.promise;
-    // }
+    async function getOrCreateTransferPromise(
+        hash: SHA256Hash<HashTypes> | SHA256IdHash
+    ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> {
+        const transfer = objectTransfers.get(hash);
+
+        if (transfer !== undefined) {
+            return transfer;
+        }
+
+        if (await exists(hash)) {
+            return;
+        }
+
+        const awaitedTransfer = awaitedTransfers.get(hash);
+
+        if (awaitedTransfer !== undefined) {
+            return awaitedTransfer.promise;
+        }
+
+        const p =
+            createTrackingPromise<
+                Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation>
+            >();
+        awaitedTransfers.set(hash, p);
+        return p.promise;
+    }
 
     /**
      * For every single hash of
@@ -209,16 +213,19 @@ export function createRequestFunctions(
      * @param {OneObjectTypes} obj
      * @returns {Promise<undefined>}
      */
-    // async function waitForDependencies(obj: Readonly<OneObjectTypes>): Promise<void> {
-    //     // Find all hash links in the object. We will wait until they have been stored before we
-    //     // store the current object, in order to guarantee that the tree below this object
-    //     // exists locally. ID references get special treatment though, since we cannot determine
-    //     // the concrete object hashes.
-    //     const links = findLinkedHashesInObject(obj);
-    //
-    //     await Promise.all(
-    //         concatArrays(links.references, links.idReferences, links.clobs,
-    // links.blobs).map(hash => getOrCreateTransferPromise(hash) ) ); }
+    async function waitForDependencies(obj: Readonly<OneObjectTypes>): Promise<void> {
+        // Find all hash links in the object. We will wait until they have been stored before we
+        // store the current object, in order to guarantee that the tree below this object
+        // exists locally. ID references get special treatment though, since we cannot determine
+        // the concrete object hashes.
+        const links = findLinkedHashesInObject(obj);
+
+        await Promise.all(
+            concatArrays(links.references, links.idReferences, links.clobs, links.blobs).map(hash =>
+                getOrCreateTransferPromise(hash)
+            )
+        );
+    }
 
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
@@ -280,7 +287,7 @@ export function createRequestFunctions(
             throw createError('CIRF-GOR3', {obj});
         }
 
-        // await waitForDependencies(obj);
+        await waitForDependencies(obj);
 
         // CRDT Case
         if (isCrdtObject(obj)) {
@@ -360,7 +367,7 @@ export function createRequestFunctions(
             throw createError('CIRF-GOR3', {obj});
         }
 
-        // await waitForDependencies(obj);
+        await waitForDependencies(obj);
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
