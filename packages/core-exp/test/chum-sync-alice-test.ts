@@ -315,7 +315,7 @@ describe('ChumSync Alice tests', () => {
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
         keepRunning: false,
-        maxNotificationDelay: 20
+        maxNotificationDelay: 10
         // initialRequestRetryDelay?: number;
         // nrOfInitialRequestRetries?: number;
     };
@@ -702,7 +702,7 @@ describe('ChumSync Alice tests', () => {
                 }),
                 {
                     keepRunning: true,
-                    maxNotificationDelay: 20
+                    maxNotificationDelay: 10
                 }
             )
         ).promise;
@@ -917,7 +917,7 @@ describe('ChumSync Alice tests', () => {
                 }),
                 {
                     keepRunning: true,
-                    maxNotificationDelay: 20
+                    maxNotificationDelay: 10
                 }
             )
         ).promise;
@@ -1081,7 +1081,7 @@ describe('ChumSync Alice tests', () => {
                 }),
                 {
                     keepRunning: true,
-                    maxNotificationDelay: 20
+                    maxNotificationDelay: 10
                 }
             )
         ).promise;
@@ -1129,9 +1129,9 @@ describe('ChumSync Alice tests', () => {
 
     it('should run a full sync with many objects', async function test14() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(10000);
+        this.timeout(20000);
 
-        const N = 2;
+        const N = 3;
 
         const testRes = await createTestObjects(N);
 
@@ -1200,7 +1200,7 @@ describe('ChumSync Alice tests', () => {
                 },
                 {
                     keepRunning: true,
-                    maxNotificationDelay: 20
+                    maxNotificationDelay: 10
                 }
             )
         ).promise;
