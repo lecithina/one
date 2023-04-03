@@ -198,7 +198,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     function onAcknowledgeMsg(hashesAcknowledgedByRemote: Array<SHA256Hash<HashTypes>>): void {
         MessageBus.send(
             'log',
-            `[${WebsocketObj.connId}] onAcknowledgeMsg: [${hashesAcknowledgedByRemote.join(',')}]`
+            `[${WebsocketObj.connId}] onAcknowledgeMsg: ACKed ${hashesAcknowledgedByRemote.length} hashes`
         );
 
         hashesAcknowledgedByRemote.forEach(hash => {
