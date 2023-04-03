@@ -53,7 +53,7 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
 
 // The default for AccessibleObjectsRequestOptions property "maxNotificationDelay" if the other
 // side does not specify one in their Chum request
-const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
+const DEFAULT_MAX_NOTIFICATION_DELAY = 30;
 
 /**
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
