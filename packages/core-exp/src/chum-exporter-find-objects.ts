@@ -86,7 +86,11 @@ import {createChumExporterCollector} from './chum-exporter-collector';
 import {initStorageMonitor} from './chum-exporter-storage-monitor';
 import {createMessageBus} from './message-bus';
 import type {HashAndIdHashAndTimestamp, IteratorCbParam} from './object-graph-bottom-up-iterator';
-import {createStopIteratorError, STOP_ITERATOR_ERROR} from './object-graph-bottom-up-iterator';
+import {
+    createStopIteratorError,
+    iterateGraphFromObjectBottomUp,
+    STOP_ITERATOR_ERROR
+} from './object-graph-bottom-up-iterator';
 import {iterateGraphFromObjectDFS} from './object-graph-dfs-iterator';
 import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
@@ -312,7 +316,9 @@ function createIterateOverAccessibleGraphFn(
                   lastChumTimestamp,
                   collector
               )
-            : await iterateGraphFromObjectDFS(accessObj.object, collector, {includeFileSize: true});
+            : await iterateGraphFromObjectBottomUp(accessObj.object, collector, {
+                  includeFileSize: true
+              });
     };
 }
 
