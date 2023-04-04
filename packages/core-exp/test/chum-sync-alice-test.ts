@@ -432,6 +432,8 @@ describe('ChumSync Alice tests', () => {
 
         CommunicationServer.start({silent: true});
 
+        await wait(100);
+
         try {
             await Promise.all([
                 sendToBob(FUNCTION.init),
@@ -1133,12 +1135,12 @@ describe('ChumSync Alice tests', () => {
 
         const N = 3;
 
-        const testRes = await createTestObjects(N);
+        const testResInitial = await createTestObjects(N);
 
         for (let i = 0; i < N; i++) {
             await createAccess([
                 {
-                    object: testRes[i].hash,
+                    object: testResInitial[i].hash,
                     person: [bobIdRef],
                     group: [],
                     mode: SET_ACCESS_MODE.REPLACE
@@ -1157,7 +1159,7 @@ describe('ChumSync Alice tests', () => {
         ).promise;
 
         for (let i = 1; i < 1; i++) {
-            expect(await sendToBob(FUNCTION.checkExistence, testRes[i].hash)).to.equal(true);
+            expect(await sendToBob(FUNCTION.checkExistence, testResInitial[i].hash)).to.equal(true);
         }
 
         try {
