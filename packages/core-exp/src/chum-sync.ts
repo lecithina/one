@@ -349,9 +349,19 @@ async function init(
 
     const storedChumResult = await storeVersionedObject(chumObj);
 
+    if (chumObj.errors.length > 0) {
+        MessageBus.send(
+            'error',
+            `[${connection.connId}] END of chum-sync, ERRORS:` +
+                `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
+        );
+        chumObj.errors.forEach(err => MessageBus.send('error', `[${connection.connId}]`, err));
+    }
+
     MessageBus.send(
         'log',
-        `[${connection.connId}] END of chum-sync, Chum object HASH ${storedChumResult.hash}`
+        `[${connection.connId}] END of chum-sync, ` +
+            `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
     );
 
     return storedChumResult;
