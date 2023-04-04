@@ -316,7 +316,7 @@ function createIterateOverAccessibleGraphFn(
                   collector
               )
             : await iterateGraphFromObjectBottomUp(accessObj.object, collector, {
-                  includeFileSize: true
+                  includeFileSize: false
               });
     };
 }
