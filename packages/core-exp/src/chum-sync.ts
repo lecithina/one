@@ -352,10 +352,12 @@ async function init(
     if (chumObj.errors.length > 0) {
         MessageBus.send(
             'error',
-            `[${connection.connId}] END of chum-sync, ERRORS:` +
+            `[${connection.connId}] END of chum-sync, ERRORS: ` +
                 `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
         );
-        chumObj.errors.forEach(err => MessageBus.send('error', `[${connection.connId}]`, err));
+        chumObj.errors.forEach(err =>
+            MessageBus.send('error', `[${connection.connId}] Chum Error:`, err)
+        );
     }
 
     MessageBus.send(
