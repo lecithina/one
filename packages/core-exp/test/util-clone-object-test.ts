@@ -4,7 +4,7 @@ import {expect} from 'chai';
 
 import {clone} from '../lib/util/clone-object';
 import type {AnyObject} from '../lib/util/object';
-import {isString} from '../lib/util/type-checks-basic';
+import {errObjConverter} from './_helpers';
 
 const sparseArray = [];
 sparseArray[5] = 10;
@@ -90,25 +90,6 @@ describe('Object deep clone tests', () => {
         expect(original.arr).to.deep.equal([1, 2, 3, 4, 5]);
         expect((original.obj as AnyObject).newProp).to.be.undefined;
     });
-
-    /**
-     * Use case: Replacer function for JSON.stringify: Create a new object from the Error object
-     * with normal properties.
-     * @param {*} value
-     * @returns {object}
-     */
-    function errObjConverter(value: any): any {
-        if (value instanceof Error) {
-            return ['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(isString)]
-                .filter((item, index, arr) => arr.indexOf(item) === index)
-                .reduce((obj: AnyObject, key: string) => {
-                    obj[key] = (value as AnyObject)[key];
-                    return obj;
-                }, {});
-        }
-
-        return value;
-    }
 
     it('Should clone Error objects', () => {
         const err0: any = new Error('Foo error');
