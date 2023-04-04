@@ -1129,6 +1129,9 @@ describe('ChumSync Alice tests', () => {
         }
     });
 
+    // TODO Add "IdAccess" and newGroup and newAccess object and new version of "IdAccess" ID hash
+    //  tests
+
     it('should run a full sync with many objects', async function test14() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(20000);
