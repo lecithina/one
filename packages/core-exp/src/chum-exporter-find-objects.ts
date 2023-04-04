@@ -91,7 +91,6 @@ import {
     iterateGraphFromObjectBottomUp,
     STOP_ITERATOR_ERROR
 } from './object-graph-bottom-up-iterator';
-import {iterateGraphFromObjectDFS} from './object-graph-dfs-iterator';
 import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
@@ -236,7 +235,7 @@ async function iterateGraphFromAllVersionsOfIdObject(
         for (const {hash: childHash, timestamp} of hashesForIdReferences) {
             if (timestamp > lastChumTimestamp) {
                 // eslint-disable-next-line no-await-in-loop
-                await iterateGraphFromObjectDFS(childHash, cb, {includeFileSize: true});
+                await iterateGraphFromObjectBottomUp(childHash, cb, {includeFileSize: false});
             }
         }
     } catch (err) {

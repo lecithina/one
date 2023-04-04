@@ -66,7 +66,7 @@ import type {
     ProcessAccessObjsDataFn
 } from './chum-exporter-find-objects';
 import {createMessageBus} from './message-bus';
-import {iterateGraphFromObjectDFS} from './object-graph-dfs-iterator';
+import {iterateGraphFromObjectBottomUp} from './object-graph-bottom-up-iterator';
 import type {Access, Group, IdAccess, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import type {VersionedObjectResult} from './storage-versioned-objects';
@@ -208,7 +208,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Acce
         // not write an object until all dependencies have been saved: While we create a
         // flat list and perform all transfers in parallel the partial sequentialization is
         // implemented per received object on the side of the importer.
-        return await iterateGraphFromObjectDFS(hash, collector, {includeFileSize: true});
+        return await iterateGraphFromObjectBottomUp(hash, collector, {includeFileSize: false});
     };
 }
 
