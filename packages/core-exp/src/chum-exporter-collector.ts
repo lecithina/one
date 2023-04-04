@@ -253,7 +253,9 @@ export function createChumExporterCollector(
         }
 
         if (!isNumber(data.size)) {
-            throw createError('CEC-ADDH1', data);
+            // throw createError('CEC-ADDH1', data);
+            // TODO We don't use it yet
+            data.size = 0;
         }
 
         collectedHashes.push([data.hash, data.type, data.path.length, data.size]);
