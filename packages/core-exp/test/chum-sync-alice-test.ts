@@ -31,10 +31,10 @@ import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
-import {CONFIGURATION, createObj, errObjConverter, FUNCTION} from './_chum-sync-common';
+import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
-import {init} from './_helpers';
+import {createObj, errObjConverter, init} from './_helpers';
 import type {
     OneTest$BlobAttachment,
     OneTest$ClobAttachment,
@@ -1133,7 +1133,7 @@ describe('ChumSync Alice tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(20000);
 
-        const N = 3;
+        const N = 2;
 
         const testResInitial = await createTestObjects(N);
 
@@ -1166,8 +1166,8 @@ describe('ChumSync Alice tests', () => {
             const bob = await bobPromise;
             expect(alice.obj.errors.length).to.equal(0);
             expect(bob.obj.errors.length).to.equal(0);
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+            console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+            console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;

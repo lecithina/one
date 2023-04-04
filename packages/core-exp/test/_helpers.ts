@@ -6,22 +6,30 @@
   @typescript-eslint/no-unsafe-call
  */
 
+import {isString} from 'util';
 import type {KeyPair} from '../lib/crypto/encryption';
 import type {SignKeyPair} from '../lib/crypto/sign';
 import {closeInstance, deleteInstance, initInstance} from '../lib/instance';
+import {isVersionedObject} from '../lib/object-recipes';
 import {PLATFORMS} from '../lib/platforms';
 import type {
     Instance,
     OneObjectTypeNames,
+    OneObjectTypes,
     OneVersionedObjectTypeNames,
     Recipe
 } from '../lib/recipes';
+import type {AnyObjectCreation} from '../lib/storage-base-common';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
+import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {platform} from '../lib/system/platform';
 import {SettingsStore} from '../lib/system/settings-store';
 import * as StorageBase from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
 import {isNumber} from '../lib/util/type-checks-basic';
+import type {VersionUpdatePolicyValues} from '../lib/version-map-updater';
+import {VERSION_UPDATES} from '../lib/version-map-updater';
 import * as TestTypes from './_register-types';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
@@ -194,4 +202,46 @@ export function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): bool
     }
 
     return true;
+}
+
+// For normal calls
+export function errObjConverter(value: any): AnyObject;
+// For calls from JSON.stringify as a replacer function
+export function errObjConverter(_key: string, value: any): AnyObject;
+
+/**
+ * To be used as replacer function for JSON.stringify: Create a new object from the Error object
+ * with normal properties
+ * @param {...*} args
+ * @returns {object}
+ */
+export function errObjConverter(...args: any[]): AnyObject {
+    const value = args.length === 1 ? args[0] : args.length === 2 ? args[1] : undefined;
+
+    if (value instanceof Error) {
+        return [
+            ...new Set(['name', 'message', 'stack', ...Reflect.ownKeys(value).filter(isString)])
+        ].reduce((obj, key) => {
+            (obj as AnyObject)[key] = (value as AnyObject)[key];
+            return obj;
+        }, {});
+    }
+
+    return value;
+}
+
+/**
+ * @param {OneObject} object
+ * @param {VersionMapUpdatePolicy} [policy=VERSION_UPDATES.NONE_IF_LATEST]
+ * @returns {Promise<AnyObjectCreation>}
+ */
+export async function createObj<T extends OneObjectTypes>(
+    object: T,
+    policy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
+): Promise<AnyObjectCreation<T>> {
+    return (
+        isVersionedObject(object)
+            ? await storeVersionedObject(object, policy)
+            : await storeUnversionedObject(object)
+    ) as AnyObjectCreation<T>;
 }
