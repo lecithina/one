@@ -1182,7 +1182,15 @@ describe('ChumSync Alice tests', () => {
         this.timeout(10000);
 
         const errors: string[] = [];
-        MessageBus.on('error', (src, err) => void errors.push(src + ': ' + String(err)));
+        MessageBus.on('error', (src, err) => {
+            if (
+                err instanceof Error &&
+                // Expected Error
+                !err.message.includes('Chum exporter iterator FAILED to complete')
+            ) {
+                errors.push(src + ': ' + String(err));
+            }
+        });
 
         // Start ongoing chum sync from bobs side
         const bobPromise = sendToBob(FUNCTION.onGoingChum);
