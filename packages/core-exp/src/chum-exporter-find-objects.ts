@@ -324,12 +324,14 @@ function createIterateOverAccessibleGraphFn(
 /**
  * @private
  * @param {AccessCacheIteratorFn} iterateOverAccessibleGraph
+ * @param {number} connId
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
  * not, i.e. if all objects in the accessible graphs where visited
  */
 function createProcessAccessObjDataFn(
-    iterateOverAccessibleGraph: AccessCacheIteratorFn
+    iterateOverAccessibleGraph: AccessCacheIteratorFn,
+    connId: number
 ): ProcessAccessObjsDataFn {
     return async function processAccessObjData(...accessObjectData) {
         // If an iterator does not complete we want to stop altogether, because it means a
@@ -338,16 +340,23 @@ function createProcessAccessObjDataFn(
 
         const mutableCloneOfAccessObjectData = concatArrays(...accessObjectData);
 
+        // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
         while (mutableCloneOfAccessObjectData.length > 0 && iteratorsCompleted) {
-            // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
+            const chunk = mutableCloneOfAccessObjectData.splice(0, SIMULTANEOUS_ITERATORS);
             // eslint-disable-next-line no-await-in-loop
-            const values = await Promise.all(
-                mutableCloneOfAccessObjectData
-                    .splice(0, SIMULTANEOUS_ITERATORS)
-                    .map(data => iterateOverAccessibleGraph(data))
-            );
+            const values = await Promise.all(chunk.map(data => iterateOverAccessibleGraph(data)));
 
             iteratorsCompleted = values.every(value => value);
+
+            if (!iteratorsCompleted) {
+                MessageBus.send(
+                    'error',
+                    `[${connId}] Chum exporter iterator FAILED to complete for root(s) ${values
+                        .map((success, idx) => (success ? undefined : chunk[idx].hash))
+                        .filter(<T>(t: T | undefined): t is T => t !== undefined)
+                        .join(', ')}`
+                );
+            }
         }
 
         return iteratorsCompleted;
@@ -482,7 +491,10 @@ export function createFindAccessibleObjects(
             addMonitoredIdHashes,
             lastChumTimestamp
         );
-        const processAccessObjData = createProcessAccessObjDataFn(iterateOverAccessibleGraph);
+        const processAccessObjData = createProcessAccessObjDataFn(
+            iterateOverAccessibleGraph,
+            connId
+        );
 
         const unsubscribeMonitorFunctions = initStorageMonitor({
             keepRunning,
