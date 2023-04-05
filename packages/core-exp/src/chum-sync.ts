@@ -305,9 +305,6 @@ async function init(
     } finally {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
 
-        // For callbacks called after this point by still running asynchronous code
-        chumEnded = true;
-
         // If it is not closed yet, close it. We expect to need this for the case when
         // keepRunning is false, and we complete a full synchronization on both sides, i.e. both
         // exporter and importer are done (their promises resolved but the websocket connection
@@ -333,6 +330,9 @@ async function init(
             // begin with.
             chumObj.errors.push(err);
         }
+
+        // For callbacks called after this point by still running asynchronous code
+        chumEnded = true;
     }
 
     MessageBus.send(
