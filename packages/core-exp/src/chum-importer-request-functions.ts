@@ -220,11 +220,25 @@ export function createRequestFunctions(
         // the concrete object hashes.
         const links = findLinkedHashesInObject(obj);
 
+        const timer = setTimeout(() => {
+            MessageBus.send(
+                'alert',
+                `[${connId}] WAITING FOR ${
+                    links.references.length +
+                    links.idReferences.length +
+                    links.clobs.length +
+                    links.blobs.length
+                } DEPENDENCIES of "${obj.$type$}" timed out`
+            );
+        }, 6000);
+
         await Promise.all(
             concatArrays(links.references, links.idReferences, links.clobs, links.blobs).map(hash =>
                 getOrCreateTransferPromise(hash)
             )
         );
+
+        clearTimeout(timer);
     }
 
     /**
