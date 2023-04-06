@@ -16,9 +16,10 @@ import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 
-import {CONFIGURATION, createObj, errObjConverter, FUNCTION} from './_chum-sync-common';
+import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as StorageHelpers from './_helpers';
+import {createObj, errObjConverter} from './_helpers';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
