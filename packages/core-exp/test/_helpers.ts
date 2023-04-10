@@ -6,7 +6,6 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import {isString} from 'util';
 import type {KeyPair} from '../lib/crypto/encryption';
 import type {SignKeyPair} from '../lib/crypto/sign';
 import {closeInstance, deleteInstance, initInstance} from '../lib/instance';
@@ -27,7 +26,7 @@ import {SettingsStore} from '../lib/system/settings-store';
 import * as StorageBase from '../lib/system/storage-base';
 import type {AnyObject} from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import {isNumber} from '../lib/util/type-checks-basic';
+import {isNumber, isString} from '../lib/util/type-checks-basic';
 import type {VersionUpdatePolicyValues} from '../lib/version-map-updater';
 import {VERSION_UPDATES} from '../lib/version-map-updater';
 import * as TestTypes from './_register-types';
