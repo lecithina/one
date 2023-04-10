@@ -611,23 +611,19 @@ export function readUTF8TextFile(
                 return reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
             }
 
-            if (shouldBeEncrypted(type)) {
-                try {
-                    const contents = decrypt(request.result);
+            try {
+                // For a read task we can resolve from the request's success handler, no need to
+                // wait for the transaction's "oncomplete" handler.
+                const contents = shouldBeEncrypted(type) ? decrypt(request.result) : request.result;
 
-                    if (!isString(contents)) {
-                        return reject(createError('SB-RD-NOSTR', {filename}));
-                    }
-
-                    return resolve(contents);
-                } catch (err) {
-                    return reject(err);
+                if (!isString(contents)) {
+                    return reject(createError('SB-RD-NOSTR', {filename}));
                 }
-            }
 
-            // For a read task we can resolve from the request's success handler, no need to
-            // wait for the transaction's "oncomplete" handler.
-            resolve(request.result);
+                return resolve(contents);
+            } catch (err) {
+                return reject(err);
+            }
         };
     });
 }
