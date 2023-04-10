@@ -82,7 +82,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier';
  * SHA256Hash[] of hashes it processed (it does not need them, or it downloaded them from us).
  * @type {number}
  */
-const RESUME_THRESHOLD = 50;
+const RESUME_THRESHOLD = 100;
 
 /**
  * Creates a function to send an "accessible objects" event to the remote importer.
