@@ -1,7 +1,6 @@
 /* eslint-disable no-console, no-await-in-loop, arrow-parens, @typescript-eslint/no-var-requires,quotes */
 
 import {expect} from 'chai';
-import {readFile} from 'fs/promises';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
@@ -119,12 +118,37 @@ async function createTestObjects(): Promise<{
 
     const blobResult2 = await storeArrayBufferAsBlob(uint8Array2);
 
-    const clobResult1 = await storeUTF8Clob<CLOB>(
-        await readFile(__dirname + '/indexedbTest.html', 'utf8')
+    const clobResult1 = await storeUTF8Clob(
+        `
+<h2>5.3 Somatosensory Neurons have Receptive Fields</h2>h2>
+
+<p>Each subcortical somatosensory neuron responds to modality-specific stimuli applied to a specific
+region of the body or face.</p>
+
+<p>For example, an axon in the medial lemniscus (i.e., the fiber tract) that responds to tactile
+stimulation of the right index finger pad will not respond to tactile stimulation of any other
+area in the hand, body or face. The stimulated area producing the response is called the neuron’s
+receptive field (Figure 5.3). The neuron’s receptive field can also be defined anatomically as
+that area of the sense organ (i.e., skin, muscles or joints) innervated directly or indirectly by
+the neuron. Consequently, a somatosensory neuron can be described to channel information about
+stimulus location - as well as stimulus modality. Furthermore, the size of a neuron’s receptive
+field is related to the body area innervated/represented. The receptive fields of neurons
+innervating/representing the finger pads, lips, and tongue are the smallest, whereas those of
+neurons innervating/representing the shoulders, back and legs are the largest. For greater
+accuracy in locating the point of stimulus contact or movement, smaller cutaneous receptive fields
+are required. For fine motor control, as in playing the piano or speaking, small proprioceptive
+receptive fields are required.</p>
+
+`.repeat(5)
     );
 
-    const clobResult2 = await storeUTF8Clob<CLOB>(
-        await readFile(__dirname + '/index.html', 'utf8')
+    const clobResult2 = await storeUTF8Clob(
+        'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor' +
+            ' incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud' +
+            ' exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure' +
+            ' dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.' +
+            ' Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt' +
+            ' mollit anim id est laborum.\n\n'.repeat(10)
     );
 
     // Start with the leaf nodes - we need their hashes to construct the parent
