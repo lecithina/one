@@ -383,6 +383,8 @@ async function init(
  * object.
  */
 export function createChum(options: ChumSyncOptions): ChumApi {
+    MessageBus.send('log', `CHUM OPTIONS: ${JSON.stringify(options)}`);
+
     const events = {
         onAccessibleHash: createEventSource<AccessibleObjectsTuple>(),
         onBlobSaved: createEventSource<FileCreation<BLOB>>(),
