@@ -65,6 +65,7 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
 
     const initialChumObj = {
         connection: await createWsPromiObj(),
+        localPersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
         remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.bob.instance.name,
@@ -83,6 +84,7 @@ async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
 
     return createChum({
         connection: await createWsPromiObj(),
+        localPersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
         remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.bob.instance.name,

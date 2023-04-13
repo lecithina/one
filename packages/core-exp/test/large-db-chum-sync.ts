@@ -125,6 +125,7 @@ async function chumTest(name: string): Promise<void> {
     // const alice = await createChum(chumConf);
     const alicePromise = createChum({
         connection: await createWsPromiObj(),
+        localPersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
         remotePersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.alice.instance.name,
