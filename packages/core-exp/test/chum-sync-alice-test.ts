@@ -310,6 +310,7 @@ async function createTestObjects(
 describe('ChumSync Alice tests', () => {
     const defaultInitialChumObj: ChumSyncOptions = {
         connection: undefined as any, // TO BE FILLED AT POINT OF USE
+        localPersonId: '' as any, // PLACEHOLDER filled in before() function
         remotePersonId: '' as any, // PLACEHOLDER filled in before() function
         chumName: 'MochaTest',
         localInstanceName: CONFIGURATION.alice.instance.name,
@@ -451,6 +452,9 @@ describe('ChumSync Alice tests', () => {
             storeVersionedObject(CONFIGURATION.bob.person)
         ]);
 
+        defaultInitialChumObj.localPersonId = await calculateIdHashOfObj(
+            CONFIGURATION.alice.person
+        );
         defaultInitialChumObj.remotePersonId = await calculateIdHashOfObj(CONFIGURATION.bob.person);
 
         bobIdRef = bob.idHash;
