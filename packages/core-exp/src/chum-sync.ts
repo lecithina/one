@@ -61,7 +61,7 @@
 
 /**
  * @typedef {object} ChumSyncOptions
- * @property {SHA256IdHash} localPersdonId - The ID hash of the owner of the local instance the
+ * @property {SHA256IdHash} localPersonId - The ID hash of the owner of the local instance the
  * chum is exchanging data with. This does not have to be the main instance but some anonymous
  * ID, so we cannot simply query the instance for the main instance's Person ID
  * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
@@ -89,7 +89,7 @@
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
-    localPersdonId: SHA256IdHash<Person>;
+    localPersonId: SHA256IdHash<Person>;
     remotePersonId: SHA256IdHash<Person>;
     chumName: string;
     localInstanceName: string;
@@ -184,7 +184,7 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 async function init(
     {
         connection,
-        localPersdonId,
+        localPersonId,
         remotePersonId,
         chumName,
         localInstanceName,
@@ -209,7 +209,7 @@ async function init(
         $type$: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [remotePersonId, localPersdonId],
+        person: [remotePersonId, localPersonId],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
