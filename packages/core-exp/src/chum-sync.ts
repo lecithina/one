@@ -61,6 +61,9 @@
 
 /**
  * @typedef {object} ChumSyncOptions
+ * @property {SHA256IdHash} localPersdonId - The ID hash of the owner of the local instance the
+ * chum is exchanging data with. This does not have to be the main instance but some anonymous
+ * ID, so we cannot simply query the instance for the main instance's Person ID
  * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
  * chum is exchanging data with
  * @property {string} chumName - Name of the Chum
@@ -86,6 +89,7 @@
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
+    localPersdonId: SHA256IdHash<Person>;
     remotePersonId: SHA256IdHash<Person>;
     chumName: string;
     localInstanceName: string;
@@ -112,7 +116,6 @@ import type {AccessibleObjectsTuple} from './chum-base';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
-import {getInstanceOwnerIdHash} from './instance';
 import {createMessageBus} from './message-bus';
 import type {BLOB, Chum, CLOB, Person} from './recipes';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common';
@@ -181,6 +184,7 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 async function init(
     {
         connection,
+        localPersdonId,
         remotePersonId,
         chumName,
         localInstanceName,
@@ -205,7 +209,7 @@ async function init(
         $type$: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [remotePersonId, getInstanceOwnerIdHash()],
+        person: [remotePersonId, localPersdonId],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
