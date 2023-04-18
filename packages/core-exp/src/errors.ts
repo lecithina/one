@@ -398,7 +398,8 @@ const ERRORS = {
     'WSP-SN3': '"type" must be a number > 0 but is $serviceId ($typeOfType)',
     'WSP-SN4': 'Error on sending message over an encrypted connection',
     'WSP-CL': 'Websocket has not been created yet (undefined)',
-    'WSP-ONCL': 'Connection closed with $nr requests still pending',
+    'WSP-ONCL0': 'Aborted: Connection closed',
+    'WSP-ONCL': 'Connection closed with $nr requests still pending ($serviceIds)',
     'WSP-ERR': 'Unspecified error',
 
     'WSRQ-CRSTH1': 'Read stream already exists for #$id',
