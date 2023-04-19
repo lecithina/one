@@ -51,7 +51,6 @@ import {createMessageBus} from './message-bus';
 import type {BLOB} from './recipes';
 import type {FileCreation, SimpleWriteStream} from './storage-base-common';
 import {createFileWriteStream} from './system/storage-streams';
-import type {AnyFunction} from './util/function';
 import {isFunction, isObject} from './util/type-checks-basic';
 import type {
     MsgRequestErrorObject,
@@ -59,7 +58,8 @@ import type {
     MsgResponseStreamEndObject,
     MsgResponseStreamErrorObject,
     MsgResponseStreamObject,
-    MsgResponseTypes
+    MsgResponseTypes,
+    RequestData
 } from './websocket-promisifier';
 
 const MessageBus = createMessageBus('websocket-request-handler');
@@ -87,7 +87,7 @@ async function createZeroLengthFile(): Promise<FileCreation<BLOB>> {
  * write streams for this connection
  */
 export function createResponseHandler(
-    requests: Map<number, [number, AnyFunction, AnyFunction]>,
+    requests: Map<number, RequestData>,
     sendObj: (data: MsgRequestTypes | MsgResponseTypes) => void
 ): WebsocketResponseHandler {
     /**

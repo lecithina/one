@@ -130,6 +130,12 @@ export interface EncryptedConnectionInterface {
     };
 }
 
+export type RequestData = [
+    serviceId: number,
+    resolve: PromiseResolveCb<any>,
+    reject: PromiseRejectCb
+];
+
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
 import type {WebsocketStatistics} from './recipes';
@@ -389,7 +395,7 @@ export function createWebsocketPromisifier(
     // don't leave promises hanging.
     // The target service ID is included for debugging and error messages, to be able to tell
     // what kind of request was sent.
-    const requests: Map<number, [number, PromiseResolveCb<any>, PromiseRejectCb]> = new Map();
+    const requests: Map<number, RequestData> = new Map();
 
     function send(serviceId: number, ...args: readonly unknown[]): Promise<unknown> {
         return new Promise((resolve, reject) => {
