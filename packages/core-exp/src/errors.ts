@@ -62,6 +62,8 @@ const ERRORS = {
 
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
 
+    'CS-MISMATCH': 'Chum protocol mismatch, local: $local, remote: $remote',
+
     'CRDTR-G1': 'Tried to generate CrdtMetaRecipe for non CrdtObject recipe: $recipe',
     'CRDTR-G2': 'Object CRDT implementation not found.',
     'CRDTR-GM1': 'Optional lists for CRDTs are not supported: $rule',
