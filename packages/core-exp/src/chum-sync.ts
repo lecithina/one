@@ -195,6 +195,7 @@ async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promi
             'alert',
             `[${connection.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
         );
+        connection.close();
         throw createError('CS-MISMATCH', {local: PROTOCOL_VERSION, remote: remoteVersion});
     }
 }
