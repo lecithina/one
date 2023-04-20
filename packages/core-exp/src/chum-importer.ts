@@ -23,8 +23,6 @@
  * @property {boolean} [keepRunning=false]
  * {@link AccessibleObjectsRequestOptions} property of the same name
  * @property {number} [maxNotificationDelay]
- * @property {number} [initialRequestRetryDelay=300]
- * @property {number} [nrOfInitialRequestRetries=15]
  */
 export interface ChumimporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
@@ -34,8 +32,6 @@ export interface ChumimporterOptions {
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
-    initialRequestRetryDelay?: number;
-    nrOfInitialRequestRetries?: number;
 }
 
 /**
@@ -225,9 +221,7 @@ export async function createChumImporter({
     logError,
     highestRemoteTimestamp = 0,
     keepRunning = false,
-    maxNotificationDelay,
-    initialRequestRetryDelay = 300,
-    nrOfInitialRequestRetries = 15
+    maxNotificationDelay
 }: ChumimporterOptions): Promise<number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
@@ -331,7 +325,7 @@ export async function createChumImporter({
                 keepRunning,
                 maxNotificationDelay
             }),
-        {delay: initialRequestRetryDelay, retries: nrOfInitialRequestRetries}
+        {delay: 300, retries: 15}
     );
 
     let importerError;
