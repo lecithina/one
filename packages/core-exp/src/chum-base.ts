@@ -172,6 +172,9 @@ export function isExporterEventObj(thing: unknown): thing is ExporterEvent {
  * @property {10} GET_CRDT_META_OBJECT - 10
  */
 export const MESSAGE_TYPES = {
+    // Chum protocol version check to check if both sides are compatible
+    VERSION_CHECK: 1,
+
     // Ask the exporter to send lists of accessible objects as events to the importer
     // EXPORTER handles this event
     ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,

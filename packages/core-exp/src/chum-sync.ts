@@ -79,13 +79,6 @@
  * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
- * @property {number} [options.initialRequestRetryDelay=300] - To synchronize the two Chum
- * instances started at different times the initial request from importer => exporter of the
- * other instance is allowed to fail to give the instance started later time to set up its
- * exporter request functions. Together with `nrOfInitialRequestRetries` this parameter allows a
- * period of periodic polling of the remote exporter to allow for the delta in chum-sync start
- * times.
- * @property {number} [options.nrOfInitialRequestRetries=15] - See `initialRequestRetryDelay`
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -96,8 +89,6 @@ export interface ChumSyncOptions {
     remoteInstanceName: string;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
-    initialRequestRetryDelay?: number;
-    nrOfInitialRequestRetries?: number;
 }
 
 export interface ChumApi {
@@ -113,6 +104,7 @@ export interface ChumApi {
 }
 
 import type {AccessibleObjectsTuple} from './chum-base';
+import {MESSAGE_TYPES} from './chum-base';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
@@ -124,10 +116,23 @@ import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-object
 import type {AnyObject} from './util/object';
 import type {OneEventSource} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
+import {retry} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler';
 
 const MessageBus = createMessageBus('chum-sync');
+
+/**
+ * Exchanged at the beginning of the Chum protocol. If versions of im- and exporter of both
+ * nodes donÄt match the chum exchange will be aborted with an error.
+ * @type {number}
+ */
+export let PROTOCOL_VERSION = 4;
+
+export function setProtocolVersion(v: number): void {
+    PROTOCOL_VERSION = v;
+}
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
@@ -174,6 +179,26 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
     );
 }
 
+async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promise<void> {
+    connection.addService(MESSAGE_TYPES.VERSION_CHECK, (): number => PROTOCOL_VERSION);
+
+    // This requires the other side's chum-sync to be started at around the same time, the
+    // retry() is to work around any differences in timing and is a kind of polling mechanism.
+    const remoteVersion = await retry(() => connection.send(MESSAGE_TYPES.VERSION_CHECK), {
+        delay: 300,
+        retries: 15,
+        shouldRetry: (err: Error) => err.message.startsWith(UNKNOWN_SERVICE_MSG_START)
+    });
+
+    if (remoteVersion !== PROTOCOL_VERSION) {
+        MessageBus.send(
+            'alert',
+            `[${connection.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
+        );
+        throw createError('CS-MISMATCH', {local: PROTOCOL_VERSION, remote: remoteVersion});
+    }
+}
+
 /**
  * @private
  * @param {ChumSyncOptions} options - An object with options
@@ -190,9 +215,7 @@ async function init(
         localInstanceName,
         remoteInstanceName,
         keepRunning = false,
-        maxNotificationDelay,
-        initialRequestRetryDelay,
-        nrOfInitialRequestRetries
+        maxNotificationDelay
     }: ChumSyncOptions,
     _events: Omit<ChumApi, 'promise'>
 ): Promise<VersionedObjectResult<Chum>> {
@@ -201,9 +224,15 @@ async function init(
         `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}`
     );
 
-    if (remotePersonId === undefined) {
-        throw createError('CS-CO1');
+    if (localPersonId === undefined || remotePersonId === undefined) {
+        throw createError('CS-INIT1', {localPersonId, remotePersonId});
     }
+
+    connection.promise
+        .then(() => MessageBus.send('log', `[${connection.connId}] CONECTION CLOSED`))
+        .catch(err => MessageBus.send('alert', `[${connection.connId}] CONECTION CLOSED ERR`, err));
+
+    await checkProtocolVersions(connection);
 
     const chumObj: Chum = {
         $type$: 'Chum',
@@ -273,9 +302,7 @@ async function init(
         logError,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
-        maxNotificationDelay,
-        initialRequestRetryDelay,
-        nrOfInitialRequestRetries
+        maxNotificationDelay
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
