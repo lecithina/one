@@ -384,7 +384,7 @@ export async function serializeWithType<T>(
 /**
  * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
  * This function never rejects and all promises fulfill, the fulfilled/rejected status is
- * instead supplied in a metaobject of the always-fulfilled promise.
+ * instead supplied in a meta-object of the always-fulfilled promise.
  * **NOTE:** Unlike the proposed function our implementation *guarantees* that rejection values
  * are instances of `Error`. By invoking our centralized `createError()` when the value is not
  * an `Error` we have a special error (with unique code) to get notified of such issues -
@@ -420,21 +420,29 @@ export async function allSettled<T>(promises: Iterable<Promise<T>>): Promise<Arr
  * @param {number} [delay=600] - Delay between retries in milliseconds
  * @param {number} [delayMultiplier=1] - The delay is multiplied by this number at each attempt
  * @param {number} [retries=3] - How many times to retry
+ * @param {function(Error):boolean} [shouldRetry]
  * @returns {Promise<*>}
  */
 async function retryFn<T>(
     fn: (...args: any[]) => Promise<T>,
     delay: number,
     delayMultiplier: number,
-    retries: number
+    retries: number,
+    shouldRetry: (err: Error) => boolean
 ): Promise<T> {
     try {
         return await fn();
     } catch (err) {
-        if (retries > 0) {
+        if (retries > 0 && shouldRetry(err)) {
             MessageBus.send('debug', `Retries left: ${String(retries - 1)} because of ${err}`);
             await wait(delay * delayMultiplier);
-            return await retryFn(fn, delay * delayMultiplier, delayMultiplier, retries - 1);
+            return await retryFn(
+                fn,
+                delay * delayMultiplier,
+                delayMultiplier,
+                retries - 1,
+                shouldRetry
+            );
         }
 
         throw err;
@@ -450,6 +458,8 @@ async function retryFn<T>(
  * @param {object} [options]
  * @param {number} [options.delay=600] - Delay between retries in milliseconds
  * @param {number} [options.retries=3] - How many times to retry
+ * @param {function(Error):boolean} [options.shouldRetry] - This optional function can return
+ * `false` after checking the `Error` object to prevent additional retries
  * @param {number} [options.delayMultiplier=1] - The delay is multiplied by this number at each
  * attempt
  * @returns {Promise<T>} Resolves with whatever the given function fn returns
@@ -460,16 +470,19 @@ export async function retry<T>(
         // Defaults when an object is provided but not all properties
         delay = 600,
         retries = 3,
-        delayMultiplier = 1
+        delayMultiplier = 1,
+        shouldRetry = () => true
     }: {
         delay?: number;
         retries?: number;
         delayMultiplier?: number;
+        shouldRetry?: (err: Error) => boolean;
     } = {
         // Defaults when no object is provided at all
         delay: 600,
         retries: 3,
-        delayMultiplier: 1
+        delayMultiplier: 1,
+        shouldRetry: () => true
     }
 ): Promise<T> {
     // Deliberately outside the promise: This should happen during development only because this
@@ -479,7 +492,7 @@ export async function retry<T>(
         throw createError('UP-RETR1', {type: typeof fn});
     }
 
-    return await retryFn(fn, delay, delayMultiplier, retries);
+    return await retryFn(fn, delay, delayMultiplier, retries, shouldRetry);
 }
 
 /**
