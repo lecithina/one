@@ -15,4 +15,7 @@
  * @static
  * @type {string}
  */
-export const platform = 'system-dummy';
+export const platform: string = 'system-dummy';
+
+// Type is "string" instead of the actual constant so that comparisons against "platform" don't
+// cause Typescript errors of the "comparison is always false/true" kind.
