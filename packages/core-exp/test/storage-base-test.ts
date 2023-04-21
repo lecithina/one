@@ -678,7 +678,6 @@ describe('Storage base test', () => {
     });
 
     it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {
-        // @ts-ignore
         if (platform !== PLATFORMS.NODE_JS) {
             return;
         }
@@ -734,7 +733,6 @@ describe('Storage base test', () => {
     });
 
     it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
-        // @ts-ignore
         if (platform !== PLATFORMS.NODE_JS) {
             return;
         }
@@ -900,7 +898,6 @@ describe('Storage base test', () => {
     // FOR THIS TEST both before() and after() need to be disabled. Make sure the DB is deleted
     // before this test is run.
     it.skip('should create an instance, close it and re-open it', async () => {
-        // @ts-ignore
         if (platform !== PLATFORMS.BROWSER) {
             return;
         }

@@ -39,7 +39,6 @@ declare var WorkerGlobalScope: any;
 // const isBrowser =
 //     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
 //     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
-// @ts-ignore - To TS this will always be either true or false when it checks the values
 export const isBrowser = platform === PLATFORMS.BROWSER;
 
 export interface StorageHelpersInitOpts {
