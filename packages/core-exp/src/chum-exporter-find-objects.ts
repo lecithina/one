@@ -94,6 +94,7 @@ import {
 import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
 import {getObjectWithType} from './storage-unversioned-objects';
+import {getReverseIterator} from './util/array-reverse-iterator';
 import {concatArrays, flat} from './util/function';
 import {getAllHashesForIdHashes} from './util/hashes-from-id';
 import type {TrackingPromiseObj} from './util/promise';
@@ -232,7 +233,7 @@ async function iterateGraphFromAllVersionsOfIdObject(
         // be called for objects in each sub-graph in more or less random order. By forcing
         // serialization we get a predictable order following the sequence of versions, from
         // oldest to newest.
-        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
+        for (const {hash: childHash, timestamp} of getReverseIterator(hashesForIdReferences)) {
             if (timestamp > lastChumTimestamp) {
                 // eslint-disable-next-line no-await-in-loop
                 await iterateGraphFromObjectBottomUp(childHash, cb, {includeFileSize: false});
