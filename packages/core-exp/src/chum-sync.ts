@@ -128,11 +128,12 @@ const MessageBus = createMessageBus('chum-sync');
  * nodes donÄt match the chum exchange will be aborted with an error.
  * @type {number}
  */
-export let PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 4;
 
-export function setProtocolVersion(v: number): void {
-    PROTOCOL_VERSION = v;
-}
+// FOR TESTS ONLY
+// export function setProtocolVersion(v: number): void {
+//     PROTOCOL_VERSION = v;
+// }
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
@@ -195,7 +196,7 @@ async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promi
             'alert',
             `[${connection.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
         );
-        connection.close();
+
         throw createError('CS-MISMATCH', {local: PROTOCOL_VERSION, remote: remoteVersion});
     }
 }
