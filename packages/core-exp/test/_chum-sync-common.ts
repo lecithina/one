@@ -1,5 +1,7 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
+import type {ChumApi, ChumSyncOptions} from '../lib/chum-sync';
+import {createChum} from '../lib/chum-sync';
 import type {Instance, Person} from '../lib/recipes';
 
 // string values because the debug output is much easier to read
@@ -49,3 +51,15 @@ export const CONFIGURATION = {
         }
     }
 } as const;
+
+// Mimics one.models startChum() function's try/catch of chum-sync, specifically that it closes
+// the connection if the chum promise rejects
+export function startTestChum(options: ChumSyncOptions): ChumApi {
+    const chum = createChum(options);
+
+    chum.promise.catch(err => {
+        options.connection.close(String(err));
+    });
+
+    return chum;
+}

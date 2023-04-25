@@ -2,7 +2,6 @@
 
 import {createAccess} from '../lib/access';
 import type {ChumSyncOptions} from '../lib/chum-sync';
-import {createChum} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
@@ -16,7 +15,7 @@ import {ensureHash} from '../lib/util/type-checks';
 import {isFunction} from '../lib/util/type-checks-basic';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
 
-import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
+import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as StorageHelpers from './_helpers';
 import {createObj, errObjConverter} from './_helpers';
@@ -26,6 +25,8 @@ const MessageBus = createMessageBus('test:chum-sync-bob');
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 // start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
 start({includeInstanceName: true, types: ['error']});
+
+// setProtocolVersion(3);
 
 /**
  * @param {ProcessComResponse} obj
@@ -73,7 +74,7 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
         keepRunning: false
     } as ChumSyncOptions;
 
-    return createChum(initialChumObj).promise;
+    return startTestChum(initialChumObj).promise;
 }
 
 /**
@@ -82,7 +83,7 @@ async function emptyChum(): Promise<VersionedObjectResult<Chum>> {
 async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "onGoingChum"');
 
-    return createChum({
+    return startTestChum({
         connection: await createWsPromiObj(),
         localPersonId: await calculateIdHashOfObj(CONFIGURATION.bob.person),
         remotePersonId: await calculateIdHashOfObj(CONFIGURATION.alice.person),
