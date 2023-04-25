@@ -14,7 +14,6 @@ import {readFile} from 'fs/promises';
 
 import {createAccess} from '../lib/access';
 import type {ChumSyncOptions} from '../lib/chum-sync';
-import {createChum} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
@@ -31,7 +30,7 @@ import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
-import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
+import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
 import {createObj, errObjConverter, init} from './_helpers';
@@ -295,17 +294,7 @@ async function createTestRoot(
     return await storeVersionedObject(o);
 }
 
-async function createTestObjects(
-    n: number = 3
-): Promise<Array<VersionedObjectResult<OneTest$VersionedReferenceTest>>> {
-    const results = [];
-
-    for (let i = 0; i < n; i++) {
-        results.push(await createTestRoot(`tree-${i}`, i * 2 + 5));
-    }
-
-    return results;
-}
+// setProtocolVersion(4);
 
 describe('ChumSync Alice tests', () => {
     const defaultInitialChumObj: ChumSyncOptions = {
@@ -468,7 +457,7 @@ describe('ChumSync Alice tests', () => {
         const bobPromise = sendToBob(FUNCTION.emptyChum);
 
         try {
-            const chum = createChum(
+            const chum = startTestChum(
                 Object.assign(defaultInitialChumObj, {
                     connection: await createWsPromiObj()
                 })
@@ -479,14 +468,7 @@ describe('ChumSync Alice tests', () => {
             expect(false, err).to.be.true;
         }
 
-        try {
-            // console.log('BOB', JSON.stringify(
-            await bobPromise;
-            // , ChumSyncCommon.errObjConverter, 4));
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false, err).to.be.true;
-        }
+        await bobPromise;
     });
 
     it('should run a full sync of no accessible objects with delayed start of Bob', async function test13() {
@@ -498,7 +480,7 @@ describe('ChumSync Alice tests', () => {
             .catch(err => MessageBus.send('error', err));
 
         try {
-            const chum = createChum(
+            const chum = startTestChum(
                 Object.assign(defaultInitialChumObj, {
                     connection: await createWsPromiObj()
                 })
@@ -509,14 +491,7 @@ describe('ChumSync Alice tests', () => {
             expect(false, err).to.be.true;
         }
 
-        try {
-            // console.log('BOB', JSON.stringify(
-            await bobPromise;
-            // , ChumSyncCommon.errObjConverter, 4));
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false, err).to.be.true;
-        }
+        await bobPromise;
     });
 
     it('should run a full sync with object access', async function test14() {
@@ -539,29 +514,32 @@ describe('ChumSync Alice tests', () => {
 
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
-        bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
+        bobPromise
+            .then(_chumObj => console.log('BOB FINISHED'))
+            .catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
-        const alice = await createChum(
+        const alicePromise = startTestChum(
             Object.assign(defaultInitialChumObj, {
                 connection: await createWsPromiObj()
             })
         ).promise;
+
+        alicePromise.then(() => console.log('ALICE FINISHED')).catch(() => null);
+
+        const alice = await alicePromise;
 
         // Tell bob to check for the testPersonObj it should have arrived after the chum sync
         const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
 
         expect(result).to.equal(true);
 
-        try {
-            const bob = await bobPromise;
-            expect(alice.obj.errors.length).to.equal(0);
-            expect(bob.obj.errors.length).to.equal(0);
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false, err).to.be.true;
-        }
+        const bob = await bobPromise;
+
+        expect(alice.obj.errors.length).to.equal(0);
+        expect(bob.obj.errors.length).to.equal(0);
+
+        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+        // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
     });
 
     it('should run a full sync with ID object access', async function test14() {
@@ -598,7 +576,7 @@ describe('ChumSync Alice tests', () => {
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
-        const alice = await createChum(
+        const alice = await startTestChum(
             Object.assign(defaultInitialChumObj, {
                 connection: await createWsPromiObj()
             })
@@ -612,16 +590,13 @@ describe('ChumSync Alice tests', () => {
 
         expect(result).to.deep.equal([true, true, true]);
 
-        try {
-            const bob = await bobPromise;
-            expect(alice.obj.errors.length).to.equal(0);
-            expect(bob.obj.errors.length).to.equal(0);
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false, err).to.be.true;
-        }
+        const bob = await bobPromise;
+
+        expect(alice.obj.errors.length).to.equal(0);
+        expect(bob.obj.errors.length).to.equal(0);
+
+        // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+        // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
     });
 
     it('should run a full sync and then remain connected and send new accessible objects', async function test15() {
@@ -700,7 +675,7 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createChum(
+        const alicePromise = startTestChum(
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
@@ -915,7 +890,7 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createChum(
+        const alicePromise = startTestChum(
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
@@ -1079,7 +1054,7 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createChum(
+        const alicePromise = startTestChum(
             Object.assign(
                 {},
                 Object.assign(defaultInitialChumObj, {
@@ -1136,15 +1111,17 @@ describe('ChumSync Alice tests', () => {
     // TODO Add "IdAccess" and newGroup and newAccess object and new version of "IdAccess" ID hash
     //  tests
 
-    it('should run a full sync with many objects', async function test14() {
+    it('should run a full sync with many objects (Access)', async function test14() {
         // eslint-disable-next-line no-invalid-this
         this.timeout(20000);
 
         const N = 2;
 
-        const testResInitial = await createTestObjects(N);
+        const testResInitial: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>> = [];
 
         for (let i = 0; i < N; i++) {
+            testResInitial.push(await createTestRoot(`tree-${i}`, i * 2 + 5));
+
             await createAccess([
                 {
                     object: testResInitial[i].hash,
@@ -1159,7 +1136,7 @@ describe('ChumSync Alice tests', () => {
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
-        const alice = await createChum(
+        const alice = await startTestChum(
             Object.assign(defaultInitialChumObj, {
                 connection: await createWsPromiObj()
             })
@@ -1169,16 +1146,100 @@ describe('ChumSync Alice tests', () => {
             expect(await sendToBob(FUNCTION.checkExistence, testResInitial[i].hash)).to.equal(true);
         }
 
-        try {
-            const bob = await bobPromise;
-            expect(alice.obj.errors.length).to.equal(0);
-            expect(bob.obj.errors.length).to.equal(0);
-            console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-            console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
-        } catch (err) {
-            MessageBus.send('error', err);
-            expect(false, err).to.be.true;
+        const bob = await bobPromise;
+
+        expect(alice.obj.errors.length).to.equal(0);
+        expect(bob.obj.errors.length).to.equal(0);
+
+        console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+        console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
+    });
+
+    it('should run a full sync with many objects (IdAccess)', async function test14() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(20000);
+
+        const N = 2;
+
+        const testResInitial: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>> = [];
+
+        for (let i = 0; i < N; i++) {
+            testResInitial.push(await createTestRoot('tree-root', i * 2 + 5));
         }
+
+        await createAccess([
+            {
+                id: testResInitial[0].idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
+
+        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+
+        bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
+
+        const alice = await startTestChum(
+            Object.assign(defaultInitialChumObj, {
+                connection: await createWsPromiObj()
+            })
+        ).promise;
+
+        for (let i = 1; i < 1; i++) {
+            expect(await sendToBob(FUNCTION.checkExistence, testResInitial[i].hash)).to.equal(true);
+        }
+
+        const bob = await bobPromise;
+
+        expect(alice.obj.errors.length).to.equal(0);
+        expect(bob.obj.errors.length).to.equal(0);
+
+        console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+        console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
+    });
+
+    it.skip('should run a full sync with many objects (keepRunning)', async function test14() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(20000);
+
+        const testResInitial = await createTestRoot('tree-root', 1);
+
+        await createAccess([
+            {
+                id: testResInitial.idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
+
+        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+
+        bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
+
+        const alicePromise = startTestChum(
+            Object.assign(defaultInitialChumObj, {
+                connection: await createWsPromiObj(),
+                keepRunning: true,
+                maxNotificationDelay: 10
+            })
+        ).promise;
+
+        await wait(500);
+
+        for (let i = 1; i < 1; i++) {
+            expect(await sendToBob(FUNCTION.checkExistence, testResInitial.hash)).to.equal(true);
+        }
+
+        const alice = await alicePromise;
+        const bob = await bobPromise;
+
+        expect(alice.obj.errors.length).to.equal(0);
+        expect(bob.obj.errors.length).to.equal(0);
+
+        console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+        console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
     });
 
     it('should handle premature connection closing', async function test32() {
@@ -1187,13 +1248,7 @@ describe('ChumSync Alice tests', () => {
 
         const errors: string[] = [];
         MessageBus.on('error', (src, err) => {
-            if (
-                err instanceof Error &&
-                // Expected Error
-                !err.message.includes('Chum exporter iterator FAILED to complete')
-            ) {
-                errors.push(src + ': ' + String(err));
-            }
+            errors.push(src + ': ' + String(err));
         });
 
         // Start ongoing chum sync from bobs side
@@ -1209,7 +1264,7 @@ describe('ChumSync Alice tests', () => {
 
         const connection = await createWsPromiObj();
 
-        const alicePromise = createChum(
+        const alicePromise = startTestChum(
             Object.assign(
                 defaultInitialChumObj,
                 {
@@ -1256,15 +1311,15 @@ describe('ChumSync Alice tests', () => {
 
         connection.close();
 
-        // Assign something default for Flow
-        let bob: any = {obj: {errors: ['WRONG TURN']}};
-        let alice = bob;
+        let bob: VersionedObjectResult<Chum>;
+        let alice: VersionedObjectResult<Chum>;
 
         try {
             [bob, alice] = await Promise.all([bobPromise, alicePromise]);
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
+            return;
         }
 
         if (alice.obj.errors.length > 0) {
@@ -1275,8 +1330,13 @@ describe('ChumSync Alice tests', () => {
             MessageBus.send('error', 'BOB', JSON.stringify(bob.obj.errors, errObjConverter, 4));
         }
 
-        expect(alice.obj.errors.length, alice.obj.errors).to.equal(0);
-        expect(bob.obj.errors.length, bob.obj.errors).to.equal(0);
+        expect(
+            alice.obj.errors.length,
+            JSON.stringify(alice.obj.errors, errObjConverter, 4)
+        ).to.equal(0);
+        expect(bob.obj.errors.length, JSON.stringify(bob.obj.errors, errObjConverter, 4)).to.equal(
+            0
+        );
 
         // ##################################################################################
         // Bob should not have received the object yet
@@ -1292,7 +1352,9 @@ describe('ChumSync Alice tests', () => {
 
         await wait(1000);
 
-        expect(errors.length, errors.join('\n')).to.equal(0);
+        expect(errors.length, errors.join('\n')).to.equal(1);
+        console.log(errors);
+        expect(errors[0]).to.includes('Chum exporter iterator FAILED to complete');
     });
 
     afterEach(async () => {
