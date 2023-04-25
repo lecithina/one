@@ -44,7 +44,10 @@
  * @property {function(string,string,number=):Promise<undefined>} connect
  * @property {function(number,...*):Promise<*>} send - 1st param: Service ID, rest: params for
  * service function
- * @property {function():void} close - Initiate connection shutdown, results are in `promise`
+ * @property {function(string):void} close - Initiate connection shutdown, results are in
+ * `promise. The optional close reason string must be no longer than 123 bytes (encoded in
+ * UTF-8). If it is longer, one.models' WebSocketPlugin close() function will shorten it
+ * automatically.
  * @property {WebsocketStatistics} stats - Read-only access to sent/received bytes and nr.
  * of requests statistics
  */
@@ -55,7 +58,7 @@ export interface WebsocketPromisifierAPI {
     removeService: (id: number) => void;
     clearServices: () => void;
     send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
-    close: () => void;
+    close: (reason?: string) => void;
     stats: Readonly<WebsocketStatistics>;
 }
 
@@ -429,8 +432,8 @@ export function createWebsocketPromisifier(
         });
     }
 
-    function close(): void {
-        connection.close();
+    function close(reason?: string): void {
+        connection.close(reason);
     }
 
     // CONNECTION EVENT HANDLING
@@ -452,7 +455,7 @@ export function createWebsocketPromisifier(
         } catch (err) {
             MessageBus.send('error', err);
             // No details are sent across the wire
-            connection.close();
+            connection.close('Internal Error');
         }
     }
 
