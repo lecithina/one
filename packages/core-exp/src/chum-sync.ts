@@ -109,7 +109,7 @@ import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
-import type {BLOB, Chum, CLOB, Person} from './recipes';
+import type {BLOB, Chum, CLOB, HashTypes, Person} from './recipes';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common';
 import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects';
 import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects';
@@ -145,26 +145,11 @@ export const PROTOCOL_VERSION = 4;
  * @param {(SHA256Hash[]|SHA256IdHash[])} hashes
  * @returns {function(SHA256Hash):void}
  */
-function createLogSentObjectFn(
-    hashes: Array<SHA256Hash | SHA256IdHash>
-): (hash: SHA256Hash | SHA256IdHash) => void {
-    return (hash: SHA256Hash | SHA256IdHash): void => {
+function createLogSentHashFn<T extends SHA256Hash<HashTypes> | SHA256IdHash>(
+    hashes: T[]
+): (hash: T) => void {
+    return (hash: T): void => {
         hashes.push(hash);
-    };
-}
-
-/**
- * Creates a function that lets importer and exporter and their submodules log received and sent
- * BLOBs directly to the prepared Chum object.
- * @private
- * @param {SHA256Hash[]} blobs
- * @returns {function(SHA256Hash):void}
- */
-function createLogSentBlobFn(
-    blobs: Array<SHA256Hash<BLOB | CLOB>>
-): (hash: SHA256Hash<BLOB | CLOB>) => void {
-    return (hash: SHA256Hash<BLOB | CLOB>): void => {
-        blobs.push(hash);
     };
 }
 
@@ -174,7 +159,16 @@ function createLogSentBlobFn(
  * @returns {number} Returns total number of transfers logged in the Chum object
  */
 function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
-    return ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].reduce(
+    return [
+        'AtoBObjects',
+        'AtoBIdObjects',
+        'AtoBBlob',
+        'AtoBClob',
+        'BtoAObjects',
+        'BtoAIdObjects',
+        'BtoABlob',
+        'BtoAClob'
+    ].reduce(
         (sum, prop) => sum + (chumObj as AnyObject)[prop].length,
         0 // Initial value
     );
@@ -245,9 +239,13 @@ async function init(
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
         AtoBObjects: [],
+        AtoBIdObjects: [],
+        AtoBBlob: [],
+        AtoBClob: [],
         BtoAObjects: [],
-        AtoBOther: [],
-        BtoAOther: [],
+        BtoAIdObjects: [],
+        BtoABlob: [],
+        BtoAClob: [],
         unacknowledged: undefined,
         statistics: undefined,
         errors: []
@@ -291,16 +289,20 @@ async function init(
     const exporterPromise = createChumExporter({
         WebsocketObj: connection,
         remotePersonId,
-        logSentObject: createLogSentObjectFn(chumObj.AtoBObjects),
-        logSentBlob: createLogSentBlobFn(chumObj.AtoBOther),
+        logSentObject: createLogSentHashFn(chumObj.AtoBObjects),
+        logSentIdObject: createLogSentHashFn(chumObj.AtoBIdObjects),
+        logSentBlob: createLogSentHashFn(chumObj.AtoBBlob),
+        logSentClob: createLogSentHashFn(chumObj.AtoBClob),
         logError,
         localKeepRunningSetting: keepRunning
     });
 
     const importerPromise = createChumImporter({
         WebsocketObj: connection,
-        logSavedObject: createLogSentObjectFn(chumObj.BtoAObjects),
-        logSavedBlob: createLogSentBlobFn(chumObj.BtoAOther),
+        logSavedObject: createLogSentHashFn(chumObj.BtoAObjects),
+        logSavedIdObject: createLogSentHashFn(chumObj.BtoAIdObjects),
+        logSavedBlob: createLogSentHashFn(chumObj.BtoABlob),
+        logSavedClob: createLogSentHashFn(chumObj.BtoAClob),
         logError,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,

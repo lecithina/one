@@ -126,6 +126,7 @@ export function createRunFindAccessibleObjectsFn(
  * @static
  * @function
  * @param {function(SHA256Hash):void} logSentBlob
+ * @param {function(SHA256Hash):void} logSentClob
  * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
  * means the hash is accessible and the boolean value shows whether the remote instance already
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
@@ -136,7 +137,8 @@ export function createRunFindAccessibleObjectsFn(
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
 export function createSendBlobFn(
-    logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void,
+    logSentBlob: (hash: SHA256Hash<BLOB>) => void,
+    logSentClob: (hash: SHA256Hash<CLOB>) => void,
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
     connId: number
@@ -145,7 +147,7 @@ export function createSendBlobFn(
         MessageBus.send('debug', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA
-        const hash = ensureHash<BLOB>(data);
+        const hash = ensureHash<BLOB | CLOB>(data);
 
         // Requests for BLOBs: undefined (normal case)
         // Requests for CLOBs and ONE objects: utf8
@@ -172,7 +174,9 @@ export function createSendBlobFn(
         // readStreamHandler, which informs the recipient.
         stream.promise
             .finally(() => {
-                logSentBlob(hash);
+                encoding === 'utf8'
+                    ? logSentClob(hash as SHA256Hash<CLOB>)
+                    : logSentBlob(hash as SHA256Hash<BLOB>);
                 addToUnacknowledgedList(hash);
             })
             // stream promise failure is handled elsewhere, but we need to handle
