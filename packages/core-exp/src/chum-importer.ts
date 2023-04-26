@@ -17,7 +17,9 @@
  * @typedef {object} ChumImporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj
  * @property {function(SHA256Hash):void} logSavedObject
+ * @property {function(SHA256IdHash):void} logSavedIdObject
  * @property {function(SHA256Hash):void} logSavedBlob
+ * @property {function(SHA256Hash):void} logSavedClob
  * @property {function(SHA256Hash):void} logError
  * @property {number} [highestRemoteTimestamp=0]
  * @property {boolean} [keepRunning=false]
@@ -26,8 +28,10 @@
  */
 export interface ChumimporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash | SHA256IdHash) => void;
-    logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
+    logSavedObject: (hash: SHA256Hash) => void;
+    logSavedIdObject: (hash: SHA256IdHash) => void;
+    logSavedBlob: (hash: SHA256Hash<BLOB>) => void;
+    logSavedClob: (hash: SHA256Hash<CLOB>) => void;
     logError: (err: Error) => void;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;
@@ -110,8 +114,10 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
  * @param {function(number):void} onTimestampReceived
- * @param {function(SHA256Hash=):void} onObjectSaved
- * @param {function(SHA256Hash):void} onBlobSaved
+ * @param {function(SHA256Hash=):void} logSavedObject
+ * @param {function(SHA256IdHash=):void} logSavedIdObject
+ * @param {function(SHA256Hash):void} logSavedBlob
+ * @param {function(SHA256Hash):void} logSavedClob
  * @param {number} connId
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
@@ -119,8 +125,10 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
 function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
-    onObjectSaved: (hash: SHA256Hash | SHA256IdHash) => void,
-    onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void,
+    logSavedObject: (hash: SHA256Hash) => void,
+    logSavedIdObject: (hash: SHA256IdHash) => void,
+    logSavedBlob: (hash: SHA256Hash<BLOB>) => void,
+    logSavedClob: (hash: SHA256Hash<CLOB>) => void,
     connId: number
 ): ProcessHashesFn {
     return async function processHashes(data: unknown): Promise<void> {
@@ -147,13 +155,13 @@ function createProcessHashesFn(
 
                     if (type === 'blob') {
                         const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
-                        onBlobSaved(hash);
+                        logSavedBlob(hash);
                         return;
                     }
 
                     if (type === 'clob') {
                         const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
-                        onBlobSaved(hash);
+                        logSavedClob(hash);
                         return;
                     }
 
@@ -161,13 +169,13 @@ function createProcessHashesFn(
                         const {idHash} = await RequestFunctions.getIdObject(
                             objHash as SHA256IdHash
                         );
-                        onObjectSaved(idHash);
+                        logSavedIdObject(idHash);
                         return;
                     }
 
                     const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
 
-                    onObjectSaved(hash);
+                    logSavedObject(hash);
                 })
             );
 
@@ -217,7 +225,9 @@ function createProcessHashesFn(
 export async function createChumImporter({
     WebsocketObj,
     logSavedObject,
+    logSavedIdObject,
     logSavedBlob,
+    logSavedClob,
     logError,
     highestRemoteTimestamp = 0,
     keepRunning = false,
@@ -287,7 +297,9 @@ export async function createChumImporter({
             RequestFunctions,
             onTimestampReceived,
             logSavedObject,
+            logSavedIdObject,
             logSavedBlob,
+            logSavedClob,
             WebsocketObj.connId
         )
     );

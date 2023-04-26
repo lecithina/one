@@ -16,8 +16,10 @@
  * @private
  * @typedef {object} ChumExporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API-object
- * @property {function((SHA256Hash|SHA256IdHash)):void} logSentObject - Log ONE object transfers
+ * @property {function((SHA256Hash)):void} logSentObject - Log ONE object transfers
+ * @property {function((SHA256IdHash)):void} logSentIdObject - Log ONE ID object transfers
  * @property {function(SHA256Hash):void} logSentBlob - Log BLOB transfers
+ * @property {function(SHA256Hash):void} logSentClob - Log CLOB transfers
  * @property {function(Error):void} logError - Log Errors
  * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
  * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
@@ -25,8 +27,10 @@
  */
 export interface ChumExporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logSentObject: (hash: SHA256Hash | SHA256IdHash) => void;
-    logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
+    logSentObject: (hash: SHA256Hash) => void;
+    logSentIdObject: (hash: SHA256IdHash) => void;
+    logSentBlob: (hash: SHA256Hash<BLOB>) => void;
+    logSentClob: (hash: SHA256Hash<CLOB>) => void;
     logError: (error: Error) => void;
     localKeepRunningSetting: boolean;
     remotePersonId: SHA256IdHash<Person>;
@@ -111,9 +115,18 @@ const MessageBus = createMessageBus('chum-exporter');
  * don't know if the recipient was able to successfully add them to their storage
  */
 export async function createChumExporter(options: ChumExporterOptions): Promise<ExporterStats> {
-    const {WebsocketObj, logSentObject, logSentBlob, logError, localKeepRunningSetting} = options;
+    const {
+        WebsocketObj,
+        logSentObject,
+        logSentIdObject,
+        logSentBlob,
+        logSentClob,
+        logError,
+        localKeepRunningSetting,
+        remotePersonId
+    } = options;
 
-    if (options.remotePersonId === undefined) {
+    if (remotePersonId === undefined) {
         throw createError('CE-CCE1');
     }
 
@@ -268,7 +281,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(
         createFindAccessibleObjects(
             WebsocketObj,
-            options.remotePersonId,
+            remotePersonId,
             addAccessible,
             subscribeToOnAcknowledgeMsg,
             exporterTracker,
@@ -299,7 +312,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [
             MESSAGE_TYPES.GET_ID_OBJECT,
             createSendIdObjectFn(
-                logSentObject,
+                logSentIdObject,
                 getAccessibleHashStatus,
                 addUnacknowledged,
                 options.WebsocketObj.connId
@@ -309,6 +322,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             MESSAGE_TYPES.GET_BLOB,
             createSendBlobFn(
                 logSentBlob,
+                logSentClob,
                 getAccessibleHashStatus,
                 addUnacknowledged,
                 options.WebsocketObj.connId

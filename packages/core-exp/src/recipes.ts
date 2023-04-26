@@ -615,10 +615,14 @@ export interface WebsocketStatistics {
  * the root node of an accessible directed graph, which by necessity (hash links!) has to be
  * created after all others, we get older objects linked from such a root node in any case.
  * This timestamp is only used to filter root nodes.
- * @property {Array<SHA256Hash|SHA256IdHash>} AtoBObjects - Record of all transfers from A to B
- * @property {Array<SHA256Hash>} AtoBOther - Record of all transfers from A to B
- * @property {Array<SHA256Hash|SHA256IdHash>} BtoAObjects - Record of all transfers from B to A
- * @property {Array<SHA256Hash>} BtoAOther - Record of all transfers from B to A
+ * @property {Array<SHA256Hash>} AtoBObjects - Record of all transfers from A to B
+ * @property {Array<SHA256IdHash>} AtoBIdObjects - Record of all ID transfers from A to B
+ * @property {Array<SHA256Hash>} AtoBBlob - Record of all BLOB transfers from A to B
+ * @property {Array<SHA256Hash>} AtoBClob - Record of all CLOB transfers from A to B
+ * @property {Array<SHA256Hash>} BtoAObjects - Record of all transfers from B to A
+ * @property {Array<SHA256IdHash>} BtoAIdObjects - Record of all ID transfers from B to A
+ * @property {Array<SHA256Hash>} BtoABlob - Record of all BLOB transfers from B to A
+ * @property {Array<SHA256Hash>} BtoAClob - Record of all CLOB transfers from B to A
  * @property {Error[]} errors - Record of exceptions encountered while running
  * @property {Set<SHA256Hash>} [unacknowledged] - List of hashes of files sent for which we did
  * not receive an acknowledgement that it was successfully stored by the importer.
@@ -633,10 +637,14 @@ export interface Chum {
     instance: [string, string];
     person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
     highestRemoteTimestamp: number;
-    AtoBObjects: Array<SHA256Hash | SHA256IdHash>;
-    BtoAObjects: Array<SHA256Hash | SHA256IdHash>;
-    AtoBOther: Array<SHA256Hash<BLOB | CLOB>>;
-    BtoAOther: Array<SHA256Hash<BLOB | CLOB>>;
+    AtoBObjects: SHA256Hash[];
+    AtoBIdObjects: SHA256IdHash[];
+    AtoBBlob: Array<SHA256Hash<BLOB>>;
+    AtoBClob: Array<SHA256Hash<CLOB>>;
+    BtoAObjects: SHA256Hash[];
+    BtoAIdObjects: SHA256IdHash[];
+    BtoABlob: Array<SHA256Hash<BLOB>>;
+    BtoAClob: Array<SHA256Hash<CLOB>>;
     errors: Error[];
     unacknowledged?: Set<SHA256Hash<HashTypes> | SHA256IdHash>;
     statistics?: WebsocketStatistics;
@@ -1289,7 +1297,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
             // possible since that would prevent the reverse-map updates for the reference links
             // as well as any other hash-link based functionality.
             {
-                // References a ONE Object (versioned, unversioned or by ID)
                 itemprop: 'AtoBObjects',
                 itemtype: {
                     type: 'bag',
@@ -1300,7 +1307,34 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 }
             },
             {
-                // References a ONE Object (versioned, unversioned or by ID)
+                itemprop: 'AtoBIdObjects',
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['*'])
+                    }
+                }
+            },
+            {
+                itemprop: 'AtoBBlob',
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToBlob'
+                    }
+                }
+            },
+            {
+                itemprop: 'AtoBClob',
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToClob'
+                    }
+                }
+            },
+            {
                 itemprop: 'BtoAObjects',
                 itemtype: {
                     type: 'bag',
@@ -1310,11 +1344,18 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     }
                 }
             },
-            // Transfers of CLOBs/BLOBs (non-ONE objects) need to be plain hashes
             {
-                // Links to CLOBs or BLOBs
-                // <span itemprop="AtoBOther">hash</span>
-                itemprop: 'AtoBOther',
+                itemprop: 'BtoAIdObjects',
+                itemtype: {
+                    type: 'bag',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['*'])
+                    }
+                }
+            },
+            {
+                itemprop: 'BtoABlob',
                 itemtype: {
                     type: 'bag',
                     item: {
@@ -1323,13 +1364,11 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 }
             },
             {
-                // Links to CLOBs or BLOBs
-                // <span itemprop="BtoAOther">hash</span>
-                itemprop: 'BtoAOther',
+                itemprop: 'BtoAClob',
                 itemtype: {
                     type: 'bag',
                     item: {
-                        type: 'referenceToBlob'
+                        type: 'referenceToClob'
                     }
                 }
             },
