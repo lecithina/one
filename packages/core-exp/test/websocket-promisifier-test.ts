@@ -38,7 +38,6 @@ const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495
 // const isBrowser =
 //     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
 //     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
-// @ts-ignore - To TS this will always be either true or false when it checks the values
 const isBrowser = platform === PLATFORMS.BROWSER;
 
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load

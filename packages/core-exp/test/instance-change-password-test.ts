@@ -13,14 +13,13 @@ import {changePassword} from '../lib/instance-change-password';
 import * as Logger from '../lib/logger';
 import {PLATFORMS} from '../lib/platforms';
 import {platform} from '../lib/system/platform';
+import {wait} from '../lib/util/promise';
 
 import * as StorageTestInit from './_helpers';
-import {wait} from '../lib/util/promise';
 import {isBrowser} from './_helpers';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 
-// @ts-ignore -- "Is always false/true" depending on the platform in lib/
 const isPlatformNodeJs = platform === PLATFORMS.NODE_JS;
 
 const email = 'test@test.com';

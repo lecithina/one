@@ -125,6 +125,7 @@ const indexedDbEvent: OneEventSource<IndexedDBEvent> = createEventSource();
 
 /**
  * Emits events of type {@link IndexedDBEvent}
+ * @internal
  * @static
  * @type {OneEventSourceConsumer<IndexedDBEvent>}
  */
@@ -185,6 +186,7 @@ export function getBaseDirOrName(): string {
  * **BROWSER ONLY**
  * This function is not part of the public ONE API. It is exported for other one.core system-browser
  * storage modules.
+ * @internal
  * @static
  * @returns {IDBDatabase} Returns the database instance
  * @throws {Error} Throws an error if the database has not yet been initialized
@@ -573,7 +575,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
  * not exist.
  * @throws {Error} Throws an `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
- * cannot be found
+ * cannot be found, or `FileDeletedError`
  */
 export function readUTF8TextFile(
     filename: string,
@@ -609,23 +611,19 @@ export function readUTF8TextFile(
                 return reject(createError('SB-READ2', {name: 'FileNotFoundError', filename, type}));
             }
 
-            if (shouldBeEncrypted(type)) {
-                try {
-                    const contents = decrypt(request.result);
+            try {
+                // For a read task we can resolve from the request's success handler, no need to
+                // wait for the transaction's "oncomplete" handler.
+                const contents = shouldBeEncrypted(type) ? decrypt(request.result) : request.result;
 
-                    if (!isString(contents)) {
-                        return reject(createError('SB-RD-NOSTR', {filename}));
-                    }
-
-                    return resolve(contents);
-                } catch (err) {
-                    return reject(err);
+                if (!isString(contents)) {
+                    return reject(createError('SB-RD-NOSTR', {filename}));
                 }
-            }
 
-            // For a read task we can resolve from the request's success handler, no need to
-            // wait for the transaction's "oncomplete" handler.
-            resolve(request.result);
+                return resolve(contents);
+            } catch (err) {
+                return reject(err);
+            }
         };
     });
 }
@@ -645,7 +643,7 @@ export function readUTF8TextFile(
  * @param {StorageDirTypes} [type='objects']
  * @throws {Error} Throws an `Error` if a parameter is missing
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
- * cannot be found
+ * cannot be found, or `FileDeletedError`
  */
 export async function readTextFileSection(
     filename: string,
@@ -980,7 +978,7 @@ export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): 
  * @returns {Promise<string>} Returns length characters of the contents of the given file.
  * @throws {Error} Throws an `Error` if no filename is given
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
- * cannot be found
+ * cannot be found, or `FileDeletedError`
  */
 export async function getNCharacters(
     filename: string,
@@ -1150,17 +1148,22 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
 
 /**
  * @static
+ * @async
+ * @param {string} [prefix]
  * @returns {Promise<string[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllReverseMapNames(): Promise<string[]> {
+export function listAllReverseMapNames(prefix?: string): Promise<string[]> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction(STORAGE.RMAPS);
 
         transaction.onerror = () => reject(createError('SB-LM', transaction.error));
 
         const objectStore = transaction.objectStore(STORAGE.RMAPS);
-        const request = objectStore.getAllKeys();
+
+        const request = isString(prefix)
+            ? objectStore.getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff', false, true))
+            : objectStore.getAllKeys();
 
         request.onerror = () => reject(createError('SB-LM', request.error));
 

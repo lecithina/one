@@ -407,8 +407,7 @@ describe('Object to Microdata conversion tests', () => {
         // eslint-disable-next-line func-style
         const microdataFn = (): string =>
             convertObjToMicrodata({
-                // allowed ts ignore because the type it's intentionally
-                // @ts-ignore
+                // @ts-ignore - The type is intentionally wrong
                 $type$: 'Grant',
                 accessIsGrantedTo: {
                     $type$: 'OneTest$Email',

@@ -53,7 +53,7 @@ const MessageBus = createMessageBus('chum-exporter-service-functions');
 
 // The default for AccessibleObjectsRequestOptions property "maxNotificationDelay" if the other
 // side does not specify one in their Chum request
-const DEFAULT_MAX_NOTIFICATION_DELAY = 500;
+const DEFAULT_MAX_NOTIFICATION_DELAY = 30;
 
 /**
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
@@ -79,7 +79,7 @@ export function createRunFindAccessibleObjectsFn(
     connId: number
 ): RunFindAccessibleObjectsFn {
     return function RunFindAccessibleObjects(options) {
-        MessageBus.send('log', `[${connId}] FIND-ACCESSIBLE-OBJECTS: ${JSON.stringify(options)}`);
+        MessageBus.send('debug', `[${connId}] FIND-ACCESSIBLE-OBJECTS: ${JSON.stringify(options)}`);
 
         // RECEIVES NETWORK DATA
         if (!isObject(options)) {
@@ -88,7 +88,9 @@ export function createRunFindAccessibleObjectsFn(
 
         // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
 
-        const createdAfter = isInteger(options.createdAfter) ? options.createdAfter : 0;
+        const lastChumTimestamp = isInteger(options.lastChumTimestamp)
+            ? options.lastChumTimestamp
+            : 0;
 
         const keepRunning = typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
 
@@ -105,7 +107,7 @@ export function createRunFindAccessibleObjectsFn(
         setTimeout(
             findAccessibleObjectsDETACHED,
             0,
-            createdAfter,
+            lastChumTimestamp,
             keepRunning,
             maxNotificationDelay
         );
@@ -124,6 +126,7 @@ export function createRunFindAccessibleObjectsFn(
  * @static
  * @function
  * @param {function(SHA256Hash):void} logSentBlob
+ * @param {function(SHA256Hash):void} logSentClob
  * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
  * means the hash is accessible and the boolean value shows whether the remote instance already
  * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
@@ -134,16 +137,17 @@ export function createRunFindAccessibleObjectsFn(
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
  */
 export function createSendBlobFn(
-    logSentBlob: (hash: SHA256Hash<BLOB | CLOB>) => void,
+    logSentBlob: (hash: SHA256Hash<BLOB>) => void,
+    logSentClob: (hash: SHA256Hash<CLOB>) => void,
     getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
     addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
     connId: number
 ): SendBlobFn {
     return function SendBlob(data, encoding) {
-        MessageBus.send('log', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA
-        const hash = ensureHash<BLOB>(data);
+        const hash = ensureHash<BLOB | CLOB>(data);
 
         // Requests for BLOBs: undefined (normal case)
         // Requests for CLOBs and ONE objects: utf8
@@ -170,7 +174,9 @@ export function createSendBlobFn(
         // readStreamHandler, which informs the recipient.
         stream.promise
             .finally(() => {
-                logSentBlob(hash);
+                encoding === 'utf8'
+                    ? logSentClob(hash as SHA256Hash<CLOB>)
+                    : logSentBlob(hash as SHA256Hash<BLOB>);
                 addToUnacknowledgedList(hash);
             })
             // stream promise failure is handled elsewhere, but we need to handle
@@ -208,7 +214,7 @@ export function createSendObjectFn(
     connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', `[${connId}] SEND-OBJECT: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
@@ -261,7 +267,7 @@ export function createSendIdObjectFn(
     connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', `[${connId}] SEND-ID-OBJECT: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-ID-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const idHash = ensureIdHash(data);
@@ -314,7 +320,7 @@ export function createSendCrdtMetaObjectFn(
     connId: number
 ): SendObjectFn {
     return async function SendObject(data) {
-        MessageBus.send('log', `[${connId}] SEND-CRDT-META-OBJECT: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] SEND-CRDT-META-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
@@ -389,7 +395,7 @@ export function createAcknowledgeFn(
     connId: number
 ): AcknowledgeFn {
     return function Acknowledge(data) {
-        MessageBus.send('log', `[${connId}] ACKNOWLEDGE: ${JSON.stringify(data)}`);
+        MessageBus.send('debug', `[${connId}] ACKNOWLEDGE: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
         onAcknowledgeMsg(ensureArrayOfSHA256Hash(data));

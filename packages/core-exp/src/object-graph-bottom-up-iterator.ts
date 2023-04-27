@@ -29,9 +29,8 @@ export interface IteratorCbParamObjType {
     hash: SHA256Hash;
     obj: OneObjectTypes;
     links: LinkedObjectsHashList;
-    path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
-    createdAtOrBefore?: number;
-    size?: number;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
 }
 
 export interface IteratorCbParamIdType {
@@ -39,25 +38,22 @@ export interface IteratorCbParamIdType {
     hash: SHA256IdHash;
     obj: OneIdObjectTypes;
     links: LinkedObjectsHashList;
-    path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
-    createdAtOrBefore?: number;
-    size?: number;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
 }
 
 export interface IteratorCbParamBlobType {
     type: typeof HashLinkType.BLOB;
     hash: SHA256Hash<BLOB>;
-    path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
-    createdAtOrBefore?: number;
-    size?: number;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
 }
 
 export interface IteratorCbParamClobType {
     type: typeof HashLinkType.CLOB;
     hash: SHA256Hash<CLOB>;
-    path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
-    createdAtOrBefore?: number;
-    size?: number;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
 }
 
 /**
@@ -76,20 +72,20 @@ export type IteratorCbParam =
  * This object provides human-readable names for constants used in {@link
  * ObjectGraphIteratorOptions}. The object-graph-iterator has these three options how to treat ID
  * hash links.
- * - It simply does not iterate over them.
+ * - It can iterate over the ID object itself
  * - It can find the latest version for the ID hash and continue iteration with the object the
  *   hash points to.
  * - It can find _all_ versions for the ID hash and continue iteration with all the object the
  *   hashes points to.
- * - It can iterate over the ID object itself
+ * - It can ignore ID references altogether
  * @global
- * @type {{NONE: 0, ALL_VERSIONS: 2, LATEST_VERSION: 1, ID_OBJECT: 3}}
+ * @type {{ID_OBJECT: 0, ALL_VERSIONS: 2, LATEST_VERSION: 1, NONE: 3}}
  */
 export const ID_LINK_ITERATION = {
-    NONE: 0,
+    ID_OBJECT: 0,
     LATEST_VERSION: 1,
     ALL_VERSIONS: 2,
-    ID_OBJECT: 3
+    NONE: 3
 } as const;
 
 /**
@@ -101,21 +97,10 @@ export const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION)
 
 /**
  * The options object parameter of the
- * {@link object-graph-iterator.module:ts.iterateGraphFromObject|`iterateGraphFromObject`}
- * function.
+ * {@link object-graph-iterator.module:ts.iterateGraphFromObjectBottomUp|`iterateGraphFromObjectBottomUp`} function.
  * @typedef {object} ObjectGraphIteratorOptions
- * @property {boolean} [topDown] - Invoke callback for root nodes first, or for leave nodes?
  * @property {(0|1|2)} [idLinkIteration] - How to handle ID hash links: Not at all, iterate to
  * the latest version (hash), iterate over all versions (hashes)
- * @property {number} [rootCreationTimestamp] - If a creation timestamp is known it can be given
- * to the iterator, which will pass it through to the callback function. Any versioned object
- * has a creation timestamp in its version map. The iterator automatically uses those when it
- * iterates over ID references. The timestamp's purpose is **not** to accurately show the
- * creation time of each object, but to set an upper bound: No object in a graph linked by
- * hashes can be newer than the root object. ID-references violate this rule, that is why the
- * iterator gets a new timestamp for each version when it iterates over those. All other
- * objects, those linked by (non-ID) references, use the timestamp of the root(-most) object!
- * **Note:** This parameter should **not** be set when using
  * @property {boolean} [includeFileSize] - If `true` the callback's {@link IteratorCbParam}
  * parameter is going to include the byte includeFileSize of the current node/object. When
  * storage encryption is enabled the includeFileSize will be +-16 bytes of the true value due
@@ -124,17 +109,13 @@ export const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION)
  * iterator automatically uses each version's timestamp.
  */
 export interface ObjectGraphIteratorOptions {
-    topDown?: boolean;
     idLinkIteration?: (typeof ID_LINK_ITERATION)[keyof typeof ID_LINK_ITERATION];
-    rootCreationTimestamp?: number;
     includeFileSize?: boolean;
 }
 
 interface WalkerOptions {
     cb: (param: IteratorCbParam) => void | Promise<void>;
-    topDown: boolean;
     idLinkIteration: (typeof ID_LINK_ITERATION)[keyof typeof ID_LINK_ITERATION];
-    rootCreationTimestamp: undefined | number;
     includeFileSize: boolean;
 }
 
@@ -178,10 +159,12 @@ export interface HashAndIdHashAndTimestamp<
 }
 
 import {createError} from './errors';
+import type {HashLinkTypeNames} from './object-to-microdata';
 import {HashLinkType} from './object-to-microdata';
 import type {
     BLOB,
     CLOB,
+    HashTypes,
     OneIdObjectTypes,
     OneObjectTypes,
     OneVersionedObjectTypes
@@ -217,24 +200,22 @@ export function createStopIteratorError(): StopIteratorError {
  * recursion
  * @private
  * @param {(SHA256Hash|SHA256IdHash)} hash
- * @param {boolean} isId - If `true` the hash is an ID hash
+ * @param {HashLinkTypeNames} type
  * @param {Array<SHA256Hash|SHA256IdHash>} path
  * @param {ObjectGraphIteratorOptions} options
  * @param {Set<SHA256Hash|SHA256IdHash>} [visited] - Internal parameter to avoid duplicates.
  * It is supposed to be set to a new empty Set at the beginning of the iteration, so when
  * calling this function this should be a new empty Set or undefined. Subsequent recursive
  * iteration passes this Set through so that it is "global" for all iterations.
- * @returns {Promise<boolean>} Returns a promise that resolves when the iteration is over. It
- * resolves with `true` when the iteration completed, i.e. all objects in the graph were
- * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
- * whose name property is `StopIteratorError`.
+ * @returns {Promise<undefined|number>} When option `includeFileSize` is `true` resolves with the
+ * size of the subtree under (and including) the given hash.
  */
-async function walk(
-    hash: SHA256Hash | SHA256IdHash,
-    isId: boolean,
-    path: ReadonlyArray<SHA256Hash | SHA256IdHash>,
-    {cb, idLinkIteration, topDown, rootCreationTimestamp, includeFileSize}: WalkerOptions,
-    visited: Set<SHA256Hash | SHA256IdHash> = new Set()
+async function iterate(
+    hash: SHA256Hash<HashTypes> | SHA256IdHash,
+    type: HashLinkTypeNames,
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>,
+    {cb, idLinkIteration, includeFileSize}: WalkerOptions,
+    visited: Set<SHA256Hash<HashTypes> | SHA256IdHash>
 ): Promise<void> {
     // This should only ever be possible at iteration start, but we place it in the recursive
     // function just in case there is anything weird in the data.
@@ -251,21 +232,7 @@ async function walk(
         return;
     }
 
-    const options = {
-        cb,
-        topDown,
-        idLinkIteration,
-        rootCreationTimestamp,
-        includeFileSize
-    } as const;
-
     visited.add(hash);
-
-    const obj = isId
-        ? await getIdObject(hash as SHA256IdHash)
-        : await getObject(hash as SHA256Hash);
-
-    const links = findLinkedHashesInObject(obj);
 
     const size = includeFileSize ? await fileSize(hash) : undefined;
 
@@ -274,74 +241,52 @@ async function walk(
     // guarantee we would have to copy this array. I'm not doing that now to save the memory.
     const newPath = [...path, hash] as const;
 
-    const nodeData = isId
-        ? ({
-              type: 'id',
-              hash: hash as SHA256IdHash,
-              obj: obj as OneIdObjectTypes,
-              links,
-              path,
-              createdAtOrBefore: rootCreationTimestamp,
-              size
-          } as const)
-        : ({
-              type: HashLinkType.OBJ,
-              hash: hash as SHA256Hash,
-              obj: obj as OneObjectTypes,
-              links,
-              path,
-              createdAtOrBefore: rootCreationTimestamp,
-              size
-          } as const);
-
-    // Parent before children (top down)
-    if (topDown) {
-        await cb(nodeData);
-
-        // Instead of walk() into the BLOB/CLOB leaf nodes we save the additional recursion step
-        // and simply handle them from here. They would require additional logic in the walk()
-        // function because they are not walk()-able themselves. Having these simple additional
-        // for loops seems much easier and cleaner.
-
-        for (const blobHash of links.blobs) {
-            // Interesting little problem: It would probably save a bit of memory if we only
-            // created one object outside the loop and here only change the props that are
-            // different for each hash. Probably not worth it.
-            // THe "as const" does not really serve a purpose, I just donÄt *want* anyone to
-            // write code that changes the object given to their callback function. Overzealous?
-            await cb({
-                type: HashLinkType.BLOB,
-                hash: blobHash,
-                path: newPath,
-                createdAtOrBefore: rootCreationTimestamp,
-                size: includeFileSize ? await fileSize(blobHash) : undefined
-            } as const);
-        }
-
-        for (const clobHash of links.clobs) {
-            await cb({
-                type: HashLinkType.CLOB,
-                hash: clobHash,
-                path: newPath,
-                createdAtOrBefore: rootCreationTimestamp,
-                size: includeFileSize ? await fileSize(clobHash) : undefined
-            } as const);
-        }
+    if (type === HashLinkType.BLOB) {
+        await cb({
+            type: HashLinkType.BLOB,
+            hash: hash as SHA256Hash<BLOB>,
+            path,
+            size
+        } as const);
+        return;
     }
+
+    if (type === HashLinkType.CLOB) {
+        await cb({
+            type: HashLinkType.CLOB,
+            hash: hash as SHA256Hash<CLOB>,
+            path,
+            size
+        } as const);
+        return;
+    }
+
+    const obj =
+        type === HashLinkType.ID
+            ? await getIdObject(hash as SHA256IdHash)
+            : await getObject(hash as SHA256Hash);
+
+    const links = findLinkedHashesInObject(obj);
+
+    const options = {
+        cb,
+        idLinkIteration,
+        includeFileSize
+    } as const;
 
     // SEQUENTIAL asynchronous iteration to avoid too many simultaneous operations. This way
     // we follow a single path to a single leaf node to the end before exploring the next path.
     // WARNING: links.references could have been mutated by the callback if it was called. If we
     // want a guarantee we would have to copy this array. I'm not doing that now to save the memory.
-    for (const childHash of links.references) {
+    for (const ref of links.references) {
         // eslint-disable-next-line no-await-in-loop
-        await walk(childHash, false, newPath, options, visited);
+        await iterate(ref, HashLinkType.OBJ, newPath, options, visited);
     }
 
     if (idLinkIteration === ID_LINK_ITERATION.ID_OBJECT) {
-        for (const childHash of links.idReferences) {
+        for (const idRef of links.idReferences) {
             // eslint-disable-next-line no-await-in-loop
-            await walk(childHash, true, newPath, options, visited);
+            await iterate(idRef, HashLinkType.ID, newPath, options, visited);
         }
     }
 
@@ -350,28 +295,23 @@ async function walk(
         (idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION ||
             idLinkIteration === ID_LINK_ITERATION.ALL_VERSIONS)
     ) {
-        // ID links need to be resolved into concrete object links before we begin and not just
-        // when we iterate over those objects, because the `topDown` callback wants
-        // to pass this information on.
         const hashesForIdReferences =
             idLinkIteration === ID_LINK_ITERATION.LATEST_VERSION
                 ? await getLatestHashesForIdHashes(links.idReferences)
                 : await getAllHashesForIdHashes(links.idReferences);
 
-        for (const {hash: childHash, timestamp} of hashesForIdReferences) {
+        for (const {hash: childHash} of hashesForIdReferences) {
             // Sequentially - not in parallel
             // eslint-disable-next-line no-await-in-loop
-            await walk(
+            await iterate(
                 childHash,
-                false,
+                HashLinkType.OBJ,
                 newPath,
                 // ID reference special: We have a timestamp for the current (sub-graph root-)
                 // object, since it can be newer than the "global" root object.
                 {
                     cb,
-                    topDown,
                     idLinkIteration,
-                    rootCreationTimestamp: timestamp,
                     includeFileSize
                 },
                 visited
@@ -379,30 +319,33 @@ async function walk(
         }
     }
 
-    // Parent after children (bottom up)
-    if (!topDown) {
-        await cb(nodeData);
-
-        for (const blobHash of links.blobs) {
-            await cb({
-                type: HashLinkType.BLOB,
-                hash: blobHash,
-                path: newPath,
-                createdAtOrBefore: rootCreationTimestamp,
-                size: includeFileSize ? await fileSize(blobHash) : undefined
-            } as const);
-        }
-
-        for (const clobHash of links.clobs) {
-            await cb({
-                type: HashLinkType.CLOB,
-                hash: clobHash,
-                path: newPath,
-                createdAtOrBefore: rootCreationTimestamp,
-                size: includeFileSize ? await fileSize(clobHash) : undefined
-            } as const);
-        }
+    for (const blobHash of links.blobs) {
+        await iterate(blobHash, HashLinkType.BLOB, newPath, options, visited);
     }
+
+    for (const clobHash of links.clobs) {
+        await iterate(clobHash, HashLinkType.CLOB, newPath, options, visited);
+    }
+
+    await cb(
+        type === HashLinkType.OBJ
+            ? ({
+                  type: HashLinkType.OBJ,
+                  hash: hash as SHA256Hash,
+                  obj: obj as OneObjectTypes,
+                  links,
+                  path,
+                  size
+              } as const)
+            : ({
+                  type: 'id',
+                  hash: hash as SHA256IdHash,
+                  obj: obj as OneIdObjectTypes,
+                  links,
+                  path,
+                  size
+              } as const)
+    );
 }
 
 /**
@@ -458,24 +401,26 @@ async function walk(
  * visited. It resolves with `false` if the iterator was stopped by the callback using an Error
  * whose name property is `StopIteratorError`.
  */
-export async function iterateGraphFromObject(
+export async function iterateGraphFromObjectBottomUp(
     hash: SHA256Hash,
     cb: (param: IteratorCbParam) => void | Promise<void>,
     {
-        idLinkIteration = ID_LINK_ITERATION.NONE,
-        topDown = false,
-        rootCreationTimestamp,
+        idLinkIteration = ID_LINK_ITERATION.ID_OBJECT,
         includeFileSize = false
     }: ObjectGraphIteratorOptions = {}
 ): Promise<boolean> {
     try {
-        await walk(hash, false, [], {
-            cb,
-            idLinkIteration,
-            topDown,
-            rootCreationTimestamp,
-            includeFileSize
-        });
+        await iterate(
+            hash,
+            HashLinkType.OBJ,
+            [],
+            {
+                cb,
+                idLinkIteration,
+                includeFileSize
+            },
+            new Set()
+        );
     } catch (err) {
         // If the callback function throws this particular error the iterator just stops, but
         // the overall promise status remains a success.

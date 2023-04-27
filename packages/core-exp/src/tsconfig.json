@@ -2,6 +2,7 @@
     "compilerOptions": {
         "allowJs": true,
         "alwaysStrict": true,
+        "allowUnreachableCode": false,
         "checkJs": true,
         "composite": true,
         "declaration": true,
@@ -12,10 +13,9 @@
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "importHelpers": false,
-        "importsNotUsedAsValues": "error",
-        "isolatedModules": false,
+        "verbatimModuleSyntax": true,
         "lib": ["esnext", "dom"],
-        "module": "CommonJS",
+        "module": "ESNext",
         "moduleResolution": "node",
         "newLine": "LF",
         "noEmit": false,
@@ -29,8 +29,7 @@
         "strict": true,
         "target": "ESNext",
         "tsBuildInfoFile": "../tsconfig.src.tsbuildinfo",
-        "useUnknownInCatchVariables": false,
-        "allowUnreachableCode": false
+        "useUnknownInCatchVariables": false
     },
     "exclude": [],
     "include": ["./*.ts", "./**/*.ts"]

@@ -151,6 +151,7 @@ export function getBaseDirOrName(): string {
 }
 
 /**
+ * @internal
  * @static
  * @param {StorageDirTypes} type
  * @returns {string} Returns the storage directory for the given storage type
@@ -228,6 +229,7 @@ async function createStorageDirs(levels: number): Promise<void> {
  * This function is necessary because "objects" storage can be configured to have a variable
  * number of subdirectories to store hash-named object files in based on the first n characters
  * of their hash (name). If this feature is not used then the path to the file is more simple.
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -857,13 +859,16 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
 /**
  * @static
  * @async
+ * @param {string} [prefix]
  * @returns {Promise<string[]>}
  */
-export async function listAllReverseMapNames(): Promise<string[]> {
+export async function listAllReverseMapNames(prefix?: string): Promise<string[]> {
     // See the note at the top about the use of .catch()
-    return await readdir(STORAGE_DIRS[STORAGE.RMAPS]).catch((err: NodeJS.ErrnoException) => {
+    const files = await readdir(STORAGE_DIRS[STORAGE.RMAPS]).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LM', err);
     });
+
+    return isString(prefix) ? files.filter(file => file.startsWith(prefix)) : files;
 }
 
 /**

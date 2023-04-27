@@ -10,7 +10,7 @@
  * @module
  */
 
-import type {HashAndIdHashAndTimestamp} from '../object-graph-iterator';
+import type {HashAndIdHashAndTimestamp} from '../object-graph-bottom-up-iterator';
 import {getAllVersionMapEntries, getNthVersionMapEntry} from '../version-map-query';
 import {flat} from './function';
 import type {SHA256IdHash} from './type-checks';

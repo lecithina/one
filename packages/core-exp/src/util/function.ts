@@ -76,8 +76,7 @@ export type RethrowingAsyncErrorWrappedFn<F extends AnyFunction> = (
  * @typedef {Function} RethrowingAsyncErrorWrapper
  * @param {Function} fn
  * @returns {RethrowingAsyncErrorWrappedFn} Returns a {@link RethrowingAsyncErrorWrappedFn}
- *     function
- * that takes a function and wraps it
+ * function that takes a function and wraps it
  */
 export type RethrowingAsyncErrorWrapper = <F extends AnyFunction>(
     fn: F

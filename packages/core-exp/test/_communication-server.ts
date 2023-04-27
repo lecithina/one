@@ -70,7 +70,7 @@ let logMessages = false;
  */
 function log(...args: unknown[]): void {
     if (verbose) {
-        console.log(...args);
+        console.log('CommServer:', ...args);
     }
 }
 

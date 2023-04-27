@@ -194,8 +194,8 @@ export interface OneTest$VersionedReferenceTest {
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
     idRef?: SHA256IdHash[];
-    clob?: string[];
-    blob?: string[];
+    clob?: Array<SHA256Hash<CLOB>>;
+    blob?: Array<SHA256Hash<BLOB>>;
 }
 
 export interface OneTest$VersionedReferenceTestAllId {
@@ -204,8 +204,8 @@ export interface OneTest$VersionedReferenceTestAllId {
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
     idRef?: SHA256IdHash[];
-    clob?: string[];
-    blob?: string[];
+    clob?: Array<SHA256Hash<CLOB>>;
+    blob?: Array<SHA256Hash<BLOB>>;
 }
 
 export interface OneTest$Matryoschka {

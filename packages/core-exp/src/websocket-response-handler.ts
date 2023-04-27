@@ -51,7 +51,6 @@ import {createMessageBus} from './message-bus';
 import type {BLOB} from './recipes';
 import type {FileCreation, SimpleWriteStream} from './storage-base-common';
 import {createFileWriteStream} from './system/storage-streams';
-import type {AnyFunction} from './util/function';
 import {isFunction, isObject} from './util/type-checks-basic';
 import type {
     MsgRequestErrorObject,
@@ -59,7 +58,8 @@ import type {
     MsgResponseStreamEndObject,
     MsgResponseStreamErrorObject,
     MsgResponseStreamObject,
-    MsgResponseTypes
+    MsgResponseTypes,
+    RequestData
 } from './websocket-promisifier';
 
 const MessageBus = createMessageBus('websocket-request-handler');
@@ -87,7 +87,7 @@ async function createZeroLengthFile(): Promise<FileCreation<BLOB>> {
  * write streams for this connection
  */
 export function createResponseHandler(
-    requests: Map<number, [AnyFunction, AnyFunction]>,
+    requests: Map<number, RequestData>,
     sendObj: (data: MsgRequestTypes | MsgResponseTypes) => void
 ): WebsocketResponseHandler {
     /**
@@ -152,7 +152,7 @@ export function createResponseHandler(
                 type: 'write-stream-error'
             } as MsgRequestErrorObject);
 
-            const [, reject] = requests.get(responseId) || [undefined, undefined];
+            const [, , reject] = requests.get(responseId) || [];
 
             // The probability of this error is significantly increased by delaying the lookup
             // until an error occurs, instead of in the outer scope when the write-stream is
@@ -237,7 +237,7 @@ export function createResponseHandler(
     ): void {
         const responseId = msg.responseId;
 
-        const [resolve, reject] = requests.get(responseId) || [undefined, undefined];
+        const [, resolve, reject] = requests.get(responseId) || [];
 
         if (!isFunction(resolve) || !isFunction(reject)) {
             return MessageBus.send(
@@ -306,12 +306,12 @@ export function createResponseHandler(
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
     function jsonResponseMsgHandler(msg: MsgResponseTypes): void {
-        const [resolve, reject] = requests.get(msg.responseId) || [undefined, undefined];
+        const [, resolve, reject] = requests.get(msg.responseId) || [];
 
         // THIS CHECK COMES BEFORE THE STREAM FUNCTIONS: Otherwise we could react to (malicious)
         // stream response data which we never requested, writing data to storage that we did
         // not ask for.
-        if (!resolve || !reject) {
+        if (!isFunction(resolve) || !isFunction(reject)) {
             return MessageBus.send(
                 'alert',
                 'Received response for non-existent request: ' + JSON.stringify(msg)

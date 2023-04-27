@@ -62,7 +62,7 @@ import type {
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
 import {createError} from './errors';
-import type {HashAndIdHashAndTimestamp} from './object-graph-iterator';
+import type {HashAndIdHashAndTimestamp} from './object-graph-bottom-up-iterator';
 import {hasRecipe, isVersionedObjectType} from './object-recipes';
 import type {
     HashTypes,
