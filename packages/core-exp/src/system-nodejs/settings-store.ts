@@ -27,6 +27,11 @@ const SETTINGS_FILE = 'SettingsStore';
 
 /**
  * Retrieves all the Store entries.
+ *
+ * It is an error (`SB-INIT1`) if the storage has not yet been initialized, since we may be
+ * missing an actually existing SettingsStore file.
+ *
+ * it is **not** an error if that file does not exist.
  * @private
  * @returns {Promise<AnyObject>}
  */

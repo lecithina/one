@@ -17,4 +17,7 @@ import {PLATFORMS} from '../platforms';
  * @static
  * @type {string}
  */
-export const platform = PLATFORMS.BROWSER;
+export const platform: string = PLATFORMS.BROWSER;
+
+// Type is "string" instead of the actual constant so that comparisons against "platform" don't
+// cause Typescript errors of the "comparison is always false/true" kind.

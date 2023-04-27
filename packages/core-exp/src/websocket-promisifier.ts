@@ -44,7 +44,10 @@
  * @property {function(string,string,number=):Promise<undefined>} connect
  * @property {function(number,...*):Promise<*>} send - 1st param: Service ID, rest: params for
  * service function
- * @property {function():void} close - Initiate connection shutdown, results are in `promise`
+ * @property {function(string):void} close - Initiate connection shutdown, results are in
+ * `promise. The optional close reason string must be no longer than 123 bytes (encoded in
+ * UTF-8). If it is longer, one.models' WebSocketPlugin close() function will shorten it
+ * automatically.
  * @property {WebsocketStatistics} stats - Read-only access to sent/received bytes and nr.
  * of requests statistics
  */
@@ -55,7 +58,7 @@ export interface WebsocketPromisifierAPI {
     removeService: (id: number) => void;
     clearServices: () => void;
     send: (type: number, ...args: readonly unknown[]) => Promise<unknown>;
-    close: () => void;
+    close: (reason?: string) => void;
     stats: Readonly<WebsocketStatistics>;
 }
 
@@ -129,6 +132,12 @@ export interface EncryptedConnectionInterface {
         listen(listener: (message: Uint8Array | string) => void): () => void;
     };
 }
+
+export type RequestData = [
+    serviceId: number,
+    resolve: PromiseResolveCb<any>,
+    reject: PromiseRejectCb
+];
 
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
@@ -380,6 +389,17 @@ export function createWebsocketPromisifier(
         services.clear();
     }
 
+    // The key, a number, is a numeric request ID. The value is the request's service ID number
+    // and a pair of functions, the send-request's promise's resolve() and reject() functions,
+    // respectively. The promise is created when a request is sent. It can be resolved when a
+    // message with the same request ID is received (but the property will be called
+    // "responseId" to show it is a response to one of our requests). It can be rejected if
+    // communication ends, either because of an error or because it is shut down, so that we
+    // don't leave promises hanging.
+    // The target service ID is included for debugging and error messages, to be able to tell
+    // what kind of request was sent.
+    const requests: Map<number, RequestData> = new Map();
+
     function send(serviceId: number, ...args: readonly unknown[]): Promise<unknown> {
         return new Promise((resolve, reject) => {
             if (!isInteger(serviceId) || serviceId <= 0) {
@@ -408,12 +428,12 @@ export function createWebsocketPromisifier(
             // response) with this ID. It is rejected if there is a communication error,
             // which would prevent the promise from ever being resolved.
             // NOTE: In response messages this request ID will be in property "responseId"
-            requests.set(requestId, [resolve, reject]);
+            requests.set(requestId, [serviceId, resolve, reject]);
         });
     }
 
-    function close(): void {
-        connection.close();
+    function close(reason?: string): void {
+        connection.close(reason);
     }
 
     // CONNECTION EVENT HANDLING
@@ -435,7 +455,7 @@ export function createWebsocketPromisifier(
         } catch (err) {
             MessageBus.send('error', err);
             // No details are sent across the wire
-            connection.close();
+            connection.close('Internal Error');
         }
     }
 
@@ -461,17 +481,27 @@ export function createWebsocketPromisifier(
         cancelWriteStreams();
 
         if (requests.size > 0) {
-            const error = createError('WSP-ONCL', {
-                nr: requests.size
-            });
+            const error = createError('WSP-ONCL0');
+
+            const serviceIds: number[] = [];
 
             // This always is a rejected promise regardless of websocket close code since we
             // don't have the result that was requested
-            requests.forEach(([_resolveFn, rejectFn], _requestId) => rejectFn(error));
+            requests.forEach(([serviceId, _resolveFn, rejectFn], _requestId) => {
+                serviceIds.push(serviceId);
+                rejectFn(error);
+            });
+
+            wsTracker.reject(
+                createError('WSP-ONCL', {
+                    nr: requests.size,
+                    serviceIds
+                })
+            );
 
             requests.clear();
 
-            return wsTracker.reject(error);
+            return;
         }
 
         wsTracker.resolve(statistics);
@@ -484,14 +514,6 @@ export function createWebsocketPromisifier(
         sunsubscribeOnEnterState();
         unsubscribeOnMessage();
     });
-
-    // The key, a number, is a numeric request ID. The value is a pair of functions: The
-    // send-request's promise's resolve() and reject() functions, respectively. The promise is
-    // created when a request is sent. It can be resolved when a message with the same request
-    // ID is received (but the property will be called "responseId" to show it is a response
-    // to one of our requests). It can be rejected if communication ends, either because of
-    // an error or because it is shut down, so that we don't leave promises hanging.
-    const requests: Map<number, [PromiseResolveCb<any>, PromiseRejectCb]> = new Map();
 
     // Create response handler functions for messages we receive in response to our
     // requests to the other side:

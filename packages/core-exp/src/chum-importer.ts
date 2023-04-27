@@ -17,25 +17,26 @@
  * @typedef {object} ChumImporterOptions
  * @property {WebsocketPromisifierAPI} WebsocketObj
  * @property {function(SHA256Hash):void} logSavedObject
+ * @property {function(SHA256IdHash):void} logSavedIdObject
  * @property {function(SHA256Hash):void} logSavedBlob
+ * @property {function(SHA256Hash):void} logSavedClob
  * @property {function(SHA256Hash):void} logError
  * @property {number} [highestRemoteTimestamp=0]
  * @property {boolean} [keepRunning=false]
  * {@link AccessibleObjectsRequestOptions} property of the same name
  * @property {number} [maxNotificationDelay]
- * @property {number} [initialRequestRetryDelay=300]
- * @property {number} [nrOfInitialRequestRetries=15]
  */
 export interface ChumimporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash | SHA256IdHash) => void;
-    logSavedBlob: (hash: SHA256Hash<BLOB | CLOB>) => void;
+    logSavedObject: (hash: SHA256Hash) => void;
+    logSavedIdObject: (hash: SHA256IdHash) => void;
+    logSavedBlob: (hash: SHA256Hash<BLOB>) => void;
+    logSavedClob: (hash: SHA256Hash<CLOB>) => void;
+    logExists: (count: number) => void;
     logError: (err: Error) => void;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
-    initialRequestRetryDelay?: number;
-    nrOfInitialRequestRetries?: number;
 }
 
 /**
@@ -50,7 +51,6 @@ import type {ImporterRequestFunctions} from './chum-importer-request-functions';
 import {createRequestFunctions} from './chum-importer-request-functions';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
-import {BINARY, hasRecipe, UTF8} from './object-recipes';
 import type {BLOB, CLOB} from './recipes';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
@@ -115,8 +115,11 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * @private
  * @param {ImporterRequestFunctions} RequestFunctions
  * @param {function(number):void} onTimestampReceived
- * @param {function(SHA256Hash=):void} onObjectSaved
- * @param {function(SHA256Hash):void} onBlobSaved
+ * @param {function(SHA256Hash=):void} logSavedObject
+ * @param {function(SHA256IdHash=):void} logSavedIdObject
+ * @param {function(SHA256Hash):void} logSavedBlob
+ * @param {function(SHA256Hash):void} logSavedClob
+ * @param {function(number):void} logExists
  * @param {number} connId
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
@@ -124,55 +127,82 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
 function createProcessHashesFn(
     RequestFunctions: ImporterRequestFunctions,
     onTimestampReceived: (timestamp: number) => void,
-    onObjectSaved: (hash: SHA256Hash | SHA256IdHash) => void,
-    onBlobSaved: (hash: SHA256Hash<BLOB | CLOB>) => void,
+    logSavedObject: (hash: SHA256Hash) => void,
+    logSavedIdObject: (hash: SHA256IdHash) => void,
+    logSavedBlob: (hash: SHA256Hash<BLOB>) => void,
+    logSavedClob: (hash: SHA256Hash<CLOB>) => void,
+    logExists: (count: number) => void,
     connId: number
 ): ProcessHashesFn {
-    return async function processHashes(data) {
+    return async function processHashes(data: unknown): Promise<void> {
         const {list, timestamp} = ensureAccessibleObjectsEventData(data);
 
-        MessageBus.send('log', `[${connId}] Process received hashes ${JSON.stringify(data)}`);
-
-        await Promise.all(
-            list.map(async ([objHash, type]) => {
-                if (await exists(objHash)) {
-                    return;
-                }
-
-                if (type === BINARY) {
-                    const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
-                    onBlobSaved(hash);
-                    return;
-                }
-
-                if (type === UTF8) {
-                    const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
-                    onBlobSaved(hash);
-                    return;
-                }
-
-                if (type.startsWith('[ID] ')) {
-                    const {idHash} = await RequestFunctions.getIdObject(objHash as SHA256IdHash);
-                    onObjectSaved(idHash);
-                    return;
-                }
-
-                if (!hasRecipe(type)) {
-                    throw createError('CI-PHFN1', {name: 'UnknownRecipeError', type});
-                }
-
-                const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
-
-                onObjectSaved(hash);
-            })
+        MessageBus.send(
+            'log',
+            `[${connId}] Process ${list.length} received hashes, timestamp: ${timestamp}`
         );
 
-        // We send an acknowledgement to increase the quality of the data in the remote instance's
-        // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-        // exporter can be sure files that it sent were successfully imported by the recipient.
-        // The exporter knows if we requested the file. There is no need to differentiate between
-        // "we already have that file" and real transfers.
-        await RequestFunctions.sendAcknowledgement(list.map(([hash]) => hash));
+        let existsCount = 0;
+
+        const ackPromises: Array<Promise<void>> = [];
+
+        while (list.length > 0) {
+            const chunk = list.splice(0, 5);
+            // eslint-disable-next-line no-await-in-loop
+            await Promise.all(
+                chunk.map(async ([objHash, type]) => {
+                    if (await exists(objHash)) {
+                        existsCount += 1;
+                        return;
+                    }
+
+                    if (type === 'blob') {
+                        const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
+                        logSavedBlob(hash);
+                        return;
+                    }
+
+                    if (type === 'clob') {
+                        const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
+                        logSavedClob(hash);
+                        return;
+                    }
+
+                    if (type === 'id') {
+                        const {idHash} = await RequestFunctions.getIdObject(
+                            objHash as SHA256IdHash
+                        );
+                        logSavedIdObject(idHash);
+                        return;
+                    }
+
+                    const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
+
+                    logSavedObject(hash);
+                })
+            );
+
+            // We send an acknowledgement to increase the quality of the data in the remote instance's
+            // exporter section of its Chum object transfer log. With the importer's acknowledgement the
+            // exporter can be sure files that it sent were successfully imported by the recipient.
+            // The exporter knows if we requested the file. There is no need to differentiate between
+            // "we already have that file" and real transfers.
+            // eslint-disable-next-line no-await-in-loop
+            ackPromises.push(RequestFunctions.sendAcknowledgement(chunk.map(([hash]) => hash)));
+        }
+
+        MessageBus.send(
+            'log',
+            `[${connId}] Done processing received hashes: ${existsCount} hashes already existed`
+        );
+
+        logExists(existsCount);
+
+        if (ackPromises.length === 0) {
+            await RequestFunctions.sendAcknowledgement([]);
+        } else {
+            await Promise.all(ackPromises);
+        }
 
         if (isInteger(timestamp)) {
             // There may still be new events when keepRunning===true, but the first one is received
@@ -200,13 +230,14 @@ function createProcessHashesFn(
 export async function createChumImporter({
     WebsocketObj,
     logSavedObject,
+    logSavedIdObject,
     logSavedBlob,
+    logSavedClob,
+    logExists,
     logError,
     highestRemoteTimestamp = 0,
     keepRunning = false,
-    maxNotificationDelay,
-    initialRequestRetryDelay = 300,
-    nrOfInitialRequestRetries = 15
+    maxNotificationDelay
 }: ChumimporterOptions): Promise<number> {
     // Used to wait for the end condition of the importer. It depends on the asynchronously running
     // processing function, which is an event handler and cannot be used directly for this "async"
@@ -272,7 +303,10 @@ export async function createChumImporter({
             RequestFunctions,
             onTimestampReceived,
             logSavedObject,
+            logSavedIdObject,
             logSavedBlob,
+            logSavedClob,
+            logExists,
             WebsocketObj.connId
         )
     );
@@ -306,11 +340,11 @@ export async function createChumImporter({
     await retry(
         () =>
             RequestFunctions.sendAccessibleObjectsEventsRequest({
-                createdAfter: highestRemoteTimestamp,
+                lastChumTimestamp: highestRemoteTimestamp,
                 keepRunning,
                 maxNotificationDelay
             }),
-        {delay: initialRequestRetryDelay, retries: nrOfInitialRequestRetries}
+        {delay: 300, retries: 15}
     );
 
     let importerError;

@@ -14,14 +14,14 @@
       <excludeFolder url="file://$MODULE_DIR$/test/testDb" />
       <excludeFolder url="file://$MODULE_DIR$/tmp" />
       <excludeFolder url="file://$MODULE_DIR$/.github" />
-      <excludeFolder url="file://$MODULE_DIR$/doc/scripts" />
       <excludeFolder url="file://$MODULE_DIR$/test/performance/offsetFileReading.FILES" />
+      <excludeFolder url="file://$MODULE_DIR$/aws" />
     </content>
-    <content url="file://$MODULE_DIR$/doc/scripts" />
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="@types/mocha" level="application" />
     <orderEntry type="library" name="@types/sinon" level="application" />
     <orderEntry type="library" name="@types/node" level="application" />
+    <orderEntry type="library" name="one.core.lib" level="project" />
   </component>
 </module>

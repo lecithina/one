@@ -61,6 +61,9 @@
 
 /**
  * @typedef {object} ChumSyncOptions
+ * @property {SHA256IdHash} localPersonId - The ID hash of the owner of the local instance the
+ * chum is exchanging data with. This does not have to be the main instance but some anonymous
+ * ID, so we cannot simply query the instance for the main instance's Person ID
  * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
  * chum is exchanging data with
  * @property {string} chumName - Name of the Chum
@@ -76,24 +79,16 @@
  * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
- * @property {number} [options.initialRequestRetryDelay=300] - To synchronize the two Chum
- * instances started at different times the initial request from importer => exporter of the
- * other instance is allowed to fail to give the instance started later time to set up its
- * exporter request functions. Together with `nrOfInitialRequestRetries` this parameter allows a
- * period of periodic polling of the remote exporter to allow for the delta in chum-sync start
- * times.
- * @property {number} [options.nrOfInitialRequestRetries=15] - See `initialRequestRetryDelay`
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
+    localPersonId: SHA256IdHash<Person>;
     remotePersonId: SHA256IdHash<Person>;
     chumName: string;
     localInstanceName: string;
     remoteInstanceName: string;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
-    initialRequestRetryDelay?: number;
-    nrOfInitialRequestRetries?: number;
 }
 
 export interface ChumApi {
@@ -109,22 +104,36 @@ export interface ChumApi {
 }
 
 import type {AccessibleObjectsTuple} from './chum-base';
+import {MESSAGE_TYPES} from './chum-base';
 import {createChumExporter} from './chum-exporter';
 import {createChumImporter} from './chum-importer';
 import {createError} from './errors';
-import {getInstanceOwnerIdHash} from './instance';
 import {createMessageBus} from './message-bus';
-import type {BLOB, Chum, CLOB, Person} from './recipes';
+import type {BLOB, Chum, CLOB, HashTypes, Person} from './recipes';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common';
 import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects';
 import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects';
 import type {AnyObject} from './util/object';
 import type {OneEventSource} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
+import {retry} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler';
 
 const MessageBus = createMessageBus('chum-sync');
+
+/**
+ * Exchanged at the beginning of the Chum protocol. If versions of im- and exporter of both
+ * nodes donÄt match the chum exchange will be aborted with an error.
+ * @type {number}
+ */
+export const PROTOCOL_VERSION = 4;
+
+// FOR TESTS ONLY
+// export function setProtocolVersion(v: number): void {
+//     PROTOCOL_VERSION = v;
+// }
 
 /**
  * Creates a function that lets importer and exporter and their submodules log received and sent
@@ -136,26 +145,11 @@ const MessageBus = createMessageBus('chum-sync');
  * @param {(SHA256Hash[]|SHA256IdHash[])} hashes
  * @returns {function(SHA256Hash):void}
  */
-function createLogSentObjectFn(
-    hashes: Array<SHA256Hash | SHA256IdHash>
-): (hash: SHA256Hash | SHA256IdHash) => void {
-    return (hash: SHA256Hash | SHA256IdHash): void => {
+function createLogSentHashFn<T extends SHA256Hash<HashTypes> | SHA256IdHash>(
+    hashes: T[]
+): (hash: T) => void {
+    return (hash: T): void => {
         hashes.push(hash);
-    };
-}
-
-/**
- * Creates a function that lets importer and exporter and their submodules log received and sent
- * BLOBs directly to the prepared Chum object.
- * @private
- * @param {SHA256Hash[]} blobs
- * @returns {function(SHA256Hash):void}
- */
-function createLogSentBlobFn(
-    blobs: Array<SHA256Hash<BLOB | CLOB>>
-): (hash: SHA256Hash<BLOB | CLOB>) => void {
-    return (hash: SHA256Hash<BLOB | CLOB>): void => {
-        blobs.push(hash);
     };
 }
 
@@ -165,10 +159,40 @@ function createLogSentBlobFn(
  * @returns {number} Returns total number of transfers logged in the Chum object
  */
 function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
-    return ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].reduce(
+    return [
+        'AtoBObjects',
+        'AtoBIdObjects',
+        'AtoBBlob',
+        'AtoBClob',
+        'BtoAObjects',
+        'BtoAIdObjects',
+        'BtoABlob',
+        'BtoAClob'
+    ].reduce(
         (sum, prop) => sum + (chumObj as AnyObject)[prop].length,
         0 // Initial value
     );
+}
+
+async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promise<void> {
+    connection.addService(MESSAGE_TYPES.VERSION_CHECK, (): number => PROTOCOL_VERSION);
+
+    // This requires the other side's chum-sync to be started at around the same time, the
+    // retry() is to work around any differences in timing and is a kind of polling mechanism.
+    const remoteVersion = await retry(() => connection.send(MESSAGE_TYPES.VERSION_CHECK), {
+        delay: 300,
+        retries: 15,
+        shouldRetry: (err: Error) => err.message.startsWith(UNKNOWN_SERVICE_MSG_START)
+    });
+
+    if (remoteVersion !== PROTOCOL_VERSION) {
+        MessageBus.send(
+            'alert',
+            `[${connection.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
+        );
+
+        throw createError('CS-MISMATCH', {local: PROTOCOL_VERSION, remote: remoteVersion});
+    }
 }
 
 /**
@@ -181,14 +205,13 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 async function init(
     {
         connection,
+        localPersonId,
         remotePersonId,
         chumName,
         localInstanceName,
         remoteInstanceName,
         keepRunning = false,
-        maxNotificationDelay,
-        initialRequestRetryDelay,
-        nrOfInitialRequestRetries
+        maxNotificationDelay
     }: ChumSyncOptions,
     _events: Omit<ChumApi, 'promise'>
 ): Promise<VersionedObjectResult<Chum>> {
@@ -197,22 +220,33 @@ async function init(
         `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}`
     );
 
-    if (remotePersonId === undefined) {
-        throw createError('CS-CO1');
+    if (localPersonId === undefined || remotePersonId === undefined) {
+        throw createError('CS-INIT1', {localPersonId, remotePersonId});
     }
+
+    connection.promise
+        .then(() => MessageBus.send('log', `[${connection.connId}] CONECTION CLOSED`))
+        .catch(err => MessageBus.send('alert', `[${connection.connId}] CONECTION CLOSED ERR`, err));
+
+    await checkProtocolVersions(connection);
 
     const chumObj: Chum = {
         $type$: 'Chum',
         name: chumName,
         instance: [localInstanceName, remoteInstanceName],
-        person: [remotePersonId, getInstanceOwnerIdHash()],
+        person: [remotePersonId, localPersonId],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
         AtoBObjects: [],
+        AtoBIdObjects: [],
+        AtoBBlob: [],
+        AtoBClob: [],
         BtoAObjects: [],
-        AtoBOther: [],
-        BtoAOther: [],
+        BtoAIdObjects: [],
+        BtoABlob: [],
+        BtoAClob: [],
+        BtoAExists: 0,
         unacknowledged: undefined,
         statistics: undefined,
         errors: []
@@ -256,22 +290,27 @@ async function init(
     const exporterPromise = createChumExporter({
         WebsocketObj: connection,
         remotePersonId,
-        logSentObject: createLogSentObjectFn(chumObj.BtoAObjects),
-        logSentBlob: createLogSentBlobFn(chumObj.BtoAOther),
+        logSentObject: createLogSentHashFn(chumObj.AtoBObjects),
+        logSentIdObject: createLogSentHashFn(chumObj.AtoBIdObjects),
+        logSentBlob: createLogSentHashFn(chumObj.AtoBBlob),
+        logSentClob: createLogSentHashFn(chumObj.AtoBClob),
         logError,
         localKeepRunningSetting: keepRunning
     });
 
     const importerPromise = createChumImporter({
         WebsocketObj: connection,
-        logSavedObject: createLogSentObjectFn(chumObj.AtoBObjects),
-        logSavedBlob: createLogSentBlobFn(chumObj.AtoBOther),
+        logSavedObject: createLogSentHashFn(chumObj.BtoAObjects),
+        logSavedIdObject: createLogSentHashFn(chumObj.BtoAIdObjects),
+        logSavedBlob: createLogSentHashFn(chumObj.BtoABlob),
+        logSavedClob: createLogSentHashFn(chumObj.BtoAClob),
+        logExists: (count: number) => {
+            chumObj.BtoAExists += count;
+        },
         logError,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
-        maxNotificationDelay,
-        initialRequestRetryDelay,
-        nrOfInitialRequestRetries
+        maxNotificationDelay
     });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
@@ -305,15 +344,12 @@ async function init(
     } finally {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
 
-        // For callbacks called after this point by still running asynchronous code
-        chumEnded = true;
-
         // If it is not closed yet, close it. We expect to need this for the case when
         // keepRunning is false, and we complete a full synchronization on both sides, i.e. both
         // exporter and importer are done (their promises resolved but the websocket connection
         // still is there). This function is synchronous, its possibly asynchronous effect is
         // reflected by the websocket connection's tracking promise.
-        connection.close();
+        connection.close('Chum ended');
 
         try {
             chumObj.statistics = await connection.promise;
@@ -333,16 +369,43 @@ async function init(
             // begin with.
             chumObj.errors.push(err);
         }
+
+        // For callbacks called after this point by still running asynchronous code
+        chumEnded = true;
+    }
+
+    MessageBus.send(
+        'debug',
+        `[${connection.connId}] FINAL new Chum object: ${JSON.stringify(
+            chumObj,
+            (key, value) =>
+                ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].includes(key)
+                    ? `[${value.length} hashes]`
+                    : value,
+            4
+        )}`
+    );
+
+    const storedChumResult = await storeVersionedObject(chumObj);
+
+    if (chumObj.errors.length > 0) {
+        MessageBus.send(
+            'error',
+            `[${connection.connId}] END of chum-sync, ERRORS: ` +
+                `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
+        );
+        chumObj.errors.forEach(err =>
+            MessageBus.send('error', `[${connection.connId}] Chum Error:`, err)
+        );
     }
 
     MessageBus.send(
         'log',
-        `[${connection.connId}] END of chum-sync, writing new Chum object: ${JSON.stringify(
-            chumObj
-        )}`
+        `[${connection.connId}] END of chum-sync, ` +
+            `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
     );
 
-    return await storeVersionedObject(chumObj);
+    return storedChumResult;
 }
 
 /**
@@ -355,6 +418,8 @@ async function init(
  * object.
  */
 export function createChum(options: ChumSyncOptions): ChumApi {
+    MessageBus.send('log', `CHUM OPTIONS: ${JSON.stringify(options)}`);
+
     const events = {
         onAccessibleHash: createEventSource<AccessibleObjectsTuple>(),
         onBlobSaved: createEventSource<FileCreation<BLOB>>(),

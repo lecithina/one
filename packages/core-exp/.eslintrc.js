@@ -247,7 +247,7 @@ module.exports = {
         'no-irregular-whitespace': 'error',
         'no-lonely-if': 'error',
         // Disallow mixes of different operators
-        'no-mixed-operators': 'error',
+        'no-mixed-operators': 'off',
         'no-mixed-spaces-and-tabs': 'error',
         'no-multi-spaces': ['error', {ignoreEOLComments: true}],
         'no-negated-condition': 'error',

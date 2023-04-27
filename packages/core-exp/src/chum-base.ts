@@ -13,11 +13,12 @@
 
 /**
  * Options object for Chum importer function
- * {@link chum-base.sendAccessibleObjectsEventsRequest|chum-base.sendAccessibleObjectsEventsRequest}
+ * {@link
+ * chum-base.sendAccessibleObjectsEventsRequest|chum-base.sendAccessibleObjectsEventsRequest}
  * @global
  * @typedef {object} AccessibleObjectsRequestOptions
- * @property {number} [createdAfter] - Numeric millisecond timestamp (since 1/1/1970) to only list
- * accessible objects created later than this
+ * @property {number} [lastChumTimestamp] - Numeric millisecond timestamp (since 1/1/1970) to only
+ * list accessible objects created later than this
  * @property {boolean} [keepRunning=false] - Triggers the sending of update events while the
  * websocket connection and the Chum exchange remain active, informing the Chum importer of any
  * newly created objects that it has access to (may overlap with the initial list of accessible
@@ -25,15 +26,15 @@
  * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
  * synchronization is over, what should be the maximum delay between new accessible objects
  * being created and notification events sent to us? The remote instance is going to collect all
- * new accessible hashes and only sends them after waiting for this amount of milliseconds. If there
- * are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
+ * new accessible hashes and only sends them after waiting for this amount of milliseconds. If
+ * there are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
  * If you require fast notifications about rare new-accessible-object events you can set the
  * delay low (**1 ms is the minimum**), if it is not urgent you can set the delay higher and let
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
  */
 export interface AccessibleObjectsRequestOptions {
-    createdAfter?: number;
+    lastChumTimestamp?: number;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
 }
@@ -52,10 +53,10 @@ export interface AccessibleObjectsRequestOptions {
  * @typedef {Array<SHA256Hash,HashTypes,number>} AccessibleObjectsTuple
  */
 export type AccessibleObjectsTuple = [
-    hash: SHA256Hash<HashTypes> | SHA256IdHash,
-    type: OneObjectTypeNames | `[ID] ${OneVersionedObjectTypeNames}` | typeof BINARY | typeof UTF8,
-    distance: number,
-    size: number
+    SHA256Hash<HashTypes> | SHA256IdHash,
+    IteratorCbParam['type'],
+    number,
+    number
 ];
 
 /**
@@ -113,8 +114,8 @@ export interface ExporterEventError {
  */
 export type ExporterEvent = ExporterEventFullSync | ExporterEventError;
 
-import type {BINARY, UTF8} from './object-recipes';
-import type {HashTypes, OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
+import type {IteratorCbParam} from './object-graph-bottom-up-iterator';
+import type {HashTypes} from './recipes';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {countEnumerableProperties} from './util/type-checks';
 import {isObject, isString} from './util/type-checks-basic';
@@ -171,6 +172,9 @@ export function isExporterEventObj(thing: unknown): thing is ExporterEvent {
  * @property {10} GET_CRDT_META_OBJECT - 10
  */
 export const MESSAGE_TYPES = {
+    // Chum protocol version check to check if both sides are compatible
+    VERSION_CHECK: 1,
+
     // Ask the exporter to send lists of accessible objects as events to the importer
     // EXPORTER handles this event
     ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,

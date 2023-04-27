@@ -85,6 +85,8 @@ const PAUSED_STREAM_CHECK_INTERVAL = 100;
  */
 const STREAM_HIGH_WATER_MARK = 262144;
 
+export const UNKNOWN_SERVICE_MSG_START = 'Unknown service';
+
 /**
  * Create a function that handles requests that result in a SimpleReadStream. The handler
  * function receives the Websocket and a reference to the per-Websocket Map of streams in its
@@ -241,7 +243,10 @@ function createRequestMsgHandler(
             sendObj({
                 responseId: msg.requestId,
                 type: 'error',
-                error: `Unknown service ${String(msg.serviceId)} [${typeof msg.serviceId}]`
+                // This string is checked against in chum-sync
+                error: `${UNKNOWN_SERVICE_MSG_START} ${String(
+                    msg.serviceId
+                )} [${typeof msg.serviceId}]`
             } as MsgResponseErrorObject);
             return;
         }

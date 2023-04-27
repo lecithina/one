@@ -135,8 +135,8 @@ export async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectT
  * compares it to the new version and returns the metadata that reflects this diff.
  *
  * @param {T} obj - The new version of the object that shall be written
- * @param {SHA256Hash<T>} objBaseHash - The base object. It is used to see what
- *                                      changes were made in the original object.
+ * @param {SHA256Hash<T>} objBaseHash - The base object. It is used to see what changes were
+ * made in the original object.
  * @returns {Promise<unknown>} - This
  */
 async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
@@ -454,8 +454,8 @@ async function getCrdtAndMetaObjectByIdHash<T extends OneCrdtObjectTypes>(
 /**
  * Loads the latest data and metadata object for the versioned object.
  * @template T
- * @param {SHA256Hash<T>} hash - The hash of a specific object version for which to load data and
- *                               metadata.
+ * @param {SHA256Hash<T>} hash - The hash of a specific object version for which to load data
+ * and metadata.
  * @returns {{data: T, metadata: unknown}}
  */
 async function getCrdtAndMetaObject<T extends OneCrdtObjectTypes>(

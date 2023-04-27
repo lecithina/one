@@ -220,11 +220,25 @@ export function createRequestFunctions(
         // the concrete object hashes.
         const links = findLinkedHashesInObject(obj);
 
+        const timer = setTimeout(() => {
+            MessageBus.send(
+                'alert',
+                `[${connId}] WAITING FOR ${
+                    links.references.length +
+                    links.idReferences.length +
+                    links.clobs.length +
+                    links.blobs.length
+                } DEPENDENCIES of "${obj.$type$}" timed out`
+            );
+        }, 6000);
+
         await Promise.all(
             concatArrays(links.references, links.idReferences, links.clobs, links.blobs).map(hash =>
                 getOrCreateTransferPromise(hash)
             )
         );
+
+        clearTimeout(timer);
     }
 
     /**
@@ -255,7 +269,7 @@ export function createRequestFunctions(
     async function sendGetObjectRequest<T extends OneObjectTypes>(
         hash: SHA256Hash<T>
     ): Promise<AnyObjectCreation<T>> {
-        MessageBus.send('log', `[${connId}] sendGetObjectRequest for ${hash}`);
+        MessageBus.send('debug', `[${connId}] sendGetObjectRequest for ${hash}`);
 
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
@@ -335,7 +349,7 @@ export function createRequestFunctions(
     async function sendGetIdObjectRequest<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ): Promise<IdFileCreation<T>> {
-        MessageBus.send('log', `[${connId}] sendGetObIdjectRequest for ${idHash}`);
+        MessageBus.send('debug', `[${connId}] sendGetObIdjectRequest for ${idHash}`);
 
         const microdata = await wsSend(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
 
@@ -378,7 +392,7 @@ export function createRequestFunctions(
         hash: SHA256Hash<T>,
         crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
     ): Promise<CRDTMetaData<T>> {
-        MessageBus.send('log', `[${connId}] sendGetCrdtMetaObjectRequest for ${hash}`);
+        MessageBus.send('debug', `[${connId}] sendGetCrdtMetaObjectRequest for ${hash}`);
 
         const microdataMetaObj = await wsSend(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
 
@@ -429,7 +443,7 @@ export function createRequestFunctions(
         clob: boolean = false
     ): Promise<FileCreation<BLOB | CLOB>> {
         MessageBus.send(
-            'log',
+            'debug',
             `[${connId}] sendGet[C|B]lobRequest for ${hash} (CLOB flag: ${clob})`
         );
 
