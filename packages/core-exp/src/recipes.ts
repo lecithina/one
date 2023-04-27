@@ -623,6 +623,7 @@ export interface WebsocketStatistics {
  * @property {Array<SHA256IdHash>} BtoAIdObjects - Record of all ID transfers from B to A
  * @property {Array<SHA256Hash>} BtoABlob - Record of all BLOB transfers from B to A
  * @property {Array<SHA256Hash>} BtoAClob - Record of all CLOB transfers from B to A
+ * @property {number} BtoAExists - How many hashes we already had and did not need to import
  * @property {Error[]} errors - Record of exceptions encountered while running
  * @property {Set<SHA256Hash>} [unacknowledged] - List of hashes of files sent for which we did
  * not receive an acknowledgement that it was successfully stored by the importer.
@@ -645,6 +646,7 @@ export interface Chum {
     BtoAIdObjects: SHA256IdHash[];
     BtoABlob: Array<SHA256Hash<BLOB>>;
     BtoAClob: Array<SHA256Hash<CLOB>>;
+    BtoAExists: number;
     errors: Error[];
     unacknowledged?: Set<SHA256Hash<HashTypes> | SHA256IdHash>;
     statistics?: WebsocketStatistics;
@@ -1370,6 +1372,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     item: {
                         type: 'referenceToClob'
                     }
+                }
+            },
+            {
+                itemprop: 'BtoAExists',
+                itemtype: {
+                    type: 'integer'
                 }
             },
             {

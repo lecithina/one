@@ -246,6 +246,7 @@ async function init(
         BtoAIdObjects: [],
         BtoABlob: [],
         BtoAClob: [],
+        BtoAExists: 0,
         unacknowledged: undefined,
         statistics: undefined,
         errors: []
@@ -303,6 +304,9 @@ async function init(
         logSavedIdObject: createLogSentHashFn(chumObj.BtoAIdObjects),
         logSavedBlob: createLogSentHashFn(chumObj.BtoABlob),
         logSavedClob: createLogSentHashFn(chumObj.BtoAClob),
+        logExists: (count: number) => {
+            chumObj.BtoAExists += count;
+        },
         logError,
         highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
         keepRunning,
