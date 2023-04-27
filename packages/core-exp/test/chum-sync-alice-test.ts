@@ -17,7 +17,9 @@ import type {ChumSyncOptions} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import type {Chum, CLOB, Person} from '../lib/recipes';
+import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator';
+import {HashLinkType} from '../lib/object-to-microdata';
+import type {BLOB, Chum, CLOB, Person} from '../lib/recipes';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
@@ -28,7 +30,7 @@ import {clone} from '../lib/util/clone-object';
 import type {AnyFunction} from '../lib/util/function';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
-import type {SHA256IdHash} from '../lib/util/type-checks';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import {isObject} from '../lib/util/type-checks-basic';
 import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
@@ -278,7 +280,7 @@ async function createSubTree(
 
 async function createTestRoot(
     name: string,
-    iterations: number = 10
+    iterations: number
 ): Promise<VersionedObjectResult<OneTest$VersionedReferenceTest>> {
     const o: OneTest$VersionedReferenceTest = {
         $type$: 'OneTest$VersionedReferenceTest',
@@ -286,7 +288,7 @@ async function createTestRoot(
         versionedRef: []
     };
 
-    for (let i = 0; i < iterations; i++) {
+    for (let i = 1; i <= iterations; i++) {
         const root = await createSubTree(`t-${i}-`);
         o.versionedRef?.push(root.hash);
     }
@@ -1119,12 +1121,12 @@ describe('ChumSync Alice tests', () => {
 
         const testResInitial: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>> = [];
 
-        for (let i = 0; i < N; i++) {
-            testResInitial.push(await createTestRoot(`tree-${i}`, i * 2 + 5));
+        for (let i = 1; i <= N; i++) {
+            testResInitial.push(await createTestRoot(`tree-${i}`, i + 5));
 
             await createAccess([
                 {
-                    object: testResInitial[i].hash,
+                    object: testResInitial[i - 1].hash,
                     person: [bobIdRef],
                     group: [],
                     mode: SET_ACCESS_MODE.REPLACE
@@ -1142,17 +1144,86 @@ describe('ChumSync Alice tests', () => {
             })
         ).promise;
 
-        for (let i = 1; i < 1; i++) {
-            expect(await sendToBob(FUNCTION.checkExistence, testResInitial[i].hash)).to.equal(true);
+        for (let i = 1; i <= N; i++) {
+            expect(await sendToBob(FUNCTION.checkExistence, testResInitial[i - 1].hash)).to.equal(
+                true
+            );
         }
 
         const bob = await bobPromise;
 
+        const expectedObjHashes = new Set<SHA256Hash>();
+        const expectedIdHashes = new Set<SHA256IdHash>();
+        const expectedBlobHashes = new Set<SHA256Hash<BLOB>>();
+        const expectedClobHashes = new Set<SHA256Hash<CLOB>>();
+
+        for (let i = 1; i <= N; i++) {
+            await iterateGraphFromObjectDFS(testResInitial[i - 1].hash, data => {
+                switch (data.type) {
+                    case HashLinkType.OBJ:
+                        expectedObjHashes.add(data.hash);
+                        break;
+                    case HashLinkType.ID:
+                        expectedIdHashes.add(data.hash);
+                        break;
+                    case HashLinkType.BLOB:
+                        expectedBlobHashes.add(data.hash);
+                        break;
+                    case HashLinkType.CLOB:
+                        expectedClobHashes.add(data.hash);
+                        break;
+                }
+            });
+        }
+
         expect(alice.obj.errors.length).to.equal(0);
         expect(bob.obj.errors.length).to.equal(0);
 
-        console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-        console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
+        for (const collection of [
+            expectedObjHashes,
+            expectedIdHashes,
+            expectedBlobHashes,
+            expectedClobHashes
+        ]) {
+            for await (const hash of collection) {
+                expect(await sendToBob(FUNCTION.checkExistence, hash)).to.equal(true);
+            }
+        }
+
+        // for await (const hash of expectedIdHashes) {
+        //     if (!alice.obj.AtoBIdObjects.includes(hash)) {
+        //         console.log(await getIdObject(hash));
+        //     }
+        // }
+
+        expect(alice.obj.AtoBObjects.length).to.equal(expectedObjHashes.size);
+        // o21111 is referenced as ID but also as an object, and when the object is created
+        // first then the ID object is too, and then it already exists when the ID hash link is
+        // reached
+        expect(alice.obj.AtoBIdObjects.length).to.equal(expectedIdHashes.size - (N + 5));
+        expect(alice.obj.AtoBBlob.length).to.equal(expectedBlobHashes.size);
+        expect(alice.obj.AtoBClob.length).to.equal(expectedClobHashes.size);
+
+        expect(alice.obj.BtoAObjects.length).to.equal(0);
+        expect(alice.obj.BtoAIdObjects.length).to.equal(0);
+        expect(alice.obj.BtoABlob.length).to.equal(0);
+        expect(alice.obj.BtoAClob.length).to.equal(0);
+
+        expect(bob.obj.BtoAObjects.length).to.equal(expectedObjHashes.size);
+        // o21111 is referenced as ID but also as an object, and when the object is created
+        // first then the ID object is too, and then it already exists when the ID hash link is
+        // reached
+        expect(bob.obj.BtoAIdObjects.length).to.equal(expectedIdHashes.size - (N + 5));
+        expect(bob.obj.BtoABlob.length).to.equal(expectedBlobHashes.size);
+        expect(bob.obj.BtoAClob.length).to.equal(expectedClobHashes.size);
+
+        expect(bob.obj.AtoBObjects.length).to.equal(0);
+        expect(bob.obj.AtoBIdObjects.length).to.equal(0);
+        expect(bob.obj.AtoBBlob.length).to.equal(0);
+        expect(bob.obj.AtoBClob.length).to.equal(0);
+
+        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+        // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
     });
 
     it('should run a full sync with many objects (IdAccess)', async function test14() {
@@ -1163,8 +1234,8 @@ describe('ChumSync Alice tests', () => {
 
         const testResInitial: Array<VersionedObjectResult<OneTest$VersionedReferenceTest>> = [];
 
-        for (let i = 0; i < N; i++) {
-            testResInitial.push(await createTestRoot('tree-root', i * 2 + 5));
+        for (let i = 1; i <= N; i++) {
+            testResInitial.push(await createTestRoot('tree-root', i + 5));
         }
 
         await createAccess([
