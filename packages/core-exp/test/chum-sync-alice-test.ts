@@ -517,7 +517,7 @@ describe('ChumSync Alice tests', () => {
         const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
 
         bobPromise
-            .then(_chumObj => console.log('BOB FINISHED'))
+            .then(_chumObj => MessageBus.send('log', 'BOB FINISHED'))
             .catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
         const alicePromise = startTestChum(
@@ -526,7 +526,9 @@ describe('ChumSync Alice tests', () => {
             })
         ).promise;
 
-        alicePromise.then(() => console.log('ALICE FINISHED')).catch(() => null);
+        alicePromise
+            .then(() => MessageBus.send('log', 'ALICE FINISHED'))
+            .catch(e => MessageBus.send('error', 'ALICE ERROR:', e));
 
         const alice = await alicePromise;
 
@@ -1266,8 +1268,8 @@ describe('ChumSync Alice tests', () => {
         expect(alice.obj.errors.length).to.equal(0);
         expect(bob.obj.errors.length).to.equal(0);
 
-        console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-        console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
+        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+        // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
     });
 
     it.skip('should run a full sync with many objects (keepRunning)', async function test14() {
@@ -1309,8 +1311,8 @@ describe('ChumSync Alice tests', () => {
         expect(alice.obj.errors.length).to.equal(0);
         expect(bob.obj.errors.length).to.equal(0);
 
-        console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-        console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
+        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
+        // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
     });
 
     it('should handle premature connection closing', async function test32() {
@@ -1424,7 +1426,6 @@ describe('ChumSync Alice tests', () => {
         await wait(1000);
 
         expect(errors.length, errors.join('\n')).to.equal(1);
-        console.log(errors);
         expect(errors[0]).to.includes('Chum exporter iterator FAILED to complete');
     });
 
