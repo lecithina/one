@@ -32,6 +32,7 @@ export interface ChumimporterOptions {
     logSavedIdObject: (hash: SHA256IdHash) => void;
     logSavedBlob: (hash: SHA256Hash<BLOB>) => void;
     logSavedClob: (hash: SHA256Hash<CLOB>) => void;
+    logExists: (count: number) => void;
     logError: (err: Error) => void;
     highestRemoteTimestamp?: number;
     keepRunning?: boolean;
@@ -118,6 +119,7 @@ function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEvent
  * @param {function(SHA256IdHash=):void} logSavedIdObject
  * @param {function(SHA256Hash):void} logSavedBlob
  * @param {function(SHA256Hash):void} logSavedClob
+ * @param {function(number):void} logExists
  * @param {number} connId
  * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
  * returns a promise that never rejects
@@ -129,6 +131,7 @@ function createProcessHashesFn(
     logSavedIdObject: (hash: SHA256IdHash) => void,
     logSavedBlob: (hash: SHA256Hash<BLOB>) => void,
     logSavedClob: (hash: SHA256Hash<CLOB>) => void,
+    logExists: (count: number) => void,
     connId: number
 ): ProcessHashesFn {
     return async function processHashes(data: unknown): Promise<void> {
@@ -193,6 +196,8 @@ function createProcessHashesFn(
             `[${connId}] Done processing received hashes: ${existsCount} hashes already existed`
         );
 
+        logExists(existsCount);
+
         if (ackPromises.length === 0) {
             await RequestFunctions.sendAcknowledgement([]);
         } else {
@@ -228,6 +233,7 @@ export async function createChumImporter({
     logSavedIdObject,
     logSavedBlob,
     logSavedClob,
+    logExists,
     logError,
     highestRemoteTimestamp = 0,
     keepRunning = false,
@@ -300,6 +306,7 @@ export async function createChumImporter({
             logSavedIdObject,
             logSavedBlob,
             logSavedClob,
+            logExists,
             WebsocketObj.connId
         )
     );
