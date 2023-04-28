@@ -50,6 +50,10 @@ jobs:
               id: release_info
               run: echo "filename=${{ github.event.repository.name }}-doc-dev.tar.gz" >> $GITHUB_OUTPUT
 
+            - name: Show GITHUB_REF
+              id: github_ref
+              run: echo $GITHUB_REF
+
             - name: Package zip
               run: |
                   tar -czvf ${{steps.release_info.outputs.filename}} doc
