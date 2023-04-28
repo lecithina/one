@@ -3,8 +3,6 @@ name: Generate & deploy documentation
 on:
     release:
         types: [published]
-    push:
-        branches: [master]
 
 jobs:
     documentation:
@@ -49,10 +47,6 @@ jobs:
             - name: Set filename
               id: release_info
               run: echo "filename=${{ github.event.repository.name }}-doc-dev.tar.gz" >> $GITHUB_OUTPUT
-
-            - name: Show GITHUB_REF
-              id: github_ref
-              run: echo $GITHUB_REF
 
             - name: Package zip
               run: |
