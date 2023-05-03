@@ -28,17 +28,15 @@ type MemoizedTransferFn = (
 
 /**
  * @typedef {object} ImporterRequestFunctions
- * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
- *   sendAccessibleObjectsEventsRequest
+ * @property {function(AccessibleRootsRequestOptions):Promise<undefined>}
+ *   sendAccessibleRootsEventsRequest
  * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
  * @property {function(SHA256IdHash):Promise<IdFileCreation>} getIdObject
  */
 export interface ImporterRequestFunctions {
-    sendAccessibleObjectsEventsRequest: (
-        options?: AccessibleObjectsRequestOptions
-    ) => Promise<void>;
+    sendAccessibleRootsEventsRequest: (options?: AccessibleRootsRequestOptions) => Promise<void>;
     sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes> | SHA256IdHash>) => Promise<void>;
     getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
     getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
@@ -49,7 +47,7 @@ export interface ImporterRequestFunctions {
 }
 
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
-import type {AccessibleObjectsRequestOptions} from './chum-base';
+import type {AccessibleRootsRequestOptions} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
 import {storeVersionedObjectCRDTMergeOnly} from './crdt';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
@@ -243,14 +241,14 @@ export function createRequestFunctions(
 
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
-     * @param {AccessibleObjectsRequestOptions} [options]
+     * @param {AccessibleRootsRequestOptions} [options]
      * @returns {Promise<undefined>} The current time on the remote instance as milliseconds since
      * 1/1/1970 timestamp.
      */
-    async function sendAccessibleObjectsEventsRequest(
-        options?: AccessibleObjectsRequestOptions
+    async function sendAccessibleRootsEventsRequest(
+        options?: AccessibleRootsRequestOptions
     ): Promise<void> {
-        const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
+        const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_ROOTS_EVENTS_REQUEST, options);
 
         if (response !== undefined) {
             throw createError('CIRF-AOER1', {response});
@@ -503,14 +501,14 @@ export function createRequestFunctions(
     }
 
     return {
-        sendAccessibleObjectsEventsRequest,
+        sendAccessibleRootsEventsRequest,
         sendAcknowledgement,
         getBLOB: memoizeTransfer(sendGetBlobRequest),
         getCLOB: memoizeTransfer(sendGetClobRequest),
         getObject: memoizeTransfer(sendGetObjectRequest),
         // Typecast "<any>": The return type for this function has no hash property, and it is
         // about SHA256IdHash instead of SHA256Hash. Making the memoize function type work for
-        // this special case is a lto of work.
+        // this special case is a lot of work.
         getIdObject: memoizeTransfer<any>(sendGetIdObjectRequest)
     };
 }

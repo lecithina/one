@@ -366,7 +366,7 @@ function createProcessAccessObjDataFn(
 
 /**
  * Decoupled function run through `setTimeout`  by the event handler for
- * ACCESSIBLE_OBJECTS_EVENTS_REQUEST requests from the remote instance.
+ * ACCESSIBLE_ROOTS_EVENTS_REQUEST requests from the remote instance.
  *
  * ## Three components
  *

@@ -14,9 +14,9 @@
 /**
  * Options object for Chum importer function
  * {@link
- * chum-base.sendAccessibleObjectsEventsRequest|chum-base.sendAccessibleObjectsEventsRequest}
+ * chum-base.sendAccessibleRootsEventsRequest|chum-base.sendAccessibleRootsEventsRequest}
  * @global
- * @typedef {object} AccessibleObjectsRequestOptions
+ * @typedef {object} AccessibleRootsRequestOptions
  * @property {number} [lastChumTimestamp] - Numeric millisecond timestamp (since 1/1/1970) to only
  * list accessible objects created later than this
  * @property {boolean} [keepRunning=false] - Triggers the sending of update events while the
@@ -33,7 +33,7 @@
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
  */
-export interface AccessibleObjectsRequestOptions {
+export interface AccessibleRootsRequestOptions {
     lastChumTimestamp?: number;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -162,8 +162,9 @@ export function isExporterEventObj(thing: unknown): thing is ExporterEvent {
 /**
  * @static
  * @type {object}
- * @property {2} ACCESSIBLE_OBJECTS_EVENTS_REQUEST - 2
- * @property {2} EXPORTER_EVENT - 3
+ * @property {1} VERSION_CHECK - 1
+ * @property {2} ACCESSIBLE_ROOTS_EVENTS_REQUEST - 2
+ * @property {3} EXPORTER_EVENT - 3
  * @property {4} ACCESSIBLE_OBJECTS_EVENT - 4
  * @property {6} GET_OBJECT - 6
  * @property {7} GET_ID_OBJECT -7
@@ -177,7 +178,7 @@ export const MESSAGE_TYPES = {
 
     // Ask the exporter to send lists of accessible objects as events to the importer
     // EXPORTER handles this event
-    ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
+    ACCESSIBLE_ROOTS_EVENTS_REQUEST: 2,
 
     // The exporter uses this message type to send event notifications to the importer. An
     // example is the event telling the importer the initial "full sync" is finished in a
