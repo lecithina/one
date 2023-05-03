@@ -1191,6 +1191,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Reference to ID hashes of persons
                 itemprop: 'person',
                 itemtype: {
+                    // TODO Change ALL the wrong "bag" to "set", not just here
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
