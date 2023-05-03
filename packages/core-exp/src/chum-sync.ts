@@ -146,10 +146,10 @@ export const PROTOCOL_VERSION = 4;
  * @returns {function(SHA256Hash):void}
  */
 function createLogSentHashFn<T extends SHA256Hash<HashTypes> | SHA256IdHash>(
-    hashes: Set<T>
+    hashes: T[]
 ): (hash: T) => void {
     return (hash: T): void => {
-        hashes.add(hash);
+        hashes.push(hash);
     };
 }
 
@@ -209,7 +209,7 @@ async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promi
         );
 
         // Caught by one.models, which also closes the connection when the chum ends with a
-        // r3ejected promise.
+        // rejected promise.
         throw createError('CS-MISMATCH', {
             connId: connection.connId,
             local: PROTOCOL_VERSION,

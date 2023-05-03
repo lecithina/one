@@ -23,7 +23,7 @@
  * @property {function(SHA256Hash):void} logError
  * @property {number} [highestRemoteTimestamp=0]
  * @property {boolean} [keepRunning=false]
- * {@link AccessibleObjectsRequestOptions} property of the same name
+ * {@link AccessibleRootsRequestOptions} property of the same name
  * @property {number} [maxNotificationDelay]
  */
 export interface ChumimporterOptions {
@@ -336,10 +336,10 @@ export async function createChumImporter({
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.
-    MessageBus.send('debug', `[${WebsocketObj.connId}] sendAccessibleObjectsEventsRequest`);
+    MessageBus.send('debug', `[${WebsocketObj.connId}] sendAccessibleRootsEventsRequest`);
     await retry(
         () =>
-            RequestFunctions.sendAccessibleObjectsEventsRequest({
+            RequestFunctions.sendAccessibleRootsEventsRequest({
                 lastChumTimestamp: highestRemoteTimestamp,
                 keepRunning,
                 maxNotificationDelay
