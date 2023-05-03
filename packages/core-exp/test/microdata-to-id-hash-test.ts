@@ -85,8 +85,7 @@ async function createTestObjects(): Promise<
             $type$: 'Instance',
             name: 'Instance Name',
             owner: p1.idHash,
-            recipe: [],
-            module: [],
+            recipe: new Set(),
             enabledReverseMapTypes: new Map(),
             enabledReverseMapTypesForIdObjects: new Map()
         },

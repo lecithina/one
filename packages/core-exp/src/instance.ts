@@ -269,9 +269,7 @@ export async function initInstance({
     }
 
     const recipes = (
-        await Promise.all(
-            (instance.obj.recipe || []).map(hash => getObjectWithType(hash, 'Recipe'))
-        )
+        await Promise.all([...instance.obj.recipe].map(hash => getObjectWithType(hash, 'Recipe')))
     ).filter(recipe => !hasRecipe(recipe.name));
 
     recipes.map(recipe => {
