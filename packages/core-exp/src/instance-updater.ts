@@ -54,17 +54,11 @@ export async function updateInstance({
 
     const {obj: instanceObj} = await getObjectByIdHash(instanceIdHash, 'Instance');
 
-    // Create caches used to remove duplicates, when newly added modules or recipes have already
-    // been registered previously
-    const existingRecipeObjHashes = new Set(instanceObj.recipe);
-
     const recipeResults = await addRecipesToRuntimeAndStorage(recipes);
 
-    instanceObj.recipe.push(
-        ...recipeResults
-            .filter(result => !existingRecipeObjHashes.has(result.hash))
-            .map(result => result.hash)
-    );
+    for (const recipeResult of recipeResults) {
+        instanceObj.recipe.add(recipeResult.hash);
+    }
 
     return await storeVersionedObject(instanceObj);
 }

@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata';
 import type {BLOB, CLOB, Person} from '../lib/recipes';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneTest$TypeTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
@@ -482,8 +482,7 @@ describe('Object to Microdata conversion tests', () => {
             $type$: 'Instance',
             name: 'test',
             owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<Person>,
-            module: [],
-            recipe: [],
+            recipe: new Set(),
             enabledReverseMapTypes: new Map(),
             enabledReverseMapTypesForIdObjects: new Map()
         });
@@ -494,7 +493,6 @@ describe('Object to Microdata conversion tests', () => {
                 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
                 '</a>' +
                 '<ul itemprop="recipe"></ul>' +
-                '<ul itemprop="module"></ul>' +
                 '<dl itemprop="enabledReverseMapTypes"></dl>' +
                 '<dl itemprop="enabledReverseMapTypesForIdObjects"></dl>' +
                 '</div>'

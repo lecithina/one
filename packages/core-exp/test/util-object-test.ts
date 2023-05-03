@@ -9,6 +9,7 @@ import {expect} from 'chai';
 import * as sinon from 'sinon';
 
 import {convertMicrodataToObject} from '../lib/microdata-to-object';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import {convertObjToIdMicrodata} from '../lib/object-to-microdata';
 import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
 import * as CryptoHelpers from '../lib/system/crypto-helpers';
@@ -20,7 +21,6 @@ import {
     createReadonlyTrackingObj
 } from '../lib/util/object';
 import type {SHA256Hash} from '../lib/util/type-checks';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneTest$Email, OneTest$ImapAccount} from './_register-types';
 import {addTestTypes} from './_register-types';
 
@@ -141,8 +141,7 @@ describe('Object helpers tests', () => {
                     $type$: 'Person',
                     email: 'someone@somewhere.org'
                 },
-                recipe: [],
-                module: []
+                recipe: new Set()
             } as any);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {
