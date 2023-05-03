@@ -14,18 +14,16 @@
  * @global
  * @typedef {object} InstanceUpdateOptions
  * @property {Recipe[]} [recipes=[]]
- * @property {Module[]} [modules=[]]
  */
 export interface InstanceUpdaterOptions {
     recipes?: InstanceOptions['initialRecipes'];
-    modules?: readonly Module[];
 }
 
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
 import {createError} from './errors';
 import type {InstanceOptions} from './instance';
 import {getInstanceIdHash} from './instance';
-import type {Instance, Module} from './recipes';
+import type {Instance} from './recipes';
 import type {VersionedObjectResult} from './storage-versioned-objects';
 import {getObjectByIdHash, storeVersionedObject} from './storage-versioned-objects';
 
@@ -46,8 +44,7 @@ import {getObjectByIdHash, storeVersionedObject} from './storage-versioned-objec
  * {@link Module} creation results only exist if any recipes or modules were provided.
  */
 export async function updateInstance({
-    recipes = [],
-    modules = []
+    recipes = []
 }: InstanceUpdaterOptions): Promise<VersionedObjectResult<Instance>> {
     const instanceIdHash = getInstanceIdHash();
 
@@ -60,33 +57,12 @@ export async function updateInstance({
     // Create caches used to remove duplicates, when newly added modules or recipes have already
     // been registered previously
     const existingRecipeObjHashes = new Set(instanceObj.recipe);
-    const existingModuleObjHashes = new Set(instanceObj.module);
 
     const recipeResults = await addRecipesToRuntimeAndStorage(recipes);
-
-    const moduleCreation = await Promise.all(
-        modules.map(module => {
-            // Unlike recipes (just above) which have a lot of rules that go beyond what is checked
-            // by the regular ONE object to/from microdata conversion code modules are much more
-            // simple. It is sufficient to test the "type" For the rest the built-in checks
-            // using the "Module" recipe, applied when storing the object just below,are enough.
-            if (module.$type$ !== 'Module') {
-                throw createError('INU-CRO1', {modules});
-            }
-
-            return storeVersionedObject(module);
-        })
-    );
 
     instanceObj.recipe.push(
         ...recipeResults
             .filter(result => !existingRecipeObjHashes.has(result.hash))
-            .map(result => result.hash)
-    );
-
-    instanceObj.module.push(
-        ...moduleCreation
-            .filter(result => !existingModuleObjHashes.has(result.hash))
             .map(result => result.hash)
     );
 

@@ -733,7 +733,6 @@ export interface Group {
  * @property {string} name - The name of the instance chosen by the user
  * @property {SHA256IdHash} owner - A reference to a Person ID object
  * @property {SHA256Hash[]} recipe - A list of ONE object recipes
- * @property {SHA256Hash[]} module - A list of code modules
  * @property {Map<OneObjectTypeNames,null|Set<string>>} enabledReverseMapTypes - A Map
  * object with ONE object type names as keys and an array of "itemprop" properties from the
  * recipe for that particular ONE object type for which  reverse maps should be written. For
@@ -750,7 +749,6 @@ export interface Instance {
     name: string;
     owner: SHA256IdHash<Person>;
     recipe: Array<SHA256Hash<Recipe>>;
-    module: Array<SHA256Hash<Module>>;
     enabledReverseMapTypes: Map<OneObjectTypeNames, Set<string>>;
     enabledReverseMapTypesForIdObjects: Map<OneVersionedObjectTypeNames, Set<string>>;
 }
@@ -1460,17 +1458,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     item: {
                         type: 'referenceToObj',
                         allowedTypes: new Set(['Recipe'])
-                    }
-                }
-            },
-            {
-                // Reference to Module objects.
-                itemprop: 'module',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToObj',
-                        allowedTypes: new Set(['Module'])
                     }
                 }
             },
