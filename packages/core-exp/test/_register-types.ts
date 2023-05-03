@@ -18,6 +18,8 @@ declare module '@OneObjectInterfaces' {
         OneTest$UnversionedReferenceListTest: OneTest$UnversionedReferenceListTest;
         OneTest$UnversionedReferenceTest: OneTest$UnversionedReferenceTest;
         OneTest$TypeTest: OneTest$TypeTest;
+        OneTest$MandatoryCollectionsTest: OneTest$MandatoryCollectionsTest;
+        OneTest$OptionalCollectionsTest: OneTest$OptionalCollectionsTest;
         OneTest$ReferenceTest: OneTest$ReferenceTest;
         OneTest$Matryoschka: OneTest$Matryoschka;
         OneTest$TestUnversioned: OneTest$TestUnversioned;
@@ -150,6 +152,24 @@ export interface OneTest$TypeTest {
     object?: AnyObject | string | number | boolean;
     map?: Array<Map<any, any>>;
     set?: Array<Set<any>>;
+}
+
+export interface OneTest$MandatoryCollectionsTest {
+    $type$: 'OneTest$MandatoryCollectionsTest';
+    array: string[];
+    bag: string[];
+    map: Map<string, string>;
+    set: Set<string>;
+    stringifiable: AnyObject | string | number | boolean;
+}
+
+export interface OneTest$OptionalCollectionsTest {
+    $type$: 'OneTest$OptionalCollectionsTest';
+    array?: string[];
+    bag?: string[];
+    map?: Map<string, string>;
+    set?: Set<string>;
+    stringifiable?: AnyObject | string | number | boolean;
 }
 
 export interface OneTest$Email {
@@ -643,6 +663,89 @@ export const RECIPES: Recipe[] = [
     },
     {
         $type$: 'Recipe',
+        name: 'OneTest$MandatoryCollectionsTest',
+        rule: [
+            {
+                itemprop: 'array',
+                itemtype: {
+                    type: 'array',
+                    item: {type: 'string'}
+                }
+            },
+            {
+                itemprop: 'bag',
+                itemtype: {
+                    type: 'bag',
+                    item: {type: 'string'}
+                }
+            },
+            {
+                itemprop: 'map',
+                itemtype: {
+                    type: 'map',
+                    key: {type: 'string'},
+                    value: {type: 'string'}
+                }
+            },
+            {
+                itemprop: 'set',
+                itemtype: {
+                    type: 'set',
+                    item: {type: 'string'}
+                }
+            },
+            {
+                itemprop: 'stringifiable',
+                itemtype: {type: 'stringifiable'}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$OptionalCollectionsTest',
+        rule: [
+            {
+                itemprop: 'array',
+                itemtype: {
+                    type: 'array',
+                    item: {type: 'string'}
+                },
+                optional: true
+            },
+            {
+                itemprop: 'bag',
+                itemtype: {
+                    type: 'bag',
+                    item: {type: 'string'}
+                },
+                optional: true
+            },
+            {
+                itemprop: 'map',
+                itemtype: {
+                    type: 'map',
+                    key: {type: 'string'},
+                    value: {type: 'string'}
+                },
+                optional: true
+            },
+            {
+                itemprop: 'set',
+                itemtype: {
+                    type: 'set',
+                    item: {type: 'string'}
+                },
+                optional: true
+            },
+            {
+                itemprop: 'stringifiable',
+                itemtype: {type: 'stringifiable'},
+                optional: true
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
         name: 'OneTest$Email',
         rule: [
             {
@@ -1085,7 +1188,10 @@ export const RECIPES: Recipe[] = [
             // },
             {
                 itemprop: 'data',
-                itemtype: {type: 'bag', item: {type: 'stringifiable'}}
+                itemtype: {
+                    type: 'bag',
+                    item: {type: 'stringifiable'}
+                }
             }
         ]
     },
