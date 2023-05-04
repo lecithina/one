@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata';
 import type {BLOB, CLOB, Person} from '../lib/recipes';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 import type {OneTest$TypeTest} from './_register-types';
 import {addTestTypes} from './_register-types';
 
@@ -884,5 +884,107 @@ describe('Object to Microdata conversion tests', () => {
                 '</div>' +
                 '</div>'
         );
+    });
+
+    it('should convert empty mandatory collection properties to microdata', () => {
+        const microdata = convertObjToMicrodata({
+            $type$: 'OneTest$MandatoryCollectionsTest',
+            array: [],
+            bag: [],
+            map: new Map(),
+            set: new Set(),
+            stringifiable: ''
+        });
+        expect(microdata).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$MandatoryCollectionsTest">' +
+                '<ol itemprop="array"></ol>' +
+                '<ul itemprop="bag"></ul>' +
+                '<dl itemprop="map"></dl>' +
+                '<ul itemprop="set"></ul>' +
+                '<span itemprop="stringifiable">""</span>' +
+                '</div>'
+        );
+    });
+
+    it('should convert missing optional collection properties to microdata', () => {
+        expect(
+            convertObjToMicrodata({
+                $type$: 'OneTest$OptionalCollectionsTest',
+                array: [],
+                bag: [],
+                map: new Map(),
+                set: new Set(),
+                stringifiable: ''
+            })
+        ).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                '<ol itemprop="array"></ol>' +
+                '<ul itemprop="bag"></ul>' +
+                '<dl itemprop="map"></dl>' +
+                '<ul itemprop="set"></ul>' +
+                '<span itemprop="stringifiable">""</span>' +
+                '</div>'
+        );
+
+        expect(
+            convertObjToMicrodata({
+                $type$: 'OneTest$OptionalCollectionsTest',
+                array: []
+            })
+        ).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                '<ol itemprop="array"></ol>' +
+                '</div>'
+        );
+
+        expect(
+            convertObjToMicrodata({
+                $type$: 'OneTest$OptionalCollectionsTest',
+                bag: []
+            })
+        ).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                '<ul itemprop="bag"></ul>' +
+                '</div>'
+        );
+
+        expect(
+            convertObjToMicrodata({
+                $type$: 'OneTest$OptionalCollectionsTest',
+                map: new Map()
+            })
+        ).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                '<dl itemprop="map"></dl>' +
+                '</div>'
+        );
+
+        expect(
+            convertObjToMicrodata({
+                $type$: 'OneTest$OptionalCollectionsTest',
+                set: new Set()
+            })
+        ).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                '<ul itemprop="set"></ul>' +
+                '</div>'
+        );
+
+        expect(
+            convertObjToMicrodata({
+                $type$: 'OneTest$OptionalCollectionsTest',
+                stringifiable: ''
+            })
+        ).to.equal(
+            '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                '<span itemprop="stringifiable">""</span>' +
+                '</div>'
+        );
+
+        expect(
+            convertObjToMicrodata({
+                $type$: 'OneTest$OptionalCollectionsTest'
+            })
+        ).to.equal('<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest"></div>');
     });
 });
