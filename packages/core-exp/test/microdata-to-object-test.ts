@@ -990,4 +990,109 @@ describe('Microdata to Object conversion tests', () => {
             email: 'winfried@mail.com'
         });
     });
+
+    it('should convert empty mandatory collection properties to their type', () => {
+        const obj = convertMicrodataToObject(
+            '<div itemscope itemtype="//refin.io/OneTest$MandatoryCollectionsTest">' +
+                '<ol itemprop="array"></ol>' +
+                '<ul itemprop="bag"></ul>' +
+                '<dl itemprop="map"></dl>' +
+                '<ul itemprop="set"></ul>' +
+                '<span itemprop="stringifiable">""</span>' +
+                '</div>'
+        );
+
+        expect(obj).to.deep.equal({
+            $type$: 'OneTest$MandatoryCollectionsTest',
+            array: [],
+            bag: [],
+            map: new Map(),
+            set: new Set(),
+            stringifiable: ''
+        });
+    });
+
+    it('should convert empty optional collection properties to their type', () => {
+        expect(
+            convertMicrodataToObject(
+                '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                    '<ol itemprop="array"></ol>' +
+                    '<ul itemprop="bag"></ul>' +
+                    '<dl itemprop="map"></dl>' +
+                    '<ul itemprop="set"></ul>' +
+                    '<span itemprop="stringifiable">""</span>' +
+                    '</div>'
+            )
+        ).to.deep.equal({
+            $type$: 'OneTest$OptionalCollectionsTest',
+            array: [],
+            bag: [],
+            map: new Map(),
+            set: new Set(),
+            stringifiable: ''
+        });
+
+        expect(
+            convertMicrodataToObject(
+                '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                    '<ol itemprop="array"></ol>' +
+                    '</div>'
+            )
+        ).to.deep.equal({
+            $type$: 'OneTest$OptionalCollectionsTest',
+            array: []
+        });
+
+        expect(
+            convertMicrodataToObject(
+                '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                    '<ul itemprop="bag"></ul>' +
+                    '</div>'
+            )
+        ).to.deep.equal({
+            $type$: 'OneTest$OptionalCollectionsTest',
+            bag: []
+        });
+
+        expect(
+            convertMicrodataToObject(
+                '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                    '<dl itemprop="map"></dl>' +
+                    '</div>'
+            )
+        ).to.deep.equal({
+            $type$: 'OneTest$OptionalCollectionsTest',
+            map: new Map()
+        });
+
+        expect(
+            convertMicrodataToObject(
+                '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                    '<ul itemprop="set"></ul>' +
+                    '</div>'
+            )
+        ).to.deep.equal({
+            $type$: 'OneTest$OptionalCollectionsTest',
+            set: new Set()
+        });
+
+        expect(
+            convertMicrodataToObject(
+                '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
+                    '<span itemprop="stringifiable">""</span>' +
+                    '</div>'
+            )
+        ).to.deep.equal({
+            $type$: 'OneTest$OptionalCollectionsTest',
+            stringifiable: ''
+        });
+
+        expect(
+            convertMicrodataToObject(
+                '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest"></div>'
+            )
+        ).to.deep.equal({
+            $type$: 'OneTest$OptionalCollectionsTest'
+        });
+    });
 });
