@@ -939,9 +939,13 @@ function parseMicrodataByTheExpectedType(
             return EXTRACT_FUNCTIONS.unorderedCollection(CONTEXT, rule, valueType.item, isNested);
         }
         case 'set': {
-            return new Set(
-                EXTRACT_FUNCTIONS.unorderedCollection(CONTEXT, rule, valueType.item, isNested)
+            const v = EXTRACT_FUNCTIONS.unorderedCollection(
+                CONTEXT,
+                rule,
+                valueType.item,
+                isNested
             );
+            return v === undefined ? undefined : new Set(v);
         }
         case 'object':
             return EXTRACT_FUNCTIONS.obj(CONTEXT, rule, valueType);
