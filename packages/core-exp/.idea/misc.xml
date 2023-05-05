@@ -4,6 +4,6 @@
     <option name="languageLevel" value="ES6" />
   </component>
   <component name="TaskProjectConfiguration">
-    <server type="YouTrack" url="https://refinio-corandus.myjetbrains.com" />
+    <server type="YouTrack" url="https://refinio.youtrack.cloud" />
   </component>
 </project>
