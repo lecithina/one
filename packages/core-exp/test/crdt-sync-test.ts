@@ -5,7 +5,7 @@
  */
 
 import {expect} from 'chai';
-import {storeVersionedObjectCRDT, storeVersionedObjectCRDTMergeOnly} from '../lib/crdt';
+import {mergeCRDTData, storeVersionedObjectCRDT} from '../lib/crdt';
 import type {CrdtRecipe} from '../lib/crdt-recipes';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
@@ -603,7 +603,7 @@ describe('CRDT sychronous test suite', () => {
                 crdt: {id: {timestamp: now}, str: {timestamp: now}}
             };
 
-            await storeVersionedObjectCRDTMergeOnly(meta);
+            await mergeCRDTData(crdt, meta, 'remote');
 
             const crdtFetched = (
                 await getObjectByIdObj({
@@ -632,7 +632,7 @@ describe('CRDT sychronous test suite', () => {
                 crdt: {id: {timestamp: nowV2}, str: {timestamp: nowV2}}
             };
 
-            await storeVersionedObjectCRDTMergeOnly(metaV2);
+            await mergeCRDTData(crdtV2, metaV2, 'remote');
 
             const crdtFetchedv2 = (
                 await getObjectByIdObj({
@@ -686,7 +686,7 @@ describe('CRDT sychronous test suite', () => {
                 }
             };
 
-            await storeVersionedObjectCRDTMergeOnly(meta);
+            await mergeCRDTData(crdt, meta, 'remote');
 
             const crdtFetched = (
                 await getObjectByIdObj({
@@ -737,7 +737,7 @@ describe('CRDT sychronous test suite', () => {
                 }
             };
 
-            await storeVersionedObjectCRDTMergeOnly(metaV2);
+            await mergeCRDTData(crdtV2, metaV2, 'remote');
 
             const crdtFetchedv2 = (
                 await getObjectByIdObj({

@@ -109,19 +109,6 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     );
 }
 
-/**
- * Generate a new version of the versioned object by merging the passed information.
- * The data is referenced by the metadata object, so effectively you pass in metadata and data.
- * @param {CRDTMetaData<T.$type$>} metadata
- * @returns {Promise<VersionedObjectResult<T>>}
- */
-export async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-    metadata: CRDTMetaData<T>
-): Promise<VersionedObjectResult<T>> {
-    const obj = await getObject(metadata.data);
-    return mergeCRDTData(obj, metadata, 'remote');
-}
-
 // ######## CRDT METADATA STEP ########
 
 /**
@@ -272,7 +259,7 @@ export async function generateCrdtMetadataForRule(
  * @param {"local" | "remote"} source
  * @returns {Promise<VersionedObjectResult<T>>}
  */
-async function mergeCRDTData<T extends OneCrdtObjectTypes>(
+export async function mergeCRDTData<T extends OneCrdtObjectTypes>(
     obj: T,
     metadata: CRDTMetaData<T>,
     source?: 'local' | 'remote'
