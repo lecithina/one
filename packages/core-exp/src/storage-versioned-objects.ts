@@ -69,7 +69,7 @@ export interface IdFileCreation<
         | OneVersionedObjectTypes
         | OneIdObjectTypes
 > {
-    idHash: SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>;
+    idHash: SHA256IdHash<T>;
     status: FileCreationStatus;
 }
 
@@ -144,9 +144,7 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
     obj: T
 ): Promise<IdFileCreation<T>> {
     const idObjMicrodata = convertObjToIdMicrodata(obj);
-    const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<
-        OneVersionedObjectInterfaces[T['$type$']]
-    >;
+    const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
 
     await reverseMapUpdaterForIdObject(obj, result);
