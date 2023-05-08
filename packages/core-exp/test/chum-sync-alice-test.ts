@@ -1390,17 +1390,8 @@ describe('ChumSync Alice tests', () => {
         try {
             [bob, alice] = await Promise.all([bobPromise, alicePromise]);
         } catch (err) {
-            MessageBus.send('error', err);
             expect(false, err).to.be.true;
-            return;
-        }
-
-        if (alice.obj.errors.length > 0) {
-            MessageBus.send('error', 'ALICE', JSON.stringify(alice.obj.errors, errObjConverter, 4));
-        }
-
-        if (bob.obj.errors.length > 0) {
-            MessageBus.send('error', 'BOB', JSON.stringify(bob.obj.errors, errObjConverter, 4));
+            throw err;
         }
 
         expect(
@@ -1426,7 +1417,7 @@ describe('ChumSync Alice tests', () => {
         await wait(1000);
 
         expect(errors.length, errors.join('\n')).to.equal(1);
-        expect(errors[0]).to.includes('Chum exporter iterator FAILED to complete');
+        expect(errors[0]).to.include('Chum exporter iterator FAILED to complete');
     });
 
     afterEach(async () => {
