@@ -313,8 +313,8 @@ export function createRequestFunctions(
             // imperative, that either both writes happen, or none. This is not completely
             // foolproof, but it is better than the version before, that first wrote the object
             // and then requested the meta-object
-            const objResult = await storeVersionedObjectOmitVersionMap(obj);
-            const metaObjResult = await storeVersionedObjectCRDTMergeOnly(metaObj);
+            const objHash = await storeVersionedObjectOmitVersionMap(obj);
+            const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
 
             // Create a fake object creation result
             // The object was written with the specified hash, but it was not added to the
@@ -323,7 +323,7 @@ export function createRequestFunctions(
             // the AtoB and BtoA lists are equal on both sides.
             return {
                 obj: obj,
-                hash: objResult.hash,
+                hash: objHash,
                 idHash: metaObjResult.idHash,
                 status: metaObjResult.status,
                 timestamp: metaObjResult.timestamp

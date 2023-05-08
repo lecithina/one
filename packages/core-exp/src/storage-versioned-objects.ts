@@ -43,19 +43,6 @@ export interface VersionedObjectResult<
 }
 
 /**
- * Result value for storing versioned objects without altering the version map.
- */
-export interface VersionedObjectOmitVersionMapResult<
-    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
-> {
-    readonly obj: T;
-    hash: SHA256Hash<T>;
-    idHash?: void;
-    status: FileCreationStatus;
-    timestamp?: void;
-}
-
-/**
  * Return result object of creating ID objects with function
  * `storeIdObject(obj: OneVersionedObjectTypes | OneIdObjectTypes)`.
  * @global
@@ -277,13 +264,12 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
 /**
  * Stores the passed versioned object without appending it to the version map.
- *
- * @param {T} obj
- * @returns {Promise<VersionedObjectOmitVersionMapResult<T>>}
+ * @param {OneVersionedObjectTypes} obj
+ * @returns {Promise<SHA256Hash>}
  */
 export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
     obj: T
-): Promise<VersionedObjectOmitVersionMapResult<T>> {
+): Promise<SHA256Hash<T>> {
     if (!isObject(obj)) {
         throw createError('SVOOV-SO1', {type: obj === null ? 'null' : typeof obj, obj});
     }
@@ -292,12 +278,11 @@ export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedO
         throw createError('SVOOV-SO2', {obj});
     }
 
-    const clonedObj = clone(obj);
-    const objMicrodata = convertObjToMicrodata(clonedObj);
+    const objMicrodata = convertObjToMicrodata(obj);
     const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
 
     if (objFileWriteResult.status === CREATION_STATUS.NEW) {
-        await reverseMapUpdater(clonedObj, objFileWriteResult);
+        await reverseMapUpdater(obj, objFileWriteResult);
 
         // This writes the id object more often than necessary, because the version map / id-object
         // might already exist. Better would be checking for the existence of the version map, but
@@ -305,11 +290,7 @@ export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedO
         await storeIdObject(obj);
     }
 
-    return {
-        obj: clonedObj,
-        hash: objFileWriteResult.hash,
-        status: objFileWriteResult.status
-    };
+    return objFileWriteResult.hash;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options

@@ -96,7 +96,7 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     //       The next merge step then will integrate it.
     const metaData = await generateCrdtMetaData(obj, objBase);
 
-    const {hash} = await storeVersionedObjectOmitVersionMap(obj);
+    const hash = await storeVersionedObjectOmitVersionMap(obj);
 
     return mergeCRDTData(
         obj,
@@ -308,11 +308,11 @@ export async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 
         (mergedData.data as T).$type$ = obj.$type$;
 
-        const objResult = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
+        const hash = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
 
         return storeCrdtAndMetaObject({
             $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
-            data: objResult.hash,
+            data: hash,
             crdt: mergedData.metadata,
             source: source
         });
