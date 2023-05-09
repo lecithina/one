@@ -49,7 +49,7 @@ export interface ImporterRequestFunctions {
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 import type {AccessibleRootsRequestOptions} from './chum-base';
 import {MESSAGE_TYPES} from './chum-base';
-import {storeVersionedObjectCRDTMergeOnly} from './crdt';
+import {mergeCRDTData} from './crdt';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
 import {createError} from './errors';
 import {createMessageBus} from './message-bus';
@@ -65,16 +65,17 @@ import type {
     OneObjectTypes,
     OneVersionedObjectTypes
 } from './recipes';
+import {reverseMapUpdaterForIdObject} from './reverse-map-updater';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common';
 import {storeUnversionedObject} from './storage-unversioned-objects';
 import type {IdFileCreation} from './storage-versioned-objects';
 import {
-    storeIdObject,
+    idObjEvent,
     storeVersionedObject,
     storeVersionedObjectOmitVersionMap
 } from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
-import {exists} from './system/storage-base';
+import {exists, writeUTF8TextFile} from './system/storage-base';
 import {concatArrays} from './util/function';
 import {isIdObjMicrodata} from './util/object';
 import {findLinkedHashesInObject} from './util/object-find-links';
@@ -383,7 +384,16 @@ export function createRequestFunctions(
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
-        return await storeIdObject(obj);
+        const result = {
+            idHash,
+            status: await writeUTF8TextFile(microdata, idHash)
+        };
+
+        await reverseMapUpdaterForIdObject(obj, result);
+
+        idObjEvent.dispatch(result);
+
+        return result;
     }
 
     async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
