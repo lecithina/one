@@ -64,7 +64,7 @@ import type {OneIdObjectInterfaces, OneVersionedObjectInterfaces} from '@OneObje
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
 import {convertIdMicrodataToObject} from './microdata-to-object';
-import {isVersionedObject} from './object-recipes';
+import {isVersionedObject, isVersionedObjectType} from './object-recipes';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata';
 import type {
     OneIdObjectTypes,
@@ -79,13 +79,13 @@ import {setIdHash} from './storage-id-hash-cache';
 import {getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
-import {clone} from './util/clone-object';
-import {calculateIdHashOfObj} from './util/object';
+import {deepFreeze} from './util/deep-freeze';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
 import {serializeWithType} from './util/promise';
+import {substrForceMemCopy} from './util/string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isObject} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 import type {VersionUpdatePolicyValues} from './version-map-updater';
 import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
@@ -182,10 +182,7 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  *
  * @static
  * @async
- * @param {OneVersionedObjectTypes} obj - A versioned ONE object **which is cloned** to not be
- * affected if the calling code mutates the object later. This is especially important because
- * the (cloned) object (reference) is included in the result returned by this function. Cloning
- * ensures the hash data matches the object even if the original object is mutated.
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
@@ -199,11 +196,9 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         throw createError('SVO-SO2', {obj});
     }
 
-    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
-    // TODO Get rid of "obj" in the creation result object so that we can stop worrying about
-    //  mutability of the object to which we only got a pointer
-    const clonedObj = clone(obj);
-    const objMicrodata = convertObjToMicrodata(clonedObj);
+    deepFreeze(obj);
+
+    const objMicrodata = convertObjToMicrodata(obj);
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
     const objId = (await createCryptoHash(

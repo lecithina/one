@@ -50,7 +50,7 @@ import type {FileCreationStatus} from './storage-base-common';
 import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
-import {clone} from './util/clone-object';
+import {deepFreeze} from './util/deep-freeze';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
 import type {SHA256Hash} from './util/type-checks';
@@ -92,13 +92,9 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
         throw createError('SUO-SO1', {obj});
     }
 
-    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We
-    // return the object in the result, and in that result the included object should match the
-    // hash even if the original object is mutated by the caller.
-    // TODO Get rid of "obj" in the creation result object
-    const clonedObj = clone(obj);
+    deepFreeze(obj);
 
-    const objMicrodata = convertObjToMicrodata(clonedObj);
+    const objMicrodata = convertObjToMicrodata(obj);
 
     const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
 
@@ -113,10 +109,10 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     // updates of the reverse maps, so the read would not include the link back to the object
     // just written. We would need to lock all referenced objects before writing the current
     // object here, at this point that seems unnecessary. TODO Is it?
-    await reverseMapUpdater(clonedObj, objFileWriteResult);
+    await reverseMapUpdater(obj, objFileWriteResult);
 
     const objCreationResult: UnversionedObjectResult<T> = {
-        obj: clonedObj,
+        obj,
         hash: objFileWriteResult.hash,
         status: objFileWriteResult.status
     };
