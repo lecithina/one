@@ -195,10 +195,6 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<VersionedObjectResult<T>> {
-    if (!isObject(obj)) {
-        throw createError('SVO-SO1', {type: obj === null ? 'null' : typeof obj, obj});
-    }
-
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
     }
@@ -270,12 +266,8 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
     obj: T
 ): Promise<SHA256Hash<T>> {
-    if (!isObject(obj)) {
-        throw createError('SVOOV-SO1', {type: obj === null ? 'null' : typeof obj, obj});
-    }
-
     if (!isVersionedObject(obj)) {
-        throw createError('SVOOV-SO2', {obj});
+        throw createError('SVO-SO2', {obj});
     }
 
     const objMicrodata = convertObjToMicrodata(obj);
