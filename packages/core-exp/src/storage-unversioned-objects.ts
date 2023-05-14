@@ -47,14 +47,13 @@ import type {
 } from './recipes';
 import {reverseMapUpdater} from './reverse-map-updater';
 import type {FileCreationStatus} from './storage-base-common';
-import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
+import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {deepFreeze} from './util/deep-freeze';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
 import type {SHA256Hash} from './util/type-checks';
-import {isString} from './util/type-checks-basic';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -80,19 +79,17 @@ export const onUnversionedObj: OneEventSourceConsumer<UnversionedObjectResult> =
  * @static
  * @async
  * @param {OneObjectTypes} obj - An unversioned ONE object **which is cloned** to not be affected if
- * @param {string} [microdata] - Optionally, if the microdata for the object is already known it
- * can be provided as another parameter, which saves the object-to-microdata conversion
- * otherwise necessary
- * @param {SHA256Hash} [hash] - Optionally, if the hash for the microdata is already known it
- * can be provided as another parameter, which saves the object-to-microdata conversion
- * otherwise necessary
+ * @param {string} microdata - When the microdata for the object is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @param {SHA256Hash} hash - When the hash for the microdata is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
  * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
  * creation.
  */
-export async function storeUnversionedObject<T extends OneUnversionedObjectTypes>(
+export async function storeUnversionedObjectWithMicrodata<T extends OneUnversionedObjectTypes>(
     obj: T,
-    microdata?: string,
-    hash?: SHA256Hash<T>
+    microdata: string,
+    hash: SHA256Hash<T>
 ): Promise<UnversionedObjectResult<T>> {
     if (isVersionedObject(obj)) {
         throw createError('SUO-SO1', {obj});
@@ -100,11 +97,7 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
 
     deepFreeze(obj);
 
-    const objMicrodata = isString(microdata) ? microdata : convertObjToMicrodata(obj);
-
-    const objFileWriteResult = isString(hash)
-        ? {hash, status: await writeUTF8TextFile(objMicrodata, hash)}
-        : await storeUTF8Clob<T>(objMicrodata);
+    const objFileWriteResult = {hash, status: await writeUTF8TextFile(microdata, hash)};
 
     // Optional, an optimization. Useful when the object written is referenced by another one
     // and the reverseMapUpdater then attempts to find the ID hash because it does not
@@ -128,6 +121,23 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
     unversionedObjEvent.dispatch(objCreationResult);
 
     return objCreationResult;
+}
+
+/**
+ * Converts the input object to microdata (string) and then calls storeUTF8Clob()
+ * @see {@link storage-base-common.module:ts.storeUTF8Clob|storage-base-common.storeUTF8Clob}
+ * @static
+ * @async
+ * @param {OneObjectTypes} obj - An unversioned ONE object **which is cloned** to not be affected if
+ * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
+ * creation.
+ */
+export async function storeUnversionedObject<T extends OneUnversionedObjectTypes>(
+    obj: T
+): Promise<UnversionedObjectResult<T>> {
+    const microdata = convertObjToMicrodata(obj);
+    const hash = await createCryptoHash<T>(microdata);
+    return storeUnversionedObjectWithMicrodata(obj, microdata, hash);
 }
 
 /**

@@ -183,22 +183,20 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  * @static
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
+ * @param {string} microdata - When the microdata for the object is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @param {SHA256Hash} hash - When the hash for the microdata is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
- * @param {string} [microdata] - Optionally, if the microdata for the object is already known it
- * can be provided as another parameter, which saves the object-to-microdata conversion
- * otherwise necessary
- * @param {SHA256Hash} [hash] - Optionally, if the hash for the microdata is already known it
- * can be provided as another parameter, which saves the object-to-microdata conversion
- * otherwise necessary
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
  * if this particular object is new, CREATION_STATUS.EXISTS if it already exists.
  */
-export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
+export async function storeVersionedObjectWithMicrodata<T extends OneVersionedObjectTypes>(
     obj: T,
-    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST,
-    microdata?: string,
-    hash?: SHA256Hash<T>
+    microdata: string,
+    hash: SHA256Hash<T>,
+    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<VersionedObjectResult<T>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
@@ -206,13 +204,11 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     deepFreeze(obj);
 
-    const objMicrodata = isString(microdata) ? microdata : convertObjToMicrodata(obj);
-
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
     const objId = (await createCryptoHash(
         // This is a string: We know we have a versioned object, so we will not get undefined
-        extractIdObject(objMicrodata) as string
+        extractIdObject(microdata) as string
     )) as unknown as SHA256IdHash<T>;
 
     async function serializedStore(): Promise<VersionedObjectResult<T>> {
@@ -222,9 +218,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         // adding a useless I/O call when we get the exact same information when we try to write to
         // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
         // already exists we don't want to update the version map, but we simply do nothing.
-        const objFileWriteResult = isString(hash)
-            ? {hash, status: await writeUTF8TextFile(objMicrodata, hash)}
-            : await storeUTF8Clob<T>(objMicrodata);
+        const objFileWriteResult = {hash, status: await writeUTF8TextFile(microdata, hash)};
 
         // Optional, an optimization. If we don't put it into the cache, and it is queried, it would
         // have to be loaded from storage and calculated. We assume that there is a significant
@@ -265,19 +259,65 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 }
 
 /**
+ * Object writing policy:
+ * a) If the exact same object already exists do nothing, just return the hash of the object.
+ * b) If a version of the object exists (based on ID-object) but not exactly the same, create
+ *    a new Object. Update the version map.
+ * c) If there is no such object yet (based on ID-object), create a new object and its
+ *    accompanying Object-map.
+ * In any case, always return both hashes for the object and the id-object.
+ *
+ * 1 Calculate object-ID (hash) from the object (obj => objID)
+ *   The object's id hash also is the name of the version map hash
+ * 2 Store object (obj => hash)
+ * 3 Attempt to update the version map. Its filename is fixed based on the empty version map and
+ * the
+ *   respective ID-object hash. If this succeeds we know the map and therefore previous
+ *   version(s) of the object exist. The promise rejects when the version map does not exist.
+ * IF version map does NOT exist:
+ *   4 Create a new version map.
+ * END
+ *
+ * @static
+ * @async
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
+ * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
+ * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
+ * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
+ * if this particular object is new, CREATION_STATUS.EXISTS if it already exists.
+ */
+export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
+    obj: T,
+    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
+): Promise<VersionedObjectResult<T>> {
+    const microdata = convertObjToMicrodata(obj);
+    const hash = await createCryptoHash<T>(microdata);
+    return storeVersionedObjectWithMicrodata(obj, microdata, hash, versionMapUpdatePolicy);
+}
+
+/**
  * Stores the passed versioned object without appending it to the version map.
+ * @internal
  * @param {OneVersionedObjectTypes} obj
+ * @param {string} microdata - When the microdata for the object is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @param {SHA256Hash} hash - When the hash for the microdata is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
  * @returns {Promise<SHA256Hash>}
  */
 export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
-    obj: T
+    obj: T,
+    microdata?: string,
+    hash?: SHA256Hash<T>
 ): Promise<SHA256Hash<T>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
     }
 
-    const objMicrodata = convertObjToMicrodata(obj);
-    const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
+    const objMicrodata = isString(microdata) ? microdata : convertObjToMicrodata(obj);
+    const objFileWriteResult = isString(hash)
+        ? {hash, status: await writeUTF8TextFile(objMicrodata, hash)}
+        : await storeUTF8Clob<T>(objMicrodata);
 
     if (objFileWriteResult.status === CREATION_STATUS.NEW) {
         await reverseMapUpdater(obj, objFileWriteResult);
