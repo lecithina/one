@@ -218,35 +218,35 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
         // adding a useless I/O call when we get the exact same information when we try to write to
         // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
         // already exists we don't want to update the version map, but we simply do nothing.
-        const objFileWriteResult = {hash, status: await writeUTF8TextFile(microdata, hash)};
+        const status = await writeUTF8TextFile(microdata, hash);
 
         // Optional, an optimization. If we don't put it into the cache, and it is queried, it would
         // have to be loaded from storage and calculated. We assume that there is a significant
         // probability that when we store a versioned object its ID hash will be needed very soon,
         // for example to write reverse maps when shortly hereafter another object is written
         // referencing this one.
-        setIdHash(objFileWriteResult.hash, objId);
+        setIdHash(hash, objId);
 
         // The reverse and version map updates are independent and can be run in parallel.
-        const [, {status, timestamp}] = await Promise.all([
-            reverseMapUpdater(obj, objFileWriteResult),
+        const [, {status: vMapStatus, timestamp}] = await Promise.all([
+            reverseMapUpdater(obj, {hash, status}),
             createVersionMapOrAppendEntry(
                 objId, // map filename
-                objFileWriteResult.hash, // value
-                objFileWriteResult.status, // 'NEW' or 'EXISTS'
+                hash, // value
+                status, // 'NEW' or 'EXISTS'
                 versionMapUpdatePolicy
             )
         ]);
 
-        if (status === CREATION_STATUS.NEW) {
+        if (vMapStatus === CREATION_STATUS.NEW) {
             await storeIdObject(obj);
         }
 
         const objCreationResult: VersionedObjectResult<T> = {
             obj,
-            hash: objFileWriteResult.hash,
+            hash,
             idHash: objId,
-            status: objFileWriteResult.status,
+            status,
             timestamp
         };
 
