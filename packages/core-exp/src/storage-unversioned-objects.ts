@@ -97,25 +97,25 @@ export async function storeUnversionedObjectWithMicrodata<T extends OneUnversion
 
     deepFreeze(obj);
 
-    const objFileWriteResult = {hash, status: await writeUTF8TextFile(microdata, hash)};
+    const status = await writeUTF8TextFile(microdata, hash);
 
     // Optional, an optimization. Useful when the object written is referenced by another one
     // and the reverseMapUpdater then attempts to find the ID hash because it does not
     // know whether it is looking at a "Reference" to a versioned or to an unversioned object
     // and would have to look at the object to find out.
-    setIdHash(objFileWriteResult.hash, null);
+    setIdHash(hash, null);
 
     // NOT ATOMIC: We update the *referenced* objects, not the one we just wrote. It is possible
     // for a reverse map read to occur between the writing of the current object here and
     // updates of the reverse maps, so the read would not include the link back to the object
     // just written. We would need to lock all referenced objects before writing the current
     // object here, at this point that seems unnecessary. TODO Is it?
-    await reverseMapUpdater(obj, objFileWriteResult);
+    await reverseMapUpdater(obj, {hash, status});
 
     const objCreationResult: UnversionedObjectResult<T> = {
         obj,
-        hash: objFileWriteResult.hash,
-        status: objFileWriteResult.status
+        hash,
+        status
     };
 
     unversionedObjEvent.dispatch(objCreationResult);
