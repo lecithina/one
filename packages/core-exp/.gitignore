@@ -1,8 +1,10 @@
 lib/**
 
+EXTERNAL/
+
 test/performance/*.FILES/
 
-test/testDB/**
+test/glueDataDb/**
 test/testDb/**
 test/Alice/**
 test/Alice-large*/**
