@@ -63,6 +63,7 @@ import type {
     OneCrdtObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
+    OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from './recipes';
 import {reverseMapUpdaterForIdObject} from './reverse-map-updater';
@@ -332,8 +333,17 @@ export function createRequestFunctions(
         }
 
         return isVersionedObject(obj)
-            ? (storeVersionedObject(obj) as Promise<AnyObjectCreation<T>>)
-            : (storeUnversionedObject(obj) as Promise<AnyObjectCreation<T>>);
+            ? (storeVersionedObject(
+                  obj,
+                  undefined,
+                  microdata,
+                  hash as SHA256Hash<OneVersionedObjectTypes>
+              ) as Promise<AnyObjectCreation<T>>)
+            : (storeUnversionedObject(
+                  obj,
+                  microdata,
+                  hash as SHA256Hash<OneUnversionedObjectTypes>
+              ) as Promise<AnyObjectCreation<T>>);
     }
 
     /**
