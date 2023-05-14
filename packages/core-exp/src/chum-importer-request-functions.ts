@@ -68,12 +68,12 @@ import type {
 } from './recipes';
 import {reverseMapUpdaterForIdObject} from './reverse-map-updater';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common';
-import {storeUnversionedObject} from './storage-unversioned-objects';
+import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects';
 import type {IdFileCreation} from './storage-versioned-objects';
 import {
     idObjEvent,
-    storeVersionedObject,
-    storeVersionedObjectOmitVersionMap
+    storeVersionedObjectOmitVersionMap,
+    storeVersionedObjectWithMicrodata
 } from './storage-versioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {exists, writeUTF8TextFile} from './system/storage-base';
@@ -315,7 +315,11 @@ export function createRequestFunctions(
             // imperative, that either both writes happen, or none. This is not completely
             // foolproof, but it is better than the version before, that first wrote the object
             // and then requested the meta-object
-            const objHash = await storeVersionedObjectOmitVersionMap(obj);
+            const objHash = await storeVersionedObjectOmitVersionMap(
+                obj,
+                microdata,
+                hash as SHA256Hash<OneVersionedObjectTypes>
+            );
             const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
 
             // Create a fake object creation result
@@ -333,13 +337,12 @@ export function createRequestFunctions(
         }
 
         return isVersionedObject(obj)
-            ? (storeVersionedObject(
+            ? (storeVersionedObjectWithMicrodata(
                   obj,
-                  undefined,
                   microdata,
                   hash as SHA256Hash<OneVersionedObjectTypes>
               ) as Promise<AnyObjectCreation<T>>)
-            : (storeUnversionedObject(
+            : (storeUnversionedObjectWithMicrodata(
                   obj,
                   microdata,
                   hash as SHA256Hash<OneUnversionedObjectTypes>
