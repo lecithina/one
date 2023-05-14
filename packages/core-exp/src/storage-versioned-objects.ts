@@ -64,7 +64,7 @@ import type {OneIdObjectInterfaces, OneVersionedObjectInterfaces} from '@OneObje
 import {createError} from './errors';
 import {extractIdObject} from './microdata-to-id-hash';
 import {convertIdMicrodataToObject} from './microdata-to-object';
-import {isVersionedObject, isVersionedObjectType} from './object-recipes';
+import {isVersionedObject} from './object-recipes';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata';
 import type {
     OneIdObjectTypes,
@@ -80,12 +80,12 @@ import {getObjectWithType} from './storage-unversioned-objects';
 import {createCryptoHash} from './system/crypto-helpers';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
 import {deepFreeze} from './util/deep-freeze';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
+import {calculateIdHashOfObj} from './util/object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
 import {serializeWithType} from './util/promise';
-import {substrForceMemCopy} from './util/string';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {isString} from './util/type-checks-basic';
 import {getNthVersionMapEntry} from './version-map-query';
 import type {VersionUpdatePolicyValues} from './version-map-updater';
 import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
@@ -184,13 +184,21 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
+ * @param {string} [microdata] - Optionally, if the microdata for the object is already known it
+ * can be provided as another parameter, which saves the object-to-microdata conversion
+ * otherwise necessary
+ * @param {SHA256Hash} [hash] - Optionally, if the hash for the microdata is already known it
+ * can be provided as another parameter, which saves the object-to-microdata conversion
+ * otherwise necessary
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
  * if this particular object is new, CREATION_STATUS.EXISTS if it already exists.
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
-    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
+    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST,
+    microdata?: string,
+    hash?: SHA256Hash<T>
 ): Promise<VersionedObjectResult<T>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
@@ -198,7 +206,8 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     deepFreeze(obj);
 
-    const objMicrodata = convertObjToMicrodata(obj);
+    const objMicrodata = isString(microdata) ? microdata : convertObjToMicrodata(obj);
+
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
     const objId = (await createCryptoHash(
@@ -213,7 +222,9 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         // adding a useless I/O call when we get the exact same information when we try to write to
         // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
         // already exists we don't want to update the version map, but we simply do nothing.
-        const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
+        const objFileWriteResult = isString(hash)
+            ? {hash, status: await writeUTF8TextFile(objMicrodata, hash)}
+            : await storeUTF8Clob<T>(objMicrodata);
 
         // Optional, an optimization. If we don't put it into the cache, and it is queried, it would
         // have to be loaded from storage and calculated. We assume that there is a significant
@@ -224,7 +235,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
         // The reverse and version map updates are independent and can be run in parallel.
         const [, {status, timestamp}] = await Promise.all([
-            reverseMapUpdater(clonedObj, objFileWriteResult),
+            reverseMapUpdater(obj, objFileWriteResult),
             createVersionMapOrAppendEntry(
                 objId, // map filename
                 objFileWriteResult.hash, // value
@@ -238,7 +249,7 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         }
 
         const objCreationResult: VersionedObjectResult<T> = {
-            obj: clonedObj,
+            obj,
             hash: objFileWriteResult.hash,
             idHash: objId,
             status: objFileWriteResult.status,
