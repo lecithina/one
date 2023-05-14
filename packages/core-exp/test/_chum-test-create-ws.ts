@@ -8,12 +8,17 @@ import {createTestConnection} from './_websocket-connection';
 
 /**
  * Create the "connection" property for the chum-sync modules {@link ChumSyncOptions} object.
+ * @param {string} [personA]
+ * @param {string} [personB]
  * @returns {Promise<WebsocketPromisifierAPI>}
  */
-export async function createWsPromiObj(): Promise<WebsocketPromisifierAPI> {
+export async function createWsPromiObj(
+    personA?: string,
+    personB?: string
+): Promise<WebsocketPromisifierAPI> {
     const connection = await createTestConnection(
         `ws://${CONFIGURATION.testConnection.host}:${CONFIGURATION.testConnection.port}`,
-        `${CONFIGURATION.alice.person.name}:${CONFIGURATION.bob.person.name}`,
+        `${personA || CONFIGURATION.alice.person.name}:${personB || CONFIGURATION.bob.person.name}`,
         3000
     ).catch(err => {
         console.log(err);
