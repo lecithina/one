@@ -94,45 +94,10 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     // TODO: Perhaps it is enough not return the whole metadata, but just the
     //       operations that are required to do the diff.
     //       The next merge step then will integrate it.
-    const metaData = await generateCrdtMetaData(obj, objBase);
 
-    const hash = await storeVersionedObjectOmitVersionMap(obj);
-
-    return mergeCRDTData(
-        obj,
-        {
-            $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
-            data: hash,
-            crdt: metaData
-        } as CRDTMetaData<T>,
-        'local'
-    );
-}
-
-// ######## CRDT METADATA STEP ########
-
-/**
- * This generates / updates metadata for all crdt variables.
- *
- * This function diffs the obj against the base object in order to see what data was added /
- * removed from the object. Then it computes new metadata that then can be merged into the
- * versioned object with the mergeCRDTData call.
- *
- * Note: This call does not write anything at the moment. It just gets the base version,
- * compares it to the new version and returns the metadata that reflects this diff.
- *
- * @param {T} obj - The new version of the object that shall be written
- * @param {SHA256Hash<T>} objBaseHash - The base object. It is used to see what changes were
- * made in the original object.
- * @returns {Promise<unknown>} - This
- */
-async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
-    obj: T,
-    objBaseHash?: SHA256Hash<T>
-): Promise<Record<string, any>> {
     // Step 1: Get the crdt, metadata object and the recipe
-    const objBaseData = objBaseHash
-        ? await getCrdtAndMetaObject(objBaseHash)
+    const objBaseData = objBase
+        ? await getCrdtAndMetaObject(objBase)
         : {
               data: undefined,
               metadata: {
@@ -159,8 +124,36 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
         throw new Error(`Object CRDT generated metadata is not an object: ${metadata}`);
     }
 
-    return metadata;
+    const hash = await storeVersionedObjectOmitVersionMap(obj);
+
+    return mergeCRDTData(
+        obj,
+        {
+            $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
+            data: hash,
+            crdt: metadata
+        } as CRDTMetaData<T>,
+        'local'
+    );
 }
+
+// ######## CRDT METADATA STEP ########
+
+/**
+ * This generates / updates metadata for all crdt variables.
+ *
+ * This function diffs the obj against the base object in order to see what data was added /
+ * removed from the object. Then it computes new metadata that then can be merged into the
+ * versioned object with the mergeCRDTData call.
+ *
+ * Note: This call does not write anything at the moment. It just gets the base version,
+ * compares it to the new version and returns the metadata that reflects this diff.
+ *
+ * @param {T} obj - The new version of the object that shall be written
+ * @param {SHA256Hash<T>} objBaseHash - The base object. It is used to see what changes were
+ * made in the original object.
+ * @returns {Promise<unknown>} - This
+ */
 
 /**
  * Generate the metadata for the given rule. If case, it is recursive for unversioned reference
