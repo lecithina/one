@@ -135,6 +135,10 @@ export async function storeUnversionedObjectWithMicrodata<T extends OneUnversion
 export async function storeUnversionedObject<T extends OneUnversionedObjectTypes>(
     obj: T
 ): Promise<UnversionedObjectResult<T>> {
+    if (isVersionedObject(obj)) {
+        throw createError('SUO-SO1', {obj});
+    }
+
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
     return storeUnversionedObjectWithMicrodata(obj, microdata, hash);
