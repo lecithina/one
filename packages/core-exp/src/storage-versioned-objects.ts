@@ -290,6 +290,10 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<VersionedObjectResult<T>> {
+    if (!isVersionedObject(obj)) {
+        throw createError('SVO-SO2', {obj});
+    }
+
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
     return storeVersionedObjectWithMicrodata(obj, microdata, hash, versionMapUpdatePolicy);
