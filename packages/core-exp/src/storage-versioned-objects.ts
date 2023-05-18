@@ -301,7 +301,6 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
 /**
  * Stores the passed versioned object without appending it to the version map.
- * @internal
  * @param {OneVersionedObjectTypes} obj
  * @param {string} microdata - When the microdata for the object is already known it can be
  * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
