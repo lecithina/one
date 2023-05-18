@@ -967,9 +967,11 @@ async function parseObject(
         throw createError('MEX-PO2', {nr: CONTEXT.html.length - CONTEXT.position + endStr.length});
     }
 
-    return isVersionedObject(obj)
-        ? await storeVersionedObject(obj)
-        : await storeUnversionedObject(obj);
+    // TODO TYPE CAST: It is only necessary because of CRDT type hacks messing things up. They
+    //  need to be cleaned up...
+    return (
+        isVersionedObject(obj) ? await storeVersionedObject(obj) : await storeUnversionedObject(obj)
+    ) as AnyObjectCreation;
 }
 
 /**
