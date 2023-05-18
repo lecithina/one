@@ -4,13 +4,15 @@
 import {createWebSocket} from '../lib/system/websocket';
 import {isString} from '../lib/util/type-checks-basic';
 import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier';
+import type {RegistrationRequestMsg} from './_communication-server';
 
 let id = 0;
 
 export async function createTestConnection(
     commServerUrl: string,
     connectionPartner: string,
-    timeout: number = 120000
+    timeout: number = 120000,
+    spawn?: string
 ): Promise<EncryptedConnectionInterface> {
     let websocket: WebSocket | null = null;
     const stateListeners: Set<(state: 'connecting' | 'open' | 'closed') => void> = new Set();
@@ -68,8 +70,9 @@ export async function createTestConnection(
             websocket?.send(
                 JSON.stringify({
                     self: 'self',
-                    other: connectionPartner
-                })
+                    other: connectionPartner,
+                    spawn
+                } as RegistrationRequestMsg)
             );
         };
 
