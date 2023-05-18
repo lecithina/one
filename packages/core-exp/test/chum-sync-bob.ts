@@ -1,33 +1,31 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-export interface BobChumOptions {
-    bobPersonId?: SHA256IdHash<Person>;
-    alicePersonId?: SHA256IdHash<Person>;
-    bobInstanceName?: string;
-    aliceInstanceName?: string;
-    keepRunning?: boolean;
-}
+/**
+ * @file The node.js side of an Alice-Bob chum connection. Alice, the other part, can run on
+ * node.js too, or in a browser.
+ */
 
 import {createAccess} from '../lib/access';
 import type {ChumSyncOptions} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
 import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
-import type {Chum, Person} from '../lib/recipes';
+import type {Chum, Instance, Person} from '../lib/recipes';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {exists} from '../lib/system/storage-base';
-import type {AnyObject} from '../lib/util/object';
+import type {AnyFunction} from '../lib/util/function';
 import {calculateIdHashOfObj} from '../lib/util/object';
 import type {SHA256IdHash} from '../lib/util/type-checks';
 import {ensureHash, ensureIdHash} from '../lib/util/type-checks';
-import {isFunction, isObject, isString} from '../lib/util/type-checks-basic';
+import {isObject, isString} from '../lib/util/type-checks-basic';
 import {getAllVersionMapEntries} from '../lib/version-map-query';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
 
-import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common';
+import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as StorageHelpers from './_helpers';
-import {createObj, errObjConverter} from './_helpers';
+import {createObj} from './_helpers';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
@@ -37,17 +35,34 @@ start({includeInstanceName: true, types: ['error']});
 
 // setProtocolVersion(3);
 
-function send(obj: AnyObject): void {
-    if (!isFunction(process.send)) {
-        throw new Error('process.send is not defined');
-    }
+async function init(): Promise<Instance> {
+    MessageBus.send('log', 'init');
 
-    process.send(JSON.stringify(obj, errObjConverter));
+    const instance = await StorageHelpers.init({
+        email: CONFIGURATION.bob.initialDataObj.email,
+        name: CONFIGURATION.bob.initialDataObj.instanceName
+    });
+
+    // need to store both users for the authentication to work
+    await Promise.all([
+        storeVersionedObject(CONFIGURATION.alice.person),
+        storeVersionedObject(CONFIGURATION.bob.person)
+    ]);
+
+    return instance;
 }
 
-function ensureBobChumOptionsOrUndefined(opts: undefined | unknown): undefined | BobChumOptions {
+export interface BobChumOptions {
+    bobPersonId?: SHA256IdHash<Person>;
+    alicePersonId?: SHA256IdHash<Person>;
+    bobInstanceName?: string;
+    aliceInstanceName?: string;
+    keepRunning?: boolean;
+}
+
+function ensureBobChumOptionsOrUndefined(opts: unknown): BobChumOptions {
     if (opts === undefined) {
-        return opts;
+        return {};
     }
 
     if (!isObject(opts)) {
@@ -77,29 +92,11 @@ function ensureBobChumOptionsOrUndefined(opts: undefined | unknown): undefined |
     return opts as BobChumOptions;
 }
 
-async function init(): Promise<void> {
-    MessageBus.send('log', 'init');
-
-    await StorageHelpers.init({
-        email: CONFIGURATION.bob.initialDataObj.email,
-        name: CONFIGURATION.bob.initialDataObj.instanceName
-    });
-
-    // need to store both users for the authentication to work
-    await Promise.all([
-        storeVersionedObject(CONFIGURATION.alice.person),
-        storeVersionedObject(CONFIGURATION.bob.person)
-    ]);
-}
-
-async function emptyChum({
-    bobPersonId,
-    alicePersonId,
-    bobInstanceName,
-    aliceInstanceName,
-    keepRunning
-}: BobChumOptions = {}): Promise<VersionedObjectResult<Chum>> {
+async function emptyChum(opts: BobChumOptions = {}): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send('log', 'Running "emptyChum"');
+
+    const {bobPersonId, alicePersonId, bobInstanceName, aliceInstanceName, keepRunning} =
+        ensureBobChumOptionsOrUndefined(opts);
 
     const initialChumObj = {
         connection: await createWsPromiObj(),
@@ -137,112 +134,62 @@ async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
     }).promise;
 }
 
-process.on('message', (msg: {type: string; id: number; data: any}) => {
-    MessageBus.send('log', 'Received message ' + JSON.stringify(msg));
-
-    try {
-        switch (msg.type) {
-            case FUNCTION.init: {
-                init()
-                    .then(() => send({id: msg.id}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.deleteTestDB: {
-                closeAndDeleteCurrentInstance()
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch((err: any) => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.emptyChum: {
-                emptyChum(ensureBobChumOptionsOrUndefined(msg.data))
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.checkExistence: {
-                const hash = ensureHash(msg.data);
-
-                MessageBus.send('log', `Running "checkExistence" for ${hash}`);
-
-                exists(hash)
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.grantAccess: {
-                MessageBus.send('log', 'Running "grantAccess"');
-
-                createAccess([msg.data])
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.createObj: {
-                MessageBus.send('log', 'Running "createObj"');
-
-                createObj(msg.data.obj, msg.data.policy)
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.getAllVersionMapEntries: {
-                MessageBus.send('log', 'Running "getAllVersionMapEntries"');
-
-                getAllVersionMapEntries(msg.data)
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.onGoingChum: {
-                onGoingChum()
-                    .then(result => send({id: msg.id, data: result}))
-                    .catch(err => {
-                        MessageBus.send('error', err);
-                        return send({id: msg.id, error: err});
-                    });
-                break;
-            }
-
-            case FUNCTION.reportMemoryUsage: {
-                return send({id: msg.id, data: process.memoryUsage()});
-            }
-
-            default: {
-                console.error(`Unknown function ${msg.type}`);
-            }
+function reportErrorAndRethrow(fn: AnyFunction): (...args: any[]) => Promise<any> {
+    return async function reportAndRethrow(...args: any[]): Promise<any> {
+        try {
+            return await fn(...args);
+        } catch (err) {
+            await aliceConnection.send(SERVICE.error, err);
         }
-    } catch (err) {
-        MessageBus.send('error', err);
+    };
+}
+
+let aliceConnection: WebsocketPromisifierAPI;
+
+async function startBob(): Promise<void> {
+    aliceConnection = await createWsPromiObj('AliceControl', 'BobControl');
+
+    aliceConnection.addService(SERVICE.init, reportErrorAndRethrow(init));
+    aliceConnection.addService(
+        SERVICE.deleteTestDB,
+        reportErrorAndRethrow(closeAndDeleteCurrentInstance)
+    );
+    aliceConnection.addService(SERVICE.emptyChum, reportErrorAndRethrow(emptyChum));
+    aliceConnection.addService(SERVICE.onGoingChum, reportErrorAndRethrow(onGoingChum));
+    aliceConnection.addService(SERVICE.grantAccess, reportErrorAndRethrow(createAccess));
+    aliceConnection.addService(
+        SERVICE.checkExistence,
+        reportErrorAndRethrow((data: unknown) => exists(ensureHash(data)))
+    );
+    aliceConnection.addService(SERVICE.createObj, reportErrorAndRethrow(createObj));
+    aliceConnection.addService(
+        SERVICE.getAllVersionMapEntries,
+        reportErrorAndRethrow(getAllVersionMapEntries)
+    );
+    aliceConnection.addService(SERVICE.reportMemoryUsage, process.memoryUsage);
+
+    aliceConnection.promise.finally(() => aliceConnection.clearServices());
+
+    await aliceConnection.promise;
+}
+
+// https://stackoverflow.com/q/14031763/544779
+// https://stackoverflow.com/a/31562361/544779
+function cleanExit(): void {
+    process.exit();
+}
+
+process.on('SIGINT', cleanExit);
+process.on('SIGTERM', cleanExit);
+process.on('SIGUSR1', cleanExit);
+process.on('SIGUSR2', cleanExit);
+process.on('uncaughtException', cleanExit);
+process.on('unhandledRejection', cleanExit);
+
+process.on('exit', () => {
+    if (aliceConnection !== undefined) {
+        aliceConnection.close();
     }
 });
 
-send({spawned: true});
+startBob().catch(err => console.error(err));

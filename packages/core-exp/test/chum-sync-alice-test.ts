@@ -2,16 +2,14 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
    @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call */
 
-/*
- * If you want to adjust the directory you will have to do it here and in chumSyncTestBob
- * Conf.NAME.initialDataObj.directory
+/**
+ * @file The main and active side of an Alice-Bob chum connection. Alice can be run on node.js
+ * or in the browser (see index.html).
  */
 
 import {expect} from 'chai';
-import type {ChildProcess} from 'child_process';
-import {fork} from 'child_process';
-import {readFile} from 'fs/promises';
 
+import type {SetAccessParam} from '../lib/access';
 import {createAccess} from '../lib/access';
 import type {ChumSyncOptions} from '../lib/chum-sync';
 import {closeAndDeleteCurrentInstance} from '../lib/instance';
@@ -19,29 +17,41 @@ import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator';
 import {HashLinkType} from '../lib/object-to-microdata';
-import type {BLOB, Chum, CLOB, Person} from '../lib/recipes';
+import type {
+    Access,
+    BLOB,
+    Chum,
+    CLOB,
+    HashTypes,
+    IdAccess,
+    Instance,
+    OneObjectTypes,
+    Person
+} from '../lib/recipes';
+import type {AnyObjectCreation} from '../lib/storage-base-common';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common';
-import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
 import {exists} from '../lib/system/storage-base';
-import {createFileWriteStream} from '../lib/system/storage-streams';
 import {clone} from '../lib/util/clone-object';
-import type {AnyFunction} from '../lib/util/function';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
 import {wait} from '../lib/util/promise';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {isObject} from '../lib/util/type-checks-basic';
-import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
+import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
 import * as CommunicationServer from './_communication-server';
+import {createBlobsAndClobs} from './_create_blobs';
 import {createObj, errObjConverter, init} from './_helpers';
 import type {
     OneTest$BlobAttachment,
     OneTest$ClobAttachment,
     OneTest$Email,
+    OneTest$ReferenceTest,
     OneTest$VersionedReferenceTest
 } from './_register-types';
+import type {BobChumOptions} from './chum-sync-bob';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 // start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
@@ -104,30 +114,10 @@ async function createSubTree(
         idRef: []
     };
 
-    // Some BLOBs and CLOBs to sprinkle them in as true leaf nodes
-    const uint8Array1 = new Uint8Array(Math.round(Math.random() * 20000) + 10000);
-
-    for (let j = 0; j < uint8Array1.byteLength; j++) {
-        uint8Array1[j] = 255 - (j % 256);
-    }
-
-    const blobResult1 = await storeArrayBufferAsBlob(uint8Array1);
-
-    const uint8Array2 = new Uint8Array(Math.round(Math.random() * 5000) + 4000);
-
-    for (let j = 0; j < uint8Array2.byteLength; j++) {
-        uint8Array2[j] = j % 256;
-    }
-
-    const blobResult2 = await storeArrayBufferAsBlob(uint8Array2);
-
-    const clobResult1 = await storeUTF8Clob<CLOB>(
-        await readFile(__dirname + '/indexedbTest.html', 'utf8')
-    );
-
-    const clobResult2 = await storeUTF8Clob<CLOB>(
-        await readFile(__dirname + '/index.html', 'utf8')
-    );
+    const {
+        blobs: [blobResult1, blobResult2],
+        clobs: [clobResult1, clobResult2]
+    } = await createBlobsAndClobs();
 
     // Start with the leaf nodes - we need their hashes to construct the parent
 
@@ -312,123 +302,75 @@ describe('ChumSync Alice tests', () => {
         // nrOfInitialRequestRetries?: number;
     };
 
-    let BobsProcess: ChildProcess;
+    // Alice-Bob control connection - the communication server spawns Bob
+    let bobConnection: WebsocketPromisifierAPI;
+
+    async function bobInit(): Promise<Instance> {
+        return (await bobConnection.send(SERVICE.init)) as Instance;
+    }
+
+    async function bobDeleteTestDB(): Promise<void> {
+        await bobConnection.send(SERVICE.deleteTestDB);
+    }
+
+    async function bobEmptyChum(opts?: BobChumOptions): Promise<VersionedObjectResult<Chum>> {
+        return (await bobConnection.send(SERVICE.emptyChum, opts)) as VersionedObjectResult<Chum>;
+    }
+
+    async function bobOnGoingChum(): Promise<VersionedObjectResult<Chum>> {
+        return (await bobConnection.send(SERVICE.onGoingChum)) as VersionedObjectResult<Chum>;
+    }
+
+    async function bobGrantAccess(
+        accessRequests: SetAccessParam[]
+    ): Promise<Array<VersionedObjectResult<Access | IdAccess>>> {
+        return (await bobConnection.send(SERVICE.grantAccess, accessRequests)) as Array<
+            VersionedObjectResult<Access | IdAccess>
+        >;
+    }
+
+    async function bobCheckExistence(hash: SHA256Hash<HashTypes> | SHA256IdHash): Promise<boolean> {
+        return (await bobConnection.send(SERVICE.checkExistence, hash)) as boolean;
+    }
+
+    async function bobCreateObj<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
+        return (await bobConnection.send(SERVICE.createObj, obj)) as AnyObjectCreation<T>;
+    }
+
+    // async function bobGetAllVersionMapEntries(): Promise<void> {
+    //     await bobConnection.send(SERVICE.getAllVersionMapEntries);
+    // }
+
+    // async function bobReportMemoryUsage(): Promise<NodeJS.MemoryUsageFn> {
+    //     return (await bobConnection.send(SERVICE.reportMemoryUsage)) as NodeJS.MemoryUsageFn;
+    // }
+
     let bobIdRef: SHA256IdHash<Person>;
     let aliceIdRef: SHA256IdHash<Person>;
 
     // let instance;
 
-    const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
-    let requestId = 0;
-
-    function sendToBob(type: string, data?: any): Promise<any> {
-        return new Promise((resolve, reject) => {
-            if (!BobsProcess.connected) {
-                throw new Error('Bob is not connected');
-            }
-
-            MessageBus.send(
-                'log',
-                'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
-            );
-
-            BobsProcess.send({
-                type,
-                id: requestId,
-                data
-            });
-
-            requests.set(requestId, [resolve, reject]);
-            requestId += 1;
-        });
-    }
-
-    before(() => {
-        return new Promise<void>((resolve, reject) => {
-            MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
-
-            BobsProcess = fork('./test/chum-sync-bob.js', undefined, {
-                stdio: ['pipe', 'pipe', 'pipe', 'ipc']
-            });
-
-            if (!isObject(BobsProcess.stdout) || !isObject(BobsProcess.stderr)) {
-                throw new Error('No stdout and/or stderr on Bob');
-            }
-
-            BobsProcess.stderr.on('data', data => {
-                const buff = Buffer.from(data);
-                process.stdout.write('BOB ERROR: ' + buff.toString('utf8'));
-            });
-
-            BobsProcess.stdout.on('data', data => {
-                const buff = Buffer.from(data);
-                // It already is console.log() output when we receive it, so just dump it to stdout
-                process.stdout.write(buff.toString('utf8'));
-                // If we used yet another console.log we'd have to remove the trailing newline.
-                // console.log(buff.toString('utf8').replace(/\n$/, ''));
-            });
-
-            BobsProcess.on('message', (json: string): void => {
-                const msg = JSON.parse(json);
-
-                if (msg.spawned) {
-                    MessageBus.send('log', 'BOB IS READY');
-                    return resolve();
-                }
-
-                MessageBus.send('debug', 'Reply from Bob: ' + JSON.stringify(msg));
-
-                const [msgResolve, msgReject] = requests.get(msg.id) || [undefined, undefined];
-
-                if (!msgResolve || !msgReject) {
-                    throw new Error('No resolve or reject (undefined), id: ' + msg.id);
-                }
-
-                if (isObject(msg.error)) {
-                    msgReject(msg.error);
-                } else {
-                    msgResolve(msg.data);
-                }
-
-                requests.delete(msg.id);
-            });
-
-            BobsProcess.on('spawn', () => {
-                MessageBus.send('log', 'BOB SPAWNED');
-            });
-
-            BobsProcess.on('error', err => {
-                MessageBus.send('error', err);
-            });
-
-            BobsProcess.on('disconnect', () => {
-                MessageBus.send('log', 'BOB DISCONNECTED');
-            });
-
-            BobsProcess.on('exit', (code: number, signal: string) => {
-                MessageBus.send('log', `BOB EXITED, code: ${code}, signal: ${signal}`);
-            });
-
-            BobsProcess.on('close', (code: number, signal: string) => {
-                MessageBus.send('log', `BOB CLOSED, code: ${code}, signal: ${signal}`);
-            });
-
-            wait(500)
-                .then(() => reject(new Error('Spawining Bob: Timeout exceeded')))
-                .catch(() => null);
-        });
-    });
-
-    beforeEach(async () => {
-        MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
+    before(async () => {
+        MessageBus.send(
+            'log',
+            'TEST SETUP "BEFORE" (start and conect to comm-server, and tell it to spawn Bob)'
+        );
 
         CommunicationServer.start({silent: true});
 
         await wait(100);
 
+        bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
+
+        bobConnection.addService(SERVICE.error, console.error);
+    });
+
+    beforeEach(async () => {
+        MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
+
         try {
             await Promise.all([
-                sendToBob(FUNCTION.init),
+                bobInit(),
                 init({
                     email: CONFIGURATION.alice.initialDataObj.email,
                     name: CONFIGURATION.alice.initialDataObj.instanceName
@@ -456,7 +398,7 @@ describe('ChumSync Alice tests', () => {
         // eslint-disable-next-line no-invalid-this
         this.timeout(10000);
 
-        const bobPromise = sendToBob(FUNCTION.emptyChum);
+        const bobPromise = bobConnection.send(SERVICE.emptyChum);
 
         try {
             const chum = startTestChum(
@@ -478,7 +420,7 @@ describe('ChumSync Alice tests', () => {
         this.timeout(10000);
 
         const bobPromise = wait(1000)
-            .then(() => sendToBob(FUNCTION.emptyChum))
+            .then(() => bobEmptyChum())
             .catch(err => MessageBus.send('error', err));
 
         try {
@@ -498,7 +440,7 @@ describe('ChumSync Alice tests', () => {
 
     it('should run a full sync with object access', async function test14() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(10000);
+        this.timeout(5000);
 
         const testRes = await createObj({
             $type$: 'Person',
@@ -514,7 +456,7 @@ describe('ChumSync Alice tests', () => {
             }
         ]);
 
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+        const bobPromise: Promise<VersionedObjectResult<Chum>> = bobEmptyChum();
 
         bobPromise
             .then(_chumObj => MessageBus.send('log', 'BOB FINISHED'))
@@ -533,7 +475,7 @@ describe('ChumSync Alice tests', () => {
         const alice = await alicePromise;
 
         // Tell bob to check for the testPersonObj it should have arrived after the chum sync
-        const result = await sendToBob(FUNCTION.checkExistence, testRes.hash);
+        const result = await bobCheckExistence(testRes.hash);
 
         expect(result).to.equal(true);
 
@@ -569,14 +511,14 @@ describe('ChumSync Alice tests', () => {
 
         await createAccess([
             {
-                id: testRes1.idHash as SHA256IdHash<Person>,
+                id: testRes1.idHash,
                 person: [bobIdRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
 
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+        const bobPromise = bobEmptyChum();
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
@@ -587,9 +529,9 @@ describe('ChumSync Alice tests', () => {
         ).promise;
 
         const result = await Promise.all([
-            sendToBob(FUNCTION.checkExistence, testRes1.hash),
-            sendToBob(FUNCTION.checkExistence, testRes2.hash),
-            sendToBob(FUNCTION.checkExistence, testRes3.hash)
+            bobCheckExistence(testRes1.hash),
+            bobCheckExistence(testRes2.hash),
+            bobCheckExistence(testRes3.hash)
         ]);
 
         expect(result).to.deep.equal([true, true, true]);
@@ -631,28 +573,26 @@ describe('ChumSync Alice tests', () => {
         // Create initial objects on Bob (for the full sync. part)
         // ##################################################################################
 
-        const person1Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
-            obj: {$type$: 'Person', email: 'demo1@demo.org'} as Person
-        });
+        const person1Result = await bobCreateObj({
+            $type$: 'Person',
+            email: 'demo1@demo.org'
+        } as Person);
+
         expect(person1Result.status).to.equal('new');
         expect(person1Result.obj.$type$).to.equal('Person');
 
         // "OneTest$Email" is versioned (makes no sense, but it's just for the tests) - create
         // one version now, one version later
-        const email1Result: VersionedObjectResult<OneTest$Email> = await sendToBob(
-            FUNCTION.createObj,
-            {
-                obj: {
-                    $type$: 'OneTest$Email',
-                    messageID: '1-dummy-123.123@dummy.com',
-                    from: [person1Result.idHash],
-                    to: [person1Result.idHash],
-                    cc: [],
-                    date: 1438418318010,
-                    subject: 'Nothing'
-                } as OneTest$Email
-            }
-        );
+        const email1Result = await bobCreateObj({
+            $type$: 'OneTest$Email',
+            messageID: '1-dummy-123.123@dummy.com',
+            from: [person1Result.idHash],
+            to: [person1Result.idHash],
+            cc: [],
+            date: 1438418318010,
+            subject: 'Nothing'
+        } as OneTest$Email);
+
         expect(email1Result.status).to.equal('new');
         expect(email1Result.obj.$type$).to.equal('OneTest$Email');
 
@@ -660,18 +600,20 @@ describe('ChumSync Alice tests', () => {
         // NOTE: ID hash link so that "new version" updates can be tested
         // GRANTS ACCESS TO THREE OBJECTS: OneTest$Email (direct), Person, Person (through
         // OneTest$Email) Type: Array<VersionedObjectResult<Access>>
-        await sendToBob(FUNCTION.grantAccess, {
-            id: email1Result.idHash,
-            person: [aliceIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await bobGrantAccess([
+            {
+                id: email1Result.idHash,
+                person: [aliceIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // START CHUMS on both Alice and Bob
         // ##################################################################################
 
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.onGoingChum);
+        const bobPromise = bobOnGoingChum();
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
@@ -702,7 +644,7 @@ describe('ChumSync Alice tests', () => {
 
         await wait(500);
 
-        const result1: boolean = await sendToBob(FUNCTION.checkExistence, testPersonObjResult.hash);
+        const result1 = await bobCheckExistence(testPersonObjResult.hash);
 
         expect(result1).to.equal(true);
 
@@ -721,30 +663,25 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
 
         // NO ACCESS TO THIS OBJECT YET
-        const person2Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
-            obj: {
-                $type$: 'Person',
-                email: 'other@gigi.org'
-            } as Person
-        });
+        const person2Result = await bobCreateObj({
+            $type$: 'Person',
+            email: 'other@gigi.org'
+        } as Person);
+
         expect(person2Result.status).to.equal('new');
         expect(person2Result.obj.$type$).to.equal('Person');
 
         // NO ACCESS TO THIS OBJECT YET
-        const email2Result: VersionedObjectResult<OneTest$Email> = await sendToBob(
-            FUNCTION.createObj,
-            {
-                obj: {
-                    $type$: 'OneTest$Email',
-                    messageID: '2-dummy-123.123@dummy.com',
-                    from: [person1Result.idHash],
-                    to: [person1Result.idHash, person2Result.idHash],
-                    cc: [],
-                    date: 1438418318011,
-                    subject: 'Zwei Anhänge'
-                } as OneTest$Email
-            }
-        );
+        const email2Result = await bobCreateObj({
+            $type$: 'OneTest$Email',
+            messageID: '2-dummy-123.123@dummy.com',
+            from: [person1Result.idHash],
+            to: [person1Result.idHash, person2Result.idHash],
+            cc: [],
+            date: 1438418318011,
+            subject: 'Zwei Anhänge'
+        } as OneTest$Email);
+
         expect(email2Result.status).to.equal('new');
         expect(email2Result.obj.$type$).to.equal('OneTest$Email');
 
@@ -756,13 +693,13 @@ describe('ChumSync Alice tests', () => {
 
         // CHECK ON BOB
 
-        const result2: boolean = await sendToBob(FUNCTION.checkExistence, altVersionObjRes.hash);
+        const result2 = await bobCheckExistence(altVersionObjRes.hash);
 
         expect(result2).to.equal(true);
 
         // CHECK ON ALICE
 
-        expect(await exists(person1Result.idHash)).to.equal(true);
+        expect(await exists(person1Result.idHash as SHA256IdHash)).to.equal(true);
         expect(await exists(person1Result.hash)).to.equal(false);
         expect(await exists(person2Result.idHash)).to.equal(false);
         expect(await exists(person2Result.hash)).to.equal(false);
@@ -773,12 +710,14 @@ describe('ChumSync Alice tests', () => {
         // Give access to the Email and through it *indirectly* tp person2
         // ##################################################################################
 
-        await sendToBob(FUNCTION.grantAccess, {
-            object: email2Result.hash,
-            person: [bobIdRef, aliceIdRef],
-            group: [],
-            mode: SET_ACCESS_MODE.REPLACE
-        });
+        await bobGrantAccess([
+            {
+                object: email2Result.hash,
+                person: [bobIdRef, aliceIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         // ##################################################################################
         // Give the chum sync some time to find and transfer the new objects
@@ -802,14 +741,14 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
         // const aliceVersionMapEntriesBefore = await
         // getAllVersionMapEntries(person2Result.idHash); const bobVersionMapEntriesBefore =
-        // await sendToBob( FUNCTION.getAllVersionMapEntries, person2Result.idHash );
+        // await ( SERVICE.getAllVersionMapEntries, person2Result.idHash );
         // expect(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
         // const person3Result: VersionedObjectResult<Person> = await
-        // sendToBob(FUNCTION.createObj, { obj: person2Result.obj, policy:
+        // (SERVICE.createObj, { obj: person2Result.obj, policy:
         // VERSION_UPDATES.ALWAYS }); expect(person3Result.status).to.equal('exists');  await
         // wait(500);  const aliceVersionMapEntriesAfter = await
         // getAllVersionMapEntries(person2Result.idHash); const bobVersionMapEntriesAfter =
-        // await sendToBob( FUNCTION.getAllVersionMapEntries, person2Result.idHash );
+        // await ( SERVICE.getAllVersionMapEntries, person2Result.idHash );
         // expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length
         // + 1);
 
@@ -873,12 +812,11 @@ describe('ChumSync Alice tests', () => {
         // Create initial objects on Bob (for the full sync. part)
         // ##################################################################################
 
-        const person1Result: VersionedObjectResult<Person> = await sendToBob(FUNCTION.createObj, {
-            obj: {
-                $type$: 'Person',
-                email: 'demo1@demo.org'
-            } as Person
-        });
+        const person1Result = await bobCreateObj({
+            $type$: 'Person',
+            email: 'demo1@demo.org'
+        } as Person);
+
         expect(person1Result.status).to.equal('new');
         expect(person1Result.obj.$type$).to.equal('Person');
 
@@ -886,7 +824,7 @@ describe('ChumSync Alice tests', () => {
         // START CHUMS on both Alice and Bob
         // ##################################################################################
 
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.onGoingChum);
+        const bobPromise = bobOnGoingChum();
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
@@ -916,20 +854,47 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
         await wait(500);
 
-        const result1: boolean = await sendToBob(FUNCTION.checkExistence, testPersonObjResult.hash);
+        expect(await bobCheckExistence(testPersonObjResult.hash)).to.equal(true);
 
         // ##################################################################################
-        // CREATE CLOB
+        // CREATE CLOBs and BLOBs
         // ##################################################################################
 
-        // eslint-disable-next-line
-        const clob = await readFile(__dirname + '/indexedbTest.html', 'utf8');
-        const clobRes = await storeUTF8Clob<CLOB>(clob);
+        const refs = await createBlobsAndClobs();
+        const refsObj = await storeUnversionedObject({
+            $type$: 'OneTest$ReferenceTest',
+            blob: refs.blobs.map(({hash}) => hash),
+            clob: refs.clobs.map(({hash}) => hash)
+        } as OneTest$ReferenceTest);
+
+        await createAccess([
+            {
+                object: refsObj.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
+
+        const blobAttachmentRes = await createObj({
+            $type$: 'OneTest$BlobAttachment',
+            dataType: 'html',
+            data: refs.blobs[0].hash
+        } as OneTest$BlobAttachment);
+
+        await createAccess([
+            {
+                object: blobAttachmentRes.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
 
         const clobAttachmentRes = await createObj({
             $type$: 'OneTest$ClobAttachment',
-            dataType: 'utf8',
-            data: clobRes.hash
+            dataType: 'html',
+            data: refs.clobs[0].hash
         } as OneTest$ClobAttachment);
 
         await createAccess([
@@ -942,74 +907,12 @@ describe('ChumSync Alice tests', () => {
         ]);
 
         // ##################################################################################
-        // CREATE A BLOB
-        // ##################################################################################
-
-        const blobBuffer = await readFile(__dirname + '/index.html');
-
-        const rStream = createFileWriteStream();
-        rStream.write(blobBuffer);
-
-        const blobRes = await rStream.end();
-
-        const blobAttachment = {
-            $type$: 'OneTest$BlobAttachment',
-            dataType: 'html',
-            data: blobRes.hash
-        } as OneTest$BlobAttachment;
-
-        const blobAttachmentRes = await createObj(blobAttachment);
-
-        await createAccess([
-            {
-                object: blobAttachmentRes.hash,
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            }
-        ]);
-
-        // ##################################################################################
-        // CREATE BIG (13.9 MB) BLOB
-        // ##################################################################################
-
-        const bigBlobBuffer = await readFile(__dirname + '/heic1501a.jpg');
-
-        const bigBlobStream = createFileWriteStream();
-        bigBlobStream.write(bigBlobBuffer);
-
-        const bigBlobRes = await bigBlobStream.end();
-
-        const bigBlobAttachment = {
-            $type$: 'OneTest$BlobAttachment',
-            dataType: 'image',
-            data: bigBlobRes.hash
-        } as OneTest$BlobAttachment;
-
-        const bigBlobAttachmentRes = await createObj(bigBlobAttachment);
-
-        await createAccess([
-            {
-                object: bigBlobAttachmentRes.hash,
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            }
-        ]);
-
-        // ##################################################################################
         // Give the chum sync some time to find and transfer the altVersionObjRes
         // ##################################################################################
         await wait(1500);
 
-        const result2: boolean = await sendToBob(FUNCTION.checkExistence, clobAttachmentRes.hash);
-
-        const result3: boolean = await sendToBob(FUNCTION.checkExistence, blobAttachmentRes.hash);
-
-        const result4: boolean = await sendToBob(
-            FUNCTION.checkExistence,
-            bigBlobAttachmentRes.hash
-        );
+        expect(await bobCheckExistence(clobAttachmentRes.hash)).to.equal(true);
+        expect(await bobCheckExistence(blobAttachmentRes.hash)).to.equal(true);
 
         // ##################################################################################
         // THE END - Stop the synchronization
@@ -1038,11 +941,6 @@ describe('ChumSync Alice tests', () => {
 
         // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
         // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
-
-        expect(result1).to.equal(true);
-        expect(result2).to.equal(true);
-        expect(result3).to.equal(true);
-        expect(result4).to.equal(true);
     });
 
     it('should not transfer data without access', async function test31() {
@@ -1050,7 +948,7 @@ describe('ChumSync Alice tests', () => {
         this.timeout(10000);
 
         // Start ongoing chum sync from bobs side
-        const bobPromise = sendToBob(FUNCTION.onGoingChum);
+        const bobPromise = bobOnGoingChum();
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
@@ -1090,7 +988,7 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
         await wait(1000);
 
-        const result1 = await sendToBob(FUNCTION.checkExistence, testObjResult.hash);
+        const result1 = await bobCheckExistence(testObjResult.hash);
 
         expect(result1).to.equal(false);
 
@@ -1136,7 +1034,7 @@ describe('ChumSync Alice tests', () => {
             ]);
         }
 
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+        const bobPromise = bobEmptyChum();
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
@@ -1147,9 +1045,7 @@ describe('ChumSync Alice tests', () => {
         ).promise;
 
         for (let i = 1; i <= N; i++) {
-            expect(await sendToBob(FUNCTION.checkExistence, testResInitial[i - 1].hash)).to.equal(
-                true
-            );
+            expect(await bobCheckExistence(testResInitial[i - 1].hash)).to.equal(true);
         }
 
         const bob = await bobPromise;
@@ -1188,7 +1084,7 @@ describe('ChumSync Alice tests', () => {
             expectedClobHashes
         ]) {
             for await (const hash of collection) {
-                expect(await sendToBob(FUNCTION.checkExistence, hash)).to.equal(true);
+                expect(await bobCheckExistence(hash)).to.equal(true);
             }
         }
 
@@ -1249,7 +1145,7 @@ describe('ChumSync Alice tests', () => {
             }
         ]);
 
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+        const bobPromise = bobEmptyChum();
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
@@ -1260,7 +1156,7 @@ describe('ChumSync Alice tests', () => {
         ).promise;
 
         for (let i = 1; i < 1; i++) {
-            expect(await sendToBob(FUNCTION.checkExistence, testResInitial[i].hash)).to.equal(true);
+            expect(await bobCheckExistence(testResInitial[i].hash)).to.equal(true);
         }
 
         const bob = await bobPromise;
@@ -1287,7 +1183,7 @@ describe('ChumSync Alice tests', () => {
             }
         ]);
 
-        const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+        const bobPromise = bobEmptyChum();
 
         bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
 
@@ -1302,7 +1198,7 @@ describe('ChumSync Alice tests', () => {
         await wait(500);
 
         for (let i = 1; i < 1; i++) {
-            expect(await sendToBob(FUNCTION.checkExistence, testResInitial.hash)).to.equal(true);
+            expect(await bobCheckExistence(testResInitial.hash)).to.equal(true);
         }
 
         const alice = await alicePromise;
@@ -1325,7 +1221,7 @@ describe('ChumSync Alice tests', () => {
         });
 
         // Start ongoing chum sync from bobs side
-        const bobPromise = sendToBob(FUNCTION.onGoingChum);
+        const bobPromise = bobOnGoingChum();
 
         // In case there is a process-stopping error between bob-promise creation and the
         // "await" of that promise further down below
@@ -1406,7 +1302,7 @@ describe('ChumSync Alice tests', () => {
         // Bob should not have received the object yet
         // ##################################################################################
 
-        const result1 = await sendToBob(FUNCTION.checkExistence, testPersonObjResult.hash);
+        const result1 = await bobCheckExistence(testPersonObjResult.hash);
 
         expect(result1).to.equal(false);
 
@@ -1422,13 +1318,14 @@ describe('ChumSync Alice tests', () => {
 
     afterEach(async () => {
         MessageBus.send('log', 'TEST SETUP "AFTER EACH"');
-        CommunicationServer.stop();
-        await sendToBob(FUNCTION.deleteTestDB);
+        await bobDeleteTestDB();
         await closeAndDeleteCurrentInstance();
     });
 
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
-        BobsProcess.disconnect();
+        CommunicationServer.stop();
+        bobConnection.clearServices();
+        bobConnection.close();
     });
 });
