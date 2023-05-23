@@ -256,6 +256,10 @@ function broadcastMessageToGroup(
     }
 }
 
+function onWssError(err: Error): void {
+    console.error(err);
+}
+
 /**
  * @private
  * @param {WebSocket} ws
@@ -350,6 +354,8 @@ export function start({
     log(`Starting WebSocket server at ${host}:${port}`);
 
     wss = new WebSocketServer({host, port});
+
+    wss.on('error', onWssError);
 
     wss.on('connection', onConnection);
 }
