@@ -37,8 +37,6 @@ import {URL} from 'url';
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
-import {isObject, isString} from '../lib/util/type-checks-basic';
-
 /**
  * @typedef {object} RegistrationRequestMsg
  * @property {string} self - ID string for this side of the connection. The other side asks for
@@ -68,6 +66,14 @@ const Spawns: Set<ChildProcess> = new Set();
 let wss: undefined | WebSocket.Server = undefined;
 let verbose = true;
 let logMessages = false;
+
+function isObject(thing: unknown): thing is Record<string, any> {
+    return typeof thing === 'object' && thing !== null;
+}
+
+function isString(thing: unknown): thing is string {
+    return typeof thing === 'string';
+}
 
 /**
  * @private
