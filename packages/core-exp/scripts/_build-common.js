@@ -211,10 +211,10 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
 
 /**
  * @param {string} srcDir
- * @param {string} targetDir
+ * @param {string} [targetDir='lib']
  * @returns {Promise<void>}
  */
-async function createDeclarationFiles(srcDir, targetDir) {
+async function createDeclarationFiles(srcDir, targetDir = 'lib') {
     // The incremental build files can lead to unpredictable build issues for the full-build
     // run, possibly because the target directory is deleted first.
     try {
@@ -228,9 +228,12 @@ async function createDeclarationFiles(srcDir, targetDir) {
 
     try {
         console.log(`=> Calling tsc for ${srcDir} => ${targetDir} to create declaration files...`);
-        execSync(`npx --no-install tsc -p ${srcDir}/tsconfig.json --outDir ${targetDir}`, {
-            stdio: 'inherit'
-        });
+        execSync(
+            `npx --no-install tsc -p ${srcDir}/tsconfig.json --outDir ${targetDir} --declarationDir ${targetDir}`,
+            {
+                stdio: 'inherit'
+            }
+        );
     } catch (/** @type any */ err) {
         console.error(
             '\ntsc failed with ' +
@@ -253,24 +256,25 @@ exports.transformAndWriteJsFile = transformAndWriteJsFile;
  * This creates the *.js, *.d.ts and map files.
  *
  * @param {string} moduleSystem
+ * @param {string} [targetDir='lib']
  * @returns {Promise<void>}
  */
-async function build(moduleSystem) {
+async function build(moduleSystem, targetDir = 'lib') {
     console.log('========== Begin building one.core ==========');
 
     addBabelPlugin(moduleSystem);
 
     // Step 1: Remove all output
-    await rm('lib', {recursive: true, force: true});
+    await rm(targetDir, {recursive: true, force: true});
 
     // Step 2: Build src/ and test/ folders and create declaration files
-    await processAllFiles('src', 'lib', undefined, moduleSystem);
-    await createDeclarationFiles('src', 'lib');
+    await processAllFiles('src', targetDir, undefined, moduleSystem);
+    await createDeclarationFiles('src', targetDir);
     await processAllFiles('test', 'test', undefined, moduleSystem);
     await createDeclarationFiles('test', 'test');
 
     // Step 3: Remove the system folder
-    await rm(join('lib', 'system'), {recursive: true, force: true});
+    await rm(join(targetDir, 'system'), {recursive: true, force: true});
 
     console.log('========== Done building one.core ==========');
 }
