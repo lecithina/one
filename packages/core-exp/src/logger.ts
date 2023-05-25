@@ -29,6 +29,7 @@
 /* eslint-disable no-console */
 
 import {getInstanceName} from './instance';
+import type {MessageHandlerCb} from './message-bus';
 import {createMessageBus} from './message-bus';
 import {PLATFORMS} from './platforms';
 import {platform} from './system/platform';
@@ -139,7 +140,7 @@ const Log = {
 } as Record<LOG_TYPES, (id: string, txt: string) => void>;
 
 let printInstanceName = false;
-let printTimestamo = false;
+let printTimestamp = false;
 
 // Create logging functions with the id of the module that is going to use them
 // already pre-filled, and ANSI color codes as well.
@@ -148,7 +149,7 @@ LOG_LEVELS.forEach(level => {
         const instanceName = getInstanceName() || 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
         const date = new Date();
-        const ts = printTimestamo
+        const ts = printTimestamp
             ? `${date.getDate()}.${
                   date.getMonth() + 1
               }.${date.getFullYear()} @ ${date.getHours()}:${date.getMinutes()}:${date.getSeconds()} `
@@ -168,8 +169,21 @@ LOG_LEVELS.forEach(level => {
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-function log(type: LOG_TYPES, src: string, messages: readonly unknown[]): void {
-    const level = LOG_LEVELS.includes(type) ? type : 'debug';
+function log(type: string, src: string, messages: readonly unknown[]): void {
+    let level: LOG_TYPES;
+
+    if (LOG_LEVELS.includes(type as LOG_TYPES)) {
+        level = type as LOG_TYPES;
+    } else {
+        const elements = type.split(':');
+        const lastElement = elements[elements.length - 1] as LOG_TYPES;
+
+        if (LOG_LEVELS.includes(lastElement)) {
+            level = lastElement;
+        } else {
+            level = 'debug';
+        }
+    }
 
     Log[level](
         src,
@@ -221,6 +235,8 @@ function log(type: LOG_TYPES, src: string, messages: readonly unknown[]): void {
 // Attach to _any_ event, send to the desired log-level function.
 // ------------------------------------------------------------------------------------
 
+const disconnectLogCallbacks: Array<() => void> = [];
+
 /**
  * This function attaches the log functions for message bus message types "debug", "log",
  * "alert" and "error" to the message bus. The function take an option object parameter.
@@ -244,11 +260,26 @@ export function start({
     types?: Readonly<LOG_TYPES[]>;
 } = {}): void {
     printInstanceName = includeInstanceName;
-    printTimestamo = includeTimestamp;
+    printTimestamp = includeTimestamp;
 
     for (const type of types) {
-        MessageBus.on(type, (src, ...messages): void => log(type, src, messages));
+        const fn: MessageHandlerCb = (src, ...messages): void => log(type, src, messages);
+        MessageBus.on(type, fn);
+        disconnectLogCallbacks.push(MessageBus.remove.bind(null, type, fn));
     }
 
     MessageBus.send('log', 'Logger started.');
+}
+
+/**
+ * Disconnect all log callbacks on the message busses.
+ */
+export function stop(): void {
+    MessageBus.send('log', 'Logger stopped.');
+
+    for (const disconnectLogCallback of disconnectLogCallbacks) {
+        disconnectLogCallback();
+    }
+
+    disconnectLogCallbacks.splice(0, disconnectLogCallbacks.length);
 }
