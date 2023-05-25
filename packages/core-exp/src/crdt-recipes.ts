@@ -15,9 +15,10 @@
  */
 
 import type {OneCrdtToMetaObjectInterfaces} from '@OneObjectInterfaces';
-import {getCrdtImplementation} from './crdt/CRDTRegistry';
-import {createError} from './errors';
-import {addRecipeToRuntime, getRecipe, hasRecipe, isVersionedObjectType} from './object-recipes';
+
+import {getCrdtImplementation} from './crdt/CRDTRegistry.js';
+import {createError} from './errors.js';
+import {addRecipeToRuntime, getRecipe, hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import type {
     OneCrdtMetaObjectTypeNames,
     OneCrdtObjectTypeNames,
@@ -26,11 +27,11 @@ import type {
     OneObjectTypes,
     Recipe,
     RecipeRule
-} from './recipes';
-import type {VersionedObjectResult} from './storage-versioned-objects';
-import {storeVersionedObject} from './storage-versioned-objects';
-import {ensureRecipeObj} from './util/recipe-checks';
-import {ruleHasItemType} from './util/type-checks';
+} from './recipes.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import {storeVersionedObject} from './storage-versioned-objects.js';
+import {ensureRecipeObj} from './util/recipe-checks.js';
+import {ruleHasItemType} from './util/type-checks.js';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 

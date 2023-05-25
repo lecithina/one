@@ -10,10 +10,10 @@
  * @module
  */
 
-import type {HashAndIdHashAndTimestamp} from '../object-graph-bottom-up-iterator';
-import {getAllVersionMapEntries, getNthVersionMapEntry} from '../version-map-query';
-import {flat} from './function';
-import type {SHA256IdHash} from './type-checks';
+import type {HashAndIdHashAndTimestamp} from '../object-graph-bottom-up-iterator.js';
+import {getAllVersionMapEntries, getNthVersionMapEntry} from '../version-map-query.js';
+import {flat} from './function.js';
+import type {SHA256IdHash} from './type-checks.js';
 
 /**
  * An ID hash stands for 1...n concrete objects. When iterating over the graph we need to

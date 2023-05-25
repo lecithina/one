@@ -10,11 +10,11 @@
  * @module
  */
 
-import {createError} from '../errors';
-import type {StorageDirTypes} from '../storage-base-common';
-import {STORAGE} from '../storage-base-common';
-import {getDbInstance, shouldBeEncrypted} from './storage-base';
-import {encryptKey} from './storage-crypto';
+import {createError} from '../errors.js';
+import type {StorageDirTypes} from '../storage-base-common.js';
+import {STORAGE} from '../storage-base-common.js';
+import {getDbInstance, shouldBeEncrypted} from './storage-base.js';
+import {encryptKey} from './storage-crypto.js';
 
 /**
  * This method removes an entry from the IndexedDB database. If the key does not exist, nothing

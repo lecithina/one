@@ -2,21 +2,22 @@
 
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {ID_LINK_ITERATION} from '../lib/object-graph-bottom-up-iterator';
-import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator';
-import type {BLOB, CLOB, HashTypes} from '../lib/recipes';
-import type {FileCreation} from '../lib/storage-base-common';
-import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {clone} from '../lib/util/clone-object';
-import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {getNthVersionMapHash} from '../lib/version-map-query';
-import {init} from './_helpers';
-import type {OneTest$VersionedReferenceTest} from './_register-types';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {ID_LINK_ITERATION} from '../lib/object-graph-bottom-up-iterator.js';
+import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
+import type {BLOB, CLOB, HashTypes} from '../lib/recipes.js';
+import type {FileCreation} from '../lib/storage-base-common.js';
+import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {clone} from '../lib/util/clone-object.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import {getNthVersionMapHash} from '../lib/version-map-query.js';
+
+import {init} from './_helpers.js';
+import type {OneTest$VersionedReferenceTest} from './_register-types.js';
 
 start({types: ['error']});
 

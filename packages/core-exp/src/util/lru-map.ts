@@ -11,8 +11,8 @@
  * @module
  */
 
-import {createError} from '../errors';
-import {isInteger} from './type-checks-basic';
+import {createError} from '../errors.js';
+import {isInteger} from './type-checks-basic.js';
 
 /**
  * Implementation of an LRU collection with a given maximum size. Internally it uses a `Map`

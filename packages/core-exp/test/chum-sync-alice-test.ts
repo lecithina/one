@@ -12,36 +12,36 @@ import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
 import {readFile} from 'fs/promises';
 
-import {createAccess} from '../lib/access';
-import type {ChumSyncOptions} from '../lib/chum-sync';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {createMessageBus} from '../lib/message-bus';
-import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator';
-import {HashLinkType} from '../lib/object-to-microdata';
-import type {BLOB, Chum, CLOB, Person} from '../lib/recipes';
-import {SET_ACCESS_MODE} from '../lib/storage-base-common';
-import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {exists} from '../lib/system/storage-base';
-import {createFileWriteStream} from '../lib/system/storage-streams';
-import {clone} from '../lib/util/clone-object';
-import type {AnyFunction} from '../lib/util/function';
-import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
-import {wait} from '../lib/util/promise';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {isObject} from '../lib/util/type-checks-basic';
-import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common';
-import {createWsPromiObj} from './_chum-test-create-ws';
-import * as CommunicationServer from './_communication-server';
-import {createObj, errObjConverter, init} from './_helpers';
+import {createAccess} from '../lib/access.js';
+import type {ChumSyncOptions} from '../lib/chum-sync.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {createMessageBus} from '../lib/message-bus.js';
+import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
+import {HashLinkType} from '../lib/object-to-microdata.js';
+import type {BLOB, Chum, CLOB, Person} from '../lib/recipes.js';
+import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
+import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {exists} from '../lib/system/storage-base.js';
+import {createFileWriteStream} from '../lib/system/storage-streams.js';
+import {clone} from '../lib/util/clone-object.js';
+import type {AnyFunction} from '../lib/util/function.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
+import {wait} from '../lib/util/promise.js';
+import {isObject} from '../lib/util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common.js';
+import {createWsPromiObj} from './_chum-test-create-ws.js';
+import * as CommunicationServer from './_communication-server.js';
+import {createObj, errObjConverter, init} from './_helpers.js';
 import type {
     OneTest$BlobAttachment,
     OneTest$ClobAttachment,
     OneTest$Email,
     OneTest$VersionedReferenceTest
-} from './_register-types';
+} from './_register-types.js';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 // start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});

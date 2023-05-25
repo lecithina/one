@@ -4,17 +4,18 @@
 
 import {expect} from 'chai';
 
-import {start} from '../lib/logger';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {start} from '../lib/logger.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {
     getAllVersionMapEntries,
     getNthVersionMapEntry,
     getNthVersionMapHash,
     getTimestampForHash
-} from '../lib/version-map-query';
-import * as StorageTestInit from './_helpers';
-import type {OneTest$TestVersioned} from './_register-types';
+} from '../lib/version-map-query.js';
+
+import * as StorageTestInit from './_helpers.js';
+import type {OneTest$TestVersioned} from './_register-types.js';
 
 start({types: ['error']});
 

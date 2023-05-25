@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import type {Salt, SymmetricKey} from '../crypto/encryption';
+import type {Salt, SymmetricKey} from '../crypto/encryption.js';
 import {
     createRandomSalt,
     createSymmetricKey,
@@ -14,11 +14,11 @@ import {
     ensureSymmetricKey,
     symmetricDecryptWithEmbeddedNonce,
     symmetricEncryptAndEmbedNonce
-} from '../crypto/encryption';
-import {createError} from '../errors';
-import {STORAGE} from '../storage-base-common';
-import {readPrivateBinaryRaw, writePrivateBinaryRaw} from '../system/storage-base';
-import {deleteFile} from '../system/storage-base-delete-file';
+} from '../crypto/encryption.js';
+import {createError} from '../errors.js';
+import {STORAGE} from '../storage-base-common.js';
+import {deleteFile} from '../system/storage-base-delete-file.js';
+import {readPrivateBinaryRaw, writePrivateBinaryRaw} from '../system/storage-base.js';
 
 /**
  * This class encapsulates the master key in such a way that it is harder to be leaked.

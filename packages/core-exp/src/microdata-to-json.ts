@@ -24,12 +24,12 @@
  *
  * ********************************************************************************************* */
 
-import {createError} from './errors';
-import type {ParseContext} from './microdata-to-object';
-import {parseData, parseHeader} from './microdata-to-object';
-import {ensureValidTypeName, getRecipe} from './object-recipes';
-import {stringify} from './util/sorted-stringify';
-import {isString} from './util/type-checks-basic';
+import {createError} from './errors.js';
+import type {ParseContext} from './microdata-to-object.js';
+import {parseData, parseHeader} from './microdata-to-object.js';
+import {ensureValidTypeName, getRecipe} from './object-recipes.js';
+import {stringify} from './util/sorted-stringify.js';
+import {isString} from './util/type-checks-basic.js';
 
 /**
  * Parses a complete html object including the outer frame that contains the type. There

@@ -13,7 +13,8 @@
  */
 
 import * as tweetnacl from 'tweetnacl';
-import {createError} from '../errors';
+
+import {createError} from '../errors.js';
 
 export type PublicSignKey = Uint8Array & {_: 'signPublicKey'};
 export type SecretSignKey = Uint8Array & {_: 'signSecretKey'};

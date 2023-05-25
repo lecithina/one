@@ -12,13 +12,14 @@
  */
 
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
-import {createError} from '../errors';
-import {BINARY} from '../object-recipes';
-import {convertObjToIdMicrodata, convertObjToMicrodata} from '../object-to-microdata';
-import type {OneIdObjectTypes, OneObjectTypes, OneVersionedObjectTypes} from '../recipes';
-import {createCryptoHash} from '../system/crypto-helpers';
-import {substrForceMemCopy} from './string';
-import type {SHA256Hash, SHA256IdHash} from './type-checks';
+
+import {createError} from '../errors.js';
+import {BINARY} from '../object-recipes.js';
+import {convertObjToIdMicrodata, convertObjToMicrodata} from '../object-to-microdata.js';
+import type {OneIdObjectTypes, OneObjectTypes, OneVersionedObjectTypes} from '../recipes.js';
+import {createCryptoHash} from '../system/crypto-helpers.js';
+import {substrForceMemCopy} from './string.js';
+import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 /**
  * The generic type "Object" was deprecated, but having a simple word is much more readable than

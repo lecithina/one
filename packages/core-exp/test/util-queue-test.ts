@@ -2,7 +2,7 @@
 
 import {expect} from 'chai';
 
-import {createSimpleQueue} from '../lib/util/queue';
+import {createSimpleQueue} from '../lib/util/queue.js';
 
 describe('Queue tests', () => {
     it('should create a queue and queue and dequeue items', () => {

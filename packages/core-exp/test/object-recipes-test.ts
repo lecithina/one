@@ -1,13 +1,15 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import {convertObjToMicrodata} from '../lib/object-to-microdata';
-import {CORE_RECIPES} from '../lib/recipes';
-import {stringify} from '../lib/util/sorted-stringify';
-import {ensureRecipeObj} from '../lib/util/recipe-checks';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
-import {RECIPES} from './_register-types';
+
+import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
+import {convertObjToMicrodata} from '../lib/object-to-microdata.js';
+import {CORE_RECIPES} from '../lib/recipes.js';
+import {ensureRecipeObj} from '../lib/util/recipe-checks.js';
+import {stringify} from '../lib/util/sorted-stringify.js';
+
+import {RECIPES} from './_register-types.js';
 
 describe('Object Recipes tests', () => {
     before(addCoreRecipesToRuntime);
