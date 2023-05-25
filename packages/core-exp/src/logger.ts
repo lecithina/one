@@ -176,10 +176,10 @@ function log(type: string, src: string, messages: readonly unknown[]): void {
         level = type as LOG_TYPES;
     } else {
         const elements = type.split(':');
-        const lastElement = elements[elements.length - 1];
+        const lastElement = elements[elements.length - 1] as LOG_TYPES;
 
         if (LOG_LEVELS.includes(lastElement)) {
-            level = innerLevel as LOG_TYPES;
+            level = lastElement;
         } else {
             level = 'debug';
         }
