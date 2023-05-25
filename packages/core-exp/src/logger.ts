@@ -28,14 +28,14 @@
 
 /* eslint-disable no-console */
 
-import {getInstanceName} from './instance';
-import type {MessageHandlerCb} from './message-bus';
-import {createMessageBus} from './message-bus';
-import {PLATFORMS} from './platforms';
-import {platform} from './system/platform';
-import type {AnyObject} from './util/object';
-import type {ElementType} from './util/type-checks';
-import {isObject, isString} from './util/type-checks-basic';
+import {getInstanceName} from './instance.js';
+import type {MessageHandlerCb} from './message-bus.js';
+import {createMessageBus} from './message-bus.js';
+import {PLATFORMS} from './platforms.js';
+import {platform} from './system/platform.js';
+import type {AnyObject} from './util/object.js';
+import {isObject, isString} from './util/type-checks-basic.js';
+import type {ElementType} from './util/type-checks.js';
 
 const MessageBus = createMessageBus('logger');
 

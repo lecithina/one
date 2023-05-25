@@ -44,11 +44,11 @@ export interface WebsocketRequestHandler {
  */
 type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => void;
 
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import type {SimpleReadStream} from './storage-base-common';
-import {isSimpleReadStream} from './util/type-checks';
-import {isFunction, isString} from './util/type-checks-basic';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import type {SimpleReadStream} from './storage-base-common.js';
+import {isFunction, isString} from './util/type-checks-basic.js';
+import {isSimpleReadStream} from './util/type-checks.js';
 import type {
     EncryptedConnectionInterface,
     FindServiceByChannelAndId,
@@ -60,7 +60,7 @@ import type {
     MsgResponseStreamErrorObject,
     MsgResponseStreamObject,
     MsgResponseTypes
-} from './websocket-promisifier';
+} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 

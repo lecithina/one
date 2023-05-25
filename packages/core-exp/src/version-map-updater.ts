@@ -158,15 +158,15 @@ export interface VersionMapEntry<T extends OneVersionedObjectTypes = OneVersione
  */
 export type VersionUpdatePolicyValues = 1 | 2 | 3 | 4 | 5;
 
-import {createError} from './errors';
-import type {OneVersionedObjectTypes} from './recipes';
-import type {FileCreationStatus} from './storage-base-common';
-import {CREATION_STATUS, STORAGE} from './storage-base-common';
-import {appendUTF8SystemMapFile} from './system/storage-base';
-import {serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {looksLikeHash} from './util/type-checks';
-import {getNthVersionMapEntry, getTimestampForHash} from './version-map-query';
+import {createError} from './errors.js';
+import type {OneVersionedObjectTypes} from './recipes.js';
+import type {FileCreationStatus} from './storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
+import {appendUTF8SystemMapFile} from './system/storage-base.js';
+import {serializeWithType} from './util/promise.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {looksLikeHash} from './util/type-checks.js';
+import {getNthVersionMapEntry, getTimestampForHash} from './version-map-query.js';
 
 /**
  * This structure provides meaningful names for a set of internal constants used to determine

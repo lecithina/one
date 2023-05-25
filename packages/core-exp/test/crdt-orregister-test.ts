@@ -4,12 +4,14 @@
  */
 
 import {expect} from 'chai';
-import {storeVersionedObjectCRDT} from '../lib/crdt';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import type {Recipe} from '../lib/recipes';
-import * as StorageTestInit from './_helpers';
+
+import type {CrdtRecipe} from '../lib/crdt-recipes.js';
+import {storeVersionedObjectCRDT} from '../lib/crdt.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import type {Recipe} from '../lib/recipes.js';
+
+import * as StorageTestInit from './_helpers.js';
 
 start({types: ['error']});
 

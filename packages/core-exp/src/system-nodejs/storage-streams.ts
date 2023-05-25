@@ -29,22 +29,22 @@ import {createReadStream, createWriteStream} from 'fs';
 import {rename, stat, unlink} from 'fs/promises';
 import {join} from 'path';
 
-import {createError} from '../errors';
-import type {BLOB, CLOB, HashTypes} from '../recipes';
+import {createError} from '../errors.js';
+import type {BLOB, CLOB, HashTypes} from '../recipes.js';
 import type {
     FileCreation,
     FileCreationStatus,
     SimpleReadStream,
     SimpleWriteStream,
     StorageDirTypes
-} from '../storage-base-common';
-import {createTempFileName, CREATION_STATUS, STORAGE} from '../storage-base-common';
-import {createEventSource} from '../util/one-event-source';
-import {createTrackingPromise} from '../util/promise';
-import type {SHA256Hash} from '../util/type-checks';
-import {isString} from '../util/type-checks-basic';
-import {getStorageDirForFileType, normalizeFilename} from './storage-base';
-import {deleteFile} from './storage-base-delete-file';
+} from '../storage-base-common.js';
+import {createTempFileName, CREATION_STATUS, STORAGE} from '../storage-base-common.js';
+import {createEventSource} from '../util/one-event-source.js';
+import {createTrackingPromise} from '../util/promise.js';
+import {isString} from '../util/type-checks-basic.js';
+import type {SHA256Hash} from '../util/type-checks.js';
+import {deleteFile} from './storage-base-delete-file.js';
+import {getStorageDirForFileType, normalizeFilename} from './storage-base.js';
 
 /**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an

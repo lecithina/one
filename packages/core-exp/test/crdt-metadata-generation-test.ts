@@ -4,18 +4,20 @@
  */
 
 import {expect} from 'chai';
-import {storeVersionedObjectCRDT} from '../lib/crdt';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
-import type {Recipe} from '../lib/recipes';
-import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import {getObjectByIdObj} from '../lib/storage-versioned-objects';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import * as StorageTestInit from './_helpers';
-import {checkLWWSetRecipeRules, checkORSetRecipeRules} from './_helpers-crdt';
+
+import type {CrdtRecipe} from '../lib/crdt-recipes.js';
+import {generateCrdtMetaRecipe} from '../lib/crdt-recipes.js';
+import {storeVersionedObjectCRDT} from '../lib/crdt.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes.js';
+import type {Recipe} from '../lib/recipes.js';
+import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import {getObjectByIdObj} from '../lib/storage-versioned-objects.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+
+import {checkLWWSetRecipeRules, checkORSetRecipeRules} from './_helpers-crdt.js';
+import * as StorageTestInit from './_helpers.js';
 
 start({types: ['error']});
 

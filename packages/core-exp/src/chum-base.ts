@@ -114,11 +114,11 @@ export interface ExporterEventError {
  */
 export type ExporterEvent = ExporterEventFullSync | ExporterEventError;
 
-import type {IteratorCbParam} from './object-graph-bottom-up-iterator';
-import type {HashTypes} from './recipes';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {countEnumerableProperties} from './util/type-checks';
-import {isObject, isString} from './util/type-checks-basic';
+import type {IteratorCbParam} from './object-graph-bottom-up-iterator.js';
+import type {HashTypes} from './recipes.js';
+import {isObject, isString} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {countEnumerableProperties} from './util/type-checks.js';
 
 /**
  * The chum-exporter may send event notifications of this type to the chum-importer through the

@@ -47,16 +47,15 @@ export interface InstanceCreatorOptions {
     initiallyEnabledReverseMapTypesForIdObjects: InstanceOptions['initiallyEnabledReverseMapTypesForIdObjects'];
 }
 
-import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
-import type {KeyPair} from './crypto/encryption';
-import type {SignKeyPair} from './crypto/sign';
-
-import {createError} from './errors';
-import type {InstanceOptions} from './instance';
-import {createDefaultKeysIfNotExist} from './keychain/keychain';
-import type {Instance} from './recipes';
-import type {VersionedObjectResult} from './storage-versioned-objects';
-import {storeVersionedObject} from './storage-versioned-objects';
+import {addRecipesToRuntimeAndStorage} from './crdt-recipes.js';
+import type {KeyPair} from './crypto/encryption.js';
+import type {SignKeyPair} from './crypto/sign.js';
+import {createError} from './errors.js';
+import type {InstanceOptions} from './instance.js';
+import {createDefaultKeysIfNotExist} from './keychain/keychain.js';
+import type {Instance} from './recipes.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import {storeVersionedObject} from './storage-versioned-objects.js';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for

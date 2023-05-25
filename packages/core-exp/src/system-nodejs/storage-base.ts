@@ -40,15 +40,20 @@ import {
     writeFile
 } from 'fs/promises';
 import {join, sep} from 'path';
-import {createError} from '../errors';
-import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
-import {CREATION_STATUS, STORAGE} from '../storage-base-common';
-import {flat} from '../util/function';
-import {getTypeFromMicrodata} from '../util/object';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import {isHash} from '../util/type-checks';
-import {isInteger, isString} from '../util/type-checks-basic';
+
+import {createError} from '../errors.js';
+import type {HashTypes, Instance} from '../recipes.js';
+import type {
+    FileCreationStatus,
+    InitStorageOptions,
+    StorageDirTypes
+} from '../storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from '../storage-base-common.js';
+import {flat} from '../util/function.js';
+import {getTypeFromMicrodata} from '../util/object.js';
+import {isInteger, isString} from '../util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import {isHash} from '../util/type-checks.js';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 

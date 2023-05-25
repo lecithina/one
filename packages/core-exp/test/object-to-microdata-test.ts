@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
 
-import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata';
-import type {BLOB, CLOB, Person} from '../lib/recipes';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import type {OneTest$TypeTest} from './_register-types';
-import {addTestTypes} from './_register-types';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
+import {convertObjToIdMicrodata, convertObjToMicrodata} from '../lib/object-to-microdata.js';
+import type {BLOB, CLOB, Person} from '../lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+
+import type {OneTest$TypeTest} from './_register-types.js';
+import {addTestTypes} from './_register-types.js';
 
 describe('Object to Microdata conversion tests', () => {
     before(() => {

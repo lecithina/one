@@ -81,25 +81,28 @@ export type ProcessAccessObjsDataFn = (
     ...accessObjData: Array<Array<HashAndIdHashAndTimestamp<Access | IdAccess>>>
 ) => Promise<boolean>;
 
-import type {AddHashToCollectionAndWait} from './chum-exporter-collector';
-import {createChumExporterCollector} from './chum-exporter-collector';
-import {initStorageMonitor} from './chum-exporter-storage-monitor';
-import {createMessageBus} from './message-bus';
-import type {HashAndIdHashAndTimestamp, IteratorCbParam} from './object-graph-bottom-up-iterator';
+import type {AddHashToCollectionAndWait} from './chum-exporter-collector.js';
+import {createChumExporterCollector} from './chum-exporter-collector.js';
+import {initStorageMonitor} from './chum-exporter-storage-monitor.js';
+import {createMessageBus} from './message-bus.js';
+import type {
+    HashAndIdHashAndTimestamp,
+    IteratorCbParam
+} from './object-graph-bottom-up-iterator.js';
 import {
     createStopIteratorError,
     iterateGraphFromObjectBottomUp,
     STOP_ITERATOR_ERROR
-} from './object-graph-bottom-up-iterator';
-import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes';
-import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
-import {getObjectWithType} from './storage-unversioned-objects';
-import {getReverseIterator} from './util/array-reverse-iterator';
-import {concatArrays, flat} from './util/function';
-import {getAllHashesForIdHashes} from './util/hashes-from-id';
-import type {TrackingPromiseObj} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+} from './object-graph-bottom-up-iterator.js';
+import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes.js';
+import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query.js';
+import {getObjectWithType} from './storage-unversioned-objects.js';
+import {getReverseIterator} from './util/array-reverse-iterator.js';
+import {concatArrays, flat} from './util/function.js';
+import {getAllHashesForIdHashes} from './util/hashes-from-id.js';
+import type {TrackingPromiseObj} from './util/promise.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-exporter-find-objects');
 

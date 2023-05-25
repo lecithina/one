@@ -28,16 +28,16 @@
  * @module
  */
 
-import type {OneVersionedObjectTypes} from './recipes';
-import {STORAGE} from './storage-base-common';
-import {readTextFileSection, readUTF8TextFile} from './system/storage-base';
-import {calculateIdHashOfObj} from './util/object';
-import {serializeWithType} from './util/promise';
-import {substrForceMemCopy} from './util/string';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureHash} from './util/type-checks';
-import type {VersionMapEntry} from './version-map-updater';
-import {TIMESTAMP_LENGTH} from './version-map-updater';
+import type {OneVersionedObjectTypes} from './recipes.js';
+import {STORAGE} from './storage-base-common.js';
+import {readTextFileSection, readUTF8TextFile} from './system/storage-base.js';
+import {calculateIdHashOfObj} from './util/object.js';
+import {serializeWithType} from './util/promise.js';
+import {substrForceMemCopy} from './util/string.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {ensureHash} from './util/type-checks.js';
+import type {VersionMapEntry} from './version-map-updater.js';
+import {TIMESTAMP_LENGTH} from './version-map-updater.js';
 
 /**
  * Each entry is "timestamp,hash\n" where the timestamp is a fixed-length string and the SHA-256

@@ -35,25 +35,25 @@ export interface UnversionedObjectResult<
     timestamp?: void;
 }
 
-import {createError} from './errors';
-import {convertMicrodataToObject} from './microdata-to-object';
-import {isVersionedObject} from './object-recipes';
-import {convertObjToMicrodata} from './object-to-microdata';
+import {createError} from './errors.js';
+import {convertMicrodataToObject} from './microdata-to-object.js';
+import {isVersionedObject} from './object-recipes.js';
+import {convertObjToMicrodata} from './object-to-microdata.js';
 import type {
     OneObjectInterfaces,
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypes
-} from './recipes';
-import {reverseMapUpdater} from './reverse-map-updater';
-import type {FileCreationStatus} from './storage-base-common';
-import {storeUTF8Clob} from './storage-blob';
-import {setIdHash} from './storage-id-hash-cache';
-import {readUTF8TextFile} from './system/storage-base';
-import {clone} from './util/clone-object';
-import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
-import {createEventSource} from './util/one-event-source';
-import type {SHA256Hash} from './util/type-checks';
+} from './recipes.js';
+import {reverseMapUpdater} from './reverse-map-updater.js';
+import type {FileCreationStatus} from './storage-base-common.js';
+import {storeUTF8Clob} from './storage-blob.js';
+import {setIdHash} from './storage-id-hash-cache.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {clone} from './util/clone-object.js';
+import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
+import {createEventSource} from './util/one-event-source.js';
+import type {SHA256Hash} from './util/type-checks.js';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created

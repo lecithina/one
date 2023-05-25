@@ -2,22 +2,23 @@
 
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {explode} from '../lib/microdata-exploder';
-import {escapeForHtml} from '../lib/object-to-microdata';
-import type {BLOB, Person, Recipe} from '../lib/recipes';
-import {storeUTF8Clob} from '../lib/storage-blob';
-import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {readUTF8TextFile} from '../lib/system/storage-base';
-import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {VERSION_UPDATES} from '../lib/version-map-updater';
-import * as StorageTestInit from './_helpers';
-import type {OneTest$Email, OneTest$Matryoschka} from './_register-types';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {explode} from '../lib/microdata-exploder.js';
+import {escapeForHtml} from '../lib/object-to-microdata.js';
+import type {BLOB, Person, Recipe} from '../lib/recipes.js';
+import {storeUTF8Clob} from '../lib/storage-blob.js';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {readUTF8TextFile} from '../lib/system/storage-base.js';
+import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import {VERSION_UPDATES} from '../lib/version-map-updater.js';
+
+import * as StorageTestInit from './_helpers.js';
+import type {OneTest$Email, OneTest$Matryoschka} from './_register-types.js';
 
 start({includeInstanceName: true, types: ['error']});
 

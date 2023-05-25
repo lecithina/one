@@ -13,12 +13,12 @@
  * @module
  */
 
-import {convertValue} from '../object-to-microdata';
-import type {RecipeRule} from '../recipes';
-import {constructItemRuleFromListRule} from '../util/recipe-checks';
-import {isListItemType, ruleHasItemType} from '../util/type-checks';
-import {isInteger, isObject} from '../util/type-checks-basic';
-import type {CRDTImplementation} from './CRDTImplementation';
+import {convertValue} from '../object-to-microdata.js';
+import type {RecipeRule} from '../recipes.js';
+import {constructItemRuleFromListRule} from '../util/recipe-checks.js';
+import {isInteger, isObject} from '../util/type-checks-basic.js';
+import {isListItemType, ruleHasItemType} from '../util/type-checks.js';
+import type {CRDTImplementation} from './CRDTImplementation.js';
 
 interface MetaListEntry {
     timestamp: number;

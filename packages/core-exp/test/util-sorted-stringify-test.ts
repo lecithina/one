@@ -2,8 +2,8 @@
 
 import {expect} from 'chai';
 
-import type {AnyObject} from '../lib/util/object';
-import {stringify, stringifyWithCircles} from '../lib/util/sorted-stringify';
+import type {AnyObject} from '../lib/util/object.js';
+import {stringify, stringifyWithCircles} from '../lib/util/sorted-stringify.js';
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Sorted-stringify tests', () => {

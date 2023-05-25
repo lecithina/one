@@ -1,9 +1,9 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,
   @typescript-eslint/explicit-function-return-type,@typescript-eslint/no-unsafe-call */
 
-import {createWebSocket} from '../lib/system/websocket';
-import {isString} from '../lib/util/type-checks-basic';
-import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier';
+import {createWebSocket} from '../lib/system/websocket.js';
+import {isString} from '../lib/util/type-checks-basic.js';
+import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier.js';
 
 let id = 0;
 
