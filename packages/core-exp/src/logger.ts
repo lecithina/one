@@ -175,9 +175,10 @@ function log(type: string, src: string, messages: readonly unknown[]): void {
     if (LOG_LEVELS.includes(type as LOG_TYPES)) {
         level = type as LOG_TYPES;
     } else {
-        const [_moduleName, innerLevel] = type.split(':');
+        const elements = type.split(':');
+        const lastElement = elements[elements.length - 1];
 
-        if (LOG_LEVELS.includes(innerLevel as LOG_TYPES)) {
+        if (LOG_LEVELS.includes(lastElement)) {
             level = innerLevel as LOG_TYPES;
         } else {
             level = 'debug';
