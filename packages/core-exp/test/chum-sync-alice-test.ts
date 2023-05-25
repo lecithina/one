@@ -17,6 +17,7 @@ import {start} from '../lib/logger';
 import {createMessageBus} from '../lib/message-bus';
 import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator';
 import {HashLinkType} from '../lib/object-to-microdata';
+import {PLATFORMS} from '../lib/platforms';
 import type {
     Access,
     BLOB,
@@ -33,6 +34,7 @@ import {SET_ACCESS_MODE} from '../lib/storage-base-common';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
 import {storeVersionedObject} from '../lib/storage-versioned-objects';
+import {platform} from '../lib/system/platform';
 import {exists} from '../lib/system/storage-base';
 import {clone} from '../lib/util/clone-object';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
@@ -41,7 +43,6 @@ import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
 import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common';
 import {createWsPromiObj} from './_chum-test-create-ws';
-import * as CommunicationServer from './_communication-server';
 import {createBlobsAndClobs} from './_create_blobs';
 import {createObj, errObjConverter, init} from './_helpers';
 import type {
@@ -58,6 +59,19 @@ import type {BobChumOptions} from './chum-sync-bob';
 start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
+
+// Just requiring the module starts the server at its default values so that it can run as a
+// standalone script as well.
+// const isBrowser =
+//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
+//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
+const isBrowser = platform === PLATFORMS.BROWSER;
+
+// THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
+// those modules when it looks for imported modules with static parsing. The comm.server has to
+// be started manually on localhost:8000 when running this test on the browser.
+const commServerModule = './_communication-server.js';
+const CommunicationServer = isBrowser ? undefined : require(commServerModule);
 
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
@@ -356,7 +370,10 @@ describe('ChumSync Alice tests', () => {
             'TEST SETUP "BEFORE" (start and conect to comm-server, and tell it to spawn Bob)'
         );
 
-        CommunicationServer.start({silent: true});
+        if (CommunicationServer !== undefined) {
+            CommunicationServer.stop();
+            CommunicationServer.start({silent: true});
+        }
 
         await wait(100);
 
@@ -1324,7 +1341,11 @@ describe('ChumSync Alice tests', () => {
 
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
-        CommunicationServer.stop();
+
+        if (CommunicationServer !== undefined) {
+            CommunicationServer.stop();
+        }
+
         bobConnection.clearServices();
         bobConnection.close();
     });
