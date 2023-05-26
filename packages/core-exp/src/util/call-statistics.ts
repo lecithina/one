@@ -64,3 +64,7 @@ export function enable(): void {
 export function disable(): void {
     enabled = false;
 }
+
+export function isEnabled(): boolean {
+    return enabled;
+}
