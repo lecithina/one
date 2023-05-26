@@ -1,5 +1,6 @@
 const statistics = new Map<string, {count: number; types: Set<string>}>();
 let enabled = false;
+let total = 0;
 
 export function logCall(type?: string): void {
     if (!enabled) {
@@ -44,18 +45,20 @@ export function logCall(type?: string): void {
     } else {
         ++entry.count;
     }
+
+    ++total;
 }
 
 export function printStatistics(): void {
     // eslint-disable-next-line no-console
-    console.log('###### STATISTICS ######');
+    console.log(`###### STATISTICS (total: ${total}) ######`);
 
     const data = [...statistics.entries()];
     data.sort((a, b) => b[1].count - a[1].count);
 
     for (const [callStack, stats] of data) {
         // eslint-disable-next-line no-console
-        console.log('####\n', callStack, stats);
+        console.log(`-> ${callStack.trimStart().slice(3)}`, stats);
     }
 
     // eslint-disable-next-line no-console
@@ -64,6 +67,7 @@ export function printStatistics(): void {
 
 export function resetStatistics(): void {
     statistics.clear();
+    total = 0;
 }
 
 export function enableStatistics(): void {
