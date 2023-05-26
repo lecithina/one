@@ -57,14 +57,14 @@ export function resetStatistics(): void {
     statistics.clear();
 }
 
-export function enable(): void {
+export function enableStatistics(): void {
     enabled = true;
 }
 
-export function disable(): void {
+export function disableStatistics(): void {
     enabled = false;
 }
 
-export function isEnabled(): boolean {
+export function areStatisticsEnabled(): boolean {
     return enabled;
 }
