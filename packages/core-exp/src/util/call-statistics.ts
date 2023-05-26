@@ -23,6 +23,15 @@ export function logCall(type?: string): void {
 
             return arr[index - 1] !== elem;
         })
+        .map(elem => {
+            const index = elem.indexOf('Promise.all');
+
+            if (index > -1) {
+                return elem.slice(0, index + 11);
+            } else {
+                return elem;
+            }
+        })
         .join('\n');
 
     const entry = statistics.get(callStackWithoutDuplictes);
