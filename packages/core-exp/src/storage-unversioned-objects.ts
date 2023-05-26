@@ -50,6 +50,7 @@ import type {FileCreationStatus} from './storage-base-common';
 import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
+import {logCall} from './util/call-statistics';
 import {clone} from './util/clone-object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';
@@ -137,6 +138,8 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
  * property is set to "FileNotFoundError" if the object does not exist.
  */
 export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): Promise<T> {
+    logCall();
+
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
@@ -186,6 +189,8 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     hash: SHA256Hash<OneObjectInterfaces[T]>,
     type: T | T[] | '*' = '*'
 ): Promise<OneObjectTypes> {
+    logCall();
+
     // Only the asynchronous function is inside the try block, microdata-to-object.js
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.
