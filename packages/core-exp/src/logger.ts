@@ -169,8 +169,21 @@ LOG_LEVELS.forEach(level => {
  * @param {Array<*>} messages
  * @returns {undefined}
  */
-function log(type: LOG_TYPES, src: string, messages: readonly unknown[]): void {
-    const level = LOG_LEVELS.includes(type) ? type : 'debug';
+function log(type: string, src: string, messages: readonly unknown[]): void {
+    let level: LOG_TYPES;
+
+    if (LOG_LEVELS.includes(type as LOG_TYPES)) {
+        level = type as LOG_TYPES;
+    } else {
+        const elements = type.split(':');
+        const lastElement = elements[elements.length - 1] as LOG_TYPES;
+
+        if (LOG_LEVELS.includes(lastElement)) {
+            level = lastElement;
+        } else {
+            level = 'debug';
+        }
+    }
 
     Log[level](
         src,
