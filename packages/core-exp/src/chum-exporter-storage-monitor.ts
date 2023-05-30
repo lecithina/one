@@ -295,6 +295,8 @@ export function initStorageMonitor({
     onIteratorObject,
     connId
 }: StorageMonitorOptions): () => void {
+    return () => undefined;
+
     if (!keepRunning) {
         // Nothing to do => nothing to undo
         return () => undefined;
