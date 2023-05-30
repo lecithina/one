@@ -54,7 +54,7 @@ import {createMessageBus} from './message-bus';
 import type {BLOB, CLOB} from './recipes';
 import {exists} from './system/storage-base';
 import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, retry, serializeWithType} from './util/promise';
+import {createTrackingPromise, retry} from './util/promise';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
 import {isHash} from './util/type-checks';
 import {isInteger, isObject, isString} from './util/type-checks-basic';
@@ -316,7 +316,10 @@ export async function createChumImporter({
         // DECOUPLE the actual processing so that the event handler returns right away. This
         // creates a response websocket message to the event-sending remote instance,
         // resolving its event promise. Our processing should be decoupled from the event.
-        setTimeout(
+        // eslint-disable-next-line no-console
+        processHashesDETACHED(data).catch(console.error);
+
+        /*        setTimeout(
             serializeWithType,
             0,
             // Using a fixed string serializes across all connections, if there is more
@@ -325,7 +328,7 @@ export async function createChumImporter({
             // per-connection string.
             'ACCESSIBLE_OBJECTS_EVENT',
             (): Promise<void> => processHashesDETACHED(data)
-        );
+        );*/
     });
 
     // TODO
