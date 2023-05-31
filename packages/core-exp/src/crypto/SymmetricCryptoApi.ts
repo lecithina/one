@@ -5,13 +5,13 @@
  * @version 0.0.1
  */
 
-import type {Nonce, SymmetricKey, PublicKey} from './encryption';
+import type {Nonce, PublicKey, SymmetricKey} from './encryption.js';
 import {
     symmetricDecrypt,
     symmetricDecryptWithEmbeddedNonce,
     symmetricEncrypt,
     symmetricEncryptAndEmbedNonce
-} from './encryption';
+} from './encryption.js';
 
 /**
  * Class provides functions for symmetric encryption and decryption.

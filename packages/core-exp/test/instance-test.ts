@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 
-import type {InstanceOptions} from '../lib/instance';
+import type {InstanceOptions} from '../lib/instance.js';
 import {
     calculateInstanceIdHash,
     closeAndDeleteCurrentInstance,
@@ -9,11 +9,12 @@ import {
     getInstanceIdHash,
     initInstance,
     instanceExists
-} from '../lib/instance';
-import {setBaseDirOrName} from '../lib/system/storage-base';
-import {wait} from '../lib/util/promise';
-import * as StorageTestInit from './_helpers';
-import {RECIPES} from './_register-types';
+} from '../lib/instance.js';
+import {setBaseDirOrName} from '../lib/system/storage-base.js';
+import {wait} from '../lib/util/promise.js';
+
+import * as StorageTestInit from './_helpers.js';
+import {RECIPES} from './_register-types.js';
 
 const instanceOptions: InstanceOptions = {
     name: 'instance-function-tests',

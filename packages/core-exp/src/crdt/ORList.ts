@@ -10,7 +10,7 @@
  * @module
  */
 // import {RecipeRule} from '@OneCoreTypes';
-// import {CRDTImplementation} from './CRDTImplementation';
+// import {CRDTImplementation} from './CRDTImplementation.js';
 
 /**
  * Implementation of the Observed-Remove List (OR-List)

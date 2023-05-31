@@ -4,13 +4,15 @@
  */
 
 import {expect} from 'chai';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {resolveRuleInheritance} from '../lib/object-recipes';
-import type {Recipe, RecipeRule} from '../lib/recipes';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import * as StorageTestInit from './_helpers';
+
+import type {CrdtRecipe} from '../lib/crdt-recipes.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {resolveRuleInheritance} from '../lib/object-recipes.js';
+import type {Recipe, RecipeRule} from '../lib/recipes.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+
+import * as StorageTestInit from './_helpers.js';
 
 start({types: ['error']});
 

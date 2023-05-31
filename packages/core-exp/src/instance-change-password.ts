@@ -10,12 +10,12 @@
  * @module
  */
 
-import {createError} from './errors';
-import type {InstanceOptions} from './instance';
-import {closeInstance, getInstanceIdHash, initInstance} from './instance';
-import {changeKeyChainSecret} from './keychain/keychain';
-import {changeStoragePassword} from './system/storage-base';
-import {isString} from './util/type-checks-basic';
+import {createError} from './errors.js';
+import type {InstanceOptions} from './instance.js';
+import {closeInstance, getInstanceIdHash, initInstance} from './instance.js';
+import {changeKeyChainSecret} from './keychain/keychain.js';
+import {changeStoragePassword} from './system/storage-base.js';
+import {isString} from './util/type-checks-basic.js';
 
 /**
  * For all secret key in hex string format stored encrypted with a key derived from a secret and

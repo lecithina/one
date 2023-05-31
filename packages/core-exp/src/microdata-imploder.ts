@@ -59,22 +59,22 @@ type MapFn = (
     values: ImploderSectionWithReference[]
 ) => Promise<ImploderSectionWithMicrodata[]>;
 
-import {createError} from './errors';
-import {parseHeader} from './microdata-to-object';
-import {getRecipe} from './object-recipes';
-import type {HashLinkTypeNames} from './object-to-microdata';
-import {escapeForHtml, HashLinkType} from './object-to-microdata';
-import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes';
-import {readBlobAsBase64} from './storage-blob';
-import {getIdHash} from './storage-id-hash-cache';
-import {readUTF8TextFile} from './system/storage-base';
-import type {ArrayValueMap} from './util/function';
-import {createArrayValueMap} from './util/function';
-import {MICRODATA_START} from './util/object';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isHash} from './util/type-checks';
-import {isString} from './util/type-checks-basic';
-import {getNthVersionMapEntry} from './version-map-query';
+import {createError} from './errors.js';
+import {parseHeader} from './microdata-to-object.js';
+import {getRecipe} from './object-recipes.js';
+import type {HashLinkTypeNames} from './object-to-microdata.js';
+import {escapeForHtml, HashLinkType} from './object-to-microdata.js';
+import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes.js';
+import {readBlobAsBase64} from './storage-blob.js';
+import {getIdHash} from './storage-id-hash-cache.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import type {ArrayValueMap} from './util/function.js';
+import {createArrayValueMap} from './util/function.js';
+import {MICRODATA_START} from './util/object.js';
+import {isString} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {isHash} from './util/type-checks.js';
+import {getNthVersionMapEntry} from './version-map-query.js';
 
 /**
  * In a given string of microdata it finds all hashes in properties created by hash link recipe

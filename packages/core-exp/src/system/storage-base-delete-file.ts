@@ -13,9 +13,9 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-import {createError} from '../errors';
-import type {StorageDirTypes} from '../storage-base-common';
-import {STORAGE} from '../storage-base-common';
+import {createError} from '../errors.js';
+import type {StorageDirTypes} from '../storage-base-common.js';
+import {STORAGE} from '../storage-base-common.js';
 
 /**
  * This method removes an entry from storage. If the key does not exist, nothing happens, no

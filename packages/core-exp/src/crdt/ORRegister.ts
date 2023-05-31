@@ -8,15 +8,15 @@
  * @version 1.0.0
  */
 
-import {convertValue} from '../object-to-microdata';
+import {convertValue} from '../object-to-microdata.js';
 /**
  * This module implements the CRDT ORRegister algorithm.
  * @module
  */
-import type {RecipeRule} from '../recipes';
-import {createRandomString} from '../system/crypto-helpers';
-import {isInteger, isObject, isString} from '../util/type-checks-basic';
-import type {CRDTImplementation} from './CRDTImplementation';
+import type {RecipeRule} from '../recipes.js';
+import {createRandomString} from '../system/crypto-helpers.js';
+import {isInteger, isObject, isString} from '../util/type-checks-basic.js';
+import type {CRDTImplementation} from './CRDTImplementation.js';
 
 /**
  * The structure of one metadata list entry of this CRDT.

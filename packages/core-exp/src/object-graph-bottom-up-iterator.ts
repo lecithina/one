@@ -158,9 +158,9 @@ export interface HashAndIdHashAndTimestamp<
     timestamp: number;
 }
 
-import {createError} from './errors';
-import type {HashLinkTypeNames} from './object-to-microdata';
-import {HashLinkType} from './object-to-microdata';
+import {createError} from './errors.js';
+import type {HashLinkTypeNames} from './object-to-microdata.js';
+import {HashLinkType} from './object-to-microdata.js';
 import type {
     BLOB,
     CLOB,
@@ -168,14 +168,14 @@ import type {
     OneIdObjectTypes,
     OneObjectTypes,
     OneVersionedObjectTypes
-} from './recipes';
-import {getObject} from './storage-unversioned-objects';
-import {getIdObject} from './storage-versioned-objects';
-import {fileSize} from './system/storage-base';
-import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id';
-import type {LinkedObjectsHashList} from './util/object-find-links';
-import {findLinkedHashesInObject} from './util/object-find-links';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+} from './recipes.js';
+import {getObject} from './storage-unversioned-objects.js';
+import {getIdObject} from './storage-versioned-objects.js';
+import {fileSize} from './system/storage-base.js';
+import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id.js';
+import type {LinkedObjectsHashList} from './util/object-find-links.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
  * A string constant `'StopIteratorError'` for the name property of errors of this type. This

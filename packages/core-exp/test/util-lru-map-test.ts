@@ -2,7 +2,7 @@
 
 import {expect} from 'chai';
 
-import {createLruMap} from '../lib/util/lru-map';
+import {createLruMap} from '../lib/util/lru-map.js';
 
 describe('LRU Map tests', () => {
     it('should create an LRU map and set and get items', () => {

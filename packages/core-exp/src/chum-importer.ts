@@ -45,20 +45,20 @@ export interface ChumimporterOptions {
  */
 type ProcessHashesFn = (data: unknown) => Promise<void>;
 
-import type {AccessibleObjectsEventData} from './chum-base';
-import {MESSAGE_TYPES} from './chum-base';
-import type {ImporterRequestFunctions} from './chum-importer-request-functions';
-import {createRequestFunctions} from './chum-importer-request-functions';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import type {BLOB, CLOB} from './recipes';
-import {exists} from './system/storage-base';
-import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, retry, serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isHash} from './util/type-checks';
-import {isInteger, isObject, isString} from './util/type-checks-basic';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {AccessibleObjectsEventData} from './chum-base.js';
+import {MESSAGE_TYPES} from './chum-base.js';
+import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
+import {createRequestFunctions} from './chum-importer-request-functions.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import type {BLOB, CLOB} from './recipes.js';
+import {exists} from './system/storage-base.js';
+import {createNeverFailAsyncErrorWrapper} from './util/function.js';
+import {createTrackingPromise, retry, serializeWithType} from './util/promise.js';
+import {isInteger, isObject, isString} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {isHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer');
 

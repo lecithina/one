@@ -8,20 +8,21 @@
 import type {ChildProcess} from 'child_process';
 import {fork} from 'child_process';
 
-import {createChum} from '../lib/chum-sync';
-import {closeInstance} from '../lib/instance';
-import {start as startLogger} from '../lib/logger';
-import {createMessageBus} from '../lib/message-bus';
-import type {Chum} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import type {AnyFunction} from '../lib/util/function';
-import type {AnyObject} from '../lib/util/object';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import {isObject} from '../lib/util/type-checks-basic';
-import {CONFIGURATION, FUNCTION} from './_chum-sync-common';
-import {createWsPromiObj} from './_chum-test-create-ws';
-import * as CommunicationServer from './_communication-server';
-import {init, objWithNumberValuesToReadableStr} from './_helpers';
+import {createChum} from '../lib/chum-sync.js';
+import {closeInstance} from '../lib/instance.js';
+import {start as startLogger} from '../lib/logger.js';
+import {createMessageBus} from '../lib/message-bus.js';
+import type {Chum} from '../lib/recipes.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import type {AnyFunction} from '../lib/util/function.js';
+import type {AnyObject} from '../lib/util/object.js';
+import {calculateIdHashOfObj} from '../lib/util/object.js';
+import {isObject} from '../lib/util/type-checks-basic.js';
+
+import {CONFIGURATION, FUNCTION} from './_chum-sync-common.js';
+import {createWsPromiObj} from './_chum-test-create-ws.js';
+import * as CommunicationServer from './_communication-server.js';
+import {init, objWithNumberValuesToReadableStr} from './_helpers.js';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 

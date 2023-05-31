@@ -61,9 +61,10 @@ import type {
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
-import {createError} from './errors';
-import type {HashAndIdHashAndTimestamp} from './object-graph-bottom-up-iterator';
-import {hasRecipe, isVersionedObjectType} from './object-recipes';
+
+import {createError} from './errors.js';
+import type {HashAndIdHashAndTimestamp} from './object-graph-bottom-up-iterator.js';
+import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import type {
     HashTypes,
     OneObjectInterfaces,
@@ -72,17 +73,17 @@ import type {
     OneUnversionedObjectTypeNames,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
-} from './recipes';
-import {STORAGE} from './storage-base-common';
-import {getIdHash} from './storage-id-hash-cache';
-import {readUTF8TextFile} from './system/storage-base';
-import type {LruMapObj} from './util/lru-map';
-import {createLruMap} from './util/lru-map';
-import {serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {looksLikeHash} from './util/type-checks';
-import {getNthVersionMapEntry} from './version-map-query';
-import type {VersionMapEntry} from './version-map-updater';
+} from './recipes.js';
+import {STORAGE} from './storage-base-common.js';
+import {getIdHash} from './storage-id-hash-cache.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import type {LruMapObj} from './util/lru-map.js';
+import {createLruMap} from './util/lru-map.js';
+import {serializeWithType} from './util/promise.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {looksLikeHash} from './util/type-checks.js';
+import {getNthVersionMapEntry} from './version-map-query.js';
+import type {VersionMapEntry} from './version-map-updater.js';
 
 async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,

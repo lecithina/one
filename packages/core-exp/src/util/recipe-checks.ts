@@ -26,7 +26,7 @@ interface CachedRuleProperties {
     optional: boolean;
 }
 
-import {createError} from '../errors';
+import {createError} from '../errors.js';
 import type {
     ArrayValue,
     BagValue,
@@ -42,11 +42,11 @@ import type {
     SetValue,
     StringValue,
     ValueType
-} from '../recipes';
-import {CORE_RECIPES} from '../recipes';
-import {stringifyWithCircles} from './sorted-stringify';
-import {isListItemType, ruleHasItemType} from './type-checks';
-import {getObjTypeName, isInteger, isNumber, isObject, isString} from './type-checks-basic';
+} from '../recipes.js';
+import {CORE_RECIPES} from '../recipes.js';
+import {stringifyWithCircles} from './sorted-stringify.js';
+import {getObjTypeName, isInteger, isNumber, isObject, isString} from './type-checks-basic.js';
+import {isListItemType, ruleHasItemType} from './type-checks.js';
 
 /**
  * @private

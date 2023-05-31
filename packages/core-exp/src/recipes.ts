@@ -1137,9 +1137,10 @@ import type {
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
-import type {CRDTImplementationNames} from './crdt/CRDTRegistry';
-import type {HexString} from './util/arraybuffer-to-and-from-hex-string';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+
+import type {CRDTImplementationNames} from './crdt/CRDTRegistry.js';
+import type {HexString} from './util/arraybuffer-to-and-from-hex-string.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
  * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more
