@@ -172,10 +172,10 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
 export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     idHash: SHA256IdHash<T>
 ): Promise<OneIdObjectInterfaces[T['$type$']]> {
-    logCall();
-
     const idObjMicrodata = await readUTF8TextFile(idHash);
-    return convertIdMicrodataToObject<T['$type$']>(idObjMicrodata);
+    const obj = convertIdMicrodataToObject<T['$type$']>(idObjMicrodata);
+    logCall('getObjectWithType', obj.$type$);
+    return obj;
 }
 
 /**

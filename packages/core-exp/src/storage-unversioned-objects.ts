@@ -138,8 +138,6 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
  * property is set to "FileNotFoundError" if the object does not exist.
  */
 export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): Promise<T> {
-    logCall();
-
     // Only the asynchronous function is inside the try block, convertObjToMicrodata() is
     // not because it is synchronous and if function throws it already produces a full stack
     // trace that we don't want to add anything to.
@@ -148,7 +146,9 @@ export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): 
     // NO TYPE GUARANTEE: During runtime hashes have no type-tag, so we cannot check if the type
     // given through the type annotation is correct. Only an additional parameter available at
     // runtime can achieve type safety: see getObjectWithType
-    return convertMicrodataToObject(microdata) as T;
+    const obj = convertMicrodataToObject(microdata) as T;
+    logCall('getObject', obj.$type$);
+    return obj;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options
@@ -189,8 +189,6 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     hash: SHA256Hash<OneObjectInterfaces[T]>,
     type: T | T[] | '*' = '*'
 ): Promise<OneObjectTypes> {
-    logCall();
-
     // Only the asynchronous function is inside the try block, microdata-to-object.js
     // convertMicrodataToObject() is not because it is synchronous and if function throws it
     // already produces a full stack trace that we don't want to add anything to.
@@ -202,6 +200,7 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // does not affect the JS behavior, this function was made extra in addition to getObject
     // instead of just having an optional "type" parameter there solely to benefit from type
     // checks, and this still works, when a type is given.
-
-    return convertMicrodataToObject(microdata, type);
+    const obj = convertMicrodataToObject(microdata, type);
+    logCall('getObjectWithType', obj.$type$);
+    return obj;
 }
