@@ -316,8 +316,7 @@ export async function createChumImporter({
         // DECOUPLE the actual processing so that the event handler returns right away. This
         // creates a response websocket message to the event-sending remote instance,
         // resolving its event promise. Our processing should be decoupled from the event.
-        // eslint-disable-next-line no-console,
-        processHashesDETACHED(data).catch(console.trace);
+        setTimeout((): Promise<void> => processHashesDETACHED(data), 0);
     });
 
     // TODO
