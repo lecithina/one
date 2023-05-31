@@ -50,7 +50,7 @@ import type {FileCreationStatus} from './storage-base-common';
 import {storeUTF8Clob} from './storage-blob';
 import {setIdHash} from './storage-id-hash-cache';
 import {readUTF8TextFile} from './system/storage-base';
-import {logCall} from './util/call-statistics';
+import {logCall} from './util/getobject-statistics.js';
 import {clone} from './util/clone-object';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
 import {createEventSource} from './util/one-event-source';

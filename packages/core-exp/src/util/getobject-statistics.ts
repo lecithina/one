@@ -5,6 +5,14 @@ const statistics = new Map<
 let enabled = false;
 let total = 0;
 
+/**
+ * Logs a call.
+ *
+ * Needs to be called by the getObject functions on each call.
+ *
+ * @param {string} functionName - Name of the function to log
+ * @param {string} type - Type of the object that was read
+ */
 export function logCall(functionName: string, type?: string): void {
     if (!enabled) {
         return;
@@ -60,6 +68,9 @@ export function logCall(functionName: string, type?: string): void {
     ++total;
 }
 
+/**
+ * Print statistics that were recorded.
+ */
 export function printStatistics(): void {
     // eslint-disable-next-line no-console
     console.log(`###### STATISTICS (total: ${total}) ######`);
@@ -98,19 +109,37 @@ export function printStatistics(): void {
     console.log('###### STATISTICS - END ######');
 }
 
+/**
+ * Reset the recorded statistics.
+ */
 export function resetStatistics(): void {
     statistics.clear();
     total = 0;
 }
 
-export function enableStatistics(): void {
-    enabled = true;
+/**
+ * Enables statistics recording.
+ *
+ * @param {boolean} e - If true enabled, if false disabled.
+ */
+export function enableStatistics(e = true): void {
+    enabled = e;
 }
 
-export function disableStatistics(): void {
-    enabled = false;
+/**
+ * Disables statistics recording.
+ *
+ * @param {boolean} d - If true disabled, if false enabled.
+ */
+export function disableStatistics(d = true): void {
+    enabled = !d;
 }
 
+/**
+ * Check if statistics recording is enabled.
+ *
+ * @returns {boolean}
+ */
 export function areStatisticsEnabled(): boolean {
     return enabled;
 }
