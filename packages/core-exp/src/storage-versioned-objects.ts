@@ -174,7 +174,7 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
 ): Promise<OneIdObjectInterfaces[T['$type$']]> {
     const idObjMicrodata = await readUTF8TextFile(idHash);
     const obj = convertIdMicrodataToObject<T['$type$']>(idObjMicrodata);
-    logCall('getObjectWithType', obj.$type$);
+    logCall('getIdObject', obj.$type$);
     return obj;
 }
 
