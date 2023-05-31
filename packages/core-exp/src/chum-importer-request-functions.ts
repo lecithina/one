@@ -49,14 +49,15 @@ export interface ImporterRequestFunctions {
 }
 
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
-import type {AccessibleObjectsRequestOptions} from './chum-base';
-import {MESSAGE_TYPES} from './chum-base';
-import {storeVersionedObjectCRDTMergeOnly} from './crdt';
-import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
-import {isVersionedObject} from './object-recipes';
+
+import type {AccessibleObjectsRequestOptions} from './chum-base.js';
+import {MESSAGE_TYPES} from './chum-base.js';
+import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
+import {storeVersionedObjectCRDTMergeOnly} from './crdt.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
+import {isVersionedObject} from './object-recipes.js';
 import type {
     BLOB,
     CLOB,
@@ -66,26 +67,26 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypes
-} from './recipes';
-import type {AnyObjectCreation, FileCreation} from './storage-base-common';
-import {storeUnversionedObject} from './storage-unversioned-objects';
-import type {IdFileCreation} from './storage-versioned-objects';
+} from './recipes.js';
+import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
+import {storeUnversionedObject} from './storage-unversioned-objects.js';
+import type {IdFileCreation} from './storage-versioned-objects.js';
 import {
     storeIdObject,
     storeVersionedObject,
     storeVersionedObjectOmitVersionMap
-} from './storage-versioned-objects';
-import {createCryptoHash} from './system/crypto-helpers';
-import {exists} from './system/storage-base';
-import {concatArrays} from './util/function';
-import {isIdObjMicrodata} from './util/object';
-import {findLinkedHashesInObject} from './util/object-find-links';
-import type {TrackingPromiseObj} from './util/promise';
-import {createTrackingPromise} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isFileCreationResult} from './util/type-checks';
-import {isString} from './util/type-checks-basic';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+} from './storage-versioned-objects.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {exists} from './system/storage-base.js';
+import {concatArrays} from './util/function.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {isIdObjMicrodata} from './util/object.js';
+import type {TrackingPromiseObj} from './util/promise.js';
+import {createTrackingPromise} from './util/promise.js';
+import {isString} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {isFileCreationResult} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer-request-functions');
 

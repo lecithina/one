@@ -5,8 +5,7 @@
  * @version 0.0.1
  */
 
-import {createError} from '../errors';
-import type {KeyPair, Nonce, PublicKey} from './encryption';
+import {createError} from '../errors.js';
 import {
     decrypt,
     decryptWithEmbeddedNonce,
@@ -14,9 +13,10 @@ import {
     encrypt,
     encryptAndEmbedNonce
 } from './encryption';
-import type {PublicSignKey, SignKeyPair} from './sign';
-import {sign} from './sign';
-import {SymmetricCryptoApi, SymmetricCryptoApiWithKeys} from './SymmetricCryptoApi';
+import type {KeyPair, Nonce, PublicKey} from './encryption.js';
+import type {PublicSignKey, SignKeyPair} from './sign.js';
+import {sign} from './sign.js';
+import {SymmetricCryptoApi, SymmetricCryptoApiWithKeys} from './SymmetricCryptoApi.js';
 
 /**
  * This api is a wrapper for crypto functions that operate on secret keys.

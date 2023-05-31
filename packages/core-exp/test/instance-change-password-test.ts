@@ -8,15 +8,15 @@
 
 import {expect} from 'chai';
 
-import {closeInstance, getInstanceIdHash} from '../lib/instance';
-import {changePassword} from '../lib/instance-change-password';
-import * as Logger from '../lib/logger';
-import {PLATFORMS} from '../lib/platforms';
-import {platform} from '../lib/system/platform';
-import {wait} from '../lib/util/promise';
+import {changePassword} from '../lib/instance-change-password.js';
+import {closeInstance, getInstanceIdHash} from '../lib/instance.js';
+import * as Logger from '../lib/logger.js';
+import {PLATFORMS} from '../lib/platforms.js';
+import {platform} from '../lib/system/platform.js';
+import {wait} from '../lib/util/promise.js';
 
-import * as StorageTestInit from './_helpers';
-import {isBrowser} from './_helpers';
+import * as StorageTestInit from './_helpers.js';
+import {isBrowser} from './_helpers.js';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 

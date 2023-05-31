@@ -12,7 +12,7 @@
  * @module
  */
 
-import {createError} from '../errors';
+import {createError} from '../errors.js';
 
 /**
  * Create a WebSocket object. On react-native and browser this is a native object, on node.js a

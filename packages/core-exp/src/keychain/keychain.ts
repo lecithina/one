@@ -5,19 +5,19 @@
  * @version 0.0.1
  */
 
-import type {CryptoApi} from '../crypto/CryptoApi';
-import type {KeyPair} from '../crypto/encryption';
-import {createKeyPair} from '../crypto/encryption';
-import type {SignKeyPair} from '../crypto/sign';
-import {createSignKeyPair} from '../crypto/sign';
-import {createError} from '../errors';
-import {createMessageBus} from '../message-bus';
-import type {Instance, Keys, Person} from '../recipes';
-import {getAllEntries} from '../reverse-map-query';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import {createCryptoApi, storeKeys} from './key-storage';
-import {hasSecretKeys} from './key-storage-secret';
-import {MasterKeyManager} from './master-key-manager';
+import type {CryptoApi} from '../crypto/CryptoApi.js';
+import type {KeyPair} from '../crypto/encryption.js';
+import {createKeyPair} from '../crypto/encryption.js';
+import type {SignKeyPair} from '../crypto/sign.js';
+import {createSignKeyPair} from '../crypto/sign.js';
+import {createError} from '../errors.js';
+import {createMessageBus} from '../message-bus.js';
+import type {Instance, Keys, Person} from '../recipes.js';
+import {getAllEntries} from '../reverse-map-query.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import {hasSecretKeys} from './key-storage-secret.js';
+import {createCryptoApi, storeKeys} from './key-storage.js';
+import {MasterKeyManager} from './master-key-manager.js';
 
 const MessageBus = createMessageBus('keychain-person');
 const masterKeyManager = new MasterKeyManager('keychain_masterkey', 'keychain_salt');

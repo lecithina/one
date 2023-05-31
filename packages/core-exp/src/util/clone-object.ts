@@ -15,8 +15,8 @@
  * @module
  */
 
-import type {AnyObject} from './object';
-import {isObject} from './type-checks-basic';
+import type {AnyObject} from './object.js';
+import {isObject} from './type-checks-basic.js';
 
 /**
  * The inner clone function.

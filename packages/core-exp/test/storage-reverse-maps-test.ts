@@ -3,36 +3,37 @@
 
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {extractIdObject} from '../lib/microdata-to-id-hash';
-import {ensureValidTypeName} from '../lib/object-recipes';
-import type {BLOB} from '../lib/recipes';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {extractIdObject} from '../lib/microdata-to-id-hash.js';
+import {ensureValidTypeName} from '../lib/object-recipes.js';
+import type {BLOB} from '../lib/recipes.js';
 import {
     getAllEntries,
     getAllIdObjectEntries,
     getOnlyLatestReferencingObjsHash
-} from '../lib/reverse-map-query';
-import {STORAGE} from '../lib/storage-base-common';
-import {readBlobAsArrayBuffer, storeUTF8Clob} from '../lib/storage-blob';
-import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects';
-import {createCryptoHash} from '../lib/system/crypto-helpers';
+} from '../lib/reverse-map-query.js';
+import {STORAGE} from '../lib/storage-base-common.js';
+import {readBlobAsArrayBuffer, storeUTF8Clob} from '../lib/storage-blob.js';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {createCryptoHash} from '../lib/system/crypto-helpers.js';
 import {
     listAllIdHashes,
     listAllObjectHashes,
     listAllReverseMapNames,
     readUTF8TextFile
-} from '../lib/system/storage-base';
-import {createFileWriteStream} from '../lib/system/storage-streams';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {ensureHash, isHash} from '../lib/util/type-checks';
-import {isString} from '../lib/util/type-checks-basic';
-import {getAllVersionMapEntries} from '../lib/version-map-query';
-import * as StorageTestInit from './_helpers';
-import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
+} from '../lib/system/storage-base.js';
+import {createFileWriteStream} from '../lib/system/storage-streams.js';
+import {isString} from '../lib/util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import {ensureHash, isHash} from '../lib/util/type-checks.js';
+import {getAllVersionMapEntries} from '../lib/version-map-query.js';
+
+import * as StorageTestInit from './_helpers.js';
+import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
 
 start({types: ['error']});
 

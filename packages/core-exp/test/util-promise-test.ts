@@ -3,7 +3,7 @@
 
 import {expect} from 'chai';
 
-import * as PromiseUtils from '../lib/util/promise';
+import * as PromiseUtils from '../lib/util/promise.js';
 
 describe('Promise helpers tests', () => {
     // Function is currently unused.

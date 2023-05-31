@@ -5,14 +5,16 @@
  */
 
 import {expect} from 'chai';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import type {Recipe} from '../lib/recipes';
-import {getObject} from '../lib/storage-unversioned-objects';
-import {ensureRecipeObj} from '../lib/util/recipe-checks';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import * as StorageTestInit from './_helpers';
+
+import type {CrdtRecipe} from '../lib/crdt-recipes.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import type {Recipe} from '../lib/recipes.js';
+import {getObject} from '../lib/storage-unversioned-objects.js';
+import {ensureRecipeObj} from '../lib/util/recipe-checks.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+
+import * as StorageTestInit from './_helpers.js';
 
 start({types: ['error', 'alert']});
 

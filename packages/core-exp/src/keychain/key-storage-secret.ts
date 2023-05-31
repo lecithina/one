@@ -19,15 +19,15 @@
  * @module
  */
 
-import type {SecretKey} from '../crypto/encryption';
-import {ensureSecretKey} from '../crypto/encryption';
-import type {SecretSignKey} from '../crypto/sign';
-import {ensureSecretSignKey} from '../crypto/sign';
-import type {Keys} from '../recipes';
-import {STORAGE} from '../storage-base-common';
-import {exists, readPrivateBinaryRaw, writePrivateBinaryRaw} from '../system/storage-base';
-import type {SHA256Hash} from '../util/type-checks';
-import type {MasterKeyManager} from './master-key-manager';
+import type {SecretKey} from '../crypto/encryption.js';
+import {ensureSecretKey} from '../crypto/encryption.js';
+import type {SecretSignKey} from '../crypto/sign.js';
+import {ensureSecretSignKey} from '../crypto/sign.js';
+import type {Keys} from '../recipes.js';
+import {STORAGE} from '../storage-base-common.js';
+import {exists, readPrivateBinaryRaw, writePrivateBinaryRaw} from '../system/storage-base.js';
+import type {SHA256Hash} from '../util/type-checks.js';
+import type {MasterKeyManager} from './master-key-manager.js';
 
 /**
  * Filename for a secret encryption key of a person.

@@ -19,7 +19,7 @@
  * @module
  */
 
-import {createError} from './errors';
+import {createError} from './errors.js';
 import type {
     OneObjectTypeNames,
     OneObjectTypes,
@@ -27,11 +27,11 @@ import type {
     OneVersionedObjectTypes,
     Recipe,
     RecipeRule
-} from './recipes';
-import {CORE_RECIPES} from './recipes';
-import {clone} from './util/clone-object';
-import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks';
-import {isObject} from './util/type-checks-basic';
+} from './recipes.js';
+import {CORE_RECIPES} from './recipes.js';
+import {clone} from './util/clone-object.js';
+import {ensureRecipeObj, isRuleInheritanceWithOptions} from './util/recipe-checks.js';
+import {isObject} from './util/type-checks-basic.js';
 
 /**
  * In addition to ONE object type names declared in recipes we have one type with the meaning of
@@ -189,7 +189,7 @@ export function getRecipe(type: OneObjectTypeNames): Recipe {
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```javascript
- * import * as ObjectRecipes from 'one.core/lib/object-recipes';
+ * import * as ObjectRecipes from 'one.core/lib/object-recipes.js';
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipeToRuntime({

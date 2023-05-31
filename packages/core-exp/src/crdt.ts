@@ -24,11 +24,11 @@ import {
     isCrdtMetaObjectForCrdtObjectTypeName,
     isCrdtMetaObjectTypeNameForCrdtObjectTypeName,
     isCrdtTypeName
-} from './crdt-recipes';
-import {getCrdtImplementation} from './crdt/CRDTRegistry';
-import {createError} from './errors';
-import {parseHeader} from './microdata-to-object';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
+} from './crdt-recipes.js';
+import {getCrdtImplementation} from './crdt/CRDTRegistry.js';
+import {createError} from './errors.js';
+import {parseHeader} from './microdata-to-object.js';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes.js';
 import type {
     CRDTMetaData,
     MetaObjectList,
@@ -40,25 +40,29 @@ import type {
     OneUnversionedObjectTypes,
     Recipe,
     RecipeRule
-} from './recipes';
-import {CREATION_STATUS} from './storage-base-common';
-import {getObject, getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects';
-import type {VersionedObjectResult} from './storage-versioned-objects';
+} from './recipes.js';
+import {CREATION_STATUS} from './storage-base-common.js';
+import {
+    getObject,
+    getObjectWithType,
+    storeUnversionedObject
+} from './storage-unversioned-objects.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {
     getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject,
     storeVersionedObjectOmitVersionMap,
     versionedObjEvent
-} from './storage-versioned-objects';
-import {readUTF8TextFile} from './system/storage-base';
-import {iterateArrayFromEnd} from './util/function';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
-import {serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks';
-import {isObject} from './util/type-checks-basic';
-import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
+} from './storage-versioned-objects.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {iterateArrayFromEnd} from './util/function.js';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
+import {serializeWithType} from './util/promise.js';
+import {isObject} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks.js';
+import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater.js';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
