@@ -80,15 +80,36 @@ export function printStatistics(): void {
 
     // #### Build function based call statistic ####
 
-    const functionMap = new Map<string, number>();
+    const functionMap = new Map<
+        string,
+        {
+            callCount: number;
+            callStackCount: number;
+        }
+    >();
 
     for (const [_callStack, stats] of data) {
-        functionMap.set(stats.functionName, (functionMap.get(stats.functionName) || 0) + 1);
+        let e = functionMap.get(stats.functionName);
+
+        if (e === undefined) {
+            e = {
+                callCount: 0,
+                callStackCount: 0
+            };
+            functionMap.set(stats.functionName, e);
+        }
+
+        e.callCount += stats.count;
+        e.callStackCount += 1;
     }
 
     for (const [functionName, count] of functionMap) {
         // eslint-disable-next-line no-console
-        console.log(`  ${functionName.padEnd(20, ' ')}: ${count}`);
+        console.log(
+            `  ${functionName.padEnd(20, ' ')} - calls ${count.callCount}, unique call stacks: ${
+                count.callStackCount
+            }`
+        );
     }
 
     // #### Build call stacks ####
