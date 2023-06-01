@@ -13,7 +13,7 @@
 import {scrypt as nativeScrypt} from 'crypto';
 import {TextEncoder} from 'util';
 
-import {createError} from '../errors.js';
+import {createError} from '../../errors.js';
 
 /**
  * On node.js this is the promisified version of that platforms crypto module's asynchronous

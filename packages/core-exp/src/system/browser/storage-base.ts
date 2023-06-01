@@ -82,23 +82,23 @@ export interface IndexedDBEvent {
     message: string;
 }
 
-import {createError} from '../errors.js';
-import type {HashTypes, Instance} from '../recipes.js';
+import {createError} from '../../errors.js';
+import type {HashTypes, Instance} from '../../recipes.js';
 import type {
     FileCreationStatus,
     InitStorageOptions,
     StorageDirTypes
-} from '../storage-base-common.js';
-import {CREATION_STATUS, STORAGE} from '../storage-base-common.js';
-import {getTypeFromMicrodata} from '../util/object.js';
-import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source.js';
-import {createEventSource} from '../util/one-event-source.js';
-import {wait} from '../util/promise.js';
-import {stringify} from '../util/sorted-stringify.js';
-import {substrForceMemCopy} from '../util/string.js';
-import {isInteger, isString} from '../util/type-checks-basic.js';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
-import {isHash} from '../util/type-checks.js';
+} from '../../storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from '../../storage-base-common.js';
+import {getTypeFromMicrodata} from '../../util/object.js';
+import type {OneEventSource, OneEventSourceConsumer} from '../../util/one-event-source.js';
+import {createEventSource} from '../../util/one-event-source.js';
+import {wait} from '../../util/promise.js';
+import {stringify} from '../../util/sorted-stringify.js';
+import {substrForceMemCopy} from '../../util/string.js';
+import {isInteger, isString} from '../../util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from '../../util/type-checks.js';
+import {isHash} from '../../util/type-checks.js';
 import {
     _changeStoragePassword,
     decrypt,
@@ -188,7 +188,7 @@ export function getBaseDirOrName(): string {
 
 /**
  * **BROWSER ONLY**
- * This function is not part of the public ONE API. It is exported for other one.core system-browser
+ * This function is not part of the public ONE API. It is exported for other one.core browser
  * storage modules.
  * @internal
  * @static

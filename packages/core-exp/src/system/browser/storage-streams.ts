@@ -15,23 +15,23 @@ import {
     toByteArray as toByteArrayFromBase64
 } from 'base64-js';
 
-import {createError} from '../errors.js';
-import type {BLOB, CLOB, HashTypes} from '../recipes.js';
+import {createError} from '../../errors.js';
+import type {BLOB, CLOB, HashTypes} from '../../recipes.js';
 import type {
     FileCreation,
     FileCreationStatus,
     SimpleReadStream,
     SimpleWriteStream,
     StorageDirTypes
-} from '../storage-base-common.js';
-import {STORAGE} from '../storage-base-common.js';
-import {concatenateArrayBuffers} from '../storage-blob.js';
-import type {OneEventSource} from '../util/one-event-source.js';
-import {createEventSource} from '../util/one-event-source.js';
-import type {TrackingPromiseObj} from '../util/promise.js';
-import {createTrackingPromise} from '../util/promise.js';
-import {isString} from '../util/type-checks-basic.js';
-import type {SHA256Hash} from '../util/type-checks.js';
+} from '../../storage-base-common.js';
+import {STORAGE} from '../../storage-base-common.js';
+import {concatenateArrayBuffers} from '../../storage-blob.js';
+import type {OneEventSource} from '../../util/one-event-source.js';
+import {createEventSource} from '../../util/one-event-source.js';
+import type {TrackingPromiseObj} from '../../util/promise.js';
+import {createTrackingPromise} from '../../util/promise.js';
+import {isString} from '../../util/type-checks-basic.js';
+import type {SHA256Hash} from '../../util/type-checks.js';
 import {createCryptoHash} from './crypto-helpers.js';
 import {getDbInstance, shouldBeEncrypted, writeUTF8TextFile} from './storage-base.js';
 import {decrypt, encryptKey} from './storage-crypto.js';

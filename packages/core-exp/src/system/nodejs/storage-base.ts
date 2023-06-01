@@ -41,19 +41,19 @@ import {
 } from 'fs/promises';
 import {join, sep} from 'path';
 
-import {createError} from '../errors.js';
-import type {HashTypes, Instance} from '../recipes.js';
+import {createError} from '../../errors.js';
+import type {HashTypes, Instance} from '../../recipes.js';
 import type {
     FileCreationStatus,
     InitStorageOptions,
     StorageDirTypes
-} from '../storage-base-common.js';
-import {CREATION_STATUS, STORAGE} from '../storage-base-common.js';
-import {flat} from '../util/function.js';
-import {getTypeFromMicrodata} from '../util/object.js';
-import {isInteger, isString} from '../util/type-checks-basic.js';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
-import {isHash} from '../util/type-checks.js';
+} from '../../storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from '../../storage-base-common.js';
+import {flat} from '../../util/function.js';
+import {getTypeFromMicrodata} from '../../util/object.js';
+import {isInteger, isString} from '../../util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from '../../util/type-checks.js';
+import {isHash} from '../../util/type-checks.js';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 
