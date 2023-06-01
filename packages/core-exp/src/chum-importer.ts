@@ -54,7 +54,7 @@ import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB} from './recipes.js';
 import {exists} from './system/storage-base.js';
 import {createNeverFailAsyncErrorWrapper} from './util/function.js';
-import {createTrackingPromise, retry, serializeWithType} from './util/promise.js';
+import {createTrackingPromise, retry} from './util/promise.js';
 import {isInteger, isObject, isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isHash} from './util/type-checks.js';
@@ -316,16 +316,7 @@ export async function createChumImporter({
         // DECOUPLE the actual processing so that the event handler returns right away. This
         // creates a response websocket message to the event-sending remote instance,
         // resolving its event promise. Our processing should be decoupled from the event.
-        setTimeout(
-            serializeWithType,
-            0,
-            // Using a fixed string serializes across all connections, if there is more
-            // than one. That's probably desirable depending on the impact of system and
-            // network load. For per-connection parallelism we need to add a
-            // per-connection string.
-            'ACCESSIBLE_OBJECTS_EVENT',
-            (): Promise<void> => processHashesDETACHED(data)
-        );
+        setTimeout((): Promise<void> => processHashesDETACHED(data), 0);
     });
 
     // TODO
