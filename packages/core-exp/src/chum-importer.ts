@@ -139,7 +139,9 @@ function createProcessHashesFn(
 
         MessageBus.send(
             'log',
-            `[${connId}] Process ${list.length} received hashes, timestamp: ${timestamp}`
+            `[${connId}] Process ${
+                list.length
+            } received hashes, timestamp: ${timestamp}, hashes: [${list.map(o => o[0])}]`
         );
 
         let existsCount = 0;
