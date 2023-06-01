@@ -327,10 +327,10 @@ describe('ChumSync Alice tests', () => {
                 throw new Error('Bob is not connected');
             }
 
-            MessageBus.send(
-                'log',
-                'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
-            );
+            // MessageBus.send(
+            //     'log',
+            //     'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
+            // );
 
             BobsProcess.send({
                 type,
