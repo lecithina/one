@@ -1,8 +1,21 @@
+/**
+ * @author Erik Haßlmeyer <erik@refinio.com>
+ * @copyright REFINIO GmbH 2023
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+// If false, no statistics will be generated
+let enabled = false;
+
+// Statistics accumulator
+// Maps from call stack string to statistic values
 const statistics = new Map<
     string,
     {count: number; functionName: string; types: Map<string, number>}
 >();
-let enabled = false;
+
+// Total number of getObject calls
 let total = 0;
 
 /**
