@@ -1,10 +1,11 @@
 {
     "compilerOptions": {
-        "allowJs": true,
+        "allowJs": false,
         "alwaysStrict": true,
         "allowUnreachableCode": false,
-        "checkJs": true,
-        "composite": true,
+        "checkJs": false,
+        "composite": false,
+        "incremental": true,
         "declaration": true,
         "declarationDir": "./",
         "declarationMap": true,
