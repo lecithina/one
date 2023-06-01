@@ -20,17 +20,9 @@
  * @file Build project files for nodejs, React-Native or for browsers, and strip type annotations.
  */
 
-const fs = require('fs');
-const {basename, dirname, join, sep, normalize} = require('path');
+const {basename, dirname, join, sep} = require('path');
 
-const {rm} = fs.promises;
-
-const {addBabelPlugin, transformAndWriteJsFile, build} = require('./_build-common');
-const {
-    copyPlatformSystemToSystemFolder,
-    removePlatformSystemFolders
-} = require('./_install-common');
-const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform.js');
+const {addBabelPlugin, transformAndWriteJsFile, build} = require('./_build-common.js');
 
 /**
  * @returns {void}
@@ -77,19 +69,6 @@ Options:
   Scope: "Current File" (with any scope that contains more than one file build.js will be
          called for every file in that scope, even if only one file changed)
     `);
-}
-
-/**
- * The target platform. This determines which src/system-* folder is used and becomes
- * targetDir/system/
- * @returns {Promise<'nodejs'|'browser'>}
- */
-async function getSystem() {
-    return process.argv.includes('nodejs')
-        ? 'nodejs'
-        : process.argv.includes('browser')
-        ? 'browser'
-        : (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
 }
 
 /**
@@ -147,26 +126,17 @@ function calledForSingleFile() {
  * @returns {Promise<void>}
  */
 async function run() {
-    const system = await getSystem();
     const targetDir = getTargetDir();
     const moduleTarget = determineModuleTarget(); // Call with side effect
     const singleFile = calledForSingleFile();
     const singleFileLog = singleFile === '' ? '*' : singleFile;
 
-    console.log(
-        `########## one.core: Build ${singleFileLog} (${moduleTarget}/${system}) ##########`
-    );
+    console.log(`########## one.core: Build ${singleFileLog} (${moduleTarget} ##########`);
 
     if (singleFile === '') {
         await build(moduleTarget);
-        await copyPlatformSystemToSystemFolder(system);
-        await removePlatformSystemFolders();
     } else {
         addBabelPlugin(moduleTarget);
-
-        if (singleFile.startsWith('src/system') && !singleFile.startsWith(`src/system-${system}`)) {
-            return;
-        }
 
         let destination = join(targetDir, dirname(singleFile).replace(/^src[\\/]?/, ''));
 
@@ -174,24 +144,15 @@ async function run() {
             destination = destination.replace(targetDir + sep, '');
         }
 
-        if (normalize(singleFile).startsWith(normalize(join('src', `system-${system}`)))) {
-            destination = join(targetDir, 'system');
-        }
-
         await transformAndWriteJsFile(
             destination,
             dirname(singleFile),
             basename(singleFile),
-            system,
             moduleTarget
         );
-
-        await rm(join(targetDir, `system-${system}`), {recursive: true, force: true});
     }
 
-    console.log(
-        `########## one.core: End build ${singleFileLog} (${moduleTarget}/${system}) ##########`
-    );
+    console.log(`########## one.core: End build ${singleFileLog} (${moduleTarget}}) ##########`);
 }
 
 if (

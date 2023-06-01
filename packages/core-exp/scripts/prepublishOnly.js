@@ -17,7 +17,7 @@
 
 const {rm} = require('fs/promises');
 
-const {generateDocumentation} = require('./_install-common');
+const {generateDocumentation} = require('./_install-common.js');
 
 async function run() {
     await rm('lib', {recursive: true, force: true});

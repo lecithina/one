@@ -15,29 +15,16 @@
 
 'use strict';
 
-const {
-    copyPlatformSystemToSystemFolderIfExists,
-    removePlatformSystemFolders,
-    cwdEndsWith,
-    buildIfNotBuilt
-} = require('./_install-common');
-const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
+const {buildIfNotBuilt} = require('./_install-common.js');
 
 async function run() {
-    const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
-
-    console.log(`########## one.core: Install (${system}) ##########`);
+    console.log('########## one.core: Install ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
     await buildIfNotBuilt('commonjs');
-    await copyPlatformSystemToSystemFolderIfExists(system);
 
-    if (await cwdEndsWith('node_modules/@refinio/one.core')) {
-        await removePlatformSystemFolders();
-    }
-
-    console.log(`########## one.core: End install (${system}) ##########\n`);
+    console.log('########## one.core: End install ##########\n');
 }
 
 run().catch(err => {
