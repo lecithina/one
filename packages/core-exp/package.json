@@ -10,7 +10,7 @@
         "type": "git",
         "url": "git+https://github.com/refinio/one.core.git"
     },
-    "type": "commonjs",
+    "type": "module",
     "bugs": {
         "url": "https://github.com/refinio/one.core/issues"
     },
@@ -35,7 +35,6 @@
         "scripts/_helpers.js",
         "scripts/_install-common.js",
         "scripts/install.js",
-        "scripts/storageStatistics.js",
         "tsconfig.json"
     ],
     "mocha": {
