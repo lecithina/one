@@ -12,11 +12,6 @@
  */
 
 import {createError} from './errors.js';
-import {
-    ID_LINK_ITERATION,
-    ID_LINK_ITERATION_VALUES,
-    STOP_ITERATOR_ERROR
-} from './object-graph-bottom-up-iterator';
 import type {
     IteratorCbParam,
     IteratorCbParamBlobType,
@@ -24,6 +19,11 @@ import type {
     IteratorCbParamIdType,
     IteratorCbParamObjType,
     ObjectGraphIteratorOptions
+} from './object-graph-bottom-up-iterator.js';
+import {
+    ID_LINK_ITERATION,
+    ID_LINK_ITERATION_VALUES,
+    STOP_ITERATOR_ERROR
 } from './object-graph-bottom-up-iterator.js';
 import {HashLinkType} from './object-to-microdata.js';
 import type {BLOB, CLOB, HashTypes} from './recipes.js';
