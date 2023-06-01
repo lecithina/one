@@ -4,7 +4,7 @@
         "alwaysStrict": true,
         "allowUnreachableCode": false,
         "checkJs": false,
-        "composite": false,
+        "composite": true,
         "incremental": true,
         "declaration": true,
         "declarationDir": "./",
