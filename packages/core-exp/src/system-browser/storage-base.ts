@@ -82,19 +82,23 @@ export interface IndexedDBEvent {
     message: string;
 }
 
-import {createError} from '../errors';
-import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
-import {CREATION_STATUS, STORAGE} from '../storage-base-common';
-import {getTypeFromMicrodata} from '../util/object';
-import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source';
-import {createEventSource} from '../util/one-event-source';
-import {wait} from '../util/promise';
-import {stringify} from '../util/sorted-stringify';
-import {substrForceMemCopy} from '../util/string';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import {isHash} from '../util/type-checks';
-import {isInteger, isString} from '../util/type-checks-basic';
+import {createError} from '../errors.js';
+import type {HashTypes, Instance} from '../recipes.js';
+import type {
+    FileCreationStatus,
+    InitStorageOptions,
+    StorageDirTypes
+} from '../storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from '../storage-base-common.js';
+import {getTypeFromMicrodata} from '../util/object.js';
+import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source.js';
+import {createEventSource} from '../util/one-event-source.js';
+import {wait} from '../util/promise.js';
+import {stringify} from '../util/sorted-stringify.js';
+import {substrForceMemCopy} from '../util/string.js';
+import {isInteger, isString} from '../util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import {isHash} from '../util/type-checks.js';
 import {
     _changeStoragePassword,
     decrypt,
@@ -103,7 +107,7 @@ import {
     encryptKey,
     getApproxSize,
     initEncryption
-} from './storage-crypto';
+} from './storage-crypto.js';
 
 // NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
 // systems based on a filesystem simply use the

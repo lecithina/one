@@ -2,12 +2,12 @@
 
 import {expect} from 'chai';
 
-import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
-import type {OneObjectTypes} from '../lib/recipes';
-import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object';
+import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object.js';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
+import type {OneObjectTypes} from '../lib/recipes.js';
+import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object.js';
 
-import {addTestTypes} from './_register-types';
+import {addTestTypes} from './_register-types.js';
 
 describe('Microdata to Object conversion tests', () => {
     before(() => {

@@ -83,7 +83,7 @@ interface QueueItem<T> {
     };
 */
 
-import {createError} from '../errors';
+import {createError} from '../errors.js';
 
 /**
  * Creates a queue instance that uses a singly linked list

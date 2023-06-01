@@ -13,16 +13,16 @@
 
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 
-import {createError} from './errors';
-import type {ParseContext} from './microdata-to-object';
-import {findClosingTag, parseHeader} from './microdata-to-object';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypeFromRule} from './object-to-microdata';
-import type {OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes';
-import {createCryptoHash} from './system/crypto-helpers';
-import {readUTF8TextFile} from './system/storage-base';
-import {ID_OBJECT_ATTR} from './util/object';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+import {createError} from './errors.js';
+import type {ParseContext} from './microdata-to-object.js';
+import {findClosingTag, parseHeader} from './microdata-to-object.js';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes.js';
+import {getHashLinkTypeFromRule} from './object-to-microdata.js';
+import type {OneObjectTypeNames, OneVersionedObjectTypeNames} from './recipes.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {ID_OBJECT_ATTR} from './util/object.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 const ITEMPROP_START = '<span itemprop="';
 const ITEMPROP_END = '</span>';

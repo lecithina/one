@@ -12,8 +12,7 @@ import {
     memoize,
     throttleWithFixedDelay
 } from '../lib/util/function.js';
-
-import {wait} from '../lib/util/promise';
+import {wait} from '../lib/util/promise.js';
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Function helpers tests', () => {

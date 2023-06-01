@@ -46,12 +46,12 @@ export interface WebsocketResponseHandler {
     cancelWriteStreams: () => void;
 }
 
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import type {BLOB} from './recipes';
-import type {FileCreation, SimpleWriteStream} from './storage-base-common';
-import {createFileWriteStream} from './system/storage-streams';
-import {isFunction, isObject} from './util/type-checks-basic';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import type {BLOB} from './recipes.js';
+import type {FileCreation, SimpleWriteStream} from './storage-base-common.js';
+import {createFileWriteStream} from './system/storage-streams.js';
+import {isFunction, isObject} from './util/type-checks-basic.js';
 import type {
     MsgRequestErrorObject,
     MsgRequestTypes,
@@ -60,7 +60,7 @@ import type {
     MsgResponseStreamObject,
     MsgResponseTypes,
     RequestData
-} from './websocket-promisifier';
+} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 

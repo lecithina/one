@@ -64,15 +64,15 @@ import type {
     AccessCacheIteratorFn,
     HashesCollectorFn,
     ProcessAccessObjsDataFn
-} from './chum-exporter-find-objects';
-import {createMessageBus} from './message-bus';
-import {iterateGraphFromObjectBottomUp} from './object-graph-bottom-up-iterator';
-import type {Access, Group, IdAccess, Person} from './recipes';
-import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
-import type {VersionedObjectResult} from './storage-versioned-objects';
-import {onVersionedObj} from './storage-versioned-objects';
-import {createNeverFailAsyncErrorWrapper} from './util/function';
-import type {SHA256IdHash} from './util/type-checks';
+} from './chum-exporter-find-objects.js';
+import {createMessageBus} from './message-bus.js';
+import {iterateGraphFromObjectBottomUp} from './object-graph-bottom-up-iterator.js';
+import type {Access, Group, IdAccess, Person} from './recipes.js';
+import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import {onVersionedObj} from './storage-versioned-objects.js';
+import {createNeverFailAsyncErrorWrapper} from './util/function.js';
+import type {SHA256IdHash} from './util/type-checks.js';
 
 const MessageBus = createMessageBus('chum-exporter-storage-monitor');
 

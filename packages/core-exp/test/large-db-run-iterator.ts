@@ -5,18 +5,20 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import {closeInstance} from '../lib/instance';
-import {start as startLogger} from '../lib/logger';
+import {closeInstance} from '../lib/instance.js';
+import {start as startLogger} from '../lib/logger.js';
 import {
     ID_LINK_ITERATION,
     iterateGraphFromObjectBottomUp
-} from '../lib/object-graph-bottom-up-iterator';
-import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator';
-import {getAllEntries} from '../lib/reverse-map-query';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import {CONFIGURATION} from './_chum-sync-common';
-import {humanReadablyByteCount, init, objWithNumberValuesToReadableStr} from './_helpers';
+} from '../lib/object-graph-bottom-up-iterator.js';
+import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
+import {getAllEntries} from '../lib/reverse-map-query.js';
+import {calculateIdHashOfObj} from '../lib/util/object.js';
 
+import {CONFIGURATION} from './_chum-sync-common.js';
+import {humanReadablyByteCount, init, objWithNumberValuesToReadableStr} from './_helpers.js';
+
+// const MessageBus = createMessageBus('test:chum-sync-alice');
 // const MessageBus = createMessageBus('test:chum-sync-alice');
 
 // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});

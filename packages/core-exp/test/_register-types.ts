@@ -1,4 +1,4 @@
-import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes';
+import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes.js';
 import type {
     BLOB,
     CLOB,
@@ -7,9 +7,9 @@ import type {
     Person,
     Recipe,
     RecipeRule
-} from '../lib/recipes';
-import type {AnyObject} from '../lib/util/object';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
+} from '../lib/recipes.js';
+import type {AnyObject} from '../lib/util/object.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {

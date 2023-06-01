@@ -1,8 +1,8 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
 
-import type {ChumApi, ChumSyncOptions} from '../lib/chum-sync';
-import {createChum} from '../lib/chum-sync';
-import type {Instance, Person} from '../lib/recipes';
+import type {ChumApi, ChumSyncOptions} from '../lib/chum-sync.js';
+import {createChum} from '../lib/chum-sync.js';
+import type {Instance, Person} from '../lib/recipes.js';
 
 // string values because the debug output is much easier to read
 export const FUNCTION = {

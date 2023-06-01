@@ -29,10 +29,10 @@
 import {unlink} from 'fs/promises';
 import {join} from 'path';
 
-import {createError} from '../errors';
-import type {StorageDirTypes} from '../storage-base-common';
-import {STORAGE} from '../storage-base-common';
-import {getStorageDirForFileType} from './storage-base';
+import {createError} from '../errors.js';
+import type {StorageDirTypes} from '../storage-base-common.js';
+import {STORAGE} from '../storage-base-common.js';
+import {getStorageDirForFileType} from './storage-base.js';
 
 /**
  * This method removes a file from storage. If the file does not exist, nothing happens, no error

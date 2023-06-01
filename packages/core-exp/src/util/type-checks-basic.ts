@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import type {AnyFunction} from './function';
+import type {AnyFunction} from './function.js';
 
 /**
  * A module with functions that perform runtime type checks. There are very simple checks such

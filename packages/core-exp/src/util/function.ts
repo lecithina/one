@@ -130,8 +130,8 @@ export interface ThrottledFunction {
     throttled: () => void;
 }
 
-import {createError} from '../errors';
-import {isFunction} from './type-checks-basic';
+import {createError} from '../errors.js';
+import {isFunction} from './type-checks-basic.js';
 
 /**
  * This function creates an asynchronous wrapper (function) that catches exceptions thrown by the

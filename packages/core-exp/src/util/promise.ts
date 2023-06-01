@@ -57,6 +57,10 @@ export interface TrackingPromiseObj<T> {
  */
 export type AllSettled<T> = {value: T; status: 'fulfilled'} | {reason: Error; status: 'rejected'};
 
+import {createError} from '../errors.js';
+import {createMessageBus} from '../message-bus.js';
+import {isFunction, isObject} from './type-checks-basic.js';
+
 /**
  * The possible string constant values of {@link AllSettled|`Promise.allSettled` results}.
  * It is made available as export from
@@ -71,10 +75,6 @@ export const AllSettledStatus = {
     FULFILLED: 'fulfilled',
     REJECTED: 'rejected'
 } as const;
-
-import {createError} from '../errors';
-import {createMessageBus} from '../message-bus';
-import {isFunction, isObject} from './type-checks-basic';
 
 const MessageBus = createMessageBus('util/promise');
 

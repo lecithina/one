@@ -10,9 +10,9 @@
  * This module implements the CRDT LWWRegister algorithm.
  * @module
  */
-import {convertValue} from '../object-to-microdata';
-import type {RecipeRule} from '../recipes';
-import type {CRDTImplementation} from './CRDTImplementation';
+import {convertValue} from '../object-to-microdata.js';
+import type {RecipeRule} from '../recipes.js';
+import type {CRDTImplementation} from './CRDTImplementation.js';
 
 /**
  * The structure of the metadata of this crdt.
