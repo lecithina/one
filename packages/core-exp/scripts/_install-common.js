@@ -18,13 +18,11 @@
  * @file These file provides helper functions for the install-step. Note that you are not
  * allowed to use dev-dependencies here, because they are not always available when installing.
  */
-const fs = require('fs');
+const {rm} = require('fs/promises');
 const {join, normalize, sep} = require('path');
 const {execSync} = require('child_process');
 
-const {cp, rm} = fs.promises;
-
-const {fileExists} = require('./_helpers');
+const {fileExists} = require('./_helpers.js');
 
 /**
  * Generate documentation in doc/ folder.
@@ -48,56 +46,6 @@ async function generateDocumentation() {
 async function generateDocumentationIfNotExist() {
     if (!(await fileExists(join('doc', 'API')))) {
         await generateDocumentation();
-    }
-}
-
-/**
- * Copy the system-${system}/ folder to system/ and overwrite system/ if it exists.
- *
- * @param {'browser' | 'nodejs'} system
- * @returns {Promise<void>}
- */
-async function copyPlatformSystemToSystemFolder(system) {
-    const source = join('lib', `system-${system}`);
-    const target = join('lib', 'system');
-
-    console.log(`=> Copy folder ${source} to ${target}`);
-
-    await rm(target, {recursive: true, force: true});
-    await cp(source, target, {
-        recursive: true,
-        force: true
-    });
-}
-
-/**
- * Copy the system-${system}/ folder to system/ and overwrite system/ if it exists.
- *
- * Does nothing if system-${system} folder does not exist.
- *
- * @param {'browser' | 'nodejs'} system
- * @returns {Promise<void>}
- */
-async function copyPlatformSystemToSystemFolderIfExists(system) {
-    const source = join('lib', `system-${system}`);
-
-    if (!(await fileExists(source))) {
-        return;
-    }
-
-    await copyPlatformSystemToSystemFolder(system);
-}
-
-/**
- * Remove the system-nodejs and system-browser.
- *
- * @returns {Promise<void>}
- */
-async function removePlatformSystemFolders() {
-    for (const system of ['nodejs', 'browser']) {
-        const folder = `system-${system}`;
-        console.log(`=> Remove folder ${folder}`);
-        await rm(join('lib', folder), {recursive: true, force: true});
     }
 }
 
@@ -133,15 +81,12 @@ async function buildIfNotBuilt(moduleSystem) {
     if (!(await fileExists('lib'))) {
         // Require it only on-demand, because this line requires dev-dependencies. If
         // dev-dependencies are missing this will fail badly.
-        const {build} = require('./_build-common');
+        const {build} = require('./_build-common.js');
         await build(moduleSystem);
     }
 }
 
 exports.generateDocumentation = generateDocumentation;
 exports.generateDocumentationIfNotExist = generateDocumentationIfNotExist;
-exports.copyPlatformSystemToSystemFolder = copyPlatformSystemToSystemFolder;
-exports.copyPlatformSystemToSystemFolderIfExists = copyPlatformSystemToSystemFolderIfExists;
-exports.removePlatformSystemFolders = removePlatformSystemFolders;
 exports.cwdEndsWith = cwdEndsWith;
 exports.buildIfNotBuilt = buildIfNotBuilt;

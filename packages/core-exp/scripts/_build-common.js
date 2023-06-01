@@ -85,7 +85,7 @@ function addBabelPlugin(plugin) {
 
         default:
             throw new Error(
-                'Option -m detected but no valid module system string (see usage with -h)'
+                'Option -m detected but no valid module-system string (see usage with -h)'
             );
     }
 }
@@ -125,11 +125,10 @@ function transform(code, options) {
  * @param {string} targetDir - Where to write the transpiled file to
  * @param {string} srcDir - Directory relative to PROJECT_ROOT
  * @param {string} file - The filename without path
- * @param {('nodejs'|'browser'|undefined)} system - nodejs, browser
  * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
-async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget) {
+async function transformAndWriteJsFile(targetDir, srcDir, file, moduleTarget) {
     if (!file.endsWith('.ts')) {
         return;
     }
@@ -155,10 +154,7 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
     } else {
         BABEL_OPTS.filename = file;
 
-        const fileExtension =
-            targetDir !== 'test' && system === 'nodejs' && moduleTarget === 'es2015'
-                ? '.mjs'
-                : '.js';
+        const fileExtension = targetDir !== 'test' && moduleTarget === 'es2015' ? '.mjs' : '.js';
 
         console.log(`Processing file ${join(srcDir, file)} ⇒ ${destination}${fileExtension}`);
 
@@ -177,11 +173,10 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTa
 /**
  * @param {string} srcDir
  * @param {string} targetDir
- * @param {('nodejs'|'browser'|undefined)} system - nodejs, browser, undefined: build for PUBLISH
  * @param {string} moduleTarget - One of commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
-async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
+async function processAllFiles(srcDir, targetDir, moduleTarget) {
     console.log(`=> Processing directory ${srcDir}...`);
 
     const files = await readdir(srcDir);
@@ -190,21 +185,9 @@ async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
         const stats = fs.statSync(join(srcDir, file));
 
         if (stats.isDirectory()) {
-            if (
-                system === undefined ||
-                file.includes('system-' + system) ||
-                // Ignore src/system/ dummy-stubs folder
-                !file.startsWith('system')
-            ) {
-                await processAllFiles(
-                    join(srcDir, file),
-                    join(targetDir, file),
-                    system,
-                    moduleTarget
-                );
-            }
+            await processAllFiles(join(srcDir, file), join(targetDir, file), moduleTarget);
         } else {
-            await transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget);
+            await transformAndWriteJsFile(targetDir, srcDir, file, moduleTarget);
         }
     }
 }
@@ -264,13 +247,10 @@ async function build(moduleSystem) {
     await rm('lib', {recursive: true, force: true});
 
     // Step 2: Build src/ and test/ folders and create declaration files
-    await processAllFiles('src', 'lib', undefined, moduleSystem);
+    await processAllFiles('src', 'lib', moduleSystem);
     await createDeclarationFiles('src', 'lib');
-    await processAllFiles('test', 'test', undefined, moduleSystem);
+    await processAllFiles('test', 'test', moduleSystem);
     await createDeclarationFiles('test', 'test');
-
-    // Step 3: Remove the system folder
-    await rm(join('lib', 'system'), {recursive: true, force: true});
 
     console.log('========== Done building one.core ==========');
 }
