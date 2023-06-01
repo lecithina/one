@@ -1,12 +1,11 @@
 {
     "compilerOptions": {
-        "noEmit": false,
+        "noEmit": true,
         "isolatedModules": false,
-        "moduleResolution": "node",
-        "sourceMap": true,
+        "moduleResolution": "NodeNext",
+        "sourceMap": false,
         "declaration": true,
-        "declarationDir": "./lib/",
-        "declarationMap": true,
+        "declarationMap": false,
         "downlevelIteration": false,
         "importHelpers": false,
         "esModuleInterop": true,
