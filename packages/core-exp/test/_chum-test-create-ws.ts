@@ -1,10 +1,10 @@
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
    @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call */
 
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
-import {CONFIGURATION} from './_chum-sync-common';
-import {createTestConnection} from './_websocket-connection';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+import {createWebsocketPromisifier} from '../lib/websocket-promisifier.js';
+import {CONFIGURATION} from './_chum-sync-common.js';
+import {createTestConnection} from './_websocket-connection.js';
 
 /**
  * Create the "connection" property for the chum-sync modules {@link ChumSyncOptions} object.

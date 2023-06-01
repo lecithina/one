@@ -132,8 +132,8 @@ export interface OneEventSource<T> {
     dispatchAsync: (param: T) => Promise<unknown[]>;
 }
 
-import {createError} from '../errors';
-import {isFunction} from './type-checks-basic';
+import {createError} from '../errors.js';
+import {isFunction} from './type-checks-basic.js';
 
 /**
  * Creates an {@link OneEventSource} with an {@link OneEventSourceConsumer} object with public

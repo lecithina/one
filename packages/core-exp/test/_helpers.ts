@@ -6,30 +6,30 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import type {KeyPair} from '../lib/crypto/encryption';
-import type {SignKeyPair} from '../lib/crypto/sign';
-import {closeInstance, deleteInstance, initInstance} from '../lib/instance';
-import {isVersionedObject} from '../lib/object-recipes';
-import {PLATFORMS} from '../lib/platforms';
+import type {KeyPair} from '../lib/crypto/encryption.js';
+import type {SignKeyPair} from '../lib/crypto/sign.js';
+import {closeInstance, deleteInstance, initInstance} from '../lib/instance.js';
+import {isVersionedObject} from '../lib/object-recipes.js';
+import {PLATFORMS} from '../lib/platforms.js';
 import type {
     Instance,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
     Recipe
-} from '../lib/recipes';
-import type {AnyObjectCreation} from '../lib/storage-base-common';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {platform} from '../lib/system/platform';
-import {SettingsStore} from '../lib/system/settings-store';
-import * as StorageBase from '../lib/system/storage-base';
-import type {AnyObject} from '../lib/util/object';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import {isNumber, isString} from '../lib/util/type-checks-basic';
-import type {VersionUpdatePolicyValues} from '../lib/version-map-updater';
-import {VERSION_UPDATES} from '../lib/version-map-updater';
-import * as TestTypes from './_register-types';
+} from '../lib/recipes.js';
+import type {AnyObjectCreation} from '../lib/storage-base-common.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {platform} from '../lib/system/platform.js';
+import {SettingsStore} from '../lib/system/settings-store.js';
+import * as StorageBase from '../lib/system/storage-base.js';
+import type {AnyObject} from '../lib/util/object.js';
+import {isNumber, isString} from '../lib/util/type-checks-basic.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import type {VersionUpdatePolicyValues} from '../lib/version-map-updater.js';
+import {VERSION_UPDATES} from '../lib/version-map-updater.js';
+import * as TestTypes from './_register-types.js';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;

@@ -9,23 +9,23 @@
 
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {PLATFORMS} from '../lib/platforms';
-import type {SimpleReadStream} from '../lib/storage-base-common';
-import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
-import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import {platform} from '../lib/system/platform';
-import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams';
-import * as PromiseUtils from '../lib/util/promise';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {createWebsocketPromisifier} from '../lib/websocket-promisifier';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {PLATFORMS} from '../lib/platforms.js';
+import type {SimpleReadStream} from '../lib/storage-base-common.js';
+import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import {platform} from '../lib/system/platform.js';
+import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams.js';
+import * as PromiseUtils from '../lib/util/promise.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+import {createWebsocketPromisifier} from '../lib/websocket-promisifier.js';
 
-import * as StorageTestInit from './_helpers';
-import type {OneTest$ReferenceTest} from './_register-types';
-import {createTestConnection} from './_websocket-connection';
+import * as StorageTestInit from './_helpers.js';
+import type {OneTest$ReferenceTest} from './_register-types.js';
+import {createTestConnection} from './_websocket-connection.js';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;

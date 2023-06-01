@@ -74,35 +74,36 @@ export interface IdFileCreation<
 }
 
 import type {OneIdObjectInterfaces, OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
-import {createError} from './errors';
-import {extractIdObject} from './microdata-to-id-hash';
-import {convertIdMicrodataToObject} from './microdata-to-object';
-import {isVersionedObject} from './object-recipes';
-import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata';
+
+import {createError} from './errors.js';
+import {extractIdObject} from './microdata-to-id-hash.js';
+import {convertIdMicrodataToObject} from './microdata-to-object.js';
+import {isVersionedObject} from './object-recipes.js';
+import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata.js';
 import type {
     OneIdObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
-} from './recipes';
-import {reverseMapUpdater, reverseMapUpdaterForIdObject} from './reverse-map-updater';
-import type {FileCreationStatus} from './storage-base-common';
-import {CREATION_STATUS} from './storage-base-common';
-import {storeUTF8Clob} from './storage-blob';
-import {setIdHash} from './storage-id-hash-cache';
-import {getObjectWithType} from './storage-unversioned-objects';
-import {createCryptoHash} from './system/crypto-helpers';
-import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
+} from './recipes.js';
+import {reverseMapUpdater, reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
+import type {FileCreationStatus} from './storage-base-common.js';
+import {CREATION_STATUS} from './storage-base-common.js';
+import {storeUTF8Clob} from './storage-blob.js';
+import {setIdHash} from './storage-id-hash-cache.js';
+import {getObjectWithType} from './storage-unversioned-objects.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
+import {clone} from './util/clone-object.js';
 import {logCall} from './util/getobject-statistics.js';
-import {clone} from './util/clone-object';
-import {calculateIdHashOfObj} from './util/object';
-import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
-import {createEventSource} from './util/one-event-source';
-import {serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isObject} from './util/type-checks-basic';
-import {getNthVersionMapEntry} from './version-map-query';
-import type {VersionUpdatePolicyValues} from './version-map-updater';
-import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
+import {calculateIdHashOfObj} from './util/object.js';
+import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
+import {createEventSource} from './util/one-event-source.js';
+import {serializeWithType} from './util/promise.js';
+import {isObject} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {getNthVersionMapEntry} from './version-map-query.js';
+import type {VersionUpdatePolicyValues} from './version-map-updater.js';
+import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater.js';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created

@@ -19,7 +19,7 @@
  * below:
  *
  * ```javascript
- * import {convertMicrodataToObject} from 'one.core/lib/microdata-to-object');
+ * import {convertMicrodataToObject} from 'one.core/lib/microdata-to-object.js');
  *
  * console.log(
  *   convertMicrodataToObject(
@@ -110,7 +110,7 @@
  * import * as MicrodataToObject from 'one.core/lib/microdata-to-object';
  *
  * // The parser requires the recipes used to construct the ONE objects
- * import * as ObjectRecipes from './object-recipes';
+ * import * as ObjectRecipes from './object-recipes.js';
  *
  * // We need the rule that constructed the property we want - note that this is part of the
  * // nested "item" object in the OneTest$KeyValueMap recipe OneTest$KeyValueMap, defined above
@@ -195,9 +195,10 @@ export interface ParseContext {
 }
 
 import type {OneIdObjectInterfaces} from '@OneObjectInterfaces';
-import {createError} from './errors';
-import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes';
-import {getHashLinkTypeFromRule} from './object-to-microdata';
+
+import {createError} from './errors.js';
+import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes.js';
+import {getHashLinkTypeFromRule} from './object-to-microdata.js';
 import type {
     BagValue,
     MapValue,
@@ -211,10 +212,10 @@ import type {
     ReferenceValueTypes,
     SetValue,
     ValueType
-} from './recipes';
-import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
-import {substrForceMemCopy} from './util/string';
-import {isHash} from './util/type-checks';
+} from './recipes.js';
+import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object.js';
+import {substrForceMemCopy} from './util/string.js';
+import {isHash} from './util/type-checks.js';
 
 /**
  * TODO This function should not be necessary but use findClosingTag/() instead

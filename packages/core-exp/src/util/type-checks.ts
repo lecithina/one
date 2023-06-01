@@ -84,7 +84,7 @@ export type ElementType<T> = T extends Array<infer U>
     ? U
     : T;
 
-import {createError} from '../errors';
+import {createError} from '../errors.js';
 import type {
     ArrayValue,
     BagValue,
@@ -95,12 +95,12 @@ import type {
     RecipeRule,
     SetValue,
     ValueType
-} from '../recipes';
-import type {FileCreation, SimpleReadStream} from '../storage-base-common';
-import {CREATION_STATUS} from '../storage-base-common';
-import type {AnyObject} from './object';
-import type {OneEventSource, OneEventSourceConsumer} from './one-event-source';
-import {isFunction, isObject, isString} from './type-checks-basic';
+} from '../recipes.js';
+import type {FileCreation, SimpleReadStream} from '../storage-base-common.js';
+import {CREATION_STATUS} from '../storage-base-common.js';
+import type {AnyObject} from './object.js';
+import type {OneEventSource, OneEventSourceConsumer} from './one-event-source.js';
+import {isFunction, isObject, isString} from './type-checks-basic.js';
 
 /**
  * A regular expression that can be used to verify that a given string looks like a

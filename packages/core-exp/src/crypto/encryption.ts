@@ -21,8 +21,8 @@
  */
 
 import * as tweetnacl from 'tweetnacl';
-import {createError} from '../errors';
-import {deriveBinaryKey} from '../system/crypto-scrypt';
+import {createError} from '../errors.js';
+import {deriveBinaryKey} from '../system/crypto-scrypt.js';
 
 export type Nonce = Uint8Array & {_: 'nonce'};
 export type Salt = Uint8Array & {_: 'salt'};

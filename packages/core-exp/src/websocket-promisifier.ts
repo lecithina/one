@@ -139,19 +139,19 @@ export type RequestData = [
     reject: PromiseRejectCb
 ];
 
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import type {WebsocketStatistics} from './recipes';
-import type {AnyFunction} from './util/function';
-import {createReadonlyTrackingObj} from './util/object';
-import type {PromiseRejectCb, PromiseResolveCb} from './util/promise';
-import {createTrackingPromise} from './util/promise';
-import type {ElementType} from './util/type-checks';
-import {isFunction, isInteger, isObject, isString, isSymbol} from './util/type-checks-basic';
-import type {WebsocketRequestHandler} from './websocket-request-handler';
-import {createRequestHandler} from './websocket-request-handler';
-import type {WebsocketResponseHandler} from './websocket-response-handler';
-import {createResponseHandler} from './websocket-response-handler';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import type {WebsocketStatistics} from './recipes.js';
+import type {AnyFunction} from './util/function.js';
+import {createReadonlyTrackingObj} from './util/object.js';
+import type {PromiseRejectCb, PromiseResolveCb} from './util/promise.js';
+import {createTrackingPromise} from './util/promise.js';
+import {isFunction, isInteger, isObject, isString, isSymbol} from './util/type-checks-basic.js';
+import type {ElementType} from './util/type-checks.js';
+import type {WebsocketRequestHandler} from './websocket-request-handler.js';
+import {createRequestHandler} from './websocket-request-handler.js';
+import type {WebsocketResponseHandler} from './websocket-response-handler.js';
+import {createResponseHandler} from './websocket-response-handler.js';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 

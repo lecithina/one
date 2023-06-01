@@ -21,13 +21,13 @@ export interface InstanceUpdaterOptions {
     modules?: readonly Module[];
 }
 
-import {addRecipesToRuntimeAndStorage} from './crdt-recipes';
-import {createError} from './errors';
-import type {InstanceOptions} from './instance';
-import {getInstanceIdHash} from './instance';
-import type {Instance, Module} from './recipes';
-import type {VersionedObjectResult} from './storage-versioned-objects';
-import {getObjectByIdHash, storeVersionedObject} from './storage-versioned-objects';
+import {addRecipesToRuntimeAndStorage} from './crdt-recipes.js';
+import {createError} from './errors.js';
+import type {InstanceOptions} from './instance.js';
+import {getInstanceIdHash} from './instance.js';
+import type {Instance, Module} from './recipes.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import {getObjectByIdHash, storeVersionedObject} from './storage-versioned-objects.js';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for

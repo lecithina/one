@@ -36,7 +36,7 @@ import {URL} from 'url';
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
-import {isObject, isString} from '../lib/util/type-checks-basic';
+import {isObject, isString} from '../lib/util/type-checks-basic.js';
 
 /**
  * @private

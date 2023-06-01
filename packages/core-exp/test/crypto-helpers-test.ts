@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import {ensureHash, isHash} from '../lib/util/type-checks';
+
+import * as CryptoHelpers from '../lib/system/crypto-helpers.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import {ensureHash, isHash} from '../lib/util/type-checks.js';
 
 const s1 = [
     '<div itemscope itemtype="//refin.io/OneTest$Email">',

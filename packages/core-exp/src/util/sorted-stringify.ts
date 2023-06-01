@@ -11,10 +11,10 @@
  * @module
  */
 
-import {createError} from '../errors';
-import type {AnyFunction} from './function';
-import type {AnyObject} from './object';
-import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks-basic';
+import {createError} from '../errors.js';
+import type {AnyFunction} from './function.js';
+import type {AnyObject} from './object.js';
+import {getObjTypeName, isFunction, isObject, isString, isSymbol} from './type-checks-basic.js';
 
 /**
  * Internal JSON string build function for (pure) objects and for Error objects (common code

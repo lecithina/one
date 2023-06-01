@@ -5,15 +5,18 @@
  * @version 0.0.1
  */
 
-import type {PublicKey} from '../crypto/encryption';
-import {ensurePublicKey} from '../crypto/encryption';
-import type {PublicSignKey} from '../crypto/sign';
-import {ensurePublicSignKey} from '../crypto/sign';
-import type {Instance, Keys, Person} from '../recipes';
-import type {UnversionedObjectResult} from '../storage-unversioned-objects';
-import {getObject, storeUnversionedObject} from '../storage-unversioned-objects';
-import {hexToUint8Array, uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
+import type {PublicKey} from '../crypto/encryption.js';
+import {ensurePublicKey} from '../crypto/encryption.js';
+import type {PublicSignKey} from '../crypto/sign.js';
+import {ensurePublicSignKey} from '../crypto/sign.js';
+import type {Instance, Keys, Person} from '../recipes.js';
+import type {UnversionedObjectResult} from '../storage-unversioned-objects.js';
+import {getObject, storeUnversionedObject} from '../storage-unversioned-objects.js';
+import {
+    hexToUint8Array,
+    uint8arrayToHexString
+} from '../util/arraybuffer-to-and-from-hex-string.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
 
 /**
  * Stores the public part of the keys.

@@ -1,24 +1,24 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
-import {createAccess} from '../lib/access';
-import type {ChumSyncOptions} from '../lib/chum-sync';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {createMessageBus} from '../lib/message-bus';
-import type {Chum} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {exists} from '../lib/system/storage-base';
-import type {AnyObject} from '../lib/util/object';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import {ensureHash} from '../lib/util/type-checks';
-import {isFunction} from '../lib/util/type-checks-basic';
-import {getAllVersionMapEntries} from '../lib/version-map-query';
+import {createAccess} from '../lib/access.js';
+import type {ChumSyncOptions} from '../lib/chum-sync.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {createMessageBus} from '../lib/message-bus.js';
+import type {Chum} from '../lib/recipes.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {exists} from '../lib/system/storage-base.js';
+import type {AnyObject} from '../lib/util/object.js';
+import {calculateIdHashOfObj} from '../lib/util/object.js';
+import {isFunction} from '../lib/util/type-checks-basic.js';
+import {ensureHash} from '../lib/util/type-checks.js';
+import {getAllVersionMapEntries} from '../lib/version-map-query.js';
 
-import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common';
-import {createWsPromiObj} from './_chum-test-create-ws';
-import * as StorageHelpers from './_helpers';
-import {createObj, errObjConverter} from './_helpers';
+import {CONFIGURATION, FUNCTION, startTestChum} from './_chum-sync-common.js';
+import {createWsPromiObj} from './_chum-test-create-ws.js';
+import * as StorageHelpers from './_helpers.js';
+import {createObj, errObjConverter} from './_helpers.js';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 

@@ -14,13 +14,13 @@
  * @module
  */
 
-import type {CRDTImplementation} from './CRDTImplementation';
-import {LWWRegister} from './LWWRegister';
-import {LWWSet} from './LWWSet';
-import {ObjectCRDT} from './ObjectCRDT';
-import {ORRegister} from './ORRegister';
-import {ORSet} from './ORSet';
-import {ORSetForArrays} from './ORSetForArrays';
+import type {CRDTImplementation} from './CRDTImplementation.js';
+import {LWWRegister} from './LWWRegister.js';
+import {LWWSet} from './LWWSet.js';
+import {ObjectCRDT} from './ObjectCRDT.js';
+import {ORRegister} from './ORRegister.js';
+import {ORSet} from './ORSet.js';
+import {ORSetForArrays} from './ORSetForArrays.js';
 
 export type CRDTImplementationTypes = 'list' | 'set' | 'register' | 'object';
 export type CRDTImplementationNames =

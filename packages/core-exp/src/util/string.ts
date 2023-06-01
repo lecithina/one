@@ -10,8 +10,8 @@
  * @module
  */
 
-import {createError} from '../errors';
-import {isInteger} from './type-checks-basic';
+import {createError} from '../errors.js';
+import {isInteger} from './type-checks-basic.js';
 
 /**
  * **JS RUNTIME OPTIMIZATION PREVENTION HACK**

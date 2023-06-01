@@ -1,22 +1,23 @@
 import {expect} from 'chai';
 import {sign} from 'tweetnacl';
-import {
-    closeInstance,
-    getInstanceIdHash,
-    initInstance,
-    closeAndDeleteCurrentInstance,
-    getInstanceOwnerIdHash
-} from '../lib/instance';
-import * as Logger from '../lib/logger';
-import type {CryptoApi} from '../lib/crypto/CryptoApi';
+
+import type {CryptoApi} from '../lib/crypto/CryptoApi.js';
+import type {SymmetricKey} from '../lib/crypto/encryption.js';
 import {
     createSymmetricKey,
     ensureSymmetricKey,
     symmetricDecryptWithEmbeddedNonce,
     symmetricEncryptAndEmbedNonce
-} from '../lib/crypto/encryption';
-import type {SymmetricKey} from '../lib/crypto/encryption';
-import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain';
+} from '../lib/crypto/encryption.js';
+import {
+    closeAndDeleteCurrentInstance,
+    closeInstance,
+    getInstanceIdHash,
+    getInstanceOwnerIdHash,
+    initInstance
+} from '../lib/instance.js';
+import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain.js';
+import * as Logger from '../lib/logger.js';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 

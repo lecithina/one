@@ -12,13 +12,13 @@
  * @module
  */
 
-import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt';
-import {generateMetaRecipeForRule} from '../crdt-recipes';
-import {resolveRuleInheritance} from '../object-recipes';
-import {ruleHasItemType} from '../util/type-checks';
-import {isObject} from '../util/type-checks-basic';
-import type {CRDTImplementation} from './CRDTImplementation';
-import type {Recipe, RecipeRule} from '../recipes';
+import {generateMetaRecipeForRule} from '../crdt-recipes.js';
+import {generateCrdtMetadataForRule, mergeCRDTDataForRule} from '../crdt.js';
+import {resolveRuleInheritance} from '../object-recipes.js';
+import type {Recipe, RecipeRule} from '../recipes.js';
+import {isObject} from '../util/type-checks-basic.js';
+import {ruleHasItemType} from '../util/type-checks.js';
+import type {CRDTImplementation} from './CRDTImplementation.js';
 
 /**
  * Implementation of Object CRDT. This is a parent for the other CRDT implementations.
