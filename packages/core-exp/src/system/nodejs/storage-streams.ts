@@ -29,20 +29,20 @@ import {createReadStream, createWriteStream} from 'fs';
 import {rename, stat, unlink} from 'fs/promises';
 import {join} from 'path';
 
-import {createError} from '../errors.js';
-import type {BLOB, CLOB, HashTypes} from '../recipes.js';
+import {createError} from '../../errors.js';
+import type {BLOB, CLOB, HashTypes} from '../../recipes.js';
 import type {
     FileCreation,
     FileCreationStatus,
     SimpleReadStream,
     SimpleWriteStream,
     StorageDirTypes
-} from '../storage-base-common.js';
-import {createTempFileName, CREATION_STATUS, STORAGE} from '../storage-base-common.js';
-import {createEventSource} from '../util/one-event-source.js';
-import {createTrackingPromise} from '../util/promise.js';
-import {isString} from '../util/type-checks-basic.js';
-import type {SHA256Hash} from '../util/type-checks.js';
+} from '../../storage-base-common.js';
+import {createTempFileName, CREATION_STATUS, STORAGE} from '../../storage-base-common.js';
+import {createEventSource} from '../../util/one-event-source.js';
+import {createTrackingPromise} from '../../util/promise.js';
+import {isString} from '../../util/type-checks-basic.js';
+import type {SHA256Hash} from '../../util/type-checks.js';
 import {deleteFile} from './storage-base-delete-file.js';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base.js';
 

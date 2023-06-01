@@ -10,9 +10,9 @@
  * @module
  */
 
-import {createError} from '../errors.js';
-import type {StorageDirTypes} from '../storage-base-common.js';
-import {STORAGE} from '../storage-base-common.js';
+import {createError} from '../../errors.js';
+import type {StorageDirTypes} from '../../storage-base-common.js';
+import {STORAGE} from '../../storage-base-common.js';
 import {getDbInstance, shouldBeEncrypted} from './storage-base.js';
 import {encryptKey} from './storage-crypto.js';
 
