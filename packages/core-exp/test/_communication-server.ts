@@ -33,8 +33,8 @@ import {openSync} from 'fs';
 import {join} from 'path';
 import {URL} from 'url';
 
-import type {default as WebSocket} from 'ws';
-import {Server as WebSocketServer} from 'ws';
+import type WebSocket from 'ws';
+import {WebSocketServer} from 'ws';
 
 import {isObject, isString} from '../lib/util/type-checks-basic.js';
 
@@ -105,7 +105,7 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
         throw createRegistrationError('Expected "other" to be a string"');
     }
 
-    return thing as unknown as RegistrationRequestMsg;
+    return thing as RegistrationRequestMsg;
 }
 
 /**
