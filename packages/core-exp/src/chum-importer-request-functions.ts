@@ -107,6 +107,10 @@ const ObjectTransfers: Map<
     Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>
 > = new Map();
 
+export function isHashBeingTransfered(hash: SHA256Hash<HashTypes> | SHA256IdHash): boolean {
+    return ObjectTransfers.get(hash) !== undefined;
+}
+
 /**
  * @static
  * @param {function(number,*):Promise<*>} wsSend
