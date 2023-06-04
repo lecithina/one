@@ -501,6 +501,7 @@ export function createFindAccessibleObjects(
         );
 
         const unsubscribeMonitorFunctions = initStorageMonitor({
+            wsSend: WebsocketObj.send,
             keepRunning,
             onError,
             remotePersonIdHash,
