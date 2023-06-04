@@ -14,6 +14,7 @@
  * See module {@link chum-exporter-storage-monitor.module:ts|chum-exporter-storage-monitor}.
  * @global
  * @typedef {object} StorageMonitorOptions
+ * @property {function():Promise} asSend
  * @property {boolean} keepRunning
  * @property {function(Error):void} onError
  * @property {SHA256IdHash} remotePersonIdHash
@@ -23,6 +24,7 @@
  * @property {number} connId
  */
 export interface StorageMonitorOptions {
+    wsSend: WebsocketPromisifierAPI['send'];
     keepRunning: boolean;
     onError: (err: Error) => void;
     remotePersonIdHash: SHA256IdHash<Person>;
@@ -60,6 +62,7 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
+import {MESSAGE_TYPES} from './chum-base.js';
 import type {
     AccessCacheIteratorFn,
     HashesCollectorFn,
@@ -73,6 +76,7 @@ import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {onVersionedObj} from './storage-versioned-objects.js';
 import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import type {SHA256IdHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-exporter-storage-monitor');
 
@@ -214,6 +218,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Acce
 
 /**
  * @private
+ * @param {function(*):Promise} wsSend
  * @param {ProcessNewGroupObjFn} onNewGroupObjFn
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
  * @param {AccessCacheIteratorFn} iterateOverAccessibleGraph
@@ -223,6 +228,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Acce
  * subscribe to version map updates
  */
 function createOnNewVersionedObjectFn(
+    wsSend: WebsocketPromisifierAPI['send'],
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
     iterateOverAccessibleGraph: AccessCacheIteratorFn,
@@ -262,11 +268,16 @@ function createOnNewVersionedObjectFn(
 
             default: {
                 if (isMonitoredIdHash(newObjectData.idHash)) {
-                    await iterateOverAccessibleGraph({
-                        hash: newObjectData.hash,
-                        idHash: newObjectData.idHash,
-                        timestamp: newObjectData.timestamp
-                    });
+                    // Ask remote importer if it has that object or has an active transfer for it
+                    const result = await wsSend(MESSAGE_TYPES.ROOT_CHECK, [newObjectData.hash]);
+
+                    if (Array.isArray(result) && result[0] === false) {
+                        await iterateOverAccessibleGraph({
+                            hash: newObjectData.hash,
+                            idHash: newObjectData.idHash,
+                            timestamp: newObjectData.timestamp
+                        });
+                    }
                 }
                 break;
             }
@@ -278,6 +289,7 @@ function createOnNewVersionedObjectFn(
  * @static
  * @function
  * @param {StorageMonitorOptions} options
+ * @param {function(*):Promise} options.wsSend
  * @param {boolean} options.keepRunning
  * @param {function(Error):void} options.onError
  * @param {SHA256IdHash} options.remotePersonIdHash
@@ -287,6 +299,7 @@ function createOnNewVersionedObjectFn(
  * @returns {function():void} Returns a function that stops the storage monitoring
  */
 export function initStorageMonitor({
+    wsSend,
     keepRunning,
     onError,
     remotePersonIdHash,
@@ -324,6 +337,7 @@ export function initStorageMonitor({
     // in the wrong context and not in this one right here, hence the wrapper.
     const onNewObjectCb = errorWrapper(
         createOnNewVersionedObjectFn(
+            wsSend,
             onNewGroupObject,
             onNewAccessObject,
             iterateOverAccessibleGraph,
