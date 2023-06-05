@@ -318,7 +318,13 @@ function createIterateOverAccessibleGraphFn(
         return accessObj.$type$ === 'IdAccess'
             ? await iterateGraphFromAllVersionsOfIdObject(
                   accessObj.id,
-                  lastChumTimestamp,
+                  // If the creation time of the IdAccess object was prior to the start of the
+                  // last full sync, then it's ID hash link and its versions were already
+                  // included in that full sync, and only newer versions need to be considered.
+                  // However, if it was created after the last full sync then it is possible
+                  // that all the version sit points to, regardless of age, have never been
+                  // exchanged before, and we must disable the timestamp check.
+                  timestamp < lastChumTimestamp ? lastChumTimestamp : 0,
                   collector
               )
             : await iterateGraphFromObjectBottomUp(accessObj.object, collector, {
