@@ -63,12 +63,9 @@ export type ProcessNewAccessObjFn = (
 ) => Promise<void>;
 
 import {MESSAGE_TYPES} from './chum-base.js';
-import type {
-    AccessCacheIteratorFn,
-    HashesCollectorFn,
-    ProcessAccessObjsDataFn
-} from './chum-exporter-find-objects.js';
+import type {HashesCollectorFn, ProcessAccessObjsDataFn} from './chum-exporter-find-objects.js';
 import {createMessageBus} from './message-bus.js';
+import type {HashAndIdHashAndTimestamp} from './object-graph-bottom-up-iterator.js';
 import {iterateGraphFromObjectBottomUp} from './object-graph-bottom-up-iterator.js';
 import type {Access, Group, IdAccess, Person} from './recipes.js';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query.js';
@@ -77,6 +74,8 @@ import {onVersionedObj} from './storage-versioned-objects.js';
 import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import type {SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+
+type IteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>;
 
 const MessageBus = createMessageBus('chum-exporter-storage-monitor');
 
@@ -195,12 +194,12 @@ function createOnNewAccessObjectFn(
  * @private
  * @param {HashesCollectorFn} collector - TODO The type is wrong!! The given type is only for the
  * iterator function created in chum-exporter-find-objects
- * @returns {AccessCacheIteratorFn} Returns a function that takes a data object and returns
+ * @returns {IteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using a `StopIteratorError`.
  */
-function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): AccessCacheIteratorFn {
+function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): IteratorFn {
     return async function GraphIteratorFunc({hash}) {
         // IMPORTANT - leave nodes first. This means that the remote importer that asks for
         // a ONE object can be sure that it already received at least all the hashes of all
@@ -221,7 +220,7 @@ function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): Acce
  * @param {function(*):Promise} wsSend
  * @param {ProcessNewGroupObjFn} onNewGroupObjFn
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
- * @param {AccessCacheIteratorFn} iterateOverAccessibleGraph
+ * @param {IteratorFn} iterateOverAccessibleGraph
  * @param {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @param {number} connId
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
@@ -231,7 +230,7 @@ function createOnNewVersionedObjectFn(
     wsSend: WebsocketPromisifierAPI['send'],
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
-    iterateOverAccessibleGraph: AccessCacheIteratorFn,
+    iterateOverAccessibleGraph: IteratorFn,
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
     connId: number
 ): ProcessNewObjFn {
