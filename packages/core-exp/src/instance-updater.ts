@@ -79,7 +79,7 @@ export async function updateInstance({
     );
 
     instanceObj.recipe.push(
-        ...recipeResults
+        ...recipeResults.results
             .filter(result => !existingRecipeObjHashes.has(result.hash))
             .map(result => result.hash)
     );
