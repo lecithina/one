@@ -345,7 +345,6 @@ declare module '@OneObjectInterfaces' {
         Module: Pick<Module, '$type$' | 'name'>;
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
-        MetaObjectList: Pick<MetaObjectList, 'object' | '$type$'>;
     }
 }
 
@@ -381,7 +380,6 @@ declare module '@OneObjectInterfaces' {
         Module: Module;
         Person: Person;
         Recipe: Recipe;
-        MetaObjectList: MetaObjectList;
     }
 }
 
@@ -1007,33 +1005,6 @@ export interface RecipeRule {
     optional?: boolean;
     isId?: boolean;
     inheritFrom?: string | RuleInheritanceWithOptions;
-}
-
-/**
- * This type stores a collection of metadata objects for a specific object (version).
- *
- * Example:
- * If you have an object with hash AB34... and you want to get meta-object (e.g. creation
- * time or crdt metadata objects) you can get the corresponding meta-object list that holds
- * all metadata objects pointing to object AB34...
- *
- * ```
- * const metaObjectList = await getObjectByIdObj({
- *     $type$: 'MetaObjectList',
- *     object: 'AB34...'
- * });
- *
- * // The meta-objects are available via
- * const objs = metaObjectList.obj.metaobject;
- * ```
- *
- * We should add convenience functions to get meta-objects of a specific type for a specific
- * object.
- */
-export interface MetaObjectList {
-    $type$: 'MetaObjectList';
-    object: SHA256Hash<OneObjectTypes>;
-    metaobject: Array<SHA256Hash<OneUnversionedObjectTypes>>;
 }
 
 // ######## CRDT Types ########
@@ -1662,31 +1633,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
                                 optional: true
                             }
                         ]
-                    }
-                }
-            }
-        ]
-    },
-    {
-        $type$: 'Recipe',
-        name: 'MetaObjectList',
-        rule: [
-            {
-                itemprop: 'object',
-                isId: true,
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['*'])
-                }
-            },
-            {
-                itemprop: 'metaobject',
-                // TODO: This should be a map from type to object
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToObj',
-                        allowedTypes: new Set(['*'])
                     }
                 }
             }

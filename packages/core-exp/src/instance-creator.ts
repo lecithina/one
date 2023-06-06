@@ -132,9 +132,12 @@ export async function createInstance({
         $type$: 'Instance',
         name,
         owner: owner.idHash,
-        recipe: recipeResults.map(r => r.hash),
+        recipe: recipeResults.results.map(r => r.hash),
         module: [],
-        enabledReverseMapTypes: initiallyEnabledReverseMapTypes,
+        enabledReverseMapTypes: new Map([
+            ...initiallyEnabledReverseMapTypes,
+            ...recipeResults.crdtReverseMaps
+        ]),
         enabledReverseMapTypesForIdObjects: initiallyEnabledReverseMapTypesForIdObjects
     } as Instance);
 
