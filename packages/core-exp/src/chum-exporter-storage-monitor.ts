@@ -120,14 +120,14 @@ function createOnNewGroupObjectFn(
     connId: number
 ): ProcessNewGroupObjFn {
     return async function ProcessNewGroupObj(newGroupObjectData) {
+        if (!newGroupObjectData.obj.person.some(ref => ref === remotePersonIdHash)) {
+            return;
+        }
+
         MessageBus.send(
             'log',
             `[${connId}] onNewGroupObjectFn: ${JSON.stringify(newGroupObjectData)}`
         );
-
-        if (!newGroupObjectData.obj.person.some(ref => ref === remotePersonIdHash)) {
-            return;
-        }
 
         await processAccessObjData(
             await getOnlyLatestReferencingObjsHashAndId(newGroupObjectData.idHash, 'Access'),
@@ -202,8 +202,6 @@ function createOnNewVersionedObjectFn(
     const createdAfter = Date.now() - 1;
 
     return async function ProcessNewObj(newObjectData) {
-        MessageBus.send('log', `[${connId}] onNewObjectFn: ${JSON.stringify(newObjectData)}`);
-
         // Regardless of whether this is a Group, Access or new version of an ID-hash linked
         // versioned object of an object graph to which the remote has access, if the object already
         // existed before the storage-monitor was started, *and* if the version map did not change
@@ -232,6 +230,13 @@ function createOnNewVersionedObjectFn(
                     const result = await wsSend(MESSAGE_TYPES.ROOT_CHECK, [newObjectData.hash]);
 
                     if (Array.isArray(result) && result[0] === false) {
+                        MessageBus.send(
+                            'log',
+                            `[${connId}] onNewObjectFn: New monitored object ${JSON.stringify(
+                                newObjectData
+                            )}`
+                        );
+
                         await iterateGraphFromObjectBottomUp(newObjectData.hash, collector, {
                             includeFileSize: false
                         });
