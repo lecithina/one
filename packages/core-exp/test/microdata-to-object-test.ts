@@ -716,13 +716,13 @@ describe('Microdata to Object conversion tests', () => {
                     '<li>' +
                         '<div>' +
                             '<span itemprop="itemprop">prop3</span>' +
-                            '<span itemprop="itemtype">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>' +
+                            '<span itemprop="itemtype">{"item":{"type":"string"},"type":"array"}</span>' +
                         '</div>' +
                     '</li>' +
                     '<li>' +
                         '<div>' +
                             '<span itemprop="itemprop">prop4</span>' +
-                            '<span itemprop="itemtype">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>' +
+                            '<span itemprop="itemtype">{"key":{"type":"string"},"type":"map","value":{"type":"string"}}</span>' +
                         '</div>' +
                     '</li>' +
                     '<li>' +
@@ -753,16 +753,14 @@ describe('Microdata to Object conversion tests', () => {
                 },
                 {
                     itemprop: 'prop3',
-                    itemtype: {type: 'array', array: {item: {type: 'string', string: {}}}}
+                    itemtype: {type: 'array', item: {type: 'string'}}
                 },
                 {
                     itemprop: 'prop4',
                     itemtype: {
                         type: 'map',
-                        map: {
-                            key: {type: 'string', string: {}},
-                            value: {type: 'string', string: {}}
-                        }
+                        key: {type: 'string'},
+                        value: {type: 'string'}
                     }
                 },
                 {

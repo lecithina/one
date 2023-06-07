@@ -103,7 +103,7 @@ export function extractIdObject<T extends OneObjectTypeNames>(
             // The search string therefore is: '<span itemprop="..."'
             let itempropStart = '';
             let itempropEnd = '';
-            const valueType = rule.itemtype ? rule.itemtype : {type: 'string', string: {}};
+            const valueType = rule.itemtype ? rule.itemtype : {type: 'string'};
 
             if (valueType.type === 'bag' || valueType.type === 'set') {
                 itempropStart = UNORDERED_ARRAY_ITEMPROP_START;

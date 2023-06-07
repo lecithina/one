@@ -522,10 +522,10 @@ describe('Object to Microdata conversion tests', () => {
 
         // 2.) Non-ID property
         function microdataFn(): string {
+            // @ts-ignore - Deliberate type mismatch string[] instead of string
             return convertObjToMicrodata({
                 $type$: 'OneTest$Email',
                 messageID: 'dummy-123.123@dummy.com',
-                // @ts-ignore - Deliberate type mismatch string[] instead of string
                 subject: ['Text']
             });
         }
@@ -635,23 +635,24 @@ describe('Object to Microdata conversion tests', () => {
                 },
                 {
                     itemprop: 'prop3',
-                    itemtype: {type: 'array', array: {item: {type: 'string', string: {}}}}
+                    itemtype: {
+                        type: 'array',
+                        item: {type: 'string'}
+                    }
                 },
                 {
                     itemprop: 'prop4',
                     itemtype: {
                         type: 'map',
-                        map: {
-                            key: {type: 'string', string: {}},
-                            value: {type: 'string', string: {}}
-                        }
+                        key: {type: 'string'},
+                        value: {type: 'string'}
                     }
                 },
                 {
                     itemprop: 'prop5',
                     itemtype: {
                         type: 'referenceToObj',
-                        referenceToObj: new Set(['OneTest$Email', 'OneTest$Mailbox'])
+                        allowedTypes: new Set(['OneTest$Email', 'OneTest$Mailbox'])
                     }
                 },
                 {
@@ -680,19 +681,20 @@ describe('Object to Microdata conversion tests', () => {
                 '<li>' +
                 '<div>' +
                 '<span itemprop="itemprop">prop3</span>' +
-                '<span itemprop="itemtype">{"array":{"item":{"string":{},"type":"string"}},"type":"array"}</span>' +
+                '<span itemprop="itemtype">{"item":{"type":"string"},"type":"array"}</span>' +
                 '</div>' +
                 '</li>' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="itemprop">prop4</span>' +
-                '<span itemprop="itemtype">{"map":{"key":{"string":{},"type":"string"},"value":{"string":{},"type":"string"}},"type":"map"}</span>' +
+                '<span itemprop="itemtype">{"key":{"type":"string"},"type":"map","value":{"type":"string"}}</span>' +
                 '</div>' +
                 '</li>' +
                 '<li>' +
                 '<div>' +
                 '<span itemprop="itemprop">prop5</span>' +
-                '<span itemprop="itemtype">{"referenceToObj":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>' +
+                '<span' +
+                ' itemprop="itemtype">{"allowedTypes":["OneTest$Email","OneTest$Mailbox"],"type":"referenceToObj"}</span>' +
                 '</div>' +
                 '</li>' +
                 '<li>' +
