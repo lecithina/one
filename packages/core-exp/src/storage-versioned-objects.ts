@@ -145,6 +145,8 @@ export const onIdObj: OneEventSourceConsumer<IdFileCreation> = idObjEvent.consum
 export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
 ): Promise<IdFileCreation<T>> {
+    logCall('storeIdObject', obj.$type$);
+
     const idObjMicrodata = convertObjToIdMicrodata(obj);
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<
         OneVersionedObjectInterfaces[T['$type$']]
@@ -222,6 +224,8 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         throw createError('SVO-SO2', {obj});
     }
 
+    logCall('storeVersionedObject', obj.$type$);
+
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
     // TODO Get rid of "obj" in the creation result object so that we can stop worrying about
     //  mutability of the object to which we only got a pointer
@@ -297,6 +301,8 @@ export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedO
     if (!isVersionedObject(obj)) {
         throw createError('SVOOV-SO2', {obj});
     }
+
+    logCall('storeVersionedObjectOmitVersionMap', obj.$type$);
 
     const clonedObj = clone(obj);
     const objMicrodata = convertObjToMicrodata(clonedObj);
