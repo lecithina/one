@@ -225,13 +225,15 @@ export function generateCrdtMetaRecipe(recipe: CrdtRecipe): Recipe {
  * @param {Readonly<Recipe[]>} recipes
  * @returns {Promise<Array<VersionedObjectResult<Recipe>>>}
  */
-export async function addRecipesToRuntimeAndStorage(
-    recipes: Readonly<Recipe[]>
-): Promise<Array<VersionedObjectResult<Recipe>>> {
+export async function addRecipesToRuntimeAndStorage(recipes: Readonly<Recipe[]>): Promise<{
+    results: Array<VersionedObjectResult<Recipe>>;
+    crdtReverseMaps: Map<OneObjectTypeNames, Set<string>>;
+}> {
     // Sort recipes so that CRDT recipes are at the end of the array.
     // Prevents errors due to crdt recipes linking to recipes not yet registered.
     const crdtRecipesAtTheEnd = [...recipes].sort(recipe => (isCrdtObjectRecipe(recipe) ? 1 : -1));
     const recipeResultPromises = [];
+    const crdtReverseMaps: Map<OneObjectTypeNames, Set<string>> = new Map();
 
     for (const recipe of crdtRecipesAtTheEnd) {
         if (!hasRecipe(recipe.name)) {
@@ -245,6 +247,8 @@ export async function addRecipesToRuntimeAndStorage(
                 addRecipeToRuntime(metaRecipe);
             }
 
+            crdtReverseMaps.set(metaRecipe.name, new Set(['data']));
+
             recipeResultPromises.push(
                 storeVersionedObject(ensureRecipeObj(recipe)),
                 storeVersionedObject(ensureRecipeObj(metaRecipe))
@@ -254,7 +258,10 @@ export async function addRecipesToRuntimeAndStorage(
         }
     }
 
-    return await Promise.all(recipeResultPromises);
+    return {
+        results: await Promise.all(recipeResultPromises),
+        crdtReverseMaps
+    };
 }
 
 /**
