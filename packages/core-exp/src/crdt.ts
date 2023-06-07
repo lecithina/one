@@ -608,7 +608,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     const vmapResult = await createVersionMapOrAppendEntry(
         objId,
         metadata.data,
-        CREATION_STATUS.NEW,
+        CREATION_STATUS.EXISTS,
         VERSION_UPDATES.NONE_IF_LATEST
     );
 
