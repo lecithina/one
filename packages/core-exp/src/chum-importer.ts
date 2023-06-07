@@ -48,7 +48,7 @@ type ProcessHashesFn = (data: unknown) => Promise<void>;
 import type {AccessibleObjectsEventData} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
-import {createRequestFunctions} from './chum-importer-request-functions.js';
+import {createRequestFunctions, isHashBeingTransfered} from './chum-importer-request-functions.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB} from './recipes.js';
@@ -57,7 +57,7 @@ import {createNeverFailAsyncErrorWrapper} from './util/function.js';
 import {createTrackingPromise, retry} from './util/promise.js';
 import {isInteger, isObject, isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
-import {isHash} from './util/type-checks.js';
+import {ensureHash, isHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer');
@@ -214,6 +214,22 @@ function createProcessHashesFn(
     };
 }
 
+async function rootCheck(data: unknown): Promise<boolean[]> {
+    if (!Array.isArray(data)) {
+        throw createError('CI-RCHECK1');
+    }
+
+    const results: boolean[] = [];
+
+    for (const item of data) {
+        const hash = ensureHash(item);
+        // eslint-disable-next-line no-await-in-loop
+        results.push(isHashBeingTransfered(hash) || (await exists(hash)));
+    }
+
+    return results;
+}
+
 /**
  * Function that creates a ChumImporter instance.
  *
@@ -321,11 +337,7 @@ export async function createChumImporter({
         setTimeout((): Promise<void> => processHashesDETACHED(data), 0);
     });
 
-    // TODO
-    // WebsocketObj.addService(
-    //     MESSAGE_TYPES.EXPORTER_EVENT,
-    //     createExporterEventHandler(eventNotifier)
-    // );
+    WebsocketObj.addService(MESSAGE_TYPES.ROOT_CHECK, rootCheck);
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.

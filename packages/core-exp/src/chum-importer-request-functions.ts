@@ -100,6 +100,17 @@ const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
     'Module'
 ]);
 
+// Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
+// Entries are removed for all hashes for which "acknowledge" messages where sent.
+const ObjectTransfers: Map<
+    SHA256Hash<HashTypes> | SHA256IdHash,
+    Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>
+> = new Map();
+
+export function isHashBeingTransfered(hash: SHA256Hash<HashTypes> | SHA256IdHash): boolean {
+    return ObjectTransfers.get(hash) !== undefined;
+}
+
 /**
  * @static
  * @param {function(number,*):Promise<*>} wsSend
@@ -110,17 +121,10 @@ export function createRequestFunctions(
     wsSend: WebsocketPromisifierAPI['send'],
     connId: number
 ): ImporterRequestFunctions {
-    // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
-    // Entries are removed for all hashes for which "acknowledge" messages where sent.
-    const objectTransfers: Map<
-        SHA256Hash<HashTypes> | SHA256IdHash,
-        Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>
-    > = new Map();
-
     // Helper object: Keep track of dependent objects to only write a (parent) if/when all
     // dependencies exist.
     // Dependent objects that 1) already exist or 2) have already been requested from the remote
-    // site don't appear in here, for 1) the local storage and for 2) the objectTransfers Map
+    // site don't appear in here, for 1) the local storage and for 2) the ObjectTransfers Map
     // already take care of that.
     // This map keeps *temporary* promises when we encounter hashes which neither exist locally
     // nor is there a transfer even requested yet.
@@ -139,11 +143,11 @@ export function createRequestFunctions(
             hash: SHA256Hash<HashTypes>,
             ...otherArgs
         ): Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> => {
-            let transfer = objectTransfers.get(hash);
+            let transfer = ObjectTransfers.get(hash);
 
             if (transfer === undefined) {
                 transfer = fn(hash, ...otherArgs);
-                objectTransfers.set(hash, transfer);
+                ObjectTransfers.set(hash, transfer);
             }
 
             const awaitedTransfer = awaitedTransfers.get(hash);
@@ -168,7 +172,7 @@ export function createRequestFunctions(
     async function getOrCreateTransferPromise(
         hash: SHA256Hash<HashTypes> | SHA256IdHash
     ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> {
-        const transfer = objectTransfers.get(hash);
+        const transfer = ObjectTransfers.get(hash);
 
         if (transfer !== undefined) {
             return transfer;
@@ -492,7 +496,7 @@ export function createRequestFunctions(
     ): Promise<void> {
         // No need to remember transfers for completed hashes - the exporter does not send any
         // hash more than once.
-        list.forEach(hash => objectTransfers.delete(hash));
+        list.forEach(hash => ObjectTransfers.delete(hash));
 
         const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
 
