@@ -478,7 +478,7 @@ export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkTypeNa
  * @private
  * @param {*} newVal
  * @param {RecipeRule.itemprop} itemProp
- * @param {ValueType} [valueType={type: 'string', string: {}}]
+ * @param {ValueType} [valueType={type: 'string'}]
  * @param {boolean} isNestedCall
  * @returns {undefined}
  */

@@ -65,11 +65,13 @@ export interface HashAndTimestamp<T extends OneVersionedObjectTypes = OneVersion
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link access-cache-iterator.iterate} function.
- * @typedef {Function} AccessCacheIteratorFn
+ * @typedef {Function} AccessObjIteratorFn
  * @param {(HashAndIdHashAndTimestamp)} hashAndTimestamp
  * @returns {Promise<boolean>} Returns a promise that resolves with `true` or `false`
  */
-export type AccessCacheIteratorFn = (o: HashAndIdHashAndTimestamp) => Promise<boolean>;
+export type AccessObjIteratorFn = (
+    o: HashAndIdHashAndTimestamp<Access | IdAccess>
+) => Promise<boolean>;
 
 /**
  * @typedef {Function} ProcessAccessObjsDataFn
@@ -269,7 +271,7 @@ async function iterateGraphFromAllVersionsOfIdObject(
  * @param {function(SHA256Hash[]):void} addIdLinkHashes - The cache used to subscribe to version
  * map update events
  * @param {number} lastChumTimestamp
- * @returns {AccessCacheIteratorFn} Returns a function that takes a data object and returns
+ * @returns {AccessObjIteratorFn} Returns a function that takes a data object and returns
  * a promise that resolves when the iteration is over. It resolves with `true` when the
  * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
  * the iterator was stopped by the callback using an error with its `name` property set to
@@ -279,8 +281,8 @@ function createIterateOverAccessibleGraphFn(
     collector: HashesCollectorFn,
     addIdLinkHashes: (hashes: SHA256IdHash[]) => void,
     lastChumTimestamp: number
-): AccessCacheIteratorFn {
-    return async function iterateOverAccessibleGraph({hash /* , _timestamp*/}) {
+): AccessObjIteratorFn {
+    return async function iterateOverAccessibleGraph({hash, timestamp}) {
         // Reason for not loading the Access object:
         // 1) The object graph iterator should not traverse it because it is not meant for the
         // remote instance, 2) if we filtered in the iterator callback function we might catch
@@ -316,7 +318,13 @@ function createIterateOverAccessibleGraphFn(
         return accessObj.$type$ === 'IdAccess'
             ? await iterateGraphFromAllVersionsOfIdObject(
                   accessObj.id,
-                  lastChumTimestamp,
+                  // If the creation time of the IdAccess object was prior to the start of the
+                  // last full sync, then it's ID hash link and its versions were already
+                  // included in that full sync, and only newer versions need to be considered.
+                  // However, if it was created after the last full sync then it is possible
+                  // that all the version sit points to, regardless of age, have never been
+                  // exchanged before, and we must disable the timestamp check.
+                  timestamp < lastChumTimestamp ? lastChumTimestamp : 0,
                   collector
               )
             : await iterateGraphFromObjectBottomUp(accessObj.object, collector, {
@@ -327,14 +335,14 @@ function createIterateOverAccessibleGraphFn(
 
 /**
  * @private
- * @param {AccessCacheIteratorFn} iterateOverAccessibleGraph
+ * @param {AccessObjIteratorFn} iterateOverAccessibleGraph
  * @param {number} connId
  * @returns {ProcessAccessObjsDataFn} Returns a function that processes Access objects using the
  * object graph iterator and returns a boolean indicating whether the iteration completed or
  * not, i.e. if all objects in the accessible graphs where visited
  */
 function createProcessAccessObjDataFn(
-    iterateOverAccessibleGraph: AccessCacheIteratorFn,
+    iterateOverAccessibleGraph: AccessObjIteratorFn,
     connId: number
 ): ProcessAccessObjsDataFn {
     return async function processAccessObjData(...accessObjectData) {
@@ -501,6 +509,7 @@ export function createFindAccessibleObjects(
         );
 
         const unsubscribeMonitorFunctions = initStorageMonitor({
+            wsSend: WebsocketObj.send,
             keepRunning,
             onError,
             remotePersonIdHash,

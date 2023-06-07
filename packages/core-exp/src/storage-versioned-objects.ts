@@ -94,6 +94,7 @@ import {getObjectWithType} from './storage-unversioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
 import {clone} from './util/clone-object.js';
+import {logCall} from './util/getobject-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
@@ -173,7 +174,9 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
     idHash: SHA256IdHash<T>
 ): Promise<OneIdObjectInterfaces[T['$type$']]> {
     const idObjMicrodata = await readUTF8TextFile(idHash);
-    return convertIdMicrodataToObject<T['$type$']>(idObjMicrodata);
+    const obj = convertIdMicrodataToObject<T['$type$']>(idObjMicrodata);
+    logCall('getIdObject', obj.$type$);
+    return obj;
 }
 
 /**

@@ -51,6 +51,7 @@ import {storeUTF8Clob} from './storage-blob.js';
 import {setIdHash} from './storage-id-hash-cache.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {clone} from './util/clone-object.js';
+import {logCall} from './util/getobject-statistics.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import type {SHA256Hash} from './util/type-checks.js';
@@ -145,7 +146,9 @@ export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): 
     // NO TYPE GUARANTEE: During runtime hashes have no type-tag, so we cannot check if the type
     // given through the type annotation is correct. Only an additional parameter available at
     // runtime can achieve type safety: see getObjectWithType
-    return convertMicrodataToObject(microdata) as T;
+    const obj = convertMicrodataToObject(microdata) as T;
+    logCall('getObject', obj.$type$);
+    return obj;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options
@@ -197,6 +200,7 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // does not affect the JS behavior, this function was made extra in addition to getObject
     // instead of just having an optional "type" parameter there solely to benefit from type
     // checks, and this still works, when a type is given.
-
-    return convertMicrodataToObject(microdata, type);
+    const obj = convertMicrodataToObject(microdata, type);
+    logCall('getObjectWithType', obj.$type$);
+    return obj;
 }
