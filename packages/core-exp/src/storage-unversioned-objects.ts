@@ -93,6 +93,8 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
         throw createError('SUO-SO1', {obj});
     }
 
+    logCall('storeUnversionedObject', obj.$type$);
+
     // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We
     // return the object in the result, and in that result the included object should match the
     // hash even if the original object is mutated by the caller.
