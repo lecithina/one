@@ -1,23 +1,24 @@
 import {expect} from 'chai';
+
+import {createRandomNonce} from '../lib/crypto/encryption.js';
 import {
+    closeAndDeleteCurrentInstance,
     getInstanceIdHash,
     getInstanceOwnerIdHash,
-    initInstance,
-    closeAndDeleteCurrentInstance
-} from '../lib/instance';
-import * as Logger from '../lib/logger';
-import {createRandomNonce} from '../lib/crypto/encryption';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
+    initInstance
+} from '../lib/instance.js';
+import {getPublicKeys} from '../lib/keychain/key-storage-public.js';
 import {
     changeKeyChainSecret,
     createCryptoApiFromDefaultKeys,
     createDefaultKeys,
+    getDefaultKeys,
     hasDefaultKeys,
     lockKeyChain,
-    unlockOrCreateKeyChain,
-    getDefaultKeys
-} from '../lib/keychain/keychain';
-import {getPublicKeys} from '../lib/keychain/key-storage-public';
+    unlockOrCreateKeyChain
+} from '../lib/keychain/keychain.js';
+import * as Logger from '../lib/logger.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 
 Logger.start({includeInstanceName: true, types: ['error']});
 

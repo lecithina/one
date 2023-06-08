@@ -21,13 +21,13 @@
  *  storage-stream module(s).
  */
 
-import {createError} from './errors';
-import type {BLOB, CLOB, OneObjectTypes} from './recipes';
-import type {FileCreation} from './storage-base-common';
-import {createCryptoHash} from './system/crypto-helpers';
-import {writeUTF8TextFile} from './system/storage-base';
-import {createFileReadStream, createFileWriteStream} from './system/storage-streams';
-import type {SHA256Hash} from './util/type-checks';
+import {createError} from './errors.js';
+import type {BLOB, CLOB, OneObjectTypes} from './recipes.js';
+import type {FileCreation} from './storage-base-common.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {writeUTF8TextFile} from './system/storage-base.js';
+import {createFileReadStream, createFileWriteStream} from './system/storage-streams.js';
+import type {SHA256Hash} from './util/type-checks.js';
 
 /**
  * Concatenate an array of `ArrayBuffer` into a single `ArrayBuffer`.

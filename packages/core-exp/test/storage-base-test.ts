@@ -4,62 +4,63 @@
 
 import {expect} from 'chai';
 
-import {ensurePublicKey, ensureSecretKey} from '../lib/crypto/encryption';
-import {ensurePublicSignKey, ensureSecretSignKey} from '../lib/crypto/sign';
+import {ensurePublicKey, ensureSecretKey} from '../lib/crypto/encryption.js';
+import {ensurePublicSignKey, ensureSecretSignKey} from '../lib/crypto/sign.js';
+import {updateInstance} from '../lib/instance-updater.js';
 import {
     closeAndDeleteCurrentInstance,
     closeInstance,
     getInstanceOwnerIdHash,
     initInstance
-} from '../lib/instance';
-import {updateInstance} from '../lib/instance-updater';
-import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain';
-import {start} from '../lib/logger';
-import * as ObjectRecipes from '../lib/object-recipes';
-import {PLATFORMS} from '../lib/platforms';
-import type {BLOB, PersonId, Recipe} from '../lib/recipes';
+} from '../lib/instance.js';
+import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain.js';
+import {start} from '../lib/logger.js';
+import * as ObjectRecipes from '../lib/object-recipes.js';
+import {PLATFORMS} from '../lib/platforms.js';
+import type {BLOB, PersonId, Recipe} from '../lib/recipes.js';
 import {
     readBlobAsArrayBuffer,
     readBlobAsBase64,
     storeArrayBufferAsBlob,
     storeBase64StringAsBlob
-} from '../lib/storage-blob';
-import {getIdHash} from '../lib/storage-id-hash-cache';
-import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
+} from '../lib/storage-blob.js';
+import {getIdHash} from '../lib/storage-id-hash-cache.js';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
 import {
     getObject,
     getObjectWithType,
     storeUnversionedObject
-} from '../lib/storage-unversioned-objects';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
+} from '../lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {
     getIdObject,
     getObjectByIdHash,
     getObjectByIdObj,
     storeIdObject,
     storeVersionedObject
-} from '../lib/storage-versioned-objects';
-import {createRandomString} from '../lib/system/crypto-helpers';
-import {platform} from '../lib/system/platform';
+} from '../lib/storage-versioned-objects.js';
+import {createRandomString} from '../lib/system/crypto-helpers.js';
+import {platform} from '../lib/system/platform.js';
 import {
     getFileType,
     initStorage,
     listAllIdHashes,
     listAllObjectHashes
-} from '../lib/system/storage-base';
-import {createFileWriteStream} from '../lib/system/storage-streams';
-import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string';
-import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object';
-import {serializeWithType} from '../lib/util/promise';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import {isHash} from '../lib/util/type-checks';
-import {getAllVersionMapEntries, listVersionsByIdObj} from '../lib/version-map-query';
-import type {VersionMapEntry} from '../lib/version-map-updater';
-import {VERSION_UPDATES} from '../lib/version-map-updater';
-import type {StorageHelpersInitOpts} from './_helpers';
-import * as StorageTestInit from './_helpers';
-import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
-import {RECIPES as TEST_RECIPES} from './_register-types';
+} from '../lib/system/storage-base.js';
+import {createFileWriteStream} from '../lib/system/storage-streams.js';
+import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
+import {serializeWithType} from '../lib/util/promise.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import {isHash} from '../lib/util/type-checks.js';
+import {getAllVersionMapEntries, listVersionsByIdObj} from '../lib/version-map-query.js';
+import type {VersionMapEntry} from '../lib/version-map-updater.js';
+import {VERSION_UPDATES} from '../lib/version-map-updater.js';
+
+import type {StorageHelpersInitOpts} from './_helpers.js';
+import * as StorageTestInit from './_helpers.js';
+import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
+import {RECIPES as TEST_RECIPES} from './_register-types.js';
 
 start({types: ['error']});
 

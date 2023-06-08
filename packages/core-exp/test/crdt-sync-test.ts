@@ -5,19 +5,21 @@
  */
 
 import {expect} from 'chai';
-import {mergeCRDTData, storeVersionedObjectCRDT} from '../lib/crdt';
-import type {CrdtRecipe} from '../lib/crdt-recipes';
-import {generateCrdtMetaRecipe} from '../lib/crdt-recipes';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import type {CRDTMetaData, Recipe} from '../lib/recipes';
-import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects';
+
+import type {CrdtRecipe} from '../lib/crdt-recipes.js';
+import {generateCrdtMetaRecipe} from '../lib/crdt-recipes.js';
+import {mergeCRDTData, storeVersionedObjectCRDT} from '../lib/crdt.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import type {CRDTMetaData, Recipe} from '../lib/recipes.js';
+import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {
     getObjectByIdObj,
     storeVersionedObjectOmitVersionMap
-} from '../lib/storage-versioned-objects';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import * as StorageTestInit from './_helpers';
+} from '../lib/storage-versioned-objects.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+
+import * as StorageTestInit from './_helpers.js';
 
 start({types: ['error']});
 

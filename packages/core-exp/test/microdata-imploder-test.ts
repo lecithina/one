@@ -1,27 +1,29 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import * as MicrodataImploder from '../lib/microdata-imploder';
-import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata';
-import type {Group, Person} from '../lib/recipes';
-import {readBlobAsBase64, storeUTF8Clob} from '../lib/storage-blob';
-import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {readUTF8TextFile} from '../lib/system/storage-base';
-import {createFileWriteStream} from '../lib/system/storage-streams';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks';
-import {init} from './_helpers';
+
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import * as MicrodataImploder from '../lib/microdata-imploder.js';
+import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata.js';
+import type {Group, Person} from '../lib/recipes.js';
+import {readBlobAsBase64, storeUTF8Clob} from '../lib/storage-blob.js';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {readUTF8TextFile} from '../lib/system/storage-base.js';
+import {createFileWriteStream} from '../lib/system/storage-streams.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+
+import {init} from './_helpers.js';
 import type {
     OneTest$Email,
     OneTest$ImploderRecipe,
     OneTest$Matryoschka,
     OneTest$NestedReferenceTest,
     OneTest$UnversionedReferenceTest
-} from './_register-types';
+} from './_register-types.js';
 
 start({includeInstanceName: true, types: ['error']});
 

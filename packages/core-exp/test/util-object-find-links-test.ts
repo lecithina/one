@@ -8,19 +8,20 @@ import {expect} from 'chai';
 // @ts-ignore
 import * as sinon from 'sinon';
 
-import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
-import type {BLOB, CLOB} from '../lib/recipes';
-import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
-import {createCryptoHash} from '../lib/system/crypto-helpers';
+import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
+import type {BLOB, CLOB} from '../lib/recipes.js';
+import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects.js';
+import {createCryptoHash} from '../lib/system/crypto-helpers.js';
 import {
     findLinkedHashesAndItempropsInObject,
     findLinkedHashesInObject
-} from '../lib/util/object-find-links';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import {ensureHash, ensureIdHash} from '../lib/util/type-checks';
-import type {OneTest$Email, OneTest$ReferenceTest} from './_register-types';
-import {addTestTypes} from './_register-types';
+} from '../lib/util/object-find-links.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
+
+import type {OneTest$Email, OneTest$ReferenceTest} from './_register-types.js';
+import {addTestTypes} from './_register-types.js';
 
 // The simulated filesystem
 const files: Record<string, string> = {};

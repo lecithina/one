@@ -14,6 +14,7 @@
  * See module {@link chum-exporter-storage-monitor.module:ts|chum-exporter-storage-monitor}.
  * @global
  * @typedef {object} StorageMonitorOptions
+ * @property {function():Promise} asSend
  * @property {boolean} keepRunning
  * @property {function(Error):void} onError
  * @property {SHA256IdHash} remotePersonIdHash
@@ -23,6 +24,7 @@
  * @property {number} connId
  */
 export interface StorageMonitorOptions {
+    wsSend: WebsocketPromisifierAPI['send'];
     keepRunning: boolean;
     onError: (err: Error) => void;
     remotePersonIdHash: SHA256IdHash<Person>;
@@ -60,19 +62,17 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
-import type {
-    AccessCacheIteratorFn,
-    HashesCollectorFn,
-    ProcessAccessObjsDataFn
-} from './chum-exporter-find-objects';
-import {createMessageBus} from './message-bus';
-import {iterateGraphFromObjectBottomUp} from './object-graph-bottom-up-iterator';
-import type {Access, Group, IdAccess, Person} from './recipes';
-import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query';
-import type {VersionedObjectResult} from './storage-versioned-objects';
-import {onVersionedObj} from './storage-versioned-objects';
-import {createNeverFailAsyncErrorWrapper} from './util/function';
-import type {SHA256IdHash} from './util/type-checks';
+import {MESSAGE_TYPES} from './chum-base.js';
+import type {HashesCollectorFn, ProcessAccessObjsDataFn} from './chum-exporter-find-objects.js';
+import {createMessageBus} from './message-bus.js';
+import {iterateGraphFromObjectBottomUp} from './object-graph-bottom-up-iterator.js';
+import type {Access, Group, IdAccess, Person} from './recipes.js';
+import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import {onVersionedObj} from './storage-versioned-objects.js';
+import {createNeverFailAsyncErrorWrapper} from './util/function.js';
+import type {SHA256IdHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-exporter-storage-monitor');
 
@@ -120,14 +120,14 @@ function createOnNewGroupObjectFn(
     connId: number
 ): ProcessNewGroupObjFn {
     return async function ProcessNewGroupObj(newGroupObjectData) {
+        if (!newGroupObjectData.obj.person.some(ref => ref === remotePersonIdHash)) {
+            return;
+        }
+
         MessageBus.send(
             'log',
             `[${connId}] onNewGroupObjectFn: ${JSON.stringify(newGroupObjectData)}`
         );
-
-        if (!newGroupObjectData.obj.person.some(ref => ref === remotePersonIdHash)) {
-            return;
-        }
 
         await processAccessObjData(
             await getOnlyLatestReferencingObjsHashAndId(newGroupObjectData.idHash, 'Access'),
@@ -177,55 +177,21 @@ function createOnNewAccessObjectFn(
 }
 
 /**
- * This function is similar to `createIterateOverAccessibleGraphFn()` in the parent module of the
- * current module `chum.exporter-find-objects()`.
- *
- * When the remote importer has access to an ID object it has access to all future versions. The
- * initial synchronization sends all versions available at the time. This function created here
- * is called whenever a new version of the accessible ID object is created while the ONE
- * instances remain connected. The new object may have links to other objects that by definition
- * also are accessible to the remote instance, so we have to call the object-graph-iterator.
- * Unlike the initial synchronization, where the root object always is an Access (or IdAccess)
- * object here we may get any kind of object. Another difference is that we always start with a
- * concrete object, never with an ID object (IdAccess object).
  * @private
- * @param {HashesCollectorFn} collector - TODO The type is wrong!! The given type is only for the
- * iterator function created in chum-exporter-find-objects
- * @returns {AccessCacheIteratorFn} Returns a function that takes a data object and returns
- * a promise that resolves when the iteration is over. It resolves with `true` when the
- * iteration completed, i.e. all objects in the graph were visited. It resolves with `false` if
- * the iterator was stopped by the callback using a `StopIteratorError`.
- */
-function createIterateOverNewObjectVersionFn(collector: HashesCollectorFn): AccessCacheIteratorFn {
-    return async function GraphIteratorFunc({hash}) {
-        // IMPORTANT - leave nodes first. This means that the remote importer that asks for
-        // a ONE object can be sure that it already received at least all the hashes of all
-        // dependencies, because the parent will come _after_all its direct and indirect
-        // children in the flat array of hashes of accessible objects. This means the remote
-        // importer can rely on either having the dependency (just retrieved or it already
-        // had it previously), or that there is an active transfer and an unfulfilled
-        // promise for the transfer to wait for. This is to ensure that the importer does
-        // not write an object until all dependencies have been saved: While we create a
-        // flat list and perform all transfers in parallel the partial sequentialization is
-        // implemented per received object on the side of the importer.
-        return await iterateGraphFromObjectBottomUp(hash, collector, {includeFileSize: false});
-    };
-}
-
-/**
- * @private
+ * @param {function(*):Promise} wsSend
+ * @param {HashesCollectorFn} collector
  * @param {ProcessNewGroupObjFn} onNewGroupObjFn
  * @param {ProcessNewAccessObjFn} onNewAccessObjFn
- * @param {AccessCacheIteratorFn} iterateOverAccessibleGraph
  * @param {function(SHA256IdHash):boolean} isMonitoredIdHash
  * @param {number} connId
  * @returns {function(VersionMapUpdateInfo):Promise<boolean>} Returns a function used to
  * subscribe to version map updates
  */
 function createOnNewVersionedObjectFn(
+    wsSend: WebsocketPromisifierAPI['send'],
+    collector: HashesCollectorFn,
     onNewGroupObjFn: ProcessNewGroupObjFn,
     onNewAccessObjFn: ProcessNewAccessObjFn,
-    iterateOverAccessibleGraph: AccessCacheIteratorFn,
     isMonitoredIdHash: (hash: SHA256IdHash) => boolean,
     connId: number
 ): ProcessNewObjFn {
@@ -236,8 +202,6 @@ function createOnNewVersionedObjectFn(
     const createdAfter = Date.now() - 1;
 
     return async function ProcessNewObj(newObjectData) {
-        MessageBus.send('log', `[${connId}] onNewObjectFn: ${JSON.stringify(newObjectData)}`);
-
         // Regardless of whether this is a Group, Access or new version of an ID-hash linked
         // versioned object of an object graph to which the remote has access, if the object already
         // existed before the storage-monitor was started, *and* if the version map did not change
@@ -262,11 +226,21 @@ function createOnNewVersionedObjectFn(
 
             default: {
                 if (isMonitoredIdHash(newObjectData.idHash)) {
-                    await iterateOverAccessibleGraph({
-                        hash: newObjectData.hash,
-                        idHash: newObjectData.idHash,
-                        timestamp: newObjectData.timestamp
-                    });
+                    // Ask remote importer if it has that object or has an active transfer for it
+                    const result = await wsSend(MESSAGE_TYPES.ROOT_CHECK, [newObjectData.hash]);
+
+                    if (Array.isArray(result) && result[0] === false) {
+                        MessageBus.send(
+                            'log',
+                            `[${connId}] onNewObjectFn: New monitored object ${JSON.stringify(
+                                newObjectData
+                            )}`
+                        );
+
+                        await iterateGraphFromObjectBottomUp(newObjectData.hash, collector, {
+                            includeFileSize: false
+                        });
+                    }
                 }
                 break;
             }
@@ -278,6 +252,7 @@ function createOnNewVersionedObjectFn(
  * @static
  * @function
  * @param {StorageMonitorOptions} options
+ * @param {function(*):Promise} options.wsSend
  * @param {boolean} options.keepRunning
  * @param {function(Error):void} options.onError
  * @param {SHA256IdHash} options.remotePersonIdHash
@@ -287,6 +262,7 @@ function createOnNewVersionedObjectFn(
  * @returns {function():void} Returns a function that stops the storage monitoring
  */
 export function initStorageMonitor({
+    wsSend,
     keepRunning,
     onError,
     remotePersonIdHash,
@@ -311,7 +287,6 @@ export function initStorageMonitor({
         processAccessObjData,
         connId
     );
-    const iterateOverAccessibleGraph = createIterateOverNewObjectVersionFn(onIteratorObject);
 
     // While we are connected any new objects created by this instance that are accessible to
     // the remote instance trigger a notification sent to the other instance, which can then
@@ -324,9 +299,10 @@ export function initStorageMonitor({
     // in the wrong context and not in this one right here, hence the wrapper.
     const onNewObjectCb = errorWrapper(
         createOnNewVersionedObjectFn(
+            wsSend,
+            onIteratorObject,
             onNewGroupObject,
             onNewAccessObject,
-            iterateOverAccessibleGraph,
             isMonitoredIdHash,
             connId
         )

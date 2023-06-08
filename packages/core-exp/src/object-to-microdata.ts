@@ -78,8 +78,8 @@ export const HashLinkType = {
     ID: 'id'
 } as const;
 
-import {createError} from './errors';
-import {getRecipe, resolveRuleInheritance} from './object-recipes';
+import {createError} from './errors.js';
+import {getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import type {
     ArrayValue,
     BagValue,
@@ -94,11 +94,11 @@ import type {
     SetValue,
     StringValue,
     ValueType
-} from './recipes';
-import {ID_OBJECT_ATTR} from './util/object';
-import {stringify} from './util/sorted-stringify';
-import {isHash} from './util/type-checks';
-import {getObjTypeName, isObject} from './util/type-checks-basic';
+} from './recipes.js';
+import {ID_OBJECT_ATTR} from './util/object.js';
+import {stringify} from './util/sorted-stringify.js';
+import {getObjTypeName, isObject} from './util/type-checks-basic.js';
+import {isHash} from './util/type-checks.js';
 
 /**
  * If we save random user/3rd party supplied strings within an HTML document we must escape
@@ -478,7 +478,7 @@ export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkTypeNa
  * @private
  * @param {*} newVal
  * @param {RecipeRule.itemprop} itemProp
- * @param {ValueType} [valueType={type: 'string', string: {}}]
+ * @param {ValueType} [valueType={type: 'string'}]
  * @param {boolean} isNestedCall
  * @returns {undefined}
  */

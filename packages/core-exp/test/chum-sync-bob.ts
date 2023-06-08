@@ -5,27 +5,26 @@
  * node.js too, or in a browser.
  */
 
-import {createAccess} from '../lib/access';
-import type {ChumSyncOptions} from '../lib/chum-sync';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {createMessageBus} from '../lib/message-bus';
-import type {Chum, Instance, Person} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {exists} from '../lib/system/storage-base';
-import type {AnyFunction} from '../lib/util/function';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import type {SHA256IdHash} from '../lib/util/type-checks';
-import {ensureHash, ensureIdHash} from '../lib/util/type-checks';
-import {isObject, isString} from '../lib/util/type-checks-basic';
-import {getAllVersionMapEntries} from '../lib/version-map-query';
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
+import {createAccess} from '../lib/access.js';
+import type {ChumSyncOptions} from '../lib/chum-sync.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {createMessageBus} from '../lib/message-bus.js';
+import type {Chum, Instance, Person} from '../lib/recipes.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {exists} from '../lib/system/storage-base.js';
+import type {AnyFunction} from '../lib/util/function.js';
+import {calculateIdHashOfObj} from '../lib/util/object.js';
+import type {SHA256IdHash} from '../lib/util/type-checks.js';
+import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
+import {isObject, isString} from '../lib/util/type-checks-basic.js';
+import {getAllVersionMapEntries} from '../lib/version-map-query.js';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 
-import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common';
-import {createWsPromiObj} from './_chum-test-create-ws';
-import * as StorageHelpers from './_helpers';
-import {createObj} from './_helpers';
+import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common.js';
+import {createWsPromiObj} from './_chum-test-create-ws.js';
+import * as StorageHelpers from './_helpers.js';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
 
@@ -161,7 +160,7 @@ async function startBob(): Promise<void> {
         SERVICE.checkExistence,
         reportErrorAndRethrow((data: unknown) => exists(ensureHash(data)))
     );
-    aliceConnection.addService(SERVICE.createObj, reportErrorAndRethrow(createObj));
+    aliceConnection.addService(SERVICE.createObj, reportErrorAndRethrow(StorageHelpers.createObj));
     aliceConnection.addService(
         SERVICE.getAllVersionMapEntries,
         reportErrorAndRethrow(getAllVersionMapEntries)

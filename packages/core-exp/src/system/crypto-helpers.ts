@@ -11,9 +11,9 @@
  * @module
  */
 
-import {createError} from '../errors';
-import type {CLOB, OneObjectTypes} from '../recipes';
-import type {SHA256Hash} from '../util/type-checks';
+import {createError} from '../errors.js';
+import type {CLOB, OneObjectTypes} from '../recipes.js';
+import type {SHA256Hash} from '../util/type-checks.js';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

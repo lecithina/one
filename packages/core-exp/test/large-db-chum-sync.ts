@@ -5,20 +5,20 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import {createChum} from '../lib/chum-sync';
-import {closeInstance} from '../lib/instance';
-import {start as startLogger} from '../lib/logger';
-import {createMessageBus} from '../lib/message-bus';
-import type {Chum, Instance} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import {wait} from '../lib/util/promise';
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {CONFIGURATION, SERVICE} from './_chum-sync-common';
-import {createWsPromiObj} from './_chum-test-create-ws';
-import * as CommunicationServer from './_communication-server';
-import {init, objWithNumberValuesToReadableStr} from './_helpers';
-import type {BobChumOptions} from './chum-sync-bob';
+import {createChum} from '../lib/chum-sync.js';
+import {closeInstance} from '../lib/instance.js';
+import {start as startLogger} from '../lib/logger.js';
+import {createMessageBus} from '../lib/message-bus.js';
+import type {Chum, Instance} from '../lib/recipes.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {calculateIdHashOfObj} from '../lib/util/object.js';
+import {wait} from '../lib/util/promise.js';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+import {CONFIGURATION, SERVICE} from './_chum-sync-common.js';
+import {createWsPromiObj} from './_chum-test-create-ws.js';
+import * as CommunicationServer from './_communication-server.js';
+import {init, objWithNumberValuesToReadableStr} from './_helpers.js';
+import type {BobChumOptions} from './chum-sync-bob.js';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 

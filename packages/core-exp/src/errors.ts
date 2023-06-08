@@ -13,8 +13,8 @@
  * @module
  */
 
-import {stringifyWithCircles} from './util/sorted-stringify';
-import {isObject, isString} from './util/type-checks-basic';
+import {stringifyWithCircles} from './util/sorted-stringify.js';
+import {isObject, isString} from './util/type-checks-basic.js';
 
 const ERRORS = {
     DUMMY:

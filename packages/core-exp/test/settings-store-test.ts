@@ -1,9 +1,10 @@
 /* eslint-disable no-await-in-loop */
 import {expect} from 'chai';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
-import * as StorageTestInit from './_helpers';
-import {SettingsStore} from '../lib/system/settings-store';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {SettingsStore} from '../lib/system/settings-store.js';
+
+import * as StorageTestInit from './_helpers.js';
 
 describe('Misc - KeyValueStorage', () => {
     before(StorageTestInit.init);

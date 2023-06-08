@@ -6,24 +6,25 @@
  * @file
  */
 
-import {createAccess} from '../lib/access';
-import {closeInstance} from '../lib/instance';
-import {start as startLogger} from '../lib/logger';
-import type {BLOB, CLOB} from '../lib/recipes';
-import type {FileCreation} from '../lib/storage-base-common';
-import {SET_ACCESS_MODE} from '../lib/storage-base-common';
-import {storeUTF8Clob} from '../lib/storage-blob';
-import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {createRandomString} from '../lib/system/crypto-helpers';
-import {listAllIdHashes} from '../lib/system/storage-base';
-import {createFileWriteStream} from '../lib/system/storage-streams';
-import {isInteger, isString} from '../lib/util/type-checks-basic';
-import {CONFIGURATION} from './_chum-sync-common';
-import {init, objWithNumberValuesToReadableStr} from './_helpers';
-import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types';
+import {createAccess} from '../lib/access.js';
+import {closeInstance} from '../lib/instance.js';
+import {start as startLogger} from '../lib/logger.js';
+import type {BLOB, CLOB} from '../lib/recipes.js';
+import type {FileCreation} from '../lib/storage-base-common.js';
+import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
+import {storeUTF8Clob} from '../lib/storage-blob.js';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {createRandomString} from '../lib/system/crypto-helpers.js';
+import {listAllIdHashes} from '../lib/system/storage-base.js';
+import {createFileWriteStream} from '../lib/system/storage-streams.js';
+import {isInteger, isString} from '../lib/util/type-checks-basic.js';
+
+import {CONFIGURATION} from './_chum-sync-common.js';
+import {init, objWithNumberValuesToReadableStr} from './_helpers.js';
+import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
 
 /* ========================================================================================
  * LEAF NODE OBJECTS
