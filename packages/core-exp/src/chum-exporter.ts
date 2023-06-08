@@ -54,8 +54,8 @@ export interface ExporterStats {
     nrOfAcknowledged: number;
 }
 
-import {MESSAGE_TYPES} from './chum-base';
-import {createFindAccessibleObjects} from './chum-exporter-find-objects';
+import {MESSAGE_TYPES} from './chum-base.js';
+import {createFindAccessibleObjects} from './chum-exporter-find-objects.js';
 import {
     createAcknowledgeFn,
     createRunFindAccessibleObjectsFn,
@@ -63,15 +63,18 @@ import {
     createSendCrdtMetaObjectFn,
     createSendIdObjectFn,
     createSendObjectFn
-} from './chum-exporter-service-functions';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import type {BLOB, CLOB, HashTypes, Person} from './recipes';
-import type {AnyFunction} from './util/function';
-import {createNeverFailAsyncErrorWrapper, createRethrowingAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+} from './chum-exporter-service-functions.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import type {BLOB, CLOB, HashTypes, Person} from './recipes.js';
+import type {AnyFunction} from './util/function.js';
+import {
+    createNeverFailAsyncErrorWrapper,
+    createRethrowingAsyncErrorWrapper
+} from './util/function.js';
+import {createTrackingPromise} from './util/promise.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-exporter');
 

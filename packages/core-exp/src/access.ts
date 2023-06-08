@@ -49,13 +49,13 @@ export interface SetAccessParam {
     mode: SetAccessMode;
 }
 
-import {createError} from './errors';
-import type {Access, Group, IdAccess, Person} from './recipes';
-import {SET_ACCESS_MODE} from './storage-base-common';
-import type {VersionedObjectResult} from './storage-versioned-objects';
-import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isHash} from './util/type-checks';
+import {createError} from './errors.js';
+import type {Access, Group, IdAccess, Person} from './recipes.js';
+import {SET_ACCESS_MODE} from './storage-base-common.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {isHash} from './util/type-checks.js';
 
 /**
  * @private

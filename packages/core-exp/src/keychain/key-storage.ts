@@ -5,15 +5,17 @@
  * @version 0.0.1
  */
 
-import {CryptoApi} from '../crypto/CryptoApi';
-import type {KeyPair} from '../crypto/encryption';
-import type {SignKeyPair} from '../crypto/sign';
-import type {Instance, Keys, Person} from '../recipes';
-import type {UnversionedObjectResult} from '../storage-unversioned-objects';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
-import {getPublicKeys, storePublicKeys} from './key-storage-public';
-import {getSecretKeys, storeSecretKeys} from './key-storage-secret';
-import type {MasterKeyManager} from './master-key-manager';
+import {CryptoApi} from '../crypto/CryptoApi.js';
+import type {KeyPair} from '../crypto/encryption.js';
+import {createKeyPair} from '../crypto/encryption.js';
+import type {SignKeyPair} from '../crypto/sign.js';
+import {createSignKeyPair} from '../crypto/sign.js';
+import type {Instance, Keys, Person} from '../recipes.js';
+import type {UnversionedObjectResult} from '../storage-unversioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import {getPublicKeys, storePublicKeys} from './key-storage-public.js';
+import {getSecretKeys, storeSecretKeys} from './key-storage-secret.js';
+import type {MasterKeyManager} from './master-key-manager.js';
 
 /**
  * Store the passed key pairs in the key storage.

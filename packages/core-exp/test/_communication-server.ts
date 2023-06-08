@@ -37,6 +37,8 @@ import {URL} from 'url';
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
+import {isObject, isString} from '../lib/util/type-checks-basic.js';
+
 /**
  * @typedef {object} RegistrationRequestMsg
  * @property {string} self - ID string for this side of the connection. The other side asks for

@@ -1,4 +1,4 @@
-import type {RecipeRule} from '../lib/recipes';
+import type {RecipeRule} from '../lib/recipes.js';
 
 // --------------- Check Recipe Rules -----------------------
 // needs to be updated if the class implementation changes

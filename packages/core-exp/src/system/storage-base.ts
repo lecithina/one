@@ -11,11 +11,15 @@
  * @module
  */
 
-import {createError} from '../errors';
-import type {HashTypes, Instance} from '../recipes';
-import type {FileCreationStatus, InitStorageOptions, StorageDirTypes} from '../storage-base-common';
-import {STORAGE} from '../storage-base-common';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks';
+import {createError} from '../errors.js';
+import type {HashTypes, Instance} from '../recipes.js';
+import type {
+    FileCreationStatus,
+    InitStorageOptions,
+    StorageDirTypes
+} from '../storage-base-common.js';
+import {STORAGE} from '../storage-base-common.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
 
 const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 

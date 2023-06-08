@@ -1,20 +1,21 @@
 /* eslint-disable no-await-in-loop, @typescript-eslint/no-var-requires */
 
 import {expect} from 'chai';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
 
-import * as MicrodataToIdHash from '../lib/microdata-to-id-hash';
-import * as ObjectToMicrodata from '../lib/object-to-microdata';
-import type {Instance, Person} from '../lib/recipes';
-import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {readUTF8TextFile} from '../lib/system/storage-base';
-import * as ObjectUtils from '../lib/util/object';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import {VERSION_UPDATES} from '../lib/version-map-updater';
-import * as StorageTestInit from './_helpers';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import * as MicrodataToIdHash from '../lib/microdata-to-id-hash.js';
+import * as ObjectToMicrodata from '../lib/object-to-microdata.js';
+import type {Instance, Person} from '../lib/recipes.js';
+import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {readUTF8TextFile} from '../lib/system/storage-base.js';
+import * as ObjectUtils from '../lib/util/object.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import {VERSION_UPDATES} from '../lib/version-map-updater.js';
+
+import * as StorageTestInit from './_helpers.js';
 import type {
     OneTest$Email,
     OneTest$IdPropNestedNames,
@@ -23,7 +24,7 @@ import type {
     OneTest$TestVersioned,
     OneTest$TestVersionedOptional,
     OneTest$VersionedReferenceTest
-} from './_register-types';
+} from './_register-types.js';
 
 async function createTestObjects(): Promise<
     [

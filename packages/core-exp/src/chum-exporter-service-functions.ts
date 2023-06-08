@@ -33,21 +33,21 @@ export type SendBlobFn = (data: unknown, encoding?: unknown) => SimpleReadStream
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
-import type {FindAccessibleObjectsFn} from './chum-exporter-find-objects';
-import {getCrdtMetaObjectAsMicrodata} from './crdt';
-import {isCrdtTypeName} from './crdt-recipes';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import {parseHeader} from './microdata-to-object';
-import type {BLOB, CLOB, HashTypes, OneCrdtObjectTypes, OneObjectTypes} from './recipes';
-import type {SimpleReadStream} from './storage-base-common';
-import {readUTF8TextFile} from './system/storage-base';
-import {createFileReadStream} from './system/storage-streams';
-import type {NeverFailAsyncErrorWrappedFn} from './util/function';
-import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash} from './util/type-checks';
-import {isInteger, isObject} from './util/type-checks-basic';
+import type {FindAccessibleObjectsFn} from './chum-exporter-find-objects.js';
+import {isCrdtTypeName} from './crdt-recipes.js';
+import {getCrdtMetaObjectAsMicrodata} from './crdt.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import {parseHeader} from './microdata-to-object.js';
+import type {BLOB, CLOB, HashTypes, OneCrdtObjectTypes, OneObjectTypes} from './recipes.js';
+import type {SimpleReadStream} from './storage-base-common.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {createFileReadStream} from './system/storage-streams.js';
+import type {NeverFailAsyncErrorWrappedFn} from './util/function.js';
+import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object.js';
+import {isInteger, isObject} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash} from './util/type-checks.js';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
 

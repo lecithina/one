@@ -2,9 +2,10 @@
 
 import {expect} from 'chai';
 
-import {clone} from '../lib/util/clone-object';
-import type {AnyObject} from '../lib/util/object';
-import {errObjConverter} from './_helpers';
+import {clone} from '../lib/util/clone-object.js';
+import type {AnyObject} from '../lib/util/object.js';
+
+import {errObjConverter} from './_helpers.js';
 
 const sparseArray = [];
 sparseArray[5] = 10;

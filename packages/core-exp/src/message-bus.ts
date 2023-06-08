@@ -37,7 +37,7 @@ export type MessageHandlerCb = (src: string, ...messages: unknown[]) => void;
  *
  * ```
  * // Result is a MessageBusObj
- * import {create} from './message-bus';
+ * import {create} from './message-bus.js';
  * const MessageBus = create('some-id-string');
  * ```
  * @global
@@ -62,7 +62,7 @@ export interface MessageBusObj {
     send: (type: string, ...messages: unknown[]) => void;
 }
 
-import {createError} from './errors';
+import {createError} from './errors.js';
 
 const handlers: Map<string, Set<MessageHandlerCb>> = new Map();
 const persistedMessageBusesIds: string[] = [];

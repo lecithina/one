@@ -182,7 +182,7 @@ export type AnyObjectCreation<T extends OneObjectTypes = OneObjectTypes> =
  * export of
  *
  * ```javascript
- * import {StorageBaseCommon} from 'storage-base-common');
+ * import {StorageBaseCommon} from 'storage-base-common.js');
  *
  * // StorageBaseCommon.CREATION_STATUS.NEW
  * // StorageBaseCommon.CREATION_STATUS.EXISTS
@@ -214,12 +214,12 @@ import type {
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes
-} from './recipes';
-import type {UnversionedObjectResult} from './storage-unversioned-objects';
-import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects';
-import type {AnyObject} from './util/object';
-import type {OneEventSourceConsumer} from './util/one-event-source';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+} from './recipes.js';
+import type {UnversionedObjectResult} from './storage-unversioned-objects.js';
+import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
+import type {AnyObject} from './util/object.js';
+import type {OneEventSourceConsumer} from './util/one-event-source.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
  * These static strings describe object creation. If an object did not exist yet - for versioned

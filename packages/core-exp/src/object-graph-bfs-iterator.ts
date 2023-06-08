@@ -11,7 +11,12 @@
  * @module
  */
 
-import {createError} from './errors';
+import {createError} from './errors.js';
+import {
+    ID_LINK_ITERATION,
+    ID_LINK_ITERATION_VALUES,
+    STOP_ITERATOR_ERROR
+} from './object-graph-bottom-up-iterator';
 import type {
     IteratorCbParam,
     IteratorCbParamBlobType,
@@ -19,21 +24,16 @@ import type {
     IteratorCbParamIdType,
     IteratorCbParamObjType,
     ObjectGraphIteratorOptions
-} from './object-graph-bottom-up-iterator';
-import {
-    ID_LINK_ITERATION,
-    ID_LINK_ITERATION_VALUES,
-    STOP_ITERATOR_ERROR
-} from './object-graph-bottom-up-iterator';
-import {HashLinkType} from './object-to-microdata';
-import type {BLOB, CLOB, HashTypes} from './recipes';
-import {getObject} from './storage-unversioned-objects';
-import {getIdObject} from './storage-versioned-objects';
-import {fileSize} from './system/storage-base';
-import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id';
-import {findLinkedHashesInObject} from './util/object-find-links';
-import {createSimpleQueue} from './util/queue';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+} from './object-graph-bottom-up-iterator.js';
+import {HashLinkType} from './object-to-microdata.js';
+import type {BLOB, CLOB, HashTypes} from './recipes.js';
+import {getObject} from './storage-unversioned-objects.js';
+import {getIdObject} from './storage-versioned-objects.js';
+import {fileSize} from './system/storage-base.js';
+import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {createSimpleQueue} from './util/queue.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 interface IteratorOptions {
     cb: (param: IteratorCbParam) => void | Promise<void>;

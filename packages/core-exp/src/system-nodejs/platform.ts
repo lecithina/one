@@ -10,7 +10,7 @@
  * @module
  */
 
-import {PLATFORMS} from '../platforms';
+import {PLATFORMS} from '../platforms.js';
 
 /**
  * Platform-specific string constant, here: platforms:PLATFORMS.NODE_JS

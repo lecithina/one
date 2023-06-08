@@ -24,14 +24,13 @@ import {
     isCrdtMetaObjectForCrdtObjectTypeName,
     isCrdtMetaObjectTypeNameForCrdtObjectTypeName,
     isCrdtTypeName
-} from './crdt-recipes';
-import {getCrdtImplementation} from './crdt/CRDTRegistry';
-import {createError} from './errors';
-import {parseHeader} from './microdata-to-object';
-import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes';
+} from './crdt-recipes.js';
+import {getCrdtImplementation} from './crdt/CRDTRegistry.js';
+import {createError} from './errors.js';
+import {parseHeader} from './microdata-to-object.js';
+import {getRecipe, isVersionedObjectType, resolveRuleInheritance} from './object-recipes.js';
 import type {
     CRDTMetaData,
-    MetaObjectList,
     OneCrdtMetaObjectTypes,
     OneCrdtObjectTypeNames,
     OneCrdtObjectTypes,
@@ -40,25 +39,28 @@ import type {
     OneUnversionedObjectTypes,
     Recipe,
     RecipeRule
-} from './recipes';
-import {CREATION_STATUS} from './storage-base-common';
-import {getObject, getObjectWithType, storeUnversionedObject} from './storage-unversioned-objects';
-import type {VersionedObjectResult} from './storage-versioned-objects';
+} from './recipes.js';
+import {getAllEntries} from './reverse-map-query.js';
+import {CREATION_STATUS} from './storage-base-common.js';
+import {
+    getObject,
+    getObjectWithType,
+    storeUnversionedObject
+} from './storage-unversioned-objects.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {
     getObjectByIdHash,
-    getObjectByIdObj,
-    storeVersionedObject,
     storeVersionedObjectOmitVersionMap,
     versionedObjEvent
-} from './storage-versioned-objects';
-import {readUTF8TextFile} from './system/storage-base';
-import {iterateArrayFromEnd} from './util/function';
-import {calculateIdHashOfObj, MICRODATA_START} from './util/object';
-import {serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks';
-import {isObject} from './util/type-checks-basic';
-import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater';
+} from './storage-versioned-objects.js';
+import {readUTF8TextFile} from './system/storage-base.js';
+import {iterateArrayFromEnd} from './util/function.js';
+import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
+import {serializeWithType} from './util/promise.js';
+import {isObject} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks.js';
+import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater.js';
 
 const DUMMY_RULE_ITEMPROP = 'DUMMY';
 
@@ -458,12 +460,9 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
     hash: SHA256Hash<T>,
     type: T['$type$']
 ): Promise<OneCrdtToMetaObjectInterfaces[T['$type$']]> {
-    const metaObjectList = await getObjectByIdObj({
-        $type$: 'MetaObjectList',
-        object: hash
-    });
+    const metaObjectList = await getAllEntries(hash, getCrdtMetaRecipeName(type));
 
-    for (const metaObject of iterateArrayFromEnd(metaObjectList.obj.metaobject)) {
+    for (const metaObject of iterateArrayFromEnd(metaObjectList)) {
         // We don't have to load all objects. In 99% of the time the last object is the correct one.
         // For the 1% we need to loop.
         // eslint-disable-next-line no-await-in-loop
@@ -490,12 +489,9 @@ export async function getCrdtMetaObject(
     hash: SHA256Hash<OneCrdtObjectTypes>,
     type: OneCrdtObjectTypeNames
 ): Promise<OneCrdtMetaObjectTypes> {
-    const metaObjectList = await getObjectByIdObj({
-        $type$: 'MetaObjectList',
-        object: hash
-    });
+    const metaObjectList = await getAllEntries(hash, getCrdtMetaRecipeName(type));
 
-    for (const metaObject of iterateArrayFromEnd(metaObjectList.obj.metaobject)) {
+    for (const metaObject of iterateArrayFromEnd(metaObjectList)) {
         // We don't have to load all objects. In 99% of the time the last object is the correct one.
         // For the 1% we need to loop.
         // eslint-disable-next-line no-await-in-loop
@@ -524,12 +520,9 @@ export async function getCrdtMetaObjectAsMicrodata(
     hash: SHA256Hash<OneCrdtObjectTypes>,
     type: OneCrdtObjectTypeNames
 ): Promise<{microdata: string; hash: SHA256Hash<OneCrdtMetaObjectTypes>}> {
-    const metaObjectList = await getObjectByIdObj({
-        $type$: 'MetaObjectList',
-        object: hash
-    });
+    const metaObjectList = await getAllEntries(hash, getCrdtMetaRecipeName(type));
 
-    for (const metaobject of iterateArrayFromEnd(metaObjectList.obj.metaobject)) {
+    for (const metaobject of iterateArrayFromEnd(metaObjectList)) {
         // Read the file to get the type
         // It is okay to do this in a loop, because in 99% of time the first entry
         // will be the desired file.
@@ -581,35 +574,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     metadata: CRDTMetaData<T>
 ): Promise<VersionedObjectResult<T>> {
     // TODO: check this 'as' conversion again.
-    const metadataResult = await storeUnversionedObject(
-        metadata as unknown as OneCrdtToMetaObjectInterfaces[T['$type$']]
-    );
-
-    // Generate the metadata object list that links the metadata
-    let newMetaObjectList: MetaObjectList;
-
-    try {
-        newMetaObjectList = (
-            await getObjectByIdObj({
-                $type$: 'MetaObjectList',
-                object: metadata.data
-            })
-        ).obj;
-
-        newMetaObjectList.metaobject.push(metadataResult.hash);
-    } catch (ignore) {
-        newMetaObjectList = {
-            $type$: 'MetaObjectList',
-            object: metadata.data,
-            metaobject: [metadataResult.hash]
-        };
-    }
-
-    // Create a new version for the metadata and after that for the data.
-    // The order is important, because if the code is interrupted, and you
-    // wrote the metadata after the data itself, then we might have a version
-    // without metadata which will corrupt the CRDTs.
-    await storeVersionedObject(newMetaObjectList);
+    await storeUnversionedObject(metadata as unknown as OneCrdtToMetaObjectInterfaces[T['$type$']]);
 
     // Create a new version for the data.
     // The object already exists, though it is not part of the version map!

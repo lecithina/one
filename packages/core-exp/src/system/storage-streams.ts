@@ -11,10 +11,10 @@
  * @module
  */
 
-import {createError} from '../errors';
-import type {HashTypes} from '../recipes';
-import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common';
-import type {SHA256Hash} from '../util/type-checks';
+import {createError} from '../errors.js';
+import type {HashTypes} from '../recipes.js';
+import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common.js';
+import type {SHA256Hash} from '../util/type-checks.js';
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",
 // depending on the value of "encoding"

@@ -45,20 +45,20 @@ export interface ChumimporterOptions {
  */
 type ProcessHashesFn = (data: unknown) => Promise<void>;
 
-import type {AccessibleObjectsEventData} from './chum-base';
-import {MESSAGE_TYPES} from './chum-base';
-import type {ImporterRequestFunctions} from './chum-importer-request-functions';
-import {createRequestFunctions} from './chum-importer-request-functions';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import type {BLOB, CLOB} from './recipes';
-import {exists} from './system/storage-base';
-import {createNeverFailAsyncErrorWrapper} from './util/function';
-import {createTrackingPromise, retry, serializeWithType} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isHash} from './util/type-checks';
-import {isInteger, isObject, isString} from './util/type-checks-basic';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {AccessibleObjectsEventData} from './chum-base.js';
+import {MESSAGE_TYPES} from './chum-base.js';
+import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
+import {createRequestFunctions, isHashBeingTransfered} from './chum-importer-request-functions.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import type {BLOB, CLOB} from './recipes.js';
+import {exists} from './system/storage-base.js';
+import {createNeverFailAsyncErrorWrapper} from './util/function.js';
+import {createTrackingPromise, retry} from './util/promise.js';
+import {isInteger, isObject, isString} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {ensureHash, isHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer');
 
@@ -139,7 +139,9 @@ function createProcessHashesFn(
 
         MessageBus.send(
             'log',
-            `[${connId}] Process ${list.length} received hashes, timestamp: ${timestamp}`
+            `[${connId}] Process ${
+                list.length
+            } received hashes, timestamp: ${timestamp}, hashes: [${list.map(o => o[0])}]`
         );
 
         let existsCount = 0;
@@ -210,6 +212,22 @@ function createProcessHashesFn(
             onTimestampReceived(timestamp);
         }
     };
+}
+
+async function rootCheck(data: unknown): Promise<boolean[]> {
+    if (!Array.isArray(data)) {
+        throw createError('CI-RCHECK1');
+    }
+
+    const results: boolean[] = [];
+
+    for (const item of data) {
+        const hash = ensureHash(item);
+        // eslint-disable-next-line no-await-in-loop
+        results.push(isHashBeingTransfered(hash) || (await exists(hash)));
+    }
+
+    return results;
 }
 
 /**
@@ -316,23 +334,10 @@ export async function createChumImporter({
         // DECOUPLE the actual processing so that the event handler returns right away. This
         // creates a response websocket message to the event-sending remote instance,
         // resolving its event promise. Our processing should be decoupled from the event.
-        setTimeout(
-            serializeWithType,
-            0,
-            // Using a fixed string serializes across all connections, if there is more
-            // than one. That's probably desirable depending on the impact of system and
-            // network load. For per-connection parallelism we need to add a
-            // per-connection string.
-            'ACCESSIBLE_OBJECTS_EVENT',
-            (): Promise<void> => processHashesDETACHED(data)
-        );
+        setTimeout((): Promise<void> => processHashesDETACHED(data), 0);
     });
 
-    // TODO
-    // WebsocketObj.addService(
-    //     MESSAGE_TYPES.EXPORTER_EVENT,
-    //     createExporterEventHandler(eventNotifier)
-    // );
+    WebsocketObj.addService(MESSAGE_TYPES.ROOT_CHECK, rootCheck);
 
     // Everything above is set up - the next line actually starts the importer. Tell the remote
     // instance's exporter to start sending us "accessible objects" events.

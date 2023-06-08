@@ -11,7 +11,7 @@
  * @module
  */
 
-import type {Recipe, RecipeRule} from '../recipes';
+import type {Recipe, RecipeRule} from '../recipes.js';
 
 export interface CRDTImplementation {
     /**

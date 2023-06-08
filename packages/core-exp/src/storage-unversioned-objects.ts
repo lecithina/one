@@ -35,25 +35,26 @@ export interface UnversionedObjectResult<
     timestamp?: void;
 }
 
-import {createError} from './errors';
-import {convertMicrodataToObject} from './microdata-to-object';
-import {isVersionedObject} from './object-recipes';
-import {convertObjToMicrodata} from './object-to-microdata';
+import {createError} from './errors.js';
+import {convertMicrodataToObject} from './microdata-to-object.js';
+import {isVersionedObject} from './object-recipes.js';
+import {convertObjToMicrodata} from './object-to-microdata.js';
 import type {
     OneObjectInterfaces,
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypes
-} from './recipes';
-import {reverseMapUpdater} from './reverse-map-updater';
-import type {FileCreationStatus} from './storage-base-common';
-import {setIdHash} from './storage-id-hash-cache';
-import {createCryptoHash} from './system/crypto-helpers';
-import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base';
-import {deepFreeze} from './util/deep-freeze';
-import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source';
-import {createEventSource} from './util/one-event-source';
-import type {SHA256Hash} from './util/type-checks';
+} from './recipes.js';
+import {reverseMapUpdater} from './reverse-map-updater.js';
+import type {FileCreationStatus} from './storage-base-common.js';
+import {setIdHash} from './storage-id-hash-cache.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
+import {deepFreeze} from './util/deep-freeze.js';
+import {logCall} from './util/getobject-statistics.js';
+import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
+import {createEventSource} from './util/one-event-source.js';
+import type {SHA256Hash} from './util/type-checks.js';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -163,7 +164,9 @@ export async function getObject<T extends OneObjectTypes>(hash: SHA256Hash<T>): 
     // NO TYPE GUARANTEE: During runtime hashes have no type-tag, so we cannot check if the type
     // given through the type annotation is correct. Only an additional parameter available at
     // runtime can achieve type safety: see getObjectWithType
-    return convertMicrodataToObject(microdata) as T;
+    const obj = convertMicrodataToObject(microdata) as T;
+    logCall('getObject', obj.$type$);
+    return obj;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options
@@ -215,6 +218,7 @@ export async function getObjectWithType<T extends OneObjectTypeNames>(
     // does not affect the JS behavior, this function was made extra in addition to getObject
     // instead of just having an optional "type" parameter there solely to benefit from type
     // checks, and this still works, when a type is given.
-
-    return convertMicrodataToObject(microdata, type);
+    const obj = convertMicrodataToObject(microdata, type);
+    logCall('getObjectWithType', obj.$type$);
+    return obj;
 }

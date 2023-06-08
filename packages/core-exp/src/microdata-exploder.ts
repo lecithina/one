@@ -53,23 +53,23 @@
  */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256IdHash];
 
-import {createError} from './errors';
-import type {ParseContext} from './microdata-to-object';
+import {createError} from './errors.js';
+import type {ParseContext} from './microdata-to-object.js';
 import {
     breakMicrodataIntoArray,
     CONVERSION_FUNCTIONS,
     extractMicrodataWithTag,
     findClosingTag,
     unescapeFromHtml
-} from './microdata-to-object';
+} from './microdata-to-object.js';
 import {
     ensureValidTypeName,
     getRecipe,
     isVersionedObject,
     resolveRuleInheritance
-} from './object-recipes';
-import type {HashLinkTypeNames} from './object-to-microdata';
-import {HashLinkType} from './object-to-microdata';
+} from './object-recipes.js';
+import type {HashLinkTypeNames} from './object-to-microdata.js';
+import {HashLinkType} from './object-to-microdata.js';
 import type {
     BagValue,
     MapValue,
@@ -79,15 +79,15 @@ import type {
     RecipeRule,
     SetValue,
     ValueType
-} from './recipes';
-import type {AnyObjectCreation} from './storage-base-common';
-import {storeUTF8Clob} from './storage-blob';
-import {storeUnversionedObject} from './storage-unversioned-objects';
-import {storeVersionedObject} from './storage-versioned-objects';
-import {createFileWriteStream} from './system/storage-streams';
-import {substrForceMemCopy} from './util/string';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {ensureHash, ensureIdHash} from './util/type-checks';
+} from './recipes.js';
+import type {AnyObjectCreation} from './storage-base-common.js';
+import {storeUTF8Clob} from './storage-blob.js';
+import {storeUnversionedObject} from './storage-unversioned-objects.js';
+import {storeVersionedObject} from './storage-versioned-objects.js';
+import {createFileWriteStream} from './system/storage-streams.js';
+import {substrForceMemCopy} from './util/string.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {ensureHash, ensureIdHash} from './util/type-checks.js';
 
 const EXTRACT_FUNCTIONS = {
     primitive: extractPrimitiveTypeFromMicrodata,

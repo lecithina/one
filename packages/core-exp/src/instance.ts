@@ -96,20 +96,20 @@ export interface InstanceOptions {
 // folder. This line tells tsc to include this file so that there are no problems.
 // import './@OneObjectInterfaces';
 
-import {clearCrdtRuntimeSets, isCrdtObjectRecipe, registerCrdtRecipeName} from './crdt-recipes';
-import type {KeyPair} from './crypto/encryption';
-import type {SignKeyPair} from './crypto/sign';
-import {createError} from './errors';
-import {createInstance} from './instance-creator';
-import {updateInstance} from './instance-updater';
-import {lockKeyChain, unlockOrCreateKeyChain} from './keychain/keychain';
-import {createMessageBus} from './message-bus';
+import {clearCrdtRuntimeSets, isCrdtObjectRecipe, registerCrdtRecipeName} from './crdt-recipes.js';
+import type {KeyPair} from './crypto/encryption.js';
+import type {SignKeyPair} from './crypto/sign.js';
+import {createError} from './errors.js';
+import {createInstance} from './instance-creator.js';
+import {updateInstance} from './instance-updater.js';
+import {lockKeyChain, unlockOrCreateKeyChain} from './keychain/keychain.js';
+import {createMessageBus} from './message-bus.js';
 import {
     addCoreRecipesToRuntime,
     addRecipeToRuntime,
     clearRuntimeRecipes,
     hasRecipe
-} from './object-recipes';
+} from './object-recipes.js';
 import type {
     Instance,
     OneCrdtObjectTypeNames,
@@ -117,20 +117,20 @@ import type {
     OneVersionedObjectTypeNames,
     Person,
     Recipe
-} from './recipes';
+} from './recipes.js';
 import {
     addEnabledRvMapType,
     addEnabledRvMapTypeForIdObjects,
     clearRvMapTypes
-} from './reverse-map-updater';
-import {getObjectWithType} from './storage-unversioned-objects';
-import type {VersionedObjectResult} from './storage-versioned-objects';
-import {getObjectByIdHash} from './storage-versioned-objects';
-import {createCryptoHash} from './system/crypto-helpers';
-import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './system/storage-base';
-import {ID_OBJECT_ATTR} from './util/object';
-import type {SHA256IdHash} from './util/type-checks';
-import {isString} from './util/type-checks-basic';
+} from './reverse-map-updater.js';
+import {getObjectWithType} from './storage-unversioned-objects.js';
+import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import {getObjectByIdHash} from './storage-versioned-objects.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {closeStorage, deleteStorage, doesStorageExist, initStorage} from './system/storage-base.js';
+import {ID_OBJECT_ATTR} from './util/object.js';
+import {isString} from './util/type-checks-basic.js';
+import type {SHA256IdHash} from './util/type-checks.js';
 
 const MessageBus = createMessageBus('instance');
 
@@ -319,7 +319,7 @@ export async function initInstance({
  * The following code adds a recipe for a ONE object type "Mailbox":
  *
  * ```javascript
- * import * as ObjectRecipes from 'one.core/lib/object-recipes';
+ * import * as ObjectRecipes from 'one.core/lib/object-recipes.js';
  *
  * if (!ObjectRecipes.hasRecipe('Mailbox')) {
  *     ObjectRecipes.addRecipeToRuntime({

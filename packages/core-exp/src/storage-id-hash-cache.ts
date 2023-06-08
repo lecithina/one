@@ -36,17 +36,17 @@
  * @module
  */
 
-import {calculateIdHashForStoredObj} from './microdata-to-id-hash';
+import {calculateIdHashForStoredObj} from './microdata-to-id-hash.js';
 import type {
     BLOB,
     CLOB,
     HashTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes
-} from './recipes';
-import type {LruMapObj} from './util/lru-map';
-import {createLruMap} from './util/lru-map';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
+} from './recipes.js';
+import type {LruMapObj} from './util/lru-map.js';
+import {createLruMap} from './util/lru-map.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 const ID_HASH_CACHE_MAX_SIZE = 500;
 

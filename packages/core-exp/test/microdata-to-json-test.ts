@@ -1,12 +1,13 @@
 /* eslint-disable no-console */
 import {expect} from 'chai';
-import {stringify} from '../lib/util/sorted-stringify';
 
-import * as MicrodataToJSON from '../lib/microdata-to-json';
-import * as ObjectUtils from '../lib/util/object';
-import {convertMicrodataToJSON} from '../lib/microdata-to-json';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
-import * as TestTypes from './_register-types';
+import * as MicrodataToJSON from '../lib/microdata-to-json.js';
+import {convertMicrodataToJSON} from '../lib/microdata-to-json.js';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
+import * as ObjectUtils from '../lib/util/object.js';
+import {stringify} from '../lib/util/sorted-stringify.js';
+
+import * as TestTypes from './_register-types.js';
 
 describe('Microdata to JSON conversion tests', () => {
     before(() => {

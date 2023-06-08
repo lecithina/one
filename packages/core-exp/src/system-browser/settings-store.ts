@@ -13,10 +13,10 @@
  * @module
  */
 
-import type {SettingStoreApi} from '../storage-base-common';
-import type {AnyObject} from '../util/object';
-import {wait} from '../util/promise';
-import {stringify} from '../util/sorted-stringify';
+import type {SettingStoreApi} from '../storage-base-common.js';
+import type {AnyObject} from '../util/object.js';
+import {wait} from '../util/promise.js';
+import {stringify} from '../util/sorted-stringify.js';
 
 export const SettingsStore: SettingStoreApi = {
     // This is async because the node.js API is asynchronous

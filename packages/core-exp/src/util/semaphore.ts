@@ -9,7 +9,7 @@
  * @module
  */
 
-import type {PromiseRejectCb, PromiseResolveCb} from './promise';
+import type {PromiseRejectCb, PromiseResolveCb} from './promise.js';
 
 interface SemItem {
     resolve: PromiseResolveCb<void>;

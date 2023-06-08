@@ -28,21 +28,21 @@
  * @module
  */
 
-import {createError} from './errors';
+import {createError} from './errors.js';
 import type {
     OneIdObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes
-} from './recipes';
-import type {FileCreation, FileCreationStatus} from './storage-base-common';
-import {CREATION_STATUS, STORAGE} from './storage-base-common';
-import type {IdFileCreation} from './storage-versioned-objects';
-import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base';
-import {concatArrays} from './util/function';
-import {findLinkedHashesAndItempropsInObject} from './util/object-find-links';
-import {serializeWithType} from './util/promise';
+} from './recipes.js';
+import type {FileCreation, FileCreationStatus} from './storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
+import type {IdFileCreation} from './storage-versioned-objects.js';
+import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base.js';
+import {concatArrays} from './util/function.js';
+import {findLinkedHashesAndItempropsInObject} from './util/object-find-links.js';
+import {serializeWithType} from './util/promise.js';
 
 /**
  * For these ONE core parent object types that reference other (core or non-core) objects

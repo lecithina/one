@@ -10,7 +10,7 @@
  * @module
  */
 
-import {createError} from '../errors';
+import {createError} from '../errors.js';
 
 /**
  * @static

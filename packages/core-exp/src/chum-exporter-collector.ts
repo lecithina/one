@@ -55,18 +55,18 @@ export interface HashesCollectionApi {
  */
 type AccessibleObjectsEventFn = (data: AccessibleObjectsEventData) => Promise<void>;
 
-import type {AccessibleObjectsEventData, AccessibleObjectsTuple} from './chum-base';
-import {MESSAGE_TYPES} from './chum-base';
-import {createError} from './errors';
-import type {IteratorCbParam} from './object-graph-bottom-up-iterator';
-import type {HashTypes} from './recipes';
-import type {ThrottledFunction} from './util/function';
-import {throttleWithFixedDelay} from './util/function';
-import type {TrackingPromiseObj} from './util/promise';
-import {createTrackingPromise} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isNumber} from './util/type-checks-basic';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+import type {AccessibleObjectsEventData, AccessibleObjectsTuple} from './chum-base.js';
+import {MESSAGE_TYPES} from './chum-base.js';
+import {createError} from './errors.js';
+import type {IteratorCbParam} from './object-graph-bottom-up-iterator.js';
+import type {HashTypes} from './recipes.js';
+import type {ThrottledFunction} from './util/function.js';
+import {throttleWithFixedDelay} from './util/function.js';
+import type {TrackingPromiseObj} from './util/promise.js';
+import {createTrackingPromise} from './util/promise.js';
+import {isNumber} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 /**
  * This number is used to bind the speed at which the exporter generates accessible hashes to

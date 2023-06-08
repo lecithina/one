@@ -8,21 +8,22 @@ import {expect} from 'chai';
 // @ts-ignore
 import * as sinon from 'sinon';
 
-import {convertMicrodataToObject} from '../lib/microdata-to-object';
-import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes';
-import {convertObjToIdMicrodata} from '../lib/object-to-microdata';
-import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects';
-import * as CryptoHelpers from '../lib/system/crypto-helpers';
-import type {AnyFunction} from '../lib/util/function';
-import type {AnyObject} from '../lib/util/object';
+import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
+import {convertObjToIdMicrodata} from '../lib/object-to-microdata.js';
+import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects.js';
+import * as CryptoHelpers from '../lib/system/crypto-helpers.js';
+import type {AnyFunction} from '../lib/util/function.js';
+import type {AnyObject} from '../lib/util/object.js';
 import {
     calculateHashOfObj,
     calculateIdHashOfObj,
     createReadonlyTrackingObj
-} from '../lib/util/object';
-import type {SHA256Hash} from '../lib/util/type-checks';
-import type {OneTest$Email, OneTest$ImapAccount} from './_register-types';
-import {addTestTypes} from './_register-types';
+} from '../lib/util/object.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+
+import type {OneTest$Email, OneTest$ImapAccount} from './_register-types.js';
+import {addTestTypes} from './_register-types.js';
 
 // The simulated filesystem
 const files: Record<string, string> = {};

@@ -47,14 +47,15 @@ export interface ImporterRequestFunctions {
 }
 
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
-import type {AccessibleRootsRequestOptions} from './chum-base';
-import {MESSAGE_TYPES} from './chum-base';
-import {mergeCRDTData} from './crdt';
-import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes';
-import {createError} from './errors';
-import {createMessageBus} from './message-bus';
-import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object';
-import {isVersionedObject} from './object-recipes';
+
+import type {AccessibleRootsRequestOptions} from './chum-base.js';
+import {MESSAGE_TYPES} from './chum-base.js';
+import {mergeCRDTData} from './crdt.js';
+import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
+import {isVersionedObject} from './object-recipes.js';
 import type {
     BLOB,
     CLOB,
@@ -65,27 +66,27 @@ import type {
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes
-} from './recipes';
-import {reverseMapUpdaterForIdObject} from './reverse-map-updater';
-import type {AnyObjectCreation, FileCreation} from './storage-base-common';
-import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects';
-import type {IdFileCreation} from './storage-versioned-objects';
+} from './recipes.js';
+import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
+import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
+import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects.js';
+import type {IdFileCreation} from './storage-versioned-objects.js';
 import {
     idObjEvent,
     storeVersionedObjectOmitVersionMap,
     storeVersionedObjectWithMicrodata
-} from './storage-versioned-objects';
-import {createCryptoHash} from './system/crypto-helpers';
-import {exists, writeUTF8TextFile} from './system/storage-base';
-import {concatArrays} from './util/function';
-import {isIdObjMicrodata} from './util/object';
-import {findLinkedHashesInObject} from './util/object-find-links';
-import type {TrackingPromiseObj} from './util/promise';
-import {createTrackingPromise} from './util/promise';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks';
-import {isFileCreationResult} from './util/type-checks';
-import {isString} from './util/type-checks-basic';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier';
+} from './storage-versioned-objects.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {exists, writeUTF8TextFile} from './system/storage-base.js';
+import {concatArrays} from './util/function.js';
+import {isIdObjMicrodata} from './util/object.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
+import type {TrackingPromiseObj} from './util/promise.js';
+import {createTrackingPromise} from './util/promise.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {isFileCreationResult} from './util/type-checks.js';
+import {isString} from './util/type-checks-basic.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer-request-functions');
 
@@ -99,6 +100,17 @@ const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
     'Module'
 ]);
 
+// Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
+// Entries are removed for all hashes for which "acknowledge" messages where sent.
+const ObjectTransfers: Map<
+    SHA256Hash<HashTypes> | SHA256IdHash,
+    Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>
+> = new Map();
+
+export function isHashBeingTransfered(hash: SHA256Hash<HashTypes> | SHA256IdHash): boolean {
+    return ObjectTransfers.get(hash) !== undefined;
+}
+
 /**
  * @static
  * @param {function(number,*):Promise<*>} wsSend
@@ -109,17 +121,10 @@ export function createRequestFunctions(
     wsSend: WebsocketPromisifierAPI['send'],
     connId: number
 ): ImporterRequestFunctions {
-    // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
-    // Entries are removed for all hashes for which "acknowledge" messages where sent.
-    const objectTransfers: Map<
-        SHA256Hash<HashTypes> | SHA256IdHash,
-        Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>
-    > = new Map();
-
     // Helper object: Keep track of dependent objects to only write a (parent) if/when all
     // dependencies exist.
     // Dependent objects that 1) already exist or 2) have already been requested from the remote
-    // site don't appear in here, for 1) the local storage and for 2) the objectTransfers Map
+    // site don't appear in here, for 1) the local storage and for 2) the ObjectTransfers Map
     // already take care of that.
     // This map keeps *temporary* promises when we encounter hashes which neither exist locally
     // nor is there a transfer even requested yet.
@@ -138,11 +143,11 @@ export function createRequestFunctions(
             hash: SHA256Hash<HashTypes>,
             ...otherArgs
         ): Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> => {
-            let transfer = objectTransfers.get(hash);
+            let transfer = ObjectTransfers.get(hash);
 
             if (transfer === undefined) {
                 transfer = fn(hash, ...otherArgs);
-                objectTransfers.set(hash, transfer);
+                ObjectTransfers.set(hash, transfer);
             }
 
             const awaitedTransfer = awaitedTransfers.get(hash);
@@ -167,7 +172,7 @@ export function createRequestFunctions(
     async function getOrCreateTransferPromise(
         hash: SHA256Hash<HashTypes> | SHA256IdHash
     ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> {
-        const transfer = objectTransfers.get(hash);
+        const transfer = ObjectTransfers.get(hash);
 
         if (transfer !== undefined) {
             return transfer;
@@ -250,7 +255,7 @@ export function createRequestFunctions(
     async function sendAccessibleRootsEventsRequest(
         options?: AccessibleRootsRequestOptions
     ): Promise<void> {
-        const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_ROOTS_EVENTS_REQUEST, options);
+        const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
 
         if (response !== undefined) {
             throw createError('CIRF-AOER1', {response});
@@ -512,7 +517,7 @@ export function createRequestFunctions(
     ): Promise<void> {
         // No need to remember transfers for completed hashes - the exporter does not send any
         // hash more than once.
-        list.forEach(hash => objectTransfers.delete(hash));
+        list.forEach(hash => ObjectTransfers.delete(hash));
 
         const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
 
