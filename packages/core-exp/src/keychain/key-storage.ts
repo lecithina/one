@@ -7,9 +7,7 @@
 
 import {CryptoApi} from '../crypto/CryptoApi.js';
 import type {KeyPair} from '../crypto/encryption.js';
-import {createKeyPair} from '../crypto/encryption.js';
 import type {SignKeyPair} from '../crypto/sign.js';
-import {createSignKeyPair} from '../crypto/sign.js';
 import type {Instance, Keys, Person} from '../recipes.js';
 import type {UnversionedObjectResult} from '../storage-unversioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
