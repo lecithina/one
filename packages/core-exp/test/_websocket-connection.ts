@@ -48,7 +48,7 @@ export async function createTestConnection(
     } as EncryptedConnectionInterface;
 
     return new Promise((resolve, reject) => {
-        websocket = createWebSocket(commServerUrl) as unknown as WebSocket;
+        websocket = createWebSocket(commServerUrl);
 
         const timeoutId = setTimeout(() => {
             websocket?.close(4012, 'Connection timeout');
