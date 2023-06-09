@@ -55,11 +55,12 @@ async function generateDocumentationIfNotExist() {
  * Copy the system-${system}/ folder to system/ and overwrite system/ if it exists.
  *
  * @param {'browser' | 'nodejs'} system
+ * @param {string} [targetDir='lib']
  * @returns {Promise<void>}
  */
-async function copyPlatformSystemToSystemFolder(system) {
-    const source = join('lib', `system-${system}`);
-    const target = join('lib', 'system');
+async function copyPlatformSystemToSystemFolder(system, targetDir = 'lib') {
+    const source = join(targetDir, `system-${system}`);
+    const target = join(targetDir, 'system');
 
     console.log(`=> Copy folder ${source} to ${target}`);
 
@@ -76,10 +77,11 @@ async function copyPlatformSystemToSystemFolder(system) {
  * Does nothing if system-${system} folder does not exist.
  *
  * @param {'browser' | 'nodejs'} system
+ * @param {string} [targetDir='lib']
  * @returns {Promise<void>}
  */
-async function copyPlatformSystemToSystemFolderIfExists(system) {
-    const source = join('lib', `system-${system}`);
+async function copyPlatformSystemToSystemFolderIfExists(system, targetDir = 'lib') {
+    const source = join(targetDir, `system-${system}`);
 
     if (!(await fileExists(source))) {
         return;
@@ -91,13 +93,14 @@ async function copyPlatformSystemToSystemFolderIfExists(system) {
 /**
  * Remove the system-nodejs and system-browser.
  *
+ * @param {string} [targetDir='lib']
  * @returns {Promise<void>}
  */
-async function removePlatformSystemFolders() {
+async function removePlatformSystemFolders(targetDir = 'lib') {
     for (const system of ['nodejs', 'browser']) {
         const folder = `system-${system}`;
         console.log(`=> Remove folder ${folder}`);
-        await rm(join('lib', folder), {recursive: true, force: true});
+        await rm(join(targetDir, folder), {recursive: true, force: true});
     }
 }
 

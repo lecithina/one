@@ -4,17 +4,17 @@ import type {ChumApi, ChumSyncOptions} from '../lib/chum-sync.js';
 import {createChum} from '../lib/chum-sync.js';
 import type {Instance, Person} from '../lib/recipes.js';
 
-// string values because the debug output is much easier to read
-export const FUNCTION = {
-    init: 'init',
-    deleteTestDB: 'delete TestDb',
-    emptyChum: 'run empty Chum',
-    grantAccess: 'grant access',
-    checkExistence: 'check existence',
-    createObj: 'create object',
-    getAllVersionMapEntries: 'get all version-map entries',
-    onGoingChum: 'forever Chum',
-    reportMemoryUsage: 'report memory usage'
+export const SERVICE = {
+    error: 0, // Reverse: Bob => Alice
+    init: 1,
+    deleteTestDB: 2,
+    emptyChum: 3,
+    onGoingChum: 4,
+    grantAccess: 5,
+    checkExistence: 6,
+    createObj: 7,
+    getAllVersionMapEntries: 8,
+    reportMemoryUsage: 9
 } as const;
 
 export const CONFIGURATION = {
@@ -25,7 +25,8 @@ export const CONFIGURATION = {
     alice: {
         person: {
             $type$: 'Person',
-            email: 'alice@mail.com'
+            email: 'alice@mail.com',
+            name: 'Alice'
         } as Person,
         instance: {
             $type$: 'Instance',
@@ -39,7 +40,8 @@ export const CONFIGURATION = {
     bob: {
         person: {
             $type$: 'Person',
-            email: 'bob@mail.com'
+            email: 'bob@mail.com',
+            name: 'Bob'
         } as Person,
         instance: {
             $type$: 'Instance',

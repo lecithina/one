@@ -235,7 +235,7 @@ export function createChumExporterCollector(
 
     /**
      * Hashes can be added from:
-     * - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+     * - The initial ACCESSIBLE_ROOTS_EVENTS_REQUEST: object hash iterators which start with
      *   Access objects
      * The following may occur both before and after a full sync. from the initial request is done:
      * - Version map update events
