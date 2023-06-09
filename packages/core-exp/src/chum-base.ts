@@ -14,9 +14,9 @@
 /**
  * Options object for Chum importer function
  * {@link
- * chum-base.sendAccessibleObjectsEventsRequest|chum-base.sendAccessibleObjectsEventsRequest}
+ * chum-base.sendAccessibleRootsEventsRequest|chum-base.sendAccessibleRootsEventsRequest}
  * @global
- * @typedef {object} AccessibleObjectsRequestOptions
+ * @typedef {object} AccessibleRootsRequestOptions
  * @property {number} [lastChumTimestamp] - Numeric millisecond timestamp (since 1/1/1970) to only
  * list accessible objects created later than this
  * @property {boolean} [keepRunning=false] - Triggers the sending of update events while the
@@ -33,7 +33,7 @@
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
  */
-export interface AccessibleObjectsRequestOptions {
+export interface AccessibleRootsRequestOptions {
     lastChumTimestamp?: number;
     keepRunning?: boolean;
     maxNotificationDelay?: number;

@@ -483,8 +483,7 @@ describe('Object to Microdata conversion tests', () => {
             $type$: 'Instance',
             name: 'test',
             owner: 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' as SHA256IdHash<Person>,
-            module: [],
-            recipe: [],
+            recipe: new Set(),
             enabledReverseMapTypes: new Map(),
             enabledReverseMapTypesForIdObjects: new Map()
         });
@@ -495,7 +494,6 @@ describe('Object to Microdata conversion tests', () => {
                 'cd6325a308ce2796d01a4f156d002cbb91df1f541c9d6bd57f0523b2e0e9763d' +
                 '</a>' +
                 '<ul itemprop="recipe"></ul>' +
-                '<ul itemprop="module"></ul>' +
                 '<dl itemprop="enabledReverseMapTypes"></dl>' +
                 '<dl itemprop="enabledReverseMapTypesForIdObjects"></dl>' +
                 '</div>'

@@ -157,8 +157,13 @@ export interface SimpleWriteStream<
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
 export type AnyObjectCreation<T extends OneObjectTypes = OneObjectTypes> =
-    | UnversionedObjectResult<T extends OneUnversionedObjectTypes ? T : never>
-    | VersionedObjectResult<T extends OneVersionedObjectTypes ? T : never>;
+    T extends OneUnversionedObjectTypes
+        ? UnversionedObjectResult<T>
+        : T extends OneVersionedObjectTypes
+        ? VersionedObjectResult<T>
+        : T extends OneIdObjectTypes
+        ? IdFileCreation<T>
+        : never;
 
 /**
  * This defines the creation status string constants for files such as ONE microdata files,
@@ -205,12 +210,13 @@ import type {
     CLOB,
     HashTypes,
     Instance,
+    OneIdObjectTypes,
     OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from './recipes.js';
 import type {UnversionedObjectResult} from './storage-unversioned-objects.js';
-import type {VersionedObjectResult} from './storage-versioned-objects.js';
+import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
 import type {AnyObject} from './util/object.js';
 import type {OneEventSourceConsumer} from './util/one-event-source.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';

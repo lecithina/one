@@ -158,9 +158,9 @@ async function run() {
     );
 
     if (singleFile === '') {
-        await build(moduleTarget);
-        await copyPlatformSystemToSystemFolder(system);
-        await removePlatformSystemFolders();
+        await build(moduleTarget, targetDir);
+        await copyPlatformSystemToSystemFolder(system, targetDir);
+        await removePlatformSystemFolders(targetDir);
     } else {
         addBabelPlugin(moduleTarget);
 

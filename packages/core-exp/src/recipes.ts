@@ -730,25 +730,23 @@ export interface Group {
  * @property {'Instance'} $type$
  * @property {string} name - The name of the instance chosen by the user
  * @property {SHA256IdHash} owner - A reference to a Person ID object
- * @property {SHA256Hash[]} recipe - A list of ONE object recipes
- * @property {SHA256Hash[]} module - A list of code modules
+ * @property {Set} recipe - A Set of ONE object recipe hash links
  * @property {Map<OneObjectTypeNames,null|Set<string>>} enabledReverseMapTypes - A Map
  * object with ONE object type names as keys and an array of "itemprop" properties from the
  * recipe for that particular ONE object type for which  reverse maps should be written. For
  * all other types and/or properties not mentioned in this Map reverse map entries are not
  * created.
  * @property {Map<OneObjectTypeNamesForIdObjects,null|Set<string>>}
- *     enabledReverseMapTypesForIdObjects - A Map object with ONE object type names as keys and an
- *     array of "itemprop" properties from the recipe for that particular ONE object type for which
- *     ID object reverse maps should be written. For all other types and/or properties not
- *     mentioned in this Map reverse map entries are not created.
+ * enabledReverseMapTypesForIdObjects - A Map object with ONE object type names as keys and an
+ * array of "itemprop" properties from the recipe for that particular ONE object type for which
+ * ID object reverse maps should be written. For all other types and/or properties not mentioned
+ * in this Map reverse map entries are not created.
  */
 export interface Instance {
     $type$: 'Instance';
     name: string;
     owner: SHA256IdHash<Person>;
-    recipe: Array<SHA256Hash<Recipe>>;
-    module: Array<SHA256Hash<Module>>;
+    recipe: Set<SHA256Hash<Recipe>>;
     enabledReverseMapTypes: Map<OneObjectTypeNames, Set<string>>;
     enabledReverseMapTypesForIdObjects: Map<OneVersionedObjectTypeNames, Set<string>>;
 }
@@ -1165,6 +1163,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Reference to ID hashes of persons
                 itemprop: 'person',
                 itemtype: {
+                    // TODO Change ALL the wrong "bag" to "set", not just here
                     type: 'bag',
                     item: {
                         type: 'referenceToId',
@@ -1428,21 +1427,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 // Reference to Recipe objects.
                 itemprop: 'recipe',
                 itemtype: {
-                    type: 'bag',
+                    type: 'set',
                     item: {
                         type: 'referenceToObj',
                         allowedTypes: new Set(['Recipe'])
-                    }
-                }
-            },
-            {
-                // Reference to Module objects.
-                itemprop: 'module',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToObj',
-                        allowedTypes: new Set(['Module'])
                     }
                 }
             },

@@ -47,10 +47,10 @@ import type {
 } from './recipes.js';
 import {reverseMapUpdater} from './reverse-map-updater.js';
 import type {FileCreationStatus} from './storage-base-common.js';
-import {storeUTF8Clob} from './storage-blob.js';
 import {setIdHash} from './storage-id-hash-cache.js';
-import {readUTF8TextFile} from './system/storage-base.js';
-import {clone} from './util/clone-object.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
+import {deepFreeze} from './util/deep-freeze.js';
 import {logCall} from './util/getobject-statistics.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
@@ -80,9 +80,56 @@ export const onUnversionedObj: OneEventSourceConsumer<UnversionedObjectResult> =
  * @static
  * @async
  * @param {OneObjectTypes} obj - An unversioned ONE object **which is cloned** to not be affected if
- * the calling code mutates the object later. This is especially important because the (cloned)
- * object (reference) is included in the result returned by this function. Cloning ensures the
- * hash data matches the object even if the original object is mutated.
+ * @param {string} microdata - When the microdata for the object is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @param {SHA256Hash} hash - When the hash for the microdata is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
+ * creation.
+ */
+export async function storeUnversionedObjectWithMicrodata<T extends OneUnversionedObjectTypes>(
+    obj: T,
+    microdata: string,
+    hash: SHA256Hash<T>
+): Promise<UnversionedObjectResult<T>> {
+    if (isVersionedObject(obj)) {
+        throw createError('SUO-SO1', {obj});
+    }
+
+    deepFreeze(obj);
+
+    const status = await writeUTF8TextFile(microdata, hash);
+
+    // Optional, an optimization. Useful when the object written is referenced by another one
+    // and the reverseMapUpdater then attempts to find the ID hash because it does not
+    // know whether it is looking at a "Reference" to a versioned or to an unversioned object
+    // and would have to look at the object to find out.
+    setIdHash(hash, null);
+
+    // NOT ATOMIC: We update the *referenced* objects, not the one we just wrote. It is possible
+    // for a reverse map read to occur between the writing of the current object here and
+    // updates of the reverse maps, so the read would not include the link back to the object
+    // just written. We would need to lock all referenced objects before writing the current
+    // object here, at this point that seems unnecessary. TODO Is it?
+    await reverseMapUpdater(obj, {hash, status});
+
+    const objCreationResult: UnversionedObjectResult<T> = {
+        obj,
+        hash,
+        status
+    };
+
+    unversionedObjEvent.dispatch(objCreationResult);
+
+    return objCreationResult;
+}
+
+/**
+ * Converts the input object to microdata (string) and then calls storeUTF8Clob()
+ * @see {@link storage-base-common.module:ts.storeUTF8Clob|storage-base-common.storeUTF8Clob}
+ * @static
+ * @async
+ * @param {OneObjectTypes} obj - An unversioned ONE object **which is cloned** to not be affected if
  * @returns {Promise<UnversionedObjectResult>} A promise with the result of the object
  * creation.
  */
@@ -93,38 +140,9 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
         throw createError('SUO-SO1', {obj});
     }
 
-    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation. We
-    // return the object in the result, and in that result the included object should match the
-    // hash even if the original object is mutated by the caller.
-    // TODO Get rid of "obj" in the creation result object
-    const clonedObj = clone(obj);
-
-    const objMicrodata = convertObjToMicrodata(clonedObj);
-
-    const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
-
-    // Optional, an optimization. Useful when the object written is referenced by another one
-    // and the reverseMapUpdater then attempts to find the ID hash because it does not
-    // know whether it is looking at a "Reference" to a versioned or to an unversioned object
-    // and would have to look at the object to find out.
-    setIdHash(objFileWriteResult.hash, null);
-
-    // NOT ATOMIC: We update the *referenced* objects, not the one we just wrote. It is possible
-    // for a reverse map read to occur between the writing of the current object here and
-    // updates of the reverse maps, so the read would not include the link back to the object
-    // just written. We would need to lock all referenced objects before writing the current
-    // object here, at this point that seems unnecessary. TODO Is it?
-    await reverseMapUpdater(clonedObj, objFileWriteResult);
-
-    const objCreationResult: UnversionedObjectResult<T> = {
-        obj: clonedObj,
-        hash: objFileWriteResult.hash,
-        status: objFileWriteResult.status
-    };
-
-    unversionedObjEvent.dispatch(objCreationResult);
-
-    return objCreationResult;
+    const microdata = convertObjToMicrodata(obj);
+    const hash = await createCryptoHash<T>(microdata);
+    return storeUnversionedObjectWithMicrodata(obj, microdata, hash);
 }
 
 /**
