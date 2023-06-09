@@ -12,7 +12,7 @@
  * @module
  */
 
-import WebSocket from 'ws';
+import * as ws from 'ws';
 
 /**
  * Create a WebSocket object.
@@ -21,5 +21,5 @@ import WebSocket from 'ws';
  * @returns {WebSocket}
  */
 export function createWebSocket(url: string): WebSocket {
-    return new WebSocket(url);
+    return new ws.WebSocket(url) as unknown as WebSocket;
 }
