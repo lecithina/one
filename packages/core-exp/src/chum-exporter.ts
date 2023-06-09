@@ -296,7 +296,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     const services: Array<[number, AnyFunction]> = [
         [
-            MESSAGE_TYPES.ACCESSIBLE_ROOTS_EVENTS_REQUEST,
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
             createRunFindAccessibleObjectsFn(
                 detachedFindAccessibleObjFn,
                 localKeepRunningSetting,
@@ -364,7 +364,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT EXPORTER PROMISE - DONE`);
 
         [
-            MESSAGE_TYPES.ACCESSIBLE_ROOTS_EVENTS_REQUEST,
+            MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST,
             MESSAGE_TYPES.GET_OBJECT,
             MESSAGE_TYPES.GET_BLOB,
             MESSAGE_TYPES.GET_CRDT_META_OBJECT,
