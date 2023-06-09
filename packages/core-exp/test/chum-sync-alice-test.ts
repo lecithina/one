@@ -528,7 +528,7 @@ describe('ChumSync Alice tests', () => {
 
         await createAccess([
             {
-                id: testRes1.idHash as SHA256IdHash<Person>,
+                id: testRes1.idHash,
                 person: [bobIdRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
@@ -619,7 +619,7 @@ describe('ChumSync Alice tests', () => {
         // OneTest$Email) Type: Array<VersionedObjectResult<Access>>
         await bobGrantAccess([
             {
-                id: email1Result.idHash as SHA256IdHash<OneTest$Email>,
+                id: email1Result.idHash,
                 person: [aliceIdRef],
                 group: [],
                 mode: SET_ACCESS_MODE.REPLACE
