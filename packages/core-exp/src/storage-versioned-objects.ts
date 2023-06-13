@@ -130,6 +130,8 @@ export const onIdObj: OneEventSourceConsumer<IdFileCreation> = idObjEvent.consum
 export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObjectTypes>(
     obj: T
 ): Promise<IdFileCreation<T>> {
+    logCall('storeIdObject', obj.$type$);
+
     const idObjMicrodata = convertObjToIdMicrodata(obj);
     const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
@@ -316,6 +318,8 @@ export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedO
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
     }
+
+    logCall('storeVersionedObjectOmitVersionMap', obj.$type$);
 
     const objMicrodata = isString(microdata) ? microdata : convertObjToMicrodata(obj);
     const objFileWriteResult = isString(hash)

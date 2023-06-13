@@ -27,6 +27,7 @@ import type {FileCreation} from './storage-base-common.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream, createFileWriteStream} from './system/storage-streams.js';
+import {logCall} from './util/getobject-statistics.js';
 import type {SHA256Hash} from './util/type-checks.js';
 
 /**
@@ -63,6 +64,8 @@ export function concatenateArrayBuffers(buffers: ArrayBuffer[]): ArrayBuffer {
  * @returns {Promise<ArrayBuffer>} Returns an `ArrayBuffer`
  */
 export async function readBlobAsArrayBuffer(hash: SHA256Hash<BLOB>): Promise<ArrayBuffer> {
+    logCall('readBlobAsArrayBuffer', 'BLOB');
+
     const stream = createFileReadStream(hash);
 
     const blobData: ArrayBuffer[] = [];
@@ -85,6 +88,8 @@ export async function readBlobAsArrayBuffer(hash: SHA256Hash<BLOB>): Promise<Arr
  * @returns {Promise<string>} Returns a Base64 encoded string
  */
 export async function readBlobAsBase64(hash: SHA256Hash<BLOB>): Promise<string> {
+    logCall('readBlobAsBase64', 'BLOB');
+
     const stream = createFileReadStream(hash, 'base64');
 
     const data: string[] = [];
@@ -105,6 +110,8 @@ export async function readBlobAsBase64(hash: SHA256Hash<BLOB>): Promise<string> 
  * @returns {Promise<FileCreation>} Returns a promise that resolves with a {@link FileCreation}
  */
 export function storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
+    logCall('storeArrayBufferAsBlob', 'BLOB');
+
     const stream = createFileWriteStream();
     stream.write(arrayBuffer);
     return stream.end();
@@ -117,6 +124,8 @@ export function storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCr
  * @returns {Promise<FileCreation>} Returns a promise that resolves with a {@link FileCreation}
  */
 export function storeBase64StringAsBlob(base64Str: string): Promise<FileCreation<BLOB>> {
+    logCall('storeBase64StringAsBlob', 'BLOB');
+
     const stream = createFileWriteStream('base64');
     stream.write(base64Str);
     return stream.end();
@@ -145,6 +154,8 @@ export async function storeUTF8Clob<T extends OneObjectTypes | CLOB = CLOB>(
     if (str === undefined || str.length === 0) {
         throw createError('SB-STORE');
     }
+
+    logCall('storeUTF8Clob', 'CLOB');
 
     const hash = await createCryptoHash<T>(str);
     const status = await writeUTF8TextFile(str, hash);
