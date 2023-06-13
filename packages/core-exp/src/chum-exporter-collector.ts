@@ -235,7 +235,7 @@ export function createChumExporterCollector(
 
     /**
      * Hashes can be added from:
-     * - The initial ACCESSIBLE_OBJECTS_EVENTS_REQUEST: object hash iterators which start with
+     * - The initial ACCESSIBLE_ROOTS_EVENTS_REQUEST: object hash iterators which start with
      *   Access objects
      * The following may occur both before and after a full sync. from the initial request is done:
      * - Version map update events
@@ -244,12 +244,12 @@ export function createChumExporterCollector(
      * Messages for "accessible objects" are sent through a throttled function after a maximum
      * delay of maxNotificationDelay.
      * @param {IteratorCbParam} data
-     * @returns {undefined}
+     * @returns {boolean} - If false, then nothing was added (duplicate)
      */
-    function addHash(data: IteratorCbParam): void {
+    function addHash(data: IteratorCbParam): boolean {
         if (!addAccessibleHashToCache(data.hash)) {
             // Duplicate: This object was already collected earlier
-            return;
+            return false;
         }
 
         if (!isNumber(data.size)) {
@@ -261,6 +261,8 @@ export function createChumExporterCollector(
         collectedHashes.push([data.hash, data.type, data.path.length, data.size]);
 
         sendThrottled();
+
+        return true;
     }
 
     /**
@@ -268,8 +270,9 @@ export function createChumExporterCollector(
      * @returns {Promise<void>}
      */
     async function addHashAndWaitForRemote(data: IteratorCbParam): Promise<void> {
-        addHash(data);
-        await waitForRemoteToCatchUp();
+        if (addHash(data)) {
+            await waitForRemoteToCatchUp();
+        }
     }
 
     /**

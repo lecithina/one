@@ -229,7 +229,9 @@ describe('CRDT instances up down test suite', () => {
         });
 
         const recipes = await Promise.all(
-            instance.recipe.map(async recipeHash => ensureRecipeObj(await getObject(recipeHash)))
+            [...instance.recipe].map(async recipeHash =>
+                ensureRecipeObj(await getObject(recipeHash))
+            )
         );
 
         const CRDT_META_RECIPES_COUNT = CRDT_TEST_RECIPES.length;

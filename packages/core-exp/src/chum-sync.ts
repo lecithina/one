@@ -116,7 +116,7 @@ import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-object
 import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
-import {retry} from './util/promise.js';
+import {createTrackingPromise, retry, timeout} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
@@ -175,7 +175,13 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
 }
 
 async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promise<void> {
-    connection.addService(MESSAGE_TYPES.VERSION_CHECK, (): number => PROTOCOL_VERSION);
+    // Tracks if our own exported version check service function was called by the remote chum-sync.
+    const remotePerformedVersionCheck = createTrackingPromise<void>();
+
+    connection.addService(MESSAGE_TYPES.VERSION_CHECK, (): number => {
+        remotePerformedVersionCheck.resolve();
+        return PROTOCOL_VERSION;
+    });
 
     // This requires the other side's chum-sync to be started at around the same time, the
     // retry() is to work around any differences in timing and is a kind of polling mechanism.
@@ -185,13 +191,30 @@ async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promi
         shouldRetry: (err: Error) => err.message.startsWith(UNKNOWN_SERVICE_MSG_START)
     });
 
+    // A full second AFTER our version check request either timed out or was successful, meaning
+    // the other side is at about the same point (i.e. right here in the code), should be more
+    // than enough to give the other side's chum-sync time to make its own version check request
+    // and to have it answered.
+    // The timeout is for when we connect to clients that don't send a version check request, in
+    // that case our own service function (just above) would never get called, and the promise
+    // would never resolve.
+    await timeout(1000, remotePerformedVersionCheck.promise);
+
+    connection.removeService(MESSAGE_TYPES.VERSION_CHECK);
+
     if (remoteVersion !== PROTOCOL_VERSION) {
         MessageBus.send(
             'alert',
             `[${connection.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
         );
 
-        throw createError('CS-MISMATCH', {local: PROTOCOL_VERSION, remote: remoteVersion});
+        // Caught by one.models, which also closes the connection when the chum ends with a
+        // rejected promise.
+        throw createError('CS-MISMATCH', {
+            connId: connection.connId,
+            local: PROTOCOL_VERSION,
+            remote: remoteVersion
+        });
     }
 }
 

@@ -122,7 +122,6 @@ describe('Storage base test', () => {
         const instanceObj = await getObjectWithType(instanceObjVersionMap[0].hash, 'Instance');
         expect(instanceObj.name).to.equal('test');
         expect(instanceObj.owner).to.equal(ownerIdHash);
-        expect(instanceObj.module).to.deep.equal([]);
         expect(instanceObj.$type$).to.equal('Instance');
 
         // expect(instanceObj.publicKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
@@ -140,8 +139,7 @@ describe('Storage base test', () => {
                 $type$: 'Instance',
                 name: 'test',
                 owner: ownerIdHash,
-                recipe: [],
-                module: [],
+                recipe: new Set(),
                 enabledReverseMapTypes: new Map([
                     ['OneTest$Email', new Set(['*'])],
                     ['OneTest$ReferenceTest', new Set(['*'])],
@@ -562,8 +560,7 @@ describe('Storage base test', () => {
         });
 
         const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
+        expect(instanceObj1.obj.recipe.size).to.equal(0);
 
         closeInstance();
 
@@ -606,8 +603,7 @@ describe('Storage base test', () => {
         });
 
         const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
+        expect(instanceObj1.obj.recipe.size).to.equal(0);
 
         closeInstance();
 
@@ -662,8 +658,7 @@ describe('Storage base test', () => {
         const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
 
         const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
+        expect(instanceObj1.obj.recipe.size).to.equal(0);
 
         closeInstance();
 
@@ -717,8 +712,7 @@ describe('Storage base test', () => {
         const instanceObjInitial = await StorageTestInit.init(instanceKeyOptions);
 
         const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
+        expect(instanceObj1.obj.recipe.size).to.equal(0);
 
         closeInstance();
 
@@ -811,16 +805,14 @@ describe('Storage base test', () => {
         });
 
         const instanceObj1 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj1.obj.recipe.length).to.equal(0);
-        expect(instanceObj1.obj.module.length).to.equal(0);
+        expect(instanceObj1.obj.recipe.size).to.equal(0);
 
         const r1 = await updateInstance({recipes: TEST_RECIPES});
         expect(r1.obj.$type$).to.equal('Instance');
-        expect(r1.obj.recipe.length).to.equal(TEST_RECIPES.length);
+        expect(r1.obj.recipe.size).to.equal(TEST_RECIPES.length);
 
         const instanceObj2 = await getObjectByIdObj(instanceObjInitial);
-        expect(instanceObj2.obj.recipe.length).to.equal(TEST_RECIPES.length);
-        expect(instanceObj2.obj.module.length).to.equal(0);
+        expect(instanceObj2.obj.recipe.size).to.equal(TEST_RECIPES.length);
         closeInstance();
 
         const instanceObjReloaded = await StorageTestInit.init({
@@ -830,8 +822,7 @@ describe('Storage base test', () => {
             deleteDb: false
         });
 
-        expect(instanceObjReloaded.recipe.length).to.equal(TEST_RECIPES.length);
-        expect(instanceObjReloaded.module.length).to.equal(0);
+        expect(instanceObjReloaded.recipe.size).to.equal(TEST_RECIPES.length);
 
         for (const refObj of instanceObjReloaded.recipe) {
             const recipeObj: Recipe = await getObjectWithType(refObj, 'Recipe');

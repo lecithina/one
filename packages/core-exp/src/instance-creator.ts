@@ -71,7 +71,7 @@ import {storeVersionedObject} from './storage-versioned-objects.js';
  * if provided Recipe and Module objects. The Instance object creation result always is in the
  * first position and always exists. The {@link Person} object creation result is in second
  * place, but it only exists if the Person object had to be created. {@link Recipe} and
- * {@link Module} creation results only exist if any recipes or modules were provided.
+ * {@link Module} creation results only exist if any recipes were provided.
  */
 export async function createInstance({
     name,
@@ -132,8 +132,7 @@ export async function createInstance({
         $type$: 'Instance',
         name,
         owner: owner.idHash,
-        recipe: recipeResults.results.map(r => r.hash),
-        module: [],
+        recipe: new Set(recipeResults.results.map(r => r.hash)),
         enabledReverseMapTypes: new Map([
             ...initiallyEnabledReverseMapTypes,
             ...recipeResults.crdtReverseMaps

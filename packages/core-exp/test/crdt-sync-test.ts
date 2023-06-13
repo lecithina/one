@@ -8,7 +8,7 @@ import {expect} from 'chai';
 
 import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes.js';
-import {storeVersionedObjectCRDT, storeVersionedObjectCRDTMergeOnly} from '../lib/crdt.js';
+import {mergeCRDTData, storeVersionedObjectCRDT} from '../lib/crdt.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
 import type {CRDTMetaData, Recipe} from '../lib/recipes.js';
@@ -596,7 +596,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHash = (await storeVersionedObjectOmitVersionMap(crdt)).hash;
+            const objHash = await storeVersionedObjectOmitVersionMap(crdt);
 
             const now = Date.now();
             const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
@@ -605,7 +605,7 @@ describe('CRDT sychronous test suite', () => {
                 crdt: {id: {timestamp: now}, str: {timestamp: now}}
             };
 
-            await storeVersionedObjectCRDTMergeOnly(meta);
+            await mergeCRDTData(crdt, meta, 'remote');
 
             const crdtFetched = (
                 await getObjectByIdObj({
@@ -625,7 +625,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHashV2 = (await storeVersionedObjectOmitVersionMap(crdtV2)).hash;
+            const objHashV2 = await storeVersionedObjectOmitVersionMap(crdtV2);
 
             const nowV2 = Date.now() + 1;
             const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
@@ -634,7 +634,7 @@ describe('CRDT sychronous test suite', () => {
                 crdt: {id: {timestamp: nowV2}, str: {timestamp: nowV2}}
             };
 
-            await storeVersionedObjectCRDTMergeOnly(metaV2);
+            await mergeCRDTData(crdtV2, metaV2, 'remote');
 
             const crdtFetchedv2 = (
                 await getObjectByIdObj({
@@ -664,7 +664,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHash = (await storeVersionedObjectOmitVersionMap(crdt)).hash;
+            const objHash = await storeVersionedObjectOmitVersionMap(crdt);
 
             const now = Date.now();
             const meta: CRDTMetaData<OneSyncTest$CRDTString> = {
@@ -688,7 +688,7 @@ describe('CRDT sychronous test suite', () => {
                 }
             };
 
-            await storeVersionedObjectCRDTMergeOnly(meta);
+            await mergeCRDTData(crdt, meta, 'remote');
 
             const crdtFetched = (
                 await getObjectByIdObj({
@@ -708,7 +708,7 @@ describe('CRDT sychronous test suite', () => {
             };
 
             // Now write the versioned object without updating the version map
-            const objHashV2 = (await storeVersionedObjectOmitVersionMap(crdtV2)).hash;
+            const objHashV2 = await storeVersionedObjectOmitVersionMap(crdtV2);
 
             const nowV2 = Date.now() + 1;
             const metaV2: CRDTMetaData<OneSyncTest$CRDTString> = {
@@ -739,7 +739,7 @@ describe('CRDT sychronous test suite', () => {
                 }
             };
 
-            await storeVersionedObjectCRDTMergeOnly(metaV2);
+            await mergeCRDTData(crdtV2, metaV2, 'remote');
 
             const crdtFetchedv2 = (
                 await getObjectByIdObj({
