@@ -41,7 +41,7 @@ import type {
     RecipeRule
 } from './recipes.js';
 import {getAllEntries} from './reverse-map-query.js';
-import {CREATION_STATUS} from './storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
 import {
     getObject,
     getObjectWithType,
@@ -53,7 +53,7 @@ import {
     storeVersionedObjectOmitVersionMap,
     versionedObjEvent
 } from './storage-versioned-objects.js';
-import {readUTF8TextFile} from './system/storage-base.js';
+import {exists, readUTF8TextFile} from './system/storage-base.js';
 import {iterateArrayFromEnd} from './util/function.js';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
 import {serializeWithType} from './util/promise.js';
@@ -588,7 +588,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     const vmapResult = await createVersionMapOrAppendEntry(
         objId,
         metadata.data,
-        CREATION_STATUS.NEW,
+        (await exists(objId, STORAGE.VMAPS)) ? CREATION_STATUS.EXISTS : CREATION_STATUS.NEW,
         VERSION_UPDATES.NONE_IF_LATEST
     );
 

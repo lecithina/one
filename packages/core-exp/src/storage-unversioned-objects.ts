@@ -137,6 +137,8 @@ export async function storeUnversionedObject<T extends OneUnversionedObjectTypes
         throw createError('SUO-SO1', {obj});
     }
 
+    logCall('storeUnversionedObject', obj.$type$);
+
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
     return storeUnversionedObjectWithMicrodata(obj, microdata, hash);
