@@ -296,6 +296,9 @@ export function createVersionMapOrAppendEntry(
         // the object we have a status of "new" for the object file the version map policy is
         // set to ALWAYS. (If on the other hand the object's creation status was "exists" then
         // the version map already exists too.)
+        // TODO: this assumption is not correct for crdt objects (version already exists, but
+        //  version does not exist) - so the crdt code uses a workaround by tweaking the status
+        //  parameter
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
             const lastEntry = await getNthVersionMapEntry(idHash);
