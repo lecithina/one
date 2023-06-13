@@ -79,7 +79,6 @@ import {setIdHash} from './storage-id-hash-cache.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
-import {deepFreeze} from './util/deep-freeze.js';
 import {logCall} from './util/getobject-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
@@ -204,8 +203,6 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
     }
-
-    deepFreeze(obj);
 
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.

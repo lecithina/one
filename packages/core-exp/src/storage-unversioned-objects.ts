@@ -50,7 +50,6 @@ import type {FileCreationStatus} from './storage-base-common.js';
 import {setIdHash} from './storage-id-hash-cache.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
-import {deepFreeze} from './util/deep-freeze.js';
 import {logCall} from './util/getobject-statistics.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
@@ -95,8 +94,6 @@ export async function storeUnversionedObjectWithMicrodata<T extends OneUnversion
     if (isVersionedObject(obj)) {
         throw createError('SUO-SO1', {obj});
     }
-
-    deepFreeze(obj);
 
     const status = await writeUTF8TextFile(microdata, hash);
 
