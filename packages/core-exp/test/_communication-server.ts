@@ -28,7 +28,8 @@
 
 /* eslint-disable no-console */
 
-import {spawn} from 'child_process';
+import type {ChildProcess} from 'child_process';
+import {fork, spawn} from 'child_process';
 import {openSync} from 'fs';
 import {join} from 'path';
 import {URL} from 'url';
@@ -36,19 +37,20 @@ import {URL} from 'url';
 import type {default as WebSocket} from 'ws';
 import {Server as WebSocketServer} from 'ws';
 
-import {isObject, isString} from '../lib/util/type-checks-basic.js';
-
 /**
- * @private
  * @typedef {object} RegistrationRequestMsg
  * @property {string} self - ID string for this side of the connection. The other side asks for
  * us as partner by using this string as "other".
  * @property {string} other - ID string of the desired communication partner. The other side
  * has to set this string as "self"
+ * @property {string} [spawn] - An optional string identifier that tells the server that it
+ * should spawn a process. This can be used to spawn partners for tests running on the browser,
+ * among others, for example, to spawn "Bob" for chum-test's "Alice".
  */
-interface RegistrationRequestMsg {
+export interface RegistrationRequestMsg {
     self: string;
     other: string;
+    spawn?: string;
 }
 
 /**
@@ -59,9 +61,19 @@ interface RegistrationRequestMsg {
  */
 const Groups: Map<string, Set<WebSocket>> = new Map();
 
+const Spawns: Set<ChildProcess> = new Set();
+
 let wss: undefined | WebSocket.Server = undefined;
 let verbose = true;
 let logMessages = false;
+
+function isObject(thing: unknown): thing is Record<string, any> {
+    return typeof thing === 'object' && thing !== null;
+}
+
+function isString(thing: unknown): thing is string {
+    return typeof thing === 'string';
+}
 
 /**
  * @private
@@ -105,6 +117,10 @@ function ensureRegistrationMsg(thing: unknown): RegistrationRequestMsg {
         throw createRegistrationError('Expected "other" to be a string"');
     }
 
+    if (thing.spawn !== undefined && !isString(thing.spawn)) {
+        throw createRegistrationError('Expected "spawn" to be undefined or a string"');
+    }
+
     return thing as unknown as RegistrationRequestMsg;
 }
 
@@ -136,6 +152,39 @@ function registerNewClient(ws: WebSocket, msg: unknown): void | string {
         }
 
         return ws.close(4001, 'Registration failed');
+    }
+
+    log(`Registration msg: ${msg}`);
+
+    if (isString(msgObj.spawn)) {
+        if (msgObj.spawn === 'Bob') {
+            log('Spawning Bob');
+
+            const p = fork('./test/chum-sync-bob.js', undefined, {
+                stdio: ['pipe', 'pipe', 'pipe', 'ipc']
+            });
+
+            Spawns.add(p);
+
+            p.on('exit', () => Spawns.delete(p));
+
+            if (!isObject(p.stdout) || !isObject(p.stderr)) {
+                throw new Error('No stdout and/or stderr on Bob');
+            }
+
+            p.stderr.on('data', data => {
+                const buff = Buffer.from(data);
+                process.stdout.write('BOB ERROR: ' + buff.toString('utf8'));
+            });
+
+            p.stdout.on('data', data => {
+                const buff = Buffer.from(data);
+                // It already is console.log() output when we receive it, so just dump it to stdout
+                process.stdout.write(buff.toString('utf8'));
+                // If we used yet another console.log we'd have to remove the trailing newline.
+                // console.log(buff.toString('utf8').replace(/\n$/, ''));
+            });
+        }
     }
 
     const groupName = [msgObj.other, msgObj.self].sort().toString();
@@ -205,6 +254,10 @@ function broadcastMessageToGroup(
             memberWs.send(message);
         }
     }
+}
+
+function onWssError(err: Error): void {
+    console.error(err);
 }
 
 /**
@@ -301,6 +354,8 @@ export function start({
     log(`Starting WebSocket server at ${host}:${port}`);
 
     wss = new WebSocketServer({host, port});
+
+    wss.on('error', onWssError);
 
     wss.on('connection', onConnection);
 }
@@ -407,6 +462,27 @@ function onKeepAliveConnection(ws: WebSocket): void {
         ws.close(4003);
     };
 }
+
+// https://stackoverflow.com/q/14031763/544779
+// https://stackoverflow.com/a/31562361/544779
+function cleanExit(): void {
+    process.exit();
+}
+
+process.on('SIGINT', cleanExit);
+process.on('SIGTERM', cleanExit);
+process.on('SIGUSR1', cleanExit);
+process.on('SIGUSR2', cleanExit);
+process.on('uncaughtException', cleanExit);
+process.on('unhandledRejection', cleanExit);
+
+process.on('exit', () => {
+    Spawns.forEach(child => {
+        if (child.exitCode === null) {
+            child.kill();
+        }
+    });
+});
 
 // Started from the command line?
 // https://stackoverflow.com/a/45137096/544779

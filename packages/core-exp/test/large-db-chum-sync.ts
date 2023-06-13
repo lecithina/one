@@ -5,107 +5,87 @@
  * Conf.NAME.initialDataObj.directory
  */
 
-import type {ChildProcess} from 'child_process';
-import {fork} from 'child_process';
-
 import {createChum} from '../lib/chum-sync.js';
 import {closeInstance} from '../lib/instance.js';
 import {start as startLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
-import type {Chum} from '../lib/recipes.js';
+import type {Chum, Instance} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
-import type {AnyFunction} from '../lib/util/function.js';
-import type {AnyObject} from '../lib/util/object.js';
 import {calculateIdHashOfObj} from '../lib/util/object.js';
-import {isObject} from '../lib/util/type-checks-basic.js';
-
-import {CONFIGURATION, FUNCTION} from './_chum-sync-common.js';
+import {wait} from '../lib/util/promise.js';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+import {CONFIGURATION, SERVICE} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
 import * as CommunicationServer from './_communication-server.js';
 import {init, objWithNumberValuesToReadableStr} from './_helpers.js';
+import type {BobChumOptions} from './chum-sync-bob.js';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
 // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
 startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
-let bobsProcess: ChildProcess;
 let reportInterval: undefined | NodeJS.Timeout;
 
-// For requests sent to Bob
-const requests: Map<number, [AnyFunction, AnyFunction]> = new Map();
-let requestId = 0;
+// Alice-Bob control connection - the communication server spawns Bob
+let bobConnection: WebsocketPromisifierAPI;
 
-function sendToBob(type: string, data?: any): any {
-    return new Promise((resolve, reject) => {
-        MessageBus.send(
-            'log',
-            'sendToBob ' + type + (data === undefined ? '' : ', ' + JSON.stringify(data))
-        );
-
-        bobsProcess.send({
-            type,
-            id: requestId,
-            data
-        });
-
-        requests.set(requestId, [resolve, reject]);
-        requestId += 1;
-    });
+async function bobInit(): Promise<Instance> {
+    return (await bobConnection.send(SERVICE.init)) as Instance;
 }
 
-function forkBob(): void {
-    MessageBus.send('log', 'TEST SETUP "BEFORE" (forks Bob)');
-
-    bobsProcess = fork('./test/chum-sync-bob', undefined, {
-        stdio: ['pipe', 'pipe', 'pipe', 'ipc']
-    });
-
-    if (!isObject(bobsProcess.stdout) || !isObject(bobsProcess.stderr)) {
-        throw new Error('No stdout or stderr on Bob');
-    }
-
-    // Get Bobs logs and errors
-    bobsProcess.stdout.on('data', data => {
-        const buff = Buffer.from(data);
-        // It already is console.log() output when we receive it, so just dump it to stdout
-        process.stdout.write('[BOB] ' + buff.toString('utf8'));
-        // If we used yet another console.log we'd have to remove the trailing newline.
-        // console.log(buff.toString('utf8').replace(/\n$/, ''));
-    });
-
-    bobsProcess.stderr.on('data', data => {
-        const buff = Buffer.from(data);
-        process.stdout.write('[BOB] ERROR: ' + buff.toString('utf8'));
-    });
-
-    bobsProcess.on('message', (json: string): void => {
-        const msg = JSON.parse(json);
-
-        // MessageBus.send('log', 'Reply from Bob: ' + JSON.stringify(msg));
-
-        const [resolve, reject] = requests.get(msg.id) || [undefined, undefined];
-
-        if (!resolve || !reject) {
-            throw new Error('No resolve or reject (undefined), id: ' + msg.id);
-        }
-
-        if (isObject(msg.error)) {
-            reject(msg.error);
-        } else {
-            resolve(msg.data);
-        }
-
-        requests.delete(msg.id);
-    });
+async function bobDeleteTestDB(): Promise<void> {
+    await bobConnection.send(SERVICE.deleteTestDB);
 }
 
-async function chumTest(name: string): Promise<void> {
+async function bobEmptyChum(opts?: BobChumOptions): Promise<VersionedObjectResult<Chum>> {
+    return (await bobConnection.send(SERVICE.emptyChum, opts)) as VersionedObjectResult<Chum>;
+}
+
+// async function bobOnGoingChum(): Promise<VersionedObjectResult<Chum>> {
+//     return (await bobConnection.send(SERVICE.onGoingChum)) as VersionedObjectResult<Chum>;
+// }
+//
+// async function bobGrantAccess(
+//     accessRequests: SetAccessParam[]
+// ): Promise<Array<VersionedObjectResult<Access | IdAccess>>> {
+//     return (await bobConnection.send(SERVICE.grantAccess, accessRequests)) as Array<
+//         VersionedObjectResult<Access | IdAccess>
+//     >;
+// }
+//
+// async function bobCheckExistence(hash: SHA256Hash<HashTypes> | SHA256IdHash): Promise<boolean> {
+//     return (await bobConnection.send(SERVICE.checkExistence, hash)) as boolean;
+// }
+//
+// async function bobCreateObj<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
+//     return (await bobConnection.send(SERVICE.createObj, obj)) as AnyObjectCreation<T>;
+// }
+
+// async function bobGetAllVersionMapEntries(): Promise<void> {
+//     await bobConnection.send(SERVICE.getAllVersionMapEntries);
+// }
+
+async function bobReportMemoryUsage(): Promise<NodeJS.MemoryUsageFn> {
+    return (await bobConnection.send(SERVICE.reportMemoryUsage)) as NodeJS.MemoryUsageFn;
+}
+
+async function startCommServerAndBob(): Promise<void> {
+    MessageBus.send('log', 'TEST SETUP "BEFORE" (start comm-server and Bob)');
+
     CommunicationServer.stop();
     CommunicationServer.start({silent: true});
 
+    await wait(100);
+
+    bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
+
+    bobConnection.addService(SERVICE.error, console.error);
+}
+
+async function chumTest(name: string): Promise<void> {
     await Promise.all([
-        sendToBob(FUNCTION.init),
+        bobInit(),
         init({
             email: CONFIGURATION.alice.initialDataObj.email,
             name: CONFIGURATION.alice.initialDataObj.instanceName + name,
@@ -117,7 +97,7 @@ async function chumTest(name: string): Promise<void> {
 
     const chumStart = Date.now();
 
-    const bobPromise: Promise<VersionedObjectResult<Chum>> = sendToBob(FUNCTION.emptyChum);
+    const bobPromise: Promise<VersionedObjectResult<Chum>> = bobEmptyChum();
 
     bobPromise.catch(e => console.log('BOB ERROR:', e));
 
@@ -137,9 +117,9 @@ async function chumTest(name: string): Promise<void> {
 
     reportInterval = setInterval(() => {
         console.log('ALICE: ', objWithNumberValuesToReadableStr(process.memoryUsage()));
-        sendToBob('report memory usage').then((data: AnyObject) =>
-            console.log('BOB: ', objWithNumberValuesToReadableStr(data))
-        );
+        bobReportMemoryUsage()
+            .then(data => console.log('BOB: ', objWithNumberValuesToReadableStr(data)))
+            .catch(err => console.error('BOB: ', err));
     }, 1000);
 
     const alice = await alicePromise;
@@ -151,7 +131,7 @@ async function chumTest(name: string): Promise<void> {
     // await Promise.all(
     //     // TODO The roots
     //     [].map(async root => {
-    //         const result = await sendToBob(FUNCTION.checkExistence, root.hash);
+    //         const result = await sendToBob(SERVICE.checkExistence, root.hash);
     //         // expect(result).to.equal(true);
     //     })
     // );
@@ -191,7 +171,7 @@ async function chumTest(name: string): Promise<void> {
     // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
     // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
 
-    await sendToBob(FUNCTION.deleteTestDB);
+    await bobDeleteTestDB();
 
     closeInstance();
 
@@ -199,12 +179,15 @@ async function chumTest(name: string): Promise<void> {
 }
 
 async function run(): Promise<void> {
-    forkBob();
+    await startCommServerAndBob();
 
     // await chumTest('-large-deep');
     await chumTest('-large-shallow');
 
-    bobsProcess.disconnect();
+    CommunicationServer.stop();
+
+    bobConnection.clearServices();
+    bobConnection.close();
 }
 
 run()

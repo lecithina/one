@@ -43,19 +43,6 @@ export interface VersionedObjectResult<
 }
 
 /**
- * Result value for storing versioned objects without altering the version map.
- */
-export interface VersionedObjectOmitVersionMapResult<
-    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
-> {
-    readonly obj: T;
-    hash: SHA256Hash<T>;
-    idHash?: void;
-    status: FileCreationStatus;
-    timestamp?: void;
-}
-
-/**
  * Return result object of creating ID objects with function
  * `storeIdObject(obj: OneVersionedObjectTypes | OneIdObjectTypes)`.
  * @global
@@ -69,12 +56,11 @@ export interface IdFileCreation<
         | OneVersionedObjectTypes
         | OneIdObjectTypes
 > {
-    idHash: SHA256IdHash<OneVersionedObjectInterfaces[T['$type$']]>;
+    idHash: SHA256IdHash<T>;
     status: FileCreationStatus;
 }
 
 import type {OneIdObjectInterfaces, OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
-
 import {createError} from './errors.js';
 import {extractIdObject} from './microdata-to-id-hash.js';
 import {convertIdMicrodataToObject} from './microdata-to-object.js';
@@ -93,13 +79,12 @@ import {setIdHash} from './storage-id-hash-cache.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
-import {clone} from './util/clone-object.js';
 import {logCall} from './util/getobject-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
-import {isObject} from './util/type-checks-basic.js';
+import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {getNthVersionMapEntry} from './version-map-query.js';
 import type {VersionUpdatePolicyValues} from './version-map-updater.js';
@@ -148,9 +133,7 @@ export async function storeIdObject<T extends OneVersionedObjectTypes | OneIdObj
     logCall('storeIdObject', obj.$type$);
 
     const idObjMicrodata = convertObjToIdMicrodata(obj);
-    const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<
-        OneVersionedObjectInterfaces[T['$type$']]
-    >;
+    const idHash = (await createCryptoHash(idObjMicrodata)) as unknown as SHA256IdHash<T>;
     const result = {idHash, status: await writeUTF8TextFile(idObjMicrodata, idHash)};
 
     await reverseMapUpdaterForIdObject(obj, result);
@@ -203,39 +186,31 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  *
  * @static
  * @async
- * @param {OneVersionedObjectTypes} obj - A versioned ONE object **which is cloned** to not be
- * affected if the calling code mutates the object later. This is especially important because
- * the (cloned) object (reference) is included in the result returned by this function. Cloning
- * ensures the hash data matches the object even if the original object is mutated.
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
+ * @param {string} microdata - When the microdata for the object is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @param {SHA256Hash} hash - When the hash for the microdata is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
  * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
  * if this particular object is new, CREATION_STATUS.EXISTS if it already exists.
  */
-export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
+export async function storeVersionedObjectWithMicrodata<T extends OneVersionedObjectTypes>(
     obj: T,
+    microdata: string,
+    hash: SHA256Hash<T>,
     versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<VersionedObjectResult<T>> {
-    if (!isObject(obj)) {
-        throw createError('SVO-SO1', {type: obj === null ? 'null' : typeof obj, obj});
-    }
-
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
     }
 
-    logCall('storeVersionedObject', obj.$type$);
-
-    // Trading (mostly memory-) efficiency for correctness: Insurance against mutation
-    // TODO Get rid of "obj" in the creation result object so that we can stop worrying about
-    //  mutability of the object to which we only got a pointer
-    const clonedObj = clone(obj);
-    const objMicrodata = convertObjToMicrodata(clonedObj);
     // This is the ID hash of the object, not the hash of the object. The version map that
     // stores the hashes of all versions of this object is stored using this hash as map name.
     const objId = (await createCryptoHash(
         // This is a string: We know we have a versioned object, so we will not get undefined
-        extractIdObject(objMicrodata) as string
+        extractIdObject(microdata) as string
     )) as unknown as SHA256IdHash<T>;
 
     async function serializedStore(): Promise<VersionedObjectResult<T>> {
@@ -245,35 +220,35 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
         // adding a useless I/O call when we get the exact same information when we try to write to
         // it anyway. We don't tell storeUTF8Clob() to ignore EEXIST errors because when an object
         // already exists we don't want to update the version map, but we simply do nothing.
-        const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
+        const status = await writeUTF8TextFile(microdata, hash);
 
         // Optional, an optimization. If we don't put it into the cache, and it is queried, it would
         // have to be loaded from storage and calculated. We assume that there is a significant
         // probability that when we store a versioned object its ID hash will be needed very soon,
         // for example to write reverse maps when shortly hereafter another object is written
         // referencing this one.
-        setIdHash(objFileWriteResult.hash, objId);
+        setIdHash(hash, objId);
 
         // The reverse and version map updates are independent and can be run in parallel.
-        const [, {status, timestamp}] = await Promise.all([
-            reverseMapUpdater(clonedObj, objFileWriteResult),
+        const [, {status: vMapStatus, timestamp}] = await Promise.all([
+            reverseMapUpdater(obj, {hash, status}),
             createVersionMapOrAppendEntry(
                 objId, // map filename
-                objFileWriteResult.hash, // value
-                objFileWriteResult.status, // 'NEW' or 'EXISTS'
+                hash, // value
+                status, // 'NEW' or 'EXISTS'
                 versionMapUpdatePolicy
             )
         ]);
 
-        if (status === CREATION_STATUS.NEW) {
+        if (vMapStatus === CREATION_STATUS.NEW) {
             await storeIdObject(obj);
         }
 
         const objCreationResult: VersionedObjectResult<T> = {
-            obj: clonedObj,
-            hash: objFileWriteResult.hash,
+            obj,
+            hash,
             idHash: objId,
-            status: objFileWriteResult.status,
+            status,
             timestamp
         };
 
@@ -286,30 +261,73 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 }
 
 /**
- * Stores the passed versioned object without appending it to the version map.
+ * Object writing policy:
+ * a) If the exact same object already exists do nothing, just return the hash of the object.
+ * b) If a version of the object exists (based on ID-object) but not exactly the same, create
+ *    a new Object. Update the version map.
+ * c) If there is no such object yet (based on ID-object), create a new object and its
+ *    accompanying Object-map.
+ * In any case, always return both hashes for the object and the id-object.
  *
- * @param {T} obj
- * @returns {Promise<VersionedObjectOmitVersionMapResult<T>>}
+ * 1 Calculate object-ID (hash) from the object (obj => objID)
+ *   The object's id hash also is the name of the version map hash
+ * 2 Store object (obj => hash)
+ * 3 Attempt to update the version map. Its filename is fixed based on the empty version map and
+ * the
+ *   respective ID-object hash. If this succeeds we know the map and therefore previous
+ *   version(s) of the object exist. The promise rejects when the version map does not exist.
+ * IF version map does NOT exist:
+ *   4 Create a new version map.
+ * END
+ *
+ * @static
+ * @async
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
+ * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=1]
+ * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
+ * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
+ * if this particular object is new, CREATION_STATUS.EXISTS if it already exists.
  */
-export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
-    obj: T
-): Promise<VersionedObjectOmitVersionMapResult<T>> {
-    if (!isObject(obj)) {
-        throw createError('SVOOV-SO1', {type: obj === null ? 'null' : typeof obj, obj});
+export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
+    obj: T,
+    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
+): Promise<VersionedObjectResult<T>> {
+    if (!isVersionedObject(obj)) {
+        throw createError('SVO-SO2', {obj});
     }
 
+    const microdata = convertObjToMicrodata(obj);
+    const hash = await createCryptoHash<T>(microdata);
+    return storeVersionedObjectWithMicrodata(obj, microdata, hash, versionMapUpdatePolicy);
+}
+
+/**
+ * Stores the passed versioned object without appending it to the version map.
+ * @param {OneVersionedObjectTypes} obj
+ * @param {string} microdata - When the microdata for the object is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @param {SHA256Hash} hash - When the hash for the microdata is already known it can be
+ * provided as another parameter, which saves the object-to-microdata conversion otherwise necessary
+ * @returns {Promise<SHA256Hash>}
+ */
+export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedObjectTypes>(
+    obj: T,
+    microdata?: string,
+    hash?: SHA256Hash<T>
+): Promise<SHA256Hash<T>> {
     if (!isVersionedObject(obj)) {
-        throw createError('SVOOV-SO2', {obj});
+        throw createError('SVO-SO2', {obj});
     }
 
     logCall('storeVersionedObjectOmitVersionMap', obj.$type$);
 
-    const clonedObj = clone(obj);
-    const objMicrodata = convertObjToMicrodata(clonedObj);
-    const objFileWriteResult = await storeUTF8Clob<T>(objMicrodata);
+    const objMicrodata = isString(microdata) ? microdata : convertObjToMicrodata(obj);
+    const objFileWriteResult = isString(hash)
+        ? {hash, status: await writeUTF8TextFile(objMicrodata, hash)}
+        : await storeUTF8Clob<T>(objMicrodata);
 
     if (objFileWriteResult.status === CREATION_STATUS.NEW) {
-        await reverseMapUpdater(clonedObj, objFileWriteResult);
+        await reverseMapUpdater(obj, objFileWriteResult);
 
         // This writes the id object more often than necessary, because the version map / id-object
         // might already exist. Better would be checking for the existence of the version map, but
@@ -317,11 +335,7 @@ export async function storeVersionedObjectOmitVersionMap<T extends OneVersionedO
         await storeIdObject(obj);
     }
 
-    return {
-        obj: clonedObj,
-        hash: objFileWriteResult.hash,
-        status: objFileWriteResult.status
-    };
+    return objFileWriteResult.hash;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options

@@ -51,7 +51,7 @@ import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash} from './util/type-che
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
 
-// The default for AccessibleObjectsRequestOptions property "maxNotificationDelay" if the other
+// The default for AccessibleRootsRequestOptions property "maxNotificationDelay" if the other
 // side does not specify one in their Chum request
 const DEFAULT_MAX_NOTIFICATION_DELAY = 30;
 
@@ -69,8 +69,8 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 30;
  * compare against the one received from the remote instance. They must be equal because both
  * instances should have the same expectation about the connection.
  * @param {number} connId
- * @returns {function({AccessibleObjectsRequestOptions}):number} Returns a function that handles
- * Chum importer requests and accepts an {@link AccessibleObjectsRequestOptions} object as its
+ * @returns {function({AccessibleRootsRequestOptions}):number} Returns a function that handles
+ * Chum importer requests and accepts an {@link AccessibleRootsRequestOptions} object as its
  * single argument (received over the network), which is type-checked before use.
  */
 export function createRunFindAccessibleObjectsFn(
@@ -86,7 +86,7 @@ export function createRunFindAccessibleObjectsFn(
             throw createError('CES-RFAO1');
         }
 
-        // For the options see documentation for type AccessibleObjectsRequestOptions (chum-base)
+        // For the options see documentation for type AccessibleRootsRequestOptions (chum-base)
 
         const lastChumTimestamp = isInteger(options.lastChumTimestamp)
             ? options.lastChumTimestamp
