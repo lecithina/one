@@ -332,9 +332,9 @@ export async function serializeWithType<T>(
                 time: Date.now()
             });
 
-            const ret = f(...args);
-            serializeCallstackDebug.delete(type);
-            return ret;
+            return f(...args).finally(() => {
+                serializeCallstackDebug.delete(type);
+            });
         };
     });
 
