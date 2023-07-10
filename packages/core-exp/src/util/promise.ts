@@ -240,7 +240,7 @@ function serialize<T>(
 
     let resolve;
     let reject;
-    const p = new Promise((resolveInner, rejectInner) => {
+    let p = new Promise((resolveInner, rejectInner) => {
         resolve = resolveInner;
         reject = rejectInner;
     });
