@@ -333,7 +333,7 @@ export async function serializeWithType<T>(
             });
 
             try {
-                await f(...args);
+                return await f(...args);
             } finally {
                 serializeCallstackDebug.delete(type);
             }
