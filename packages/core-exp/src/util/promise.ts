@@ -285,7 +285,15 @@ const serializeCallstackDebug: Map<
     }
 > = new Map();
 
-export function serializeDebugInfo() {}
+export function serializeDebugInfo(): Map<
+    string,
+    {
+        stack: string;
+        time: number;
+    }
+> {
+    return serializeCallstackDebug;
+}
 
 /**
  * Make sure the given functions are executed **sequentially**. The "type" argument means we
