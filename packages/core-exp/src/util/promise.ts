@@ -216,13 +216,17 @@ export async function timeout<T>(
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @private
+ * @param promiseBeforeCall
  * @param {...Function} functions - Functions that return promises or values, in the latter case
  * the values are wrapped in a promise.
  * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
-function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Promise<T> {
+function serialize<T>(
+    promiseBeforeCall: (p: Promise<any>) => void,
+    ...functions: Array<(...args: any[]) => Promise<T>>
+): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
     // a promise the returned value will be turned into one below.
     const fn = functions.shift();
@@ -233,7 +237,18 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
 
     // Types: At this point Promise<T>, but below we convert rejections to values, and
     // rejections should always be Error (convention, the type is wrong if somebody
-    let p: Promise<Error | T> = fn();
+
+    let resolve;
+    let reject;
+    const p = new Promise((resolveInner, rejectInner) => {
+        resolve = resolveInner;
+        reject = rejectInner;
+    });
+
+    promiseBeforeCall(p);
+
+    const pp: Promise<Error | T> = fn();
+    pp.then(resolve, reject);
 
     // If the function did not produce a "thenable", convert its result to a promise. Checking for
     // "object" first solves the problem of the user function returning a falsy value.
@@ -358,6 +373,7 @@ export async function serializeWithType<T>(
         // adding the new function(s) to the chain. This function-returning function fixes p in
         // its scope, so that the function it creates always returns the current value of p.
         p = serialize(
+            pp => promiseTypes.set(type, pp),
             (
                 pp => () =>
                     pp
@@ -366,7 +382,7 @@ export async function serializeWithType<T>(
         );
     } else {
         // There are no previous elements in this chain.
-        p = serialize(...functions);
+        p = serialize(pp => promiseTypes.set(type, pp), ...functions);
     }
 
     // Remember the last promise in the chain
