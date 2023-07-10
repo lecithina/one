@@ -27,7 +27,7 @@ const internalDeadlockDetectionStatistics: Map<string, DeadlockStatistics> = new
  *
  * @type {boolean}
  */
-let deadlockDetectionEnabled = true;
+let deadlockDetectionEnabled = false;
 
 // #### Public interface ####
 
