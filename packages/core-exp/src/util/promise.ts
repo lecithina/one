@@ -277,6 +277,15 @@ function serialize<T>(...functions: Array<(...args: any[]) => Promise<T>>): Prom
  * @type {Map<string, Promise<*>>}
  */
 const promiseTypes: Map<string, Promise<any>> = new Map();
+const serializeCallstackDebug: Map<
+    string,
+    {
+        stack: string;
+        time: number;
+    }
+> = new Map();
+
+export function serializeDebugInfo() {}
 
 /**
  * Make sure the given functions are executed **sequentially**. The "type" argument means we
@@ -292,7 +301,7 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  * @async
  * @param {string} type - The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
- * @param {...Function} functions - List of arguments of type `(...args) => Promise<T>` &mdash;
+ * @param {...Function} functionsD - List of arguments of type `(...args) => Promise<T>` &mdash;
  * Functions that return promises or values, in the latter case the values are wrapped in a
  * promise to be serializable. That means that **synchronous functions will become asynchronous.**
  * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
@@ -300,8 +309,27 @@ const promiseTypes: Map<string, Promise<any>> = new Map();
  */
 export async function serializeWithType<T>(
     type: string,
-    ...functions: ReadonlyArray<(...args: any[]) => Promise<T>>
+    ...functionsD: ReadonlyArray<(...args: any[]) => Promise<T>>
 ): Promise<T> {
+    const stack = new Error('dummy').stack;
+    const functions = functionsD.map(f => {
+        return (...args: any[]) => {
+            if (serializeCallstackDebug.has(type)) {
+                // eslint-disable-next-line no-console
+                console.error('SERIALIZE PROBLEM: ', type);
+            }
+
+            serializeCallstackDebug.set(type, {
+                stack: stack === undefined ? 'no stack available' : stack,
+                time: Date.now()
+            });
+
+            const ret = f(...args);
+            serializeCallstackDebug.delete(type);
+            return ret;
+        };
+    });
+
     if (functions.length === 0) {
         throw createError('UP-SERWT1');
     }
