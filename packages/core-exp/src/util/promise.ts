@@ -321,7 +321,7 @@ export async function serializeWithType<T>(
 ): Promise<T> {
     const stack = new Error('dummy').stack;
     const functions = functionsD.map(f => {
-        return (...args: any[]) => {
+        return async (...args: any[]) => {
             if (serializeCallstackDebug.has(type)) {
                 // eslint-disable-next-line no-console
                 console.error('SERIALIZE PROBLEM: ', type);
@@ -332,9 +332,11 @@ export async function serializeWithType<T>(
                 time: Date.now()
             });
 
-            return f(...args).finally(() => {
+            try {
+                await f(...args);
+            } finally {
                 serializeCallstackDebug.delete(type);
-            });
+            }
         };
     });
 
