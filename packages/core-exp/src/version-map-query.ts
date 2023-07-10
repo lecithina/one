@@ -116,7 +116,8 @@ export async function getNthVersionMapHash<T extends OneVersionedObjectTypes>(
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
- * @param serialize - if false do not serialize calls. This is only used for internal purposes!
+ * @param {boolean} serialize - if false do not serialize calls. This is only used for internal
+ * purposes!
  * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
 export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
