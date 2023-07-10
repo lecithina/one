@@ -59,6 +59,7 @@ export type AllSettled<T> = {value: T; status: 'fulfilled'} | {reason: Error; st
 
 import {createError} from '../errors.js';
 import {createMessageBus} from '../message-bus.js';
+import {wrapFunctionsWithDeadlockDetection} from './promise-deadlock-detection.js';
 import {isFunction, isObject} from './type-checks-basic.js';
 
 /**
@@ -216,7 +217,9 @@ export async function timeout<T>(
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @private
- * @param promiseBeforeCall
+ * @param {(p: Promise<any>) => void} onPromiseBeforeFirstCall - This callback will be called right
+ * before the first function will be called with the promise that will later be returned by this
+ * function.
  * @param {...Function} functions - Functions that return promises or values, in the latter case
  * the values are wrapped in a promise.
  * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
@@ -224,7 +227,7 @@ export async function timeout<T>(
  * has been executed.
  */
 function serialize<T>(
-    promiseBeforeCall: (p: Promise<any>) => void,
+    onPromiseBeforeFirstCall: (p: Promise<any>) => void,
     ...functions: Array<(...args: any[]) => Promise<T>>
 ): Promise<T> {
     // Get and EXECUTE the first function to make it the start of the chain. If it does not return
@@ -235,20 +238,23 @@ function serialize<T>(
         throw createError('UP-SER1');
     }
 
+    // We need a promise here that we can use before calling the first function.
+    // This only makes sense if you look at serializeWithType - it needs a promise before
+    // the first function is called, because the first function might again call
+    // serializeWithType. This is a classic race condition between the side effect of the first
+    // function and this function returning. So the caller can obtain the returned promise
+    // through the onPromiseBeforeFirstCall callback before the call of the first function is made.
+    let resolveReturnedPromise;
+    let rejectReturnedPromise;
+    const returnedPromise = new Promise<T>((resolveInner, rejectInner) => {
+        resolveReturnedPromise = resolveInner;
+        rejectReturnedPromise = rejectInner;
+    });
+    onPromiseBeforeFirstCall(returnedPromise);
+
     // Types: At this point Promise<T>, but below we convert rejections to values, and
     // rejections should always be Error (convention, the type is wrong if somebody
-
-    let resolve;
-    let reject;
-    let p = new Promise((resolveInner, rejectInner) => {
-        resolve = resolveInner;
-        reject = rejectInner;
-    });
-
-    promiseBeforeCall(p);
-
-    const pp: Promise<Error | T> = fn();
-    pp.then(resolve, reject);
+    let p: Promise<Error | T> = fn();
 
     // If the function did not produce a "thenable", convert its result to a promise. Checking for
     // "object" first solves the problem of the user function returning a falsy value.
@@ -282,7 +288,11 @@ function serialize<T>(
         p = p.catch(err => err);
     }
 
-    return lastPromise;
+    // We now connect the last promise with the one that we returned earlier with the
+    // onPromiseBeforeFirstCall callback and that we will return at the end of this function.
+    lastPromise.then(resolveReturnedPromise, rejectReturnedPromise);
+
+    return returnedPromise;
 }
 
 /**
@@ -292,23 +302,6 @@ function serialize<T>(
  * @type {Map<string, Promise<*>>}
  */
 const promiseTypes: Map<string, Promise<any>> = new Map();
-const serializeCallstackDebug: Map<
-    string,
-    {
-        stack: string;
-        time: number;
-    }
-> = new Map();
-
-export function serializeDebugInfo(): Map<
-    string,
-    {
-        stack: string;
-        time: number;
-    }
-> {
-    return serializeCallstackDebug;
-}
 
 /**
  * Make sure the given functions are executed **sequentially**. The "type" argument means we
@@ -324,7 +317,7 @@ export function serializeDebugInfo(): Map<
  * @async
  * @param {string} type - The given promise-producing functions are serialized together with any
  * other ones we may already have serialized previously under the given `type` string.
- * @param {...Function} functionsD - List of arguments of type `(...args) => Promise<T>` &mdash;
+ * @param {...Function} functions - List of arguments of type `(...args) => Promise<T>` &mdash;
  * Functions that return promises or values, in the latter case the values are wrapped in a
  * promise to be serializable. That means that **synchronous functions will become asynchronous.**
  * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
@@ -332,34 +325,11 @@ export function serializeDebugInfo(): Map<
  */
 export async function serializeWithType<T>(
     type: string,
-    ...functionsD: ReadonlyArray<(...args: any[]) => Promise<T>>
+    ...functions: ReadonlyArray<(...args: any[]) => Promise<T>>
 ): Promise<T> {
-    const stack = new Error('dummy').stack;
-    const functions = functionsD.map(f => {
-        return async (...args: any[]) => {
-            if (serializeCallstackDebug.has(type)) {
-                // eslint-disable-next-line no-console
-                console.error('SERIALIZE PROBLEM: ', type);
-            }
+    const functionsWrapped = wrapFunctionsWithDeadlockDetection(type, functions);
 
-            serializeCallstackDebug.set(type, {
-                stack: stack === undefined ? 'no stack available' : stack,
-                time: Date.now()
-            });
-
-            let ret;
-
-            try {
-                ret = await f(...args);
-            } finally {
-                serializeCallstackDebug.delete(type);
-            }
-
-            return ret;
-        };
-    });
-
-    if (functions.length === 0) {
+    if (functionsWrapped.length === 0) {
         throw createError('UP-SERWT1');
     }
 
@@ -378,15 +348,19 @@ export async function serializeWithType<T>(
                 pp => () =>
                     pp
             )(p),
-            ...functions
+            ...functionsWrapped
         );
     } else {
         // There are no previous elements in this chain.
-        p = serialize(pp => promiseTypes.set(type, pp), ...functions);
+        // Note: this code had a race condition previously, because the "promiseTypes.set(type,
+        // p)" was done after the serialize function returned - which is too late. The first
+        // function was already called which might call another serializeWithType with the same
+        // type. The race condition was now that sometimes a nested call will deadlock, but
+        // most often it will execute it in parallel.
+        // With the current solution we can set the value in the map before the first function
+        // is called and it will always deadlock - which is way better that spurious deadlocks.
+        p = serialize(pp => promiseTypes.set(type, pp), ...functionsWrapped);
     }
-
-    // Remember the last promise in the chain
-    promiseTypes.set(type, p);
 
     // Ensure that the Map does not grow endlessly: Each new "type" string creates a new entry.
     // If (ID or object) hashes are used over time more and more unused entries would
