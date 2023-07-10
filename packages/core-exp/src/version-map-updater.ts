@@ -301,7 +301,7 @@ export function createVersionMapOrAppendEntry(
         //  parameter
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
-            const lastEntry = await getNthVersionMapEntry(idHash);
+            const lastEntry = await getNthVersionMapEntry(idHash, -1, false);
 
             if (lastEntry.hash === objectHash) {
                 return {status: CREATION_STATUS.EXISTS, timestamp: lastEntry.timestamp};
