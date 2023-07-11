@@ -157,8 +157,11 @@ export interface SimpleWriteStream<
  * @typedef {(UnversionedObjectResult|VersionedObjectResult)} AnyObjectCreation
  */
 export type AnyObjectCreation<T extends OneObjectTypes = OneObjectTypes> =
-    | UnversionedObjectResult<T extends OneUnversionedObjectTypes ? T : never>
-    | VersionedObjectResult<T extends OneVersionedObjectTypes ? T : never>;
+    T extends OneUnversionedObjectTypes
+        ? UnversionedObjectResult<T>
+        : T extends OneVersionedObjectTypes
+        ? VersionedObjectResult<T>
+        : never;
 
 /**
  * This defines the creation status string constants for files such as ONE microdata files,

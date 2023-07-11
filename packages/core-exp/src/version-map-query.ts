@@ -67,6 +67,22 @@ function getNthLineSerialized(idHash: SHA256IdHash, index: number = -1): Promise
 }
 
 /**
+ * @private
+ * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
+ * versioned object
+ * @param {number} [index=-1] - The zero-based integer index (0, 1,...) in the version map from
+ * which the object hash should be returned. If the index is *negative* the count starts at
+ * the end of the list of versions. For example, to get the latest entry you can use an index of
+ * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
+ * version.
+ * @returns {Promise<string>} Returns a promise resolving with the n-th entry (line) in the version
+ * map. THERE ARE NO SANITY CHECKS: We expect this data loaded from storage to be correct.
+ */
+function getNthLine(idHash: SHA256IdHash, index: number = -1): Promise<string> {
+    return readTextFileSection(idHash, index * LINE_LENGTH, LINE_LENGTH, STORAGE.VMAPS);
+}
+
+/**
  * @static
  * @async
  * @param {SHA256IdHash} idHash - The filename of the map to be loaded, which is the ID hash of a
@@ -100,14 +116,19 @@ export async function getNthVersionMapHash<T extends OneVersionedObjectTypes>(
  * the end of the list of versions. For example, to get the latest entry you can use an index of
  * -1, or -2 for the last but one, etc. If no index is given the default is -1 for the latest
  * version.
+ * @param {boolean} serialize - if false do not serialize calls. This is only used for internal
+ * purposes!
  * @returns {Promise<VersionMapEntry>} Returns a VersionMapEntry object
  */
 export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>,
-    index: number = -1
+    index: number = -1,
+    serialize = true
 ): Promise<VersionMapEntry<T>> {
     // timestamp,object-hash\n
-    const entry = await getNthLineSerialized(idHash, index);
+    const entry = await (serialize
+        ? getNthLineSerialized(idHash, index)
+        : getNthLine(idHash, index));
     return {
         timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
         hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64))
@@ -149,13 +170,16 @@ export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
  * versioned object
  * @param {SHA256Hash} hash - The hash under the given ID hash for which the creation timestamp
  * should be returned.
+ * @param {boolean} serialize - if false do not serialize calls. This is only used for internal
+ * purposes!
  * @returns {Promise<number|undefined>} Returns a promise resolving with the timestamp of the
  * given hash under the given ID hash, or `undefined` if no entry was found for the given hash
  * in the given version map identified by the given ID hash.
  */
 export function getTimestampForHash<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>,
-    hash: SHA256Hash<T>
+    hash: SHA256Hash<T>,
+    serialize = true
 ): Promise<number | void> {
     async function getTimestamp(): Promise<number | void> {
         const mapData = await readUTF8TextFile(idHash, STORAGE.VMAPS);
@@ -173,7 +197,7 @@ export function getTimestampForHash<T extends OneVersionedObjectTypes>(
         }
     }
 
-    return serializeWithType('VersionMap ' + idHash, getTimestamp);
+    return serialize ? serializeWithType('VersionMap ' + idHash, getTimestamp) : getTimestamp();
 }
 
 /**

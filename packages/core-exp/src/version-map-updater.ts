@@ -257,7 +257,7 @@ export function createVersionMapOrAppendEntry(
             status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
 
         if (policy === VERSION_UPDATES.NONE) {
-            const timestamp = await getTimestampForHash(idHash, objectHash);
+            const timestamp = await getTimestampForHash(idHash, objectHash, false);
 
             // If we get here we know that the object already existed when it was attempted to
             // be written, and therefore there is at least the entry of its first creation in
@@ -296,9 +296,12 @@ export function createVersionMapOrAppendEntry(
         // the object we have a status of "new" for the object file the version map policy is
         // set to ALWAYS. (If on the other hand the object's creation status was "exists" then
         // the version map already exists too.)
+        // TODO: this assumption is not correct for crdt objects (version already exists, but
+        //  version does not exist) - so the crdt code uses a workaround by tweaking the status
+        //  parameter
 
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
-            const lastEntry = await getNthVersionMapEntry(idHash);
+            const lastEntry = await getNthVersionMapEntry(idHash, -1, false);
 
             if (lastEntry.hash === objectHash) {
                 return {status: CREATION_STATUS.EXISTS, timestamp: lastEntry.timestamp};

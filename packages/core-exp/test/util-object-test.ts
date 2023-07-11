@@ -142,8 +142,7 @@ describe('Object helpers tests', () => {
                     $type$: 'Person',
                     email: 'someone@somewhere.org'
                 },
-                recipe: [],
-                module: []
+                recipe: new Set()
             } as any);
             expect(false, 'Function should have thrown an error').to.be.true;
         } catch (error) {

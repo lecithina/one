@@ -278,7 +278,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
     const iteratorErrorWrapper = createNeverFailAsyncErrorWrapper(onIteratorError);
 
-    // The main part of the MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST event handler
+    // The main part of the MESSAGE_TYPES.ACCESSIBLE_ROOTS_EVENTS_REQUEST event handler
     // runs decoupled from the actual event handler through setTimeout. Since that means the
     // service function loses control
     const detachedFindAccessibleObjFn = iteratorErrorWrapper(

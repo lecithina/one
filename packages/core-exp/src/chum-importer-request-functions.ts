@@ -28,17 +28,15 @@ type MemoizedTransferFn = (
 
 /**
  * @typedef {object} ImporterRequestFunctions
- * @property {function(AccessibleObjectsRequestOptions):Promise<undefined>}
- *   sendAccessibleObjectsEventsRequest
+ * @property {function(AccessibleRootsRequestOptions):Promise<undefined>}
+ *   sendAccessibleRootsEventsRequest
  * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
  * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
  * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
  * @property {function(SHA256IdHash):Promise<IdFileCreation>} getIdObject
  */
 export interface ImporterRequestFunctions {
-    sendAccessibleObjectsEventsRequest: (
-        options?: AccessibleObjectsRequestOptions
-    ) => Promise<void>;
+    sendAccessibleRootsEventsRequest: (options?: AccessibleRootsRequestOptions) => Promise<void>;
     sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes> | SHA256IdHash>) => Promise<void>;
     getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
     getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
@@ -50,10 +48,10 @@ export interface ImporterRequestFunctions {
 
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 
-import type {AccessibleObjectsRequestOptions} from './chum-base.js';
+import type {AccessibleRootsRequestOptions} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
+import {mergeCRDTData} from './crdt.js';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
-import {storeVersionedObjectCRDTMergeOnly} from './crdt.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
@@ -66,26 +64,28 @@ import type {
     OneCrdtObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
+    OneUnversionedObjectTypes,
     OneVersionedObjectTypes
 } from './recipes.js';
+import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
-import {storeUnversionedObject} from './storage-unversioned-objects.js';
+import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
 import {
-    storeIdObject,
-    storeVersionedObject,
-    storeVersionedObjectOmitVersionMap
+    idObjEvent,
+    storeVersionedObjectOmitVersionMap,
+    storeVersionedObjectWithMicrodata
 } from './storage-versioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
-import {exists} from './system/storage-base.js';
+import {exists, writeUTF8TextFile} from './system/storage-base.js';
 import {concatArrays} from './util/function.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
 import {isIdObjMicrodata} from './util/object.js';
+import {findLinkedHashesInObject} from './util/object-find-links.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import {createTrackingPromise} from './util/promise.js';
-import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isFileCreationResult} from './util/type-checks.js';
+import {isString} from './util/type-checks-basic.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer-request-functions');
@@ -248,12 +248,12 @@ export function createRequestFunctions(
 
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
-     * @param {AccessibleObjectsRequestOptions} [options]
+     * @param {AccessibleRootsRequestOptions} [options]
      * @returns {Promise<undefined>} The current time on the remote instance as milliseconds since
      * 1/1/1970 timestamp.
      */
-    async function sendAccessibleObjectsEventsRequest(
-        options?: AccessibleObjectsRequestOptions
+    async function sendAccessibleRootsEventsRequest(
+        options?: AccessibleRootsRequestOptions
     ): Promise<void> {
         const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
 
@@ -320,8 +320,12 @@ export function createRequestFunctions(
             // imperative, that either both writes happen, or none. This is not completely
             // foolproof, but it is better than the version before, that first wrote the object
             // and then requested the meta-object
-            const objResult = await storeVersionedObjectOmitVersionMap(obj);
-            const metaObjResult = await storeVersionedObjectCRDTMergeOnly(metaObj);
+            const objHash = await storeVersionedObjectOmitVersionMap(
+                obj,
+                microdata,
+                hash as SHA256Hash<OneVersionedObjectTypes>
+            );
+            const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
 
             // Create a fake object creation result
             // The object was written with the specified hash, but it was not added to the
@@ -330,7 +334,7 @@ export function createRequestFunctions(
             // the AtoB and BtoA lists are equal on both sides.
             return {
                 obj: obj,
-                hash: objResult.hash,
+                hash: objHash,
                 idHash: metaObjResult.idHash,
                 status: metaObjResult.status,
                 timestamp: metaObjResult.timestamp
@@ -338,8 +342,16 @@ export function createRequestFunctions(
         }
 
         return isVersionedObject(obj)
-            ? (storeVersionedObject(obj) as Promise<AnyObjectCreation<T>>)
-            : (storeUnversionedObject(obj) as Promise<AnyObjectCreation<T>>);
+            ? (storeVersionedObjectWithMicrodata(
+                  obj,
+                  microdata,
+                  hash as SHA256Hash<OneVersionedObjectTypes>
+              ) as Promise<AnyObjectCreation<T>>)
+            : (storeUnversionedObjectWithMicrodata(
+                  obj,
+                  microdata,
+                  hash as SHA256Hash<OneUnversionedObjectTypes>
+              ) as Promise<AnyObjectCreation<T>>);
     }
 
     /**
@@ -390,7 +402,16 @@ export function createRequestFunctions(
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
-        return await storeIdObject(obj);
+        const result = {
+            idHash,
+            status: await writeUTF8TextFile(microdata, idHash)
+        };
+
+        await reverseMapUpdaterForIdObject(obj, result);
+
+        idObjEvent.dispatch(result);
+
+        return result;
     }
 
     async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
@@ -508,14 +529,14 @@ export function createRequestFunctions(
     }
 
     return {
-        sendAccessibleObjectsEventsRequest,
+        sendAccessibleRootsEventsRequest,
         sendAcknowledgement,
         getBLOB: memoizeTransfer(sendGetBlobRequest),
         getCLOB: memoizeTransfer(sendGetClobRequest),
         getObject: memoizeTransfer(sendGetObjectRequest),
         // Typecast "<any>": The return type for this function has no hash property, and it is
         // about SHA256IdHash instead of SHA256Hash. Making the memoize function type work for
-        // this special case is a lto of work.
+        // this special case is a lot of work.
         getIdObject: memoizeTransfer<any>(sendGetIdObjectRequest)
     };
 }
