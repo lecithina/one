@@ -76,9 +76,9 @@ export function deadlockDetectionStatistics(): Map<string, DeadlockStatistics> {
  * This function is used in serializeWithType in order to create the deadlock statistics.
  *
  * @param {string} type - Type parameter of serilaizeWithType
- * @param {ReadonlyArray<(...args: any[]) => Promise<T>>} functions - Functions parameter of
+ * @param {Array<function(*):Promise>} functions - Functions parameter of
  * serializeWithType
- * @returns {ReadonlyArray<(...args: any[]) => Promise<T>>} - If deadlock detection is enabled,
+ * @returns {Array<function(*):Promise>} - If deadlock detection is enabled,
  * a wrapper around the original functions is returned, if not it just returns the functions
  * parameter.
  */
