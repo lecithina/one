@@ -257,7 +257,7 @@ export function createVersionMapOrAppendEntry(
             status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
 
         if (policy === VERSION_UPDATES.NONE) {
-            const timestamp = await getTimestampForHash(idHash, objectHash);
+            const timestamp = await getTimestampForHash(idHash, objectHash, false);
 
             // If we get here we know that the object already existed when it was attempted to
             // be written, and therefore there is at least the entry of its first creation in
