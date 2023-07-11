@@ -85,7 +85,7 @@ function addBabelPlugin(plugin) {
 
         default:
             throw new Error(
-                'Option -m detected but no valid module-system string (see usage with -h)'
+                'Option -m detected but no valid module system string (see usage with -h)'
             );
     }
 }
@@ -125,10 +125,11 @@ function transform(code, options) {
  * @param {string} targetDir - Where to write the transpiled file to
  * @param {string} srcDir - Directory relative to PROJECT_ROOT
  * @param {string} file - The filename without path
+ * @param {('nodejs'|'browser'|undefined)} system - nodejs, browser
  * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
-async function transformAndWriteJsFile(targetDir, srcDir, file, moduleTarget) {
+async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget) {
     if (!file.endsWith('.ts')) {
         return;
     }
@@ -154,7 +155,10 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, moduleTarget) {
     } else {
         BABEL_OPTS.filename = file;
 
-        const fileExtension = targetDir !== 'test' && moduleTarget === 'es2015' ? '.mjs' : '.js';
+        const fileExtension =
+            targetDir !== 'test' && system === 'nodejs' && moduleTarget === 'es2015'
+                ? '.mjs'
+                : '.js';
 
         console.log(`Processing file ${join(srcDir, file)} ⇒ ${destination}${fileExtension}`);
 
@@ -173,10 +177,11 @@ async function transformAndWriteJsFile(targetDir, srcDir, file, moduleTarget) {
 /**
  * @param {string} srcDir
  * @param {string} targetDir
+ * @param {('nodejs'|'browser'|undefined)} system - nodejs, browser, undefined: build for PUBLISH
  * @param {string} moduleTarget - One of commonjs, es2015, systemjs, umd
  * @returns {Promise<void>}
  */
-async function processAllFiles(srcDir, targetDir, moduleTarget) {
+async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
     console.log(`=> Processing directory ${srcDir}...`);
 
     const files = await readdir(srcDir);
@@ -185,19 +190,31 @@ async function processAllFiles(srcDir, targetDir, moduleTarget) {
         const stats = fs.statSync(join(srcDir, file));
 
         if (stats.isDirectory()) {
-            await processAllFiles(join(srcDir, file), join(targetDir, file), moduleTarget);
+            if (
+                system === undefined ||
+                file.includes('system-' + system) ||
+                // Ignore src/system/ dummy-stubs folder
+                !file.startsWith('system')
+            ) {
+                await processAllFiles(
+                    join(srcDir, file),
+                    join(targetDir, file),
+                    system,
+                    moduleTarget
+                );
+            }
         } else {
-            await transformAndWriteJsFile(targetDir, srcDir, file, moduleTarget);
+            await transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget);
         }
     }
 }
 
 /**
  * @param {string} srcDir
- * @param {string} targetDir
+ * @param {string} [targetDir='lib']
  * @returns {Promise<void>}
  */
-async function createDeclarationFiles(srcDir, targetDir) {
+async function createDeclarationFiles(srcDir, targetDir = 'lib') {
     // The incremental build files can lead to unpredictable build issues for the full-build
     // run, possibly because the target directory is deleted first.
     try {
@@ -211,9 +228,12 @@ async function createDeclarationFiles(srcDir, targetDir) {
 
     try {
         console.log(`=> Calling tsc for ${srcDir} => ${targetDir} to create declaration files...`);
-        execSync(`npx --no-install tsc -p ${srcDir}/tsconfig.json --outDir ${targetDir}`, {
-            stdio: 'inherit'
-        });
+        execSync(
+            `npx --no-install tsc -p ${srcDir}/tsconfig.json --outDir ${targetDir} --declarationDir ${targetDir}`,
+            {
+                stdio: 'inherit'
+            }
+        );
     } catch (/** @type any */ err) {
         console.error(
             '\ntsc failed with ' +
@@ -236,21 +256,25 @@ exports.transformAndWriteJsFile = transformAndWriteJsFile;
  * This creates the *.js, *.d.ts and map files.
  *
  * @param {string} moduleSystem
+ * @param {string} [targetDir='lib']
  * @returns {Promise<void>}
  */
-async function build(moduleSystem) {
+async function build(moduleSystem, targetDir = 'lib') {
     console.log('========== Begin building one.core ==========');
 
     addBabelPlugin(moduleSystem);
 
     // Step 1: Remove all output
-    await rm('lib', {recursive: true, force: true});
+    await rm(targetDir, {recursive: true, force: true});
 
     // Step 2: Build src/ and test/ folders and create declaration files
-    await processAllFiles('src', 'lib', moduleSystem);
-    await createDeclarationFiles('src', 'lib');
-    await processAllFiles('test', 'test', moduleSystem);
+    await processAllFiles('src', targetDir, undefined, moduleSystem);
+    await createDeclarationFiles('src', targetDir);
+    await processAllFiles('test', 'test', undefined, moduleSystem);
     await createDeclarationFiles('test', 'test');
+
+    // Step 3: Remove the system folder
+    await rm(join(targetDir, 'system'), {recursive: true, force: true});
 
     console.log('========== Done building one.core ==========');
 }

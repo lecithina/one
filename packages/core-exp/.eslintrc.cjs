@@ -84,7 +84,6 @@ module.exports = {
         ],
         '@typescript-eslint/explicit-module-boundary-types': 'off',
         '@typescript-eslint/indent': 'off',
-        '@typescript-eslint/no-duplicate-imports': 'error',
         '@typescript-eslint/no-explicit-any': 'off',
         // Requires Promise-like values to be handled appropriately
         '@typescript-eslint/no-floating-promises': 'error',

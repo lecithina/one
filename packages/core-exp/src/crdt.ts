@@ -41,7 +41,7 @@ import type {
     RecipeRule
 } from './recipes.js';
 import {getAllEntries} from './reverse-map-query.js';
-import {CREATION_STATUS} from './storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
 import {
     getObject,
     getObjectWithType,
@@ -53,7 +53,7 @@ import {
     storeVersionedObjectOmitVersionMap,
     versionedObjEvent
 } from './storage-versioned-objects.js';
-import {readUTF8TextFile} from './system/storage-base.js';
+import {exists, readUTF8TextFile} from './system/storage-base.js';
 import {iterateArrayFromEnd} from './util/function.js';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
 import {serializeWithType} from './util/promise.js';
@@ -96,58 +96,10 @@ export async function storeVersionedObjectCRDT<T extends OneCrdtObjectTypes>(
     // TODO: Perhaps it is enough not return the whole metadata, but just the
     //       operations that are required to do the diff.
     //       The next merge step then will integrate it.
-    const metaData = await generateCrdtMetaData(obj, objBase);
 
-    const {hash} = await storeVersionedObjectOmitVersionMap(obj);
-
-    return mergeCRDTData(
-        obj,
-        {
-            $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
-            data: hash,
-            crdt: metaData
-        } as CRDTMetaData<T>,
-        'local'
-    );
-}
-
-/**
- * Generate a new version of the versioned object by merging the passed information.
- * The data is referenced by the metadata object, so effectively you pass in metadata and data.
- * @param {CRDTMetaData<T.$type$>} metadata
- * @returns {Promise<VersionedObjectResult<T>>}
- */
-export async function storeVersionedObjectCRDTMergeOnly<T extends OneCrdtObjectTypes>(
-    metadata: CRDTMetaData<T>
-): Promise<VersionedObjectResult<T>> {
-    const obj = await getObject(metadata.data);
-    return mergeCRDTData(obj, metadata, 'remote');
-}
-
-// ######## CRDT METADATA STEP ########
-
-/**
- * This generates / updates metadata for all crdt variables.
- *
- * This function diffs the obj against the base object in order to see what data was added /
- * removed from the object. Then it computes new metadata that then can be merged into the
- * versioned object with the mergeCRDTData call.
- *
- * Note: This call does not write anything at the moment. It just gets the base version,
- * compares it to the new version and returns the metadata that reflects this diff.
- *
- * @param {T} obj - The new version of the object that shall be written
- * @param {SHA256Hash<T>} objBaseHash - The base object. It is used to see what changes were
- * made in the original object.
- * @returns {Promise<unknown>} - This
- */
-async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
-    obj: T,
-    objBaseHash?: SHA256Hash<T>
-): Promise<Record<string, any>> {
     // Step 1: Get the crdt, metadata object and the recipe
-    const objBaseData = objBaseHash
-        ? await getCrdtAndMetaObject(objBaseHash)
+    const objBaseData = objBase
+        ? await getCrdtAndMetaObject(objBase)
         : {
               data: undefined,
               metadata: {
@@ -174,8 +126,36 @@ async function generateCrdtMetaData<T extends OneCrdtObjectTypes>(
         throw new Error(`Object CRDT generated metadata is not an object: ${metadata}`);
     }
 
-    return metadata;
+    const hash = await storeVersionedObjectOmitVersionMap(obj);
+
+    return mergeCRDTData(
+        obj,
+        {
+            $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
+            data: hash,
+            crdt: metadata
+        } as CRDTMetaData<T>,
+        'local'
+    );
 }
+
+// ######## CRDT METADATA STEP ########
+
+/**
+ * This generates / updates metadata for all crdt variables.
+ *
+ * This function diffs the obj against the base object in order to see what data was added /
+ * removed from the object. Then it computes new metadata that then can be merged into the
+ * versioned object with the mergeCRDTData call.
+ *
+ * Note: This call does not write anything at the moment. It just gets the base version,
+ * compares it to the new version and returns the metadata that reflects this diff.
+ *
+ * @param {T} obj - The new version of the object that shall be written
+ * @param {SHA256Hash<T>} objBaseHash - The base object. It is used to see what changes were
+ * made in the original object.
+ * @returns {Promise<unknown>} - This
+ */
 
 /**
  * Generate the metadata for the given rule. If case, it is recursive for unversioned reference
@@ -274,7 +254,7 @@ export async function generateCrdtMetadataForRule(
  * @param {"local" | "remote"} source
  * @returns {Promise<VersionedObjectResult<T>>}
  */
-async function mergeCRDTData<T extends OneCrdtObjectTypes>(
+export async function mergeCRDTData<T extends OneCrdtObjectTypes>(
     obj: T,
     metadata: CRDTMetaData<T>,
     source?: 'local' | 'remote'
@@ -323,11 +303,11 @@ async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 
         (mergedData.data as T).$type$ = obj.$type$;
 
-        const objResult = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
+        const hash = await storeVersionedObjectOmitVersionMap(mergedData.data as T);
 
         return storeCrdtAndMetaObject({
             $type$: getCrdtMetaRecipeName<T['$type$']>(obj.$type$),
-            data: objResult.hash,
+            data: hash,
             crdt: mergedData.metadata,
             source: source
         });
@@ -608,7 +588,7 @@ async function storeCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
     const vmapResult = await createVersionMapOrAppendEntry(
         objId,
         metadata.data,
-        CREATION_STATUS.NEW,
+        (await exists(objId, STORAGE.VMAPS)) ? CREATION_STATUS.EXISTS : CREATION_STATUS.NEW,
         VERSION_UPDATES.NONE_IF_LATEST
     );
 
