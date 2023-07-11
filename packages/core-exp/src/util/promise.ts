@@ -217,12 +217,13 @@ export async function timeout<T>(
  * *subsequent functions are not impacted and will still be run*! The serializer's function
  * merely is to ensure that none of the given functions are ever being executed at the same time.
  * @private
- * @param {(p: Promise<any>) => void} onPromiseBeforeFirstCall - This callback will be called right
+ * @param {function(Promise):undefined} onPromiseBeforeFirstCall - This callback will be called
+ * right
  * before the first function will be called with the promise that will later be returned by this
  * function.
  * @param {...Function} functions - Functions that return promises or values, in the latter case
  * the values are wrapped in a promise.
- * @returns {Promise<T>} Returns the last promise added to the chain. Anything attached via
+ * @returns {Promise} Returns the last promise added to the chain. Anything attached via
  * .then(..) to the returned promise is guaranteed to execute only after everything in the chain
  * has been executed.
  */
