@@ -15,7 +15,7 @@
         "url": "https://github.com/refinio/one.core/issues"
     },
     "homepage": "https://github.com/refinio/one.core/",
-    "types": "./lib/@OneObjectInterfaces.d.ts",
+    "types": "./@OneObjectInterfaces.d.ts",
     "scripts": {
         "prepublishOnly": "node scripts/prepublishOnly.js",
         "install": "node scripts/install.js",

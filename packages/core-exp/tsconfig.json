@@ -39,7 +39,7 @@
     "include": [
         "scripts/*.js",
         "scripts/*.mjs",
-        "./lib/@OneObjectInterfaces.d.ts"
+        "./@OneObjectInterfaces.d.ts"
     ],
     "exclude": [
         ".*.js",
