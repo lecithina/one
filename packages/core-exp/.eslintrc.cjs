@@ -71,9 +71,17 @@ module.exports = {
         '@typescript-eslint/ban-ts-comment': 'off',
         '@typescript-eslint/brace-style': ['error', '1tbs', {allowSingleLine: false}],
         '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
-        '@typescript-eslint/consistent-type-imports': ['error', {prefer: 'type-imports'}],
+        '@typescript-eslint/consistent-type-imports': [
+            'error',
+            {
+                prefer: 'type-imports',
+                fixStyle: 'separate-type-imports',
+                disallowTypeAnnotations: false
+            }
+        ],
         '@typescript-eslint/func-call-spacing': ['error'],
-        '@typescript-eslint/no-duplicate-type-constituents': 'error',
+        // This GROSSLY misbehaves and has lots of false positives
+        '@typescript-eslint/no-duplicate-type-constituents': 'off',
         '@typescript-eslint/no-extra-parens': 'off', // 'all',{'nestedBinaryExpressions': false}
         '@typescript-eslint/consistent-type-assertions': 'off',
         '@typescript-eslint/explicit-function-return-type': [
@@ -94,6 +102,8 @@ module.exports = {
         // This rule is wrong, there *is* an effect, and it is sometimes useful and necessary
         '@typescript-eslint/no-unnecessary-type-constraint': 'off',
         '@typescript-eslint/no-redeclare': ['error', {builtinGlobals: true}],
+        // This GROSSLY misbehaves and has lots of false positives
+        '@typescript-eslint/no-redundant-type-constituents': 'off',
         '@typescript-eslint/no-require-imports': 'off',
         '@typescript-eslint/no-unsafe-argument': 'off',
         '@typescript-eslint/no-unsafe-return': 'off',
