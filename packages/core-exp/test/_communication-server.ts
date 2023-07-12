@@ -35,7 +35,7 @@ import {join} from 'path';
 import {URL} from 'url';
 
 import type {default as WebSocket} from 'ws';
-import {Server as WebSocketServer} from 'ws';
+import {WebSocketServer} from 'ws';
 
 /**
  * @typedef {object} RegistrationRequestMsg
@@ -244,7 +244,7 @@ function broadcastMessageToGroup(
     }
 
     if (logMessages) {
-        log('Broadcast: ' + message);
+        log('Broadcast: ' + (isString(message) ? message : `ArrayBuffer [${message.byteLength}]`));
     }
 
     for (const memberWs of allMemberWs.values()) {
@@ -331,19 +331,16 @@ function onConnection(ws: WebSocket): void {
  * Start the communication server
  * @static
  * @param {object} [options]
- * @param {string} options.host
  * @param {number} options.port
  * @param {boolean} [options.silent=false]
  * @param {boolean} [options.logMsgs=false]
  * @returns {undefined}
  */
 export function start({
-    host = 'localhost',
     port = 8000,
     silent = false,
     logMsgs = false
 }: {
-    host?: string;
     port?: number;
     silent?: boolean;
     logMsgs?: boolean;
@@ -351,9 +348,9 @@ export function start({
     verbose = !silent;
     logMessages = logMsgs;
 
-    log(`Starting WebSocket server at ${host}:${port}`);
+    log(`Starting WebSocket server at ${port}`);
 
-    wss = new WebSocketServer({host, port});
+    wss = new WebSocketServer({port});
 
     wss.on('error', onWssError);
 
@@ -544,7 +541,6 @@ if (require.main === module) {
         // whose only job is to ping-pong to keep the automatic shutdown delayed with each
         // successful pong.
         const keepAliveConnection = new WebSocketServer({
-            host: hostname,
             port: parseInt(port, 10) + 1
         });
         keepAliveConnection.on('connection', onKeepAliveConnection);
@@ -553,5 +549,5 @@ if (require.main === module) {
         resetAutoExitTimer();
     }
 
-    start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
+    start({port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
 }

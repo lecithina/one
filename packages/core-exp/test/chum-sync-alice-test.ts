@@ -17,7 +17,6 @@ import {start} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
 import {HashLinkType} from '../lib/object-to-microdata.js';
-import {PLATFORMS} from '../lib/platforms.js';
 import type {
     Access,
     BLOB,
@@ -34,7 +33,7 @@ import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import {platform} from '../lib/system/platform.js';
+import {isBrowser} from '../lib/system/platform.js';
 import {exists} from '../lib/system/storage-base.js';
 import {clone} from '../lib/util/clone-object.js';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
@@ -59,13 +58,6 @@ import type {BobChumOptions} from './chum-sync-bob.js';
 start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
-
-// Just requiring the module starts the server at its default values so that it can run as a
-// standalone script as well.
-// const isBrowser =
-//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
-const isBrowser = platform === PLATFORMS.BROWSER;
 
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to

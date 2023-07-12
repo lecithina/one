@@ -6,9 +6,9 @@
   @typescript-eslint/no-unsafe-call
  */
 
-import type {BLOB, CLOB} from '../lib/recipes';
-import type {FileCreation} from '../lib/storage-base-common';
-import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob';
+import type {BLOB, CLOB} from '../lib/recipes.js';
+import type {FileCreation} from '../lib/storage-base-common.js';
+import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
 
 export async function createBlobsAndClobs(): Promise<{
     blobs: [FileCreation<BLOB>, FileCreation<BLOB>];

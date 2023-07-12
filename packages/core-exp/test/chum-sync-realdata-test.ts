@@ -8,22 +8,23 @@
  */
 
 import {expect} from 'chai';
-import type {ChumSyncOptions} from '../lib/chum-sync';
-import {closeAndDeleteCurrentInstance} from '../lib/instance';
-import {start} from '../lib/logger';
-import {createMessageBus} from '../lib/message-bus';
-import type {Chum, Instance, Person} from '../lib/recipes';
-import type {VersionedObjectResult} from '../lib/storage-versioned-objects';
-import {storeVersionedObject} from '../lib/storage-versioned-objects';
-import {calculateIdHashOfObj} from '../lib/util/object';
-import {wait} from '../lib/util/promise';
-import type {SHA256IdHash} from '../lib/util/type-checks';
-import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier';
-import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common';
-import {createWsPromiObj} from './_chum-test-create-ws';
-import * as CommunicationServer from './_communication-server';
-import {init} from './_helpers';
-import type {BobChumOptions} from './chum-sync-bob';
+
+import type {ChumSyncOptions} from '../lib/chum-sync.js';
+import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {start} from '../lib/logger.js';
+import {createMessageBus} from '../lib/message-bus.js';
+import type {Chum, Instance, Person} from '../lib/recipes.js';
+import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {calculateIdHashOfObj} from '../lib/util/object.js';
+import {wait} from '../lib/util/promise.js';
+import type {SHA256IdHash} from '../lib/util/type-checks.js';
+import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common.js';
+import {createWsPromiObj} from './_chum-test-create-ws.js';
+import * as CommunicationServer from './_communication-server.js';
+import {init} from './_helpers.js';
+import type {BobChumOptions} from './chum-sync-bob.js';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 // start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
