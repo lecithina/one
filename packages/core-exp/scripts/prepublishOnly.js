@@ -16,8 +16,22 @@
 'use strict';
 
 const {rm} = require('fs/promises');
+const {join} = require('path');
+const {execSync} = require('child_process');
 
-const {generateDocumentation} = require('./_install-common.js');
+/**
+ * Generate documentation in doc/ folder.
+ *
+ * @returns {Promise<void>}
+ */
+async function generateDocumentation() {
+    console.log('=> Generating doc/API/ using "jsdoc3"...');
+
+    await rm(join('doc', 'API'), {recursive: true, force: true});
+    execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
+        stdio: 'inherit'
+    });
+}
 
 async function run() {
     await rm('lib', {recursive: true, force: true});
