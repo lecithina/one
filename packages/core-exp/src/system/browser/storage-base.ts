@@ -29,7 +29,7 @@
  * In this module each function uses exactly one transaction, and each call produces a new one.
  * There are no transactions that spans across functions.
  *
- * IndexedDB transactions auto-commit when the last success/error callback fires and
+ * IndexedDB's transactions auto-commit when the last success/error callback fires and
  * that callback schedules no more requests. It is not related to scope of any variables
  * (also see {@link https://stackoverflow.com/a/10405196/544779}).
  *
@@ -557,13 +557,16 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
         return isInstanceIdHashInStore(instanceIdHash);
     }
 
-    const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
-        if (db.name !== undefined) {
-            result.push(db.name.replace(BASE_NAME + '#', '') as SHA256IdHash<Instance>);
-        }
+    const presentIdHashes = (await indexedDB.databases()).reduce(
+        (result, db) => {
+            if (db.name !== undefined) {
+                result.push(db.name.replace(BASE_NAME + '#', '') as SHA256IdHash<Instance>);
+            }
 
-        return result;
-    }, [] as Array<SHA256IdHash<Instance>>);
+            return result;
+        },
+        [] as Array<SHA256IdHash<Instance>>
+    );
 
     const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
 

@@ -733,7 +733,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  */
 export function constructItemRuleFromListRule(rule: RecipeRule): RecipeRule {
     if (!ruleHasItemType(rule) || !isListItemType(rule.itemtype)) {
-        throw new Error(`You cannot extract an item rule from a no list rule: ${rule}`);
+        throw new Error(`You cannot extract an item rule from a no list rule: ${rule.itemprop}`);
     }
 
     return {

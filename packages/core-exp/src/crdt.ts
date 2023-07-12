@@ -298,7 +298,9 @@ export async function mergeCRDTData<T extends OneCrdtObjectTypes>(
         );
 
         if (!isObject(mergedData) || !isObject(mergedData.data) || !isObject(mergedData.metadata)) {
-            throw new Error(`Object CRDT merged metadata result is invalid: ${mergedData}`);
+            throw new Error(
+                `Object CRDT merged metadata result is invalid: ${JSON.stringify(mergedData)}`
+            );
         }
 
         (mergedData.data as T).$type$ = obj.$type$;
@@ -663,7 +665,7 @@ async function generateMetadataForRuleWithReferenceToObj(
     }
 
     if (rule.itemtype.type !== 'referenceToObj') {
-        throw new Error(`referenceToObj is undefined for rule: ${rule}`);
+        throw new Error(`referenceToObj is undefined for rule: ${rule.itemprop}`);
     }
 
     const objChildHash = ensureHash<OneObjectTypes>(objChild);
@@ -792,7 +794,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     }
 
     if (rule.itemtype.type !== 'referenceToObj') {
-        throw new Error(`referenceToObj is undefined for rule: ${rule}`);
+        throw new Error(`referenceToObj is undefined for rule: ${rule.itemprop}`);
     }
 
     const objToMergeChildHash = ensureHash<OneObjectTypes>(objToMergeChild);
@@ -846,7 +848,9 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
         );
 
         if (!isObject(mergeData) || !isObject(mergeData.data) || !isObject(mergeData.metadata)) {
-            throw new Error(`Object CRDT merged metadata result is invalid: ${mergeData}`);
+            throw new Error(
+                `Object CRDT merged metadata result is invalid: ${JSON.stringify(mergeData)}`
+            );
         }
 
         mergeData.data.$type$ = objectToMergeChild.$type$;
