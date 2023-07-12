@@ -20,8 +20,18 @@ import type {
 } from '../storage-base-common.js';
 import {STORAGE} from '../storage-base-common.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import {isNode, SYSTEM} from './platform.js';
+
+type SbBrowser = typeof import('./browser/storage-base.js');
+type SbNode = typeof import('./nodejs/storage-base.js');
 
 const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+
+let SB: SbNode | SbBrowser;
+
+async function load(): Promise<void> {
+    SB = await import(`./${SYSTEM}/storage-base.js`);
+}
 
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want
@@ -68,7 +78,26 @@ export async function initStorage({
     encryptStorage = false,
     secretForStorageKey
 }: InitStorageOptions): Promise<void> {
-    throw createError('DUMMY');
+    await load();
+
+    return isNode
+        ? SB.initStorage({
+              instanceIdHash,
+              wipeStorage,
+              name,
+              nHashCharsForSubDirs,
+              encryptStorage,
+              secretForStorageKey
+          })
+        : SB.initStorage({
+              instanceIdHash,
+              wipeStorage,
+              name,
+              nHashCharsForSubDirs,
+              storageInitTimeout,
+              encryptStorage,
+              secretForStorageKey
+          });
 }
 
 export function closeStorage(): void {
