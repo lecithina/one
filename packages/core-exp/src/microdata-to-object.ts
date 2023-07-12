@@ -200,7 +200,6 @@ import {createError} from './errors.js';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {getHashLinkTypeFromRule} from './object-to-microdata.js';
 import type {
-    BagValue,
     MapValue,
     ObjectValue,
     OneIdObjectTypes,
@@ -210,7 +209,6 @@ import type {
     OneVersionedObjectTypeNames,
     RecipeRule,
     ReferenceValueTypes,
-    SetValue,
     ValueType
 } from './recipes.js';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object.js';
@@ -526,7 +524,7 @@ function extractReferenceTypeFromMicrodata(
 function extractOrderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['item'] | SetValue['item'],
+    itemType: ValueType,
     isNested: boolean = false
 ): unknown[] | undefined {
     let startStr;
@@ -673,7 +671,7 @@ function extractMapTypeFromMicrodata(
 function extractUnorderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['item'] | SetValue['item'],
+    itemType: ValueType,
     isNested: boolean = false
 ): unknown[] | undefined {
     let startStr;
