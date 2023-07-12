@@ -73,10 +73,13 @@ const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  * @private
  * @type {object}
  */
-const STORAGE_DIRS = Object.values(STORAGE).reduce((accumulator, type) => {
-    accumulator[type] = '';
-    return accumulator;
-}, {} as Record<StorageDirTypes, string>);
+const STORAGE_DIRS = Object.values(STORAGE).reduce(
+    (accumulator, type) => {
+        accumulator[type] = '';
+        return accumulator;
+    },
+    {} as Record<StorageDirTypes, string>
+);
 
 /**
  * The directory given to initInstance() that holds all instance directories. The directory for
