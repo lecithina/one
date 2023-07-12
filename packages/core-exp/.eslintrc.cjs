@@ -73,6 +73,7 @@ module.exports = {
         '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
         '@typescript-eslint/consistent-type-imports': ['error', {prefer: 'type-imports'}],
         '@typescript-eslint/func-call-spacing': ['error'],
+        '@typescript-eslint/no-duplicate-type-constituents': 'error',
         '@typescript-eslint/no-extra-parens': 'off', // 'all',{'nestedBinaryExpressions': false}
         '@typescript-eslint/consistent-type-assertions': 'off',
         '@typescript-eslint/explicit-function-return-type': [
