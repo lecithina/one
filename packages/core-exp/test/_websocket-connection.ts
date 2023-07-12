@@ -4,7 +4,7 @@
 import {createWebSocket} from '../lib/system/websocket.js';
 import {isString} from '../lib/util/type-checks-basic.js';
 import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier.js';
-import type {RegistrationRequestMsg} from './_communication-server';
+import type {RegistrationRequestMsg} from './_communication-server.js';
 
 let id = 0;
 

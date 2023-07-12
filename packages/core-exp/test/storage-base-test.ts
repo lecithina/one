@@ -16,7 +16,6 @@ import {
 import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain.js';
 import {start} from '../lib/logger.js';
 import * as ObjectRecipes from '../lib/object-recipes.js';
-import {PLATFORMS} from '../lib/platforms.js';
 import type {BLOB, PersonId, Recipe} from '../lib/recipes.js';
 import {
     readBlobAsArrayBuffer,
@@ -40,7 +39,7 @@ import {
     storeVersionedObject
 } from '../lib/storage-versioned-objects.js';
 import {createRandomString} from '../lib/system/crypto-helpers.js';
-import {platform} from '../lib/system/platform.js';
+import {isBrowser, isNode} from '../lib/system/platform.js';
 import {
     getFileType,
     initStorage,
@@ -674,7 +673,7 @@ describe('Storage base test', () => {
     });
 
     it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {
-        if (platform !== PLATFORMS.NODE_JS) {
+        if (!isNode) {
             return;
         }
 
@@ -728,7 +727,7 @@ describe('Storage base test', () => {
     });
 
     it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
-        if (platform !== PLATFORMS.NODE_JS) {
+        if (!isNode) {
             return;
         }
 
@@ -890,7 +889,7 @@ describe('Storage base test', () => {
     // FOR THIS TEST both before() and after() need to be disabled. Make sure the DB is deleted
     // before this test is run.
     it.skip('should create an instance, close it and re-open it', async () => {
-        if (platform !== PLATFORMS.BROWSER) {
+        if (!isBrowser) {
             return;
         }
 

@@ -11,12 +11,11 @@ import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
-import {PLATFORMS} from '../lib/platforms.js';
 import type {SimpleReadStream} from '../lib/storage-base-common.js';
 import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
 import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
-import {platform} from '../lib/system/platform.js';
+import {isBrowser} from '../lib/system/platform.js';
 import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams.js';
 import * as PromiseUtils from '../lib/util/promise.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
@@ -32,13 +31,6 @@ declare var WorkerGlobalScope: any;
 
 // The SHA-256 of a zero-length file is this constant
 const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
-
-// Just requiring the module starts the server at its default values so that it can run as a
-// standalone script as well.
-// const isBrowser =
-//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
-const isBrowser = platform === PLATFORMS.BROWSER;
 
 // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
 // those modules when it looks for imported modules with static parsing. The comm.server has to
@@ -123,7 +115,7 @@ function getHashFromResult(obj: any[] | undefined, idx = 0): SHA256Hash {
         throw new Error(`Index too big: idx: ${idx}, array length: ${obj.length}`);
     }
 
-    if (typeof obj[idx] === undefined) {
+    if (obj[idx] === undefined) {
         throw new Error('No such index #0');
     }
 
