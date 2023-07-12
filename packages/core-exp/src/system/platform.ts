@@ -28,3 +28,5 @@ export const isNode: boolean = new Function(
         'typeof process.versions === "object" && ' +
         'typeof process.versions.node === "string";'
 )();
+
+export const SYSTEM = isNode ? 'nodejs' : 'browser';
