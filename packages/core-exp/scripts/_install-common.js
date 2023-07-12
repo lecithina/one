@@ -18,36 +18,10 @@
  * @file These file provides helper functions for the install-step. Note that you are not
  * allowed to use dev-dependencies here, because they are not always available when installing.
  */
-const {rm} = require('fs/promises');
-const {join, normalize, sep} = require('path');
-const {execSync} = require('child_process');
+
+const {normalize, sep} = require('path');
 
 const {fileExists} = require('./_helpers.js');
-
-/**
- * Generate documentation in doc/ folder.
- *
- * @returns {Promise<void>}
- */
-async function generateDocumentation() {
-    console.log('=> Generating doc/API/ using "jsdoc3"...');
-
-    await rm(join('doc', 'API'), {recursive: true, force: true});
-    execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
-        stdio: 'inherit'
-    });
-}
-
-/**
- * Generate documentation in doc/ folder.
- *
- * @returns {Promise<void>}
- */
-async function generateDocumentationIfNotExist() {
-    if (!(await fileExists(join('doc', 'API')))) {
-        await generateDocumentation();
-    }
-}
 
 /**
  *
@@ -81,12 +55,10 @@ async function buildIfNotBuilt(moduleSystem) {
     if (!(await fileExists('lib'))) {
         // Require it only on-demand, because this line requires dev-dependencies. If
         // dev-dependencies are missing this will fail badly.
-        const {build} = require('./_build-common.js');
-        await build(moduleSystem);
+        // const {build} = require('./_build-common.js');
+        // await build(moduleSystem);
     }
 }
 
-exports.generateDocumentation = generateDocumentation;
-exports.generateDocumentationIfNotExist = generateDocumentationIfNotExist;
 exports.cwdEndsWith = cwdEndsWith;
 exports.buildIfNotBuilt = buildIfNotBuilt;
