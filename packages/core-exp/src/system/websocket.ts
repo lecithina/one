@@ -12,7 +12,29 @@
  * @module
  */
 
-import {createError} from '../errors.js';
+import {isNode} from './platform.js';
+
+type WsNode = typeof import('ws');
+
+let NodeWebSocket: WsNode['WebSocket'];
+
+// No catch() - let it fail and crash
+const LoadP = isNode
+    ? import('ws').then(exports => (NodeWebSocket = exports.WebSocket))
+    : Promise.resolve();
+
+/**
+ * This function awaits the promise representing the loading of the nodejs or browser specific
+ * websocket.js module. It is used in storage-base.js initStorage function to make sure
+ * this module will have been loaded too when storage is declared as initialized.
+ * This is necessary because the WebSocket creating function is synchronous, so we
+ * cannot surreptitiously add waiting for the platform module to load into them, and it has to
+ * be done somewhere else before any of these functions get called.
+ * @returns {Promise<void>}
+ */
+export async function wsPlatformModuleLoading(): Promise<void> {
+    await LoadP;
+}
 
 /**
  * Create a WebSocket object. On react-native and browser this is a native object, on node.js a
@@ -22,5 +44,5 @@ import {createError} from '../errors.js';
  * @returns {WebSocket}
  */
 export function createWebSocket(url: string): WebSocket {
-    throw createError('DUMMY');
+    return isNode ? (new NodeWebSocket(url) as unknown as WebSocket) : new WebSocket(url);
 }

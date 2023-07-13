@@ -21,6 +21,8 @@ import type {
 import {STORAGE} from '../storage-base-common.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
 import {SYSTEM} from './platform.js';
+import {sstPlatformModuleLoading} from './storage-streams.js';
+import {wsPlatformModuleLoading} from './websocket.js';
 
 type SbBrowser = typeof import('./browser/storage-base.js');
 type SbNode = typeof import('./nodejs/storage-base.js');
@@ -32,6 +34,7 @@ type SbNode = typeof import('./nodejs/storage-base.js');
  */
 export const DEFAULT_STORAGE_LOCATION = 'OneDB';
 
+// Needed because we have synchronous functions - we cannot use the promise's value for them
 let SB: SbNode | SbBrowser;
 
 // No catch() - let it fail and crash
@@ -74,8 +77,11 @@ const LoadP = import(`./${SYSTEM}/storage-base.js`).then(exports => (SB = export
  * @throws {Error} Throws an `Error` if the first parameter is not a hash
  */
 export async function initStorage(options: InitStorageOptions): Promise<void> {
-    await LoadP;
-    return SB.initStorage(options);
+    await Promise.all([
+        LoadP.then(() => SB.initStorage(options)),
+        sstPlatformModuleLoading(),
+        wsPlatformModuleLoading()
+    ]);
 }
 
 export function closeStorage(): void {
