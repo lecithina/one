@@ -113,8 +113,6 @@ const ERRORS = {
         'Type of instanceEncryptionKeyPair is $encType\n' +
         'Type of instanceSignKeyPair is $sigTypen\n',
 
-    'INU-CRO1': 'Expected Array of Module objects: $modules',
-
     'KEYCH-NODEFKEYS': 'You do not have default keys for this person or instance with ID $owner',
     'KEYCH-HASDEFKEYS': 'You already have default keys for this person or instance',
 

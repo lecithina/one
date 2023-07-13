@@ -93,12 +93,7 @@ const MessageBus = createMessageBus('chum-importer-request-functions');
 // HACK
 // https://github.com/refinio/one.core/issues/86
 // Chum: Reject incoming Access and Group objects
-const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set([
-    'Access',
-    'IdAccess',
-    'Group',
-    'Module'
-]);
+const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set(['Access', 'IdAccess', 'Group']);
 
 // Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
 // Entries are removed for all hashes for which "acknowledge" messages where sent.
