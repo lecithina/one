@@ -32,7 +32,7 @@ import type {ChildProcess} from 'child_process';
 import {fork, spawn} from 'child_process';
 import {openSync} from 'fs';
 import {join} from 'path';
-import {URL} from 'url';
+import {pathToFileURL, URL} from 'url';
 
 import type {default as WebSocket} from 'ws';
 import {WebSocketServer} from 'ws';
@@ -482,8 +482,8 @@ process.on('exit', () => {
 });
 
 // Started from the command line?
-// https://stackoverflow.com/a/45137096/544779
-if (require.main === module) {
+// https://stackoverflow.com/a/68848622/544779
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     if (
         process.argv.includes('h') ||
         process.argv.includes('-h') ||
