@@ -54,10 +54,9 @@ import {getTypeFromMicrodata} from '../../util/object.js';
 import {isInteger, isString} from '../../util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from '../../util/type-checks.js';
 import {isHash} from '../../util/type-checks.js';
+import {DEFAULT_STORAGE_LOCATION, getBaseDirOrName, setBaseDirOrName} from '../storage-base.js';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
-
-const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
 
 /**
  * Points to the subdirectories used to store data. The initStorage() method sets the concrete
@@ -80,14 +79,6 @@ const STORAGE_DIRS = Object.values(STORAGE).reduce(
     },
     {} as Record<StorageDirTypes, string>
 );
-
-/**
- * The directory given to initInstance() that holds all instance directories. The directory for
- * the current instance named with its Instance ID hash is in this directory, and so are any
- * other instances that were given the same directory in their instance options.
- * @type {string|undefined}
- */
-let BASE_DIR: string | undefined;
 
 /**
  * This is a somewhat arbitrary cutoff for the number of hash characters used to locate a
@@ -117,46 +108,6 @@ const MAX_LEVELS = 4;
  * @type {number}
  */
 let SUB_DIR_LVL = 0;
-
-/**
- * Set the base directory, but it can only be set once. Calling this function again with a
- * different value than the first time causes an error.
- * This is to accommodate and aid users who wish to set a base directory before calling
- * `instanceInit`, usually to use the {@link SettingsStore} before instance initialization.
- * The directory is not created. If {@link SettingsStore} is called before `instanceInit`, which
- * would create all missing directories, and the directory does not exist, then it will throw an
- * error.
- * @static
- * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
- * @returns {undefined}
- */
-export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
-    // In case we get a slash-using path string, normalize for the current platform
-    const normalizedDir = join(dir.startsWith('/') ? '/' : '', ...dir.split('/'));
-
-    if (BASE_DIR !== undefined && BASE_DIR !== normalizedDir) {
-        throw createError('SB-SETDIR', {oldDir: BASE_DIR, newDir: dir});
-    }
-
-    BASE_DIR = normalizedDir;
-}
-
-/**
- * Used by module settings-store at least, meant for any module that needs to write outside and
- * above the instance storage directories under BASE_DIR/INSTANCE_ID/[objects|tmp|vmap|rmap|...].
- *
- * Also useful if setBaseDirOrName was called without a parameter, so that the default name was
- * used. In that case, if app code wants to find out that default, this function can be called.
- * @static
- * @returns {string}
- */
-export function getBaseDirOrName(): string {
-    if (BASE_DIR === undefined) {
-        throw createError('SB-NO-INIT1');
-    }
-
-    return BASE_DIR;
-}
 
 /**
  * @internal
@@ -301,7 +252,7 @@ export function normalizeFilename(
 export async function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = DEFAULT_STORAGE_DIRECTORY,
+    name,
     nHashCharsForSubDirs = 0,
     encryptStorage = false,
     secretForStorageKey // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -361,7 +312,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
         throw createError('SB-DELST1', {instanceIdHash});
     }
 
-    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
+    const directoryPath = getBaseDirOrName() || DEFAULT_STORAGE_LOCATION;
 
     const storage = await doesStorageExist(instanceIdHash);
 
@@ -393,7 +344,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    const directoryPath = BASE_DIR === undefined ? DEFAULT_STORAGE_DIRECTORY : BASE_DIR;
+    const directoryPath = getBaseDirOrName() || DEFAULT_STORAGE_LOCATION;
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(
@@ -722,6 +673,7 @@ export async function writePrivateBinaryRaw(
  * without raising an exception. If the file was shorter so be it, in the context of our main use
  * case, which is to get the beginning of the microdata string of a ONE object in storage to
  * determine the type, this is not an error condition.
+ * @private
  * @static
  * @async
  * @param {string} filename
