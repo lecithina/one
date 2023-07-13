@@ -36,7 +36,7 @@ const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495
 // those modules when it looks for imported modules with static parsing. The comm.server has to
 // be started manually on localhost:8000 when running this test on the browser.
 const commServerModule = './_communication-server.js';
-const CommunicationServer = isBrowser ? undefined : require(commServerModule);
+const CommunicationServer = isBrowser ? undefined : import(commServerModule);
 
 start({types: ['error']});
 

@@ -342,7 +342,6 @@ declare module '@OneObjectInterfaces' {
         Group: Pick<Group, '$type$' | 'name'>;
         IdAccess: Pick<IdAccess, '$type$' | 'id'>;
         Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
-        Module: Pick<Module, '$type$' | 'name'>;
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
     }
@@ -377,7 +376,6 @@ declare module '@OneObjectInterfaces' {
         Group: Group;
         IdAccess: IdAccess;
         Instance: Instance;
-        Module: Module;
         Person: Person;
         Recipe: Recipe;
     }
@@ -419,7 +417,7 @@ export type OneUnversionedObjectTypes =
  * This union is obtained by extracting all keys from {@link OneVersionedObjectInterfaces}.
  * @global
  * @typedef {
- *     "Access" | "Chum" | "Group" | "Instance" | "Module" | "Person" | "Recipe" |
+ *     "Access" | "Chum" | "Group" | "Instance" | "Person" | "Recipe" |
  *     AllYourVersionedTypeNames
  * } OneVersionedObjectTypeNames
  */
@@ -429,7 +427,7 @@ export type OneVersionedObjectTypeNames = keyof OneVersionedObjectInterfaces;
  * This union is obtained by extracting all values from {@link OneVersionedObjectInterfaces}.
  * @global
  * @typedef {
- *     Access | Chum | Group | IdAccess | Instance | Module | Person | Recipe |
+ *     Access | Chum | Group | IdAccess | Instance | Person | Recipe |
  *     AllYourVersionedTypes
  * } OneVersionedObjectTypes
  */
@@ -440,7 +438,7 @@ export type OneVersionedObjectTypes =
  * This union is obtained by extracting all values from {@link OneIdObjectInterfaces}.
  * @global
  * @typedef {
- *   AccessId | ChumId | GroupId | InstanceId | ModuleId | PersonId | RecipeId |
+ *   AccessId | ChumId | GroupId | InstanceId | PersonId | RecipeId |
  *   AllYourIdObjectTypes
  * } OneIdObjectTypes
  */
@@ -766,56 +764,6 @@ export interface Keys {
     owner: SHA256IdHash<Instance | Person>;
     publicKey: HexString;
     publicSignKey: HexString;
-}
-
-/**
- * ### Example
- *
- * Javascript representation:
- *
- * ```javascript
- * const obj = {
- *     $type$: 'Module',
- *     name: '@module/imap-mailbox-handler',
- *     version: '1.0',
- *     requires: [
- *         '@module/imap-promisifier.js',
- *         '@one/message-bus.js',
- *         '@one/storage.js'
- *     ],
- *     code: clobHash
- * };
- * ```
- *
- * HTML microdata representation:
- *
- * ```html
- * <div itemscope itemtype="//refin.io/Module">
- *   <span itemprop="name">@module/imap-mailbox-handler</span>
- *   <span itemprop="version">1.0</span>
- *   <span itemprop="requires">@module/imap-promisifier.js</span>
- *   <span itemprop="requires">lib/message-bus.js</span>
- *   <span itemprop="requires">lib/storage.js</span>
- *   <span itemprop="code">${CLOB-hash}</span>
- * </span>
- * ```
- * @global
- * @typedef {object} Module
- * @property {'Module'} $type$
- * @property {string} name The name that will be used by other modules to request this module
- * @property {string[]} [provides]
- * @property {string[]} [requires] The modules called from this module, extracted from
- * require() or import calls from its code
- * @property {string} [version] An optional version string
- * @property {SHA256Hash} [code] Link to a UTF-8 CLOB with the Javascript code for this module
- */
-export interface Module {
-    $type$: 'Module';
-    name: string;
-    provides?: string[];
-    requires?: string[];
-    version?: string;
-    code?: SHA256Hash<CLOB>;
 }
 
 /**
@@ -1499,56 +1447,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
         ]
     },
 
-    {
-        $type$: 'Recipe',
-        name: 'Module',
-        rule: [
-            {
-                // The name should include namespace-components. The name is what other scripts use
-                // to call (import) this module's code.
-                // <span itemprop="name">some-name</span>
-                itemprop: 'name',
-                isId: true
-            },
-            {
-                // <span itemprop="version">0.1</span>
-                itemprop: 'version',
-                optional: true
-            },
-            {
-                // <span itemprop="provides">types provided by the Module</span>
-                // list of type recipes (from this file or future alternatives)
-                itemprop: 'provides',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'string'
-                    }
-                },
-                optional: true
-            },
-            {
-                // <span itemprop="requires">types required by the Module</span>
-                // list of type recipes (from this file or future alternatives)
-                itemprop: 'requires',
-                itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'string'
-                    }
-                },
-                optional: true
-            },
-            {
-                // Pointer to a Javascript file stored as CLOB and named for its crypto-hash
-                // <span itemprop="code">${hash}</span>
-                itemprop: 'code',
-                itemtype: {
-                    type: 'referenceToClob'
-                }
-            }
-        ]
-    },
     {
         $type$: 'Recipe',
         name: 'Person',
