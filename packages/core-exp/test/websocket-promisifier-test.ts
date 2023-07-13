@@ -26,17 +26,15 @@ import * as StorageTestInit from './_helpers.js';
 import type {OneTest$ReferenceTest} from './_register-types.js';
 import {createTestConnection} from './_websocket-connection.js';
 
+type CommServerExports = typeof import('./_communication-server.js');
+
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
 
 // The SHA-256 of a zero-length file is this constant
 const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
-// THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
-// those modules when it looks for imported modules with static parsing. The comm.server has to
-// be started manually on localhost:8000 when running this test on the browser.
-const commServerModule = './_communication-server.js';
-const CommunicationServer = isBrowser ? undefined : import(commServerModule);
+let CommunicationServer: undefined | CommServerExports;
 
 start({types: ['error']});
 
@@ -151,6 +149,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     const connectionPartner = 'tests-' + UUID;
 
     before(async () => {
+        // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
+        // those modules when it looks for imported modules with static parsing. The comm.server has to
+        // be started manually on localhost:8000 when running this test on the browser.
+        const commServerModule = './_communication-server.js';
+        CommunicationServer = isBrowser ? undefined : await import(commServerModule);
+
         if (CommunicationServer !== undefined) {
             CommunicationServer.stop();
             CommunicationServer.start({silent: true});
