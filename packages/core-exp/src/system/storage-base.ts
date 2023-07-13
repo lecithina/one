@@ -85,6 +85,11 @@ export async function initStorage(options: InitStorageOptions): Promise<void> {
 }
 
 export function closeStorage(): void {
+    if (SB === undefined) {
+        // Storage is not even open yet
+        return;
+    }
+
     return SB.closeStorage();
 }
 
