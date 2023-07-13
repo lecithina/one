@@ -63,9 +63,6 @@ import {RECIPES as TEST_RECIPES} from './_register-types.js';
 
 start({types: ['error']});
 
-// @ts-ignore -- "Is always false/true" depending on the platform in lib/
-const isPlatformNodeJs = platform === PLATFORMS.NODE_JS;
-
 function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
     if (buf1.byteLength !== buf2.byteLength) {
         return false;
@@ -580,7 +577,7 @@ describe('Storage base test', () => {
         // Without storage-encryption failure is in instance-crypto "authenticateOwner"
         // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
-        expect(result.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
+        expect(result.message).to.contain(isNode ? 'CYENC-SYMDEC' : 'SC-LDENC');
 
         try {
             await closeAndDeleteCurrentInstance();

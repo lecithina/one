@@ -11,9 +11,15 @@
  * @module
  */
 
-import {createError} from '../errors.js';
 import type {CLOB, OneObjectTypes} from '../recipes.js';
 import type {SHA256Hash} from '../util/type-checks.js';
+import {SYSTEM} from './platform.js';
+
+type ChBrowser = typeof import('./browser/crypto-helpers.js');
+type ChNode = typeof import('./nodejs/crypto-helpers.js');
+
+// No catch() - let it fail and crash
+const LoadP: Promise<ChNode | ChBrowser> = import(`./${SYSTEM}/crypto-helpers.js`);
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -28,7 +34,7 @@ import type {SHA256Hash} from '../util/type-checks.js';
 export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
-    throw createError('DUMMY');
+    return LoadP.then(exports => exports.createCryptoHash(s));
 }
 
 /**
@@ -38,7 +44,7 @@ export function createCryptoHash<T extends OneObjectTypes | CLOB>(
  *
  * node.js: crypto.randomBytes()
  * low.js: crypto.randomBytes() (low.js implementation)
- * moddable: NOT SECURE: There is no native method so we use Math.random()
+ * moddable: NOT SECURE: There is no native method, so we use Math.random()
  * browser: crypto.getRandomValues()
  * rn: package LinusU/react-native-get-random-values, i.e.
  *     - iOS: secrandomcopybytes()
@@ -62,15 +68,14 @@ export function createCryptoHash<T extends OneObjectTypes | CLOB>(
  * @returns {Promise<string>} A random string
  */
 export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
-    throw createError('DUMMY');
+    return LoadP.then(exports => exports.createRandomString(length, hex));
 }
 
 /**
  * This function is a frontend for `createRandomString` to correctly type-annotate the special case
- * when a random hex string of exactly 64 characters is created: The result will then be a
- * SHA-256 hash.
+ * when a random hex string of exactly 64 characters is created: The result will then be a hash.
  * @returns {Promise<SHA256Hash>}
  */
 export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {
-    throw createError('DUMMY');
+    return LoadP.then(exports => exports.createRandomSHA256Hash());
 }

@@ -13,9 +13,15 @@
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-import {createError} from '../errors.js';
 import type {StorageDirTypes} from '../storage-base-common.js';
 import {STORAGE} from '../storage-base-common.js';
+import {SYSTEM} from './platform.js';
+
+type SbdfBrowser = typeof import('./browser/storage-base-delete-file.js');
+type SbdfNode = typeof import('./nodejs/storage-base-delete-file.js');
+
+// No catch() - let it fail and crash
+const LoadP: Promise<SbdfNode | SbdfBrowser> = import(`./${SYSTEM}/storage-base-delete-file.js`);
 
 /**
  * This method removes an entry from storage. If the key does not exist, nothing happens, no
@@ -33,5 +39,5 @@ export function deleteFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<void> {
-    return Promise.reject(createError('DUMMY'));
+    return LoadP.then(exports => exports.deleteFile(filename, type));
 }
