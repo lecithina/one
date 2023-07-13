@@ -19,7 +19,7 @@ import type {MasterKeyManager} from './master-key-manager.js';
  * Store the passed key pairs in the key storage.
  *
  * The public keys will be stores as 'Keys' object, the secret keys will be stored in the
- * 'private' section of the OneDb.
+ * 'private' section of the OneDB.
  *
  * @param {SHA256IdHash<Person>} owner
  * @param {KeyPair} encryptionKeyPair

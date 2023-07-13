@@ -50,7 +50,7 @@ function filenameForSignKey(keysObjHash: SHA256Hash<Keys>): string {
 }
 
 /**
- * Stores the secret keys encrypted with the master key in the private section of the OneDb.
+ * Stores the secret keys encrypted with the master key in the private section of the OneDB.
  *
  * @param {SHA256Hash<Keys>} keysObjHash
  * @param {SecretKey} secretEncryptionKey
