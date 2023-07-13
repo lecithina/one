@@ -21,7 +21,7 @@ import {createError} from '../../errors.js';
 import type {SettingStoreApi} from '../../storage-base-common.js';
 import type {AnyObject} from '../../util/object.js';
 import {stringify} from '../../util/sorted-stringify.js';
-import {getBaseDirOrName} from './storage-base.js';
+import {getBaseDirOrName} from '../storage-base.js';
 
 const SETTINGS_FILE = 'SettingsStore';
 
