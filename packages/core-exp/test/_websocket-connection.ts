@@ -1,7 +1,7 @@
 /* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,
   @typescript-eslint/explicit-function-return-type,@typescript-eslint/no-unsafe-call */
 
-import {createWebSocket} from '../lib/system/websocket.js';
+import {createWebSocket, wsPlatformModuleLoading} from '../lib/system/websocket.js';
 import {isString} from '../lib/util/type-checks-basic.js';
 import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier.js';
 import type {RegistrationRequestMsg} from './_communication-server.js';
@@ -46,6 +46,8 @@ export async function createTestConnection(
             }
         }
     } as EncryptedConnectionInterface;
+
+    await wsPlatformModuleLoading();
 
     return new Promise((resolve, reject) => {
         websocket = createWebSocket(commServerUrl);
