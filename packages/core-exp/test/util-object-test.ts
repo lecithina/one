@@ -6,7 +6,7 @@ import {expect} from 'chai';
 // hard to get rid of (they have commits that claim it is fixed, but it is not). We don't even
 // use any of that. Until they fix their types we are better off not using those types.
 // @ts-ignore
-import * as sinon from 'sinon';
+import sinon from 'sinon';
 
 import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
