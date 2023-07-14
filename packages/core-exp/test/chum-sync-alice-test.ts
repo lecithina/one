@@ -63,7 +63,7 @@ const MessageBus = createMessageBus('test:chum-sync-alice');
 // those modules when it looks for imported modules with static parsing. The comm.server has to
 // be started manually on localhost:8000 when running this test on the browser.
 const commServerModule = './_communication-server.js';
-const CommunicationServer = isBrowser ? undefined : require(commServerModule);
+const CommunicationServer = isBrowser ? undefined : await import(commServerModule);
 
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
