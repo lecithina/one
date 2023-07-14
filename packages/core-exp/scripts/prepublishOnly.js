@@ -15,9 +15,9 @@
 
 'use strict';
 
-const {rm} = require('fs/promises');
-const {join} = require('path');
-const {execSync} = require('child_process');
+import {execSync} from 'child_process';
+import {rm} from 'fs/promises';
+import {join} from 'path';
 
 /**
  * Generate documentation in doc/ folder.

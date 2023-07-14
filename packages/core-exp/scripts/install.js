@@ -15,14 +15,14 @@
 
 'use strict';
 
-const {buildIfNotBuilt} = require('./_install-common.js');
+import {buildIfNotBuilt} from './_install-common.js';
 
 async function run() {
     console.log('########## one.core: Install ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
-    await buildIfNotBuilt('commonjs');
+    await buildIfNotBuilt();
 
     console.log('########## one.core: End install ##########\n');
 }

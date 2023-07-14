@@ -18,7 +18,7 @@
  * @file Build project files for nodejs, React-Native or for browsers, and strip type annotations.
  */
 
-const fs = require('fs');
+import fs from 'fs';
 
 const {access} = fs.promises;
 
@@ -26,7 +26,7 @@ const {access} = fs.promises;
  * @param {string} file
  * @returns {Promise<boolean>}
  */
-async function fileExists(file) {
+export async function fileExists(file) {
     // See the note at the top about the use of .catch()
     return await access(file, fs.constants.F_OK)
         .then(() => true)
@@ -44,7 +44,7 @@ async function fileExists(file) {
  *
  * @param {string} file
  */
-function redirectOutputToFile(file) {
+export function redirectOutputToFile(file) {
     const reallog = console.log;
 
     console.log = (...args) => {
@@ -57,6 +57,3 @@ function redirectOutputToFile(file) {
         }
     };
 }
-
-exports.fileExists = fileExists;
-exports.redirectOutputToFile = redirectOutputToFile;
