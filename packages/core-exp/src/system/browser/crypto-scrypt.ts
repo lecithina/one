@@ -10,23 +10,6 @@
  * @module
  */
 
-// At the time I'm writing this @types/scrypt-js still is for v2.0.3 which used the callback for
-// errors, progress and the result, but as of v3.0.0 the callback only reports progress and
-// errors and the result are reported through the promise.
-// Source: https://github.com/ricmoo/scrypt-js/blob/master/scrypt.js#L443
-// @types: https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/scrypt-js/index.d.ts
-declare function scryptJs(
-    password: Buffer | readonly number[] | Uint8Array,
-    salt: Buffer | readonly number[] | Uint8Array,
-    N: number,
-    r: number,
-    p: number,
-    dklen: number,
-    callback?: (progress: number) => void
-): Promise<Uint8Array>;
-
-// @ts-ignore
-// eslint-disable-next-line no-redeclare
 import {scrypt as scryptJs} from 'scrypt-js';
 
 /**
