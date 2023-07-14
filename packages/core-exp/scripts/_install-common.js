@@ -19,16 +19,15 @@
  * allowed to use dev-dependencies here, because they are not always available when installing.
  */
 
-const {normalize, sep} = require('path');
+import {normalize, sep} from 'path';
 
-const {fileExists} = require('./_helpers.js');
+import {fileExists} from './_helpers.js';
 
 /**
- *
  * @param {string} endsWithPath
  * @returns {Promise<boolean>}
  */
-async function cwdEndsWith(endsWithPath) {
+export async function cwdEndsWith(endsWithPath) {
     const expected = normalize(endsWithPath).split(sep);
     const cwd = normalize(process.cwd()).split(sep);
 
@@ -48,10 +47,9 @@ async function cwdEndsWith(endsWithPath) {
 }
 
 /**
- * @param {string} moduleSystem
  * @returns {Promise<void>}
  */
-async function buildIfNotBuilt(moduleSystem) {
+export async function buildIfNotBuilt() {
     if (!(await fileExists('lib'))) {
         // Require it only on-demand, because this line requires dev-dependencies. If
         // dev-dependencies are missing this will fail badly.
@@ -59,6 +57,3 @@ async function buildIfNotBuilt(moduleSystem) {
         // await build(moduleSystem);
     }
 }
-
-exports.cwdEndsWith = cwdEndsWith;
-exports.buildIfNotBuilt = buildIfNotBuilt;
