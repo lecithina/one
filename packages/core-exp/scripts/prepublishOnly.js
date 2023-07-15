@@ -15,30 +15,18 @@
 
 'use strict';
 
-import {execSync} from 'child_process';
 import {rm} from 'fs/promises';
-import {join} from 'path';
-
-/**
- * Generate documentation in doc/ folder.
- *
- * @returns {Promise<void>}
- */
-async function generateDocumentation() {
-    console.log('=> Generating doc/API/ using "jsdoc3"...');
-
-    await rm(join('doc', 'API'), {recursive: true, force: true});
-    execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
-        stdio: 'inherit'
-    });
-}
+import {generateDocumentation} from './makeDocs.js';
 
 async function run() {
-    await rm('lib', {recursive: true, force: true});
-
     console.log('########## one.core: PrepublishOnly ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
+
+    await rm('lib', {recursive: true, force: true});
+    await rm('tsconfig.src.tsbuildinfo', {force: true});
+    await rm('tsconfig.test.tsbuildinfo', {force: true});
+    await rm('tsconfig.tsbuildinfo', {force: true});
 
     await generateDocumentation();
 
