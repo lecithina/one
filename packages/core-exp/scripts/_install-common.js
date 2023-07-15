@@ -19,32 +19,7 @@
  * allowed to use dev-dependencies here, because they are not always available when installing.
  */
 
-import {normalize, sep} from 'path';
-
 import {fileExists} from './_helpers.js';
-
-/**
- * @param {string} endsWithPath
- * @returns {Promise<boolean>}
- */
-export async function cwdEndsWith(endsWithPath) {
-    const expected = normalize(endsWithPath).split(sep);
-    const cwd = normalize(process.cwd()).split(sep);
-
-    if (cwd.length < expected.length) {
-        return false;
-    }
-
-    const cwdLast = cwd.slice(-expected.length);
-
-    for (let i = 0; i < cwdLast.length; ++i) {
-        if (cwdLast[i] !== expected[i]) {
-            return false;
-        }
-    }
-
-    return true;
-}
 
 /**
  * @returns {Promise<void>}
