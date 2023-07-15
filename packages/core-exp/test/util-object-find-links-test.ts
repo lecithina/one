@@ -1,17 +1,9 @@
 /* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
 
 import {expect} from 'chai';
-
-// August 2022: The types for "sinon" have a "FakeTimers not defined" issue, which is really
-// hard to get rid of (they have commits that claim it is fixed, but it is not). We don't even
-// use any of that. Until they fix their types we are better off not using those types.
-// @ts-ignore
-import sinon from 'sinon';
-
 import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
 import type {BLOB, CLOB} from '../lib/recipes.js';
-import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects.js';
 import {createCryptoHash} from '../lib/system/crypto-helpers.js';
 import {
     findLinkedHashesAndItempropsInObject,
@@ -24,7 +16,7 @@ import type {OneTest$Email, OneTest$ReferenceTest} from './_register-types.js';
 import {addTestTypes} from './_register-types.js';
 
 // The simulated filesystem
-const files: Record<string, string> = {};
+const files: Record<SHA256Hash, string> = {};
 
 const testMicrodata = [
     '<div itemscope itemtype="//refin.io/OneTest$Email">',
@@ -102,24 +94,14 @@ const refTestObj: OneTest$ReferenceTest = {
     ]
 };
 
-// @todo implement more complex tests for this
-
 describe('Object find references tests', () => {
     // Make sure the test file about to be created does not exist yet. We can just
     // blindly delete it because the name is the crypto hash of content that won't
     // occur anywhere else and is therefore unique to this test.
     before(async () => {
         addCoreRecipesToRuntime();
-        sinon
-            .stub(StorageUnversionedObjects, 'getObject')
-            // The "any" type is because we don't have types for sinon, see message at the
-            // import sinon statement
-            .callsFake((hash: any) => Promise.resolve(convertMicrodataToObject(files[hash])));
-
         addTestTypes();
-
         testMicrodataHash = await createCryptoHash(testMicrodata);
-
         files[testMicrodataHash] = testMicrodata;
     });
     after(clearRuntimeRecipes);
@@ -233,9 +215,9 @@ describe('Object find references tests', () => {
     // Test nested object
 
     it('should extract Reference objects from OneTest$Email object (hash)', async () => {
-        const obj = await StorageUnversionedObjects.getObject(testMicrodataHash);
-
-        const allLinks = findLinkedHashesInObject(obj);
+        const allLinks = findLinkedHashesInObject(
+            convertMicrodataToObject(files[testMicrodataHash])
+        );
 
         expect(allLinks.idReferences).to.deep.equal([
             'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
@@ -245,8 +227,7 @@ describe('Object find references tests', () => {
     });
 
     it('should extract Reference objects from OneTest$Email object (hash and itemprop)', async () => {
-        const obj = await StorageUnversionedObjects.getObject(testMicrodataHash);
-
+        const obj = convertMicrodataToObject(files[testMicrodataHash]);
         const allLinks = findLinkedHashesAndItempropsInObject(obj);
 
         expect(allLinks.idReferences).to.deep.equal([
@@ -263,9 +244,5 @@ describe('Object find references tests', () => {
                 hash: ensureHash('aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208')
             }
         ]);
-    });
-
-    after(() => {
-        (StorageUnversionedObjects.getObject as any).restore();
     });
 });
