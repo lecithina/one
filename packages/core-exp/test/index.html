@@ -13,6 +13,7 @@
         <script src="../node_modules/systemjs/dist/system.js"></script>
         <script src="../node_modules/source-map-support/browser-source-map-support.js"></script>
         <script>
+            // noinspection JSUnresolvedReference
             sourceMapSupport.install();
         </script>
         <style>
@@ -225,7 +226,7 @@
                     tweetnacl: '../node_modules/tweetnacl/nacl-fast.min.js',
                     'scrypt-js': '../node_modules/scrypt-js/scrypt.js',
                     '@one': '../lib',
-                    // There is an if()-conditional require() statement in tweentnacl which loads the
+                    // There is an if()-conditional require() statement in tweetnacl which loads the
                     // crypto module for node.js environments; SystemJS finds that require()
                     crypto: '@empty'
                 }
