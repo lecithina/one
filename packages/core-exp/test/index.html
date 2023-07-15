@@ -10,7 +10,6 @@
             rel="stylesheet"
         />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/mocha/10.1.0/mocha.min.js"></script>
-        <script src="https://sinonjs.org/releases/sinon-11.1.2.js"></script>
         <script src="../node_modules/systemjs/dist/system.js"></script>
         <script src="../node_modules/source-map-support/browser-source-map-support.js"></script>
         <script>
@@ -30,12 +29,23 @@
                 line-height: 1.5em;
             }
         </style>
+        <script type="importmap">
+          {
+            "imports": {
+                "chai": "../node_modules/chai/chai.js",
+                "base64-js": "../node_modules/base64-js/base64js.min.js",
+                "tweetnacl": "../node_modules/tweetnacl/nacl-fast.min.js",
+                "scrypt-js": "../node_modules/scrypt-js/scrypt.js",
+                "@one": "../lib"
+            }
+          }
+        </script>
     </head>
     <body>
         <div id="errors"></div>
         <div id="mocha"></div>
         <script>
-            /*global SystemJS, mocha, sinon */
+            /*global SystemJS, mocha */
             'use strict';
 
             // CAPTURE console. output and copy it to a DIV on page
@@ -211,10 +221,6 @@
                 warnings: true,
                 map: {
                     chai: '../node_modules/chai/chai.js',
-                    'chai-as-promised': '../node_modules/chai-as-promised/lib/chai-as-promised.js',
-                    // dependency of chai-as-promised
-                    'check-error': '../node_modules/check-error/check-error.js',
-                    'js-sha256': '../node_modules/js-sha256/build/sha256.min.js',
                     'base64-js': '../node_modules/base64-js/base64js.min.js',
                     tweetnacl: '../node_modules/tweetnacl/nacl-fast.min.js',
                     'scrypt-js': '../node_modules/scrypt-js/scrypt.js',
@@ -225,7 +231,6 @@
                 }
             });
 
-            SystemJS.registry.set('sinon', SystemJS.newModule(sinon));
             SystemJS.registry.set('systemjs', SystemJS.newModule({__useDefault: SystemJS}));
 
             const mochaTestScripts = [
