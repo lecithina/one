@@ -31,11 +31,13 @@
 import type {ChildProcess} from 'child_process';
 import {fork, spawn} from 'child_process';
 import {openSync} from 'fs';
-import {join} from 'path';
-import {pathToFileURL, URL} from 'url';
-
+import {dirname, join} from 'path';
+import {fileURLToPath, pathToFileURL, URL} from 'url';
 import type {default as WebSocket} from 'ws';
 import {WebSocketServer} from 'ws';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 /**
  * @typedef {object} RegistrationRequestMsg
