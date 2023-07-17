@@ -1,21 +1,15 @@
 #!/usr/bin/env node
+
 /*
   eslint-disable
-  global-require,
-  no-await-in-loop,
   no-console,
-  require-jsdoc,
-  no-sync,
-  jsdoc/valid-types,
-  @typescript-eslint/explicit-function-return-type,
-  @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-unsafe-call
+  @typescript-eslint/explicit-function-return-type
  */
 
-'use strict';
+import {dirname, join} from 'path';
+import {fileURLToPath} from 'url';
 
-import {buildIfNotBuilt} from './_install-common.js';
+import {buildIfNotBuilt} from './_build-common.js';
 
 async function run() {
     console.log('########## one.core: Install ##########');
@@ -26,6 +20,10 @@ async function run() {
 
     console.log('########## one.core: End install ##########\n');
 }
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+process.chdir(join(__dirname, '..'));
 
 run().catch(err => {
     console.log(err.message);

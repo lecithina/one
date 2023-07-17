@@ -13,15 +13,12 @@
   @typescript-eslint/no-unsafe-call
  */
 
-'use strict';
-
 import {execSync} from 'child_process';
 import {readFile, rename, rm, writeFile} from 'fs/promises';
-import path, {join} from 'path';
+import {dirname, join} from 'path';
 import {fileURLToPath} from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 /**
  * Generate documentation in doc/ folder.

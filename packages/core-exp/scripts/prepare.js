@@ -1,21 +1,12 @@
 #!/usr/bin/env node
+
 /*
   eslint-disable
-  global-require,
-  no-await-in-loop,
   no-console,
-  require-jsdoc,
-  no-sync,
-  jsdoc/valid-types,
-  @typescript-eslint/explicit-function-return-type,
-  @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-unsafe-call
+  @typescript-eslint/explicit-function-return-type
  */
 
-'use strict';
-
-import {buildIfNotBuilt} from './_install-common.js';
+import {buildIfNotBuilt} from './_build-common.js';
 
 async function run() {
     console.log('########## one.core: Prepare ##########');
