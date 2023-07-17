@@ -1,21 +1,13 @@
 #!/usr/bin/env node
+
 /*
   eslint-disable
-  global-require,
-  no-await-in-loop,
   no-console,
-  require-jsdoc,
-  no-sync,
-  jsdoc/valid-types,
-  @typescript-eslint/explicit-function-return-type,
-  @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-unsafe-call
+  @typescript-eslint/explicit-function-return-type
  */
 
-'use strict';
-
 import {rm} from 'fs/promises';
+
 import {generateDocumentation} from './makeDocs.js';
 
 async function run() {
@@ -24,9 +16,8 @@ async function run() {
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
     await rm('lib', {recursive: true, force: true});
-    await rm('tsconfig.src.tsbuildinfo', {force: true});
-    await rm('tsconfig.test.tsbuildinfo', {force: true});
-    await rm('tsconfig.tsbuildinfo', {force: true});
+
+    // tsc --build is done through prepare.js script
 
     await generateDocumentation();
 
