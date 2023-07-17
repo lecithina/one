@@ -17,10 +17,10 @@
     "homepage": "https://github.com/refinio/one.core/",
     "types": "./@OneObjectInterfaces.d.ts",
     "scripts": {
-        "prepublishOnly": "node scripts/prepublishOnly.js",
+        "build": "node ./scripts/build.js",
         "install": "node scripts/install.js",
         "prepare": "node scripts/prepare.js",
-        "build": "node ./scripts/build.js",
+        "prepublishOnly": "node scripts/prepublishOnly.js",
         "test": "npx --no-install mocha test/*-test.js --exit",
         "make-docs": "node ./scripts/makeDocs.js",
         "comm-server": "node ./test/_communication-server.js -b"
@@ -31,10 +31,6 @@
         "doc/**",
         "lib/**",
         "package.json",
-        "scripts/_detect-platform.js",
-        "scripts/_helpers.js",
-        "scripts/_install-common.js",
-        "scripts/install.js",
         "tsconfig.json"
     ],
     "mocha": {
