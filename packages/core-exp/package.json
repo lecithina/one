@@ -22,7 +22,7 @@
         "prepare": "node scripts/prepare.js",
         "build": "node ./scripts/build.js",
         "test": "npx --no-install mocha test/*-test.js --exit",
-        "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json",
+        "make-docs": "node ./scripts/makeDocs.js",
         "comm-server": "node ./test/_communication-server.js -b"
     },
     "files": [
@@ -50,14 +50,7 @@
     },
     "devDependencies": {
         "@babel/core": "*",
-        "@babel/plugin-transform-modules-commonjs": "*",
-        "@babel/plugin-transform-modules-systemjs": "*",
-        "@babel/plugin-transform-modules-umd": "*",
-        "@babel/plugin-transform-runtime": "*",
         "@babel/preset-typescript": "*",
-        "@babel/runtime": "*",
-        "@babel/types": "*",
-        "@types/base64-js": "*",
         "@types/chai": "*",
         "@types/mocha": "*",
         "@types/node": "*",
@@ -75,7 +68,6 @@
         "mocha": "*",
         "prettier": "*",
         "source-map-support": "*",
-        "systemjs": "^0.21.5",
         "typescript": "*",
         "ws": "*"
     }
