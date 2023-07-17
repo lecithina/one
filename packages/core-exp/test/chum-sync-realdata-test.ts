@@ -1,6 +1,4 @@
-/* eslint-disable no-await-in-loop */
-/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
-   @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call */
+/* eslint-disable no-await-in-loop, no-console, arrow-parens, arrow-parens, @typescript-eslint/no-unsafe-call */
 
 /*
  * If you want to adjust the directory you will have to do it here and in chumSyncTestBob

@@ -1,6 +1,6 @@
 /* eslint-disable no-await-in-loop */
 /* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
-   @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call */
+   @typescript-eslint/no-unsafe-call */
 
 /**
  * @file The main and active side of an Alice-Bob chum connection. Alice can be run on node.js

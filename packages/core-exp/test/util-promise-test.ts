@@ -1,5 +1,4 @@
-/* eslint-disable padding-line-between-statements, @typescript-eslint/no-var-requires,
-  no-mixed-operators */
+/* eslint-disable padding-line-between-statements, no-mixed-operators */
 
 import {expect} from 'chai';
 

@@ -1,5 +1,4 @@
-/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc,
- @typescript-eslint/no-var-requires, @typescript-eslint/require-await */
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc, @typescript-eslint/require-await */
 
 import {expect} from 'chai';
 

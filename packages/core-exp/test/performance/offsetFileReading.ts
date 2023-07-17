@@ -1,6 +1,5 @@
 /*
   eslint-disable
-  global-require,
   no-await-in-loop,
   no-console,
   require-jsdoc,

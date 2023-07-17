@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-unsafe-call */
 
 import {expect} from 'chai';
 import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
