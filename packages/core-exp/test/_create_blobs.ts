@@ -1,7 +1,5 @@
 /*
   eslint-disable no-console,
-  global-require,
-  @typescript-eslint/no-var-requires,
   @typescript-eslint/no-use-before-define,
   @typescript-eslint/no-unsafe-call
  */

@@ -1,5 +1,4 @@
-/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
-   @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-call */
+/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-unsafe-call */
 
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 import {createWebsocketPromisifier} from '../lib/websocket-promisifier.js';

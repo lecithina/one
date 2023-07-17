@@ -1,5 +1,5 @@
 /* eslint-disable no-console, arrow-parens, no-await-in-loop,
- @typescript-eslint/no-var-requires,@typescript-eslint/no-non-null-assertion,
+ @typescript-eslint/no-non-null-assertion,
  @typescript-eslint/no-unsafe-return,@typescript-eslint/ban-ts-comment */
 
 import {expect} from 'chai';

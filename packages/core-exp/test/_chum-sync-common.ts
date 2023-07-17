@@ -1,4 +1,4 @@
-/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires, @typescript-eslint/no-var-requires */
+/* eslint-disable no-console, arrow-parens */
 
 import type {ChumApi, ChumSyncOptions} from '../lib/chum-sync.js';
 import {createChum} from '../lib/chum-sync.js';

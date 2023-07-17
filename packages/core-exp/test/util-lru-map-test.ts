@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
-
 import {expect} from 'chai';
 
 import {createLruMap} from '../lib/util/lru-map.js';

@@ -1,4 +1,4 @@
-/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,quotes */
+/* eslint-disable no-console, arrow-parens, quotes */
 
 import {expect} from 'chai';
 

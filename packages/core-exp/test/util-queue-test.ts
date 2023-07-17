@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
-
 import {expect} from 'chai';
 
 import {createSimpleQueue} from '../lib/util/queue.js';

@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
-
 import {expect} from 'chai';
 
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
