@@ -24,7 +24,7 @@
         "noImplicitReturns": true,
         "noImplicitThis": true,
         "outDir": "../lib",
-        "removeComments": true,
+        "removeComments": false,
         "sourceMap": true,
         "stripInternal": true,
         "strict": true,
