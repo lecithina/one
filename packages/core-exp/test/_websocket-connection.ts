@@ -1,5 +1,3 @@
-/* eslint-disable no-console, arrow-parens,typescript-eslint/explicit-function-return-type,@typescript-eslint/no-unsafe-call */
-
 import {createWebSocket, wsPlatformModuleLoading} from '../lib/system/websocket.js';
 import {isString} from '../lib/util/type-checks-basic.js';
 import type {EncryptedConnectionInterface} from '../lib/websocket-promisifier.js';
