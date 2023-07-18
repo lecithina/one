@@ -1,7 +1,5 @@
 /*
   eslint-disable no-console,
-  global-require,
-  @typescript-eslint/no-var-requires,
   @typescript-eslint/no-use-before-define,
   @typescript-eslint/no-unsafe-call
  */
@@ -10,7 +8,6 @@ import type {KeyPair} from '../lib/crypto/encryption.js';
 import type {SignKeyPair} from '../lib/crypto/sign.js';
 import {closeInstance, deleteInstance, initInstance} from '../lib/instance.js';
 import {isVersionedObject} from '../lib/object-recipes.js';
-import {PLATFORMS} from '../lib/platforms.js';
 import type {
     Instance,
     OneObjectTypeNames,
@@ -21,7 +18,7 @@ import type {
 import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import {platform} from '../lib/system/platform.js';
+import {isBrowser} from '../lib/system/platform.js';
 import {SettingsStore} from '../lib/system/settings-store.js';
 import * as StorageBase from '../lib/system/storage-base.js';
 import type {AnyObject} from '../lib/util/object.js';
@@ -33,13 +30,6 @@ import * as TestTypes from './_register-types.js';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
-
-// Just requiring the module starts the server at its default values so that it can run as a
-// standalone script as well.
-// const isBrowser =
-//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
-export const isBrowser = platform === PLATFORMS.BROWSER;
 
 export interface StorageHelpersInitOpts {
     email?: string;

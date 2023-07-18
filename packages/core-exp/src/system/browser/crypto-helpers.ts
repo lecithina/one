@@ -10,9 +10,9 @@
  * @module
  */
 
-import type {CLOB, OneObjectTypes} from '../recipes.js';
-import {uint8arrayToHexString} from '../util/arraybuffer-to-and-from-hex-string.js';
-import type {SHA256Hash} from '../util/type-checks.js';
+import type {CLOB, OneObjectTypes} from '../../recipes.js';
+import {uint8arrayToHexString} from '../../util/arraybuffer-to-and-from-hex-string.js';
+import type {SHA256Hash} from '../../util/type-checks.js';
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The

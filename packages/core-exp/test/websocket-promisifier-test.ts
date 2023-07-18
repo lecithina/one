@@ -1,4 +1,4 @@
-/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires,
+/* eslint-disable no-console, arrow-parens,
   @typescript-eslint/explicit-function-return-type,@typescript-eslint/no-unsafe-call */
 
 /*******************************************************************
@@ -11,12 +11,11 @@ import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
-import {PLATFORMS} from '../lib/platforms.js';
 import type {SimpleReadStream} from '../lib/storage-base-common.js';
 import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
 import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
-import {platform} from '../lib/system/platform.js';
+import {isBrowser} from '../lib/system/platform.js';
 import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams.js';
 import * as PromiseUtils from '../lib/util/promise.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
@@ -27,24 +26,15 @@ import * as StorageTestInit from './_helpers.js';
 import type {OneTest$ReferenceTest} from './_register-types.js';
 import {createTestConnection} from './_websocket-connection.js';
 
+type CommServerExports = typeof import('./_communication-server.js');
+
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
 
 // The SHA-256 of a zero-length file is this constant
 const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
-// Just requiring the module starts the server at its default values so that it can run as a
-// standalone script as well.
-// const isBrowser =
-//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
-const isBrowser = platform === PLATFORMS.BROWSER;
-
-// THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
-// those modules when it looks for imported modules with static parsing. The comm.server has to
-// be started manually on localhost:8000 when running this test on the browser.
-const commServerModule = './_communication-server.js';
-const CommunicationServer = isBrowser ? undefined : require(commServerModule);
+let CommunicationServer: undefined | CommServerExports;
 
 start({types: ['error']});
 
@@ -123,7 +113,7 @@ function getHashFromResult(obj: any[] | undefined, idx = 0): SHA256Hash {
         throw new Error(`Index too big: idx: ${idx}, array length: ${obj.length}`);
     }
 
-    if (typeof obj[idx] === undefined) {
+    if (obj[idx] === undefined) {
         throw new Error('No such index #0');
     }
 
@@ -159,6 +149,12 @@ describe('WebSocket promisifier and Streams tests', () => {
     const connectionPartner = 'tests-' + UUID;
 
     before(async () => {
+        // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
+        // those modules when it looks for imported modules with static parsing. The comm.server has to
+        // be started manually on localhost:8000 when running this test on the browser.
+        const commServerModule = './_communication-server.js';
+        CommunicationServer = isBrowser ? undefined : await import(commServerModule);
+
         if (CommunicationServer !== undefined) {
             CommunicationServer.stop();
             CommunicationServer.start({silent: true});

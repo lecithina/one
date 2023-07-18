@@ -10,10 +10,13 @@
             rel="stylesheet"
         />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/mocha/10.1.0/mocha.min.js"></script>
-        <script src="https://sinonjs.org/releases/sinon-11.1.2.js"></script>
-        <script src="../node_modules/systemjs/dist/system.js"></script>
+        <script src="../node_modules/chai/chai.js"></script>
+        <script src="../node_modules/base64-js/base64js.min.js"></script>
+        <script src="../node_modules/tweetnacl/nacl-fast.min.js"></script>
+        <script src="../node_modules/scrypt-js/scrypt.js"></script>
         <script src="../node_modules/source-map-support/browser-source-map-support.js"></script>
         <script>
+            // noinspection JSUnresolvedReference
             sourceMapSupport.install();
         </script>
         <style>
@@ -30,12 +33,23 @@
                 line-height: 1.5em;
             }
         </style>
+        <script type="importmap">
+          {
+            "imports": {
+                "chai": "./_3rd-party-esm-dummies/chai.js",
+                "base64-js": "./_3rd-party-esm-dummies/base64js.js",
+                "scrypt-js": "./_3rd-party-esm-dummies/scrypt.js",
+                "tweetnacl": "./_3rd-party-esm-dummies/tweetnacl.js",
+                "@one/": "../lib/"
+            }
+          }
+        </script>
     </head>
     <body>
         <div id="errors"></div>
         <div id="mocha"></div>
         <script>
-            /*global SystemJS, mocha, sinon */
+            /*global chai, mocha */
             'use strict';
 
             // CAPTURE console. output and copy it to a DIV on page
@@ -202,32 +216,6 @@
                 timeout: 6000
             });
 
-            SystemJS.config({
-                baseURL: '..',
-                // See https://stackoverflow.com/a/45015941/544779 for the reason
-                packages: {
-                    '': {}
-                },
-                warnings: true,
-                map: {
-                    chai: '../node_modules/chai/chai.js',
-                    'chai-as-promised': '../node_modules/chai-as-promised/lib/chai-as-promised.js',
-                    // dependency of chai-as-promised
-                    'check-error': '../node_modules/check-error/check-error.js',
-                    'js-sha256': '../node_modules/js-sha256/build/sha256.min.js',
-                    'base64-js': '../node_modules/base64-js/base64js.min.js',
-                    tweetnacl: '../node_modules/tweetnacl/nacl-fast.min.js',
-                    'scrypt-js': '../node_modules/scrypt-js/scrypt.js',
-                    '@one': '../lib',
-                    // There is an if()-conditional require() statement in tweentnacl which loads the
-                    // crypto module for node.js environments; SystemJS finds that require()
-                    crypto: '@empty'
-                }
-            });
-
-            SystemJS.registry.set('sinon', SystemJS.newModule(sinon));
-            SystemJS.registry.set('systemjs', SystemJS.newModule({__useDefault: SystemJS}));
-
             const mochaTestScripts = [
                 'crdt-async',
                 'crdt-instances-up-down',
@@ -270,7 +258,7 @@
 
             Promise.all(
                 mochaTestScripts.map(testScript =>
-                    SystemJS.import('./' + testScript + '-test.js').catch(err => {
+                    import('./' + testScript + '-test.js').catch(err => {
                         const div = document.getElementById('errors');
                         const pre = document.createElement('pre');
                         pre.appendChild(
@@ -280,7 +268,7 @@
                     })
                 )
             )
-                .then(() => {
+                .then((res) => {
                     mocha.checkLeaks();
                     mocha.globals([]);
                     mocha.run();

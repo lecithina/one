@@ -1,15 +1,16 @@
 {
     "compilerOptions": {
-        "allowJs": true,
+        "allowJs": false,
         "alwaysStrict": true,
         "allowUnreachableCode": false,
-        "checkJs": true,
+        "checkJs": false,
         "composite": true,
+        "incremental": true,
         "declaration": true,
         "declarationDir": "../lib/",
         "declarationMap": true,
         "downlevelIteration": false,
-        "emitDeclarationOnly": true,
+        "emitDeclarationOnly": false,
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "importHelpers": false,
@@ -17,14 +18,14 @@
         "verbatimModuleSyntax": true,
         "lib": ["esnext", "dom"],
         "module": "ESNext",
-        "moduleResolution": "node",
+        "moduleResolution": "NodeNext",
         "newLine": "LF",
         "noEmit": false,
         "noImplicitAny": true,
         "noImplicitReturns": true,
         "noImplicitThis": true,
         "outDir": "../lib",
-        "removeComments": true,
+        "removeComments": false,
         "sourceMap": true,
         "stripInternal": true,
         "strict": true,
@@ -33,5 +34,5 @@
         "useUnknownInCatchVariables": false
     },
     "exclude": [],
-    "include": ["./*.ts", "./**/*.ts"]
+    "include": ["../@OneObjectInterfaces.d.ts", "./*.ts", "./**/*.ts"]
 }

@@ -13,7 +13,7 @@
 import {scrypt as nativeScrypt} from 'crypto';
 import {TextEncoder} from 'util';
 
-import {createError} from '../errors.js';
+import {createError} from '../../errors.js';
 
 /**
  * On node.js this is the promisified version of that platforms crypto module's asynchronous
@@ -69,5 +69,5 @@ export async function deriveBinaryKey(
     len = 32
 ): Promise<Uint8Array> {
     const encoder = new TextEncoder();
-    return await scrypt(encoder.encode(secret.normalize()), salt, 1024, 8, 1, len);
+    return await scrypt(encoder.encode(secret.normalize('NFKC')), salt, 1024, 8, 1, len);
 }

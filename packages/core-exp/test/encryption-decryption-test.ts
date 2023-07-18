@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {sign} from 'tweetnacl';
+import tweetnacl from 'tweetnacl';
 
 import type {CryptoApi} from '../lib/crypto/CryptoApi.js';
 import type {SymmetricKey} from '../lib/crypto/encryption.js';
@@ -166,7 +166,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
 
         closeInstance();
 
-        const verifiedTrue = sign.detached.verify(
+        const verifiedTrue = tweetnacl.sign.detached.verify(
             messageUint8,
             signature,
             personACrypto.publicSignKey
@@ -174,7 +174,7 @@ describe('Send encrypted message and decrypt it at destination', function crypto
         expect(verifiedTrue).to.be.true;
         messageUint8[messageUint8.length - 1] = 41; // Replace } by )
 
-        const verifiedFalse = sign.detached.verify(
+        const verifiedFalse = tweetnacl.sign.detached.verify(
             messageUint8,
             signature,
             personACrypto.publicSignKey

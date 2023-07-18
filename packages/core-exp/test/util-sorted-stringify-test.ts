@@ -1,4 +1,4 @@
-/* eslint-disable require-jsdoc, no-sparse-arrays, @typescript-eslint/no-var-requires,quotes */
+/* eslint-disable require-jsdoc, no-sparse-arrays, quotes */
 
 import {expect} from 'chai';
 

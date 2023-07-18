@@ -173,11 +173,13 @@ function createReadStreamHandler(
         stream.promise.catch((err: Error) => {
             MessageBus.send('error', err);
 
-            sendObj({
-                responseId: msg.requestId,
-                type: 'stream-error',
-                error: 'Error while reading the file stream'
-            } as MsgResponseStreamErrorObject);
+            if (connection.state.currentState === 'open') {
+                sendObj({
+                    responseId: msg.requestId,
+                    type: 'stream-error',
+                    error: 'Error while reading the file stream'
+                } as MsgResponseStreamErrorObject);
+            }
         });
 
         stream.promise.then(

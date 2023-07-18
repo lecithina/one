@@ -9,8 +9,8 @@
  * @module
  */
 
-import type {AnyObject} from './object';
-import {isObject} from './type-checks-basic';
+import type {AnyObject} from './object.js';
+import {isObject} from './type-checks-basic.js';
 
 /**
  * A recursive version of `Object.freeze`

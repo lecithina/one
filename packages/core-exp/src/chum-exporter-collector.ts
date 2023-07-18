@@ -112,6 +112,8 @@ function createSendAccessibleObjectsEventFn(
 
         try {
             response = await responsePromise;
+        } catch {
+            // Ignore
         } finally {
             activeSendPromises.delete(responsePromise);
         }

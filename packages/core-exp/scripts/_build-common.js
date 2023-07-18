@@ -1,282 +1,70 @@
-'use strict';
-
 /*
   eslint-disable
-  global-require,
-  no-await-in-loop,
   no-console,
-  require-jsdoc,
-  no-sync,
-  jsdoc/valid-types,
   @typescript-eslint/explicit-function-return-type,
-  @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-unsafe-call
  */
+
+import {execSync} from 'child_process';
+import {writeFileSync} from 'fs';
+import {access, constants, rm} from 'fs/promises';
 
 /**
- * @file Build project files for nodejs, React-Native or for browsers, and strip type annotations.
+ * Copies all console.log output to a file for easier debugging of npm stuff.
+ * @param {string} file
  */
+export function redirectOutputToFile(file) {
+    const reallog = console.log;
 
-const fs = require('fs');
-const {join} = require('path');
-const {execSync} = require('child_process');
+    console.log = (...args) => {
+        reallog(...args);
 
-const {rm, mkdir, readdir, readFile, writeFile, unlink} = fs.promises;
-
-// @ts-ignore
-const babel = require('@babel/core');
-
-/**
- * @type {{
- *   presets: string[],
- *   sourceMap: boolean,
- *   plugins: any[],
- *   comments: boolean,
- *   filename: string
- * }}
- */
-const BABEL_OPTS = {
-    presets: ['@babel/preset-typescript'],
-    sourceMap: true,
-    plugins: [
-        // https://babel.dev/docs/en/babel-plugin-transform-typescript
-        ['@babel/plugin-transform-typescript', {strictMode: true}],
-        // https://babel.dev/docs/en/babel-plugin-transform-runtime
-        '@babel/plugin-transform-runtime'
-    ],
-    comments: false,
-    filename: ''
-};
-
-/**
- * One of them will be added to the BABEL_OPTS.plugin array
- * @type {{systemjs:string, commonjs:[string,object], umd:string}}
- */
-const BABEL_MODULE_TARGETS = {
-    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-commonjs.html
-    commonjs: [
-        '@babel/plugin-transform-modules-commonjs',
-        {
-            // We disallow default exports in ONE.core (eslint rule)
-            noInterop: true
+        for (const arg of args) {
+            writeFileSync(file, arg + '\n', {
+                flag: 'a'
+            });
         }
-    ],
-    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-systemjs.html
-    systemjs: '@babel/plugin-transform-modules-systemjs',
-    // See https://babeljs.io/docs/en/next/babel-plugin-transform-modules-umd.html
-    umd: '@babel/plugin-transform-modules-umd'
-};
-
-/**
- * @param {string} plugin
- * @returns {void}
- */
-function addBabelPlugin(plugin) {
-    switch (plugin) {
-        case 'es2015':
-            break;
-
-        case 'commonjs':
-        case 'systemjs':
-        case 'umd':
-            BABEL_OPTS.plugins.push(BABEL_MODULE_TARGETS[plugin]);
-            break;
-
-        default:
-            throw new Error(
-                'Option -m detected but no valid module system string (see usage with -h)'
-            );
-    }
+    };
 }
 
 /**
- * babel.transform returns
- * `['metadata', 'options', 'ast', 'code', 'map', 'sourceType']`
- * The "map" is an object of type `SourceMap`.
- * @typedef {object} SourceMap
- * @property {number} version
- * @property {string[]} sources
- * @property {string[]} names
- * @property {string} mappings
- * @property {string[]} sourcesContent
+ * @param {string} file
+ * @returns {Promise<boolean>}
  */
-
-/**
- * @param {string} code
- * @param {object} options - See https://babeljs.io/docs/en/options
- * @returns {Promise<{code:string, map:SourceMap}>} Returns the transformed code string
- */
-function transform(code, options) {
-    return new Promise((resolve, reject) => {
-        // See https://babeljs.io/docs/en/babel-core
-        // result: {code, map, ast}
-        babel.transform(code, options, (/** @type {Error|null}*/ err, /** @type {any}*/ result) => {
-            if (err) {
-                return reject(err);
+export function fileExists(file) {
+    // Using chained then/catch because we got better stacktraces for errors than for async/await
+    return access(file, constants.F_OK)
+        .then(() => true)
+        .catch(err => {
+            if (err.code === 'ENOENT') {
+                return false;
             }
 
-            return resolve({code: result.code, map: result.map});
+            throw err;
         });
-    });
 }
 
-/**
- * @param {string} targetDir - Where to write the transpiled file to
- * @param {string} srcDir - Directory relative to PROJECT_ROOT
- * @param {string} file - The filename without path
- * @param {('nodejs'|'browser'|undefined)} system - nodejs, browser
- * @param {string} moduleTarget - commonjs, es2015, systemjs, umd
- * @returns {Promise<void>}
- */
-async function transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget) {
-    if (!file.endsWith('.ts')) {
-        return;
-    }
+export async function build() {
+    console.log('=> Remove target folder "lib"');
 
-    const fileBaseName = file.replace(/\.ts$/, '');
-    const code = await readFile(join(__dirname, '..', srcDir, file), 'utf8');
+    await rm('lib', {recursive: true, force: true});
 
-    if (!code) {
-        return console.warn(`WARNING: empty file ${file}`);
-    }
+    console.log('=> Remove tsc build cache files tsconfig.[src.|test.]tsbuildinfo');
 
-    await mkdir(targetDir, {recursive: true});
-
-    const destination = join(targetDir, fileBaseName);
-
-    if (file.endsWith('.d.ts')) {
-        if (targetDir === 'test') {
-            return;
-        }
-
-        console.log(`Copying file ${join(srcDir, file)} ⇒ ${destination}.ts`);
-        await writeFile(destination + '.ts', code, {flag: 'w'});
-    } else {
-        BABEL_OPTS.filename = file;
-
-        const fileExtension =
-            targetDir !== 'test' && system === 'nodejs' && moduleTarget === 'es2015'
-                ? '.mjs'
-                : '.js';
-
-        console.log(`Processing file ${join(srcDir, file)} ⇒ ${destination}${fileExtension}`);
-
-        const transformedCode = await transform(code, BABEL_OPTS);
-
-        transformedCode.code += `\n//# sourceMappingURL=${fileBaseName}.js.map`;
-        await writeFile(destination + fileExtension, transformedCode.code, {flag: 'w'});
-
-        transformedCode.map.sources[0] = `../${srcDir}/` + transformedCode.map.sources[0];
-        await writeFile(destination + fileExtension + '.map', JSON.stringify(transformedCode.map), {
-            flag: 'w'
-        });
-    }
-}
-
-/**
- * @param {string} srcDir
- * @param {string} targetDir
- * @param {('nodejs'|'browser'|undefined)} system - nodejs, browser, undefined: build for PUBLISH
- * @param {string} moduleTarget - One of commonjs, es2015, systemjs, umd
- * @returns {Promise<void>}
- */
-async function processAllFiles(srcDir, targetDir, system, moduleTarget) {
-    console.log(`=> Processing directory ${srcDir}...`);
-
-    const files = await readdir(srcDir);
-
-    for (const file of files) {
-        const stats = fs.statSync(join(srcDir, file));
-
-        if (stats.isDirectory()) {
-            if (
-                system === undefined ||
-                file.includes('system-' + system) ||
-                // Ignore src/system/ dummy-stubs folder
-                !file.startsWith('system')
-            ) {
-                await processAllFiles(
-                    join(srcDir, file),
-                    join(targetDir, file),
-                    system,
-                    moduleTarget
-                );
-            }
-        } else {
-            await transformAndWriteJsFile(targetDir, srcDir, file, system, moduleTarget);
-        }
-    }
-}
-
-/**
- * @param {string} srcDir
- * @param {string} [targetDir='lib']
- * @returns {Promise<void>}
- */
-async function createDeclarationFiles(srcDir, targetDir = 'lib') {
     // The incremental build files can lead to unpredictable build issues for the full-build
     // run, possibly because the target directory is deleted first.
-    try {
-        console.log(`=> Remove tsc build cache file tsconfig.${srcDir}.tsbuildinfo`);
-        await unlink(`tsconfig.${srcDir}.tsbuildinfo`);
-    } catch (/** @type any */ err) {
-        if (err.code !== 'ENOENT') {
-            throw err;
-        }
-    }
+    await rm('tsconfig.tsbuildinfo', {force: true});
+    await rm('tsconfig.src.tsbuildinfo', {force: true});
+    await rm('tsconfig.test.tsbuildinfo', {force: true});
 
-    try {
-        console.log(`=> Calling tsc for ${srcDir} => ${targetDir} to create declaration files...`);
-        execSync(
-            `npx --no-install tsc -p ${srcDir}/tsconfig.json --outDir ${targetDir} --declarationDir ${targetDir}`,
-            {
-                stdio: 'inherit'
-            }
-        );
-    } catch (/** @type any */ err) {
-        console.error(
-            '\ntsc failed with ' +
-                err.message +
-                '   ERRORS CAN BE IGNORED if the declaration files were creasted.\n'
-        );
-    }
+    console.log('=> Calling tsc --build...');
+
+    execSync('npx --no-install tsc --build', {stdio: 'inherit'});
 }
 
-// These are just exported, because the build.js script isn't cleaned up for single file builds.
-// There should be a build command for single files in this file, then those exports would vanish.
-exports.addBabelPlugin = addBabelPlugin;
-exports.createDeclarationFiles = createDeclarationFiles;
-exports.processAllFiles = processAllFiles;
-exports.transformAndWriteJsFile = transformAndWriteJsFile;
-
-/**
- * Build all ts files.
- *
- * This creates the *.js, *.d.ts and map files.
- *
- * @param {string} moduleSystem
- * @param {string} [targetDir='lib']
- * @returns {Promise<void>}
- */
-async function build(moduleSystem, targetDir = 'lib') {
-    console.log('========== Begin building one.core ==========');
-
-    addBabelPlugin(moduleSystem);
-
-    // Step 1: Remove all output
-    await rm(targetDir, {recursive: true, force: true});
-
-    // Step 2: Build src/ and test/ folders and create declaration files
-    await processAllFiles('src', targetDir, undefined, moduleSystem);
-    await createDeclarationFiles('src', targetDir);
-    await processAllFiles('test', 'test', undefined, moduleSystem);
-    await createDeclarationFiles('test', 'test');
-
-    // Step 3: Remove the system folder
-    await rm(join(targetDir, 'system'), {recursive: true, force: true});
-
-    console.log('========== Done building one.core ==========');
+export async function buildIfNotBuilt() {
+    if (!(await fileExists('lib'))) {
+        // Require it only on-demand, because this line requires dev-dependencies (TypeScript). If
+        // dev-dependencies are missing this will fail.
+        await build();
+    }
 }
-
-exports.build = build;

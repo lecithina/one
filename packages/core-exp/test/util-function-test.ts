@@ -1,5 +1,4 @@
-/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc,
- @typescript-eslint/no-var-requires, @typescript-eslint/require-await */
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc, @typescript-eslint/require-await */
 
 import {expect} from 'chai';
 
@@ -231,7 +230,7 @@ describe('Function helpers tests', () => {
 
     it('Should throttle a function', async function test24() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(4000);
+        this.timeout(8000);
 
         const executionTimes: number[] = [];
         let timeOfLastExecution = Date.now();

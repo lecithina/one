@@ -1,5 +1,16 @@
 'use strict';
 
+// import doop from 'jsdoc/util/doop';
+// import env from 'jsdoc/env';
+// import fs from 'jsdoc/fs';
+// import helper from 'jsdoc/util/templateHelper';
+// import logger from 'jsdoc/util/logger';
+// import path from 'jsdoc/path';
+// import taffy from 'taffydb';
+// //.taffy;
+// import template from 'jsdoc/template';
+// import util from 'util';
+
 var doop = require('jsdoc/util/doop');
 var env = require('jsdoc/env');
 var fs = require('jsdoc/fs');

@@ -10,40 +10,42 @@
  * @module
  */
 
-import {createError} from '../errors.js';
+import {SYSTEM} from './platform.js';
+
+type CscrBrowser = typeof import('./browser/crypto-scrypt.js');
+type CscrNode = typeof import('./nodejs/crypto-scrypt.js');
+
+// No catch() - let it fail and crash
+const LoadP: Promise<CscrNode | CscrBrowser> = import(`./${SYSTEM}/crypto-scrypt.js`);
 
 /**
  * @static
- * @param {Uint8Array} _password
- * @param {Uint8Array} _salt
- * @param {number} [_N=1024]
- * @param {number} [_r=8]
- * @param {number} [_p=1]
- * @param {number} [_dkLen=32]
+ * @param {Uint8Array} password
+ * @param {Uint8Array} salt
+ * @param {number} [N=1024]
+ * @param {number} [r=8]
+ * @param {number} [p=1]
+ * @param {number} [dkLen=32]
  * @returns {Promise<Uint8Array>}
  */
 export function scrypt(
-    _password: Uint8Array,
-    _salt: Uint8Array,
-    _N: number = 1024,
-    _r: number = 8,
-    _p: number = 1,
-    _dkLen: number = 32
+    password: Uint8Array,
+    salt: Uint8Array,
+    N: number = 1024,
+    r: number = 8,
+    p: number = 1,
+    dkLen: number = 32
 ): Promise<Uint8Array> {
-    return Promise.reject(createError('DUMMY'));
+    return LoadP.then(exports => exports.scrypt(password, salt, N, r, p, dkLen));
 }
 
 /**
  * @static
- * @param {string} _secret
- * @param {Uint8Array} _salt
- * @param {number} [_len=32]
+ * @param {string} secret
+ * @param {Uint8Array} salt
+ * @param {number} [len=32]
  * @returns {Promise<Uint8Array>}
  */
-export function deriveBinaryKey(
-    _secret: string,
-    _salt: Uint8Array,
-    _len = 32
-): Promise<Uint8Array> {
-    return Promise.reject(createError('DUMMY'));
+export function deriveBinaryKey(secret: string, salt: Uint8Array, len = 32): Promise<Uint8Array> {
+    return LoadP.then(exports => exports.deriveBinaryKey(secret, salt, len));
 }

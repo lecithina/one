@@ -20,8 +20,25 @@ import type {
 } from '../storage-base-common.js';
 import {STORAGE} from '../storage-base-common.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import {SYSTEM} from './platform.js';
+import {sstPlatformModuleLoading} from './storage-streams.js';
+import {wsPlatformModuleLoading} from './websocket.js';
 
-const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
+type SbBrowser = typeof import('./browser/storage-base.js');
+type SbNode = typeof import('./nodejs/storage-base.js');
+
+/**
+ * Browser: IndexedDB name to use if none is given
+ * node.js: Directory name to be used if none is given
+ * @type {'OneDB'}
+ */
+export const DEFAULT_STORAGE_LOCATION = 'OneDB';
+
+// Needed because we have synchronous functions - we cannot use the promise's value for them
+let SB: SbNode | SbBrowser;
+
+// No catch() - let it fail and crash
+const LoadP = import(`./${SYSTEM}/storage-base.js`).then(exports => (SB = exports));
 
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want
@@ -59,37 +76,52 @@ const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  * @returns {Promise<undefined>}
  * @throws {Error} Throws an `Error` if the first parameter is not a hash
  */
-export async function initStorage({
-    instanceIdHash,
-    wipeStorage = false,
-    name = DEFAULT_STORAGE_DIRECTORY,
-    nHashCharsForSubDirs = 0,
-    storageInitTimeout = 1000,
-    encryptStorage = false,
-    secretForStorageKey
-}: InitStorageOptions): Promise<void> {
-    throw createError('DUMMY');
+export async function initStorage(options: InitStorageOptions): Promise<void> {
+    await Promise.all([
+        LoadP.then(() => SB.initStorage(options)),
+        sstPlatformModuleLoading(),
+        wsPlatformModuleLoading()
+    ]);
 }
 
 export function closeStorage(): void {
-    throw createError('DUMMY');
+    if (SB === undefined) {
+        // Storage is not even open yet
+        return;
+    }
+
+    return SB.closeStorage();
 }
 
 /**
- * Set the base directory, but it can only be set once. Calling this function again with a
- * different value than the first time causes an error.
- * This is for node.js storage-base mostly, to accommodate and aid users who wish to set a
- * base directory before calling `instanceInit`, usually to use the {@link SettingsStore} before
- * instance initialization.
- * The directory is not created. If {@link SettingsStore} is called before `instanceInit`, which
- * would create all missing directories, and the directory does not exist, then it will throw an
- * error.
+ * Browser:
+ * The name of the IndexedDB database
+ *
+ * node.js:
+ * The directory given to initInstance() that holds all instance directories. The directory for
+ * the current instance named with its Instance ID hash is in this directory, and so are any
+ * other instances that were given the same directory in their instance options.
+ * @type {string|undefined}
+ */
+let BASE_NAME: undefined | string;
+
+/**
+ * Set the base DB name, but it can only be set once. Calling this function again with a
+ * different value than the first time causes an error. This exists for compatibility with the
+ * node.js storage-base, where this is the base directory, and it can be set before storageInti
+ * (instanceInit) for the SettingsStore. The browser SettingsStore uses localStorage and does
+ * not require this information.
  * @static
- * @param {string} [dir=DEFAULT_STORAGE_DIRECTORY]
+ * @async
+ * @param {string} [name='OneDB']
  * @returns {undefined}
  */
-export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
-    throw createError('DUMMY');
+export function setBaseDirOrName(name: string = DEFAULT_STORAGE_LOCATION): void {
+    if (BASE_NAME !== undefined && BASE_NAME !== name) {
+        throw createError('SB-SETDIR', {oldDir: BASE_NAME, newDir: name});
+    }
+
+    BASE_NAME = name;
 }
 
 /**
@@ -102,7 +134,11 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
  * @returns {string}
  */
 export function getBaseDirOrName(): string {
-    throw createError('DUMMY');
+    if (BASE_NAME === undefined) {
+        throw createError('SB-NO-INIT1');
+    }
+
+    return BASE_NAME;
 }
 
 /**
@@ -113,7 +149,8 @@ export function getBaseDirOrName(): string {
  * @returns {Promise<void>}
  */
 export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.deleteStorage(instanceIdHash);
 }
 
 /**
@@ -122,7 +159,8 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.doesStorageExist(instanceIdHash);
 }
 
 /**
@@ -140,7 +178,8 @@ export async function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.readUTF8TextFile(filename, type);
 }
 
 /**
@@ -170,7 +209,8 @@ export async function readTextFileSection(
     length: number,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.readTextFileSection(filename, offset, length, type);
 }
 
 /**
@@ -191,7 +231,8 @@ export async function writeUTF8TextFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.writeUTF8TextFile(contents, filename, type);
 }
 
 /**
@@ -212,7 +253,8 @@ export async function writeUTF8SystemMapFile(
     filename: string,
     type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.writeUTF8SystemMapFile(contents, filename, type);
 }
 
 /**
@@ -234,7 +276,8 @@ export async function appendUTF8SystemMapFile(
     filename: string,
     type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.appendUTF8SystemMapFile(contents, filename, type);
 }
 
 /**
@@ -253,8 +296,9 @@ export async function appendUTF8SystemMapFile(
  * @param {string} filename
  * @returns {Promise<ArrayBuffer>}
  */
-export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
-    throw createError('DUMMY');
+export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
+    await LoadP;
+    return SB.readPrivateBinaryRaw(filename);
 }
 
 /**
@@ -264,34 +308,12 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
  * @param {ArrayBuffer} contents
  * @returns {Promise<void>}
  */
-export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
-    throw createError('DUMMY');
-}
-
-/**
- * This function supports the higher-level storage function that determines a stored files type.
- * By default, the first 100 bytes are interpreted as UTF-8 characters and returned, but starting
- * position as well as the number of bytes can be adjusted.
- * If the function reads less than `length` characters it just returns what it was able to get
- * without raising an exception. If the file was shorter so be it, in the context of our main use
- * case, which is to get the beginning of the microdata string of a ONE object in storage to
- * determine the type, this is not an error condition.
- * @static
- * @async
- * @param {string} filename
- * @param {number} [position=0]
- * @param {number} [length=100]
- * @returns {Promise<string>} Returns length characters of the contents of the given file.
- * @throws {Error} Throws an `Error` if no filename is given
- * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
- * cannot be found
- */
-export async function getNCharacters(
+export async function writePrivateBinaryRaw(
     filename: string,
-    position: number = 0,
-    length: number = 256
-): Promise<string> {
-    throw createError('DUMMY');
+    contents: ArrayBuffer
+): Promise<void> {
+    await LoadP;
+    return SB.writePrivateBinaryRaw(filename, contents);
 }
 
 /**
@@ -306,7 +328,8 @@ export async function exists(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<boolean> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.exists(filename, type);
 }
 
 /**
@@ -334,7 +357,8 @@ export async function fileSize(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<number> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.fileSize(filename, type);
 }
 
 /**
@@ -343,7 +367,8 @@ export async function fileSize(
  * @returns {Promise<SHA256Hash[]>}
  */
 export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.listAllObjectHashes();
 }
 
 /**
@@ -352,7 +377,8 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
  * @returns {Promise<SHA256IdHash[]>}
  */
 export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.listAllIdHashes();
 }
 
 /**
@@ -362,7 +388,8 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
  * @returns {Promise<string[]>}
  */
 export async function listAllReverseMapNames(prefix?: string): Promise<string[]> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.listAllReverseMapNames();
 }
 
 /**
@@ -375,7 +402,8 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
  * if the given string does not look like ONE object microdata
  */
 export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.getFileType(hash);
 }
 
 /**
@@ -389,5 +417,6 @@ export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string |
  * @returns {Promise<void>}
  */
 export async function changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
-    throw createError('DUMMY');
+    await LoadP;
+    return SB.changeStoragePassword(oldSecret, newSecret);
 }

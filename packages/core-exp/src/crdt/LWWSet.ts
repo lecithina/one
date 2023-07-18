@@ -199,8 +199,8 @@ export class LWWSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
-                `generateRecipeRules: You cannot use the LWWSet implementation if the data type is
-                not a set: ${rule}`
+                'generateRecipeRules: You cannot use the LWWSet implementation ' +
+                    `if the data type is not a set, rule: ${rule.itemprop}`
             );
         }
 
@@ -359,7 +359,9 @@ export class LWWSet implements CRDTImplementation {
         }
 
         if (!isLWWSetMetadata(metadataToMerge)) {
-            throw new Error(`Merge metadata has invalid format: ${metadataLatestVersion}`);
+            throw new Error(
+                `Merge metadata has invalid format: ${JSON.stringify(metadataLatestVersion)}`
+            );
         }
 
         if (!Array.isArray(objLatestVersion)) {
