@@ -167,7 +167,7 @@ async function startBob(): Promise<void> {
     );
     aliceConnection.addService(SERVICE.reportMemoryUsage, process.memoryUsage);
 
-    aliceConnection.promise.finally(() => aliceConnection.clearServices());
+    aliceConnection.promise.catch(_ignore => null).finally(() => aliceConnection.clearServices());
 
     await aliceConnection.promise;
 }
