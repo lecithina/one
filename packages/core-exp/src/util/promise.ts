@@ -245,12 +245,13 @@ function serialize<T>(
     // serializeWithType. This is a classic race condition between the side effect of the first
     // function and this function returning. So the caller can obtain the returned promise
     // through the onPromiseBeforeFirstCall callback before the call of the first function is made.
-    let resolveReturnedPromise;
-    let rejectReturnedPromise;
+    let resolveReturnedPromise: PromiseResolveCb<any>;
+    let rejectReturnedPromise: PromiseRejectCb;
     const returnedPromise = new Promise<T>((resolveInner, rejectInner) => {
         resolveReturnedPromise = resolveInner;
         rejectReturnedPromise = rejectInner;
     });
+
     onPromiseBeforeFirstCall(returnedPromise);
 
     // Types: At this point Promise<T>, but below we convert rejections to values, and
@@ -291,7 +292,9 @@ function serialize<T>(
 
     // We now connect the last promise with the one that we returned earlier with the
     // onPromiseBeforeFirstCall callback and that we will return at the end of this function.
-    lastPromise.then(resolveReturnedPromise, rejectReturnedPromise);
+    lastPromise
+        .then(result => resolveReturnedPromise(result))
+        .catch(err => rejectReturnedPromise(err));
 
     return returnedPromise;
 }
