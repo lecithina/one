@@ -61,7 +61,10 @@ async function run() {
     console.log('########## one.core: End make docs (jsdoc) ##########\n');
 }
 
-run().catch(err => {
-    console.log(err.message);
-    process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+    // module was not imported but called directly
+    run().catch(err => {
+        console.log(err.message);
+        process.exit(1);
+    });
+}
