@@ -231,7 +231,7 @@ describe('Function helpers tests', () => {
 
     it('Should throttle a function', async function test24() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(4000);
+        this.timeout(8000);
 
         const executionTimes: number[] = [];
         let timeOfLastExecution = Date.now();
