@@ -357,9 +357,11 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         await Promise.race([
             // End condition #2 - This also is the main end condition when keepRunning
             // Ignore websocket errors - the parent logs them
-            WebsocketObj.promise.catch(ignore => undefined),
+            WebsocketObj.promise,
             exporterTracker.promise
         ]);
+    } catch (_err) {
+        // Ignore
     } finally {
         MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT EXPORTER PROMISE - DONE`);
 

@@ -127,6 +127,7 @@ export interface EncryptedConnectionInterface {
         onEnterState: {
             listen(listener: (state: 'connecting' | 'open' | 'closed') => void): () => void;
         };
+        currentState: 'connecting' | 'open' | 'closed';
     };
     onMessage: {
         listen(listener: (message: Uint8Array | string) => void): () => void;
@@ -510,10 +511,12 @@ export function createWebsocketPromisifier(
     const sunsubscribeOnEnterState = connection.state.onEnterState.listen(onConnectionStateChange);
     const unsubscribeOnMessage = connection.onMessage.listen(onMsgHandler);
 
-    wsTracker.promise.finally(() => {
-        sunsubscribeOnEnterState();
-        unsubscribeOnMessage();
-    });
+    wsTracker.promise
+        .catch(_ignore => null)
+        .finally(() => {
+            sunsubscribeOnEnterState();
+            unsubscribeOnMessage();
+        });
 
     // Create response handler functions for messages we receive in response to our
     // requests to the other side:
