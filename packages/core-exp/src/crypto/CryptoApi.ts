@@ -6,14 +6,14 @@
  */
 
 import {createError} from '../errors.js';
+import type {KeyPair, Nonce, PublicKey} from './encryption.js';
 import {
     decrypt,
     decryptWithEmbeddedNonce,
     deriveSymmetricKeyFromKeypair,
     encrypt,
     encryptAndEmbedNonce
-} from './encryption';
-import type {KeyPair, Nonce, PublicKey} from './encryption.js';
+} from './encryption.js';
 import type {PublicSignKey, SignKeyPair} from './sign.js';
 import {sign} from './sign.js';
 import {SymmetricCryptoApi, SymmetricCryptoApiWithKeys} from './SymmetricCryptoApi.js';

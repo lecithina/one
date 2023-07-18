@@ -12,9 +12,9 @@
 
 import {randomBytes, secretbox} from 'tweetnacl';
 
-import {createError} from '../errors.js';
-import {STORAGE} from '../storage-base-common.js';
-import {isString} from '../util/type-checks-basic.js';
+import {createError} from '../../errors.js';
+import {STORAGE} from '../../storage-base-common.js';
+import {isString} from '../../util/type-checks-basic.js';
 import {deriveBinaryKey} from './crypto-scrypt.js';
 import {getDbInstance} from './storage-base.js';
 

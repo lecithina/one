@@ -1,7 +1,5 @@
 /*
-  eslint-disable no-console,
-  global-require,
-  @typescript-eslint/no-var-requires,
+  eslint-disable no-console,,
   @typescript-eslint/no-use-before-define,
   @typescript-eslint/no-unsafe-call
  */
@@ -11,16 +9,12 @@ import {expect} from 'chai';
 import {changePassword} from '../lib/instance-change-password.js';
 import {closeInstance, getInstanceIdHash} from '../lib/instance.js';
 import * as Logger from '../lib/logger.js';
-import {PLATFORMS} from '../lib/platforms.js';
-import {platform} from '../lib/system/platform.js';
+import {isBrowser, isNode} from '../lib/system/platform.js';
 import {wait} from '../lib/util/promise.js';
 
 import * as StorageTestInit from './_helpers.js';
-import {isBrowser} from './_helpers.js';
 
 Logger.start({includeInstanceName: true, types: ['error']});
-
-const isPlatformNodeJs = platform === PLATFORMS.NODE_JS;
 
 const email = 'test@test.com';
 const name = 'test'; // Instance name
@@ -72,7 +66,7 @@ describe('Change password of existing instance', function changePwTests() {
             });
             expect(false, 'Instance should not have started').to.be.true;
         } catch (err) {
-            expect(err.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
+            expect(err.message).to.contain(isNode ? 'CYENC-SYMDEC' : 'SC-LDENC');
         }
 
         closeInstance();
@@ -101,7 +95,7 @@ describe('Change password of existing instance', function changePwTests() {
             {
                 name: name,
                 email: email,
-                directory: StorageTestInit.isBrowser ? dbKey : 'test/' + dbKey,
+                directory: isBrowser ? dbKey : 'test/' + dbKey,
                 encryptStorage: isBrowser,
                 secret: initialSecret
             },
@@ -122,7 +116,7 @@ describe('Change password of existing instance', function changePwTests() {
             });
             expect(false, 'Instance should not have started').to.be.true;
         } catch (err) {
-            expect(err.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
+            expect(err.message).to.contain(isNode ? 'CYENC-SYMDEC' : 'SC-LDENC');
         }
 
         closeInstance();

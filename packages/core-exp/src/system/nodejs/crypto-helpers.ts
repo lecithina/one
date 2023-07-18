@@ -25,9 +25,9 @@
 import {createHash, randomBytes} from 'crypto';
 import {promisify} from 'util';
 
-import {createError} from '../errors.js';
-import type {CLOB, OneObjectTypes} from '../recipes.js';
-import type {SHA256Hash} from '../util/type-checks.js';
+import {createError} from '../../errors.js';
+import type {CLOB, OneObjectTypes} from '../../recipes.js';
+import type {SHA256Hash} from '../../util/type-checks.js';
 
 const randomBytesPromisified = promisify(randomBytes);
 

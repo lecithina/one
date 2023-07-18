@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
-
 import {expect} from 'chai';
 
 import {clone} from '../lib/util/clone-object.js';
@@ -61,7 +59,7 @@ describe('Object deep clone tests', () => {
 
         expect(c.obj.innerCycle).to.not.equal(original.obj);
         expect(c.obj.innerCycle.arr).to.deep.equal(['g', 'foo', 'bar']);
-        c.obj.innerCycle.arr.push(42);
+        (c.obj.innerCycle.arr as any[]).push(42);
         expect(c.obj.innerCycle.arr).to.deep.equal(['g', 'foo', 'bar', 42]);
         expect(original.obj.innerCycle.arr).to.deep.equal(['g', 'foo', 'bar']);
     });

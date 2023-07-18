@@ -2,10 +2,9 @@
     "compilerOptions": {
         "noEmit": true,
         "isolatedModules": true,
-        "moduleResolution": "node",
+        "moduleResolution": "NodeNext",
         "sourceMap": false,
         "declaration": true,
-        "declarationDir": "./lib/",
         "declarationMap": false,
         "downlevelIteration": false,
         "importHelpers": false,
@@ -40,10 +39,11 @@
     "include": [
         "scripts/*.js",
         "scripts/*.mjs",
-        "./lib/@OneObjectInterfaces.d.ts"
+        "./@OneObjectInterfaces.d.ts"
     ],
     "exclude": [
         ".*.js",
+        "EXTERNAL",
         "src",
         "test",
         "doc"

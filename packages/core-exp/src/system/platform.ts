@@ -9,13 +9,24 @@
  * @module
  */
 
-/**
- * Platform-specific string constant. The value of this constant will be one of
- * {@link platforms.ts}. Import that enum and use its keys rather than string constants!
- * @static
- * @type {string}
- */
-export const platform: string = 'system-dummy';
+/* eslint-disable @typescript-eslint/no-implied-eval */
 
-// Type is "string" instead of the actual constant so that comparisons against "platform" don't
-// cause Typescript errors of the "comparison is always false/true" kind.
+// "new Function" is used to work around TypeScript errors for all the unknown symbols
+
+export const isBrowser: boolean = new Function(
+    'return typeof window !== "undefined" && typeof window.document !== "undefined"'
+)();
+
+export const isWebWorker: boolean = new Function(
+    'return typeof WorkerGlobalScope !== "undefined" && ' +
+        'typeof importScripts === "function" && ' +
+        'self instanceof WorkerGlobalScope;'
+)();
+
+export const isNode: boolean = new Function(
+    'return typeof process === "object" && ' +
+        'typeof process.versions === "object" && ' +
+        'typeof process.versions.node === "string";'
+)();
+
+export const SYSTEM = isNode ? 'nodejs' : 'browser';

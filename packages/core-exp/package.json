@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.4.16",
+    "version": "0.5.0",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
@@ -10,19 +10,19 @@
         "type": "git",
         "url": "git+https://github.com/refinio/one.core.git"
     },
-    "type": "commonjs",
+    "type": "module",
     "bugs": {
         "url": "https://github.com/refinio/one.core/issues"
     },
     "homepage": "https://github.com/refinio/one.core/",
-    "types": "./lib/@OneObjectInterfaces.d.ts",
+    "types": "./@OneObjectInterfaces.d.ts",
     "scripts": {
-        "prepublishOnly": "node scripts/prepublishOnly.js",
+        "build": "node ./scripts/build.js",
         "install": "node scripts/install.js",
         "prepare": "node scripts/prepare.js",
-        "build": "node ./scripts/build.js",
+        "prepublishOnly": "node scripts/prepublishOnly.js",
         "test": "npx --no-install mocha test/*-test.js --exit",
-        "make-docs": "rm -rf ./doc/API/ && jsdoc --verbose -a undefined -a public -c jsdoc.json",
+        "make-docs": "node ./scripts/makeDocs.js",
         "comm-server": "node ./test/_communication-server.js -b"
     },
     "files": [
@@ -31,11 +31,6 @@
         "doc/**",
         "lib/**",
         "package.json",
-        "scripts/_detect-platform.js",
-        "scripts/_helpers.js",
-        "scripts/_install-common.js",
-        "scripts/install.js",
-        "scripts/storageStatistics.js",
         "tsconfig.json"
     ],
     "mocha": {
@@ -51,14 +46,7 @@
     },
     "devDependencies": {
         "@babel/core": "*",
-        "@babel/plugin-transform-modules-commonjs": "*",
-        "@babel/plugin-transform-modules-systemjs": "*",
-        "@babel/plugin-transform-modules-umd": "*",
-        "@babel/plugin-transform-runtime": "*",
         "@babel/preset-typescript": "*",
-        "@babel/runtime": "*",
-        "@babel/types": "*",
-        "@types/base64-js": "*",
         "@types/chai": "*",
         "@types/mocha": "*",
         "@types/node": "*",
@@ -75,9 +63,7 @@
         "jsdoc-babel": "*",
         "mocha": "*",
         "prettier": "*",
-        "sinon": "^11.1.0",
         "source-map-support": "*",
-        "systemjs": "^0.21.5",
         "typescript": "*",
         "ws": "*"
     }

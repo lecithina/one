@@ -1,4 +1,4 @@
-/* eslint-disable no-console, arrow-parens, @typescript-eslint/no-var-requires */
+/* eslint-disable no-console, arrow-parens */
 
 /**
  * @file The node.js side of an Alice-Bob chum connection. Alice, the other part, can run on
@@ -16,9 +16,9 @@ import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {exists} from '../lib/system/storage-base.js';
 import type {AnyFunction} from '../lib/util/function.js';
 import {calculateIdHashOfObj} from '../lib/util/object.js';
+import {isObject, isString} from '../lib/util/type-checks-basic.js';
 import type {SHA256IdHash} from '../lib/util/type-checks.js';
 import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
-import {isObject, isString} from '../lib/util/type-checks-basic.js';
 import {getAllVersionMapEntries} from '../lib/version-map-query.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 
@@ -167,7 +167,7 @@ async function startBob(): Promise<void> {
     );
     aliceConnection.addService(SERVICE.reportMemoryUsage, process.memoryUsage);
 
-    aliceConnection.promise.finally(() => aliceConnection.clearServices());
+    aliceConnection.promise.catch(_ignore => null).finally(() => aliceConnection.clearServices());
 
     await aliceConnection.promise;
 }

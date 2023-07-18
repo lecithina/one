@@ -1,5 +1,5 @@
 /* eslint-disable no-console, arrow-parens, no-await-in-loop,
- @typescript-eslint/no-var-requires,@typescript-eslint/no-non-null-assertion,
+ @typescript-eslint/no-non-null-assertion,
  @typescript-eslint/no-unsafe-return,@typescript-eslint/ban-ts-comment */
 
 import {expect} from 'chai';
@@ -16,7 +16,6 @@ import {
 import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain.js';
 import {start} from '../lib/logger.js';
 import * as ObjectRecipes from '../lib/object-recipes.js';
-import {PLATFORMS} from '../lib/platforms.js';
 import type {BLOB, PersonId, Recipe} from '../lib/recipes.js';
 import {
     readBlobAsArrayBuffer,
@@ -40,7 +39,7 @@ import {
     storeVersionedObject
 } from '../lib/storage-versioned-objects.js';
 import {createRandomString} from '../lib/system/crypto-helpers.js';
-import {platform} from '../lib/system/platform.js';
+import {isBrowser, isNode} from '../lib/system/platform.js';
 import {
     getFileType,
     initStorage,
@@ -63,9 +62,6 @@ import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './
 import {RECIPES as TEST_RECIPES} from './_register-types.js';
 
 start({types: ['error']});
-
-// @ts-ignore -- "Is always false/true" depending on the platform in lib/
-const isPlatformNodeJs = platform === PLATFORMS.NODE_JS;
 
 function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
     if (buf1.byteLength !== buf2.byteLength) {
@@ -581,7 +577,7 @@ describe('Storage base test', () => {
         // Without storage-encryption failure is in instance-crypto "authenticateOwner"
         // Storage encryption comes before instance init because without initialized storage crypto
         // no Instance or owner (Person) objects can be touched.
-        expect(result.message).to.contain(isPlatformNodeJs ? 'CYENC-SYMDEC' : 'SC-LDENC');
+        expect(result.message).to.contain(isNode ? 'CYENC-SYMDEC' : 'SC-LDENC');
 
         try {
             await closeAndDeleteCurrentInstance();
@@ -674,7 +670,7 @@ describe('Storage base test', () => {
     });
 
     it('(node.js) should start the instance if no secret is provided but key pairs are provided', async () => {
-        if (platform !== PLATFORMS.NODE_JS) {
+        if (!isNode) {
             return;
         }
 
@@ -728,7 +724,7 @@ describe('Storage base test', () => {
     });
 
     it('(node.js) should be able to encrypt/decrypt message with supplied person encryption key', async () => {
-        if (platform !== PLATFORMS.NODE_JS) {
+        if (!isNode) {
             return;
         }
 
@@ -890,7 +886,7 @@ describe('Storage base test', () => {
     // FOR THIS TEST both before() and after() need to be disabled. Make sure the DB is deleted
     // before this test is run.
     it.skip('should create an instance, close it and re-open it', async () => {
-        if (platform !== PLATFORMS.BROWSER) {
+        if (!isBrowser) {
             return;
         }
 

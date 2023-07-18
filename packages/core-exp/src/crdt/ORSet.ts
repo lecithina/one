@@ -92,8 +92,8 @@ export class ORSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
-                `generateRecipeRules: You cannot use the ORSet implementation if the data type' +
-                    ' is not a set: ${rule}`
+                `generateRecipeRules: You cannot use the ORSet implementation ' +
+                    'if the data type is not a set, rule: ${rule.itemprop}`
             );
         }
 
@@ -148,8 +148,8 @@ export class ORSet implements CRDTImplementation {
         // #### STEP 1: Sanity checks and rule adaption ####
         if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
-                `generateMetaData: You cannot use the ORSet implementation if the data type is' +
-                    ' not a set: ${rule}`
+                `generateMetaData: You cannot use the ORSet implementation ' +
+                    'if the data type is not a set, rule: ${rule.itemprop}`
             );
         }
 
@@ -244,8 +244,8 @@ export class ORSet implements CRDTImplementation {
 
         if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
-                `mergeMetaData: You cannot use the ORSet implementation if the data type is not' +
-                    ' a set: ${rule}`
+                `mergeMetaData: You cannot use the ORSet implementation ' +
+                    'if the data type is not a set, rule: ${rule.itemprop}`
             );
         }
 

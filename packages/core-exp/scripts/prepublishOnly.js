@@ -1,30 +1,23 @@
 #!/usr/bin/env node
+
 /*
   eslint-disable
-  global-require,
-  no-await-in-loop,
   no-console,
-  require-jsdoc,
-  no-sync,
-  jsdoc/valid-types,
-  @typescript-eslint/explicit-function-return-type,
-  @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-unsafe-call
+  @typescript-eslint/explicit-function-return-type
  */
 
-'use strict';
+import {rm} from 'fs/promises';
 
-const {rm} = require('fs/promises');
-
-const {generateDocumentation} = require('./_install-common');
+import {generateDocumentation} from './makeDocs.js';
 
 async function run() {
-    await rm('lib', {recursive: true, force: true});
-
     console.log('########## one.core: PrepublishOnly ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
+
+    await rm('lib', {recursive: true, force: true});
+
+    // tsc --build is done through prepare.js script
 
     await generateDocumentation();
 

@@ -603,7 +603,7 @@ function ensureRecipeRule(
     // FORBID intentionally setting this value to undefined. We had the problem in one.recipes
     // where every ONE object recipe is in its own module, and the CommonJS module node.js
     // version of the code ended up with "undefined" for imported rules due to circular imports
-    // (an issue with the timing-dependent require() imports).
+    // (an issue with the timing-dependent dynamic imports).
 
     for (const collectedRule of collectedRules) {
         const ruleThing = collectedRule as Record<string, unknown>;
@@ -733,7 +733,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  */
 export function constructItemRuleFromListRule(rule: RecipeRule): RecipeRule {
     if (!ruleHasItemType(rule) || !isListItemType(rule.itemtype)) {
-        throw new Error(`You cannot extract an item rule from a no list rule: ${rule}`);
+        throw new Error(`You cannot extract an item rule from a no list rule: ${rule.itemprop}`);
     }
 
     return {

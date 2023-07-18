@@ -14,21 +14,27 @@
  * @module
  */
 
-import {createError} from '../errors.js';
 import type {SettingStoreApi} from '../storage-base-common.js';
 import type {AnyObject} from '../util/object.js';
+import {SYSTEM} from './platform.js';
+
+type SsBrowser = typeof import('./browser/settings-store.js');
+type SsNode = typeof import('./nodejs/settings-store.js');
+
+// No catch() - let it fail and crash
+const LoadP: Promise<SsBrowser | SsNode> = import(`./${SYSTEM}/settings-store.js`);
 
 export const SettingsStore: SettingStoreApi = {
-    getItem: (_key: string): Promise<string | AnyObject | undefined> => {
-        throw createError('DUMMY');
+    getItem: (key: string): Promise<string | AnyObject | undefined> => {
+        return LoadP.then(exports => exports.SettingsStore.getItem(key));
     },
-    setItem: (_key: string, _value: string | AnyObject): Promise<void> => {
-        throw createError('DUMMY');
+    setItem: (key: string, value: string | AnyObject): Promise<void> => {
+        return LoadP.then(exports => exports.SettingsStore.setItem(key, value));
     },
-    removeItem: (_key: string): Promise<void> => {
-        throw createError('DUMMY');
+    removeItem: (key: string): Promise<void> => {
+        return LoadP.then(exports => exports.SettingsStore.removeItem(key));
     },
     clear: (): Promise<void> => {
-        throw createError('DUMMY');
+        return LoadP.then(exports => exports.SettingsStore.clear());
     }
 };

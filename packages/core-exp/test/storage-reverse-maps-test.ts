@@ -1,5 +1,4 @@
-/* eslint-disable no-await-in-loop, no-console, arrow-parens, @typescript-eslint/no-var-requires,
-   @typescript-eslint/no-unsafe-call */
+/* eslint-disable no-await-in-loop, no-console, arrow-parens, @typescript-eslint/no-unsafe-call */
 
 import {expect} from 'chai';
 
@@ -461,7 +460,9 @@ describe('Storage reverse map test', () => {
         expect(
             actualObjects.size,
             'Unexplained actualObjects entries left:\n' +
-                Array.from(actualObjects.entries()).map(([k, v]) => `${k} => ${v}`)
+                Array.from(actualObjects.entries()).map(
+                    ([k, v]) => `${k} => ${isString(v) ? v : 'ArrayBuffer'}`
+                )
         ).to.equal(0);
         expect(
             actualVersionMaps.size,

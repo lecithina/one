@@ -31,8 +31,7 @@
 import {getInstanceName} from './instance.js';
 import type {MessageHandlerCb} from './message-bus.js';
 import {createMessageBus} from './message-bus.js';
-import {PLATFORMS} from './platforms.js';
-import {platform} from './system/platform.js';
+import {isBrowser} from './system/platform.js';
 import type {AnyObject} from './util/object.js';
 import {isObject, isString} from './util/type-checks-basic.js';
 import type {ElementType} from './util/type-checks.js';
@@ -41,13 +40,6 @@ const MessageBus = createMessageBus('logger');
 
 // eslint-disable-next-line no-var,@typescript-eslint/no-unused-vars
 declare var WorkerGlobalScope: any;
-
-// Just requiring the module starts the server at its default values so that it can run as a
-// standalone script as well.
-// const isBrowser =
-//     (typeof window !== 'undefined' && getObjTypeName(window) === 'Window') ||
-//     (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope);
-const isBrowser = platform === PLATFORMS.BROWSER;
 
 /**
  * A selection of colors and text effects for console output.

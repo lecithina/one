@@ -1,44 +1,29 @@
 #!/usr/bin/env node
+
 /*
   eslint-disable
-  global-require,
-  no-await-in-loop,
   no-console,
-  require-jsdoc,
-  no-sync,
-  jsdoc/valid-types,
-  @typescript-eslint/explicit-function-return-type,
-  @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-unsafe-call
+  @typescript-eslint/explicit-function-return-type
  */
 
-'use strict';
+import {dirname, join} from 'path';
+import {fileURLToPath} from 'url';
 
-const {
-    copyPlatformSystemToSystemFolderIfExists,
-    removePlatformSystemFolders,
-    cwdEndsWith,
-    buildIfNotBuilt
-} = require('./_install-common');
-const {findHighestPkgJsonRefinioPlatform} = require('./_detect-platform');
+import {buildIfNotBuilt} from './_build-common.js';
 
 async function run() {
-    const system = (await findHighestPkgJsonRefinioPlatform()) || 'nodejs';
-
-    console.log(`########## one.core: Install (${system}) ##########`);
+    console.log('########## one.core: Install ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
-    await buildIfNotBuilt('commonjs');
-    await copyPlatformSystemToSystemFolderIfExists(system);
+    await buildIfNotBuilt();
 
-    if (await cwdEndsWith('node_modules/@refinio/one.core')) {
-        await removePlatformSystemFolders();
-    }
-
-    console.log(`########## one.core: End install (${system}) ##########\n`);
+    console.log('########## one.core: End install ##########\n');
 }
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+process.chdir(join(__dirname, '..'));
 
 run().catch(err => {
     console.log(err.message);

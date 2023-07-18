@@ -31,11 +31,13 @@
 import type {ChildProcess} from 'child_process';
 import {fork, spawn} from 'child_process';
 import {openSync} from 'fs';
-import {join} from 'path';
-import {URL} from 'url';
-
+import {dirname, join} from 'path';
+import {fileURLToPath, pathToFileURL, URL} from 'url';
 import type {default as WebSocket} from 'ws';
-import {Server as WebSocketServer} from 'ws';
+import {WebSocketServer} from 'ws';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 /**
  * @typedef {object} RegistrationRequestMsg
@@ -244,7 +246,7 @@ function broadcastMessageToGroup(
     }
 
     if (logMessages) {
-        log('Broadcast: ' + message);
+        log('Broadcast: ' + (isString(message) ? message : `ArrayBuffer [${message.byteLength}]`));
     }
 
     for (const memberWs of allMemberWs.values()) {
@@ -331,19 +333,16 @@ function onConnection(ws: WebSocket): void {
  * Start the communication server
  * @static
  * @param {object} [options]
- * @param {string} options.host
  * @param {number} options.port
  * @param {boolean} [options.silent=false]
  * @param {boolean} [options.logMsgs=false]
  * @returns {undefined}
  */
 export function start({
-    host = 'localhost',
     port = 8000,
     silent = false,
     logMsgs = false
 }: {
-    host?: string;
     port?: number;
     silent?: boolean;
     logMsgs?: boolean;
@@ -351,9 +350,9 @@ export function start({
     verbose = !silent;
     logMessages = logMsgs;
 
-    log(`Starting WebSocket server at ${host}:${port}`);
+    log(`Starting WebSocket server at ${port}`);
 
-    wss = new WebSocketServer({host, port});
+    wss = new WebSocketServer({port});
 
     wss.on('error', onWssError);
 
@@ -485,8 +484,8 @@ process.on('exit', () => {
 });
 
 // Started from the command line?
-// https://stackoverflow.com/a/45137096/544779
-if (require.main === module) {
+// https://stackoverflow.com/a/68848622/544779
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     if (
         process.argv.includes('h') ||
         process.argv.includes('-h') ||
@@ -544,7 +543,6 @@ if (require.main === module) {
         // whose only job is to ping-pong to keep the automatic shutdown delayed with each
         // successful pong.
         const keepAliveConnection = new WebSocketServer({
-            host: hostname,
             port: parseInt(port, 10) + 1
         });
         keepAliveConnection.on('connection', onKeepAliveConnection);
@@ -553,5 +551,5 @@ if (require.main === module) {
         resetAutoExitTimer();
     }
 
-    start({host: hostname, port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
+    start({port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
 }

@@ -1,28 +1,19 @@
 #!/usr/bin/env node
+
 /*
   eslint-disable
-  global-require,
-  no-await-in-loop,
   no-console,
-  require-jsdoc,
-  no-sync,
-  jsdoc/valid-types,
-  @typescript-eslint/explicit-function-return-type,
-  @typescript-eslint/no-use-before-define,
-  @typescript-eslint/no-var-requires,
-  @typescript-eslint/no-unsafe-call
+  @typescript-eslint/explicit-function-return-type
  */
 
-'use strict';
-
-const {buildIfNotBuilt} = require('./_install-common');
+import {buildIfNotBuilt} from './_build-common.js';
 
 async function run() {
     console.log('########## one.core: Prepare ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
 
-    await buildIfNotBuilt('commonjs');
+    await buildIfNotBuilt();
 
     console.log('########## one.core: End Prepare ##########\n');
 }

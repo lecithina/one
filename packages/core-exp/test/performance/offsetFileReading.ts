@@ -1,6 +1,5 @@
 /*
   eslint-disable
-  global-require,
   no-await-in-loop,
   no-console,
   require-jsdoc,
@@ -17,10 +16,13 @@
  */
 
 import {access, mkdir, open, readFile, rm, writeFile} from 'fs/promises';
-import {basename, join} from 'path';
-
+import {basename, dirname, join} from 'path';
+import {fileURLToPath} from 'url';
 import {createRandomSHA256Hash} from '../../lib/system/crypto-helpers.js';
 import {serializeWithType} from '../../lib/util/promise.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const TEST_DIR = join(__dirname, basename(__filename, '.js') + '.FILES');
 

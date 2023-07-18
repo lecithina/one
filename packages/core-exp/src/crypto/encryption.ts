@@ -20,7 +20,7 @@
  * @version 0.0.1
  */
 
-import * as tweetnacl from 'tweetnacl';
+import tweetnacl from 'tweetnacl';
 import {createError} from '../errors.js';
 import {deriveBinaryKey} from '../system/crypto-scrypt.js';
 

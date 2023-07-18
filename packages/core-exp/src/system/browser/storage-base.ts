@@ -29,7 +29,7 @@
  * In this module each function uses exactly one transaction, and each call produces a new one.
  * There are no transactions that spans across functions.
  *
- * IndexedDB transactions auto-commit when the last success/error callback fires and
+ * IndexedDB's transactions auto-commit when the last success/error callback fires and
  * that callback schedules no more requests. It is not related to scope of any variables
  * (also see {@link https://stackoverflow.com/a/10405196/544779}).
  *
@@ -82,23 +82,24 @@ export interface IndexedDBEvent {
     message: string;
 }
 
-import {createError} from '../errors.js';
-import type {HashTypes, Instance} from '../recipes.js';
+import {createError} from '../../errors.js';
+import type {HashTypes, Instance} from '../../recipes.js';
 import type {
     FileCreationStatus,
     InitStorageOptions,
     StorageDirTypes
-} from '../storage-base-common.js';
-import {CREATION_STATUS, STORAGE} from '../storage-base-common.js';
-import {getTypeFromMicrodata} from '../util/object.js';
-import type {OneEventSource, OneEventSourceConsumer} from '../util/one-event-source.js';
-import {createEventSource} from '../util/one-event-source.js';
-import {wait} from '../util/promise.js';
-import {stringify} from '../util/sorted-stringify.js';
-import {substrForceMemCopy} from '../util/string.js';
-import {isInteger, isString} from '../util/type-checks-basic.js';
-import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
-import {isHash} from '../util/type-checks.js';
+} from '../../storage-base-common.js';
+import {CREATION_STATUS, STORAGE} from '../../storage-base-common.js';
+import {getTypeFromMicrodata} from '../../util/object.js';
+import type {OneEventSource, OneEventSourceConsumer} from '../../util/one-event-source.js';
+import {createEventSource} from '../../util/one-event-source.js';
+import {wait} from '../../util/promise.js';
+import {stringify} from '../../util/sorted-stringify.js';
+import {substrForceMemCopy} from '../../util/string.js';
+import {isInteger, isString} from '../../util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from '../../util/type-checks.js';
+import {isHash} from '../../util/type-checks.js';
+import {getBaseDirOrName, setBaseDirOrName} from '../storage-base.js';
 import {
     _changeStoragePassword,
     decrypt,
@@ -113,9 +114,6 @@ import {
 // systems based on a filesystem simply use the
 const STORAGE_TYPES = Object.values(STORAGE);
 
-const DEFAULT_BASE_NAME = 'OneDB';
-
-let BASE_NAME: undefined | string;
 let DB: undefined | IDBDatabase;
 
 // "private" is always encrypted
@@ -151,44 +149,8 @@ export function shouldBeEncrypted(type: StorageDirTypes = STORAGE.OBJECTS): bool
 }
 
 /**
- * Set the base DB name, but it can only be set once. Calling this function again with a
- * different value than the first time causes an error. This exists for compatibility with the
- * node.js storage-base, where this is the base directory, and it can be set before storageInti
- * (instanceInit) for the SettingsStore. The browser SettingsStore uses localStorage and does
- * not require this information.
- * @static
- * @async
- * @param {string} [name=DEFAULT_BASE_NAME]
- * @returns {undefined}
- */
-export function setBaseDirOrName(name: string = DEFAULT_BASE_NAME): void {
-    if (BASE_NAME !== undefined && BASE_NAME !== name) {
-        throw createError('SB-SETDIR', {oldDir: BASE_NAME, newDir: name});
-    }
-
-    BASE_NAME = name;
-}
-
-/**
- * Used by module settings-store at least, meant for any module that needs to write outside and
- * above the instance storage directories under BASE_DIR/INSTANCE_ID/[objects|tmp|vmap|rmap|...].
- *
- * Also useful if setBaseDirOrName was called without a parameter, so that the default name was
- * used. In that case, if app code wants to find out that default, this function can be called.
- * @static
- * @returns {string}
- */
-export function getBaseDirOrName(): string {
-    if (BASE_NAME === undefined) {
-        throw createError('SB-NO-INIT1');
-    }
-
-    return BASE_NAME;
-}
-
-/**
  * **BROWSER ONLY**
- * This function is not part of the public ONE API. It is exported for other one.core system-browser
+ * This function is not part of the public ONE API. It is exported for other one.core browser
  * storage modules.
  * @internal
  * @static
@@ -322,7 +284,7 @@ function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolea
 export function initStorage({
     instanceIdHash,
     wipeStorage = false,
-    name = DEFAULT_BASE_NAME,
+    name,
     nHashCharsForSubDirs = 0,
     storageInitTimeout = 1000,
     encryptStorage = false,
@@ -343,7 +305,7 @@ export function initStorage({
 
         setBaseDirOrName(name);
 
-        const dbName = `${BASE_NAME}#${instanceIdHash}`;
+        const dbName = `${getBaseDirOrName()}#${instanceIdHash}`;
 
         // Note: Storage area "private" is always encrypted (browser), so we always have to set up and
         // load keys even if this is set to `false`.
@@ -526,7 +488,7 @@ export function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<v
                 }
 
                 // https://developer.mozilla.org/en-US/docs/Web/API/IDBFactory/deleteDatabase
-                const request = indexedDB.deleteDatabase(`${BASE_NAME}#${instanceIdHash}`);
+                const request = indexedDB.deleteDatabase(`${getBaseDirOrName()}#${instanceIdHash}`);
 
                 request.onerror = event => {
                     reject(event);
@@ -557,13 +519,18 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
         return isInstanceIdHashInStore(instanceIdHash);
     }
 
-    const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
-        if (db.name !== undefined) {
-            result.push(db.name.replace(BASE_NAME + '#', '') as SHA256IdHash<Instance>);
-        }
+    const presentIdHashes = (await indexedDB.databases()).reduce(
+        (result, db) => {
+            if (db.name !== undefined) {
+                result.push(
+                    db.name.replace(getBaseDirOrName() + '#', '') as SHA256IdHash<Instance>
+                );
+            }
 
-        return result;
-    }, [] as Array<SHA256IdHash<Instance>>);
+            return result;
+        },
+        [] as Array<SHA256IdHash<Instance>>
+    );
 
     const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
 
@@ -974,6 +941,7 @@ export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): 
  * without raising an exception. If the file was shorter so be it, in the context of our main use
  * case, which is to get the beginning of the microdata string of a ONE object in storage to
  * determine the type, this is not an error condition.
+ * @private
  * @static
  * @async
  * @param {string} filename
@@ -984,7 +952,7 @@ export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): 
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file
  * cannot be found, or `FileDeletedError`
  */
-export async function getNCharacters(
+async function getNCharacters(
     filename: string,
     position: number = 0,
     length: number = 256
