@@ -269,7 +269,6 @@
                 )
             )
                 .then((res) => {
-                    console.log(res);
                     mocha.checkLeaks();
                     mocha.globals([]);
                     mocha.run();
