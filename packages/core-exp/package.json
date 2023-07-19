@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
@@ -30,6 +30,7 @@
         "README.md",
         "doc/**",
         "lib/**",
+        "@OneObjectInterfaces.d.ts",
         "scripts/_build-common.js",
         "scripts/build.js",
         "scripts/install.js",
