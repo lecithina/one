@@ -360,8 +360,8 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             WebsocketObj.promise,
             exporterTracker.promise
         ]);
-    } catch (_err) {
-        // Ignore
+    } catch (err) {
+        MessageBus.send('log', `[${WebsocketObj.connId}] EXPORTER - DONE WITH ERROR`, err);
     } finally {
         MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT EXPORTER PROMISE - DONE`);
 
