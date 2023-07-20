@@ -374,6 +374,8 @@ export async function createChumImporter({
         // HOWEVER, we don't want to throw the error yet because whatever recipes we got should
         // be saved first.
         importerError = err;
+
+        MessageBus.send('log', `[${WebsocketObj.connId}] IMPORTER - DONE WITH ERROR`, err);
     } finally {
         MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT IMPORTER PROMISE - DONE`);
 
