@@ -253,11 +253,18 @@ async function init(
 
     await checkProtocolVersions(connection);
 
+    // Tp get the exact same Chum ID on both sides we order ID properties "instance" (name) and
+    // "person" in the same way on both sides. Of course, this means the position in the tuple
+    // no longer provides the information about which is the remote and which is the local info.
+    const order = localInstanceName < remoteInstanceName;
+
     const chumObj: Chum = {
         $type$: 'Chum',
         name: chumName,
-        instance: [localInstanceName, remoteInstanceName],
-        person: [remotePersonId, localPersonId],
+        instance: order
+            ? [localInstanceName, remoteInstanceName]
+            : [remoteInstanceName, localInstanceName],
+        person: order ? [localPersonId, remotePersonId] : [remotePersonId, localPersonId],
         highestRemoteTimestamp: 0,
         // The importer and exporter are configured below to add their transfers directly to
         // these arrays
