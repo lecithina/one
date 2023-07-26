@@ -50,8 +50,8 @@ import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 
 import type {AccessibleRootsRequestOptions} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
-import {mergeCRDTData} from './crdt.js';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
+import {mergeCRDTData} from './crdt.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
@@ -79,13 +79,13 @@ import {
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {exists, writeUTF8TextFile} from './system/storage-base.js';
 import {concatArrays} from './util/function.js';
-import {isIdObjMicrodata} from './util/object.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {isIdObjMicrodata} from './util/object.js';
 import type {TrackingPromiseObj} from './util/promise.js';
 import {createTrackingPromise} from './util/promise.js';
+import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isFileCreationResult} from './util/type-checks.js';
-import {isString} from './util/type-checks-basic.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer-request-functions');
@@ -306,8 +306,6 @@ export function createRequestFunctions(
             throw createError('CIRF-GOR3', {obj});
         }
 
-        await waitForDependencies(obj);
-
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Request the CRDT meta-object and write the merged result in the version map
@@ -340,6 +338,8 @@ export function createRequestFunctions(
                 timestamp: metaObjResult.timestamp
             } as AnyObjectCreation<T>;
         }
+
+        await waitForDependencies(obj);
 
         return isVersionedObject(obj)
             ? (storeVersionedObjectWithMicrodata(
@@ -472,6 +472,9 @@ export function createRequestFunctions(
             'debug',
             `[${connId}] sendGet[C|B]lobRequest for ${hash} (CLOB flag: ${clob})`
         );
+
+        // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
+        //  microdata (at all)
 
         // Default: undefined, which leads to binary streams (ArrayBuffer chunks)
         let encoding;
