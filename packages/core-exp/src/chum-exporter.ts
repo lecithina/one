@@ -255,9 +255,14 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     // report any problems to us. In our context they work for the customer, i.e. the remote
     // instance sending requests to us. We want to remain in control of them overall.
     function onServiceError(err: Error): void {
+        // ORIGINAL COMMENT
         // No logError() here because this happens at the end of the create() function which
         // "await"s the promise
-        exporterTracker.reject(err);
+        // NEW COMMENT
+        // Erik proposes not to end the exporter. We have problems with missing transactions, so
+        // that we may end up with an (CRDT-able) object written without its metadata object.
+        // Current proposal: Let's just continue to run the chum.
+        logError(err);
     }
 
     // Create an exception-intercepting wrapper function for functions we manage but that
