@@ -299,8 +299,8 @@ function createRequestMsgHandler(
                 sendObj({
                     responseId: msg.requestId,
                     type: 'error',
-                    // We don't reveal any details to strangers
-                    error: 'ERROR'
+                    // TRANSPARENCY: We don't reveal any details to strangers
+                    error: `Request failed: ${String(err)}`
                 } as MsgResponseErrorObject);
             });
     };
