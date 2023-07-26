@@ -306,6 +306,8 @@ export function createRequestFunctions(
             throw createError('CIRF-GOR3', {obj});
         }
 
+        await waitForDependencies(obj);
+
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Request the CRDT meta-object and write the merged result in the version map
@@ -338,8 +340,6 @@ export function createRequestFunctions(
                 timestamp: metaObjResult.timestamp
             } as AnyObjectCreation<T>;
         }
-
-        await waitForDependencies(obj);
 
         return isVersionedObject(obj)
             ? (storeVersionedObjectWithMicrodata(
