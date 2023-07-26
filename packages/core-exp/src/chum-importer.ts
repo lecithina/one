@@ -300,8 +300,12 @@ export async function createChumImporter({
 
     // End condition #3
     function onDecoupledProcessingError(err: Error): void {
-        // No logError() here because this happens at the end of this function
-        importerTracker.reject(err);
+        if (err.name === 'RemoteError') {
+            logError(err);
+        } else {
+            // No logError() here because this happens at the end of this function
+            importerTracker.reject(err);
+        }
     }
 
     const RequestFunctions = createRequestFunctions(WebsocketObj.send, WebsocketObj.connId);
