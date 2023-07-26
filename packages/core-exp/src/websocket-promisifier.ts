@@ -455,8 +455,9 @@ export function createWebsocketPromisifier(
             }
         } catch (err) {
             MessageBus.send('error', err);
-            // No details are sent across the wire
-            connection.close('Internal Error');
+
+            // TRANSPARENCY: Added error reason
+            connection.close(`onMsgHandler error: ${String(err)}`);
         }
     }
 

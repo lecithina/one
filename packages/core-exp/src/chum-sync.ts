@@ -379,7 +379,10 @@ async function init(
         // exporter and importer are done (their promises resolved but the websocket connection
         // still is there). This function is synchronous, its possibly asynchronous effect is
         // reflected by the websocket connection's tracking promise.
-        connection.close('Chum ended');
+        // TRANSPARENCY: Added connection id and length of errors
+        connection.close(
+            `Chum ended - connId [${connection.connId}], errors: [${chumObj.errors.length}]`
+        );
 
         try {
             chumObj.statistics = await connection.promise;
