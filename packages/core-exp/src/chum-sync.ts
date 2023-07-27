@@ -61,6 +61,7 @@
 
 /**
  * @typedef {object} ChumSyncOptions
+ * @property {WebsocketPromisifierAPI} connection - A WebSocket promisifier API object
  * @property {SHA256IdHash} localPersonId - The ID hash of the owner of the local instance the
  * chum is exchanging data with. This does not have to be the main instance but some anonymous
  * ID, so we cannot simply query the instance for the main instance's Person ID
