@@ -202,9 +202,9 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
             stream.on('data', (data: Buffer) => {
                 // The last chunk does not use the full buffer size. slice()
                 // creates a copy, that's why we only do this when necessary.
-                if (data.byteOffset !== 0 || data.length < data.buffer.byteLength) {
+                if (data.byteOffset !== 0 || data.byteLength < data.buffer.byteLength) {
                     onDataEvents.dispatch(
-                        data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as any
+                        data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as any
                     );
                 } else {
                     onDataEvents.dispatch(data.buffer as any);
