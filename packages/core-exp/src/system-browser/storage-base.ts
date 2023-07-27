@@ -557,13 +557,16 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
         return isInstanceIdHashInStore(instanceIdHash);
     }
 
-    const presentIdHashes = (await indexedDB.databases()).reduce((result, db) => {
-        if (db.name !== undefined) {
-            result.push(db.name.replace(BASE_NAME + '#', '') as SHA256IdHash<Instance>);
-        }
+    const presentIdHashes = (await indexedDB.databases()).reduce(
+        (result, db) => {
+            if (db.name !== undefined) {
+                result.push(db.name.replace(BASE_NAME + '#', '') as SHA256IdHash<Instance>);
+            }
 
-        return result;
-    }, [] as Array<SHA256IdHash<Instance>>);
+            return result;
+        },
+        [] as Array<SHA256IdHash<Instance>>
+    );
 
     const foundInstance = presentIdHashes.find(idHash => idHash === instanceIdHash);
 
@@ -1195,10 +1198,10 @@ export function listAllReverseMapNames(prefix?: string): Promise<string[]> {
  * @static
  * @async
  * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
+ * @returns {Promise<string>} The type string of the given microdata object, or 'BLOB' or 'CLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
+export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string> {
     let firstChars;
 
     try {
