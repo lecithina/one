@@ -26,6 +26,7 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
+import {isUtf8} from 'buffer';
 import {constants, createReadStream} from 'fs';
 import {
     access,
@@ -73,10 +74,13 @@ const DEFAULT_STORAGE_DIRECTORY = 'OneDB';
  * @private
  * @type {object}
  */
-const STORAGE_DIRS = Object.values(STORAGE).reduce((accumulator, type) => {
-    accumulator[type] = '';
-    return accumulator;
-}, {} as Record<StorageDirTypes, string>);
+const STORAGE_DIRS = Object.values(STORAGE).reduce(
+    (accumulator, type) => {
+        accumulator[type] = '';
+        return accumulator;
+    },
+    {} as Record<StorageDirTypes, string>
+);
 
 /**
  * The directory given to initInstance() that holds all instance directories. The directory for
@@ -740,8 +744,8 @@ function getNCharacters(
         }
 
         const stream = createReadStream(normalizeFilename(filename), {
-            encoding: 'utf8',
-            start: position
+            start: position,
+            end: position + length
         });
 
         stream.on('error', (err: NodeJS.ErrnoException) => {
@@ -758,16 +762,17 @@ function getNCharacters(
             }
         });
 
-        stream.on('readable', () => {
-            let content = '';
-            let chunk: string;
+        let content = '';
 
-            while (content.length < length && (chunk = stream.read()) !== null) {
-                content += chunk;
+        stream.on('data', (chunk: Buffer) => {
+            if (isUtf8(chunk)) {
+                content += chunk.toString('utf8');
+            } else {
+                return reject(createError('SB-RD-NOSTR', {filename}));
             }
-
-            return resolve(content);
         });
+
+        stream.on('end', () => resolve(content));
     });
 }
 
@@ -885,8 +890,19 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
  * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
-    const firstChars = await getNCharacters(hash);
+export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string> {
+    let firstChars;
+
+    try {
+        firstChars = await getNCharacters(hash);
+    } catch (err) {
+        if (err.code === 'SB-RD-NOSTR') {
+            return 'BLOB';
+        }
+
+        throw err;
+    }
+
     return getTypeFromMicrodata(firstChars);
 }
 
