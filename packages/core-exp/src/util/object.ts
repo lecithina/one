@@ -14,7 +14,7 @@
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 
 import {createError} from '../errors.js';
-import {BINARY} from '../object-recipes.js';
+import {UTF8} from '../object-recipes.js';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from '../object-to-microdata.js';
 import type {OneIdObjectTypes, OneObjectTypes, OneVersionedObjectTypes} from '../recipes.js';
 import {createCryptoHash} from '../system/crypto-helpers.js';
@@ -127,16 +127,16 @@ export async function calculateIdHashOfObj<T extends OneVersionedObjectTypes | O
  * @static
  * @param {string} microdata - A ONE microdata object, or the part of it at the beginning. Only
  * the full opening <span> tag up to and including its ">" closing character are needed and used.
- * @returns {(string|'BLOB')} The type string of the given microdata object, the type string
- * plus " [ID]" if it is an ID object, or 'BLOB' if the given string does not look like ONE
+ * @returns {string} The type string of the given microdata object, the type string
+ * plus " [ID]" if it is an ID object, or 'CLOB' if the given string does not look like ONE
  * object microdata
  */
-export function getTypeFromMicrodata(microdata: string): string | 'BLOB' {
+export function getTypeFromMicrodata(microdata: string): string {
     const isIdObj = isIdObjMicrodata(microdata);
     const MatchStr = isIdObj ? ID_OBJ_MICRODATA_START : MICRODATA_START;
 
     if (!microdata.startsWith(MatchStr)) {
-        return BINARY;
+        return UTF8;
     }
 
     // Extracts the TYPE string from the opening span tag:
