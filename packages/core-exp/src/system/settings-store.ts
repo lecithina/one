@@ -20,15 +20,15 @@ import type {AnyObject} from '../util/object.js';
 
 export const SettingsStore: SettingStoreApi = {
     getItem: (_key: string): Promise<string | AnyObject | undefined> => {
-        throw createError('DUMMY');
+        throw createError('DUMMY-ERROR');
     },
     setItem: (_key: string, _value: string | AnyObject): Promise<void> => {
-        throw createError('DUMMY');
+        throw createError('DUMMY-ERROR');
     },
     removeItem: (_key: string): Promise<void> => {
-        throw createError('DUMMY');
+        throw createError('DUMMY-ERROR');
     },
     clear: (): Promise<void> => {
-        throw createError('DUMMY');
+        throw createError('DUMMY-ERROR');
     }
 };
