@@ -59,16 +59,16 @@ export interface LinkedObjectsHashList {
  * hiding information (how many links to the same hash there are).
  * @global
  * @typedef {object} LinkedObjectsHashAndItempropList
- * @property {Array<{itemprop:string,hash:SHA256Hash}>} references
- * @property {Array<{itemprop:string,hash:SHA256IdHash}>} idReferences
- * @property {Array<{itemprop:string,hash:SHA256Hash<'BLOB'>}>} blobs
- * @property {Array<{itemprop:string,hash:SHA256Hash<'CLOB'>}>} clobs
+ * @property {Array<{itemprop:string,hash:SHA256Hash,rule:RecipeRule}>} references
+ * @property {Array<{itemprop:string,hash:SHA256IdHash,rule:RecipeRule}>} idReferences
+ * @property {Array<{itemprop:string,hash:SHA256Hash<'BLOB'>,rule:RecipeRule}>} blobs
+ * @property {Array<{itemprop:string,hash:SHA256Hash<'CLOB'>,rule:RecipeRule}>} clobs
  */
 export interface LinkedObjectsHashAndItempropList {
-    references: Array<{itemprop: string; hash: SHA256Hash}>;
-    idReferences: Array<{itemprop: string; hash: SHA256IdHash}>;
-    blobs: Array<{itemprop: string; hash: SHA256Hash<BLOB>}>;
-    clobs: Array<{itemprop: string; hash: SHA256Hash<CLOB>}>;
+    references: Array<{itemprop: string; hash: SHA256Hash; rule: RecipeRule}>;
+    idReferences: Array<{itemprop: string; hash: SHA256IdHash; rule: RecipeRule}>;
+    blobs: Array<{itemprop: string; hash: SHA256Hash<BLOB>; rule: RecipeRule}>;
+    clobs: Array<{itemprop: string; hash: SHA256Hash<CLOB>; rule: RecipeRule}>;
 }
 
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
@@ -303,7 +303,7 @@ function getListNameFromRule(
  */
 function findInObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    listEntryCreatorFn: (itemprop: string, hash: SHA256Hash | SHA256IdHash) => any
+    listEntryCreatorFn: (itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => any
 ): {
     references: any[];
     idReferences: any[];
@@ -326,7 +326,7 @@ function findInObject(
             return;
         }
 
-        linkLists[listName].push(listEntryCreatorFn(itemprop, hash));
+        linkLists[listName].push(listEntryCreatorFn(itemprop, hash, rule));
     }
 
     iterateObjectUsingRecipe(obj, recipe.rule, collector);
@@ -365,8 +365,9 @@ export function findLinkedHashesInObject(
 export function findLinkedHashesAndItempropsInObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>
 ): LinkedObjectsHashAndItempropList {
-    return findInObject(obj, (itemprop, hash) => ({
+    return findInObject(obj, (itemprop, hash, rule) => ({
         itemprop,
-        hash
+        hash,
+        rule
     }));
 }
