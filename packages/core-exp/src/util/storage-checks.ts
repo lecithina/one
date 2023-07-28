@@ -11,7 +11,14 @@
  */
 
 import {createError} from '../errors.js';
-import type {BLOB, HashTypes} from '../recipes.js';
+import type {
+    BLOB,
+    CLOB,
+    HashTypes,
+    OneObjectTypeNames,
+    OneVersionedObjectTypeNames
+} from '../recipes.js';
+import {type RecipeRule} from '../recipes.js';
 import {readBlobAsArrayBuffer} from '../storage-blob.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import {getIdObject} from '../storage-versioned-objects.js';
@@ -32,6 +39,37 @@ export interface StorageCheckStatistics {
 
 let checkIsRunning = false;
 
+const RefTypes = new Set(['referenceToObj', 'referenceToId', 'referenceToBlob', 'referenceToClob']);
+
+function getAllowedTypesFromRule(
+    itemtype: RecipeRule['itemtype']
+): Set<OneObjectTypeNames | OneVersionedObjectTypeNames | '*'> {
+    // The Error conditions should never happen, since this function should only be called for
+    // already found references to objects or to ID objects.
+
+    if (!itemtype) {
+        throw createError('USC-GATFR1');
+    }
+
+    if (itemtype.type === 'array') {
+        return getAllowedTypesFromRule(itemtype.item);
+    }
+
+    if (itemtype.type === 'bag') {
+        return getAllowedTypesFromRule(itemtype.item);
+    }
+
+    if (itemtype.type === 'set') {
+        return getAllowedTypesFromRule(itemtype.item);
+    }
+
+    if (itemtype.type === 'referenceToObj' || itemtype.type === 'referenceToId') {
+        return itemtype.allowedTypes;
+    }
+
+    throw createError('USC-GATFR2');
+}
+
 /**
  * Function to check storage integrity of storage space "objects". It iterates over all files
  * and checks if all linked hashs exist and are readable, and if all links have the correct tyoe
@@ -50,6 +88,65 @@ export async function checkAllObjectHashes(
         issueList.push(msg);
         Stats.problems.set(hash, issueList);
         onProblemCb(msg);
+    }
+
+    async function handleBlob(fileHash: SHA256Hash<BLOB>): Promise<void> {
+        Stats.nrBlobsVisited += 1;
+
+        try {
+            // TEST if it's possible to read the file (test for corruption)
+            await readBlobAsArrayBuffer(fileHash);
+        } catch (err) {
+            addProblem(fileHash, `${fileHash} (BLOB) ERROR: ${err.message}`);
+        }
+    }
+
+    async function handleClob(fileHash: SHA256Hash<CLOB>): Promise<void> {
+        Stats.nrClobsVisited += 1;
+
+        try {
+            // TEST if it's possible to read the file (test for corruption)
+            await readUTF8TextFile(fileHash);
+        } catch (err) {
+            addProblem(fileHash, `${fileHash} (CLOB) ERROR: ${err.message}`);
+        }
+    }
+
+    // TODO Check reverse maps and, for versioned and for ID objects, version maps
+
+    async function handleIdObject(fileHash: SHA256IdHash, type: string): Promise<void> {
+        Stats.nrIdObjectsVisited += 1;
+
+        try {
+            const obj = await getIdObject(fileHash);
+            const deps = findLinkedHashesAndItempropsInObject(obj);
+
+            for (const {hash, rule} of deps.references) {
+                const depObj = await getObject(hash);
+                const allowedTypes = getAllowedTypesFromRule(rule.itemtype);
+
+                if (!allowedTypes.has('*') && !allowedTypes.has(depObj.$type$)) {
+                    addProblem(
+                        fileHash,
+                        `${fileHash} (${type}) Referenced object ${hash} has type ` +
+                            `"${depObj.$type$}". Allowed are ${[...allowedTypes]}.`
+                    );
+                }
+            }
+        } catch (err) {
+            addProblem(fileHash, `${fileHash} (${type}) ERROR: ${err.message}`);
+        }
+    }
+
+    async function handleObject(fileHash: SHA256Hash, type: string): Promise<void> {
+        Stats.nrIdObjectsVisited += 1;
+
+        try {
+            const obj = await getObject(fileHash);
+            const deps = findLinkedHashesAndItempropsInObject(obj);
+        } catch (err) {
+            addProblem(fileHash, `${fileHash} (${type}) ERROR: ${err.message}`);
+        }
     }
 
     if (checkIsRunning) {
@@ -79,59 +176,19 @@ export async function checkAllObjectHashes(
 
     const hashes = await listAllObjectHashes();
 
-    for (const hash of hashes) {
+    for (const fileHash of hashes) {
         Stats.nrFilesVisited += 1;
 
-        const type = await getFileType(hash);
+        const type = await getFileType(fileHash);
 
         if (type === 'BLOB') {
-            Stats.nrBlobsVisited += 1;
-
-            try {
-                // TEST if it's possible to read the file (test for corruption)
-                await readBlobAsArrayBuffer(hash as SHA256Hash<BLOB>);
-            } catch (err) {
-                addProblem(hash, `${hash} (${type}): Problem attempting to read: ${err.message}`);
-            }
-
-            continue;
-        }
-
-        if (type === 'CLOB') {
-            Stats.nrClobsVisited += 1;
-
-            try {
-                // TEST if it's possible to read the file (test for corruption)
-                await readUTF8TextFile(hash);
-            } catch (err) {
-                addProblem(hash, `${hash} (${type}): Problem attempting to read: ${err.message}`);
-            }
-
-            continue;
-        }
-
-        // TODO Check reverse maps and, for versioned and for ID objects, version maps
-
-        if (type.endsWith(' [ID]')) {
-            Stats.nrIdObjectsVisited += 1;
-
-            try {
-                const obj = await getIdObject(hash as SHA256IdHash);
-                const deps = findLinkedHashesAndItempropsInObject(obj);
-            } catch (err) {
-                addProblem(hash, `${hash} (${type}): Problem attempting to read: ${err.message}`);
-            }
-
-            continue;
-        }
-
-        Stats.nrIdObjectsVisited += 1;
-
-        try {
-            const obj = await getObject(hash as SHA256Hash);
-            const deps = findLinkedHashesAndItempropsInObject(obj);
-        } catch (err) {
-            addProblem(hash, `${hash} (${type}): Problem attempting to read: ${err.message}`);
+            await handleBlob(fileHash as SHA256Hash<BLOB>);
+        } else if (type === 'CLOB') {
+            await handleClob(fileHash as SHA256Hash<CLOB>);
+        } else if (type.endsWith(' [ID]')) {
+            await handleIdObject(fileHash as SHA256IdHash, type);
+        } else {
+            await handleObject(fileHash as SHA256Hash, type);
         }
     }
 
