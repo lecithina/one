@@ -68,11 +68,11 @@ export async function initStorage({
     encryptStorage = false,
     secretForStorageKey
 }: InitStorageOptions): Promise<void> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 export function closeStorage(): void {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -89,7 +89,7 @@ export function closeStorage(): void {
  * @returns {undefined}
  */
 export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -102,7 +102,7 @@ export function setBaseDirOrName(dir: string = DEFAULT_STORAGE_DIRECTORY): void 
  * @returns {string}
  */
 export function getBaseDirOrName(): string {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -113,7 +113,7 @@ export function getBaseDirOrName(): string {
  * @returns {Promise<void>}
  */
 export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -122,7 +122,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -140,7 +140,7 @@ export async function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -170,7 +170,7 @@ export async function readTextFileSection(
     length: number,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -191,7 +191,7 @@ export async function writeUTF8TextFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -212,7 +212,7 @@ export async function writeUTF8SystemMapFile(
     filename: string,
     type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -234,7 +234,7 @@ export async function appendUTF8SystemMapFile(
     filename: string,
     type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -254,7 +254,7 @@ export async function appendUTF8SystemMapFile(
  * @returns {Promise<ArrayBuffer>}
  */
 export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -265,7 +265,7 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
  * @returns {Promise<void>}
  */
 export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -291,7 +291,7 @@ export async function getNCharacters(
     position: number = 0,
     length: number = 256
 ): Promise<string> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -306,7 +306,7 @@ export async function exists(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<boolean> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -334,7 +334,7 @@ export async function fileSize(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<number> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -343,7 +343,7 @@ export async function fileSize(
  * @returns {Promise<SHA256Hash[]>}
  */
 export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash>> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -352,7 +352,7 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
  * @returns {Promise<SHA256IdHash[]>}
  */
 export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -362,7 +362,7 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
  * @returns {Promise<string[]>}
  */
 export async function listAllReverseMapNames(prefix?: string): Promise<string[]> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -375,7 +375,7 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
  * if the given string does not look like ONE object microdata
  */
 export async function getFileType(hash: SHA256Hash<HashTypes> | SHA256IdHash): Promise<string> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -389,5 +389,5 @@ export async function getFileType(hash: SHA256Hash<HashTypes> | SHA256IdHash): P
  * @returns {Promise<void>}
  */
 export async function changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }

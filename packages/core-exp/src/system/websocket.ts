@@ -22,5 +22,5 @@ import {createError} from '../errors.js';
  * @returns {WebSocket}
  */
 export function createWebSocket(url: string): WebSocket {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }

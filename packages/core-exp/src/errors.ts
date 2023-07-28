@@ -16,14 +16,16 @@
 import {stringifyWithCircles} from './util/sorted-stringify.js';
 import {isObject, isString} from './util/type-checks-basic.js';
 
+const ERROR_CODE_REGEXP = /^[A-Z2]+(-[A-Z][A-Z0-9]*)+$/;
+
 const ERRORS = {
-    DUMMY:
+    'DUMMY-ERROR':
         'This is a dummy error in stub functions in system code files only used during ' +
         'development. If this error shows up the application was not build correctly.',
 
-    ERROR_ERROR:
+    'ERROR-ERROR':
         'THE ERROR MESSAGE ITSELF HAS A PROBLEM:\n\n' +
-        'The createError() 2nd parameter has an object property "name" that would\n' +
+        'The createError(...) 2nd parameter has an object property "name" that would\n' +
         'set the Error object\'s "name" property. However, it does not seem to be a\n' +
         'valid name for an Error (it should be a CamelCaseError string that ends' +
         'with "Error").\n\n' +
@@ -586,9 +588,15 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
  * @returns {Error}
  */
 export function createError(
-    code: ERROR_CODES | string,
+    code: string,
     additionalProps?: Readonly<Record<string, any>> | null
 ): Error & {code: ERROR_CODES} {
+    if (!ERROR_CODE_REGEXP.test(code)) {
+        throw new TypeError(
+            `Error code "${code}" does not match RegExp ${ERROR_CODE_REGEXP.toString()}`
+        );
+    }
+
     const err = new Error() as Error & {code: ERROR_CODES};
     const txt = ERRORS[code as ERROR_CODES] || code;
 
@@ -622,7 +630,7 @@ export function createError(
             additionalProps.name !== undefined &&
             (!isString(additionalProps.name) || !additionalProps.name.endsWith('Error'))
         ) {
-            err.message = txtReplace(ERRORS.ERROR_ERROR, {additionalProps, msg: err.message});
+            err.message = txtReplace(ERRORS['ERROR-ERROR'], {additionalProps, msg: err.message});
         }
     } else {
         err.message = `${code}: ${txt}`;

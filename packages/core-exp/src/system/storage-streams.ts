@@ -63,7 +63,7 @@ export function createFileReadStream(
     hash: SHA256Hash<HashTypes>,
     encoding?: undefined | 'base64' | 'utf8'
 ): SimpleReadStream {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 export function createFileWriteStream(): SimpleWriteStream<undefined>;
@@ -107,5 +107,5 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     type?: StorageDirTypes
 ): SimpleWriteStream<E> {
     // Generate a random name for the temporary file by creating a random number sequence of
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }

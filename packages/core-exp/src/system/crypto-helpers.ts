@@ -28,7 +28,7 @@ import type {SHA256Hash} from '../util/type-checks.js';
 export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -62,7 +62,7 @@ export function createCryptoHash<T extends OneObjectTypes | CLOB>(
  * @returns {Promise<string>} A random string
  */
 export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
 
 /**
@@ -72,5 +72,5 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * @returns {Promise<SHA256Hash>}
  */
 export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {
-    throw createError('DUMMY');
+    throw createError('DUMMY-ERROR');
 }
