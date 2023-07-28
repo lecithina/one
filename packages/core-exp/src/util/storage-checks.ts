@@ -23,6 +23,7 @@ import {readBlobAsArrayBuffer} from '../storage-blob.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import {getIdObject} from '../storage-versioned-objects.js';
 import {getFileType, listAllObjectHashes, readUTF8TextFile} from '../system/storage-base.js';
+import type {LinkedObjectsHashAndItempropList} from './object-find-links.js';
 import {findLinkedHashesAndItempropsInObject} from './object-find-links.js';
 import {createReadonlyTrackingObj} from './object.js';
 import {isFunction} from './type-checks-basic.js';
@@ -38,8 +39,6 @@ export interface StorageCheckStatistics {
 }
 
 let checkIsRunning = false;
-
-const RefTypes = new Set(['referenceToObj', 'referenceToId', 'referenceToBlob', 'referenceToClob']);
 
 function getAllowedTypesFromRule(
     itemtype: RecipeRule['itemtype']
@@ -112,6 +111,44 @@ export async function checkAllObjectHashes(
         }
     }
 
+    async function checkObjectRefs(
+        fileHash: SHA256Hash | SHA256IdHash,
+        type: string,
+        refs: LinkedObjectsHashAndItempropList['references']
+    ): Promise<void> {
+        for (const {hash, rule} of refs) {
+            const depObj = await getObject(hash);
+            const allowedTypes = getAllowedTypesFromRule(rule.itemtype);
+
+            if (!allowedTypes.has('*') && !allowedTypes.has(depObj.$type$)) {
+                addProblem(
+                    fileHash,
+                    `${fileHash} (${type}) Referenced object ${hash} has type ` +
+                        `"${depObj.$type$}". Allowed are ${[...allowedTypes]}.`
+                );
+            }
+        }
+    }
+
+    async function checkIdObjectRefs(
+        fileHash: SHA256Hash | SHA256IdHash,
+        type: string,
+        refs: LinkedObjectsHashAndItempropList['idReferences']
+    ): Promise<void> {
+        for (const {hash, rule} of refs) {
+            const depObj = await getIdObject(hash);
+            const allowedTypes = getAllowedTypesFromRule(rule.itemtype);
+
+            if (!allowedTypes.has('*') && !allowedTypes.has(depObj.$type$)) {
+                addProblem(
+                    fileHash,
+                    `${fileHash} (${type}) Referenced object ${hash} has type ` +
+                        `"${depObj.$type$}". Allowed are ${[...allowedTypes]}.`
+                );
+            }
+        }
+    }
+
     // TODO Check reverse maps and, for versioned and for ID objects, version maps
 
     async function handleIdObject(fileHash: SHA256IdHash, type: string): Promise<void> {
@@ -121,17 +158,15 @@ export async function checkAllObjectHashes(
             const obj = await getIdObject(fileHash);
             const deps = findLinkedHashesAndItempropsInObject(obj);
 
-            for (const {hash, rule} of deps.references) {
-                const depObj = await getObject(hash);
-                const allowedTypes = getAllowedTypesFromRule(rule.itemtype);
+            await checkObjectRefs(fileHash, type, deps.references);
+            await checkIdObjectRefs(fileHash, type, deps.idReferences);
 
-                if (!allowedTypes.has('*') && !allowedTypes.has(depObj.$type$)) {
-                    addProblem(
-                        fileHash,
-                        `${fileHash} (${type}) Referenced object ${hash} has type ` +
-                            `"${depObj.$type$}". Allowed are ${[...allowedTypes]}.`
-                    );
-                }
+            for (const {hash} of deps.blobs) {
+                await handleBlob(hash);
+            }
+
+            for (const {hash} of deps.clobs) {
+                await handleClob(hash);
             }
         } catch (err) {
             addProblem(fileHash, `${fileHash} (${type}) ERROR: ${err.message}`);
@@ -144,6 +179,17 @@ export async function checkAllObjectHashes(
         try {
             const obj = await getObject(fileHash);
             const deps = findLinkedHashesAndItempropsInObject(obj);
+
+            await checkObjectRefs(fileHash, type, deps.references);
+            await checkIdObjectRefs(fileHash, type, deps.idReferences);
+
+            for (const {hash} of deps.blobs) {
+                await handleBlob(hash);
+            }
+
+            for (const {hash} of deps.clobs) {
+                await handleClob(hash);
+            }
         } catch (err) {
             addProblem(fileHash, `${fileHash} (${type}) ERROR: ${err.message}`);
         }
