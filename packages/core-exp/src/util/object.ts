@@ -234,6 +234,9 @@ export function createReadonlyTrackingObj<T extends AnyObject>(
                             findIndex: a.findIndex.bind(a)
                         } as readonly any[];
 
+                        // Add support for array-like numeric index access, and instead of
+                        // silently doing nothing, throw an error when somebody attempts to
+                        // write to an array item (e.g. arr[2] = 'value').
                         return new Proxy(trackingA, {
                             get(_target, prop, _receiver) {
                                 if (isSymbol(prop)) {
