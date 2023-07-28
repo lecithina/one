@@ -102,7 +102,9 @@ const refTestObj: OneTest$ReferenceTest = {
     ]
 };
 
-// @todo implement more complex tests for this
+// TODO implement more complex tests for this. ESPECIALLY deeper nested ones. Right now all
+//  returned results are on the top level. Hash links deeper than top level have the format
+//  "prop1.prop2.prop3" in "itemprop".
 
 describe('Object find references tests', () => {
     // Make sure the test file about to be created does not exist yet. We can just
