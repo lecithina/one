@@ -19,6 +19,7 @@ import {convertObjToIdMicrodata, convertObjToMicrodata} from '../object-to-micro
 import type {OneIdObjectTypes, OneObjectTypes, OneVersionedObjectTypes} from '../recipes.js';
 import {createCryptoHash} from '../system/crypto-helpers.js';
 import {substrForceMemCopy} from './string.js';
+import {isSymbol} from './type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 /**
@@ -195,6 +196,94 @@ export function createReadonlyTrackingObj<T extends AnyObject>(
                 get: () => {
                     if (BASIC_TYPES.has(typeof obj[key]) || includeMutableReferences) {
                         return obj[key];
+                    }
+
+                    if (Array.isArray(obj[key] as any)) {
+                        const a = obj[key] as any[];
+                        const trackingA = {
+                            [Symbol.iterator]: a[Symbol.iterator].bind(a),
+                            [Symbol.unscopables]: a[Symbol.unscopables],
+                            get [Symbol.toStringTag]() {
+                                return 'ReadonlyArray';
+                            },
+                            toString: a.toString.bind(a),
+                            entries: a.entries.bind(a),
+                            keys: a.keys.bind(a),
+                            values: a.values.bind(a),
+                            // [n]: () => a[n];
+                            length: a.length,
+                            concat: a.concat.bind(a),
+                            join: a.join.bind(a),
+                            slice: a.slice.bind(a),
+                            indexOf: a.indexOf.bind(a),
+                            lastIndexOf: a.lastIndexOf.bind(a),
+                            every: a.every.bind(a),
+                            some: a.some.bind(a),
+                            forEach: a.forEach.bind(a),
+                            map: a.map.bind(a),
+                            filter: a.filter.bind(a),
+                            reduce: a.reduce.bind(a),
+                            reduceRight: a.reduceRight.bind(a),
+                            findLast: a.findLast.bind(a),
+                            findLastIndex: a.findLastIndex.bind(a),
+                            at: a.at.bind(a),
+                            flat: a.flat.bind(a),
+                            flatMap: a.flatMap.bind(a),
+                            includes: a.includes.bind(a),
+                            find: a.find.bind(a),
+                            findIndex: a.findIndex.bind(a)
+                        } as readonly any[];
+
+                        return new Proxy(trackingA, {
+                            get(_target, prop, _receiver) {
+                                if (isSymbol(prop)) {
+                                    return a[prop as keyof typeof a];
+                                }
+
+                                if (Number.isInteger(+prop)) {
+                                    return a[+prop];
+                                }
+
+                                return a[prop as keyof typeof a];
+                            }
+                        });
+                    }
+
+                    if ((obj[key] as any) instanceof Map) {
+                        const m = obj[key] as Map<any, any>;
+                        return {
+                            [Symbol.iterator]: m[Symbol.iterator].bind(m),
+                            get [Symbol.toStringTag]() {
+                                return 'ReadonlyMap';
+                            },
+                            toJSON: () => ({}),
+                            toString: m.toString.bind(m),
+                            forEach: m.forEach.bind(m),
+                            entries: m.entries.bind(m),
+                            get: m.get.bind(m),
+                            has: m.has.bind(m),
+                            keys: m.keys.bind(m),
+                            size: m.size,
+                            values: m.values.bind(m)
+                        } as ReadonlyMap<any, any>;
+                    }
+
+                    if ((obj[key] as any) instanceof Set) {
+                        const s = obj[key] as Set<any>;
+                        return {
+                            [Symbol.iterator]: s[Symbol.iterator].bind(s),
+                            get [Symbol.toStringTag]() {
+                                return 'ReadonlySet';
+                            },
+                            toJSON: () => ({}),
+                            toString: s.toString.bind(s),
+                            forEach: s.forEach.bind(s),
+                            entries: s.entries.bind(s),
+                            has: s.has.bind(s),
+                            keys: s.keys.bind(s),
+                            size: s.size,
+                            values: s.values.bind(s)
+                        } as ReadonlySet<any>;
                     }
 
                     throw createError('UO-TRACKP1', {key});
