@@ -245,6 +245,9 @@ export function createReadonlyTrackingObj<T extends AnyObject>(
                                 }
 
                                 return a[prop as keyof typeof a];
+                            },
+                            set(_target, prop, _value) {
+                                throw createError('UO-TRACKP2', {key: `${key}[${String(prop)}]`});
                             }
                         });
                     }
@@ -257,7 +260,7 @@ export function createReadonlyTrackingObj<T extends AnyObject>(
                                 return 'ReadonlyMap';
                             },
                             toJSON: () => ({}),
-                            toString: m.toString.bind(m),
+                            toString: () => '[object ReadonlyMap]',
                             forEach: m.forEach.bind(m),
                             entries: m.entries.bind(m),
                             get: m.get.bind(m),
@@ -276,7 +279,7 @@ export function createReadonlyTrackingObj<T extends AnyObject>(
                                 return 'ReadonlySet';
                             },
                             toJSON: () => ({}),
-                            toString: s.toString.bind(s),
+                            toString: () => '[object ReadonlySet]',
                             forEach: s.forEach.bind(s),
                             entries: s.entries.bind(s),
                             has: s.has.bind(s),
