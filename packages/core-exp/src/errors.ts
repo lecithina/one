@@ -439,6 +439,8 @@ const ERRORS = {
         'Start and length must be non-negative integers; start: $start, length: ' +
         '$length, string: $s',
 
+    'USC-CAOH1': 'Function checkAllObjectHashes is already running (once is enough)',
+
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
     'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing',
 
