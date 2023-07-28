@@ -71,23 +71,21 @@ export interface LinkedObjectsHashAndItempropList {
     clobs: Array<{itemprop: string; hash: SHA256Hash<CLOB>}>;
 }
 
+import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
+import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes.js';
+import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+
 /**
  * The type of the callback function called by `iterateObjectUsingRecipe` for each itemprop of
  * the ONE object it iterates over.
  * @private
- * @typedef {Function} CollectorFn
+ * @callback CollectorFn
+ * @param {string} itemprop
+ * @param {(SHA256Hash|SHA256IdHash)} hash
+ * @param {RecipeRule} rule
+ * @returns {undefined} Returns `undefined`
  */
-type CollectorFn = (
-    itemprop: string,
-    hash: SHA256Hash | SHA256IdHash,
-    rule: RecipeRule,
-    obj: AnyObject
-) => void;
-
-import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
-import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes.js';
-import type {AnyObject} from './object.js';
-import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+type CollectorFn = (itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => void;
 
 /**
  * When encountering nested objects this function concatenates "itemprop" names using "." as
@@ -141,7 +139,7 @@ function iterateObjectUsingRecipe(
 
             for (const key of keys) {
                 // find links in the key
-                collectorFn(concatPropString(parent, actualRule.itemprop), key, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), key, actualRule);
 
                 const value = mapObject.get(key);
 
@@ -166,20 +164,10 @@ function iterateObjectUsingRecipe(
                 // if it's just an array of values
                 if (Array.isArray(value)) {
                     for (const val of value) {
-                        collectorFn(
-                            concatPropString(parent, actualRule.itemprop),
-                            val,
-                            actualRule,
-                            obj
-                        );
+                        collectorFn(concatPropString(parent, actualRule.itemprop), val, actualRule);
                     }
                 } else {
-                    collectorFn(
-                        concatPropString(parent, actualRule.itemprop),
-                        value,
-                        actualRule,
-                        obj
-                    );
+                    collectorFn(concatPropString(parent, actualRule.itemprop), value, actualRule);
                 }
             }
             continue;
@@ -204,7 +192,7 @@ function iterateObjectUsingRecipe(
             );
 
             for (const hash of hashes) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
             }
 
             continue;
@@ -225,7 +213,7 @@ function iterateObjectUsingRecipe(
             }
 
             for (const hash of obj[actualRule.itemprop]) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
             }
 
             continue;
@@ -246,7 +234,7 @@ function iterateObjectUsingRecipe(
             }
 
             for (const hash of obj[actualRule.itemprop]) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
             }
 
             continue;
@@ -255,8 +243,7 @@ function iterateObjectUsingRecipe(
         collectorFn(
             concatPropString(parent, actualRule.itemprop),
             obj[actualRule.itemprop],
-            actualRule,
-            obj
+            actualRule
         );
     }
 }
@@ -332,7 +319,7 @@ function findInObject(
         clobs: [] as any[]
     };
 
-    function collector(itemprop: string, hash: any, rule: RecipeRule): void {
+    function collector(itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule): void {
         const listName = getListNameFromRule(rule.itemtype);
 
         if (listName === null) {
