@@ -30,11 +30,20 @@ export interface StorageCheckStatistics {
     problems: Map<SHA256Hash<HashTypes> | SHA256IdHash, string[]>;
 }
 
-const checkIsRunning = false;
+let checkIsRunning = false;
 
+/**
+ * Function to check storage integrity of storage space "objects". It iterates over all files
+ * and checks if all linked hashs exist and are readable, and if all links have the correct tyoe
+ * asked for in the recipe.
+ * @static
+ * @param {function(string):undefined} [onProblemCb]
+ * @param {function(StorageCheckStatistics):undefined} [onProgressCb]
+ * @returns {Promise<StorageCheckStatistics>}
+ */
 export async function checkAllObjectHashes(
-    onProblemCb: (problem: string) => void,
-    onProgressCb: (stats: Readonly<StorageCheckStatistics>) => void
+    onProblemCb: (problem: string) => void = () => undefined,
+    onProgressCb: (stats: Readonly<StorageCheckStatistics>) => void = () => undefined
 ): Promise<StorageCheckStatistics> {
     function addProblem(hash: SHA256Hash<HashTypes> | SHA256IdHash, msg: string): void {
         const issueList = Stats.problems.get(hash) || [];
@@ -46,6 +55,8 @@ export async function checkAllObjectHashes(
     if (checkIsRunning) {
         throw createError('USC-CAOH1');
     }
+
+    checkIsRunning = true;
 
     const Stats: StorageCheckStatistics = {
         nrFilesVisited: 0,
@@ -122,13 +133,13 @@ export async function checkAllObjectHashes(
         } catch (err) {
             addProblem(hash, `${hash} (${type}): Problem attempting to read: ${err.message}`);
         }
-
-        // ...
     }
 
     if (reportInterval !== undefined) {
         clearInterval(reportInterval);
     }
+
+    checkIsRunning = false;
 
     return Stats;
 }
