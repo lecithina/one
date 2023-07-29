@@ -94,7 +94,7 @@ export function createRandomSalt(n: number = 16): Salt {
  * @returns {SymmetricKey}
  */
 export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
-    if (data.length !== tweetnacl.secretbox.keyLength) {
+    if (data.byteLength !== tweetnacl.secretbox.keyLength) {
         throw createError('CYENC-ENSSYM');
     }
 
@@ -111,7 +111,7 @@ export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
  * @returns {SecretKey}
  */
 export function ensureSecretKey(data: Uint8Array): SecretKey {
-    if (data.length !== tweetnacl.box.secretKeyLength) {
+    if (data.byteLength !== tweetnacl.box.secretKeyLength) {
         throw createError('CYENC-ENSSEC');
     }
 
@@ -128,7 +128,7 @@ export function ensureSecretKey(data: Uint8Array): SecretKey {
  * @returns {PublicKey}
  */
 export function ensurePublicKey(data: Uint8Array): PublicKey {
-    if (data.length !== tweetnacl.box.publicKeyLength) {
+    if (data.byteLength !== tweetnacl.box.publicKeyLength) {
         throw createError('CYENC-ENSPUB');
     }
 
@@ -145,7 +145,7 @@ export function ensurePublicKey(data: Uint8Array): PublicKey {
  * @returns {Nonce}
  */
 export function ensureNonce(data: Uint8Array): Nonce {
-    if (data.length !== tweetnacl.secretbox.nonceLength) {
+    if (data.byteLength !== tweetnacl.secretbox.nonceLength) {
         throw createError('CYENC-ENSNCE');
     }
 
@@ -162,7 +162,7 @@ export function ensureNonce(data: Uint8Array): Nonce {
  * @returns {Salt}
  */
 export function ensureSalt(data: Uint8Array): Salt {
-    if (data.length < MINIMUM_SAFE_SALT_LENGTH_IN_BYTES) {
+    if (data.byteLength < MINIMUM_SAFE_SALT_LENGTH_IN_BYTES) {
         throw createError('CYENC-ENSSLT');
     }
 

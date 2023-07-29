@@ -57,6 +57,7 @@ import {exists, readUTF8TextFile} from './system/storage-base.js';
 import {iterateArrayFromEnd} from './util/function.js';
 import {calculateIdHashOfObj, MICRODATA_START} from './util/object.js';
 import {serializeWithType} from './util/promise.js';
+import {stringify} from './util/sorted-stringify.js';
 import {isObject} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {ensureHash, isListItemType, ruleHasItemType} from './util/type-checks.js';
@@ -299,7 +300,7 @@ export async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 
         if (!isObject(mergedData) || !isObject(mergedData.data) || !isObject(mergedData.metadata)) {
             throw new Error(
-                `Object CRDT merged metadata result is invalid: ${JSON.stringify(mergedData)}`
+                `Object CRDT merged metadata result is invalid: ${stringify(mergedData)}`
             );
         }
 
@@ -453,7 +454,7 @@ async function getCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
 }
 
 /**
- * Obtain the meta-object of a certain type for the passed object hash.
+ * Obtain the metaobject of a certain type for the passed object hash.
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneUnversionedObjectTypes>}
@@ -482,7 +483,7 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
 }
 
 /**
- * Obtain the meta-object for the passed object hash.
+ * Obtain the metaobject for the passed object hash.
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneCrdtMetaObjectTypes>}
@@ -513,7 +514,7 @@ export async function getCrdtMetaObject(
 }
 
 /**
- * Obtain the meta-object for the passed object hash.
+ * Obtain the metaobject for the passed object hash.
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<{microdata:string, hash:SHA256Hash<OneCrdtMetaObjectTypes>}>}
@@ -643,8 +644,8 @@ async function generateMetadataForListRule(
  * metadata generation will go recursively if:
  * - the referenced object is unversioned
  * - the referenced object has only one single type
- * - the referenced object has a concrete type ('*' - not accepted; it is handled with CRDT-Register
- * algorithm)
+ * - the referenced object has a concrete type ('*' - not accepted; it is handled with
+ *   CRDT-Register algorithm)
  * @param {RecipeRule} rule
  * @param {unknown} objBaseChild
  * @param {unknown} objChild
@@ -665,7 +666,7 @@ async function generateMetadataForRuleWithReferenceToObj(
     }
 
     if (rule.itemtype.type !== 'referenceToObj') {
-        throw new Error(`referenceToObj is undefined for rule: ${rule.itemprop}`);
+        throw new Error(`referenceToObj is undefined for rule: ${stringify(rule)}`);
     }
 
     const objChildHash = ensureHash<OneObjectTypes>(objChild);
@@ -794,7 +795,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
     }
 
     if (rule.itemtype.type !== 'referenceToObj') {
-        throw new Error(`referenceToObj is undefined for rule: ${rule.itemprop}`);
+        throw new Error(`referenceToObj is undefined for rule: ${stringify(rule)}`);
     }
 
     const objToMergeChildHash = ensureHash<OneObjectTypes>(objToMergeChild);
@@ -849,7 +850,7 @@ async function mergeCRDTDataForRuleWithReferenceToObj(
 
         if (!isObject(mergeData) || !isObject(mergeData.data) || !isObject(mergeData.metadata)) {
             throw new Error(
-                `Object CRDT merged metadata result is invalid: ${JSON.stringify(mergeData)}`
+                `Object CRDT merged metadata result is invalid: ${stringify(mergeData)}`
             );
         }
 

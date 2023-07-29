@@ -46,7 +46,7 @@ export function createSignKeyPair(): SignKeyPair {
  * @returns {SecretSignKey}
  */
 export function ensureSecretSignKey(data: Uint8Array): SecretSignKey {
-    if (data.length !== tweetnacl.sign.secretKeyLength) {
+    if (data.byteLength !== tweetnacl.sign.secretKeyLength) {
         throw createError('CYSIG-ENSSEC');
     }
 
@@ -63,7 +63,7 @@ export function ensureSecretSignKey(data: Uint8Array): SecretSignKey {
  * @returns {PublicSignKey}
  */
 export function ensurePublicSignKey(data: Uint8Array): PublicSignKey {
-    if (data.length !== tweetnacl.sign.publicKeyLength) {
+    if (data.byteLength !== tweetnacl.sign.publicKeyLength) {
         throw createError('CYENC-ENSPUB');
     }
 

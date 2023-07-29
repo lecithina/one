@@ -49,19 +49,6 @@ export type WaitForRemoteToCatchUpFn = () => Promise<void>;
 export type HashesCollectorFn = (it: IteratorCbParam) => Promise<void>;
 
 /**
- * This structure is used to return values obtained from parsing the version map of a versioned
- * object.
- * @private
- * @typedef {object} HashAndTimestamp
- * @property {SHA256Hash} hash - The hash of a concrete version
- * @property {number} timestamp - The creation timestamp of that version
- */
-export interface HashAndTimestamp<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
-    hash: SHA256Hash<T>;
-    timestamp: number;
-}
-
-/**
  * Function that receives hash, ID hash and timestamp and starts an object graph iterator
  * starting from this given root object. The return value is that of the iterator functions
  * {@link access-cache-iterator.iterate} function.
@@ -96,7 +83,7 @@ import {
     iterateGraphFromObjectBottomUp,
     STOP_ITERATOR_ERROR
 } from './object-graph-bottom-up-iterator.js';
-import type {Access, HashTypes, IdAccess, OneVersionedObjectTypes, Person} from './recipes.js';
+import type {Access, HashTypes, IdAccess, Person} from './recipes.js';
 import {getOnlyLatestReferencingObjsHashAndId} from './reverse-map-query.js';
 import {getObjectWithType} from './storage-unversioned-objects.js';
 import {getReverseIterator} from './util/array-reverse-iterator.js';

@@ -59,35 +59,33 @@ export interface LinkedObjectsHashList {
  * hiding information (how many links to the same hash there are).
  * @global
  * @typedef {object} LinkedObjectsHashAndItempropList
- * @property {Array<{itemprop:string,hash:SHA256Hash}>} references
- * @property {Array<{itemprop:string,hash:SHA256IdHash}>} idReferences
- * @property {Array<{itemprop:string,hash:SHA256Hash<'BLOB'>}>} blobs
- * @property {Array<{itemprop:string,hash:SHA256Hash<'CLOB'>}>} clobs
+ * @property {Array<{itemprop:string,hash:SHA256Hash,rule:RecipeRule}>} references
+ * @property {Array<{itemprop:string,hash:SHA256IdHash,rule:RecipeRule}>} idReferences
+ * @property {Array<{itemprop:string,hash:SHA256Hash<'BLOB'>,rule:RecipeRule}>} blobs
+ * @property {Array<{itemprop:string,hash:SHA256Hash<'CLOB'>,rule:RecipeRule}>} clobs
  */
 export interface LinkedObjectsHashAndItempropList {
-    references: Array<{itemprop: string; hash: SHA256Hash}>;
-    idReferences: Array<{itemprop: string; hash: SHA256IdHash}>;
-    blobs: Array<{itemprop: string; hash: SHA256Hash<BLOB>}>;
-    clobs: Array<{itemprop: string; hash: SHA256Hash<CLOB>}>;
+    references: Array<{itemprop: string; hash: SHA256Hash; rule: RecipeRule}>;
+    idReferences: Array<{itemprop: string; hash: SHA256IdHash; rule: RecipeRule}>;
+    blobs: Array<{itemprop: string; hash: SHA256Hash<BLOB>; rule: RecipeRule}>;
+    clobs: Array<{itemprop: string; hash: SHA256Hash<CLOB>; rule: RecipeRule}>;
 }
+
+import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
+import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes.js';
+import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 /**
  * The type of the callback function called by `iterateObjectUsingRecipe` for each itemprop of
  * the ONE object it iterates over.
  * @private
- * @typedef {Function} CollectorFn
+ * @callback CollectorFn
+ * @param {string} itemprop
+ * @param {(SHA256Hash|SHA256IdHash)} hash
+ * @param {RecipeRule} rule
+ * @returns {undefined} Returns `undefined`
  */
-type CollectorFn = (
-    itemprop: string,
-    hash: SHA256Hash | SHA256IdHash,
-    rule: RecipeRule,
-    obj: AnyObject
-) => void;
-
-import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
-import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes.js';
-import type {AnyObject} from './object.js';
-import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+type CollectorFn = (itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => void;
 
 /**
  * When encountering nested objects this function concatenates "itemprop" names using "." as
@@ -141,7 +139,7 @@ function iterateObjectUsingRecipe(
 
             for (const key of keys) {
                 // find links in the key
-                collectorFn(concatPropString(parent, actualRule.itemprop), key, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), key, actualRule);
 
                 const value = mapObject.get(key);
 
@@ -166,20 +164,10 @@ function iterateObjectUsingRecipe(
                 // if it's just an array of values
                 if (Array.isArray(value)) {
                     for (const val of value) {
-                        collectorFn(
-                            concatPropString(parent, actualRule.itemprop),
-                            val,
-                            actualRule,
-                            obj
-                        );
+                        collectorFn(concatPropString(parent, actualRule.itemprop), val, actualRule);
                     }
                 } else {
-                    collectorFn(
-                        concatPropString(parent, actualRule.itemprop),
-                        value,
-                        actualRule,
-                        obj
-                    );
+                    collectorFn(concatPropString(parent, actualRule.itemprop), value, actualRule);
                 }
             }
             continue;
@@ -204,7 +192,7 @@ function iterateObjectUsingRecipe(
             );
 
             for (const hash of hashes) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
             }
 
             continue;
@@ -225,7 +213,7 @@ function iterateObjectUsingRecipe(
             }
 
             for (const hash of obj[actualRule.itemprop]) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
             }
 
             continue;
@@ -246,7 +234,7 @@ function iterateObjectUsingRecipe(
             }
 
             for (const hash of obj[actualRule.itemprop]) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule, obj);
+                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
             }
 
             continue;
@@ -255,8 +243,7 @@ function iterateObjectUsingRecipe(
         collectorFn(
             concatPropString(parent, actualRule.itemprop),
             obj[actualRule.itemprop],
-            actualRule,
-            obj
+            actualRule
         );
     }
 }
@@ -316,7 +303,7 @@ function getListNameFromRule(
  */
 function findInObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    listEntryCreatorFn: (itemprop: string, hash: SHA256Hash | SHA256IdHash) => any
+    listEntryCreatorFn: (itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => any
 ): {
     references: any[];
     idReferences: any[];
@@ -332,14 +319,14 @@ function findInObject(
         clobs: [] as any[]
     };
 
-    function collector(itemprop: string, hash: any, rule: RecipeRule): void {
+    function collector(itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule): void {
         const listName = getListNameFromRule(rule.itemtype);
 
         if (listName === null) {
             return;
         }
 
-        linkLists[listName].push(listEntryCreatorFn(itemprop, hash));
+        linkLists[listName].push(listEntryCreatorFn(itemprop, hash, rule));
     }
 
     iterateObjectUsingRecipe(obj, recipe.rule, collector);
@@ -378,8 +365,9 @@ export function findLinkedHashesInObject(
 export function findLinkedHashesAndItempropsInObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>
 ): LinkedObjectsHashAndItempropList {
-    return findInObject(obj, (itemprop, hash) => ({
+    return findInObject(obj, (itemprop, hash, rule) => ({
         itemprop,
-        hash
+        hash,
+        rule
     }));
 }

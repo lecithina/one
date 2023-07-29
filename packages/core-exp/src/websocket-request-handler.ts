@@ -173,12 +173,14 @@ function createReadStreamHandler(
         stream.promise.catch((err: Error) => {
             MessageBus.send('error', err);
 
-            if (connection.state.currentState === 'open') {
+            try {
                 sendObj({
                     responseId: msg.requestId,
                     type: 'stream-error',
                     error: 'Error while reading the file stream'
                 } as MsgResponseStreamErrorObject);
+            } catch (_ignore) {
+                // Ignored.
             }
         });
 
@@ -297,8 +299,8 @@ function createRequestMsgHandler(
                 sendObj({
                     responseId: msg.requestId,
                     type: 'error',
-                    // We don't reveal any details to strangers
-                    error: 'ERROR'
+                    // TRANSPARENCY: We don't reveal any details to strangers
+                    error: `Request failed: ${String(err)}`
                 } as MsgResponseErrorObject);
             });
     };

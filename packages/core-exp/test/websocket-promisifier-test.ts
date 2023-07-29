@@ -104,7 +104,7 @@ receptive fields are required.
  * @param {number} [idx=0]
  * @returns {SHA256Hash}
  */
-function getHashFromResult(obj: any[] | undefined, idx = 0): SHA256Hash {
+function getHashFromResult(obj: any[] | undefined, idx: number = 0): SHA256Hash {
     if (!Array.isArray(obj)) {
         throw new Error('Not an array');
     }
@@ -328,8 +328,8 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS1.close();
         WS2.close();
 
-        const result1 = await WS1.promise.catch(ignore => ({}));
-        const result2 = await WS2.promise.catch(ignore => ({}));
+        const result1 = await WS1.promise.catch(_ignore => ({}));
+        const result2 = await WS2.promise.catch(_ignore => ({}));
 
         expect(result1).to.deep.equal({
             requestsSentTotal: 0,

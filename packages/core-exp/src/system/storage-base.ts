@@ -397,8 +397,8 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
  * object it simply returns "BLOB".
  * @static
  * @async
- * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
+ * @param {(SHA256Hash|SHA256IdHash)} hash - Hash identifying a ONE object in storage
+ * @returns {Promise<string>} The type string of the given microdata object, or 'BLOB' or 'CLOB'
  * if the given string does not look like ONE object microdata
  */
 export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {

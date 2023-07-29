@@ -380,7 +380,7 @@ export function getObjectByIdHash<T extends OneVersionedObjectTypeNames>(
  */
 export async function getObjectByIdHash(
     idHash: SHA256IdHash,
-    type: any | any[] = '*',
+    type: any = '*',
     index: number = -1
 ): Promise<VersionedObjectResult> {
     const {timestamp, hash} = await getNthVersionMapEntry(idHash, index);

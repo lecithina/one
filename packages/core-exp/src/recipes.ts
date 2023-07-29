@@ -1104,7 +1104,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
         rule: [
             {
                 itemprop: 'object',
-                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['*'])},
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
+                },
                 isId: true
             },
             {

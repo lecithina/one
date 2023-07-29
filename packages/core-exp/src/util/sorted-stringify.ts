@@ -319,7 +319,7 @@ function actualStringify(
  * @throws {Error} Throws an error if a circle is detected or if a Function, Promise or Symbol
  * is detected.
  */
-export function stringify<T extends void | unknown>(obj: unknown): T extends void ? void : string {
+export function stringify<T extends unknown>(obj: unknown): T extends void ? void : string {
     // RETURN TYPE CASTS for the conditional function return type as recommended here:
     // https://github.com/Microsoft/TypeScript/issues/22735#issuecomment-374817151
 
@@ -341,13 +341,13 @@ export function stringify<T extends void | unknown>(obj: unknown): T extends voi
  * The main use case though is when this stringifier is used to create readable string output
  * for errors messages or for debugging. In those cases knowing that there is a circle is
  * infinitely better than getting another error from inside the original error because some
- * object that was meant to be part of the error message cold not be stringified because of a
+ * object that was meant to be part of the error message could not be stringified because of a
  * circle.
  * @static
  * @param {*} obj - A value or an object.
  * @returns {string} Returns a JSON string
  */
-export function stringifyWithCircles<T extends void | unknown>(
+export function stringifyWithCircles<T extends unknown>(
     obj: unknown
 ): T extends void ? void : string {
     // RETURN TYPE CASTS for the conditional function return type as recommended here:

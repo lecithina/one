@@ -1059,7 +1059,7 @@ export function fileSize(
  * @returns {Promise<SHA256Hash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
-export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
+export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash>> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction(STORAGE.OBJECTS);
 
@@ -1162,11 +1162,11 @@ export function listAllReverseMapNames(prefix?: string): Promise<string[]> {
  * object it simply returns "BLOB".
  * @static
  * @async
- * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
- * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
+ * @param {(SHA256Hash|SHA256IdHash)} hash - Hash identifying a ONE object in storage
+ * @returns {Promise<string>} The type string of the given microdata object, or 'BLOB' or 'CLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
+export async function getFileType(hash: SHA256Hash<HashTypes> | SHA256IdHash): Promise<string> {
     let firstChars;
 
     try {

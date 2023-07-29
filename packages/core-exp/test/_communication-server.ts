@@ -39,16 +39,6 @@ import {WebSocketServer} from 'ws';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-/**
- * @typedef {object} RegistrationRequestMsg
- * @property {string} self - ID string for this side of the connection. The other side asks for
- * us as partner by using this string as "other".
- * @property {string} other - ID string of the desired communication partner. The other side
- * has to set this string as "self"
- * @property {string} [spawn] - An optional string identifier that tells the server that it
- * should spawn a process. This can be used to spawn partners for tests running on the browser,
- * among others, for example, to spawn "Bob" for chum-test's "Alice".
- */
 export interface RegistrationRequestMsg {
     self: string;
     other: string;
