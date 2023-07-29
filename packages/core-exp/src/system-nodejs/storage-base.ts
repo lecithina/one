@@ -251,7 +251,7 @@ export function normalizeFilename(
 ): string {
     if (STORAGE_DIRS.objects === '') {
         // Storage has not been initialized, so we don't have a directory
-        throw createError('SB-NORM_FN1');
+        throw createError('SB-NORM-FN1');
     }
 
     return type === STORAGE.OBJECTS && SUB_DIR_LVL > 0

@@ -251,6 +251,7 @@ const ERRORS = {
     'SB-SETDIR': 'Base directory already set to $oldDir, new attempted value: $newDir',
     'SB-NO-INIT1': 'Storage not initialized',
     'SB-NO-INIT2': 'Storage not initialized',
+    'SB-NORM-FN1': 'Storage not initialized',
     'SB-CRLVL1': 'Too many subdirectory levels, maximum number supported is $max, but got $val',
     'SB-INIT2': 'IndexedDB with name "$dbName" is already open, close it first',
     'SB-INIT3': 'Instance with ID hash $hash does not exist',
