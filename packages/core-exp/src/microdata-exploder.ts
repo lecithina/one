@@ -77,7 +77,6 @@ import type {
     OneObjectTypeNames,
     OneObjectTypes,
     RecipeRule,
-    SetValue,
     ValueType
 } from './recipes.js';
 import type {AnyObjectCreation} from './storage-base-common.js';
@@ -146,7 +145,7 @@ function extractPrimitiveTypeFromMicrodata(
 async function extractOrderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['item'] | SetValue['item'],
+    itemType: ValueType,
     isNested: boolean = false
 ): Promise<unknown[] | undefined> {
     let startStr;
@@ -291,7 +290,7 @@ async function extractMapTypeFromMicrodata(
 async function extractUnorderedListTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
-    itemType: BagValue['item'] | SetValue['item'],
+    itemType: BagValue['item'],
     isNested: boolean = false
 ): Promise<unknown[] | undefined> {
     let startStr;
@@ -443,7 +442,7 @@ const BLOB_START_LENGTH = '<span itemprop="" data-hash="">'.length + 64;
 async function parseInnerBlob(CONTEXT: ParseContext, rule: RecipeRule): Promise<unknown> {
     if (
         !CONTEXT.html
-            .substr(CONTEXT.position)
+            .slice(CONTEXT.position)
             .startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')
     ) {
         return undefined;
@@ -473,7 +472,7 @@ async function parseInnerBlob(CONTEXT: ParseContext, rule: RecipeRule): Promise<
 async function parseInnerClob(CONTEXT: ParseContext, rule: RecipeRule): Promise<unknown> {
     if (
         !CONTEXT.html
-            .substr(CONTEXT.position)
+            .slice(CONTEXT.position)
             .startsWith('<span itemprop="' + rule.itemprop + '" data-hash=')
     ) {
         return undefined;
@@ -903,7 +902,7 @@ async function parseInnerObject(
 
     // Advance to the end of the </span> closing tag of the reference object property where the
     // referenced object was included (and just parsed), where normally there is just a hash
-    if (CONTEXT.html.substr(CONTEXT.position, SPAN_END.length) !== SPAN_END) {
+    if (CONTEXT.html.slice(CONTEXT.position, CONTEXT.position + SPAN_END.length) !== SPAN_END) {
         throw createError('MEX-PIO4', {html: CONTEXT.html, position: CONTEXT.position});
     }
 

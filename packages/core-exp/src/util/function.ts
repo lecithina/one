@@ -500,7 +500,7 @@ export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | nu
  * const lastElement = iterateArrayFromEnd(myArray).next().value;
  * ```
  * @static
- * @template {T}
+ * @template {T} Array item type
  * @param {T[]} arr - The array to iterate over
  * @returns {IterableIterator} Returns an `Iterator` object
  */
