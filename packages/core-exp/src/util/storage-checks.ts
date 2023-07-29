@@ -30,6 +30,7 @@ import {isFunction} from './type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 export interface StorageCheckStatistics {
+    nrFilesTotal: number;
     nrFilesVisited: number;
     nrIdObjectsVisited: number;
     nrObjectsVisited: number;
@@ -202,6 +203,7 @@ export async function checkAllObjectHashes(
     checkIsRunning = true;
 
     const Stats: StorageCheckStatistics = {
+        nrFilesTotal: 0,
         nrFilesVisited: 0,
         nrIdObjectsVisited: 0,
         nrObjectsVisited: 0,
@@ -221,6 +223,8 @@ export async function checkAllObjectHashes(
     }
 
     const hashes = await listAllObjectHashes();
+
+    Stats.nrFilesTotal = hashes.length;
 
     for (const fileHash of hashes) {
         Stats.nrFilesVisited += 1;
