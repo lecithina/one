@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-var-requires,@typescript-eslint/no-unsafe-call */
 
 import {expect} from 'chai';
+import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
 
-import {clearRuntimeRecipes} from '../lib/object-recipes.js';
+import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
 import type {BLOB, CLOB} from '../lib/recipes.js';
-import * as StorageUnversionedObjects from '../lib/storage-unversioned-objects.js';
+import {createCryptoHash} from '../lib/system/crypto-helpers.js';
 import {
     findLinkedHashesAndItempropsInObject,
     findLinkedHashesInObject
@@ -15,6 +16,60 @@ import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
 
 import type {OneTest$Email, OneTest$ReferenceTest} from './_register-types.js';
 import {addTestTypes} from './_register-types.js';
+
+// The simulated filesystem
+const files: Record<string, string> = {};
+
+const testMicrodata = [
+    '<div itemscope itemtype="//refin.io/OneTest$Email">',
+    '<span itemprop="messageID">dummy-123.123@dummy.com</span>',
+    '<ul itemprop="from">',
+    '<li>',
+    '<a data-type="id"' +
+        '>' +
+        'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+        '</a>',
+    '</li>',
+    '</ul>',
+    '<ul itemprop="to">',
+    '<li>',
+    '<a data-type="id"' +
+        '>' +
+        '1122330746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184' +
+        '</a>',
+    '</li>',
+    '<li>',
+    '<a data-type="id"' +
+        '>' +
+        'aab51f866dae0a22c3114741b91cce6178f46b564829d4204a287d840c206208' +
+        '</a>',
+    '</li>',
+    '</ul>',
+    '<span itemprop="date">1438418318000</span>',
+    '<span itemprop="subject">Zwei Anhänge</span>',
+    '<a itemprop="html" data-type="clob">' +
+        '7c45c413d8503a9dbd2ea8e0fb07f16c2c82ae43ee52c441bf5a396867e34fd4' +
+        '</a>',
+    '<a itemprop="text" data-type="blob">' +
+        '0996d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+        '</a>',
+    '<ul itemprop="attachment">',
+    '<li>' +
+        '<a data-type="blob">' +
+        '7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71' +
+        '</a>' +
+        '</li>' +
+        '<li>' +
+        '<a data-type="blob">' +
+        'd621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965' +
+        '</a>',
+    '</li>',
+    '</ul>',
+    '<a itemprop="rawEmail" data-type="blob">' +
+        '59a125d04ba15b790f5bf1b60115ab4a664891d7f67b41445360f56e28c23c95' +
+        '</a>',
+    '</div>'
+].join('');
 
 let testMicrodataHash: SHA256Hash<OneTest$Email>;
 
@@ -50,7 +105,10 @@ describe('Object find references tests', () => {
     // blindly delete it because the name is the crypto hash of content that won't
     // occur anywhere else and is therefore unique to this test.
     before(async () => {
+        addCoreRecipesToRuntime();
         addTestTypes();
+        testMicrodataHash = await createCryptoHash(testMicrodata);
+        files[testMicrodataHash] = testMicrodata;
     });
     after(clearRuntimeRecipes);
 
@@ -259,8 +317,7 @@ describe('Object find references tests', () => {
     // Test nested object
 
     it('should extract Reference objects from OneTest$Email object (hash)', async () => {
-        const obj = await StorageUnversionedObjects.getObject(testMicrodataHash);
-
+        const obj = convertMicrodataToObject(files[testMicrodataHash]);
         const allLinks = findLinkedHashesInObject(obj);
 
         expect(allLinks.idReferences).to.deep.equal([
@@ -271,8 +328,7 @@ describe('Object find references tests', () => {
     });
 
     it('should extract Reference objects from OneTest$Email object (hash and itemprop)', async () => {
-        const obj = await StorageUnversionedObjects.getObject(testMicrodataHash);
-
+        const obj = convertMicrodataToObject(files[testMicrodataHash]);
         const allLinks = findLinkedHashesAndItempropsInObject(obj);
 
         expect(stringify(allLinks)).to.equal(
@@ -288,7 +344,7 @@ describe('Object find references tests', () => {
                             itemprop: 'from',
                             itemtype: {
                                 item: {
-                                    allowedTypes: new Set('Person'),
+                                    allowedTypes: new Set(['Person']),
                                     type: 'referenceToId'
                                 },
                                 type: 'bag'
@@ -305,7 +361,7 @@ describe('Object find references tests', () => {
                             itemprop: 'to',
                             itemtype: {
                                 item: {
-                                    allowedTypes: new Set('Person'),
+                                    allowedTypes: new Set(['Person']),
                                     type: 'referenceToId'
                                 },
                                 type: 'bag'
@@ -322,7 +378,7 @@ describe('Object find references tests', () => {
                             itemprop: 'to',
                             itemtype: {
                                 item: {
-                                    allowedTypes: new Set('Person'),
+                                    allowedTypes: new Set(['Person']),
                                     type: 'referenceToId'
                                 },
                                 type: 'bag'
