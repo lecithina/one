@@ -17,5 +17,4 @@ const {execSync} = require('child_process');
 
 process.chdir(join(__dirname, '..'));
 
-execSync('node ./scripts/build.js -t lib.nodejs nodejs', {stdio: 'inherit'});
 execSync('node ./scripts/build.js browser', {stdio: 'inherit'});
