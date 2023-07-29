@@ -451,7 +451,7 @@ async function getCrdtAndMetaObject<T extends OneCrdtObjectTypes>(
 }
 
 /**
- * Obtain the meta-object of a certain type for the passed object hash.
+ * Obtain the metaobject of a certain type for the passed object hash.
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneUnversionedObjectTypes>}
@@ -480,7 +480,7 @@ export async function getCrdtMetaObjectWithType<T extends OneCrdtObjectTypes>(
 }
 
 /**
- * Obtain the meta-object for the passed object hash.
+ * Obtain the metaobject for the passed object hash.
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<OneCrdtMetaObjectTypes>}
@@ -511,7 +511,7 @@ export async function getCrdtMetaObject(
 }
 
 /**
- * Obtain the meta-object for the passed object hash.
+ * Obtain the metaobject for the passed object hash.
  * @param {SHA256Hash<T>} hash
  * @param {OneCrdtObjectTypeNames} type
  * @returns {Promise<{microdata:string, hash:SHA256Hash<OneCrdtMetaObjectTypes>}>}
@@ -641,8 +641,8 @@ async function generateMetadataForListRule(
  * metadata generation will go recursively if:
  * - the referenced object is unversioned
  * - the referenced object has only one single type
- * - the referenced object has a concrete type ('*' - not accepted; it is handled with CRDT-Register
- * algorithm)
+ * - the referenced object has a concrete type ('*' - not accepted; it is handled with
+ *   CRDT-Register algorithm)
  * @param {RecipeRule} rule
  * @param {unknown} objBaseChild
  * @param {unknown} objChild
