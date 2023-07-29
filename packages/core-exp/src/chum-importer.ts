@@ -356,7 +356,7 @@ export async function createChumImporter({
         {delay: 300, retries: 15}
     );
 
-    let importerError: any;
+    let importerError;
 
     // This tracking promise lets us wait for one of the end conditions
     try {
@@ -365,28 +365,13 @@ export async function createChumImporter({
         await Promise.race([
             // End condition #1 - This also is the end condition when keepRunning
             // Ignore websocket errors - the parent logs them
-            WebsocketObj.promise.then(
-                () => {
-                    if (importerError === undefined) {
-                        logError(new Error('Importer ended because WebsocketObj resolved'));
-                    }
-                },
-                err => {
-                    if (importerError === undefined) {
-                        logError(
-                            new Error(
-                                `Importer ended because WebsocketObj rejected: ${String(err)}`
-                            )
-                        );
-                    }
-                }
-            ),
+            WebsocketObj.promise.catch(ignore => undefined),
             importerTracker.promise
         ]);
     } catch (err) {
         // Logging is done here because the caller waits for both importer and exporter and could
         // log only one error if both fail
-        logError(new Error(`Importer ended because importerTracker rejected: ${String(err)}`));
+        logError(err);
 
         // We still make this a rejected promise because the parent decides whether to write a
         // Chum object based on what it knows from **both** importer and exporter.
