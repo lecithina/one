@@ -302,7 +302,7 @@ export function createSendIdObjectFn(
 }
 
 /**
- * Sends a crdt meta-object belonging to a certain object.
+ * Sends a crdt metaobject belonging to a certain object.
  * @static
  * @function
  * @param {function(SHA256Hash):void} logSentObject

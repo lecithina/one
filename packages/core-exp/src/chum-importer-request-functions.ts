@@ -310,7 +310,7 @@ export function createRequestFunctions(
 
         // CRDT Case
         if (isCrdtObject(obj)) {
-            // Request the CRDT meta-object and write the merged result in the version map
+            // Request the CRDT metaobject and write the merged result in the version map
             const metaObj = await sendGetCrdtMetaObjectRequest(
                 hash as SHA256Hash<typeof obj>,
                 obj.$type$
@@ -319,7 +319,7 @@ export function createRequestFunctions(
             // We need to do this without any chum interaction in between, because it is
             // imperative, that either both writes happen, or none. This is not completely
             // foolproof, but it is better than the version before, that first wrote the object
-            // and then requested the meta-object
+            // and then requested the metaobject
             const objHash = await storeVersionedObjectOmitVersionMap(
                 obj,
                 microdata,
