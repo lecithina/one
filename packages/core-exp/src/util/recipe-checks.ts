@@ -44,7 +44,7 @@ import type {
     ValueType
 } from '../recipes.js';
 import {CORE_RECIPES} from '../recipes.js';
-import {stringifyWithCircles} from './sorted-stringify.js';
+import {stringify, stringifyWithCircles} from './sorted-stringify.js';
 import {getObjTypeName, isInteger, isNumber, isObject, isString} from './type-checks-basic.js';
 import {isListItemType, ruleHasItemType} from './type-checks.js';
 
@@ -190,13 +190,10 @@ function ensureReferenceToId(typeObj: ValueType, index: number): void {
     }
 }
 
-/**
- * Map object keys are not allowed to be complex (i.e. an object type). In Javascript those
- * would be based on being pointers to objects in memory, but - if we used them - they would be
- * saved as JSON string, making them content-based. That would make it impossible to reliably
- * reproduce the original situation in memory.
- * @type {Set<string>}
- */
+// Map object keys are not allowed to be complex (i.e. an object type). In Javascript those
+// would be based on being pointers to objects in memory, but - if we used them - they would be
+// saved as JSON string, making them content-based. That would make it impossible to reliably
+// reproduce the original situation in memory.
 const BANNED_MAP_KEY_TYPES = new Set(['array', 'bag', 'map', 'object', 'set', 'stringifiable']);
 
 /**
@@ -329,10 +326,7 @@ function ensureOptionFreeType(typeObj: ValueType, index: number): void {
     }
 }
 
-/**
- * This map contains ensurer functions for every type in the {@link RecipeRule.itemtype}
- * @type {Map<string, function(ValueType):void>}
- */
+// This map contains ensurer functions for every type in the {@link RecipeRule.itemtype}
 const ITEM_TYPE_CHECKER = new Map([
     ['string', ensureString],
     ['integer', ensureInteger],
@@ -733,7 +727,7 @@ export function ensureRecipeObj(thing: unknown): Recipe {
  */
 export function constructItemRuleFromListRule(rule: RecipeRule): RecipeRule {
     if (!ruleHasItemType(rule) || !isListItemType(rule.itemtype)) {
-        throw new Error(`You cannot extract an item rule from a no list rule: ${rule}`);
+        throw new Error(`You cannot extract an item rule from a no list rule: ${stringify(rule)}`);
     }
 
     return {

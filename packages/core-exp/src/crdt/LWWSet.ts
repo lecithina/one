@@ -16,6 +16,7 @@
 import {convertValue} from '../object-to-microdata.js';
 import type {RecipeRule} from '../recipes.js';
 import {constructItemRuleFromListRule} from '../util/recipe-checks.js';
+import {stringify} from '../util/sorted-stringify.js';
 import {isInteger, isObject} from '../util/type-checks-basic.js';
 import {isListItemType, ruleHasItemType} from '../util/type-checks.js';
 import type {CRDTImplementation} from './CRDTImplementation.js';
@@ -199,8 +200,8 @@ export class LWWSet implements CRDTImplementation {
     generateRecipeRules(rule: RecipeRule, path: string): RecipeRule[] {
         if (ruleHasItemType(rule) && !isListItemType(rule.itemtype)) {
             throw new Error(
-                `generateRecipeRules: You cannot use the LWWSet implementation if the data type is
-                not a set: ${rule}`
+                'generateRecipeRules: You cannot use the LWWSet implementation if the data type ' +
+                    `is not a set: ${stringify(rule)}`
             );
         }
 
@@ -359,7 +360,9 @@ export class LWWSet implements CRDTImplementation {
         }
 
         if (!isLWWSetMetadata(metadataToMerge)) {
-            throw new Error(`Merge metadata has invalid format: ${metadataLatestVersion}`);
+            throw new Error(
+                `Merge metadata has invalid format: ${stringify(metadataLatestVersion)}`
+            );
         }
 
         if (!Array.isArray(objLatestVersion)) {
