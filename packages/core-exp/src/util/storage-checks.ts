@@ -174,7 +174,7 @@ export async function checkAllObjectHashes(
     }
 
     async function handleObject(fileHash: SHA256Hash, type: string): Promise<void> {
-        Stats.nrIdObjectsVisited += 1;
+        Stats.nrObjectsVisited += 1;
 
         try {
             const obj = await getObject(fileHash);
