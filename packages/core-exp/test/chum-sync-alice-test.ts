@@ -1,5 +1,4 @@
-/* eslint-disable no-await-in-loop */
-/* eslint-disable no-console, arrow-parens, require-jsdoc, arrow-parens,
+/* eslint-disable no-console, no-await-in-loop, arrow-parens, require-jsdoc, arrow-parens,
    @typescript-eslint/no-unsafe-call */
 
 /**
