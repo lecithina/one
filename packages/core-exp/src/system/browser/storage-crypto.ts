@@ -166,6 +166,8 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
     outerBox.set(nonce);
     outerBox.set(encryptedContents, nonce.byteLength);
 
+    // TODO The offset calculation should not be necessary, since we allocate the Uint8Array here without using an
+    //  existing ArrayBuffer
     return outerBox.buffer.slice(outerBox.byteOffset, outerBox.byteOffset + outerBox.byteLength);
 }
 
@@ -267,6 +269,8 @@ async function createRandomBufAndSaveEncrypted(
     box.set(nonce, 0);
     box.set(encrypted, nonce.byteLength);
 
+    // TODO The offset calculation should not be necessary, since we allocate the Uint8Array here without using an
+    //  existing ArrayBuffer
     await writePrivate(name, box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength));
 
     return msg;
@@ -400,6 +404,8 @@ function saveEncrypted(
 
     objectStore.delete(filename).onsuccess = () => {
         objectStore.add(
+            // TODO The offset calculation should not be necessary, since we allocate the Uint8Array here without
+            //  using an existing ArrayBuffer
             box.buffer.slice(box.byteOffset, box.byteOffset + box.byteLength),
             filename
         ).onsuccess = cb;

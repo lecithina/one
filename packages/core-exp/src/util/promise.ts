@@ -420,7 +420,7 @@ export async function serializeWithType<T>(
 /**
  * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
  * This function never rejects and all promises fulfill, the fulfilled/rejected status is
- * instead supplied in a meta-object of the always-fulfilled promise.
+ * instead supplied in a metaobject of the always-fulfilled promise.
  * **NOTE:** Unlike the proposed function our implementation *guarantees* that rejection values
  * are instances of `Error`. By invoking our centralized `createError()` when the value is not
  * an `Error` we have a special error (with unique code) to get notified of such issues -

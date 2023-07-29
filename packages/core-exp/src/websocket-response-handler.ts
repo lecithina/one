@@ -328,7 +328,9 @@ export function createResponseHandler(
         }
 
         if (msg.type === 'error') {
-            reject(new Error(msg.error));
+            const err = new Error(msg.error);
+            err.name = 'RemoteError';
+            reject(err);
         } else {
             // Resolve the pending request promise with the response we got - the type is unknown
             // to us, we cannot do any checks here. The communicating parties must do their checks

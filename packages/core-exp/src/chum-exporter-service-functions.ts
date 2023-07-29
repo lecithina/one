@@ -146,6 +146,9 @@ export function createSendBlobFn(
     return function SendBlob(data, encoding) {
         MessageBus.send('debug', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
 
+        // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
+        //  microdata (at all)
+
         // RECEIVES NETWORK DATA
         const hash = ensureHash<BLOB | CLOB>(data);
 
@@ -299,7 +302,7 @@ export function createSendIdObjectFn(
 }
 
 /**
- * Sends a crdt meta-object belonging to a certain object.
+ * Sends a crdt metaobject belonging to a certain object.
  * @static
  * @function
  * @param {function(SHA256Hash):void} logSentObject

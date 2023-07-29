@@ -200,6 +200,7 @@ import {createError} from './errors.js';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {getHashLinkTypeFromRule} from './object-to-microdata.js';
 import type {
+    BagValue,
     MapValue,
     ObjectValue,
     OneIdObjectTypes,

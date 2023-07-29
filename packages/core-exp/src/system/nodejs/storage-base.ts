@@ -26,6 +26,7 @@
  * Follow https://bugs.chromium.org/p/v8/issues/detail?id=9443
  */
 
+import {isUtf8} from 'buffer';
 import {constants, createReadStream} from 'fs';
 import {
     access,
@@ -201,7 +202,7 @@ export function normalizeFilename(
 ): string {
     if (STORAGE_DIRS.objects === '') {
         // Storage has not been initialized, so we don't have a directory
-        throw createError('SB-NORM_FN1');
+        throw createError('SB-NORM-FN1');
     }
 
     return type === STORAGE.OBJECTS && SUB_DIR_LVL > 0
@@ -695,8 +696,8 @@ function getNCharacters(
         }
 
         const stream = createReadStream(normalizeFilename(filename), {
-            encoding: 'utf8',
-            start: position
+            start: position,
+            end: position + length
         });
 
         stream.on('error', (err: NodeJS.ErrnoException) => {
@@ -713,16 +714,17 @@ function getNCharacters(
             }
         });
 
-        stream.on('readable', () => {
-            let content = '';
-            let chunk: string;
+        let content = '';
 
-            while (content.length < length && (chunk = stream.read()) !== null) {
-                content += chunk;
+        stream.on('data', (chunk: Buffer) => {
+            if (isUtf8(chunk)) {
+                content += chunk.toString('utf8');
+            } else {
+                return reject(createError('SB-RD-NOSTR', {filename}));
             }
-
-            return resolve(content);
         });
+
+        stream.on('end', () => resolve(content));
     });
 }
 
@@ -780,7 +782,7 @@ export async function fileSize(
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
+export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash>> {
     // See the note at the top about the use of .catch()
 
     if (SUB_DIR_LVL === 0) {
@@ -836,12 +838,23 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
  * object it simply returns "BLOB".
  * @static
  * @async
- * @param {SHA256Hash} hash - Hash identifying a ONE object in storage
+ * @param {(SHA256Hash|SHA256IdHash)} hash - Hash identifying a ONE object in storage
  * @returns {Promise<string|'BLOB'>} The type string of the given microdata object, or 'BLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
-    const firstChars = await getNCharacters(hash);
+export async function getFileType(hash: SHA256Hash<HashTypes> | SHA256IdHash): Promise<string> {
+    let firstChars;
+
+    try {
+        firstChars = await getNCharacters(hash);
+    } catch (err) {
+        if (err.code === 'SB-RD-NOSTR') {
+            return 'BLOB';
+        }
+
+        throw err;
+    }
+
     return getTypeFromMicrodata(firstChars);
 }
 
