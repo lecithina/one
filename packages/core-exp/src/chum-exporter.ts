@@ -353,8 +353,6 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     services.forEach(([id, fn]) => WebsocketObj.addService(id, serviceFnErrorWrapper(fn)));
 
-    let exporterError: any;
-
     // STEP #2
     // This tracking promise lets us wait for one of the exporter's end conditions.
     // End conditions #3 and #4 - Success: full sync. done, Failure: Error
@@ -364,29 +362,10 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         await Promise.race([
             // End condition #2 - This also is the main end condition when keepRunning
             // Ignore websocket errors - the parent logs them
-            WebsocketObj.promise.then(
-                () => {
-                    if (exporterError === undefined) {
-                        logError(new Error('Importer ended because WebsocketObj resolved'));
-                    }
-                },
-                err => {
-                    if (exporterError === undefined) {
-                        logError(
-                            new Error(
-                                `Importer ended because WebsocketObj rejected: ${String(err)}`
-                            )
-                        );
-                    }
-                }
-            ),
+            WebsocketObj.promise.catch(ignore => undefined),
             exporterTracker.promise
         ]);
     } catch (err) {
-        logError(new Error(`Exporter ended because exporterTracker rejected: ${String(err)}`));
-
-        exporterError = err;
-
         MessageBus.send('log', `[${WebsocketObj.connId}] EXPORTER - DONE WITH ERROR`, err);
     } finally {
         MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT EXPORTER PROMISE - DONE`);
@@ -411,9 +390,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             exporterStats.nrOfAcknowledged +
             '\n' +
             '  sentWaitingForImporterAck: ' +
-            JSON.stringify(Array.from(exporterStats.sentWaitingForImporterAck)),
-        'Errors: ',
-        exporterError
+            JSON.stringify(Array.from(exporterStats.sentWaitingForImporterAck))
     );
 
     return exporterStats;
