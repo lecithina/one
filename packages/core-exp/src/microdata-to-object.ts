@@ -200,7 +200,6 @@ import {createError} from './errors.js';
 import {ensureValidTypeName, getRecipe, resolveRuleInheritance} from './object-recipes.js';
 import {getHashLinkTypeFromRule} from './object-to-microdata.js';
 import type {
-    BagValue,
     MapValue,
     ObjectValue,
     OneIdObjectTypes,
@@ -314,7 +313,7 @@ export function findClosingTag(html: string, position: number): number {
  * only <span> ... </span> or <li> ... </li> etc
  *
  * Breaks the given array microdata into an array. Parsed by the given params (startStr, endStr).
- * E.g for the following microdata:
+ * E.g. for the following microdata:
  * ```html
  *  <ol><li>1</li><li>2</li><ol>
  * ```
@@ -337,9 +336,9 @@ export function breakMicrodataIntoArray(
     endingTagPosition: number
 ): string[] {
     // slice the microdata by the given interval (removing upper tags)
-    const slicedMicrodata = html.substr(
+    const slicedMicrodata = html.slice(
         startingTagPosition,
-        endingTagPosition - startingTagPosition
+        startingTagPosition + endingTagPosition - startingTagPosition
     );
 
     const values = [];
@@ -1069,7 +1068,7 @@ export function parseHeader<K extends OneObjectTypeNames>(
  * are two parts: First the opening outer span tag is parsed for the type information, then the
  * html inside the outer frame is parsed for the data. The type string is used to find the
  * rule-set to use for parsing - the order of rules determines the order data properties are
- * expected. When the function is done there should be exactly the closing span tag of the outer
+ * expected. When the function returns there should be exactly the closing span tag of the outer
  * frame left unparsed (of the current object - if this is an inner/included object).
  *
  * - parseObject() it the top-level function to parse microdata into objects, determining the type
