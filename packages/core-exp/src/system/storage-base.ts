@@ -27,10 +27,9 @@ import {wsPlatformModuleLoading} from './websocket.js';
 type SbBrowser = typeof import('./browser/storage-base.js');
 type SbNode = typeof import('./nodejs/storage-base.js');
 
-/**
+/*
  * Browser: IndexedDB name to use if none is given
  * node.js: Directory name to be used if none is given
- * @type {'OneDB'}
  */
 export const DEFAULT_STORAGE_LOCATION = 'OneDB';
 
@@ -128,8 +127,9 @@ export function setBaseDirOrName(name: string = DEFAULT_STORAGE_LOCATION): void 
  * Used by module settings-store at least, meant for any module that needs to write outside and
  * above the instance storage directories under BASE_DIR/INSTANCE_ID/[objects|tmp|vmap|rmap|...].
  *
- * Also useful if setBaseDirOrName was called without a parameter, so that the default name was
- * used. In that case, if app code wants to find out that default, this function can be called.
+ * The function is also useful if setBaseDirOrName was called without a parameter, so that the
+ * default name was used. In that case, if app code wants to find out that default, this
+ * function can be called.
  * @static
  * @returns {string}
  */
@@ -366,7 +366,7 @@ export async function fileSize(
  * @async
  * @returns {Promise<SHA256Hash[]>}
  */
-export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>>> {
+export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash>> {
     await LoadP;
     return SB.listAllObjectHashes();
 }
@@ -389,7 +389,7 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
  */
 export async function listAllReverseMapNames(prefix?: string): Promise<string[]> {
     await LoadP;
-    return SB.listAllReverseMapNames();
+    return SB.listAllReverseMapNames(prefix);
 }
 
 /**
@@ -401,7 +401,9 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
  * @returns {Promise<string>} The type string of the given microdata object, or 'BLOB' or 'CLOB'
  * if the given string does not look like ONE object microdata
  */
-export async function getFileType(hash: SHA256Hash<HashTypes>): Promise<string | 'BLOB'> {
+export async function getFileType(
+    hash: SHA256Hash<HashTypes> | SHA256IdHash
+): Promise<string | 'BLOB'> {
     await LoadP;
     return SB.getFileType(hash);
 }
