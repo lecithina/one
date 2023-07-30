@@ -27,7 +27,9 @@
 import {createError} from './errors.js';
 import type {ParseContext} from './microdata-to-object.js';
 import {parseData, parseHeader} from './microdata-to-object.js';
-import {ensureValidTypeName, getRecipe} from './object-recipes.js';
+import {getRecipe} from './object-recipes.js';
+import type {OneObjectTypeNames} from './recipes.js';
+import {isIdObjMicrodata} from './util/object.js';
 import {stringify} from './util/sorted-stringify.js';
 import {isString} from './util/type-checks-basic.js';
 
@@ -36,7 +38,7 @@ import {isString} from './util/type-checks-basic.js';
  * are two parts: First the opening outer span tag is parsed for the type information, then the
  * html inside the outer frame is parsed for the data. The type string is used to find the
  * rule-set to use for parsing - the order of rules determines the order data properties are
- * expected. When the function is done there should be exactly the closing span tag of the outer
+ * expected. When the function returns there should be exactly the closing span tag of the outer
  * frame left unparsed (of the current object - if this is an inner/included object).
  *
  * - parseObject() it the top-level function to parse microdata into objects, determining the type
@@ -45,45 +47,18 @@ import {isString} from './util/type-checks-basic.js';
  *   the object on the "data" property of the returned object.
  *
  * @private
+ * @param {Set<OneObjectTypeNames|"*">} expectedType - Expect certain type strings, or '*' if
+ * we should accept any ONE object type that we have a recipe for. For included sub-objects this
+ * is set to the Set object of the recipe rule, for top-level objects this is set by the caller.
  * @param {ParseContext} CONTEXT
- * @param {string} [itemprop] - This property is set for included objects assigned to a property
- * of a higher-level object.
  * @returns {(undefined|string)}
  * @throws {Error}
  */
-function parseObject(CONTEXT: ParseContext, itemprop?: string): undefined | string {
-    // The type is the last word in the URL value of attribute "itemtype":
-    // <div itemscope itemtype="//refin.io/[TYPE]">...</span>
-    const startStr = `<div${
-        // The outermost frame enclosing the ONE object does not have an "itemprop" attribute,
-        // but an included object does have this attribute in its outer frame.
-        itemprop === undefined ? '' : ` itemprop="${itemprop}"`
-    } itemscope itemtype="//refin.io/`; // +'">'
-
-    // Example: <div itemscope itemtype="//refin.io/OneTest$Email">...inner html...</span>
-    // returns {$type$:'OneTest$Email', html:[inner html]}
-    if (!CONTEXT.html.startsWith(startStr, CONTEXT.position)) {
-        // Only at the very beginning of an object do we make this distinction: If we expect an
-        // included object (i.e. "itemprop" is a string) not finding an object is okay. However,
-        // once we found the start of the expected object any further error truly is an exception.
-        if (itemprop === undefined) {
-            throw createError('M2J-PO1');
-        }
-
-        return undefined;
-    }
-
-    // Find the type string: between the end of startStr and "> completing the tag
-    const expectedType = ensureValidTypeName(
-        CONTEXT.html.slice(
-            CONTEXT.position + startStr.length, // from
-            CONTEXT.html.indexOf('">', CONTEXT.position + startStr.length) // to
-        )
-    );
-    const type = parseHeader(
-        new Set(Array.isArray(expectedType) ? expectedType : [expectedType]),
-        CONTEXT
-    );
+function parseObject(
+    expectedType: Set<OneObjectTypeNames | '*'>,
+    CONTEXT: ParseContext
+): undefined | string {
+    const type = parseHeader(expectedType, CONTEXT);
 
     // We get the data-object of the ONE object and the position in the HTML microdata string
     // immediately after the last character of the last data item.
@@ -121,21 +96,30 @@ function parseObject(CONTEXT: ParseContext, itemprop?: string): undefined | stri
  * {@link microdata-to-object.module:ts.convertMicrodataToObject|microdata-to-object.convertMicrodataToObject}
  * @static
  * @param {string} html - One object in HTML (MicroData) representation
+ * @param {(OneObjectTypeNames|OneObjectTypeNames[])} [expectedType] - An optional expected
+ * type or an array of expected type names which when not matched by the microdata leads to a
+ * `Error` when attempting to parse the microdata. Leaving this parameter undefined or setting
+ * it to '*' disables the type check.
  * @returns {string} Returns the JSON string version of the parsed microdata
  * @throws {(Error|Error)}
  */
-export function convertMicrodataToJSON(html: string): string {
+export function convertMicrodataToJSON(html: string, expectedType: any = '*'): string {
     if (!isString(html)) {
         throw createError('M2J-CONV1');
     }
 
     const CONTEXT: ParseContext = {
         html,
-        isIdObj: false,
+        isIdObj: isIdObjMicrodata(html),
         position: 0
     };
 
-    const value = parseObject(CONTEXT);
+    const value = parseObject(
+        new Set(
+            Array.isArray(expectedType) ? expectedType : ([expectedType] as OneObjectTypeNames[])
+        ),
+        CONTEXT
+    );
 
     // The final step: If there is even a single character left that was not visited thus far
     // the string is not valid ONE microdata. This might be a newline added by an editor
