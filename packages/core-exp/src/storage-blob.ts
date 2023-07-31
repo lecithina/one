@@ -27,7 +27,7 @@ import type {FileCreation} from './storage-base-common.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream, createFileWriteStream} from './system/storage-streams.js';
-import {logCall} from './util/getobject-statistics.js';
+import {logCall} from './util/object-io-statistics.js';
 import type {SHA256Hash} from './util/type-checks.js';
 
 /**
