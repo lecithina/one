@@ -50,7 +50,7 @@ import type {FileCreationStatus} from './storage-base-common.js';
 import {setIdHash} from './storage-id-hash-cache.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
-import {logCall} from './util/getobject-statistics.js';
+import {logCall} from './util/object-io-statistics.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import type {SHA256Hash} from './util/type-checks.js';
