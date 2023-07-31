@@ -157,7 +157,7 @@ const enableChangedEvent: OneEventSource<void> = createEventSource();
  * @static
  * @type {EventSourceConsumer<VersionedObjectResult>}
  */
-export const onEnabledChanged: OneEventSourceConsumer<void> = enableChangedEvent.consumer;
+export const onStatisticsEnabledChanged: OneEventSourceConsumer<void> = enableChangedEvent.consumer;
 
 /**
  * Logs a call.
