@@ -5,6 +5,10 @@
  * @version 0.0.1
  */
 
+import type {VersionedObjectResult} from '../storage-versioned-objects.js';
+import {createEventSource} from './one-event-source.js';
+import type {OneEventSource, OneEventSourceConsumer} from './one-event-source.js';
+
 /**
  * Type representing statistics
  */
@@ -144,8 +148,16 @@ class StatisticsLogger {
 // If false, no statistics will be generated (global switch, for more efficiency when off)
 let enabled = false;
 
-// Collection of all active loggers (active means enabled or they have data)
+// Collection of all active loggers (active means enabled, or they have data)
 const loggers = new Map<string, StatisticsLogger>();
+
+const enableChangedEvent: OneEventSource<void> = createEventSource();
+
+/**
+ * @static
+ * @type {EventSourceConsumer<VersionedObjectResult>}
+ */
+export const onEnabledChanged: OneEventSourceConsumer<void> = enableChangedEvent.consumer;
 
 /**
  * Logs a call.
@@ -225,6 +237,8 @@ export function enableStatistics(e = true, id = 'default'): void {
 
     // Update global enables state
     enabled = [...loggers.values()].some(l => l.enabled);
+
+    enableChangedEvent.dispatch();
 }
 
 /**
