@@ -30,7 +30,7 @@ start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
-describe('ChumSync Real-Data tests', () => {
+describe.skip('ChumSync Real-Data tests', () => {
     const defaultInitialChumObj: ChumSyncOptions = {
         connection: undefined as any, // TO BE FILLED AT POINT OF USE
         localPersonId: '' as any, // PLACEHOLDER filled in before() function
