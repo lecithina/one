@@ -5,34 +5,33 @@
  * @version 0.0.1
  */
 
-import type {VersionedObjectResult} from '../storage-versioned-objects.js';
-import {createEventSource} from './one-event-source.js';
 import type {OneEventSource, OneEventSourceConsumer} from './one-event-source.js';
+import {createEventSource} from './one-event-source.js';
 
 /**
  * Type representing statistics
  */
-export type CallStatistics = {
+export interface CallStatistics {
     // Total number of write / read calls made
     totalCalls: number;
 
     // Functions that were called
-    functionStats: {
+    functionStats: Array<{
         functionName: string;
         // Total calls of this function
         callCount: number;
         // Number of individual call stacks calling this function
         callStackCount: number;
-    }[];
+    }>;
 
     // Individual call stacks sorted by number of calls that happened
-    callStackStats: {
+    callStackStats: Array<{
         callStack: string;
         count: number;
         functionName: string;
         types: Map<string, number>;
-    }[];
-};
+    }>;
+}
 
 class StatisticsLogger {
     enabled: boolean = true;
@@ -42,7 +41,7 @@ class StatisticsLogger {
         {count: number; functionName: string; types: Map<string, number>}
     >();
 
-    append(functionName: string, callStack: string, type?: string) {
+    append(functionName: string, callStack: string, type?: string): void {
         let entry = this.statistics.get(callStack);
 
         if (entry === undefined) {
@@ -62,7 +61,7 @@ class StatisticsLogger {
         ++this.total;
     }
 
-    clear() {
+    clear(): void {
         this.statistics.clear();
         this.total = 0;
     }
@@ -203,7 +202,7 @@ export function logCall(functionName: string, type?: string): void {
         })
         .join('\n');
 
-    for (const [id, logger] of loggers) {
+    for (const [_id, logger] of loggers) {
         if (!logger.enabled) {
             continue;
         }
@@ -216,7 +215,7 @@ export function logCall(functionName: string, type?: string): void {
  * Enables statistics recording.
  *
  * @param {boolean} e - If true enabled, if false disabled.
- * @param id
+ * @param {string} id
  */
 export function enableStatistics(e = true, id = 'default'): void {
     const logger = loggers.get(id);
@@ -245,7 +244,7 @@ export function enableStatistics(e = true, id = 'default'): void {
  * Disables statistics recording.
  *
  * @param {boolean} d - If true disabled, if false enabled.
- * @param id
+ * @param {string} id
  */
 export function disableStatistics(d = true, id = 'default'): void {
     enableStatistics(!d, id);
@@ -254,7 +253,7 @@ export function disableStatistics(d = true, id = 'default'): void {
 /**
  * Check if statistics recording is enabled.
  *
- * @param id
+ * @param {string} id
  * @returns {boolean}
  */
 export function areStatisticsEnabled(id = 'default'): boolean {
@@ -269,6 +268,7 @@ export function areStatisticsEnabled(id = 'default'): boolean {
 
 /**
  * Reset the recorded statistics.
+ * @param {string} id
  */
 export function resetStatistics(id = 'default'): void {
     const logger = loggers.get(id);
@@ -286,8 +286,9 @@ export function resetStatistics(id = 'default'): void {
 
 /**
  * Print statistics
+ * @param {string} id
  */
-export function printStatistics(id = 'default') {
+export function printStatistics(id = 'default'): void {
     const logger = loggers.get(id);
 
     if (logger === undefined) {
@@ -299,6 +300,8 @@ export function printStatistics(id = 'default') {
 
 /**
  * Print statistics
+ * @param {string} id
+ * @returns {CallStatistics}
  */
 export function getStatistics(id = 'default'): CallStatistics {
     const logger = loggers.get(id);
@@ -317,7 +320,7 @@ export function getStatistics(id = 'default'): CallStatistics {
 /**
  * Get all ids of loggers that are either enabled or have data.
  *
- * @return {string[]}
+ * @returns {string[]}
  */
 export function getActiveStatisticLoggerIds(): string[] {
     return [...loggers.keys()];
