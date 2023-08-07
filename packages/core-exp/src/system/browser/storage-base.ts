@@ -481,36 +481,35 @@ export function closeStorage(): void {
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {Promise<void>}
  */
-export function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
+export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
     // The wait() gives a previous db.close() time to finish.
     // When calling this function milliseconds should not be critical anyway, and we have no
     // good way to know when db.close() is actually done since when it finishes the close-action
     // is performed in another thread, so if someone has the unfortunately synchronous
     // db.close() followed by deleteStorage immediately this would be blocked.
-    return wait(10).then(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                // This check added to prevent rm() below from removing something it shouldn't.
-                if (!isHash(instanceIdHash)) {
-                    return reject(createError('SB-DELST1', {instanceIdHash}));
-                }
+    await wait(10);
 
-                // https://developer.mozilla.org/en-US/docs/Web/API/IDBFactory/deleteDatabase
-                const request = indexedDB.deleteDatabase(`${getBaseDirOrName()}#${instanceIdHash}`);
+    // Event based request needs to be converted to a Promise
+    return await new Promise<void>((resolve, reject) => {
+        if (!isHash(instanceIdHash)) {
+            return reject(createError('SB-DELST1', {instanceIdHash}));
+        }
 
-                request.onerror = event => {
-                    reject(event);
-                };
+        // https://developer.mozilla.org/en-US/docs/Web/API/IDBFactory/deleteDatabase
+        const request = indexedDB.deleteDatabase(`${getBaseDirOrName()}#${instanceIdHash}`);
 
-                request.onblocked = _event => {
-                    reject(new Error('Database deletion blocked'));
-                };
+        request.onerror = event => {
+            reject(event);
+        };
 
-                request.onsuccess = _event => {
-                    resolve();
-                };
-            })
-    );
+        request.onblocked = _event => {
+            reject(new Error('Database deletion blocked'));
+        };
+
+        request.onsuccess = _event => {
+            resolve();
+        };
+    });
 }
 
 /**
