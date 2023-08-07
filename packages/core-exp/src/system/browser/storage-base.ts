@@ -73,12 +73,13 @@
  */
 
 /**
+ * @global
  * @typedef {object} IndexedDBEvent
- * @property {('ABORT' | 'CLOSE' | 'ERROR')} code
+ * @property {('ABORT' | 'CLOSE' | 'FORCED-CLOSE' | 'ERROR')} code
  * @property {string} message
  */
 export interface IndexedDBEvent {
-    code: 'ABORT' | 'CLOSE' | 'ERROR';
+    code: 'ABORT' | 'CLOSE' | 'FORCED-CLOSE' | 'ERROR';
     message: string;
 }
 
@@ -380,7 +381,7 @@ export function initStorage({
             // https://www.w3.org/TR/IndexedDB/#closing-connection
             db.onclose = () =>
                 indexedDbEvent.dispatch({
-                    code: 'CLOSE',
+                    code: 'FORCED-CLOSE',
                     message: 'Unexpected close event'
                 });
 
@@ -397,10 +398,10 @@ export function initStorage({
                 // more after this event.
                 // We don't have structure changes, version number always is 1, so there has to
                 // be a deleteDatabase() somewhere (e.g. in another tab). By closing we
-                // unblock it and  allow it to proceed.
+                // unblock it and allow it to proceed.
                 db.close();
                 indexedDbEvent.dispatch({
-                    code: 'CLOSE',
+                    code: 'FORCED-CLOSE',
                     message: 'Unexpected versionchange event, closing the database'
                 });
             };
@@ -430,6 +431,8 @@ export function initStorage({
                     })
                 )
                 .catch(err => {
+                    // No indexedDbEvent fired for closing the DB, since this is caught and
+                    // returned immediately as this function's promise resolution
                     db.close();
                     DB = undefined;
                     reject(err);
@@ -460,6 +463,11 @@ export function initStorage({
 export function closeStorage(): void {
     if (DB !== undefined) {
         DB.close();
+
+        indexedDbEvent.dispatch({
+            code: 'CLOSE',
+            message: 'Normal DB shutdown'
+        });
     }
 
     DB = undefined;
