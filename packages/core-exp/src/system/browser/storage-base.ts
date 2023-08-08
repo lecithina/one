@@ -75,11 +75,11 @@
 /**
  * @global
  * @typedef {object} IndexedDBEvent
- * @property {('ABORT' | 'CLOSE' | 'FORCED-CLOSE' | 'ERROR')} code
+ * @property {('ABORT' | 'CLOSE' | 'CLOSE_NORMAL' | 'ERROR')} code
  * @property {string} message
  */
 export interface IndexedDBEvent {
-    code: 'ABORT' | 'CLOSE' | 'FORCED-CLOSE' | 'ERROR';
+    code: 'ABORT' | 'CLOSE' | 'CLOSE_NORMAL' | 'ERROR';
     message: string;
 }
 
@@ -381,7 +381,7 @@ export function initStorage({
             // https://www.w3.org/TR/IndexedDB/#closing-connection
             db.onclose = () =>
                 indexedDbEvent.dispatch({
-                    code: 'FORCED-CLOSE',
+                    code: 'CLOSE',
                     message: 'Unexpected close event'
                 });
 
@@ -401,7 +401,7 @@ export function initStorage({
                 // unblock it and allow it to proceed.
                 db.close();
                 indexedDbEvent.dispatch({
-                    code: 'FORCED-CLOSE',
+                    code: 'CLOSE',
                     message: 'Unexpected versionchange event, closing the database'
                 });
             };
@@ -465,7 +465,7 @@ export function closeStorage(): void {
         DB.close();
 
         indexedDbEvent.dispatch({
-            code: 'CLOSE',
+            code: 'CLOSE_NORMAL',
             message: 'Normal DB shutdown'
         });
     }
