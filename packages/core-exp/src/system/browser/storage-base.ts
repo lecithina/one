@@ -122,13 +122,13 @@ let encryptAllStorage = false;
 
 /**
  * @private
+ * @internal
  * @type {OneEventSource<IndexedDBEvent>}
  */
 const indexedDbEvent: OneEventSource<IndexedDBEvent> = createEventSource();
 
 /**
  * Emits events of type {@link IndexedDBEvent}
- * @internal
  * @static
  * @type {OneEventSourceConsumer<IndexedDBEvent>}
  */
