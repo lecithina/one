@@ -1,6 +1,6 @@
 {
     "name": "@refinio/one.core",
-    "version": "0.5.4",
+    "version": "0.5.5",
     "publishConfig": {
         "registry": "https://npm.pkg.github.com/"
     },
@@ -26,10 +26,10 @@
         "comm-server": "node ./test/_communication-server.js -b"
     },
     "files": [
-        "LICENSE.md",
-        "README.md",
         "doc/**",
-        "lib/**",
+        "lib/**/*.js",
+        "lib/**/*.js.map",
+        "lib/**/*.d.ts",
         "@OneObjectInterfaces.d.ts",
         "scripts/_build-common.js",
         "scripts/build.js",
