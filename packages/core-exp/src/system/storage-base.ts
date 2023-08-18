@@ -19,8 +19,10 @@ import type {
     StorageDirTypes
 } from '../storage-base-common.js';
 import {STORAGE} from '../storage-base-common.js';
+import type {EventHandlerCb, OneEventSourceConsumer} from '../util/one-event-source.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
-import {SYSTEM} from './platform.js';
+import type {IndexedDBEvent} from './browser/storage-base.js';
+import {isBrowser, SYSTEM} from './platform.js';
 import {sstPlatformModuleLoading} from './storage-streams.js';
 import {wsPlatformModuleLoading} from './websocket.js';
 
@@ -38,6 +40,51 @@ let SB: SbNode | SbBrowser;
 
 // No catch() - let it fail and crash
 const LoadP = import(`./${SYSTEM}/storage-base.js`).then(exports => (SB = exports));
+
+let onIndexedDBImport: undefined | OneEventSourceConsumer<IndexedDBEvent>;
+
+// catch(): Ignore loader promise errors - they are (un-)handled elsewhere. Here we just leave the
+// variable undefined and do nothing else.
+LoadP.then(
+    exports => (onIndexedDBImport = isBrowser ? (exports as SbBrowser).onIndexedDB : undefined)
+).catch(_ => undefined);
+
+/**
+ * **Only available on the browser platform.**
+ *
+ * On node.js an error is thrown on access attempt.
+ *
+ * On browsers, and if the browser platform module has not been loaded by the time an access
+ * attempt is made, an error is thrown.
+ *
+ * Emits events of type {@link IndexedDBEvent}
+ * @static
+ * @type {OneEventSourceConsumer<IndexedDBEvent>}
+ */
+export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = {
+    get addListener(): (cb: EventHandlerCb<IndexedDBEvent>) => () => void {
+        if (!isBrowser) {
+            throw createError('SB-ONIDXDB1');
+        }
+
+        if (onIndexedDBImport === undefined) {
+            throw createError('SB-ONIDXDB2');
+        }
+
+        return onIndexedDBImport.addListener;
+    },
+    get removeListener(): (cb: EventHandlerCb<IndexedDBEvent>) => void {
+        if (!isBrowser) {
+            throw createError('SB-ONIDXDB1');
+        }
+
+        if (onIndexedDBImport === undefined) {
+            throw createError('SB-ONIDXDB2');
+        }
+
+        return onIndexedDBImport.removeListener;
+    }
+};
 
 /**
  * The arguments are different depending on the concrete platform. React Native and node.js want

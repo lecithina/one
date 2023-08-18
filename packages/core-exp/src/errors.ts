@@ -246,6 +246,10 @@ const ERRORS = {
     'RMU-CE2': 'Param typeOfReferencingObj is not a known ONE object type: $typeOfReferencingObj',
     'RMU-CE3': 'Param hashOfReferencingObj does not look like a hash: $hashOfReferencingObj',
 
+    'SB-ONIDXDB1': 'This element is only available on the browser platform',
+    'SB-ONIDXDB2':
+        'Storage not initialized: The browser platform module has not yet been loaded, accessing ' +
+        'its elements not yet possible',
     'SB-SETDIR': 'Base directory already set to $oldDir, new attempted value: $newDir',
     'SB-NO-INIT1': 'Storage not initialized',
     'SB-NO-INIT2': 'Storage not initialized',
