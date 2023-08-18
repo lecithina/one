@@ -29,6 +29,8 @@ import {wsPlatformModuleLoading} from './websocket.js';
 type SbBrowser = typeof import('./browser/storage-base.js');
 type SbNode = typeof import('./nodejs/storage-base.js');
 
+export type {IndexedDBEvent} from './browser/storage-base.js';
+
 /*
  * Browser: IndexedDB name to use if none is given
  * node.js: Directory name to be used if none is given
