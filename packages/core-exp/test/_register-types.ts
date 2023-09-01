@@ -1175,17 +1175,6 @@ export const RECIPES: Recipe[] = [
             },
             // To be able to test references hidden in nested objects
             // TODO At this point ID properties cannot be nested objects
-            // {
-            //     itemprop: 'id2',
-            //     isId: true,
-            //     rule: [
-            //         {
-            //             itemprop: 'inner',
-            //             allowedTypes: new Set(['Person']),
-            //             list: ORDERED_BY.ONE
-            //         }
-            //     ]
-            // },
             {
                 itemprop: 'data',
                 itemtype: {
