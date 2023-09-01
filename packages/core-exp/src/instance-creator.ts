@@ -11,29 +11,6 @@
  * @module
  */
 
-/**
- * @typedef {object} InstanceUpdateOptions
- * @property {string} name - The name given to the instance is part of the instance ID
- * @property {string} email - The uniquely identifying email address of the instance owner
- * @property {string} [ownerName] - The name of the owner (optional)
- * @property {KeyPair} [personEncryptionKeyPair] - Encryption keypair used for instance owner.
- * If provided, **all four keys** must be provided together. In that case no new keys will be
- * created upon instance creation, instead these keys will be used. The keys are only used for a
- * new instance. If they are provided but an instance already exists nothing will happen.
- * @property {SignKeyPair} [personSignKeyPair] - Sign keypair used for instance owner.
- * Also see the description for `personEncryptionKeyPair`.
- * @property {KeyPair} [instanceEncryptionKeyPair] - Encryption keypair used for instance.
- * Also see the description for `personEncryptionKeyPair`.
- * @property {SignKeyPair} [instanceSignKeyPair] - Sign keypair used for instance.
- * Also see the description for `personEncryptionKeyPair`.
- * @property {string} secret - A secret known to the owner. It is used to derive a key to
- * encrypt the private keys created (only!) during initial instance creation. The string will be
- * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
- * @property {Recipe[]} [recipes=[]]
- * @property {Map<OneObjectTypeNames,undefined|string[]>} [enabledReverseMapTypes=new Map()]
- * @property {Map<OneObjectTypeNames,undefined|string[]>}
- * [enabledReverseMapTypesForIdObjects=new Map()]
- */
 export interface InstanceCreatorOptions {
     name: InstanceOptions['name'];
     email: string;
@@ -50,7 +27,6 @@ export interface InstanceCreatorOptions {
 import {addRecipesToRuntimeAndStorage} from './crdt-recipes.js';
 import type {KeyPair} from './crypto/encryption.js';
 import type {SignKeyPair} from './crypto/sign.js';
-import {createError} from './errors.js';
 import type {InstanceOptions} from './instance.js';
 import {createDefaultKeysIfNotExist} from './keychain/keychain.js';
 import type {Instance} from './recipes.js';
@@ -85,32 +61,6 @@ export async function createInstance({
     initiallyEnabledReverseMapTypes = new Map(),
     initiallyEnabledReverseMapTypesForIdObjects = new Map()
 }: InstanceCreatorOptions): Promise<VersionedObjectResult<Instance>> {
-    if (
-        // If any key is provided...
-        (personEncryptionKeyPair !== undefined || personSignKeyPair !== undefined) &&
-        // ... then *all* must be provided.
-        (personEncryptionKeyPair === undefined || personSignKeyPair === undefined)
-    ) {
-        throw createError('INCR-WPK2', {
-            iName: name,
-            encType: typeof personEncryptionKeyPair,
-            sigType: typeof personSignKeyPair
-        });
-    }
-
-    if (
-        // If any key is provided...
-        (instanceEncryptionKeyPair !== undefined || instanceSignKeyPair !== undefined) &&
-        // ... then *all* must be provided.
-        (instanceEncryptionKeyPair === undefined || instanceSignKeyPair === undefined)
-    ) {
-        throw createError('INCR-WPK3', {
-            iName: name,
-            encType: typeof instanceEncryptionKeyPair,
-            sigType: typeof instanceSignKeyPair
-        });
-    }
-
     // ----------------------------------------------------
     // PERSON (instance owner)
     // ----------------------------------------------------
@@ -121,7 +71,12 @@ export async function createInstance({
         name: ownerName
     });
 
-    await createDefaultKeysIfNotExist(owner.idHash, personEncryptionKeyPair, personSignKeyPair);
+    await createDefaultKeysIfNotExist(
+        owner.idHash,
+        'owner',
+        personEncryptionKeyPair,
+        personSignKeyPair
+    );
 
     // ----------------------------------------------------
     // INSTANCE
@@ -142,6 +97,7 @@ export async function createInstance({
 
     await createDefaultKeysIfNotExist(
         instance.idHash,
+        'instance',
         instanceEncryptionKeyPair,
         instanceSignKeyPair
     );

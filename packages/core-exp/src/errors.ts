@@ -102,21 +102,13 @@ const ERRORS = {
         'encryption is requested',
     'IN-CADCI1': 'Tried to call close and delete without an active instance',
 
-    'INCR-WPK2':
-        'Instance "$iName" initialization aborted.' +
-        'When one of personEncryptionKeyPair, personSignKeyPair ' +
-        'is provided *all* must be provided, but one or more are undefined:\n' +
-        'Type of personEncryptionKeyPair is $encType\n' +
-        'Type of personSignKeyPair is $sigTypen',
-    'INCR-WPK3':
-        'Instance "$iName" initialization aborted.' +
-        'When one of instanceEncryptionKeyPair, instanceSignKeyPair ' +
-        'is provided *all* must be provided, but one or more are undefined:\n' +
-        'Type of instanceEncryptionKeyPair is $encType\n' +
-        'Type of instanceSignKeyPair is $sigTypen\n',
-
     'KEYCH-NODEFKEYS': 'You do not have default keys for this person or instance with ID $owner',
     'KEYCH-HASDEFKEYS': 'You already have default keys for this person or instance',
+    'KEYCH-CDK1':
+        'Instance initialization aborted. When a pair of $keyType keys is provided, then ' +
+        'both keys must be provided, but one is undefined:\n' +
+        '  Type of the encryption key is $encType\n' +
+        '  Type of the sign key is $sigTypen',
 
     'KEYMKM-HASKEY': 'Master key is already loaded',
     'KEYMKM-NOKEY': 'No masterkey available',
