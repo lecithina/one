@@ -84,7 +84,7 @@ export async function checkAllObjectHashes(
     onProgressCb: (stats: Readonly<StorageCheckStatistics>) => void = () => undefined
 ): Promise<StorageCheckStatistics> {
     function addProblem(hash: SHA256Hash<HashTypes> | SHA256IdHash, msg: string): void {
-        const issueList = Stats.problems.get(hash) || [];
+        const issueList = Stats.problems.get(hash) ?? [];
         issueList.push(msg);
         Stats.problems.set(hash, issueList);
         onProblemCb(msg);

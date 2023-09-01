@@ -131,14 +131,14 @@ async function setAccessForOneObject(
             ? ({
                   $type$: 'Access',
                   object: accessRequest.object,
-                  person: accessRequest.person || [],
-                  group: accessRequest.group || []
+                  person: accessRequest.person ?? [],
+                  group: accessRequest.group ?? []
               } as Access)
             : ({
                   $type$: 'IdAccess',
                   id: accessRequest.id,
-                  person: accessRequest.person || [],
-                  group: accessRequest.group || []
+                  person: accessRequest.person ?? [],
+                  group: accessRequest.group ?? []
               } as IdAccess);
 
     // REPLACE or ADD

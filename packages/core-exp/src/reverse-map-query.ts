@@ -146,7 +146,7 @@ async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNam
         await Promise.all(
             entries.splice(-4).map(async hashOfReferencingObj => {
                 const idHash = await getIdHash(hashOfReferencingObj);
-                const entry = vMapLookupCache.get(idHash) || (await getNthVersionMapEntry(idHash));
+                const entry = vMapLookupCache.get(idHash) ?? (await getNthVersionMapEntry(idHash));
 
                 vMapLookupCache.set(idHash, entry);
 

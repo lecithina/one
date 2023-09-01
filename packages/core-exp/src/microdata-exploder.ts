@@ -523,7 +523,7 @@ async function parseMicrodataByTheExpectedType(
             }
 
             return valueStr
-                ? CONVERSION_FUNCTIONS[valueType.type || 'string'](valueStr as string)
+                ? CONVERSION_FUNCTIONS[valueType.type ?? 'string'](valueStr as string)
                 : valueStr;
         }
         case 'integer':
@@ -533,7 +533,7 @@ async function parseMicrodataByTheExpectedType(
             const valueStr = EXTRACT_FUNCTIONS.primitive(CONTEXT, rule, isNested);
 
             return valueStr
-                ? CONVERSION_FUNCTIONS[valueType.type || 'string'](valueStr as string)
+                ? CONVERSION_FUNCTIONS[valueType.type ?? 'string'](valueStr as string)
                 : valueStr;
         }
         case 'referenceToObj': {

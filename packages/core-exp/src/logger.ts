@@ -138,7 +138,7 @@ let printTimestamp = false;
 // already pre-filled, and ANSI color codes as well.
 LOG_LEVELS.forEach(level => {
     Log[level] = (id, ...messages) => {
-        const instanceName = getInstanceName() || 'n/a';
+        const instanceName = getInstanceName() ?? 'n/a';
         const name = printInstanceName ? '[' + instanceName + '] ' : '';
         const date = new Date();
         const ts = printTimestamp
