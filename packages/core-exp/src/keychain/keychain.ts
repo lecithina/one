@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {fromByteArray as fromByteArrayToBase64} from 'base64-js';
+
 import type {CryptoApi} from '../crypto/CryptoApi.js';
 import type {KeyPair} from '../crypto/encryption.js';
 import {createKeyPair} from '../crypto/encryption.js';
@@ -15,7 +17,7 @@ import {createMessageBus} from '../message-bus.js';
 import type {Instance, Keys, Person} from '../recipes.js';
 import {getAllEntries} from '../reverse-map-query.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
-import {hasSecretKeys} from './key-storage-secret.js';
+import {getSecretKeys, hasSecretKeys} from './key-storage-secret.js';
 import {createCryptoApi, storeKeys} from './key-storage.js';
 import {MasterKeyManager} from './master-key-manager.js';
 
@@ -157,6 +159,25 @@ export async function getDefaultKeys(
     }
 
     return defaultKeys[0].keys;
+}
+
+/**
+ * Get the person keys for which we have the secret part (hence complete)
+ *
+ * @param {SHA256IdHash<Person | Instance>} owner
+ * @returns {Promise<{secretEncryptionKey:string,secretSignKey:string}>}
+ */
+export async function getDefaultSecretKeysAsBase64(owner: SHA256IdHash<Person>): Promise<{
+    secretEncryptionKey: string;
+    secretSignKey: string;
+}> {
+    const keys = await getDefaultKeys(owner);
+    const {secretEncryptionKey, secretSignKey} = await getSecretKeys(keys, masterKeyManager);
+
+    return {
+        secretEncryptionKey: fromByteArrayToBase64(secretEncryptionKey),
+        secretSignKey: fromByteArrayToBase64(secretSignKey)
+    };
 }
 
 /**

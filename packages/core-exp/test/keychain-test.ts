@@ -13,6 +13,7 @@ import {
     createCryptoApiFromDefaultKeys,
     createDefaultKeys,
     getDefaultKeys,
+    getDefaultSecretKeysAsBase64,
     hasDefaultKeys,
     lockKeyChain,
     unlockOrCreateKeyChain
@@ -57,6 +58,28 @@ describe('Default keys keychain unlock test', function cryptoTests() {
 
         await getDefaultKeys(owner);
         await getDefaultKeys(instance);
+    });
+
+    it('should get owner default secret keys as base64 string', async () => {
+        const owner = getInstanceOwnerIdHash();
+
+        if (owner === undefined) {
+            throw new Error('Instance owner is not initialized');
+        }
+
+        const secretKeys = await getDefaultSecretKeysAsBase64(owner);
+
+        expect(secretKeys.secretEncryptionKey).to.be.a('string');
+        expect(secretKeys.secretEncryptionKey.length).to.equal(44);
+        expect(secretKeys.secretEncryptionKey).to.match(
+            /^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)?$/
+        );
+
+        expect(secretKeys.secretSignKey).to.be.a('string');
+        expect(secretKeys.secretSignKey.length).to.equal(88);
+        expect(secretKeys.secretSignKey).to.match(
+            /^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)?$/
+        );
     });
 
     it('create keys and exchange encrypted messages', async () => {
