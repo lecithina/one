@@ -313,7 +313,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
         throw createError('SB-DELST1', {instanceIdHash});
     }
 
-    const directoryPath = getBaseDirOrName() || DEFAULT_STORAGE_LOCATION;
+    const directoryPath = getBaseDirOrName() ?? DEFAULT_STORAGE_LOCATION;
 
     const storage = await doesStorageExist(instanceIdHash);
 
@@ -345,7 +345,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    const directoryPath = getBaseDirOrName() || DEFAULT_STORAGE_LOCATION;
+    const directoryPath = getBaseDirOrName() ?? DEFAULT_STORAGE_LOCATION;
 
     // In case we get a slash-using path string, normalize for the current platform
     const normalizedBaseDir = join(

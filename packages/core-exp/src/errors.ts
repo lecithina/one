@@ -595,7 +595,7 @@ export function createError(
     }
 
     const err = new Error() as Error & {code: ERROR_CODES};
-    const txt = ERRORS[code as ERROR_CODES] || code;
+    const txt = ERRORS[code as ERROR_CODES] ?? code;
 
     if (Object.prototype.hasOwnProperty.call(ERRORS, code)) {
         err.code = code as ERROR_CODES;

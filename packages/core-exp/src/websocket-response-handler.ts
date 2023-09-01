@@ -152,7 +152,7 @@ export function createResponseHandler(
                 type: 'write-stream-error'
             } as MsgRequestErrorObject);
 
-            const [, , reject] = requests.get(responseId) || [];
+            const [, , reject] = requests.get(responseId) ?? [];
 
             // The probability of this error is significantly increased by delaying the lookup
             // until an error occurs, instead of in the outer scope when the write-stream is
@@ -237,7 +237,7 @@ export function createResponseHandler(
     ): void {
         const responseId = msg.responseId;
 
-        const [, resolve, reject] = requests.get(responseId) || [];
+        const [, resolve, reject] = requests.get(responseId) ?? [];
 
         if (!isFunction(resolve) || !isFunction(reject)) {
             return MessageBus.send(
@@ -306,7 +306,7 @@ export function createResponseHandler(
      * @returns {undefined} Websocket message (event) handler function: returns nothing
      */
     function jsonResponseMsgHandler(msg: MsgResponseTypes): void {
-        const [, resolve, reject] = requests.get(msg.responseId) || [];
+        const [, resolve, reject] = requests.get(msg.responseId) ?? [];
 
         // THIS CHECK COMES BEFORE THE STREAM FUNCTIONS: Otherwise we could react to (malicious)
         // stream response data which we never requested, writing data to storage that we did

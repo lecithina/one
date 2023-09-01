@@ -228,8 +228,8 @@ export async function createDefaultKeysIfNotExist(
         });
     }
 
-    const encryptionKeyPair = encryptionKeyPairParam || createKeyPair();
-    const signKeyPair = signKeyPairParam || createSignKeyPair();
+    const encryptionKeyPair = encryptionKeyPairParam ?? createKeyPair();
+    const signKeyPair = signKeyPairParam ?? createSignKeyPair();
 
     if (await hasDefaultKeys(owner)) {
         const keys = await getDefaultKeys(owner);

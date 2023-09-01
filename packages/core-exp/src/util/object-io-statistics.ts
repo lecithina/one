@@ -54,7 +54,7 @@ class StatisticsLogger {
         }
 
         if (type !== undefined) {
-            entry.types.set(type, (entry.types.get(type) || 0) + 1);
+            entry.types.set(type, (entry.types.get(type) ?? 0) + 1);
         }
 
         ++entry.count;

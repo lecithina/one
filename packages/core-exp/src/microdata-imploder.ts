@@ -325,7 +325,7 @@ function createMapFn(objType: OneObjectTypeNames, getFile: GetFileFn): MapFn {
         const recipe = getRecipe(objType);
 
         const rule =
-            findRuleByItemprop(recipe.rule, itemprop) || findRuleInType(recipe.rule, itemprop);
+            findRuleByItemprop(recipe.rule, itemprop) ?? findRuleInType(recipe.rule, itemprop);
 
         if (rule === undefined) {
             throw createError('MIMP-MAPF1', {itemprop, recipe});
