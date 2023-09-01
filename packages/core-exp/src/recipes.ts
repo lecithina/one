@@ -1060,35 +1060,6 @@ import type {HexString} from './util/arraybuffer-to-and-from-hex-string.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
- * The allowed values for {@link RecipeRule}'s property `list` for list properties (i.e. more
- * than one value for the given `itemprop`). Leave the property undefined if the value is not a
- * list but a single value.
- *
- * Background/reason: The same elements but a different order will produce a different SHA-256
- * hash of the content! Here is when you tell one that this is what is intended or not.
- *
- * - `ORDERED_BY.ONE`: When converting an array of values to microdata the result will be
- * alphabetically ordered to impose a reproducible order, in order to guarantee that the same
- * unordered "bag" of data produces the exact same microdata and the exact same SHA-256 hash.
- * This means that an array of the exact same elements in different order is going to lead to a
- * microdata representation that is always the same. IT also means that when reading the ONE
- * object back from storage the order will be whatever the alphabetical sorting of the microdata
- * elements produced, which may be different from the original order when the data was saved.
- *
- * - `ORDERED_BY.APP`: When converting the array of values the order is left as-is. This means
- * that an array of the exact same elements in different order is going to lead to a microdata
- * representation that is different, which leads to a different SHA-256 hash.
- * @static
- * @type {object}
- * @property {'orderedByONE'} ONE
- * @property {'orderedByApp'} APP
- */
-export const ORDERED_BY = {
-    ONE: 'orderedByONE',
-    APP: 'orderedByApp'
-} as const;
-
-/**
  * Declare the private ONE storage for RECIPES. They describe how objects are built and are used
  * to create the Javascript, JSON and the microdata representations of ONE objects.
  *
