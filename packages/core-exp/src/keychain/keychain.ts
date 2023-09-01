@@ -204,15 +204,33 @@ export async function createDefaultKeys(
  * Same as createDefaultKeys() but skip if default keys already exist.
  *
  * @param {SHA256IdHash<Person | Instance>} owner
- * @param {KeyPair} encryptionKeyPair
- * @param {SignKeyPair} signKeyPair
+ * @param {('owner'|'instance')} keyType
+ * @param {KeyPair} [encryptionKeyPairParam]
+ * @param {SignKeyPair} [signKeyPairParam]
  * @returns {Promise<SHA256Hash<Keys>>}
  */
 export async function createDefaultKeysIfNotExist(
     owner: SHA256IdHash<Person | Instance>,
-    encryptionKeyPair: KeyPair = createKeyPair(),
-    signKeyPair: SignKeyPair = createSignKeyPair()
+    keyType: 'owner' | 'instance',
+    encryptionKeyPairParam?: KeyPair,
+    signKeyPairParam?: SignKeyPair
 ): Promise<{keys: SHA256Hash<Keys>; exists: boolean}> {
+    if (
+        // If any key is provided...
+        (encryptionKeyPairParam !== undefined || signKeyPairParam !== undefined) &&
+        // ... then *all* must be provided.
+        (encryptionKeyPairParam === undefined || signKeyPairParam === undefined)
+    ) {
+        throw createError('KEYCH-CDK1', {
+            keyType,
+            encType: typeof encryptionKeyPairParam,
+            sigType: typeof signKeyPairParam
+        });
+    }
+
+    const encryptionKeyPair = encryptionKeyPairParam || createKeyPair();
+    const signKeyPair = signKeyPairParam || createSignKeyPair();
+
     if (await hasDefaultKeys(owner)) {
         const keys = await getDefaultKeys(owner);
 
