@@ -17,7 +17,7 @@
         "isolatedModules": true,
         "verbatimModuleSyntax": true,
         "lib": ["esnext", "dom"],
-        "module": "ESNext",
+        "module": "NodeNext",
         "moduleResolution": "NodeNext",
         "newLine": "LF",
         "noEmit": false,

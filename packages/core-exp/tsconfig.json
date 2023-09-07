@@ -13,7 +13,7 @@
         "composite": true,
         "tsBuildInfoFile": "./tsconfig.tsbuildinfo",
         "lib": ["esnext", "dom"],
-        "module": "ESNext",
+        "module": "NodeNext",
         "target": "ESNext",
         "alwaysStrict": true,
         "noImplicitAny": true,
