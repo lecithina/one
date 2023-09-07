@@ -232,7 +232,7 @@ export function createReadonlyTrackingObj<T extends AnyObject>(
                             includes: a.includes.bind(a),
                             find: a.find.bind(a),
                             findIndex: a.findIndex.bind(a)
-                        } as readonly any[];
+                        } as any;
 
                         // Add support for array-like numeric index access, and instead of
                         // silently doing nothing, throw an error when somebody attempts to
