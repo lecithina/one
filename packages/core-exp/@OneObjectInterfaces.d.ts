@@ -37,13 +37,14 @@
  */
 
 declare module '@OneObjectInterfaces' {
-    // extends OneCrdtMetaObjectInterfaces, extends is in recipes.ts
-    export interface OneUnversionedObjectInterfaces {}
+    export interface OneCertificateInterfaces {}
 
-    // extends OneCrdtIdObjectInterfaces, extends is in recipes.ts
+    export interface OneLicenseInterfaces {}
+
+    export interface OneUnversionedObjectInterfaces extends OneCertificateInterfaces {}
+
     export interface OneIdObjectInterfaces {}
 
-    // extends OneCrdtObjectInterfaces, extends is in recipes.ts
     export interface OneVersionedObjectInterfaces {}
 
     export interface OneCrdtObjectInterfaces {}
