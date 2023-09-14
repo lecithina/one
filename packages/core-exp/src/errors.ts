@@ -88,6 +88,9 @@ const ERRORS = {
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',
 
+    'FF-FF1': 'Only https and http are supported, not $protocol (URL: $urt)',
+    'FF-FF2': 'Status code: $code, Message: $text',
+
     'IC-CPW1': '2nd parameter "oldSecret" must be a string or null',
     'IC-CPW2': '3rd parameter "newSecret" must be a string',
     'IC-CPW3': 'Instance could not be started (instance ID hash still is undefined)',
@@ -220,6 +223,11 @@ const ERRORS = {
         ' nested rule to apply the path to',
     'OR-RSRI1': "The rule itemtype must be one of those: ['bag', 'array', 'set']",
     'OR-RSRI2': 'The rule itemtype must be map',
+
+    'PJ-PJ1': 'Only https and http are supported, not $protocol (URL: $urt)',
+    'PJ-PJ2': 'Status code: $code, Message: $text',
+    'PJ-PJ3': 'Error fetching from $url',
+    'PJ-PJ4': 'Error posting to $url',
 
     'RMQ-AE1':
         'The given mapName "$mapName" is invalid:\n' +
