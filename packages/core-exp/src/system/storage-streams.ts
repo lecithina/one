@@ -15,7 +15,6 @@ import type {HashTypes} from '../recipes.js';
 import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common.js';
 import {STORAGE} from '../storage-base-common.js';
 import type {SHA256Hash} from '../util/type-checks.js';
-import {SYSTEM} from './platform.js';
 
 type SstBrowser = typeof import('./browser/storage-streams.js');
 type SstNode = typeof import('./nodejs/storage-streams.js');
@@ -23,20 +22,8 @@ type SstNode = typeof import('./nodejs/storage-streams.js');
 // Needed because we have synchronous functions - we cannot use the promise's value for them
 let SST: SstNode | SstBrowser;
 
-// No catch() - let it fail and crash
-const LoadP = import(`./${SYSTEM}/storage-streams.js`).then(exports => (SST = exports));
-
-/**
- * This function awaits the promise representing the loading of the nodejs or browser specific
- * storage-streams.js module. It is used in storage-base.js initStorage function to make sure
- * this module will have been loaded too when storage is declared as initialized.
- * This is necessary because the Read and Write stream creating functions are synchronous, so we
- * cannot surreptitiously add waiting for the platform module to load into them, and it has to
- * be done somewhere else before any of these functions get called.
- * @returns {Promise<void>}
- */
-export async function sstPlatformModuleLoading(): Promise<void> {
-    await LoadP;
+export function setPlatformForSst(exports: SstBrowser | SstNode): void {
+    SST = exports;
 }
 
 // OVERLOADS to help set the "on('data')" event data type to either "string" or "ArrayBuffer",

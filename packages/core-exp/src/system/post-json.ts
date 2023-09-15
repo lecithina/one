@@ -9,13 +9,14 @@
  * @module
  */
 
-import {SYSTEM} from './platform.js';
+type PjBrowser = typeof import('./browser/post-json.js');
+type PjNode = typeof import('./nodejs/post-json.js');
 
-type PJBrowser = typeof import('./browser/post-json.js');
-type PJNode = typeof import('./nodejs/post-json.js');
+let PJ: PjBrowser | PjNode;
 
-// No catch() - let it fail and crash
-const LoadP: Promise<PJNode | PJBrowser> = import(`./${SYSTEM}/post-json.js`);
+export function setPlatformForPj(exports: PjBrowser | PjNode): void {
+    PJ = exports;
+}
 
 /**
  * Post a JSON string to a remote location via HTTPRequest (POST)
@@ -25,5 +26,5 @@ const LoadP: Promise<PJNode | PJBrowser> = import(`./${SYSTEM}/post-json.js`);
  * @returns {Promise<void>}
  */
 export function postJson(url: string, jsonContent: string): Promise<void> {
-    return LoadP.then(exports => exports.postJson(url, jsonContent));
+    return PJ.postJson(url, jsonContent);
 }

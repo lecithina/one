@@ -22,9 +22,6 @@ import {STORAGE} from '../storage-base-common.js';
 import type {EventHandlerCb, OneEventSourceConsumer} from '../util/one-event-source.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
 import type {IndexedDBEvent} from './browser/storage-base.js';
-import {isBrowser, SYSTEM} from './platform.js';
-import {sstPlatformModuleLoading} from './storage-streams.js';
-import {wsPlatformModuleLoading} from './websocket.js';
 
 type SbBrowser = typeof import('./browser/storage-base.js');
 type SbNode = typeof import('./nodejs/storage-base.js');
@@ -37,19 +34,11 @@ export type {IndexedDBEvent} from './browser/storage-base.js';
  */
 export const DEFAULT_STORAGE_LOCATION = 'OneDB';
 
-// Needed because we have synchronous functions - we cannot use the promise's value for them
 let SB: SbNode | SbBrowser;
 
-// No catch() - let it fail and crash
-const LoadP = import(`./${SYSTEM}/storage-base.js`).then(exports => (SB = exports));
-
-let onIndexedDBImport: undefined | OneEventSourceConsumer<IndexedDBEvent>;
-
-// catch(): Ignore loader promise errors - they are (un-)handled elsewhere. Here we just leave the
-// variable undefined and do nothing else.
-LoadP.then(
-    exports => (onIndexedDBImport = isBrowser ? (exports as SbBrowser).onIndexedDB : undefined)
-).catch(_ => undefined);
+export function setPlatformForSb(exports: SbBrowser | SbNode): void {
+    SB = exports;
+}
 
 /**
  * **Only available on the browser platform.**
@@ -65,26 +54,18 @@ LoadP.then(
  */
 export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = {
     get addListener(): (cb: EventHandlerCb<IndexedDBEvent>) => () => void {
-        if (!isBrowser) {
+        if ((SB as SbBrowser).onIndexedDB === undefined) {
             throw createError('SB-ONIDXDB1');
         }
 
-        if (onIndexedDBImport === undefined) {
-            throw createError('SB-ONIDXDB2');
-        }
-
-        return onIndexedDBImport.addListener;
+        return (SB as SbBrowser).onIndexedDB.addListener;
     },
     get removeListener(): (cb: EventHandlerCb<IndexedDBEvent>) => void {
-        if (!isBrowser) {
+        if ((SB as SbBrowser).onIndexedDB === undefined) {
             throw createError('SB-ONIDXDB1');
         }
 
-        if (onIndexedDBImport === undefined) {
-            throw createError('SB-ONIDXDB2');
-        }
-
-        return onIndexedDBImport.removeListener;
+        return (SB as SbBrowser).onIndexedDB.removeListener;
     }
 };
 
@@ -125,11 +106,7 @@ export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = {
  * @throws {Error} Throws an `Error` if the first parameter is not a hash
  */
 export async function initStorage(options: InitStorageOptions): Promise<void> {
-    await Promise.all([
-        LoadP.then(() => SB.initStorage(options)),
-        sstPlatformModuleLoading(),
-        wsPlatformModuleLoading()
-    ]);
+    return await SB.initStorage(options);
 }
 
 export function closeStorage(): void {
@@ -198,7 +175,6 @@ export function getBaseDirOrName(): string {
  * @returns {Promise<void>}
  */
 export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
-    await LoadP;
     return SB.deleteStorage(instanceIdHash);
 }
 
@@ -208,7 +184,6 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
  * @returns {Promise<boolean>}
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
-    await LoadP;
     return SB.doesStorageExist(instanceIdHash);
 }
 
@@ -227,7 +202,6 @@ export async function readUTF8TextFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
-    await LoadP;
     return SB.readUTF8TextFile(filename, type);
 }
 
@@ -258,7 +232,6 @@ export async function readTextFileSection(
     length: number,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
-    await LoadP;
     return SB.readTextFileSection(filename, offset, length, type);
 }
 
@@ -280,7 +253,6 @@ export async function writeUTF8TextFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
-    await LoadP;
     return SB.writeUTF8TextFile(contents, filename, type);
 }
 
@@ -302,7 +274,6 @@ export async function writeUTF8SystemMapFile(
     filename: string,
     type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
-    await LoadP;
     return SB.writeUTF8SystemMapFile(contents, filename, type);
 }
 
@@ -325,7 +296,6 @@ export async function appendUTF8SystemMapFile(
     filename: string,
     type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
 ): Promise<FileCreationStatus> {
-    await LoadP;
     return SB.appendUTF8SystemMapFile(contents, filename, type);
 }
 
@@ -346,7 +316,6 @@ export async function appendUTF8SystemMapFile(
  * @returns {Promise<ArrayBuffer>}
  */
 export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
-    await LoadP;
     return SB.readPrivateBinaryRaw(filename);
 }
 
@@ -361,7 +330,6 @@ export async function writePrivateBinaryRaw(
     filename: string,
     contents: ArrayBuffer
 ): Promise<void> {
-    await LoadP;
     return SB.writePrivateBinaryRaw(filename, contents);
 }
 
@@ -377,7 +345,6 @@ export async function exists(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<boolean> {
-    await LoadP;
     return SB.exists(filename, type);
 }
 
@@ -406,7 +373,6 @@ export async function fileSize(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<number> {
-    await LoadP;
     return SB.fileSize(filename, type);
 }
 
@@ -416,7 +382,6 @@ export async function fileSize(
  * @returns {Promise<SHA256Hash[]>}
  */
 export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash>> {
-    await LoadP;
     return SB.listAllObjectHashes();
 }
 
@@ -426,7 +391,6 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
  * @returns {Promise<SHA256IdHash[]>}
  */
 export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
-    await LoadP;
     return SB.listAllIdHashes();
 }
 
@@ -437,7 +401,6 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
  * @returns {Promise<string[]>}
  */
 export async function listAllReverseMapNames(prefix?: string): Promise<string[]> {
-    await LoadP;
     return SB.listAllReverseMapNames(prefix);
 }
 
@@ -453,7 +416,6 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
 export async function getFileType(
     hash: SHA256Hash<HashTypes> | SHA256IdHash
 ): Promise<string | 'BLOB'> {
-    await LoadP;
     return SB.getFileType(hash);
 }
 
@@ -468,6 +430,5 @@ export async function getFileType(
  * @returns {Promise<void>}
  */
 export async function changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
-    await LoadP;
     return SB.changeStoragePassword(oldSecret, newSecret);
 }

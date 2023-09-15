@@ -10,13 +10,14 @@
  * @module
  */
 
-import {SYSTEM} from './platform.js';
-
 type CscrBrowser = typeof import('./browser/crypto-scrypt.js');
 type CscrNode = typeof import('./nodejs/crypto-scrypt.js');
 
-// No catch() - let it fail and crash
-const LoadP: Promise<CscrNode | CscrBrowser> = import(`./${SYSTEM}/crypto-scrypt.js`);
+let CS: CscrBrowser | CscrNode;
+
+export function setPlatformForCs(exports: CscrBrowser | CscrNode): void {
+    CS = exports;
+}
 
 /**
  * @static
@@ -36,7 +37,7 @@ export function scrypt(
     p: number = 1,
     dkLen: number = 32
 ): Promise<Uint8Array> {
-    return LoadP.then(exports => exports.scrypt(password, salt, N, r, p, dkLen));
+    return CS.scrypt(password, salt, N, r, p, dkLen);
 }
 
 /**
@@ -47,5 +48,5 @@ export function scrypt(
  * @returns {Promise<Uint8Array>}
  */
 export function deriveBinaryKey(secret: string, salt: Uint8Array, len = 32): Promise<Uint8Array> {
-    return LoadP.then(exports => exports.deriveBinaryKey(secret, salt, len));
+    return CS.deriveBinaryKey(secret, salt, len);
 }
