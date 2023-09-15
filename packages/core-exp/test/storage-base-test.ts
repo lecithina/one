@@ -39,7 +39,7 @@ import {
     storeVersionedObject
 } from '../lib/storage-versioned-objects.js';
 import {createRandomString} from '../lib/system/crypto-helpers.js';
-import {isBrowser, isNode} from '../lib/system/platform.js';
+import {isBrowser, isNode, SYSTEM} from '../lib/system/platform.js';
 import {
     getFileType,
     initStorage,
@@ -81,7 +81,10 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 }
 
 describe('Storage base test', () => {
-    before(() => StorageTestInit.init());
+    before(async () => {
+        await import(`../lib/system/load-${SYSTEM}.js`);
+        await StorageTestInit.init();
+    });
     after(() => StorageTestInit.remove());
 
     it('should create FIRST-RUN bootstrap files', async () => {
