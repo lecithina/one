@@ -16,25 +16,27 @@
 
 import type {SettingStoreApi} from '../storage-base-common.js';
 import type {AnyObject} from '../util/object.js';
-import {SYSTEM} from './platform.js';
 
 type SsBrowser = typeof import('./browser/settings-store.js');
 type SsNode = typeof import('./nodejs/settings-store.js');
 
-// No catch() - let it fail and crash
-const LoadP: Promise<SsBrowser | SsNode> = import(`./${SYSTEM}/settings-store.js`);
+let SS: SsBrowser | SsNode;
+
+export function setPlatformForSs(exports: SsBrowser | SsNode): void {
+    SS = exports;
+}
 
 export const SettingsStore: SettingStoreApi = {
     getItem: (key: string): Promise<string | AnyObject | undefined> => {
-        return LoadP.then(exports => exports.SettingsStore.getItem(key));
+        return SS.SettingsStore.getItem(key);
     },
     setItem: (key: string, value: string | AnyObject): Promise<void> => {
-        return LoadP.then(exports => exports.SettingsStore.setItem(key, value));
+        return SS.SettingsStore.setItem(key, value);
     },
     removeItem: (key: string): Promise<void> => {
-        return LoadP.then(exports => exports.SettingsStore.removeItem(key));
+        return SS.SettingsStore.removeItem(key);
     },
     clear: (): Promise<void> => {
-        return LoadP.then(exports => exports.SettingsStore.clear());
+        return SS.SettingsStore.clear();
     }
 };

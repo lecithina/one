@@ -13,13 +13,15 @@
 
 import type {CLOB, OneObjectTypes} from '../recipes.js';
 import type {SHA256Hash} from '../util/type-checks.js';
-import {SYSTEM} from './platform.js';
 
 type ChBrowser = typeof import('./browser/crypto-helpers.js');
 type ChNode = typeof import('./nodejs/crypto-helpers.js');
 
-// No catch() - let it fail and crash
-const LoadP: Promise<ChNode | ChBrowser> = import(`./${SYSTEM}/crypto-helpers.js`);
+let CH: ChBrowser | ChNode;
+
+export function setPlatformForCh(exports: ChBrowser | ChNode): void {
+    CH = exports;
+}
 
 /**
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
@@ -34,7 +36,7 @@ const LoadP: Promise<ChNode | ChBrowser> = import(`./${SYSTEM}/crypto-helpers.js
 export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
-    return LoadP.then(exports => exports.createCryptoHash(s));
+    return CH.createCryptoHash(s);
 }
 
 /**
@@ -68,7 +70,7 @@ export function createCryptoHash<T extends OneObjectTypes | CLOB>(
  * @returns {Promise<string>} A random string
  */
 export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
-    return LoadP.then(exports => exports.createRandomString(length, hex));
+    return CH.createRandomString(length, hex);
 }
 
 /**
@@ -77,5 +79,5 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * @returns {Promise<SHA256Hash>}
  */
 export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {
-    return LoadP.then(exports => exports.createRandomSHA256Hash());
+    return CH.createRandomSHA256Hash();
 }

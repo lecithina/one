@@ -9,13 +9,14 @@
  * @module
  */
 
-import {SYSTEM} from './platform.js';
-
 type FfBrowser = typeof import('./browser/fetch-file.js');
 type FfNode = typeof import('./nodejs/fetch-file.js');
 
-// No catch() - let it fail and crash
-const LoadP: Promise<FfNode | FfBrowser> = import(`./${SYSTEM}/fetch-file.js`);
+let FF: FfBrowser | FfNode;
+
+export function setPlatformForFf(exports: FfBrowser | FfNode): void {
+    FF = exports;
+}
 
 /**
  * Fetch a file from remote location via HTTPRequest (GET)
@@ -24,5 +25,5 @@ const LoadP: Promise<FfNode | FfBrowser> = import(`./${SYSTEM}/fetch-file.js`);
  * @returns {Promise<string>}
  */
 export function fetchFile(url: string): Promise<string> {
-    return LoadP.then(exports => exports.fetchFile(url));
+    return FF.fetchFile(url);
 }
