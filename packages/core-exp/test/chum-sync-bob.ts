@@ -13,6 +13,7 @@ import {createMessageBus} from '../lib/message-bus.js';
 import type {Chum, Instance, Person} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {SYSTEM} from '../lib/system/platform.js';
 import {exists} from '../lib/system/storage-base.js';
 import type {AnyFunction} from '../lib/util/function.js';
 import {calculateIdHashOfObj} from '../lib/util/object.js';
@@ -146,6 +147,8 @@ function reportErrorAndRethrow(fn: AnyFunction): (...args: any[]) => Promise<any
 let aliceConnection: WebsocketPromisifierAPI;
 
 async function startBob(): Promise<void> {
+    await import(`../lib/system/load-${SYSTEM}.js`);
+
     aliceConnection = await createWsPromiObj('AliceControl', 'BobControl');
 
     aliceConnection.addService(SERVICE.init, reportErrorAndRethrow(init));

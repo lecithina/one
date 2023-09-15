@@ -32,7 +32,7 @@ import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import {isBrowser} from '../lib/system/platform.js';
+import {isBrowser, SYSTEM} from '../lib/system/platform.js';
 import {exists} from '../lib/system/storage-base.js';
 import {clone} from '../lib/util/clone-object.js';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
@@ -360,6 +360,8 @@ describe('ChumSync Alice tests', () => {
             'log',
             'TEST SETUP "BEFORE" (start and conect to comm-server, and tell it to spawn Bob)'
         );
+
+        await import(`../lib/system/load-${SYSTEM}.js`);
 
         if (CommunicationServer !== undefined) {
             CommunicationServer.stop();
