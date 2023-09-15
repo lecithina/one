@@ -18,7 +18,7 @@ import type {
 import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import {isBrowser} from '../lib/system/platform.js';
+import {isBrowser, SYSTEM} from '../lib/system/platform.js';
 import {SettingsStore} from '../lib/system/settings-store.js';
 import * as StorageBase from '../lib/system/storage-base.js';
 import type {AnyObject} from '../lib/util/object.js';
@@ -88,6 +88,8 @@ export async function init({
         ['OneTest$VersionedReferenceTestAllId', new Set(['*'])]
     ]
 }: StorageHelpersInitOpts = {}): Promise<Instance> {
+    await import(`../lib/system/load-${SYSTEM}.js`);
+
     const instanceObj = await initInstance({
         name,
         email,
