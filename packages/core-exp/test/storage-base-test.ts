@@ -81,9 +81,7 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 }
 
 describe('Storage base test', () => {
-    before(async () => {
-        await StorageTestInit.init();
-    });
+    before(async () => await StorageTestInit.init());
     after(() => StorageTestInit.remove());
 
     it('should create FIRST-RUN bootstrap files', async () => {
