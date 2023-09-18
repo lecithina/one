@@ -15,6 +15,7 @@
 
 import type {StorageDirTypes} from '../storage-base-common.js';
 import {STORAGE} from '../storage-base-common.js';
+import {ensurePlatformLoaded} from './platform.js';
 
 type SbdfBrowser = typeof import('./browser/storage-base-delete-file.js');
 type SbdfNode = typeof import('./nodejs/storage-base-delete-file.js');
@@ -41,5 +42,6 @@ export function deleteFile(
     filename: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<void> {
+    ensurePlatformLoaded();
     return SBDF.deleteFile(filename, type);
 }

@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {ensurePlatformLoaded} from './platform.js';
+
 /* eslint-disable @typescript-eslint/no-unused-vars, jsdoc/require-returns-check */
 
 /**
@@ -29,5 +31,6 @@ export function setPlatformForWs(exports: WsBrowser | WsNode): void {
  * @returns {WebSocket}
  */
 export function createWebSocket(url: string): WebSocket {
+    ensurePlatformLoaded();
     return WS.createWebSocket(url);
 }

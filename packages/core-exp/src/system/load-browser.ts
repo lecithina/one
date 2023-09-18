@@ -12,6 +12,7 @@
 import {setPlatformForCh} from './crypto-helpers.js';
 import {setPlatformForCs} from './crypto-scrypt.js';
 import {setPlatformForFf} from './fetch-file.js';
+import {setPlatformLoaded} from './platform.js';
 import {setPlatformForPj} from './post-json.js';
 import {setPlatformForSs} from './settings-store.js';
 import {setPlatformForSb} from './storage-base.js';
@@ -38,3 +39,5 @@ setPlatformForSb(SB);
 setPlatformForSbdf(SBDF);
 setPlatformForSst(SST);
 setPlatformForWs(WS);
+
+setPlatformLoaded('browser');

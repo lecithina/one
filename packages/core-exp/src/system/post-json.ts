@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {ensurePlatformLoaded} from './platform.js';
+
 /**
  * @module
  */
@@ -26,5 +28,6 @@ export function setPlatformForPj(exports: PjBrowser | PjNode): void {
  * @returns {Promise<void>}
  */
 export function postJson(url: string, jsonContent: string): Promise<void> {
+    ensurePlatformLoaded();
     return PJ.postJson(url, jsonContent);
 }

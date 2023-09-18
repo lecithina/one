@@ -16,6 +16,7 @@
 
 import type {SettingStoreApi} from '../storage-base-common.js';
 import type {AnyObject} from '../util/object.js';
+import {ensurePlatformLoaded} from './platform.js';
 
 type SsBrowser = typeof import('./browser/settings-store.js');
 type SsNode = typeof import('./nodejs/settings-store.js');
@@ -28,15 +29,19 @@ export function setPlatformForSs(exports: SsBrowser | SsNode): void {
 
 export const SettingsStore: SettingStoreApi = {
     getItem: (key: string): Promise<string | AnyObject | undefined> => {
+        ensurePlatformLoaded();
         return SS.SettingsStore.getItem(key);
     },
     setItem: (key: string, value: string | AnyObject): Promise<void> => {
+        ensurePlatformLoaded();
         return SS.SettingsStore.setItem(key, value);
     },
     removeItem: (key: string): Promise<void> => {
+        ensurePlatformLoaded();
         return SS.SettingsStore.removeItem(key);
     },
     clear: (): Promise<void> => {
+        ensurePlatformLoaded();
         return SS.SettingsStore.clear();
     }
 };
