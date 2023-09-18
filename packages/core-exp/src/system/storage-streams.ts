@@ -15,6 +15,7 @@ import type {HashTypes} from '../recipes.js';
 import type {SimpleReadStream, SimpleWriteStream, StorageDirTypes} from '../storage-base-common.js';
 import {STORAGE} from '../storage-base-common.js';
 import type {SHA256Hash} from '../util/type-checks.js';
+import {ensurePlatformLoaded} from './platform.js';
 
 type SstBrowser = typeof import('./browser/storage-streams.js');
 type SstNode = typeof import('./nodejs/storage-streams.js');
@@ -77,6 +78,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     hash: SHA256Hash<HashTypes>,
     encoding?: E
 ): SimpleReadStream<E> {
+    ensurePlatformLoaded();
     return SST.createFileReadStream(hash, encoding) as SimpleReadStream<E>;
 }
 
@@ -120,5 +122,6 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
     filename?: string,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): SimpleWriteStream<E> {
+    ensurePlatformLoaded();
     return SST.createFileWriteStream(encoding, filename, type);
 }

@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {ensurePlatformLoaded} from './platform.js';
+
 /**
  * @private
  * @module
@@ -37,6 +39,7 @@ export function scrypt(
     p: number = 1,
     dkLen: number = 32
 ): Promise<Uint8Array> {
+    ensurePlatformLoaded();
     return CS.scrypt(password, salt, N, r, p, dkLen);
 }
 
@@ -48,5 +51,6 @@ export function scrypt(
  * @returns {Promise<Uint8Array>}
  */
 export function deriveBinaryKey(secret: string, salt: Uint8Array, len = 32): Promise<Uint8Array> {
+    ensurePlatformLoaded();
     return CS.deriveBinaryKey(secret, salt, len);
 }

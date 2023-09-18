@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {ensurePlatformLoaded} from './platform.js';
+
 /**
  * @module
  */
@@ -25,5 +27,6 @@ export function setPlatformForFf(exports: FfBrowser | FfNode): void {
  * @returns {Promise<string>}
  */
 export function fetchFile(url: string): Promise<string> {
+    ensurePlatformLoaded();
     return FF.fetchFile(url);
 }

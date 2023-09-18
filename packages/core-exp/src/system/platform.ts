@@ -5,6 +5,8 @@
  * @version 0.0.1
  */
 
+import {createError} from '../errors.js';
+
 /**
  * @module
  */
@@ -30,3 +32,19 @@ export const isNode: boolean = new Function(
 )();
 
 export const SYSTEM = isNode ? 'nodejs' : 'browser';
+
+let platform = false;
+
+export function setPlatformLoaded(pl: undefined | typeof SYSTEM): void {
+    if ((isBrowser && pl !== 'browser') || (isNode && pl !== 'nodejs')) {
+        throw createError('PL-SPL1', {SYSTEM, pl});
+    }
+
+    platform = true;
+}
+
+export function ensurePlatformLoaded(): void {
+    if (!platform) {
+        throw createError('PL-CPL1');
+    }
+}

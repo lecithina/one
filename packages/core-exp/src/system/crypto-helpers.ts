@@ -13,6 +13,7 @@
 
 import type {CLOB, OneObjectTypes} from '../recipes.js';
 import type {SHA256Hash} from '../util/type-checks.js';
+import {ensurePlatformLoaded} from './platform.js';
 
 type ChBrowser = typeof import('./browser/crypto-helpers.js');
 type ChNode = typeof import('./nodejs/crypto-helpers.js');
@@ -36,6 +37,7 @@ export function setPlatformForCh(exports: ChBrowser | ChNode): void {
 export function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
+    ensurePlatformLoaded();
     return CH.createCryptoHash(s);
 }
 
@@ -70,6 +72,7 @@ export function createCryptoHash<T extends OneObjectTypes | CLOB>(
  * @returns {Promise<string>} A random string
  */
 export function createRandomString(length: number = 64, hex: boolean = false): Promise<string> {
+    ensurePlatformLoaded();
     return CH.createRandomString(length, hex);
 }
 
@@ -79,5 +82,6 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * @returns {Promise<SHA256Hash>}
  */
 export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {
+    ensurePlatformLoaded();
     return CH.createRandomSHA256Hash();
 }
