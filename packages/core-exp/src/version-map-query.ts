@@ -42,11 +42,11 @@ import {TIMESTAMP_LENGTH} from './version-map-updater.js';
 /**
  * Each entry is "timestamp,hash\n" where the timestamp is a fixed-length string and the SHA-256
  * hash is 64 (hexadecimal) characters long.
- * Total: TIMESTAMP_LENGTH + 1 + 64 + 1
+ * Total: TIMESTAMP_LENGTH + 1 + 64 + 1 = 16 + 1 + 64 + 1 = 82
  * @private
  * @type {number}
  */
-const LINE_LENGTH = TIMESTAMP_LENGTH + 66;
+const LINE_LENGTH = 82;
 
 /**
  * @private
