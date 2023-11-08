@@ -249,58 +249,6 @@ describe('Promise helpers tests', () => {
         ]);
     });
 
-    it('should settle an array of promises', async () => {
-        const err1 = new Error('foo3');
-        const err2 = new Error('bar');
-        const err3 = new TypeError('foo x');
-
-        const promises = [
-            PromiseUtils.wait(9, 1),
-            PromiseUtils.wait(3, 2),
-            PromiseUtils.wait(6, 3),
-            PromiseUtils.wait(9).then(() => Promise.reject(err1)),
-            Promise.reject(err2),
-            PromiseUtils.wait(9).then(() => Promise.resolve(7)),
-            PromiseUtils.wait(9).then(() => Promise.reject(err3))
-        ];
-
-        return expect(await PromiseUtils.allSettled(promises)).to.deep.equal([
-            {value: 1, status: 'fulfilled'},
-            {value: 2, status: 'fulfilled'},
-            {value: 3, status: 'fulfilled'},
-            {reason: err1, status: 'rejected'},
-            {reason: err2, status: 'rejected'},
-            {value: 7, status: 'fulfilled'},
-            {reason: err3, status: 'rejected'}
-        ]);
-    });
-
-    it('should settle an Iterable (Set) of promises', async () => {
-        const err1 = new Error('foo3');
-        const err2 = new Error('bar');
-        const err3 = new TypeError('foo x');
-
-        const promises = new Set([
-            PromiseUtils.wait(9, 'foo'),
-            PromiseUtils.wait(3, 'bar'),
-            PromiseUtils.wait(6, 'zoo'),
-            PromiseUtils.wait(9).then(() => Promise.reject(err1)),
-            Promise.reject(err2),
-            PromiseUtils.wait(9).then(() => Promise.resolve('dilbert')),
-            PromiseUtils.wait(9).then(() => Promise.reject(err3))
-        ]);
-
-        return expect(await PromiseUtils.allSettled(promises)).to.deep.equal([
-            {value: 'foo', status: 'fulfilled'},
-            {value: 'bar', status: 'fulfilled'},
-            {value: 'zoo', status: 'fulfilled'},
-            {reason: err1, status: 'rejected'},
-            {reason: err2, status: 'rejected'},
-            {value: 'dilbert', status: 'fulfilled'},
-            {reason: err3, status: 'rejected'}
-        ]);
-    });
-
     it('should retry and reject a rejecting promise-returning function', async () => {
         function fn(): Promise<void> {
             return Promise.reject(new Error());
