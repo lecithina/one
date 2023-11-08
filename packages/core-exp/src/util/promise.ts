@@ -418,39 +418,6 @@ export async function serializeWithType<T>(
 }
 
 /**
- * Implementation of [`Promise.allSettled`](https://github.com/tc39/proposal-promise-allSettled).
- * This function never rejects and all promises fulfill, the fulfilled/rejected status is
- * instead supplied in a metaobject of the always-fulfilled promise.
- * **NOTE:** Unlike the proposed function our implementation *guarantees* that rejection values
- * are instances of `Error`. By invoking our centralized `createError()` when the value is not
- * an `Error` we have a special error (with unique code) to get notified of such issues -
- * rejections *should* really always be in the form of errors, for consistency and also for the
- * stack trace.
- * @static
- * @async
- * @param {Array<Promise<T>>} promises - An array of Promise objects
- * @returns {Promise<AllSettled<T>>}
- */
-export async function allSettled<T>(promises: Iterable<Promise<T>>): Promise<Array<AllSettled<T>>> {
-    return await Promise.all(
-        // Array.isArray refinement loses the array's type
-        // TypeScript issue https://github.com/microsoft/TypeScript/issues/32497
-        (Array.isArray(promises) ? promises : [...promises]).map((promise: Promise<T>) =>
-            promise.then(
-                value => ({
-                    value,
-                    status: AllSettledStatus.FULFILLED
-                }),
-                reason => ({
-                    reason: reason instanceof Error ? reason : createError('UP-SETTL1', {reason}),
-                    status: AllSettledStatus.REJECTED
-                })
-            )
-        )
-    );
-}
-
-/**
  * @private
  * @param {Function} fn - A function returning a promise
  * @param {number} [delay=600] - Delay between retries in milliseconds
