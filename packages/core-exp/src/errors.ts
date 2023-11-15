@@ -426,7 +426,6 @@ const ERRORS = {
     'UO-TRACKP1': 'Access to "$key" denied: Reference to a mutable object',
     'UO-TRACKP2': 'Write access to "$key" denied',
 
-    'UP-SETTL1': 'A promise handled by allSettled() rejected with a non-Error value: $reason',
     'UP-RETR1': 'Parameter must be a function but is $type',
     'UP-SER1': 'Expected functions as parameters',
     'UP-SERWT1': 'Expected functions as parameters',
@@ -566,8 +565,8 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
         isObject(additionalProps[item])
             ? stringifyWithCircles(additionalProps[item])
             : additionalProps[item] === undefined
-            ? 'undefined'
-            : additionalProps[item]
+              ? 'undefined'
+              : additionalProps[item]
     );
 }
 

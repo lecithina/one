@@ -225,6 +225,8 @@ module.exports = {
         'no-const-assign': 'error',
         // Disallow use of constant expressions in conditions
         'no-constant-condition': ['error', {checkLoops: false}],
+        // Disallow expressions where the operation doesn't affect the value
+        'no-constant-binary-expression': 'error',
         // Disallow controls characters in regular expressions
         'no-control-regex': 'error',
         // Disallow 'debugger' statement

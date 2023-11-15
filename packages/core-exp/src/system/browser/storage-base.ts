@@ -111,10 +111,6 @@ import {
     initEncryption
 } from './storage-crypto.js';
 
-// NOTE: "meta" is a storage type that exists only for the browser/IndexedDB system. Other
-// systems based on a filesystem simply use the
-const STORAGE_TYPES = Object.values(STORAGE);
-
 let DB: undefined | IDBDatabase;
 
 // "private" is always encrypted
@@ -173,7 +169,7 @@ export function getDbInstance(): IDBDatabase {
  */
 function wipeStorageFn(): Promise<void> {
     return new Promise((resolve, reject) => {
-        for (const type of STORAGE_TYPES) {
+        for (const type of Object.values(STORAGE)) {
             const transaction = getDbInstance().transaction(type, 'readwrite');
 
             // Note: IndexedDB transactions are not safe, i.e. when we get this event the contents
@@ -334,7 +330,7 @@ export function initStorage({
             // Now store is available to be populated
             // Unused because the onsuccess handler is automatically called.
             // request.transaction.oncomplete = event => {};
-            for (const type of STORAGE_TYPES) {
+            for (const type of Object.values(STORAGE)) {
                 if (!db.objectStoreNames.contains(type)) {
                     // We don't have keys (or structured data), nor indexes, so we do not need the
                     // IDBObjectStore object returned by the function. See
@@ -841,8 +837,8 @@ export function appendUTF8SystemMapFile(
                     readRequest.result === undefined
                         ? ''
                         : shouldBeEncrypted(type)
-                        ? (decrypt(readRequest.result) as string)
-                        : (readRequest.result as string);
+                          ? (decrypt(readRequest.result) as string)
+                          : (readRequest.result as string);
 
                 const contentsRaw = prevContents + contents;
 
@@ -901,8 +897,8 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
                       })
                   )
                 : request.result instanceof ArrayBuffer
-                ? resolve(decrypt(request.result) as ArrayBuffer)
-                : reject(createError('SB-RPBR4', {filename}));
+                  ? resolve(decrypt(request.result) as ArrayBuffer)
+                  : reject(createError('SB-RPBR4', {filename}));
     });
 }
 
