@@ -837,8 +837,8 @@ export function appendUTF8SystemMapFile(
                     readRequest.result === undefined
                         ? ''
                         : shouldBeEncrypted(type)
-                        ? (decrypt(readRequest.result) as string)
-                        : (readRequest.result as string);
+                          ? (decrypt(readRequest.result) as string)
+                          : (readRequest.result as string);
 
                 const contentsRaw = prevContents + contents;
 
@@ -897,8 +897,8 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
                       })
                   )
                 : request.result instanceof ArrayBuffer
-                ? resolve(decrypt(request.result) as ArrayBuffer)
-                : reject(createError('SB-RPBR4', {filename}));
+                  ? resolve(decrypt(request.result) as ArrayBuffer)
+                  : reject(createError('SB-RPBR4', {filename}));
     });
 }
 

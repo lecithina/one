@@ -71,18 +71,18 @@ export type SHA256IdHash<
 export type ElementType<T> = T extends Array<infer U>
     ? U
     : T extends Readonly<Array<infer U>>
-    ? U
-    : T extends Set<infer U>
-    ? U
-    : T extends Readonly<Set<infer U>>
-    ? U
-    : T extends Map<any, infer U>
-    ? U
-    : T extends Readonly<Map<any, infer U>>
-    ? U
-    : T extends Promise<infer U>
-    ? U
-    : T;
+      ? U
+      : T extends Set<infer U>
+        ? U
+        : T extends Readonly<Set<infer U>>
+          ? U
+          : T extends Map<any, infer U>
+            ? U
+            : T extends Readonly<Map<any, infer U>>
+              ? U
+              : T extends Promise<infer U>
+                ? U
+                : T;
 
 import {createError} from '../errors.js';
 import type {
