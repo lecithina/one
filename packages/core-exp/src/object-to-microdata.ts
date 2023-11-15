@@ -464,12 +464,12 @@ export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkTypeNa
     return type === 'referenceToObj'
         ? HashLinkType.OBJ
         : type === 'referenceToId'
-        ? HashLinkType.ID
-        : type === 'referenceToBlob'
-        ? HashLinkType.BLOB
-        : type === 'referenceToClob'
-        ? HashLinkType.CLOB
-        : undefined;
+          ? HashLinkType.ID
+          : type === 'referenceToBlob'
+            ? HashLinkType.BLOB
+            : type === 'referenceToClob'
+              ? HashLinkType.CLOB
+              : undefined;
 }
 
 /**
