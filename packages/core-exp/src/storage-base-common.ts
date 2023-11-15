@@ -160,8 +160,8 @@ export type AnyObjectCreation<T extends OneObjectTypes = OneObjectTypes> =
     T extends OneUnversionedObjectTypes
         ? UnversionedObjectResult<T>
         : T extends OneVersionedObjectTypes
-        ? VersionedObjectResult<T>
-        : never;
+          ? VersionedObjectResult<T>
+          : never;
 
 /**
  * This defines the creation status string constants for files such as ONE microdata files,

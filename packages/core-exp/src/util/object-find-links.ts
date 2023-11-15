@@ -276,12 +276,12 @@ function getListNameFromRule(
     return valueType.type === 'referenceToObj'
         ? 'references'
         : valueType.type === 'referenceToId'
-        ? 'idReferences'
-        : valueType.type === 'referenceToBlob'
-        ? 'blobs'
-        : valueType.type === 'referenceToClob'
-        ? 'clobs'
-        : null;
+          ? 'idReferences'
+          : valueType.type === 'referenceToBlob'
+            ? 'blobs'
+            : valueType.type === 'referenceToClob'
+              ? 'clobs'
+              : null;
 }
 
 /**

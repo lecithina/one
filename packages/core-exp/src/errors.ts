@@ -565,8 +565,8 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
         isObject(additionalProps[item])
             ? stringifyWithCircles(additionalProps[item])
             : additionalProps[item] === undefined
-            ? 'undefined'
-            : additionalProps[item]
+              ? 'undefined'
+              : additionalProps[item]
     );
 }
 
