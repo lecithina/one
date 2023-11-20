@@ -43,6 +43,7 @@
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces extends OneCrdtMetaObjectInterfaces {
         Keys: Keys;
+        VersionNode: VersionNode;
     }
 }
 
@@ -344,6 +345,7 @@ declare module '@OneObjectInterfaces' {
         Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
+        VersionHead: Pick<VersionHead, 'hash' | '$type$'>;
     }
 }
 
@@ -378,6 +380,7 @@ declare module '@OneObjectInterfaces' {
         Instance: Instance;
         Person: Person;
         Recipe: Recipe;
+        VersionHead: VersionHead;
     }
 }
 
@@ -534,6 +537,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  */
 export interface Access {
     $type$: 'Access';
+    $versionHash$?: SHA256Hash<VersionNode>;
     object: SHA256Hash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -556,6 +560,7 @@ export interface Access {
  */
 export interface IdAccess {
     $type$: 'IdAccess';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: SHA256IdHash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -630,6 +635,7 @@ export interface WebsocketStatistics {
  */
 export interface Chum {
     $type$: 'Chum';
+    $versionHash$?: SHA256Hash<VersionNode>;
     name: string;
     instance: [string, string];
     person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
@@ -681,6 +687,7 @@ export interface Chum {
  */
 export interface Group {
     $type$: 'Group';
+    $versionHash$?: SHA256Hash<VersionNode>;
     name: string;
     person: Array<SHA256IdHash<Person>>;
 }
@@ -742,6 +749,7 @@ export interface Group {
  */
 export interface Instance {
     $type$: 'Instance';
+    $versionHash$?: SHA256Hash<VersionNode>;
     name: string;
     owner: SHA256IdHash<Person>;
     recipe: Set<SHA256Hash<Recipe>>;
@@ -794,6 +802,7 @@ export interface Keys {
  */
 export interface Person {
     $type$: 'Person';
+    $versionHash$?: SHA256Hash<VersionNode>;
     email: string;
     name?: string;
 }
@@ -865,6 +874,7 @@ export interface Person {
  */
 export interface Recipe {
     $type$: 'Recipe';
+    $versionHash$?: SHA256Hash<VersionNode>;
     name: OneObjectTypeNames;
     rule: RecipeRule[];
     crdtConfig?: Map<string, CRDTImplementationNames>;
@@ -953,6 +963,35 @@ export interface RecipeRule {
     inheritFrom?: string | RuleInheritanceWithOptions;
 }
 
+// ######## New Version Types ########
+
+export interface VersionHead {
+    $type$: 'VersionHead';
+    $versionHash$?: SHA256Hash<VersionNode>;
+    hash: SHA256IdHash<OneVersionedObjectTypes>;
+    node: SHA256Hash<VersionNode>;
+}
+
+export interface VersionNode {
+    $type$: 'VersionNode';
+    nodes: Array<SHA256Hash<VersionNode>>;
+    data: SHA256Hash<OneVersionedObjectTypes>;
+}
+
+/*
+export interface VersionHead<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
+    $type$: 'VersionHead';
+    hash: SHA256IdHash<T>;
+    node: SHA256Hash<VersionNode<T>>;
+}
+
+export interface VersionNode<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
+    $type$: 'VersionNode';
+    nodes: Array<SHA256Hash<VersionNode<T>>>;
+    data: SHA256Hash<T>;
+}
+*/
+
 // ######## CRDT Types ########
 
 /**
@@ -998,11 +1037,13 @@ export type OneCrdtObjectTypeNames = keyof OneCrdtObjectInterfaces;
  */
 export interface CrdtDummy {
     $type$: 'CrdtDummy';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
 }
 
 export interface CrdtDummy2 {
     $type$: 'CrdtDummy2';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
 }
 
@@ -1495,6 +1536,47 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         ]
                     }
                 }
+            }
+        ]
+    },
+
+    {
+        $type$: 'Recipe',
+        name: 'VersionHead',
+        rule: [
+            {
+                itemprop: 'hash',
+                itemtype: {
+                    type: 'referenceToId',
+                    allowedTypes: new Set(['*'])
+                },
+                isId: true
+            },
+            {
+                itemprop: 'node',
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['VersionNode'])
+                },
+                isId: true
+            }
+        ]
+    },
+
+    {
+        $type$: 'Recipe',
+        name: 'VersionNode',
+        rule: [
+            {
+                itemprop: 'node',
+                itemtype: {
+                    type: 'set',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['*'])
+                    }
+                },
+                isId: true
             }
         ]
     }
