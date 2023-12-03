@@ -9,6 +9,7 @@ import {expect} from 'chai';
 import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
+import type {VersionNode} from '../lib/recipes.js';
 import type {Recipe} from '../lib/recipes.js';
 import {getObject} from '../lib/storage-unversioned-objects.js';
 import {ensureRecipeObj} from '../lib/util/recipe-checks.js';
@@ -44,24 +45,28 @@ declare module '@OneObjectInterfaces' {
 
 interface OneSyncTest$CRDTList {
     $type$: 'OneSyncTest$CRDTList';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     listNumApp: number[];
 }
 
 interface OneSyncTest$CRDTString {
     $type$: 'OneSyncTest$CRDTString';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     str: string;
 }
 
 interface OneSyncTest$CRDTThrow {
     $type$: 'OneSyncTest$CRDTThrow';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     listStrApp?: string[];
 }
 
 interface OneSyncTest$CRDTSimple {
     $type$: 'OneSyncTest$CRDTSimple';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     str: string;
     num: number;
@@ -72,6 +77,7 @@ interface OneSyncTest$CRDTSimple {
 
 interface OneSyncTest$CRDTOptional {
     $type$: 'OneSyncTest$CRDTOptional';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     unversionedOptionalLvl1?: SHA256Hash<OneSyncTest$OptionalUnversionedLvl1>;
 }
