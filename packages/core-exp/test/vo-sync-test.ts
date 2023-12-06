@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 /**
  * These CRDT tests are intended to test the synchronous use cases.
  * e.g. Some UI client fetches a CRDT object from the db and the performs multiple update calls.
@@ -5,7 +6,6 @@
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
-import {iterateRecipeAndObjMerge} from '../lib/util/recipeMergeIterator.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
@@ -236,13 +236,6 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 export type MapKeyType<M extends Map<any, any>> = M extends Map<infer K, any> ? K : never;
 export type MapValueType<M extends Map<any, any>> = M extends Map<any, infer V> ? V : never;
 
-/**
- * This function returns a map entry or v that is added to the map.
- *
- * @param map
- * @param k
- * @param v
- */
 export function getOrCreate<M extends Map<any, any>>(
     map: M,
     k: MapKeyType<M>,
@@ -280,11 +273,11 @@ describe('CRDT sychronous test suite', () => {
 
         const o1_v = await storeVersionedObject({
             $type$: 'OneSyncTest$CRDTOptional',
-            id: '2' /* ,
-            unversionedOptionalLvl1: o1_l1.hash*/
+            id: '2',
+            unversionedOptionalLvl1: o1_l1.hash
         });
 
-        const o1_hash = o1_v.hash;
+        // const o1_hash = o1_v.hash;
         const o1 = o1_v.obj;
 
         const o2_l2 = await storeUnversionedObject({
@@ -304,10 +297,10 @@ describe('CRDT sychronous test suite', () => {
             unversionedOptionalLvl1: o2_l1.hash
         });
 
-        const o2_hash = o2_v.hash;
+        // const o2_hash = o2_v.hash;
         const o2 = o2_v.obj;
 
-        console.log('#### CALL MERGE ITERATOR ####');
+        /* console.log('#### CALL MERGE ITERATOR ####');
 
         const x = await iterateRecipeAndObjMerge(o1_v.obj, {
             async optionalProperty(
@@ -323,7 +316,7 @@ describe('CRDT sychronous test suite', () => {
         });
 
         console.log(o1_v);
-        console.log(x);
+        console.log(x);*/
 
         console.log('#### CALL DIFF ITERATOR ####');
 

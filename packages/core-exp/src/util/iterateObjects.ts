@@ -1,4 +1,4 @@
-import type {CrdtAlgorithm, Transformation} from '../algos/CrdtAlgorithm.js';
+import type {CrdtAlgorithm} from '../algos/CrdtAlgorithm.js';
 import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
 import {getRecipe} from '../object-recipes.js';
 import type {
@@ -183,6 +183,7 @@ async function iterateObject(
         );
 
         if (iterate) {
+            // eslint-disable-next-line no-await-in-loop
             await iterateRecipeValue(
                 rule.itemtype || {type: 'string'},
                 properties,
@@ -223,6 +224,7 @@ async function iterateMap(
         );
 
         if (iterate) {
+            // eslint-disable-next-line no-await-in-loop
             await iterateRecipeValue(
                 recipeValue.value,
                 [maps.map(m => m.get(key))],

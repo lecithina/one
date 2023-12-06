@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import {getRecipe, isVersionedObject} from '../object-recipes.js';
 import type {
     BLOB,
@@ -126,6 +127,7 @@ export async function iterateObjectMerge(
         console.log('RULE', subpath, rule);
 
         if (rule.optional) {
+            // eslint-disable-next-line no-await-in-loop
             const value = await cb.optionalProperty(object[rule.itemprop], subpath, tree);
             console.log('RULE', subpath, 'CLEAR', value);
 
@@ -134,6 +136,7 @@ export async function iterateObjectMerge(
             }
         }
 
+        // eslint-disable-next-line no-await-in-loop
         resultObj[rule.itemprop] = await iterateRecipeValueMerge(
             rule.itemtype || {type: 'string'},
             object[rule.itemprop],
@@ -158,6 +161,7 @@ export async function iterateMapMerge(
     for (const [key, value] of map.entries()) {
         const subpath = path.concat('.', key);
 
+        // eslint-disable-next-line no-await-in-loop
         const v = await cb.optionalProperty(value, subpath, tree);
 
         if (!v.clearValue) {
@@ -166,6 +170,7 @@ export async function iterateMapMerge(
         }
 
         // iterateRecipeValue(recipeValue.key, key); // Should we iterate the key?
+        // eslint-disable-next-line no-await-in-loop
         await iterateRecipeValueMerge(recipeValue.value, value, subpath, tree, cb);
     }
 
