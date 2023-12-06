@@ -1,4 +1,4 @@
-import {getRecipe, isVersionedObject} from './object-recipes.js';
+import {getRecipe, isVersionedObject} from '../object-recipes.js';
 import type {
     BLOB,
     CLOB,
@@ -7,10 +7,10 @@ import type {
     OneObjectTypes,
     ReferenceToObjValue,
     ValueType
-} from './recipes.js';
-import {getObject, storeUnversionedObject} from './storage-unversioned-objects.js';
-import {storeVersionedObject} from './storage-versioned-objects.js';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+} from '../recipes.js';
+import {getObject, storeUnversionedObject} from '../storage-unversioned-objects.js';
+import {storeVersionedObject} from '../storage-versioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 export interface MergeCallbacks {
     optionalProperty(

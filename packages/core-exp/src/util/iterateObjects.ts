@@ -1,0 +1,235 @@
+import type {CrdtAlgorithm, Transformation} from '../algos/CrdtAlgorithm.js';
+import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
+import {getRecipe} from '../object-recipes.js';
+import type {
+    BLOB,
+    CLOB,
+    MapValue,
+    ObjectValue,
+    OneObjectTypes,
+    ReferenceToObjValue,
+    ValueType
+} from '../recipes.js';
+import {getObject} from '../storage-unversioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+
+// ######## CRDT Algorithms ########
+
+// ######## CRDT Algorithm implementations ########
+
+/**
+ * Arguments that all callbacks receive.
+ */
+export interface StdArgs<T> {
+    values: T;
+    path: string;
+    crdtAlgorithm: CrdtAlgorithm;
+}
+
+/**
+ * Interface that must be implemented by the caller of iterateObjects.
+ */
+export interface Callbacks {
+    string(args: StdArgs<string[]>): void;
+    integer(args: StdArgs<number[]>): void;
+    number(args: StdArgs<number[]>): void;
+    boolean(args: StdArgs<boolean[]>): void;
+    referenceToObj(args: StdArgs<SHA256Hash[]>, objs: OneObjectTypes[]): void;
+    referenceToId(args: StdArgs<SHA256IdHash[]>): void;
+    referenceToClob(args: StdArgs<Array<SHA256Hash<CLOB>>>): void;
+    referenceToBlob(args: StdArgs<Array<SHA256Hash<BLOB>>>): void;
+    // map(args: StdArgs<Array<Map<string, unknown>>>): void;
+    mapEntry(args: StdArgs<unknown[]>, key: string): boolean;
+    bag(args: StdArgs<unknown[][]>): void;
+    array(args: StdArgs<unknown[][]>): void;
+    set(args: StdArgs<Array<Set<unknown>>>): void;
+    // object(args: StdArgs<OneObjectTypes[]>): void;
+    objectProperty(args: StdArgs<unknown[]>, propertyName: string): boolean;
+    stringifiable(args: StdArgs<string[]>): void;
+}
+
+/**
+ * Iterate over multiple objects at the same time and calling the passed callbacks.
+ *
+ * @param {T[]} objs
+ * @param {Callbacks} cb
+ * @returns {Promise<void>}
+ */
+export async function iterateObjects<T extends OneObjectTypes>(
+    objs: T[],
+    cb: Callbacks
+): Promise<void> {
+    for (const obj of objs) {
+        if (obj.$type$ !== objs[0].$type$) {
+            throw new Error('All objects passed to iterateRecipeAndObj need to be of same type');
+        }
+    }
+
+    const recipe = getRecipe(objs[0].$type$);
+    await iterateObject({type: 'object', rules: recipe.rule}, objs, '', cb, {
+        crdtConfig: recipe.crdtConfig || new Map()
+    });
+}
+
+// ######## Private API ########
+
+interface Params {
+    crdtConfig: Map<string, string>;
+}
+
+async function iterateReferenceToObject(
+    _recipeValue: ReferenceToObjValue,
+    hashes: SHA256Hash[],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    const objs = await Promise.all(hashes.map(getObject));
+    const recipes = objs.map(obj => obj && getRecipe(obj.$type$));
+    const types = new Set(objs.map(obj => obj.$type$));
+
+    cb.referenceToObj(
+        {
+            values: hashes,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
+        },
+        objs
+    );
+
+    if (types.size === 1) {
+        await iterateObject({type: 'object', rules: recipes[0].rule}, objs, path, cb, params);
+    }
+}
+
+async function iterateRecipeValue(
+    recipeValue: ValueType,
+    values: unknown[],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    const cbArgs = {
+        values: values,
+        path,
+        crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type)
+    };
+
+    switch (recipeValue.type) {
+        case 'string':
+            cb.string(cbArgs as StdArgs<string[]>);
+            break;
+        case 'integer':
+            cb.integer(cbArgs as StdArgs<number[]>);
+            break;
+        case 'number':
+            cb.number(cbArgs as StdArgs<number[]>);
+            break;
+        case 'boolean':
+            cb.boolean(cbArgs as StdArgs<boolean[]>);
+            break;
+        case 'referenceToObj':
+            await iterateReferenceToObject(recipeValue, values as SHA256Hash[], path, cb, params);
+            break;
+        case 'referenceToId':
+            cb.referenceToId(cbArgs as StdArgs<SHA256IdHash[]>);
+            break;
+        case 'referenceToClob':
+            cb.referenceToClob(cbArgs as StdArgs<Array<SHA256Hash<CLOB>>>);
+            break;
+        case 'referenceToBlob':
+            cb.referenceToBlob(cbArgs as StdArgs<Array<SHA256Hash<BLOB>>>);
+            break;
+        case 'map':
+            await iterateMap(recipeValue, path, values as Array<Map<string, unknown>>, cb, params);
+            break;
+        case 'bag':
+            cb.bag(cbArgs as StdArgs<unknown[][]>);
+            break;
+        case 'array':
+            cb.array(cbArgs as StdArgs<unknown[][]>);
+            break;
+        case 'set':
+            cb.set(cbArgs as StdArgs<Array<Set<unknown>>>);
+            break;
+        case 'object':
+            await iterateObject(recipeValue, values as OneObjectTypes[], path, cb, params);
+            break;
+        case 'stringifiable':
+            cb.stringifiable(cbArgs as StdArgs<string[]>);
+            break;
+    }
+}
+
+async function iterateObject(
+    recipeValue: ObjectValue,
+    objs: OneObjectTypes[],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    for (const rule of recipeValue.rules) {
+        const properties = objs.map(
+            obj => obj && (obj as unknown as Record<string, unknown>)[rule.itemprop]
+        );
+
+        const iterate = cb.objectProperty(
+            {
+                values: properties,
+                path,
+                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
+            },
+            rule.itemprop
+        );
+
+        if (iterate) {
+            await iterateRecipeValue(
+                rule.itemtype || {type: 'string'},
+                properties,
+                path.concat('.', rule.itemprop),
+                cb,
+                params
+            );
+        }
+    }
+}
+
+async function iterateMap(
+    recipeValue: MapValue,
+    path: string,
+    maps: Array<Map<string, unknown>>,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    const keys = new Set<string>();
+
+    // Get union of all keys of all maps
+    for (const map of maps) {
+        for (const [key] of map) {
+            keys.add(key);
+        }
+    }
+
+    for (const key of keys) {
+        const values = [maps.map(m => m.get(key))];
+
+        const iterate = cb.mapEntry(
+            {
+                values,
+                path,
+                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
+            },
+            key
+        );
+
+        if (iterate) {
+            await iterateRecipeValue(
+                recipeValue.value,
+                [maps.map(m => m.get(key))],
+                path.concat('.', key),
+                cb,
+                params
+            );
+        }
+    }
+}

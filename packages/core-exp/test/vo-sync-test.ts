@@ -5,12 +5,12 @@
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
-import {iterateRecipeAndObjMerge} from '../lib/recipeMergeIterator.js';
+import {iterateRecipeAndObjMerge} from '../lib/util/recipeMergeIterator.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
-import type {Recipe, VersionNode, BLOB, CLOB, OneObjectTypes} from '../lib/recipes.js';
-import {iterateRecipeAndObj} from '../lib/recipeIterator.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import type {Recipe, VersionNode} from '../lib/recipes.js';
+import {diffObjects} from '../lib/util/diffObjects.js';
 
 import * as StorageTestInit from './_helpers.js';
 
@@ -280,8 +280,8 @@ describe('CRDT sychronous test suite', () => {
 
         const o1_v = await storeVersionedObject({
             $type$: 'OneSyncTest$CRDTOptional',
-            id: '2',
-            unversionedOptionalLvl1: o1_l1.hash
+            id: '2' /* ,
+            unversionedOptionalLvl1: o1_l1.hash*/
         });
 
         const o1_hash = o1_v.hash;
@@ -327,171 +327,203 @@ describe('CRDT sychronous test suite', () => {
 
         console.log('#### CALL DIFF ITERATOR ####');
 
-        const diffMap = new Map<string, string[]>();
-
-        function appendDiff(k: string, v: string): void {
-            getOrCreate(diffMap, k, []).push(v);
-        }
-
-        await iterateRecipeAndObj([o1, o2], {
-            objectProperty(values: unknown[], path: string, propertyName: string): void {
-                console.log(path, 'value objectProperty', values, propertyName);
-
-                if (values[0] === undefined && values[1] !== undefined) {
-                    appendDiff(path, `objectProperty add ${propertyName}`);
-                }
-
-                if (values[0] !== undefined && values[1] === undefined) {
-                    appendDiff(path, `objectProperty remove ${propertyName}`);
-                }
-            },
-            string(values: string[], path: string): void {
-                console.log(path, 'value string', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `string replace ${values[0]} with ${values[1]}`);
-                }
-            },
-            integer(values: number[], path: string): void {
-                console.log(path, 'value integer', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `integer replace ${values[0]} with ${values[1]}`);
-                }
-            },
-            number(values: number[], path: string): void {
-                console.log(path, 'value number', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `number replace ${values[0]} with ${values[1]}`);
-                }
-            },
-            boolean(values: boolean[], path: string): void {
-                console.log(path, 'value boolean', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `boolean replace ${values[0]} with ${values[1]}`);
-                }
-            },
-            referenceToObj(values: SHA256Hash[], path: string, objs: OneObjectTypes[]): void {
-                console.log(path, 'value referenceToObj', values, objs);
-
-                if (objs[0].$type$ !== objs[1].$type$) {
-                    appendDiff(
-                        path,
-                        `referenceToObj replace object of type ${objs[0].$type$} with object of type ${objs[1].$type$}`
-                    );
-                }
-            },
-            referenceToId(values: SHA256IdHash[], path: string): void {
-                console.log(path, 'value referenceToId', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `referenceToId replace ${values[0]} with ${values[1]}`);
-                }
-            },
-            referenceToClob(values: Array<SHA256Hash<CLOB>>, path: string): void {
-                console.log(path, 'value referenceToClob', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `referenceToClob replace ${values[0]} with ${values[1]}`);
-                }
-            },
-            referenceToBlob(values: Array<SHA256Hash<BLOB>>, path: string): void {
-                console.log(path, 'value referenceToBlob', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `referenceToBlob replace ${values[0]} with ${values[1]}`);
-                }
-            },
-            map(values: Array<Map<string, unknown>>, path: string): void {
-                console.log(path, 'value map', values);
-
-                const [map1, map2] = values;
-
-                for (const [k1] of map1) {
-                    const v2 = map2.get(k1);
-
-                    if (v2 === undefined) {
-                        appendDiff(path, `map remove ${k1}`);
-                    }
-                }
-
-                for (const [k2] of map2) {
-                    const v1 = map1.get(k2);
-
-                    if (v1 === undefined) {
-                        appendDiff(path, `map add ${k2}`);
-                    }
-                }
-            },
-            bag(values: unknown[][], path: string): void {
-                console.log(path, 'value bag', values);
-
-                const [set1, set2] = values.map(v => new Set(v));
-
-                for (const k1 of set1) {
-                    if (!set2.has(k1)) {
-                        appendDiff(path, `bag remove ${k1}`);
-                    }
-                }
-
-                for (const k2 of set2) {
-                    if (!set1.has(k2)) {
-                        appendDiff(path, `bag add ${k2}`);
-                    }
-                }
-            },
-            array(values: unknown[][], path: string): void {
-                console.log(path, 'value array', values);
-
-                const [set1, set2] = values.map(v => new Set(v));
-
-                for (const k1 of set1) {
-                    if (!set2.has(k1)) {
-                        appendDiff(path, `array remove ${k1}`);
-                    }
-                }
-
-                for (const k2 of set2) {
-                    if (!set1.has(k2)) {
-                        appendDiff(path, `array add ${k2}`);
-                    }
-                }
-            },
-            set(values: Array<Set<unknown>>, path: string): void {
-                console.log(path, 'value set', values);
-
-                const [set1, set2] = values;
-
-                for (const k1 of set1) {
-                    if (!set2.has(k1)) {
-                        appendDiff(path, `set remove ${k1}`);
-                    }
-                }
-
-                for (const k2 of set2) {
-                    if (!set1.has(k2)) {
-                        appendDiff(path, `set add ${k2}`);
-                    }
-                }
-            },
-            object(values: OneObjectTypes[], path: string): void {
-                console.log(path, 'value object', values);
-            },
-            stringifiable(values: string[], path: string): void {
-                console.log(path, 'value stringifiable', values);
-
-                if (values[0] !== values[1]) {
-                    appendDiff(path, `stringifiable replace ${values[0]} with ${values[1]}`);
-                }
-            }
-        });
+        const diffMap = await diffObjects(o1, o2);
 
         console.log('#### DIFF RESULT ####');
 
         for (const [k, v] of diffMap) {
-            console.log(k, v);
+            console.log(k);
+
+            for (const t of v) {
+                console.log(`  ${t.op}${t.key ? ' ' + t.key : ''} ${t.value}`);
+            }
         }
     });
 });
+
+/*
+const diffMap = new Map<string, string[]>();
+
+function appendDiff(k: string, v: string): void {
+    getOrCreate(diffMap, k, []).push(v);
+}
+
+await iterateRecipeAndObj([o1, o2], {
+    objectProperty(args, propertyName: string): void {
+        console.log(args.path, 'value objectProperty', args.values, propertyName);
+
+        if (args.values[0] === undefined && args.values[1] !== undefined) {
+            appendDiff(args.path, `objectProperty add ${propertyName}`);
+        }
+
+        if (args.values[0] !== undefined && args.values[1] === undefined) {
+            appendDiff(args.path, `objectProperty remove ${propertyName}`);
+        }
+    },
+    string(args): void {
+        console.log(args.path, 'value string', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `string replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    },
+    integer(args): void {
+        console.log(args.path, 'value integer', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `integer replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    },
+    number(args): void {
+        console.log(args.path, 'value number', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `number replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    },
+    boolean(args): void {
+        console.log(args.path, 'value boolean', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `boolean replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    },
+    referenceToObj(args, objs: OneObjectTypes[]): void {
+        console.log(args.path, 'value referenceToObj', args.values, objs);
+
+        if (objs[0].$type$ !== objs[1].$type$) {
+            appendDiff(
+                args.path,
+                `referenceToObj replace object of type ${objs[0].$type$} with object of type ${objs[1].$type$}`
+            );
+        }
+    },
+    referenceToId(args): void {
+        console.log(args.path, 'value referenceToId', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `referenceToId replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    },
+    referenceToClob(args): void {
+        console.log(args.path, 'value referenceToClob', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `referenceToClob replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    },
+    referenceToBlob(args): void {
+        console.log(args.path, 'value referenceToBlob', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `referenceToBlob replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    },
+    map(args): void {
+        console.log(args.path, 'value map', args.values);
+
+        const [map1, map2] = args.values;
+
+        for (const [k1] of map1) {
+            const v2 = map2.get(k1);
+
+            if (v2 === undefined) {
+                appendDiff(args.path, `map remove ${k1}`);
+            }
+        }
+
+        for (const [k2] of map2) {
+            const v1 = map1.get(k2);
+
+            if (v1 === undefined) {
+                appendDiff(args.path, `map add ${k2}`);
+            }
+        }
+    },
+    bag(args): void {
+        console.log(args.path, 'value bag', args.values);
+
+        const [set1, set2] = args.values.map(v => new Set(v));
+
+        for (const k1 of set1) {
+            if (!set2.has(k1)) {
+                appendDiff(args.path, `bag remove ${k1}`);
+            }
+        }
+
+        for (const k2 of set2) {
+            if (!set1.has(k2)) {
+                appendDiff(args.path, `bag add ${k2}`);
+            }
+        }
+    },
+    array(args): void {
+        console.log(args.path, 'value array', args.values);
+
+        const [set1, set2] = args.values.map(v => new Set(v));
+
+        for (const k1 of set1) {
+            if (!set2.has(k1)) {
+                appendDiff(args.path, `array remove ${k1}`);
+            }
+        }
+
+        for (const k2 of set2) {
+            if (!set1.has(k2)) {
+                appendDiff(args.path, `array add ${k2}`);
+            }
+        }
+    },
+    set(args): void {
+        console.log(args.path, 'value set', args.values);
+
+        const [set1, set2] = args.values;
+
+        for (const k1 of set1) {
+            if (!set2.has(k1)) {
+                appendDiff(args.path, `set remove ${k1}`);
+            }
+        }
+
+        for (const k2 of set2) {
+            if (!set1.has(k2)) {
+                appendDiff(args.path, `set add ${k2}`);
+            }
+        }
+    },
+    object(args): void {
+        console.log(args.path, 'value object', args.values);
+    },
+    stringifiable(args): void {
+        console.log(args.path, 'value stringifiable', args.values);
+
+        if (args.values[0] !== args.values[1]) {
+            appendDiff(
+                args.path,
+                `stringifiable replace ${args.values[0]} with ${args.values[1]}`
+            );
+        }
+    }
+});
+*/
