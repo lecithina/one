@@ -22,8 +22,6 @@ export class CrdtReferenceToObj implements CrdtAlgorithm {
     readonly id: string = 'ReferenceToObj';
 
     diff(hashAndObj1: unknown, hashAndObj2: unknown): Transformation[] {
-        console.log(hashAndObj1);
-
         if (!isHashAndObject(hashAndObj1)) {
             throw new Error('Passed hashAndObj1 is not of type HashAndObject');
         }

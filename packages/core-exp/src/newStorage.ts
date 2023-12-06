@@ -1,22 +1,12 @@
 import type {OneVersionedObjectTypes, VersionNode} from './recipes.js';
-import {
-    getObject,
-    getObjectWithType,
-    storeUnversionedObject
-} from './storage-unversioned-objects.js';
-import {
-    getObjectByIdHash,
-    getObjectByIdObj,
-    storeVersionedObject
-} from './storage-versioned-objects.js';
-import {calculateIdHashOfObj} from './util/object.js';
+import {getObject, storeUnversionedObject} from './storage-unversioned-objects.js';
+import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
  * We should probably point it to the top of the current version ... later
  *
  * @param {T} obj
- * @param {SHA256Hash<VersionNode<T>>} hash
  * @returns {Promise<void>}
  */
 async function storeNewVersion<T extends OneVersionedObjectTypes>(obj: T): Promise<void> {

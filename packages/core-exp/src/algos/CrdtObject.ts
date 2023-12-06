@@ -1,4 +1,3 @@
-import {isObject} from '../util/type-checks-basic.js';
 import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
 
 export class CrdtObject implements CrdtAlgorithm {

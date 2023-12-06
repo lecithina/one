@@ -1,4 +1,4 @@
-import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
+import type {Transformation} from './CrdtAlgorithm.js';
 import {CrdtSet} from './CrdtSet.js';
 
 export class CrdtBag extends CrdtSet {
