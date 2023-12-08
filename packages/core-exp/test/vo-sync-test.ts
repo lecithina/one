@@ -8,8 +8,9 @@ import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import type {SHA256Hash} from '../lib/util/type-checks.js';
-import type {Recipe, VersionNode} from '../lib/recipes.js';
+import {iterateObjectsMerge} from '../lib/util/recipeMergeIterator.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import type {BLOB, CLOB, OneObjectTypes, Recipe, VersionNode} from '../lib/recipes.js';
 import {diffObjects} from '../lib/util/diffObjects.js';
 
 import * as StorageTestInit from './_helpers.js';
@@ -300,23 +301,54 @@ describe('CRDT sychronous test suite', () => {
         // const o2_hash = o2_v.hash;
         const o2 = o2_v.obj;
 
-        /* console.log('#### CALL MERGE ITERATOR ####');
+        console.log('#### CALL MERGE ITERATOR ####');
 
-        const x = await iterateRecipeAndObjMerge(o1_v.obj, {
-            async optionalProperty(
-                value: unknown,
-                path: string,
-                tree: number
-            ): Promise<{clearValue: boolean; newTree: number}> {
-                return {
-                    clearValue: true,
-                    newTree: 0
-                };
+        const x = await iterateObjectsMerge([o1], new Map(), {
+            string(args): string {
+                return args.values[0];
+            },
+            integer(args): number {
+                return args.values[0];
+            },
+            number(args): number {
+                return args.values[0];
+            },
+            boolean(args): boolean {
+                return args.values[0];
+            },
+            referenceToObj(args, objs: OneObjectTypes[]): SHA256Hash | undefined {
+                return args.values[0];
+            },
+            referenceToId(args): SHA256IdHash {
+                return args.values[0];
+            },
+            referenceToClob(args): SHA256Hash<CLOB> {
+                return args.values[0];
+            },
+            referenceToBlob(args): SHA256Hash<BLOB> {
+                return args.values[0];
+            },
+            mapEntry(args, key): unknown {
+                return args.values[0];
+            },
+            bag(args): unknown[] {
+                return args.values[0];
+            },
+            array(args): unknown[] {
+                return args.values[0];
+            },
+            set(args): Set<unknown> {
+                return args.values[0];
+            },
+            objectProperty(args, key): boolean {
+                return true;
+            },
+            stringifiable(args): string {
+                return args.values[0];
             }
         });
 
-        console.log(o1_v);
-        console.log(x);*/
+        console.log(x);
 
         console.log('#### CALL DIFF ITERATOR ####');
 
