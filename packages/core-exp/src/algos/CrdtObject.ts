@@ -3,6 +3,14 @@ import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
 export class CrdtObject implements CrdtAlgorithm {
     readonly id: string = 'ObjectProperty';
 
+    initialDiff(property: unknown): Transformation[] {
+        if (property === undefined) {
+            return [{op: 'set', value: property}];
+        }
+
+        return [];
+    }
+
     diff(property1: unknown, property2: unknown): Transformation[] {
         if (property1 === undefined && property2 !== undefined) {
             return [{op: 'set', value: property2}];
