@@ -77,31 +77,6 @@ interface Params {
     crdtConfig: Map<string, string>;
 }
 
-async function iterateReferenceToObject(
-    _recipeValue: ReferenceToObjValue,
-    hashes: SHA256Hash[],
-    path: string,
-    cb: Callbacks,
-    params: Params
-): Promise<void> {
-    const objs = await Promise.all(hashes.map(getObject));
-    const recipes = objs.map(obj => obj && getRecipe(obj.$type$));
-    const types = new Set(objs.map(obj => obj.$type$));
-
-    cb.referenceToObj(
-        {
-            values: hashes,
-            path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
-        },
-        objs
-    );
-
-    if (types.size === 1) {
-        await iterateObject({type: 'object', rules: recipes[0].rule}, objs, path, cb, params);
-    }
-}
-
 async function iterateRecipeValue(
     recipeValue: ValueType,
     values: unknown[],
@@ -158,6 +133,31 @@ async function iterateRecipeValue(
         case 'stringifiable':
             cb.stringifiable(cbArgs as StdArgs<string[]>);
             break;
+    }
+}
+
+async function iterateReferenceToObject(
+    _recipeValue: ReferenceToObjValue,
+    hashes: SHA256Hash[],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    const objs = await Promise.all(hashes.map(getObject));
+    const recipes = objs.map(obj => obj && getRecipe(obj.$type$));
+    const types = new Set(objs.map(obj => obj.$type$));
+
+    cb.referenceToObj(
+        {
+            values: hashes,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
+        },
+        objs
+    );
+
+    if (types.size === 1) {
+        await iterateObject({type: 'object', rules: recipes[0].rule}, objs, path, cb, params);
     }
 }
 
