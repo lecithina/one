@@ -974,6 +974,7 @@ export interface VersionHead {
 
 export interface VersionNode {
     $type$: 'VersionNode';
+    depth: number;
     nodes: Array<SHA256Hash<VersionNode>>;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
@@ -1575,6 +1576,21 @@ export const CORE_RECIPES: readonly Recipe[] = [
                         type: 'referenceToId',
                         allowedTypes: new Set(['*'])
                     }
+                },
+                isId: true
+            },
+            {
+                itemprop: 'data',
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
+                },
+                isId: true
+            },
+            {
+                itemprop: 'depth',
+                itemtype: {
+                    type: 'number'
                 },
                 isId: true
             }
