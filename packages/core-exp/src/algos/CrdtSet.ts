@@ -3,6 +3,20 @@ import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
 export class CrdtSet implements CrdtAlgorithm {
     readonly id: string = 'Set';
 
+    initialDiff(set: unknown): Transformation[] {
+        const transformations: Transformation[] = [];
+
+        if (!(set instanceof Set)) {
+            throw new Error('Passed set is not a set');
+        }
+
+        for (const value of set) {
+            transformations.push({op: 'add', value});
+        }
+
+        return transformations;
+    }
+
     diff(set1: unknown, set2: unknown): Transformation[] {
         const transformations: Transformation[] = [];
 

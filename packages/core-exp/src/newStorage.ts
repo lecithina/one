@@ -60,35 +60,13 @@ async function mergeNewVersion(mergeHeadResult: VersionedObjectResult<VersionHea
     const currentHeadNode = await getObject(currentHead.node);
     const mergeHeadNode = await getObject(mergeHead.node);
 
+    // Build graph of operations
     const graph = await buildTree(
         {hash: currentHead.node, obj: currentHeadNode},
         {hash: mergeHead.node, obj: mergeHeadNode}
     );
 
-    // Find common history
-    const foundNodelessNode = false;
-    const nodeHashes = new Set<SHA256Hash<VersionNode>>([currentHead.node, mergeHead.node]);
-    const nodeList: Array<{hash: SHA256Hash<VersionNode>; obj: VersionNode}> = [
-        {hash: currentHead.node, obj: currentHeadNode},
-        {hash: mergeHead.node, obj: mergeHeadNode}
-    ];
-    const nodeObjectMap = new Map<SHA256Hash<VersionNode>, VersionNode>([
-        [currentHead.node, currentHeadNode],
-        [mergeHead.node, mergeHeadNode]
-    ]);
-
-    while (nodeHashes.size > 1) {
-        const minDepth = Number.MAX_SAFE_INTEGER;
-        let minNode: VersionNode | undefined;
-
-        for (const nodeHash of nodeHashes) {
-            const nodeObject = nodeObjectMap.get(nodeHash) as VersionNode;
-
-            if (nodeObject.depth < minDepth) {
-                minNode = nodeObject;
-            }
-        }
-    }
+    // Merge step
 
     // Compute the new head node children
     const nodes: Array<SHA256Hash<VersionNode>> = [];
@@ -104,25 +82,47 @@ async function mergeNewVersion(mergeHeadResult: VersionedObjectResult<VersionHea
     } else {
         nodes.push(...mergeHeadNode.nodes);
     }
-
-    /* storeUnversionedObject({
-        $type$: 'VersionNode'
-    });*/
 }
 
 export interface GraphNode {
     node: HashAndObj<VersionNode>;
+    depth: number;
     data: OneVersionedObjectTypes;
     previous: Array<{node: GraphNode; diff: Map<string, Transformation[]>}>;
+    next: Array<{node: GraphNode; diff: Map<string, Transformation[]>}>;
+}
+
+export interface EmptyNode {
+    depth: number;
     next: Array<{node: GraphNode; diff: Map<string, Transformation[]>}>;
 }
 
 async function buildTree(
     node1: HashAndObj<VersionNode>,
     node2: HashAndObj<VersionNode>
-): Promise<{currentNode1: GraphNode; currentNode2: GraphNode; commonHistoryNode: GraphNode}> {
-    const rootNode1 = {node: node1, data: await getObject(node1.obj.data), previous: [], next: []};
-    const rootNode2 = {node: node2, data: await getObject(node1.obj.data), previous: [], next: []};
+): Promise<{
+    currentNode1: GraphNode;
+    currentNode2: GraphNode;
+    commonHistoryNode: GraphNode | EmptyNode;
+}> {
+    const rootNode1: GraphNode = {
+        node: node1,
+        depth: node1.obj.depth,
+        data: await getObject(node1.obj.data),
+        previous: [],
+        next: []
+    };
+    const rootNode2: GraphNode = {
+        node: node2,
+        depth: node2.obj.depth,
+        data: await getObject(node1.obj.data),
+        previous: [],
+        next: []
+    };
+    const emptyNode: EmptyNode = {
+        depth: Number.MIN_SAFE_INTEGER,
+        next: []
+    };
 
     const nodes = new Map<SHA256Hash<VersionNode>, GraphNode>([
         [node1.hash, rootNode1],
@@ -130,11 +130,12 @@ async function buildTree(
     ]);
 
     const getNextNode = (): GraphNode => {
-        const minDepth = -1;
+        let maxDepth = Number.MIN_SAFE_INTEGER;
         let maxDepthNode: GraphNode | undefined = undefined;
 
         for (const [_hash, graphNode] of nodes) {
-            if (graphNode.node.obj.depth > minDepth) {
+            if (graphNode.depth >= maxDepth) {
+                maxDepth = graphNode.depth;
                 maxDepthNode = graphNode;
             }
         }
@@ -148,26 +149,38 @@ async function buildTree(
         return maxDepthNode;
     };
 
-    while (nodes.size > 1) {
+    let emptyNodeFound = false;
+
+    while (nodes.size > 1 || (emptyNodeFound && nodes.size === 1)) {
         const nextNode = getNextNode();
         nodes.delete(nextNode.node.hash);
+
+        if (nextNode.node.obj.nodes.length === 0) {
+            // eslint-disable-next-line no-await-in-loop
+            const diff = await diffObjects(null, nextNode.data);
+            emptyNode.next.push({node: nextNode, diff});
+            emptyNodeFound = true;
+        }
 
         // eslint-disable-next-line no-await-in-loop
         nextNode.previous = await Promise.all(
             nextNode.node.obj.nodes.map(async hash => {
+                // This cannot be the EmptyNode, because the empty node is only returned when
+                // the key is null
                 let previousNode = nodes.get(hash);
 
                 if (previousNode === undefined) {
                     const obj = await getObject(hash);
                     const data = await getObject(obj.data);
-                    previousNode = {
+                    const newNode = {
                         node: {hash, obj},
+                        depth: obj.depth,
                         data,
                         previous: [],
                         next: []
                     };
-                } else {
-                    nodes.set(hash, previousNode);
+                    previousNode = newNode;
+                    nodes.set(hash, newNode);
                 }
 
                 const diff = await diffObjects(previousNode.data, nextNode.data);
@@ -181,7 +194,7 @@ async function buildTree(
     return {
         currentNode1: rootNode1,
         currentNode2: rootNode2,
-        commonHistoryNode: [...nodes.entries()][0][1]
+        commonHistoryNode: emptyNodeFound ? emptyNode : [...nodes.entries()][0][1]
     };
 }
 

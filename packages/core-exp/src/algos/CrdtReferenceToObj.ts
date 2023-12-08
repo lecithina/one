@@ -21,6 +21,19 @@ function isHashAndObject(hashAndObject: any): hashAndObject is HashAndObject {
 export class CrdtReferenceToObj implements CrdtAlgorithm {
     readonly id: string = 'ReferenceToObj';
 
+    initialDiff(hashAndObj: unknown): Transformation[] {
+        if (!isHashAndObject(hashAndObj)) {
+            throw new Error('Passed hashAndObj is not of type HashAndObject');
+        }
+
+        return [
+            {
+                op: 'set',
+                value: hashAndObj.hash
+            }
+        ];
+    }
+
     diff(hashAndObj1: unknown, hashAndObj2: unknown): Transformation[] {
         if (!isHashAndObject(hashAndObj1)) {
             throw new Error('Passed hashAndObj1 is not of type HashAndObject');
