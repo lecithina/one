@@ -36,8 +36,8 @@ export interface MergeCallbacks {
     boolean(args: StdArgs<boolean[]>): boolean;
     referenceToObj(args: StdArgs<SHA256Hash[]>, objs: OneObjectTypes[]): SHA256Hash | undefined;
     referenceToId(args: StdArgs<SHA256IdHash[]>): SHA256IdHash;
-    referenceToClob(args: StdArgs<Array<SHA256Hash<CLOB>>>): SHA256Hash;
-    referenceToBlob(args: StdArgs<Array<SHA256Hash<BLOB>>>): SHA256Hash;
+    referenceToClob(args: StdArgs<Array<SHA256Hash<CLOB>>>): SHA256Hash<CLOB>;
+    referenceToBlob(args: StdArgs<Array<SHA256Hash<BLOB>>>): SHA256Hash<BLOB>;
     // map(args: StdArgs<Array<Map<string, unknown>>>): void;
     mapEntry(args: StdArgs<unknown[]>, key: string): unknown;
     bag(args: StdArgs<unknown[][]>): unknown[];
@@ -60,10 +60,19 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypes>(
     }
 
     const recipe = getRecipe(objs[0].$type$);
-    const newObj = await iterateObjectMerge({type: 'object', rules: recipe.rule}, objs, '', cb, {
-        crdtConfig: recipe.crdtConfig || new Map(),
-        tree
-    });
+    const newObj = {
+        ...(await iterateObjectMerge(
+            {type: 'object', rules: recipe.rule},
+            objs as Array<Record<string, unknown>>,
+            '',
+            cb,
+            {
+                crdtConfig: recipe.crdtConfig || new Map(),
+                tree
+            }
+        )),
+        $type$: objs[0].$type$
+    } as OneObjectTypes;
 
     console.log('NEWOBJ', newObj);
 
@@ -136,7 +145,13 @@ async function iterateRecipeValueMerge(
         case 'set':
             return cb.set(cbArgs as StdArgs<Array<Set<unknown>>>);
         case 'object':
-            return iterateObjectMerge(recipeValue, values as OneObjectTypes[], path, cb, params);
+            return iterateObjectMerge(
+                recipeValue,
+                values as Array<Record<string, unknown>>,
+                path,
+                cb,
+                params
+            );
         case 'stringifiable':
             return cb.stringifiable(cbArgs as StdArgs<string[]>);
         default:
@@ -171,7 +186,7 @@ async function iterateReferenceToObjectMerge(
     const newObj = {
         ...(await iterateObjectMerge(
             {type: 'object', rules: recipes[0].rule},
-            objs,
+            objs as unknown as Array<Record<string, unknown>>,
             path,
             cb,
             params
@@ -188,11 +203,11 @@ async function iterateReferenceToObjectMerge(
 
 async function iterateObjectMerge(
     recipeValue: ObjectValue,
-    objs: OneObjectTypes[],
+    objs: Array<Record<string, unknown>>,
     path: string,
     cb: MergeCallbacks,
     params: Params
-): Promise<OneObjectTypes> {
+): Promise<Record<string, unknown>> {
     const resultObj: Record<string, unknown> = {};
 
     for (const rule of recipeValue.rules) {
@@ -223,7 +238,7 @@ async function iterateObjectMerge(
         }
     }
 
-    return resultObj as unknown as OneObjectTypes;
+    return resultObj;
 }
 
 async function iterateMapMerge(
