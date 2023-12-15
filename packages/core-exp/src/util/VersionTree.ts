@@ -25,7 +25,10 @@ export interface MergeGraphNode<T = OneVersionedObjectTypes> {
     successors: number[];
 }
 
-export interface DataGraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
+export interface ChangeGraphNode<
+    T = OneVersionedObjectTypes,
+    DiffT = Map<string, Transformation[]>
+> {
     type: 'change';
     hash: SHA256Hash<VersionNodeChange>;
     obj: VersionNodeChange;
@@ -44,40 +47,46 @@ export interface EmptyGraphNode {
 
 type GraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
     | MergeGraphNode<T>
-    | DataGraphNode<T, DiffT>
+    | ChangeGraphNode<T, DiffT>
     | EmptyGraphNode;
 
-export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
-    private nodes: GraphNode[] = [];
-    private hashToNodeIndex: Map<SHA256Hash | 'empty', number> = new Map();
-    private mergeNode1: GraphNode | undefined = undefined;
-    private mergeNode2: GraphNode | undefined = undefined;
+type GraphNodeNoEmpty<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
+    | MergeGraphNode<T>
+    | ChangeGraphNode<T, DiffT>;
 
-    get commonHistoryNode(): GraphNode<OneVersionedObjectTypes> {
-        if (this.nodes.length === 0) {
-            throw new Error('Version Tree was not build, yet');
+export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
+    protected nodes: Array<GraphNode<T, DiffT>>;
+    protected hashToNodeIndex: Map<SHA256Hash | 'empty', number>;
+    readonly firstMergeNode: GraphNodeNoEmpty<T, DiffT>;
+    readonly secondMergeNode: GraphNodeNoEmpty<T, DiffT>;
+
+    protected constructor(
+        firstMergeNode: GraphNode<T, DiffT>,
+        secondMergeNode: GraphNode<T, DiffT>,
+        nodes: Array<GraphNode<T, DiffT>> = [],
+        hashToNodeIndex: Map<SHA256Hash | 'empty', number> = new Map()
+    ) {
+        if (firstMergeNode.type === 'empty') {
+            throw new Error('firstMergeNote is not allowed to be empty');
         }
 
+        if (secondMergeNode.type === 'empty') {
+            throw new Error('secondMergeNote is not allowed to be empty');
+        }
+
+        this.firstMergeNode = firstMergeNode;
+        this.secondMergeNode = secondMergeNode;
+        this.nodes = nodes;
+        this.hashToNodeIndex = hashToNodeIndex;
+    }
+
+    // #### Query nodes ####
+
+    get commonHistoryNode(): GraphNode<T, DiffT> {
         return this.nodes[this.nodes.length - 1];
     }
 
-    get firstMergeNode(): GraphNode<OneVersionedObjectTypes> {
-        if (this.mergeNode1 === undefined) {
-            throw new Error('Version Tree was not build, yet');
-        }
-
-        return this.mergeNode1;
-    }
-
-    get secondMergeNode(): GraphNode<OneVersionedObjectTypes> {
-        if (this.mergeNode2 === undefined) {
-            throw new Error('Version Tree was not build, yet');
-        }
-
-        return this.mergeNode2;
-    }
-
-    node(i: number): GraphNode {
+    node(i: number): GraphNode<T, DiffT> {
         if (i >= this.nodes.length) {
             throw new Error('Node index does not exist');
         }
@@ -85,7 +94,7 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
         return this.nodes[i];
     }
 
-    nodeByHash(hash: SHA256Hash<VersionNode>): GraphNode {
+    nodeByHash(hash: SHA256Hash<VersionNode> | 'empty'): GraphNode<T, DiffT> {
         const i = this.hashToNodeIndex.get(hash);
 
         if (i === undefined) {
@@ -95,21 +104,45 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
         return this.node(i);
     }
 
-    async nodeForChild<T = unknown>(
+    nodeIndexByNode(node: GraphNode<T, DiffT>): number {
+        const index = this.hashToNodeIndex.get(node.type === 'empty' ? 'empty' : node.hash);
+
+        if (index === undefined) {
+            throw new Error('Passed graph node is not managed by this versino tree');
+        }
+
+        return index;
+    }
+
+    nodeIndexByHash(hash: SHA256Hash<VersionNode> | 'empty'): number | undefined {
+        return this.hashToNodeIndex.get(hash);
+    }
+
+    hasNode(hash: SHA256Hash<VersionNode> | 'empty'): boolean {
+        return this.hashToNodeIndex.has(hash);
+    }
+}
+
+export class VersionTree extends ChildVersionTree {
+    protected constructor(firstMergeNode: GraphNode, secondMergeNode: GraphNode) {
+        super(firstMergeNode, secondMergeNode);
+    }
+
+    async createNodeForSubPath<ChildT = unknown>(
         i: number,
         path: string
-    ): Promise<GraphNode<T, Transformation[]>> {
+    ): Promise<GraphNode<ChildT, Transformation[]>> {
         const node = this.node(i);
 
         if (node.type === 'merge') {
             return {
                 ...node,
-                data: (await VersionTree.getChild(node.data, path.split('#')[0])) as T
+                data: (await getChild(node.data, path.split('#')[0])) as ChildT
             };
         } else if (node.type === 'change') {
             return {
                 ...node,
-                data: (await VersionTree.getChild(node.data, path.split('#')[0])) as T,
+                data: (await getChild(node.data, path.split('#')[0])) as ChildT,
                 predecessorDiff: node.predecessorDiff.get(path) || []
             };
         } else {
@@ -117,7 +150,26 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
         }
     }
 
-    treeForChild(path: string): VersionTree;
+    async createTreeForSubPath<ChildT = unknown>(
+        path: string
+    ): Promise<ChildVersionTree<ChildT, Transformation[]>> {
+        return new ChildVersionTree<ChildT, Transformation[]>(
+            await this.createNodeForSubPath<ChildT>(
+                this.nodeIndexByNode(this.firstMergeNode),
+                path
+            ),
+            await this.createNodeForSubPath<ChildT>(
+                this.nodeIndexByNode(this.secondMergeNode),
+                path
+            ),
+            await Promise.all(
+                this.nodes.map(node =>
+                    this.createNodeForSubPath<ChildT>(this.nodeIndexByNode(node), path)
+                )
+            ),
+            new Map(this.hashToNodeIndex)
+        );
+    }
 
     /**
      * Check if the child identified by path has changes.
@@ -125,7 +177,7 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
      * @param {string} path
      * @returns {boolean}
      */
-    hasChanges(path: string): boolean {
+    hasSubPathChanges(path: string): boolean {
         const p = path.split('#')[0];
 
         for (const node of this.nodes) {
@@ -143,7 +195,7 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
         return false;
     }
 
-    changedSubPaths(path: string, relativePaths = false): string[] {
+    getChangedSubPaths(path: string, relativePaths = false): string[] {
         const p = path.split('#')[0];
         const changedPaths: Set<string> = new Set();
 
@@ -165,42 +217,39 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
         return [...changedPaths];
     }
 
-    async buildTree(
-        nodeHash1: SHA256Hash<VersionNode>,
-        nodeHash2: SHA256Hash<VersionNode>
-    ): Promise<void> {
-        await this.buildNodeListUntilCommonHistory(nodeHash1, nodeHash2);
-        await this.computeEdges();
+    // #### Building a new tree ####
+
+    static async constructVersionTreeUntilCommonHistory(
+        firstNodeHash: SHA256Hash<VersionNode>,
+        secondNodeHash: SHA256Hash<VersionNode>
+    ): Promise<VersionTree> {
+        const tree = new VersionTree(
+            await nodeHashToGraphNode(firstNodeHash),
+            await nodeHashToGraphNode(secondNodeHash)
+        );
+
+        await VersionTree.addNodesUntilCommonHistory(tree);
+        await VersionTree.computeEdgesAndDiffs(tree);
+        return tree;
     }
 
-    private async buildNodeListUntilCommonHistory(
-        nodeHash1: SHA256Hash<VersionNode>,
-        nodeHash2: SHA256Hash<VersionNode>
-    ): Promise<void> {
-        const nodeQueue: GraphNode[] = [];
+    static async addNodesUntilCommonHistory(tree: VersionTree): Promise<void> {
+        const nodeQueue = new GraphNodeDepthPriorityQueue([
+            tree.firstMergeNode,
+            tree.secondMergeNode
+        ]);
 
-        const addToNodeQueueIfNew = async (
-            nodeHash: SHA256Hash<VersionNode> | 'empty'
-        ): Promise<GraphNode> => {
-            const nodeIndex = this.hashToNodeIndex.get(nodeHash);
-
-            if (nodeIndex === undefined) {
-                const node = await VersionTree.nodeHashToGraphNode(nodeHash);
-                nodeQueue.push(node);
-                return node;
-            } else {
-                return this.node(nodeIndex);
-            }
-        };
-
-        await addToNodeQueueIfNew(nodeHash1);
-        await addToNodeQueueIfNew(nodeHash2);
-
-        // Iterate until only one element is left in the queue. This means, that we have a
-        // common history.
+        // Iterate until only one element is left in the queue. One element = common history
         while (nodeQueue.length > 1) {
-            const node = VersionTree.removeDeepestGraphNode(nodeQueue);
-            this.addNode(node);
+            const node = nodeQueue.pop();
+
+            tree.nodes.push(node);
+
+            if (node.type === 'empty') {
+                tree.hashToNodeIndex.set('empty', tree.nodes.length - 1);
+            } else {
+                tree.hashToNodeIndex.set(node.hash, tree.nodes.length - 1);
+            }
 
             // This case should never happen, because the empty type should be the last one in the
             // queue, so the while clause should be false then
@@ -210,30 +259,30 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
 
             if (node.type === 'merge') {
                 if (node.obj.nodes.length === 0) {
-                    await addToNodeQueueIfNew('empty');
+                    await nodeQueue.pushIfNew('empty');
                 } else {
-                    await Promise.all(node.obj.nodes.map(addToNodeQueueIfNew));
+                    await Promise.all(node.obj.nodes.map(nodeQueue.pushIfNew.bind(nodeQueue)));
                 }
             }
 
             if (node.type === 'change') {
                 if (node.obj.node === undefined) {
-                    await addToNodeQueueIfNew('empty');
+                    await nodeQueue.pushIfNew('empty');
                 } else {
-                    await addToNodeQueueIfNew(node.obj.node);
+                    await nodeQueue.pushIfNew(node.obj.node);
                 }
             }
         }
     }
 
-    private async computeEdges(): Promise<void> {
-        for (let i = 0; i < this.nodes.length; ++i) {
-            const node = this.nodes[i];
+    static async computeEdgesAndDiffs(tree: VersionTree): Promise<void> {
+        for (let i = 0; i < tree.nodes.length; ++i) {
+            const node = tree.nodes[i];
 
             const createEdgesAndDiff = async (
                 predecessorHash: SHA256Hash<VersionNode> | 'empty'
             ): Promise<void> => {
-                const predIndex = this.hashToNodeIndex.get(predecessorHash);
+                const predIndex = tree.hashToNodeIndex.get(predecessorHash);
 
                 if (predIndex === undefined) {
                     throw new Error(
@@ -241,7 +290,7 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
                     );
                 }
 
-                const predecessor = this.node(predIndex);
+                const predecessor = tree.nodes[predIndex];
                 predecessor.successors.push(i);
 
                 if (node.type === 'merge') {
@@ -270,66 +319,75 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
             }
         }
     }
+}
 
-    // ######## Private low level stuff ########
-
-    private addNode(node: GraphNode): number {
-        const index = this.nodes.length;
-        this.nodes.push(node);
-
-        if (node.type === 'empty') {
-            this.hashToNodeIndex.set('empty', index);
-        } else {
-            this.hashToNodeIndex.set(node.hash, index);
-        }
-
-        return index;
+async function nodeHashToGraphNode(
+    nodeHash: SHA256Hash<VersionNode> | 'empty'
+): Promise<GraphNode> {
+    if (nodeHash === 'empty') {
+        return {
+            type: 'empty',
+            depth: -1,
+            successors: []
+        };
     }
 
-    private static async nodeHashToGraphNode(
-        nodeHash: SHA256Hash<VersionNode> | 'empty'
-    ): Promise<GraphNode> {
-        if (nodeHash === 'empty') {
-            return {
-                type: 'empty',
-                depth: -1,
-                successors: []
-            };
-        }
+    const node = await getObject(nodeHash);
 
-        const node = await getObject(nodeHash);
+    if (node.$type$ === 'VersionNodeMerge') {
+        return {
+            type: 'merge',
+            hash: nodeHash as SHA256Hash<VersionNodeMerge>,
+            obj: node,
+            depth: node.depth,
+            data: await getObject(node.data),
+            predecessors: [],
+            successors: []
+        };
+    } else {
+        return {
+            type: 'change',
+            hash: nodeHash as SHA256Hash<VersionNodeChange>,
+            obj: node,
+            depth: node.depth,
+            data: await getObject(node.data),
+            predecessor: null,
+            predecessorDiff: new Map(),
+            successors: []
+        };
+    }
+}
 
-        if (node.$type$ === 'VersionNodeMerge') {
-            return {
-                type: 'merge',
-                hash: nodeHash as SHA256Hash<VersionNodeMerge>,
-                obj: node,
-                depth: node.depth,
-                data: await getObject(node.data),
-                predecessors: [],
-                successors: []
-            };
-        } else {
-            return {
-                type: 'change',
-                hash: nodeHash as SHA256Hash<VersionNodeChange>,
-                obj: node,
-                depth: node.depth,
-                data: await getObject(node.data),
-                predecessor: null,
-                predecessorDiff: new Map(),
-                successors: []
-            };
+class GraphNodeDepthPriorityQueue {
+    private readonly nodes: GraphNode[];
+
+    constructor(initialNodes: GraphNode[] = []) {
+        this.nodes = [...initialNodes];
+    }
+
+    get length(): number {
+        return this.nodes.length;
+    }
+
+    async pushIfNew(nodeHash: SHA256Hash<VersionNode> | 'empty'): Promise<void> {
+        if (
+            this.nodes.findIndex(
+                node =>
+                    (node.type === 'empty' && nodeHash === 'empty') ||
+                    (node.type !== 'empty' && nodeHash === node.hash)
+            ) === -1
+        ) {
+            this.nodes.push(await nodeHashToGraphNode(nodeHash));
         }
     }
 
-    private static removeDeepestGraphNode(nodes: GraphNode[]): GraphNode {
+    pop(): GraphNode {
         let maxDepth = Number.MIN_SAFE_INTEGER;
         let maxDepthNode: GraphNode | undefined = undefined;
         let maxIndex = 0;
 
-        for (let index = 0; index < nodes.length; ++index) {
-            const node = nodes[index];
+        for (let index = 0; index < this.nodes.length; ++index) {
+            const node = this.nodes[index];
 
             if (node.depth > maxDepth) {
                 maxDepth = node.depth;
@@ -342,185 +400,191 @@ export class VersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transf
             throw new Error('Queue is empty');
         }
 
-        nodes.splice(maxIndex, 1);
+        this.nodes.splice(maxIndex, 1);
 
         return maxDepthNode;
     }
+}
 
-    private static async getChild(
-        obj: OneObjectTypes,
-        path: string
-    ): Promise<{valueType: ValueType; value: unknown}> {
-        const recipe = getRecipe(obj.$type$);
-        const paths = path.split('.');
-        const processedPaths = [];
+async function getChild(
+    obj: OneObjectTypes,
+    path: string
+): Promise<{valueType: ValueType; value: unknown}> {
+    const recipe = getRecipe(obj.$type$);
+    const paths = path.split('.');
+    const processedPaths = [];
 
-        let currentValueType: ValueType = {
-            type: 'object',
-            rules: recipe.rule
-        };
-        let currentValue: unknown = obj;
+    let currentValueType: ValueType = {
+        type: 'object',
+        rules: recipe.rule
+    };
+    let currentValue: unknown = obj;
 
-        while (paths.length > 0) {
-            const propName = paths[0];
-            processedPaths.push(...paths.splice(0, 1));
+    while (paths.length > 0) {
+        const propName = paths[0];
+        processedPaths.push(...paths.splice(0, 1));
 
-            switch (currentValueType.type) {
-                case 'referenceToObj': {
-                    if (!isHash(currentValue)) {
-                        throw new Error(`Element '${processedPaths.join('.')}' is not a hash`);
-                    }
-
-                    const refObj = await getObject(currentValue as SHA256Hash);
-
-                    if (
-                        !currentValueType.allowedTypes.has('*') &&
-                        !currentValueType.allowedTypes.has(refObj.$type$)
-                    ) {
-                        throw new Error(
-                            `Element '${processedPaths.join('.')}' has unexpected type '${
-                                refObj.$type$
-                            }'. Expected types: [${[...currentValueType.allowedTypes].join(', ')}]`
-                        );
-                    }
-
-                    currentValueType = {
-                        type: 'object',
-                        rules: getRecipe(refObj.$type$).rule
-                    };
-                    currentValue = obj;
-
-                    break;
-                }
-                case 'map':
-                    if (!(currentValue instanceof Map)) {
-                        throw new Error(`Element ${processedPaths.join('.')} is not a map`);
-                    }
-
-                    currentValueType = currentValueType.value;
-                    currentValue = currentValue.get(propName);
-
-                    if (currentValue === undefined) {
-                        throw new Error(
-                            `key '${propName}' not found in map '${processedPaths.join('.')}'`
-                        );
-                    }
-
-                    break;
-                case 'object': {
-                    if (!isObject(currentValue)) {
-                        throw new Error(`Element ${processedPaths.join('.')} is not an object`);
-                    }
-
-                    const rule = recipe.rule.find(r => r.itemprop === propName);
-
-                    if (rule === undefined) {
-                        throw new Error(
-                            `Property '${propName}' not found in rule '${processedPaths.join('.')}'`
-                        );
-                    }
-
-                    currentValueType = rule.itemtype || {type: 'string'};
-                    currentValue = currentValue[rule.itemprop];
-                    break;
-                }
-                default:
-                    if (paths.length > 0) {
-                        throw new Error(
-                            `Path '${processedPaths.join(
-                                '.'
-                            )}' does not exist on passed object. Cannot step into non id-preserving data type ${
-                                currentValueType.type
-                            }`
-                        );
-                    }
-                    break;
-            }
-        }
-
-        // Assert that returned value has the correct type
         switch (currentValueType.type) {
-            case 'string':
-                if (!isString(currentValue)) {
-                    throw new Error(`Element '${processedPaths.join('.')}' is not a string`);
-                }
-                break;
-            case 'integer':
-                if (!isInteger(currentValue)) {
-                    throw new Error(`Element '${processedPaths.join('.')}' is not an integer`);
-                }
-                break;
-            case 'number':
-                if (!isNumber(currentValue)) {
-                    throw new Error(`Element '${processedPaths.join('.')}' is not a number`);
-                }
-                break;
-            case 'boolean':
-                if (typeof currentValue !== 'boolean') {
-                    throw new Error(`Element '${processedPaths.join('.')}' is not a boolean`);
-                }
-                break;
             case 'referenceToObj': {
                 if (!isHash(currentValue)) {
+                    throw new Error(`Element '${processedPaths.join('.')}' is not a hash`);
+                }
+
+                const refObj = await getObject(currentValue as SHA256Hash);
+
+                if (
+                    !currentValueType.allowedTypes.has('*') &&
+                    !currentValueType.allowedTypes.has(refObj.$type$)
+                ) {
                     throw new Error(
-                        `Element '${processedPaths.join('.')}' is not a hash (referenceToObj)`
+                        `Element '${processedPaths.join('.')}' has unexpected type '${
+                            refObj.$type$
+                        }'. Expected types: [${[...currentValueType.allowedTypes].join(', ')}]`
                     );
                 }
+
+                currentValueType = {
+                    type: 'object',
+                    rules: getRecipe(refObj.$type$).rule
+                };
+                currentValue = obj;
+
                 break;
             }
-            case 'referenceToId':
-                if (!isHash(currentValue)) {
-                    throw new Error(
-                        `Element '${processedPaths.join('.')}' is not a hash (referenceToId)`
-                    );
-                }
-                break;
-            case 'referenceToClob':
-                if (!isHash(currentValue)) {
-                    throw new Error(
-                        `Element '${processedPaths.join('.')}' is not a hash (referenceToClob)`
-                    );
-                }
-                break;
-            case 'referenceToBlob':
-                if (!isHash(currentValue)) {
-                    throw new Error(
-                        `Element '${processedPaths.join('.')}' is not a hash (referenceToBlob)`
-                    );
-                }
-                break;
             case 'map':
                 if (!(currentValue instanceof Map)) {
                     throw new Error(`Element ${processedPaths.join('.')} is not a map`);
                 }
-                break;
-            case 'bag':
-                if (!Array.isArray(currentValue)) {
-                    throw new Error(`Element '${processedPaths.join('.')}' is not a bag`);
+
+                currentValueType = currentValueType.value;
+                currentValue = currentValue.get(propName);
+
+                if (currentValue === undefined) {
+                    throw new Error(
+                        `key '${propName}' not found in map '${processedPaths.join('.')}'`
+                    );
                 }
+
                 break;
-            case 'array':
-                if (!Array.isArray(currentValue)) {
-                    throw new Error(`Element '${processedPaths.join('.')}' is not an array`);
-                }
-                break;
-            case 'set':
-                if (!(currentValue instanceof Set)) {
-                    throw new Error(`Element ${processedPaths.join('.')} is not a set`);
-                }
-                break;
-            case 'object':
+            case 'object': {
                 if (!isObject(currentValue)) {
                     throw new Error(`Element ${processedPaths.join('.')} is not an object`);
                 }
+
+                const rule = recipe.rule.find(r => r.itemprop === propName);
+
+                if (rule === undefined) {
+                    throw new Error(
+                        `Property '${propName}' not found in rule '${processedPaths.join('.')}'`
+                    );
+                }
+
+                currentValueType = rule.itemtype || {type: 'string'};
+                currentValue = currentValue[rule.itemprop];
                 break;
-            case 'stringifiable':
+            }
+            default:
+                if (paths.length > 0) {
+                    throw new Error(
+                        `Path '${processedPaths.join(
+                            '.'
+                        )}' does not exist on passed object. Cannot step into non id-preserving data type ${
+                            currentValueType.type
+                        }`
+                    );
+                }
                 break;
         }
-
-        return {
-            valueType: currentValueType,
-            value: currentValue
-        };
     }
+
+    // Assert that returned value has the correct type
+    switch (currentValueType.type) {
+        case 'string':
+            if (!isString(currentValue)) {
+                throw new Error(`Element '${processedPaths.join('.')}' is not a string`);
+            }
+            break;
+        case 'integer':
+            if (!isInteger(currentValue)) {
+                throw new Error(`Element '${processedPaths.join('.')}' is not an integer`);
+            }
+            break;
+        case 'number':
+            if (!isNumber(currentValue)) {
+                throw new Error(`Element '${processedPaths.join('.')}' is not a number`);
+            }
+            break;
+        case 'boolean':
+            if (typeof currentValue !== 'boolean') {
+                throw new Error(`Element '${processedPaths.join('.')}' is not a boolean`);
+            }
+            break;
+        case 'referenceToObj': {
+            if (!isHash(currentValue)) {
+                throw new Error(
+                    `Element '${processedPaths.join('.')}' is not a hash (referenceToObj)`
+                );
+            }
+
+            // Override this, so that the merge algorithms can access the type
+            currentValue = {
+                hash: currentValue,
+                type: (await getObject(currentValue as SHA256Hash)).$type$
+            };
+            break;
+        }
+        case 'referenceToId':
+            if (!isHash(currentValue)) {
+                throw new Error(
+                    `Element '${processedPaths.join('.')}' is not a hash (referenceToId)`
+                );
+            }
+            break;
+        case 'referenceToClob':
+            if (!isHash(currentValue)) {
+                throw new Error(
+                    `Element '${processedPaths.join('.')}' is not a hash (referenceToClob)`
+                );
+            }
+            break;
+        case 'referenceToBlob':
+            if (!isHash(currentValue)) {
+                throw new Error(
+                    `Element '${processedPaths.join('.')}' is not a hash (referenceToBlob)`
+                );
+            }
+            break;
+        case 'map':
+            if (!(currentValue instanceof Map)) {
+                throw new Error(`Element ${processedPaths.join('.')} is not a map`);
+            }
+            break;
+        case 'bag':
+            if (!Array.isArray(currentValue)) {
+                throw new Error(`Element '${processedPaths.join('.')}' is not a bag`);
+            }
+            break;
+        case 'array':
+            if (!Array.isArray(currentValue)) {
+                throw new Error(`Element '${processedPaths.join('.')}' is not an array`);
+            }
+            break;
+        case 'set':
+            if (!(currentValue instanceof Set)) {
+                throw new Error(`Element ${processedPaths.join('.')} is not a set`);
+            }
+            break;
+        case 'object':
+            if (!isObject(currentValue)) {
+                throw new Error(`Element ${processedPaths.join('.')} is not an object`);
+            }
+            break;
+        case 'stringifiable':
+            break;
+    }
+
+    return {
+        valueType: currentValueType,
+        value: currentValue
+    };
 }
