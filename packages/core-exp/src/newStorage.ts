@@ -84,12 +84,13 @@ async function mergeNewVersion(mergeHeadResult: VersionedObjectResult<VersionHea
     }
 }
 
-export interface GraphNode {
+export interface GraphNode<T = OneVersionedObjectTypes> {
     node: HashAndObj<VersionNode>;
     depth: number;
-    data: OneVersionedObjectTypes;
+    data: T;
     previous: Array<{node: GraphNode; diff: Map<string, Transformation[]>}>;
     next: Array<{node: GraphNode; diff: Map<string, Transformation[]>}>;
+    childNodes: Map<string, GraphNode<unknown>>;
 }
 
 export interface EmptyNode {
@@ -110,14 +111,16 @@ async function buildTree(
         depth: node1.obj.depth,
         data: await getObject(node1.obj.data),
         previous: [],
-        next: []
+        next: [],
+        childNodes: new Map()
     };
     const rootNode2: GraphNode = {
         node: node2,
         depth: node2.obj.depth,
         data: await getObject(node1.obj.data),
         previous: [],
-        next: []
+        next: [],
+        childNodes: new Map()
     };
     const emptyNode: EmptyNode = {
         depth: Number.MIN_SAFE_INTEGER,
@@ -165,8 +168,6 @@ async function buildTree(
         // eslint-disable-next-line no-await-in-loop
         nextNode.previous = await Promise.all(
             nextNode.node.obj.nodes.map(async hash => {
-                // This cannot be the EmptyNode, because the empty node is only returned when
-                // the key is null
                 let previousNode = nodes.get(hash);
 
                 if (previousNode === undefined) {
@@ -177,7 +178,8 @@ async function buildTree(
                         depth: obj.depth,
                         data,
                         previous: [],
-                        next: []
+                        next: [],
+                        childNodes: new Map<string, GraphNode<unknown>>()
                     };
                     previousNode = newNode;
                     nodes.set(hash, newNode);

@@ -43,7 +43,8 @@
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces extends OneCrdtMetaObjectInterfaces {
         Keys: Keys;
-        VersionNode: VersionNode;
+        VersionNodeChange: VersionNodeChange;
+        VersionNodeMerge: VersionNodeMerge;
     }
 }
 
@@ -972,26 +973,21 @@ export interface VersionHead {
     node: SHA256Hash<VersionNode>;
 }
 
-export interface VersionNode {
-    $type$: 'VersionNode';
+export interface VersionNodeChange {
+    $type$: 'VersionNodeChange';
+    depth: number;
+    node?: SHA256Hash<VersionNode>;
+    data: SHA256Hash<OneVersionedObjectTypes>;
+}
+
+export interface VersionNodeMerge {
+    $type$: 'VersionNodeMerge';
     depth: number;
     nodes: Array<SHA256Hash<VersionNode>>;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
-/*
-export interface VersionHead<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
-    $type$: 'VersionHead';
-    hash: SHA256IdHash<T>;
-    node: SHA256Hash<VersionNode<T>>;
-}
-
-export interface VersionNode<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
-    $type$: 'VersionNode';
-    nodes: Array<SHA256Hash<VersionNode<T>>>;
-    data: SHA256Hash<T>;
-}
-*/
+export type VersionNode = VersionNodeChange | VersionNodeMerge;
 
 // ######## CRDT Types ########
 
@@ -1557,42 +1553,66 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'node',
                 itemtype: {
                     type: 'referenceToObj',
-                    allowedTypes: new Set(['VersionNode'])
-                },
-                isId: true
+                    allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
+                }
             }
         ]
     },
 
     {
         $type$: 'Recipe',
-        name: 'VersionNode',
+        name: 'VersionNodeChange',
         rule: [
             {
                 itemprop: 'node',
                 itemtype: {
-                    type: 'set',
-                    item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['*'])
-                    }
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
                 },
-                isId: true
+                optional: true
             },
             {
                 itemprop: 'data',
                 itemtype: {
                     type: 'referenceToObj',
                     allowedTypes: new Set(['*'])
-                },
-                isId: true
+                }
             },
             {
                 itemprop: 'depth',
                 itemtype: {
                     type: 'number'
-                },
-                isId: true
+                }
+            }
+        ]
+    },
+
+    {
+        $type$: 'Recipe',
+        name: 'VersionNodeMerge',
+        rule: [
+            {
+                itemprop: 'node',
+                itemtype: {
+                    type: 'set',
+                    item: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
+                    }
+                }
+            },
+            {
+                itemprop: 'data',
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
+                }
+            },
+            {
+                itemprop: 'depth',
+                itemtype: {
+                    type: 'number'
+                }
             }
         ]
     }

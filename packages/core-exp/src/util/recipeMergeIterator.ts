@@ -1,4 +1,5 @@
 /* eslint-disable no-console */
+import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import type {CrdtAlgorithm, Transformation} from '../algos/CrdtAlgorithm.js';
 import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
 import {getRecipe, isVersionedObject} from '../object-recipes.js';
@@ -8,6 +9,7 @@ import type {
     MapValue,
     ObjectValue,
     OneObjectTypes,
+    OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     ReferenceToObjValue,
     ValueType
@@ -15,6 +17,7 @@ import type {
 import {getObject, storeUnversionedObject} from '../storage-unversioned-objects.js';
 import {storeVersionedObject} from '../storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+import type {VersionTree} from './VersionTree.js';
 
 /**
  * Arguments that all callbacks receive.
@@ -22,7 +25,7 @@ import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 export interface StdArgs<T> {
     values: T;
     path: string;
-    tree: Map<string, Transformation[]>;
+    tree: VersionTree;
     crdtAlgorithm: CrdtAlgorithm;
 }
 
@@ -38,7 +41,7 @@ export interface MergeCallbacks {
     referenceToId(args: StdArgs<SHA256IdHash[]>): SHA256IdHash;
     referenceToClob(args: StdArgs<Array<SHA256Hash<CLOB>>>): SHA256Hash<CLOB>;
     referenceToBlob(args: StdArgs<Array<SHA256Hash<BLOB>>>): SHA256Hash<BLOB>;
-    // map(args: StdArgs<Array<Map<string, unknown>>>): void;
+    map(args: StdArgs<Array<Map<string, unknown>>>): void;
     mapEntry(args: StdArgs<unknown[]>, key: string): unknown;
     bag(args: StdArgs<unknown[][]>): unknown[];
     array(args: StdArgs<unknown[][]>): unknown[];
@@ -48,22 +51,23 @@ export interface MergeCallbacks {
     stringifiable(args: StdArgs<string[]>): string;
 }
 
-export async function iterateObjectsMerge<T extends OneVersionedObjectTypes>(
-    objs: T[],
-    tree: Map<string, Transformation[]>,
-    cb: MergeCallbacks
+export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>(
+    type: T,
+    tree: VersionTree,
+    cb: MergeCallbacks,
+    objs: Array<OneVersionedObjectInterfaces[T]> = []
 ): Promise<T> {
     for (const obj of objs) {
-        if (obj.$type$ !== objs[0].$type$) {
-            throw new Error('All objects passed to iterateRecipeAndObj need to be of same type');
+        if (obj.$type$ !== type) {
+            throw new Error(`All objects passed to iterateRecipeAndObj need to be of type ${type}`);
         }
     }
 
-    const recipe = getRecipe(objs[0].$type$);
+    const recipe = getRecipe(type);
     const newObj = {
         ...(await iterateObjectMerge(
             {type: 'object', rules: recipe.rule},
-            objs as Array<Record<string, unknown>>,
+            objs as unknown as Array<Record<string, unknown>>,
             '',
             cb,
             {
@@ -90,12 +94,11 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypes>(
 
 interface Params {
     crdtConfig: Map<string, string>;
-    tree: Map<string, Transformation[]>;
+    tree: VersionTree;
 }
 
 async function iterateRecipeValueMerge(
     recipeValue: ValueType,
-    values: unknown[],
     path: string,
     cb: MergeCallbacks,
     params: Params
@@ -117,13 +120,7 @@ async function iterateRecipeValueMerge(
         case 'boolean':
             return cb.boolean(cbArgs as StdArgs<boolean[]>);
         case 'referenceToObj':
-            return await iterateReferenceToObjectMerge(
-                recipeValue,
-                values as SHA256Hash[],
-                path,
-                cb,
-                params
-            );
+            return await iterateReferenceToObjectMerge(recipeValue, path, cb, params);
         case 'referenceToId':
             return cb.referenceToId(cbArgs as StdArgs<SHA256IdHash[]>);
         case 'referenceToClob':
@@ -131,13 +128,7 @@ async function iterateRecipeValueMerge(
         case 'referenceToBlob':
             return cb.referenceToBlob(cbArgs as StdArgs<Array<SHA256Hash<BLOB>>>);
         case 'map':
-            return iterateMapMerge(
-                recipeValue,
-                values as Array<Map<string, unknown>>,
-                path,
-                cb,
-                params
-            );
+            return iterateMapMerge(recipeValue, path, cb, params);
         case 'bag':
             return cb.bag(cbArgs as StdArgs<unknown[][]>);
         case 'array':
@@ -145,13 +136,7 @@ async function iterateRecipeValueMerge(
         case 'set':
             return cb.set(cbArgs as StdArgs<Array<Set<unknown>>>);
         case 'object':
-            return iterateObjectMerge(
-                recipeValue,
-                values as Array<Record<string, unknown>>,
-                path,
-                cb,
-                params
-            );
+            return iterateObjectMerge(recipeValue, path, cb, params);
         case 'stringifiable':
             return cb.stringifiable(cbArgs as StdArgs<string[]>);
         default:
@@ -161,7 +146,6 @@ async function iterateRecipeValueMerge(
 
 async function iterateReferenceToObjectMerge(
     _recipeValue: ReferenceToObjValue,
-    hashes: SHA256Hash[],
     path: string,
     cb: MergeCallbacks,
     params: Params
@@ -203,18 +187,15 @@ async function iterateReferenceToObjectMerge(
 
 async function iterateObjectMerge(
     recipeValue: ObjectValue,
-    objs: Array<Record<string, unknown>>,
     path: string,
     cb: MergeCallbacks,
     params: Params
 ): Promise<Record<string, unknown>> {
     const resultObj: Record<string, unknown> = {};
+    const changedPaths = params.tree.changedSubPaths(path, true);
+    const changedProps = new Set<string>(changedPaths.map(p => p.split('.')[0]));
 
     for (const rule of recipeValue.rules) {
-        const properties = objs.map(
-            obj => obj && (obj as unknown as Record<string, unknown>)[rule.itemprop]
-        );
-
         // if (rule.optional) {
         const iterate = cb.objectProperty(
             {
@@ -230,7 +211,6 @@ async function iterateObjectMerge(
             // eslint-disable-next-line no-await-in-loop
             resultObj[rule.itemprop] = await iterateRecipeValueMerge(
                 rule.itemtype || {type: 'string'},
-                properties,
                 path.concat('.', rule.itemprop),
                 cb,
                 params
@@ -243,24 +223,15 @@ async function iterateObjectMerge(
 
 async function iterateMapMerge(
     recipeValue: MapValue,
-    maps: Array<Map<string, unknown>>,
     path: string,
     cb: MergeCallbacks,
     params: Params
 ): Promise<Map<string, unknown>> {
     const resultMap = new Map<string, unknown>();
-    const keys = new Set<string>();
+    const changedPaths = params.tree.changedSubPaths(path, true);
+    const changedKeys = new Set<string>(changedPaths.map(p => p.split('.')[0]));
 
-    // Get union of all keys of all maps
-    for (const map of maps) {
-        for (const [key] of map) {
-            keys.add(key);
-        }
-    }
-
-    for (const key of keys) {
-        const values = [maps.map(m => m.get(key))];
-
+    for (const key of changedKeys) {
         const iterate = cb.mapEntry(
             {
                 values,
@@ -276,13 +247,7 @@ async function iterateMapMerge(
             resultMap.set(
                 key,
                 // eslint-disable-next-line no-await-in-loop
-                await iterateRecipeValueMerge(
-                    recipeValue.value,
-                    [maps.map(m => m.get(key))],
-                    path.concat('.', key),
-                    cb,
-                    params
-                )
+                await iterateRecipeValueMerge(recipeValue.value, path.concat('.', key), cb, params)
             );
         }
     }
