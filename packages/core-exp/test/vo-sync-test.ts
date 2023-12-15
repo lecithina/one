@@ -12,6 +12,8 @@ import {iterateObjectsMerge} from '../lib/util/recipeMergeIterator.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import type {BLOB, CLOB, OneObjectTypes, Recipe, VersionNode} from '../lib/recipes.js';
 import {diffObjects} from '../lib/util/diffObjects.js';
+import type {VersionTree} from '../lib/util/VersionTree.js';
+import type {OneObjectTypeNames} from '../src/recipes.js';
 
 import * as StorageTestInit from './_helpers.js';
 
@@ -303,50 +305,78 @@ describe('CRDT sychronous test suite', () => {
 
         console.log('#### CALL MERGE ITERATOR ####');
 
-        const x = await iterateObjectsMerge([o1], new Map(), {
-            string(args): string {
-                return args.values[0];
-            },
-            integer(args): number {
-                return args.values[0];
-            },
-            number(args): number {
-                return args.values[0];
-            },
-            boolean(args): boolean {
-                return args.values[0];
-            },
-            referenceToObj(args, objs: OneObjectTypes[]): SHA256Hash | undefined {
-                return args.values[0];
-            },
-            referenceToId(args): SHA256IdHash {
-                return args.values[0];
-            },
-            referenceToClob(args): SHA256Hash<CLOB> {
-                return args.values[0];
-            },
-            referenceToBlob(args): SHA256Hash<BLOB> {
-                return args.values[0];
-            },
-            mapEntry(args, key): unknown {
-                return args.values[0];
-            },
-            bag(args): unknown[] {
-                return args.values[0];
-            },
-            array(args): unknown[] {
-                return args.values[0];
-            },
-            set(args): Set<unknown> {
-                return args.values[0];
-            },
-            objectProperty(args, key): boolean {
-                return true;
-            },
-            stringifiable(args): string {
-                return args.values[0];
+        const x = await iterateObjectsMerge(
+            'OneSyncTest$CRDTOptional',
+            {} as unknown as VersionTree,
+            {
+                string(args): string {
+                    return args.tree.firstMergeNode.data;
+                },
+                integer(args): number {
+                    return args.tree.firstMergeNode.data;
+                },
+                number(args): number {
+                    return args.tree.firstMergeNode.data;
+                },
+                boolean(args): boolean {
+                    return args.tree.firstMergeNode.data;
+                },
+                referenceToObj(
+                    args,
+                    tree
+                ):
+                    | {action: 'setValue'; value: SHA256Hash}
+                    | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+                    return {
+                        action: 'setValue',
+                        value: args.tree.firstMergeNode.data
+                    };
+                },
+                referenceToId(args): SHA256IdHash {
+                    return args.tree.firstMergeNode.data;
+                },
+                referenceToClob(args): SHA256Hash<CLOB> {
+                    return args.tree.firstMergeNode.data;
+                },
+                referenceToBlob(args): SHA256Hash<BLOB> {
+                    return args.tree.firstMergeNode.data;
+                },
+                mapEntry(
+                    args,
+                    tree
+                ):
+                    | {action: 'setValue'; value: unknown}
+                    | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+                    return {
+                        action: 'setValue',
+                        value: args.tree.firstMergeNode.data
+                    };
+                },
+                bag(args): unknown[] {
+                    return args.tree.firstMergeNode.data;
+                },
+                array(args): unknown[] {
+                    return args.tree.firstMergeNode.data;
+                },
+                set(args): Set<unknown> {
+                    return args.tree.firstMergeNode.data;
+                },
+                objectProperty(
+                    args,
+                    tree
+                ):
+                    | {action: 'setValue'; value: unknown}
+                    | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+                    return {
+                        action: 'setValue',
+                        value: args.tree.firstMergeNode.data
+                    };
+                },
+                stringifiable(args): string {
+                    return args.tree.firstMergeNode.data;
+                }
             }
-        });
+        );
 
         console.log(x);
 
