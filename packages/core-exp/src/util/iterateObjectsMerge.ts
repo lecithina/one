@@ -102,6 +102,8 @@ async function iterateRecipeValueMerge(
         crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type)
     };
 
+    console.log('ITER RECVAL MERGE', recipeValue, path, params);
+
     switch (recipeValue.type) {
         case 'string':
             return cb.string(cbArgs as StdArgs<string>);
@@ -148,6 +150,8 @@ async function iterateReferenceToObjectMerge(
         crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
     });
 
+    console.log('ITER REFOBJ MERGE', result, path);
+
     if (result.action === 'setValue') {
         return result.value;
     } else {
@@ -187,24 +191,29 @@ async function iterateObjectMerge(
         params.tree.getChangedSubPaths(path, true).map(p => p.split('.')[0])
     );
 
+    console.log('ITER OBJ MERGE', resultObj, path, changedProps);
+
     for (const rule of recipeValue.rules) {
         // Skip children that have no changes
         if (!changedProps.has(rule.itemprop)) {
             continue;
         }
 
+        const subPath = path === '' ? rule.itemprop : path.concat('.', rule.itemprop);
+
         const result = cb.objectProperty({
-            path,
-            tree: await params.tree.createTreeForSubPath(path),
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
+            path: subPath,
+            tree: await params.tree.createTreeForSubPath(subPath),
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'object')
         });
 
         if (result.action === 'setValue') {
+            console.log('RESULT', rule.itemprop, result);
             resultObj[rule.itemprop] = result.value;
         } else {
             resultObj[rule.itemprop] = await iterateRecipeValueMerge(
                 rule.itemtype || {type: 'string'},
-                path.concat('.', rule.itemprop),
+                subPath,
                 cb,
                 {
                     crdtConfig: params.crdtConfig,
@@ -238,10 +247,12 @@ async function iterateMapMerge(
             continue;
         }
 
+        const subPath = path === '' ? key : path.concat('.', key);
+
         const result = cb.mapEntry({
-            path,
-            tree: await params.tree.createTreeForSubPath(path),
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
+            path: subPath,
+            tree: await params.tree.createTreeForSubPath(subPath),
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'map')
         });
 
         if (result.action === 'setValue') {
@@ -249,7 +260,7 @@ async function iterateMapMerge(
         } else {
             resultMap.set(
                 key,
-                await iterateRecipeValueMerge(recipeValue.value, path.concat('.', key), cb, {
+                await iterateRecipeValueMerge(recipeValue.value, subPath, cb, {
                     crdtConfig: params.crdtConfig,
                     tree: result.tree
                 })

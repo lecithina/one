@@ -153,13 +153,13 @@ export class VersionTree extends ChildVersionTree {
         if (node.type === 'merge') {
             return {
                 ...node,
-                data: (await getChild(node.data, path.split('#')[0])) as ChildT
+                data: (await getChild(node.data, path.split('#')[0])).value as ChildT
             };
         } else if (node.type === 'change') {
             console.log('CCCCC', path);
             return {
                 ...node,
-                data: (await getChild(node.data, path.split('#')[0])) as ChildT,
+                data: (await getChild(node.data, path.split('#')[0])).value as ChildT,
                 predecessorDiff: node.predecessorDiff.get(path) || []
             };
         } else {
