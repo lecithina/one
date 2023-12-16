@@ -56,10 +56,10 @@ export async function diffObjects<T extends OneObjectTypes>(
                 );
             },
             referenceToObj(args, objs: OneObjectTypes[]): boolean {
-                const transformations = args.crdtAlgorithm.diff(
-                    {hash: args.values[0], obj: objs[0]},
-                    {hash: args.values[1], obj: objs[1]}
-                );
+                const transformations = args.crdtAlgorithm.initialDiff({
+                    hash: args.values[0],
+                    obj: objs[0]
+                });
                 appendDiff(args.path.concat('#', args.crdtAlgorithm.id), transformations);
                 return transformations.length === 0;
             },

@@ -1,3 +1,4 @@
+import type {ChildVersionTree} from '../util/VersionTree.js';
 import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
 
 export class CrdtMap implements CrdtAlgorithm {
@@ -21,5 +22,13 @@ export class CrdtMap implements CrdtAlgorithm {
         }
 
         return [];
+    }
+
+    merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
+        console.log('MAP MERGE', tree.firstMergeNode.data);
+        return {
+            action: 'setValue',
+            value: tree.firstMergeNode.data
+        };
     }
 }

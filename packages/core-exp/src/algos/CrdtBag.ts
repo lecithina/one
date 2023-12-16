@@ -1,3 +1,4 @@
+import type {ChildVersionTree} from '../util/VersionTree.js';
 import type {Transformation} from './CrdtAlgorithm.js';
 import {CrdtSet} from './CrdtSet.js';
 
@@ -22,5 +23,9 @@ export class CrdtBag extends CrdtSet {
         }
 
         return super.diff(new Set(bag1), new Set(bag2));
+    }
+
+    merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
+        return tree.firstMergeNode.data;
     }
 }

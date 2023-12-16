@@ -1,15 +1,17 @@
 import type {OneObjectTypes} from '../recipes.js';
+import type {ChildVersionTree} from '../util/VersionTree.js';
 import {isObject} from '../util/type-checks-basic.js';
 import {isHash} from '../util/type-checks.js';
 import type {SHA256Hash} from '../util/type-checks.js';
 import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
 
-export interface HashAndObject {
+interface HashAndObject {
     hash: SHA256Hash;
     obj: OneObjectTypes;
 }
 
 function isHashAndObject(hashAndObject: any): hashAndObject is HashAndObject {
+    console.log('HashAndObj', hashAndObject);
     return (
         isObject(hashAndObject) &&
         isHash(hashAndObject.hash) &&
@@ -51,5 +53,13 @@ export class CrdtReferenceToObj implements CrdtAlgorithm {
                       value: hashAndObj2.hash
                   }
               ];
+    }
+
+    merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
+        console.log('REFOBJ MERGE', tree.firstMergeNode.data);
+        return {
+            action: 'setValue',
+            value: tree.firstMergeNode.data
+        };
     }
 }
