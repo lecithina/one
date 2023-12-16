@@ -76,6 +76,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
         ):
             | {action: 'setValue'; value: unknown}
             | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+            console.log('objectProperty CB', args, args.tree.firstMergeNode.data);
             return {
                 action: 'setValue',
                 value: args.tree.firstMergeNode.data
