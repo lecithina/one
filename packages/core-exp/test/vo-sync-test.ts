@@ -6,14 +6,14 @@
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
+import {storeNewVersion} from '../lib/newStorage.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import {iterateObjectsMerge} from '../lib/util/recipeMergeIterator.js';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
-import type {BLOB, CLOB, OneObjectTypes, Recipe, VersionNode} from '../lib/recipes.js';
+import {mergeObjects} from '../lib/util/mergeObjects.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
+import type {Recipe, VersionNode} from '../lib/recipes.js';
 import {diffObjects} from '../lib/util/diffObjects.js';
-import type {VersionTree} from '../lib/util/VersionTree.js';
-import type {OneObjectTypeNames} from '../src/recipes.js';
+import {getChild} from '../lib/util/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
 
@@ -280,6 +280,8 @@ describe('CRDT sychronous test suite', () => {
             unversionedOptionalLvl1: o1_l1.hash
         });
 
+        const o1_vh = await storeNewVersion(o1_v.obj);
+
         // const o1_hash = o1_v.hash;
         const o1 = o1_v.obj;
 
@@ -300,85 +302,20 @@ describe('CRDT sychronous test suite', () => {
             unversionedOptionalLvl1: o2_l1.hash
         });
 
+        const o2_vh = await storeNewVersion(o2_v.obj);
+
         // const o2_hash = o2_v.hash;
         const o2 = o2_v.obj;
 
         console.log('#### CALL MERGE ITERATOR ####');
 
-        const x = await iterateObjectsMerge(
-            'OneSyncTest$CRDTOptional',
-            {} as unknown as VersionTree,
-            {
-                string(args): string {
-                    return args.tree.firstMergeNode.data;
-                },
-                integer(args): number {
-                    return args.tree.firstMergeNode.data;
-                },
-                number(args): number {
-                    return args.tree.firstMergeNode.data;
-                },
-                boolean(args): boolean {
-                    return args.tree.firstMergeNode.data;
-                },
-                referenceToObj(
-                    args,
-                    tree
-                ):
-                    | {action: 'setValue'; value: SHA256Hash}
-                    | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-                    return {
-                        action: 'setValue',
-                        value: args.tree.firstMergeNode.data
-                    };
-                },
-                referenceToId(args): SHA256IdHash {
-                    return args.tree.firstMergeNode.data;
-                },
-                referenceToClob(args): SHA256Hash<CLOB> {
-                    return args.tree.firstMergeNode.data;
-                },
-                referenceToBlob(args): SHA256Hash<BLOB> {
-                    return args.tree.firstMergeNode.data;
-                },
-                mapEntry(
-                    args,
-                    tree
-                ):
-                    | {action: 'setValue'; value: unknown}
-                    | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-                    return {
-                        action: 'setValue',
-                        value: args.tree.firstMergeNode.data
-                    };
-                },
-                bag(args): unknown[] {
-                    return args.tree.firstMergeNode.data;
-                },
-                array(args): unknown[] {
-                    return args.tree.firstMergeNode.data;
-                },
-                set(args): Set<unknown> {
-                    return args.tree.firstMergeNode.data;
-                },
-                objectProperty(
-                    args,
-                    tree
-                ):
-                    | {action: 'setValue'; value: unknown}
-                    | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-                    return {
-                        action: 'setValue',
-                        value: args.tree.firstMergeNode.data
-                    };
-                },
-                stringifiable(args): string {
-                    return args.tree.firstMergeNode.data;
-                }
-            }
+        const mergedObj = await mergeObjects(
+            o1_vh.obj.node,
+            o2_vh.obj.node,
+            'OneSyncTest$CRDTOptional'
         );
 
-        console.log(x);
+        console.log('MERGED OBJECT', mergedObj);
 
         console.log('#### CALL DIFF ITERATOR ####');
 
@@ -390,195 +327,112 @@ describe('CRDT sychronous test suite', () => {
             console.log(k);
 
             for (const t of v) {
+                // eslint-disable-next-line @typescript-eslint/no-base-to-string
                 console.log(`  ${t.op}${t.key ? ' ' + t.key : ''} ${t.value}`);
             }
         }
     });
+
+    it.skip('Get Child Test', async () => {
+        const o1_l2 = await storeUnversionedObject({
+            $type$: 'OneSyncTest$OptionalUnversionedLvl2',
+            listNumApp: [1, 2]
+        });
+
+        const o1_l1 = await storeUnversionedObject({
+            $type$: 'OneSyncTest$OptionalUnversionedLvl1',
+            unversionedOptionalLvl2: o1_l2.hash,
+            listNumApp: [1, 2]
+        });
+
+        const o1_v = await storeVersionedObject({
+            $type$: 'OneSyncTest$CRDTOptional',
+            id: '2',
+            unversionedOptionalLvl1: o1_l1.hash
+        });
+
+        const o1_vh = await storeNewVersion(o1_v.obj);
+
+        console.log(o1_vh);
+
+        console.log(
+            'CHILD',
+            await getChild(o1_v.obj, 'unversionedOptionalLvl1.unversionedOptionalLvl2.listNumApp')
+        );
+    });
 });
 
 /*
-const diffMap = new Map<string, string[]>();
-
-function appendDiff(k: string, v: string): void {
-    getOrCreate(diffMap, k, []).push(v);
-}
-
-await iterateRecipeAndObj([o1, o2], {
-    objectProperty(args, propertyName: string): void {
-        console.log(args.path, 'value objectProperty', args.values, propertyName);
-
-        if (args.values[0] === undefined && args.values[1] !== undefined) {
-            appendDiff(args.path, `objectProperty add ${propertyName}`);
-        }
-
-        if (args.values[0] !== undefined && args.values[1] === undefined) {
-            appendDiff(args.path, `objectProperty remove ${propertyName}`);
-        }
-    },
-    string(args): void {
-        console.log(args.path, 'value string', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `string replace ${args.values[0]} with ${args.values[1]}`
-            );
-        }
-    },
-    integer(args): void {
-        console.log(args.path, 'value integer', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `integer replace ${args.values[0]} with ${args.values[1]}`
-            );
-        }
-    },
-    number(args): void {
-        console.log(args.path, 'value number', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `number replace ${args.values[0]} with ${args.values[1]}`
-            );
-        }
-    },
-    boolean(args): void {
-        console.log(args.path, 'value boolean', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `boolean replace ${args.values[0]} with ${args.values[1]}`
-            );
-        }
-    },
-    referenceToObj(args, objs: OneObjectTypes[]): void {
-        console.log(args.path, 'value referenceToObj', args.values, objs);
-
-        if (objs[0].$type$ !== objs[1].$type$) {
-            appendDiff(
-                args.path,
-                `referenceToObj replace object of type ${objs[0].$type$} with object of type ${objs[1].$type$}`
-            );
-        }
-    },
-    referenceToId(args): void {
-        console.log(args.path, 'value referenceToId', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `referenceToId replace ${args.values[0]} with ${args.values[1]}`
-            );
-        }
-    },
-    referenceToClob(args): void {
-        console.log(args.path, 'value referenceToClob', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `referenceToClob replace ${args.values[0]} with ${args.values[1]}`
-            );
-        }
-    },
-    referenceToBlob(args): void {
-        console.log(args.path, 'value referenceToBlob', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `referenceToBlob replace ${args.values[0]} with ${args.values[1]}`
-            );
-        }
-    },
-    map(args): void {
-        console.log(args.path, 'value map', args.values);
-
-        const [map1, map2] = args.values;
-
-        for (const [k1] of map1) {
-            const v2 = map2.get(k1);
-
-            if (v2 === undefined) {
-                appendDiff(args.path, `map remove ${k1}`);
-            }
-        }
-
-        for (const [k2] of map2) {
-            const v1 = map1.get(k2);
-
-            if (v1 === undefined) {
-                appendDiff(args.path, `map add ${k2}`);
-            }
-        }
-    },
-    bag(args): void {
-        console.log(args.path, 'value bag', args.values);
-
-        const [set1, set2] = args.values.map(v => new Set(v));
-
-        for (const k1 of set1) {
-            if (!set2.has(k1)) {
-                appendDiff(args.path, `bag remove ${k1}`);
-            }
-        }
-
-        for (const k2 of set2) {
-            if (!set1.has(k2)) {
-                appendDiff(args.path, `bag add ${k2}`);
-            }
-        }
-    },
-    array(args): void {
-        console.log(args.path, 'value array', args.values);
-
-        const [set1, set2] = args.values.map(v => new Set(v));
-
-        for (const k1 of set1) {
-            if (!set2.has(k1)) {
-                appendDiff(args.path, `array remove ${k1}`);
-            }
-        }
-
-        for (const k2 of set2) {
-            if (!set1.has(k2)) {
-                appendDiff(args.path, `array add ${k2}`);
-            }
-        }
-    },
-    set(args): void {
-        console.log(args.path, 'value set', args.values);
-
-        const [set1, set2] = args.values;
-
-        for (const k1 of set1) {
-            if (!set2.has(k1)) {
-                appendDiff(args.path, `set remove ${k1}`);
-            }
-        }
-
-        for (const k2 of set2) {
-            if (!set1.has(k2)) {
-                appendDiff(args.path, `set add ${k2}`);
-            }
-        }
-    },
-    object(args): void {
-        console.log(args.path, 'value object', args.values);
-    },
-    stringifiable(args): void {
-        console.log(args.path, 'value stringifiable', args.values);
-
-        if (args.values[0] !== args.values[1]) {
-            appendDiff(
-                args.path,
-                `stringifiable replace ${args.values[0]} with ${args.values[1]}`
-            );
+const x = await iterateObjectsMerge(
+    'OneSyncTest$CRDTOptional',
+    {} as unknown as VersionTree,
+    {
+        string(args): string {
+            return args.tree.firstMergeNode.data;
+        },
+        integer(args): number {
+            return args.tree.firstMergeNode.data;
+        },
+        number(args): number {
+            return args.tree.firstMergeNode.data;
+        },
+        boolean(args): boolean {
+            return args.tree.firstMergeNode.data;
+        },
+        referenceToObj(
+            args
+        ):
+            | {action: 'setValue'; value: SHA256Hash}
+            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+            return {
+                action: 'setValue',
+                value: args.tree.firstMergeNode.data
+            };
+        },
+        referenceToId(args): SHA256IdHash {
+            return args.tree.firstMergeNode.data;
+        },
+        referenceToClob(args): SHA256Hash<CLOB> {
+            return args.tree.firstMergeNode.data;
+        },
+        referenceToBlob(args): SHA256Hash<BLOB> {
+            return args.tree.firstMergeNode.data;
+        },
+        mapEntry(
+            args
+        ):
+            | {action: 'setValue'; value: unknown}
+            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+            return {
+                action: 'setValue',
+                value: args.tree.firstMergeNode.data
+            };
+        },
+        bag(args): unknown[] {
+            return args.tree.firstMergeNode.data;
+        },
+        array(args): unknown[] {
+            return args.tree.firstMergeNode.data;
+        },
+        set(args): Set<unknown> {
+            return args.tree.firstMergeNode.data;
+        },
+        objectProperty(
+            args
+        ):
+            | {action: 'setValue'; value: unknown}
+            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+            return {
+                action: 'setValue',
+                value: args.tree.firstMergeNode.data
+            };
+        },
+        stringifiable(args): string {
+            return args.tree.firstMergeNode.data;
         }
     }
-});
+);
+
+console.log(x);
+
 */

@@ -1,4 +1,5 @@
 /* eslint-disable no-console,no-await-in-loop */
+import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import type {CrdtAlgorithm, Transformation} from '../algos/CrdtAlgorithm.js';
 import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
 import {getRecipe, isVersionedObject} from '../object-recipes.js';
@@ -15,6 +16,7 @@ import type {
     ValueType
 } from '../recipes.js';
 import {storeUnversionedObject} from '../storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '../storage-versioned-objects.js';
 import {storeVersionedObject} from '../storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {ChildVersionTree} from './VersionTree.js';
@@ -38,8 +40,7 @@ export interface MergeCallbacks {
     number(args: StdArgs<number>): number;
     boolean(args: StdArgs<boolean>): boolean;
     referenceToObj(
-        args: StdArgs<SHA256Hash>,
-        tree: VersionTree
+        args: StdArgs<SHA256Hash>
     ):
         | {action: 'setValue'; value: SHA256Hash}
         | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
@@ -47,8 +48,7 @@ export interface MergeCallbacks {
     referenceToClob(args: StdArgs<SHA256Hash<CLOB>>): SHA256Hash<CLOB>;
     referenceToBlob(args: StdArgs<SHA256Hash<BLOB>>): SHA256Hash<BLOB>;
     mapEntry(
-        args: StdArgs<unknown>,
-        tree: VersionTree
+        args: StdArgs<unknown>
     ):
         | {action: 'setValue'; value: unknown}
         | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
@@ -56,8 +56,7 @@ export interface MergeCallbacks {
     array(args: StdArgs<unknown[]>): unknown[];
     set(args: StdArgs<Set<unknown>>): Set<unknown>;
     objectProperty(
-        args: StdArgs<unknown>,
-        tree: VersionTree
+        args: StdArgs<unknown>
     ):
         | {action: 'setValue'; value: unknown}
         | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
@@ -68,7 +67,7 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
     type: T,
     tree: VersionTree,
     cb: MergeCallbacks
-): Promise<OneObjectInterfaces[T]> {
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>> {
     const recipe = getRecipe(type);
     const newObj = {
         ...(await iterateObjectMerge({type: 'object', rules: recipe.rule}, '', cb, {
@@ -76,18 +75,12 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
             tree
         })),
         $type$: type
-    } as OneObjectInterfaces[T];
+    } as OneVersionedObjectInterfaces[T];
 
-    console.log('NEWOBJ', newObj);
+    console.log('MERGE NEW', newObj);
 
-    if (isVersionedObject(newObj)) {
-        // TODO: we should not write the version map.
-        (await storeVersionedObject(newObj)).hash;
-    } else {
-        (await storeUnversionedObject(newObj)).hash;
-    }
-
-    return newObj;
+    // TODO: we should not write the version map.
+    return storeVersionedObject(newObj);
 }
 
 // ######## Private API ########
@@ -111,33 +104,33 @@ async function iterateRecipeValueMerge(
 
     switch (recipeValue.type) {
         case 'string':
-            return cb.string(cbArgs as StdArgs<string[]>);
+            return cb.string(cbArgs as StdArgs<string>);
         case 'integer':
-            return cb.integer(cbArgs as StdArgs<number[]>);
+            return cb.integer(cbArgs as StdArgs<number>);
         case 'number':
-            return cb.number(cbArgs as StdArgs<number[]>);
+            return cb.number(cbArgs as StdArgs<number>);
         case 'boolean':
-            return cb.boolean(cbArgs as StdArgs<boolean[]>);
+            return cb.boolean(cbArgs as StdArgs<boolean>);
         case 'referenceToObj':
             return await iterateReferenceToObjectMerge(recipeValue, path, cb, params);
         case 'referenceToId':
-            return cb.referenceToId(cbArgs as StdArgs<SHA256IdHash[]>);
+            return cb.referenceToId(cbArgs as StdArgs<SHA256IdHash>);
         case 'referenceToClob':
-            return cb.referenceToClob(cbArgs as StdArgs<Array<SHA256Hash<CLOB>>>);
+            return cb.referenceToClob(cbArgs as StdArgs<SHA256Hash<CLOB>>);
         case 'referenceToBlob':
-            return cb.referenceToBlob(cbArgs as StdArgs<Array<SHA256Hash<BLOB>>>);
+            return cb.referenceToBlob(cbArgs as StdArgs<SHA256Hash<BLOB>>);
         case 'map':
             return iterateMapMerge(recipeValue, path, cb, params);
         case 'bag':
-            return cb.bag(cbArgs as StdArgs<unknown[][]>);
+            return cb.bag(cbArgs as StdArgs<unknown[]>);
         case 'array':
-            return cb.array(cbArgs as StdArgs<unknown[][]>);
+            return cb.array(cbArgs as StdArgs<unknown[]>);
         case 'set':
-            return cb.set(cbArgs as StdArgs<Array<Set<unknown>>>);
+            return cb.set(cbArgs as StdArgs<Set<unknown>>);
         case 'object':
             return iterateObjectMerge(recipeValue, path, cb, params);
         case 'stringifiable':
-            return cb.stringifiable(cbArgs as StdArgs<string[]>);
+            return cb.stringifiable(cbArgs as StdArgs<string>);
         default:
             throw new Error('Found unexpected ValueType!');
     }
@@ -149,14 +142,11 @@ async function iterateReferenceToObjectMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<SHA256Hash> {
-    const result = cb.referenceToObj(
-        {
-            path,
-            tree: await params.tree.createTreeForSubPath(path),
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
-        },
-        params.tree
-    );
+    const result = cb.referenceToObj({
+        path,
+        tree: await params.tree.createTreeForSubPath(path),
+        crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
+    });
 
     if (result.action === 'setValue') {
         return result.value;
@@ -203,14 +193,11 @@ async function iterateObjectMerge(
             continue;
         }
 
-        const result = cb.objectProperty(
-            {
-                path,
-                tree: await params.tree.createTreeForSubPath(path),
-                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
-            },
-            params.tree
-        );
+        const result = cb.objectProperty({
+            path,
+            tree: await params.tree.createTreeForSubPath(path),
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
+        });
 
         if (result.action === 'setValue') {
             resultObj[rule.itemprop] = result.value;
@@ -251,14 +238,11 @@ async function iterateMapMerge(
             continue;
         }
 
-        const result = cb.mapEntry(
-            {
-                path,
-                tree: await params.tree.createTreeForSubPath(path),
-                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
-            },
-            params.tree
-        );
+        const result = cb.mapEntry({
+            path,
+            tree: await params.tree.createTreeForSubPath(path),
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
+        });
 
         if (result.action === 'setValue') {
             resultMap.set(key, result.value);

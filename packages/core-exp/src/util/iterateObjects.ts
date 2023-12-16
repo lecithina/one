@@ -59,6 +59,8 @@ export async function iterateObjects<T extends OneObjectTypes>(
     objs: T[],
     cb: Callbacks
 ): Promise<void> {
+    console.log('iterateObjects', objs);
+
     for (const obj of objs) {
         if (obj.$type$ !== objs[0].$type$) {
             throw new Error('All objects passed to iterateRecipeAndObj need to be of same type');

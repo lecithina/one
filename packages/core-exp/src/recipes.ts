@@ -346,7 +346,7 @@ declare module '@OneObjectInterfaces' {
         Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
-        VersionHead: Pick<VersionHead, 'hash' | '$type$'>;
+        VersionHead: Pick<VersionHead, 'idHash' | '$type$'>;
     }
 }
 
@@ -969,7 +969,7 @@ export interface RecipeRule {
 export interface VersionHead {
     $type$: 'VersionHead';
     $versionHash$?: SHA256Hash<VersionNode>;
-    hash: SHA256IdHash<OneVersionedObjectTypes>;
+    idHash: SHA256IdHash<OneVersionedObjectTypes>;
     node: SHA256Hash<VersionNode>;
 }
 
@@ -1542,7 +1542,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
         name: 'VersionHead',
         rule: [
             {
-                itemprop: 'hash',
+                itemprop: 'idHash',
                 itemtype: {
                     type: 'referenceToId',
                     allowedTypes: new Set(['*'])
