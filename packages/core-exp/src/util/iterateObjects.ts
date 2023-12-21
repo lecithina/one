@@ -59,8 +59,6 @@ export async function iterateObjects<T extends OneObjectTypes>(
     objs: T[],
     cb: Callbacks
 ): Promise<void> {
-    console.log('iterateObjects', objs);
-
     for (const obj of objs) {
         if (obj.$type$ !== objs[0].$type$) {
             throw new Error('All objects passed to iterateRecipeAndObj need to be of same type');
@@ -178,7 +176,7 @@ async function iterateObject(
         const iterate = cb.objectProperty(
             {
                 values: properties,
-                path,
+                path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
             },
             rule.itemprop
@@ -189,7 +187,7 @@ async function iterateObject(
             await iterateRecipeValue(
                 rule.itemtype || {type: 'string'},
                 properties,
-                path.concat('.', rule.itemprop),
+                path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
                 cb,
                 params
             );
@@ -219,7 +217,7 @@ async function iterateMap(
         const iterate = cb.mapEntry(
             {
                 values,
-                path,
+                path: path.length === 0 ? key : path.concat('.', key),
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
             },
             key
@@ -230,7 +228,7 @@ async function iterateMap(
             await iterateRecipeValue(
                 recipeValue.value,
                 [maps.map(m => m.get(key))],
-                path.concat('.', key),
+                path.length === 0 ? key : path.concat('.', key),
                 cb,
                 params
             );

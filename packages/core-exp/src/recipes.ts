@@ -976,6 +976,7 @@ export interface VersionHead {
 export interface VersionNodeChange {
     $type$: 'VersionNodeChange';
     depth: number;
+    creationTime: number;
     node?: SHA256Hash<VersionNode>;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
@@ -983,7 +984,7 @@ export interface VersionNodeChange {
 export interface VersionNodeMerge {
     $type$: 'VersionNodeMerge';
     depth: number;
-    nodes: Array<SHA256Hash<VersionNode>>;
+    nodes: Array<SHA256Hash<VersionNodeChange>>;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
@@ -1580,6 +1581,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'depth',
+                itemtype: {
+                    type: 'number'
+                }
+            },
+            {
+                itemprop: 'creationTime',
                 itemtype: {
                     type: 'number'
                 }
