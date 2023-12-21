@@ -43,7 +43,7 @@ export async function mergeNewVersion(
 
     try {
         currentHeadResult = await getCurrentVersionHead(mergeHeadResult.idHash);
-    } catch (e) {
+    } catch (_e) {
         // This should just set the last entry of the version map to this version
         await storeVersionedObject(mergeHeadResult.obj);
         return;
