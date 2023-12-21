@@ -260,8 +260,8 @@ export class VersionTree extends ChildVersionTree {
                     depth: currentNode.depth,
                     data: currentNode.data,
                     dataType: currentNode.dataType,
-                    predecessors: [], // TODO
-                    successors: [] // TODO
+                    predecessors: [],
+                    successors: []
                 };
                 const newNodeIndex = newNodes.length;
 
