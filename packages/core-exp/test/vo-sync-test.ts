@@ -12,7 +12,6 @@ import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {mergeObjects} from '../lib/util/mergeObjects.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
-import {diffObjects} from '../lib/util/diffObjects.js';
 import {getChild} from '../lib/util/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';

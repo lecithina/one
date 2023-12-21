@@ -1,7 +1,6 @@
-import type {Transform} from 'stream';
 import type {OneObjectTypes} from '../recipes.js';
 import {arrayMax} from '../util/array.js';
-import type {ChangeGraphNode, ChildVersionTree, GraphNode} from '../util/VersionTree.js';
+import type {ChangeGraphNode, ChildVersionTree} from '../util/VersionTree.js';
 import {isObject} from '../util/type-checks-basic.js';
 import {isHash} from '../util/type-checks.js';
 import type {SHA256Hash} from '../util/type-checks.js';
