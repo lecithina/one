@@ -39,6 +39,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
         ):
             | {action: 'setValue'; value: SHA256Hash}
             | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
+            // console.log('referenceToObj CB', args, args.tree.firstMergeNode.data);
             return args.crdtAlgorithm.merge(args.tree) as
                 | {action: 'setValue'; value: SHA256Hash}
                 | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
@@ -56,11 +57,12 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
             args
         ):
             | {action: 'setValue'; value: unknown}
+            | {action: 'deleteValue'}
             | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            return {
-                action: 'setValue',
-                value: args.tree.firstMergeNode.data
-            };
+            return args.crdtAlgorithm.merge(args.tree) as
+                | {action: 'setValue'; value: SHA256Hash}
+                | {action: 'deleteValue'}
+                | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
         },
         bag(args): unknown[] {
             return args.crdtAlgorithm.merge(args.tree) as unknown[];
@@ -75,12 +77,12 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
             args
         ):
             | {action: 'setValue'; value: unknown}
+            | {action: 'deleteValue'}
             | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            console.log('objectProperty CB', args, args.tree.firstMergeNode.data);
-            return {
-                action: 'setValue',
-                value: args.tree.firstMergeNode.data
-            };
+            return args.crdtAlgorithm.merge(args.tree) as
+                | {action: 'setValue'; value: SHA256Hash}
+                | {action: 'deleteValue'}
+                | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
         },
         stringifiable(args): string {
             return args.crdtAlgorithm.merge(args.tree) as string;

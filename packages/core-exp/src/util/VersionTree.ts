@@ -1,7 +1,7 @@
 /* eslint-disable no-await-in-loop */
 import type {Transformation} from '../algos/CrdtAlgorithm.js';
 import {getRecipe} from '../object-recipes.js';
-import type {RecipeRule, ValueType} from '../recipes.js';
+import type {OneObjectTypeNames, RecipeRule, ValueType} from '../recipes.js';
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
@@ -21,7 +21,8 @@ export interface MergeGraphNode<T = OneVersionedObjectTypes> {
     obj: VersionNodeMerge;
     depth: number;
     data: T;
-    predecessors: Array<number | null>;
+    dataType?: OneObjectTypeNames;
+    predecessors: number[];
     successors: number[];
 }
 
@@ -34,7 +35,8 @@ export interface ChangeGraphNode<
     obj: VersionNodeChange;
     depth: number;
     data: T;
-    predecessor: number | null;
+    dataType?: OneObjectTypeNames;
+    predecessor?: number;
     predecessorDiff: DiffT;
     successors: number[];
 }
@@ -45,12 +47,12 @@ export interface EmptyGraphNode {
     successors: number[];
 }
 
-type GraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
+export type GraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
     | MergeGraphNode<T>
     | ChangeGraphNode<T, DiffT>
     | EmptyGraphNode;
 
-type GraphNodeNoEmpty<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
+export type GraphNodeNoEmpty<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
     | MergeGraphNode<T>
     | ChangeGraphNode<T, DiffT>;
 
@@ -137,6 +139,86 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
     hasNode(hash: SHA256Hash<VersionNode> | 'empty'): boolean {
         return this.hashToNodeIndex.has(hash);
     }
+
+    /**
+     * From the specified nodes go back all branches until you find a matching node.
+     *
+     * Stops following a branch when a matching node was found.
+     *
+     * @param {GraphNode<T, DiffT>} node
+     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate
+     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     */
+    findPredecessingNodesDepthFirst(
+        node: GraphNode<T, DiffT>,
+        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
+    ): Array<ChangeGraphNode<T, DiffT>> {
+        // Find the node of all the parallel branches, that has the set with the most value
+        // (most recent)
+        if (node.type === 'merge') {
+            const nodes = [];
+
+            for (const predecessor of node.predecessors) {
+                nodes.push(
+                    ...this.findPredecessingNodesDepthFirst(this.node(predecessor), predicate)
+                );
+            }
+
+            return nodes;
+        }
+
+        // Continue iterating if no operation was found. If operation was found stop iterating.
+        if (node.type === 'change') {
+            if (predicate(node)) {
+                return [node];
+            } else if (node.predecessor) {
+                return this.findPredecessingNodesDepthFirst(this.node(node.predecessor), predicate);
+            }
+        }
+
+        return [];
+    }
+
+    findSucceedingNodesDepthFirst(
+        node: GraphNode<T, DiffT>,
+        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
+    ): Array<ChangeGraphNode<T, DiffT>> {
+        // Continue iterating if no operation was found. If operation was found stop iterating.
+        if (node.type === 'change') {
+            if (predicate(node)) {
+                return [node];
+            }
+        }
+
+        const nodes = [];
+
+        for (const successor of node.successors) {
+            nodes.push(...this.findSucceedingNodesDepthFirst(this.node(successor), predicate));
+        }
+
+        return nodes;
+    }
+
+    hasSucceedingNodesDepthFirst(
+        node: GraphNode<T, DiffT>,
+        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
+    ): boolean {
+        for (const successor of node.successors) {
+            const successorNode = this.node(successor);
+
+            if (successorNode.type === 'change') {
+                if (predicate(successorNode)) {
+                    return true;
+                }
+            }
+
+            if (this.hasSucceedingNodesDepthFirst(this.node(successor), predicate)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
 
 export class VersionTree extends ChildVersionTree {
@@ -144,22 +226,173 @@ export class VersionTree extends ChildVersionTree {
         super(firstMergeNode, secondMergeNode, '');
     }
 
+    async createNewTreeWithNewCommonHistory(newCommonHistoryNode: GraphNode): Promise<VersionTree> {
+        const newNodes: GraphNode[] = [];
+        const hashToNodeIndex: Map<SHA256Hash | 'empty', number> = new Map();
+        const visitedNodeIndexes = new Set();
+        const unprocessedSuccessors = [this.nodeIndexByNode(newCommonHistoryNode)];
+
+        while (unprocessedSuccessors.length > 0) {
+            const successor = unprocessedSuccessors.shift();
+
+            if (successor === undefined) {
+                break;
+            }
+
+            visitedNodeIndexes.add(successor);
+
+            const currentNode = this.node(successor);
+
+            if (currentNode.type === 'empty') {
+                newNodes.push({
+                    type: 'empty',
+                    depth: -1,
+                    successors: []
+                });
+                hashToNodeIndex.set('empty', newNodes.length - 1);
+            }
+
+            if (currentNode.type === 'merge') {
+                const newNode: MergeGraphNode = {
+                    type: 'merge',
+                    hash: currentNode.hash,
+                    obj: currentNode.obj,
+                    depth: currentNode.depth,
+                    data: currentNode.data,
+                    dataType: currentNode.dataType,
+                    predecessors: [], // TODO
+                    successors: [] // TODO
+                };
+                const newNodeIndex = newNodes.length;
+
+                for (const predecessor of currentNode.predecessors) {
+                    const predecessorNode = this.node(predecessor);
+
+                    const newIndex = hashToNodeIndex.get(
+                        predecessorNode.type === 'empty' ? 'empty' : predecessorNode.hash
+                    );
+
+                    if (newIndex !== undefined) {
+                        newNode.predecessors.push(newIndex);
+                        newNodes[newIndex].successors.push(newNodeIndex);
+                    }
+                }
+
+                newNodes.push(newNode);
+                hashToNodeIndex.set(currentNode.hash, newNodeIndex);
+            }
+
+            if (currentNode.type === 'change') {
+                const newNode: ChangeGraphNode = {
+                    type: 'change',
+                    hash: currentNode.hash,
+                    obj: currentNode.obj,
+                    depth: currentNode.depth,
+                    data: currentNode.data,
+                    dataType: currentNode.dataType,
+                    predecessorDiff: currentNode.predecessorDiff,
+                    successors: []
+                };
+                const newNodeIndex = newNodes.length;
+
+                if (currentNode.predecessor !== undefined) {
+                    const predecessorNode = this.node(currentNode.predecessor);
+
+                    const newIndex = hashToNodeIndex.get(
+                        predecessorNode.type === 'empty' ? 'empty' : predecessorNode.hash
+                    );
+
+                    if (newIndex !== undefined) {
+                        newNode.predecessor = newIndex;
+                        newNodes[newIndex].successors.push(newNodeIndex);
+                    }
+                }
+
+                newNodes.push(newNode);
+                hashToNodeIndex.set(currentNode.hash, newNodeIndex);
+            }
+
+            unprocessedSuccessors.push(...currentNode.successors);
+            unprocessedSuccessors.sort((a, b) => b - a);
+        }
+
+        const mergeNodes = [];
+
+        for (const node of newNodes) {
+            if (node.successors.length === 0) {
+                mergeNodes.push(node);
+            }
+        }
+
+        if (mergeNodes.length > 2) {
+            throw new Error('While rebuiling tree we have more than two top nodes.');
+        }
+
+        if (mergeNodes.length === 0) {
+            throw new Error('While rebuiling tree we have no top nodes.');
+        }
+
+        let firstMergeNode;
+        let secondMergeNode;
+
+        if (mergeNodes.length === 2) {
+            if (mergeNodes[0].type === 'empty') {
+                throw new Error('While rebuiling tree one top level node was empty.');
+            }
+
+            if (mergeNodes[1].type === 'empty') {
+                throw new Error('While rebuiling tree one top level node was empty.');
+            }
+
+            if (this.firstMergeNode.hash === mergeNodes[0].hash) {
+                firstMergeNode = mergeNodes[0];
+                secondMergeNode = mergeNodes[1];
+            } else {
+                firstMergeNode = mergeNodes[1];
+                secondMergeNode = mergeNodes[0];
+            }
+        } else {
+            if (mergeNodes[0].type === 'empty') {
+                throw new Error('While rebuiling tree one top level node was empty.');
+            }
+
+            firstMergeNode = mergeNodes[0];
+            secondMergeNode = mergeNodes[0];
+        }
+
+        const newTree = new VersionTree(firstMergeNode, secondMergeNode);
+        newTree.nodes = newNodes;
+        newTree.hashToNodeIndex = hashToNodeIndex;
+
+        return newTree;
+    }
+
     async createNodeForSubPath<ChildT = unknown>(
         i: number,
-        path: string
+        path: string,
+        derefObjRef = true
     ): Promise<GraphNode<ChildT, Transformation[]>> {
         const node = this.node(i);
 
         if (node.type === 'merge') {
+            const child = await getChild(node.data, path.split('#')[0], derefObjRef);
             return {
                 ...node,
-                data: (await getChild(node.data, path.split('#')[0])).value as ChildT
+                data: child.value as ChildT,
+                dataType:
+                    child.valueType.type === 'referenceToObj'
+                        ? (await getObject(child.value as SHA256Hash)).$type$
+                        : undefined
             };
         } else if (node.type === 'change') {
-            console.log('CCCCC', path);
+            const child = await getChild(node.data, path.split('#')[0], derefObjRef);
             return {
                 ...node,
-                data: (await getChild(node.data, path.split('#')[0])).value as ChildT,
+                data: child.value as ChildT,
+                dataType:
+                    child.valueType.type === 'referenceToObj'
+                        ? (await getObject(child.value as SHA256Hash)).$type$
+                        : undefined,
                 predecessorDiff: node.predecessorDiff.get(path) || []
             };
         } else {
@@ -168,22 +401,25 @@ export class VersionTree extends ChildVersionTree {
     }
 
     async createTreeForSubPath<ChildT = unknown>(
-        path: string
+        path: string,
+        derefObjRef = true
     ): Promise<ChildVersionTree<ChildT, Transformation[]>> {
         return new ChildVersionTree<ChildT, Transformation[]>(
             await this.createNodeForSubPath<ChildT>(
                 this.nodeIndexByNode(this.firstMergeNode),
-                path
+                path,
+                derefObjRef
             ),
             await this.createNodeForSubPath<ChildT>(
                 this.nodeIndexByNode(this.secondMergeNode),
-                path
+                path,
+                derefObjRef
             ),
             path,
             this,
             await Promise.all(
                 this.nodes.map(node =>
-                    this.createNodeForSubPath<ChildT>(this.nodeIndexByNode(node), path)
+                    this.createNodeForSubPath<ChildT>(this.nodeIndexByNode(node), path, derefObjRef)
                 )
             ),
             new Map(this.hashToNodeIndex)
@@ -216,6 +452,8 @@ export class VersionTree extends ChildVersionTree {
 
     getChangedSubPaths(path: string, relativePaths = false): string[] {
         const p = path.split('#')[0];
+        console.log('getChangedSubPaths', p, path);
+
         const changedPaths: Set<string> = new Set();
 
         for (const node of this.nodes) {
@@ -224,11 +462,12 @@ export class VersionTree extends ChildVersionTree {
             }
 
             for (const diffPath of node.predecessorDiff.keys()) {
-                if (
-                    diffPath.startsWith(p) &&
-                    (diffPath[p.length] === undefined || diffPath[p.length] === '.')
-                ) {
-                    changedPaths.add(relativePaths ? diffPath.slice(p.length + 1) : diffPath);
+                const d = diffPath.split('#')[0];
+
+                if (p.length === 0) {
+                    changedPaths.add(d);
+                } else if (d.startsWith(p) && (d[p.length] === undefined || d[p.length] === '.')) {
+                    changedPaths.add(relativePaths ? d.slice(p.length + 1) : d);
                 }
             }
         }
@@ -249,7 +488,33 @@ export class VersionTree extends ChildVersionTree {
 
         await VersionTree.addNodesUntilCommonHistory(tree);
         await VersionTree.computeEdgesAndDiffs(tree);
-        return tree;
+
+        if (
+            tree.firstMergeNode.successors.length !== 0 ||
+            tree.secondMergeNode.successors.length !== 0
+        ) {
+            if (
+                tree.firstMergeNode.successors.length !== 0 &&
+                tree.secondMergeNode.successors.length !== 0
+            ) {
+                throw new Error('Only one node can be the parent of the other.');
+            }
+
+            const parentNodeHash =
+                tree.firstMergeNode.successors.length === 0 ? firstNodeHash : secondNodeHash;
+
+            const tree2 = new VersionTree(
+                await nodeHashToGraphNode(parentNodeHash),
+                await nodeHashToGraphNode(parentNodeHash)
+            );
+
+            await VersionTree.addNodesUntilCommonHistory(tree2);
+            await VersionTree.computeEdgesAndDiffs(tree2);
+
+            return tree2;
+        } else {
+            return tree;
+        }
     }
 
     static async addNodesUntilCommonHistory(tree: VersionTree): Promise<void> {
@@ -303,16 +568,12 @@ export class VersionTree extends ChildVersionTree {
     }
 
     static async computeEdgesAndDiffs(tree: VersionTree): Promise<void> {
-        console.log('computeEdgesAndDiffs', tree.nodes, tree.hashToNodeIndex);
-
         for (let i = 0; i < tree.nodes.length; ++i) {
             const node = tree.nodes[i];
 
             const createEdgesAndDiff = async (
                 predecessorHash: SHA256Hash<VersionNode> | 'empty'
             ): Promise<void> => {
-                console.log('computeEdgesAndDiffs', predecessorHash);
-
                 const predIndex = tree.hashToNodeIndex.get(predecessorHash);
 
                 if (predIndex === undefined) {
@@ -382,7 +643,6 @@ async function nodeHashToGraphNode(
             obj: node,
             depth: node.depth,
             data: await getObject(node.data),
-            predecessor: null,
             predecessorDiff: new Map(),
             successors: []
         };
@@ -401,8 +661,6 @@ class GraphNodeDepthPriorityQueue {
     }
 
     async pushIfNew(nodeHash: SHA256Hash<VersionNode> | 'empty'): Promise<void> {
-        console.log('pushIfNew', nodeHash);
-
         if (
             this.nodes.findIndex(
                 node =>
@@ -410,7 +668,6 @@ class GraphNodeDepthPriorityQueue {
                     (node.type !== 'empty' && nodeHash === node.hash)
             ) === -1
         ) {
-            console.log('pushIfNew - PUSHED', nodeHash);
             this.nodes.push(await nodeHashToGraphNode(nodeHash));
         }
     }
@@ -442,7 +699,8 @@ class GraphNodeDepthPriorityQueue {
 
 export async function getChild(
     obj: OneObjectTypes,
-    path: string
+    path: string,
+    derefObjRef: boolean = true
 ): Promise<{valueType: ValueType; value: unknown}> {
     const recipe = getRecipe(obj.$type$);
     const paths = path.split('.');
@@ -462,25 +720,19 @@ export async function getChild(
     }
 
     while (paths.length > 0) {
-        console.log('WHILE', paths);
-
         const propName = paths[0];
         processedPaths.push(...paths.splice(0, 1));
-        console.log('WHILE', processedPaths, propName, paths);
 
         const handleReferenceToObj = async (): Promise<void> => {
             if (currentValueType.type !== 'referenceToObj') {
                 return;
             }
 
-            console.log('REFOBJ', currentValue, currentValueType);
-
             if (!isHash(currentValue)) {
                 throw new Error(`Element '${processedPaths.join('.')}' is not a hash`);
             }
 
             const refObj = await getObject(currentValue as SHA256Hash);
-            console.log('REFOBJ', refObj);
 
             if (
                 !currentValueType.allowedTypes.has('*') &&
@@ -524,7 +776,6 @@ export async function getChild(
                 if (!isObject(currentValue)) {
                     throw new Error(`Element ${processedPaths.join('.')} is not an object`);
                 }
-                console.log('OBJECT', currentValueType.rules, propName);
 
                 const rule: RecipeRule | undefined = currentValueType.rules.find(
                     r => r.itemprop === propName
@@ -539,7 +790,9 @@ export async function getChild(
                 currentValueType = rule.itemtype || {type: 'string'};
                 currentValue = currentValue[rule.itemprop];
 
-                await handleReferenceToObj();
+                if (derefObjRef || paths.length > 0) {
+                    await handleReferenceToObj();
+                }
                 break;
             }
             default:
@@ -584,12 +837,6 @@ export async function getChild(
                     `Element '${processedPaths.join('.')}' is not a hash (referenceToObj)`
                 );
             }
-
-            // Override this, so that the merge algorithms can access the type
-            currentValue = {
-                hash: currentValue,
-                type: (await getObject(currentValue as SHA256Hash)).$type$
-            };
             break;
         }
         case 'referenceToId':

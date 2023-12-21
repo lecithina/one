@@ -8,7 +8,6 @@ import type {
     CLOB,
     MapValue,
     ObjectValue,
-    OneObjectInterfaces,
     OneObjectTypeNames,
     OneObjectTypes,
     OneVersionedObjectTypeNames,
@@ -51,6 +50,7 @@ export interface MergeCallbacks {
         args: StdArgs<unknown>
     ):
         | {action: 'setValue'; value: unknown}
+        | {action: 'deleteValue'}
         | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
     bag(args: StdArgs<unknown[]>): unknown[];
     array(args: StdArgs<unknown[]>): unknown[];
@@ -59,6 +59,7 @@ export interface MergeCallbacks {
         args: StdArgs<unknown>
     ):
         | {action: 'setValue'; value: unknown}
+        | {action: 'deleteValue'}
         | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
     stringifiable(args: StdArgs<string>): string;
 }
@@ -144,10 +145,12 @@ async function iterateReferenceToObjectMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<SHA256Hash> {
+    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj');
+
     const result = cb.referenceToObj({
         path,
-        tree: await params.tree.createTreeForSubPath(path),
-        crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
+        tree: await params.tree.createTreeForSubPath(`${path}#${crdtAlgorithm.id}`, false),
+        crdtAlgorithm
     });
 
     console.log('ITER REFOBJ MERGE', result, path);
@@ -194,22 +197,32 @@ async function iterateObjectMerge(
     console.log('ITER OBJ MERGE', resultObj, path, changedProps);
 
     for (const rule of recipeValue.rules) {
+        console.log('iterate rule', rule, changedProps);
+
         // Skip children that have no changes
         if (!changedProps.has(rule.itemprop)) {
+            console.log('iterate rule - skip');
             continue;
         }
 
         const subPath = path === '' ? rule.itemprop : path.concat('.', rule.itemprop);
 
+        console.log('iterate rule - noskip', subPath);
+
+        const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'object');
+
         const result = cb.objectProperty({
             path: subPath,
-            tree: await params.tree.createTreeForSubPath(subPath),
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'object')
+            tree: await params.tree.createTreeForSubPath(`${subPath}#${crdtAlgorithm.id}`, false),
+            crdtAlgorithm
         });
 
+        console.log('iterate rule result', rule.itemprop, result);
+
         if (result.action === 'setValue') {
-            console.log('RESULT', rule.itemprop, result);
             resultObj[rule.itemprop] = result.value;
+        } else if (result.action === 'deleteValue') {
+            delete resultObj[rule.itemprop];
         } else {
             resultObj[rule.itemprop] = await iterateRecipeValueMerge(
                 rule.itemtype || {type: 'string'},
@@ -249,14 +262,18 @@ async function iterateMapMerge(
 
         const subPath = path === '' ? key : path.concat('.', key);
 
+        const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'map');
+
         const result = cb.mapEntry({
             path: subPath,
-            tree: await params.tree.createTreeForSubPath(subPath),
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'map')
+            tree: await params.tree.createTreeForSubPath(`${subPath}#${crdtAlgorithm.id}`),
+            crdtAlgorithm
         });
 
         if (result.action === 'setValue') {
             resultMap.set(key, result.value);
+        } else if (result.action === 'deleteValue') {
+            resultMap.delete(key);
         } else {
             resultMap.set(
                 key,

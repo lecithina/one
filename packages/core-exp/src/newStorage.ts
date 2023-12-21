@@ -1,4 +1,4 @@
-import type {OneVersionedObjectTypes, VersionHead, VersionNode} from './recipes.js';
+import type {OneVersionedObjectTypes, VersionHead, VersionNodeChange} from './recipes.js';
 import {getObject, storeUnversionedObject} from './storage-unversioned-objects.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {
@@ -9,7 +9,6 @@ import {
 } from './storage-versioned-objects.js';
 import {mergeObjects} from './util/mergeObjects.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
-import {VersionTree} from './util/VersionTree.js';
 
 /**
  * We should probably point it to the top of the current version ... later
@@ -26,6 +25,7 @@ export async function storeNewVersion<T extends OneVersionedObjectTypes>(
         $type$: 'VersionNodeChange',
         node: obj.$versionHash$,
         data: dataResult.hash,
+        creationTime: Date.now(),
         depth: 0
     });
 
@@ -68,11 +68,13 @@ export async function mergeNewVersion(
     const mergeResult = await mergeObjects(currentHead.node, mergeHead.node, type);
 
     // Compute the new head node children
-    const nodes: Array<SHA256Hash<VersionNode>> = [
+    const nodes: Array<SHA256Hash<VersionNodeChange>> = [
         ...(currentHeadNode.$type$ === 'VersionNodeChange'
-            ? [currentHead.node]
+            ? [currentHead.node as SHA256Hash<VersionNodeChange>]
             : currentHeadNode.nodes),
-        ...(mergeHeadNode.$type$ === 'VersionNodeChange' ? [mergeHead.node] : mergeHeadNode.nodes)
+        ...(mergeHeadNode.$type$ === 'VersionNodeChange'
+            ? [mergeHead.node as SHA256Hash<VersionNodeChange>]
+            : mergeHeadNode.nodes)
     ];
 
     // Write new merge node and advance the head
