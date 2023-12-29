@@ -11,22 +11,6 @@
  */
 
 /**
- * Type for transfer functions used to request an item from the remote instance. The first
- * argument always is the hash of the object to be retrieved, the second parameter, if it
- * exists, is different depending on the object that is requested.
- * @private
- * @typedef {Function} MemoizedTransferFn
- * @param {SHA256Hash} hash
- * @param {*} [optionalParam]
- * @returns {Promise<AnyObjectCreation|FileCreation>} Returns a promise that resolves with a
- * file or object creation result
- */
-type MemoizedTransferFn = (
-    hash: SHA256Hash<any>,
-    optional?: any
-) => Promise<AnyObjectCreation<any> | FileCreation<any>>;
-
-/**
  * @typedef {object} ImporterRequestFunctions
  * @property {function(GetAccessibleRootsOptions):Promise<undefined>}
  *   sendAccessibleRootsEventsRequest
@@ -77,16 +61,12 @@ import {
     storeVersionedObjectWithMicrodata
 } from './storage-versioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
-import {exists, writeUTF8TextFile} from './system/storage-base.js';
+import {writeUTF8TextFile} from './system/storage-base.js';
 import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
 import type {AccessibleObject} from './util/determineAccessibleHashes.js';
 import {parseChildren} from './util/determineChildren.js';
 import type {ChildObject} from './util/determineChildren.js';
-import {concatArrays} from './util/function.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
 import {isIdObjMicrodata} from './util/object.js';
-import type {TrackingPromiseObj} from './util/promise.js';
-import {createTrackingPromise} from './util/promise.js';
 import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isFileCreationResult} from './util/type-checks.js';

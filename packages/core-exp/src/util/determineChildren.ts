@@ -1,11 +1,10 @@
 /* eslint-disable no-await-in-loop,jsdoc/require-param-type,jsdoc/require-returns */
-import {isAccessibleBy, isIdAccessibleBy} from '../accessManager.js';
 import {createError} from '../errors.js';
 import {getIdObject} from '../storage-versioned-objects.js';
 import type {StdArgs} from './iterateObjects.js';
 import {iterateIdObjects, iterateObjects} from './iterateObjects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
-import type {BLOB, CLOB, OneObjectTypes, Person} from '../recipes.js';
+import type {BLOB, CLOB, OneObjectTypes} from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
 
 export interface Blob {
@@ -74,8 +73,7 @@ export async function determineChildrenForIdObject(hash: SHA256IdHash): Promise<
 /**
  * Returns a list of all objects that are accessible by a specific user.
  *
- * @param person
- * @param hash
+ * @param {SHA256Hash} hash
  */
 export async function determineChildren(hash: SHA256Hash): Promise<ChildObject[]> {
     const childObjects = new Map<

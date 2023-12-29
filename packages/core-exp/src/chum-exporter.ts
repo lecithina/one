@@ -62,13 +62,6 @@ import {
     isIdAccessibleBy
 } from './accessManager.js';
 import {MESSAGE_TYPES} from './chum-base.js';
-import {
-    createFindAccessibleRootObjectsFn,
-    createSendBlobFn,
-    createSendCrdtMetaObjectFn,
-    createSendIdObjectFn,
-    createSendObjectFn
-} from './chum-exporter-service-functions.js';
 import {isCrdtTypeName} from './crdt-recipes.js';
 import {getCrdtMetaObjectAsMicrodata} from './crdt.js';
 import {createError} from './errors.js';
@@ -83,8 +76,6 @@ import {createFileReadStream} from './system/storage-streams.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object.js';
-import {createTrackingPromise} from './util/promise.js';
-import {isObject} from './util/type-checks-basic.js';
 import {ensureHash, ensureIdHash} from './util/type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
@@ -138,7 +129,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         logSentBlob,
         logSentClob,
         logError,
-        localKeepRunningSetting,
+        // localKeepRunningSetting,
         remotePersonId
     } = options;
 
@@ -180,7 +171,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS,
             async (): Promise<string> => {
                 MessageBus.send('debug', `[${options.WebsocketObj.connId}] GET_ACCESSIBLE_ROOTS}`);
-                return JSON.stringify(getAccessibleRootHashes(remotePersonId));
+                return JSON.stringify(await getAccessibleRootHashes(remotePersonId));
             }
         ],
         [
