@@ -28,27 +28,27 @@ type MemoizedTransferFn = (
 
 /**
  * @typedef {object} ImporterRequestFunctions
- * @property {function(AccessibleRootsRequestOptions):Promise<undefined>}
+ * @property {function(GetAccessibleRootsOptions):Promise<undefined>}
  *   sendAccessibleRootsEventsRequest
- * @property {function(SHA256Hash[]):Promise<undefined>} sendAcknowledgement
- * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} getBLOB
- * @property {function(SHA256Hash):Promise<ObjectCreation>} getObject
- * @property {function(SHA256IdHash):Promise<IdFileCreation>} getIdObject
+ * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} fetchBLOB
+ * @property {function(SHA256Hash):Promise<ObjectCreation>} fetchObject
+ * @property {function(SHA256IdHash):Promise<IdFileCreation>} fetchIdObject
  */
 export interface ImporterRequestFunctions {
-    sendAccessibleRootsEventsRequest: (options?: AccessibleRootsRequestOptions) => Promise<void>;
-    sendAcknowledgement: (ackHashes: Array<SHA256Hash<HashTypes> | SHA256IdHash>) => Promise<void>;
-    getBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
-    getCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
-    getObject: <T extends OneObjectTypes>(hash: SHA256Hash<T>) => Promise<AnyObjectCreation<T>>;
-    getIdObject: <T extends OneVersionedObjectTypes>(
+    getAccessibleRoots: (options?: GetAccessibleRootsOptions) => Promise<AccessibleObject[]>;
+    getChildren: (hash: SHA256Hash) => Promise<ChildObject[]>;
+    getChildrenForIdObject: (hash: SHA256IdHash) => Promise<ChildObject[]>;
+    fetchBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
+    fetchCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
+    fetchObject: <T extends OneObjectTypes>(hash: SHA256Hash<T>) => Promise<AnyObjectCreation<T>>;
+    fetchIdObject: <T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ) => Promise<IdFileCreation<T>>;
 }
 
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 
-import type {AccessibleRootsRequestOptions} from './chum-base.js';
+import type {GetAccessibleRootsOptions} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
 import {mergeCRDTData} from './crdt.js';
@@ -78,6 +78,10 @@ import {
 } from './storage-versioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {exists, writeUTF8TextFile} from './system/storage-base.js';
+import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
+import type {AccessibleObject} from './util/determineAccessibleHashes.js';
+import {parseChildren} from './util/determineChildren.js';
+import type {ChildObject} from './util/determineChildren.js';
 import {concatArrays} from './util/function.js';
 import {findLinkedHashesInObject} from './util/object-find-links.js';
 import {isIdObjMicrodata} from './util/object.js';
@@ -116,145 +120,24 @@ export function createRequestFunctions(
     wsSend: WebsocketPromisifierAPI['send'],
     connId: number
 ): ImporterRequestFunctions {
-    // Helper object: Keep track of dependent objects to only write a (parent) if/when all
-    // dependencies exist.
-    // Dependent objects that 1) already exist or 2) have already been requested from the remote
-    // site don't appear in here, for 1) the local storage and for 2) the ObjectTransfers Map
-    // already take care of that.
-    // This map keeps *temporary* promises when we encounter hashes which neither exist locally
-    // nor is there a transfer even requested yet.
-    const awaitedTransfers: Map<
-        SHA256Hash<HashTypes> | SHA256IdHash,
-        TrackingPromiseObj<Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>>
-    > = new Map();
-
-    /**
-     * @private
-     * @param {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>} fn
-     * @returns {function(SHA256Hash,*):Promise<AnyObjectCreation|FileCreation>}
-     */
-    function memoizeTransfer<T extends MemoizedTransferFn>(fn: T): T {
-        return ((
-            hash: SHA256Hash<HashTypes>,
-            ...otherArgs
-        ): Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> => {
-            let transfer = ObjectTransfers.get(hash);
-
-            if (transfer === undefined) {
-                transfer = fn(hash, ...otherArgs);
-                ObjectTransfers.set(hash, transfer);
-            }
-
-            const awaitedTransfer = awaitedTransfers.get(hash);
-
-            if (awaitedTransfer !== undefined) {
-                awaitedTransfer.resolve(transfer);
-                awaitedTransfers.delete(hash);
-            }
-
-            return transfer;
-        }) as T;
-    }
-
-    /**
-     * Used by waitForDependencies()
-     * A promise created when a dependency (hash) neither exists locally, nor has a request to
-     * retrieve it from the remote exporter been made yet. It is resolved when that request is made.
-     * @private
-     * @param {SHA256Hash<HashTypes>} hash
-     * @returns {Promise<undefined|AnyObjectCreation|FileCreation<BLOB|CLOB>>}
-     */
-    async function getOrCreateTransferPromise(
-        hash: SHA256Hash<HashTypes> | SHA256IdHash
-    ): Promise<undefined | AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation> {
-        const transfer = ObjectTransfers.get(hash);
-
-        if (transfer !== undefined) {
-            return transfer;
-        }
-
-        if (await exists(hash)) {
-            return;
-        }
-
-        const awaitedTransfer = awaitedTransfers.get(hash);
-
-        if (awaitedTransfer !== undefined) {
-            return awaitedTransfer.promise;
-        }
-
-        const p =
-            createTrackingPromise<
-                Promise<AnyObjectCreation | FileCreation<BLOB | CLOB> | IdFileCreation>
-            >();
-        awaitedTransfers.set(hash, p);
-        return p.promise;
-    }
-
-    /**
-     * For every single hash of
-     * - a ONE object,
-     * - a ONE ID object (resolved into its versioned objects), or
-     * - CLOB or
-     * - BLOB link
-     * wait until it has been stored locally.
-     *
-     * There are three possibilities:
-     * - The object has been requested from the remote exporter.
-     * - We already have the object in storage.
-     * - If neither of the above is true, since we know that the remote exporter sends us _all_
-     *   hashes of an object's dependencies eventually we create a "waiting promise" that is
-     *   resolved into the transfer promise (from the first option above) when that request is
-     *   made.
-     *
-     * When the promise returned by this function resolves we know we have all dependencies of
-     * the object in storage.
-     * @private
-     * @param {OneObjectTypes} obj
-     * @returns {Promise<undefined>}
-     */
-    async function waitForDependencies(obj: Readonly<OneObjectTypes>): Promise<void> {
-        // Find all hash links in the object. We will wait until they have been stored before we
-        // store the current object, in order to guarantee that the tree below this object
-        // exists locally. ID references get special treatment though, since we cannot determine
-        // the concrete object hashes.
-        const links = findLinkedHashesInObject(obj);
-
-        const timer = setTimeout(() => {
-            MessageBus.send(
-                'alert',
-                `[${connId}] WAITING FOR ${
-                    links.references.length +
-                    links.idReferences.length +
-                    links.clobs.length +
-                    links.blobs.length
-                } DEPENDENCIES of "${obj.$type$}" timed out`
-            );
-        }, 6000);
-
-        await Promise.all(
-            concatArrays(links.references, links.idReferences, links.clobs, links.blobs).map(hash =>
-                getOrCreateTransferPromise(hash)
-            )
-        );
-
-        clearTimeout(timer);
-    }
-
     /**
      * Request an array of hashes of all ONE objects accessible to us on the other system.
-     * @param {AccessibleRootsRequestOptions} [options]
+     * @param {GetAccessibleRootsOptions} [options]
      * @returns {Promise<undefined>} The current time on the remote instance as milliseconds since
      * 1/1/1970 timestamp.
      */
-    async function sendAccessibleRootsEventsRequest(
-        options?: AccessibleRootsRequestOptions
-    ): Promise<void> {
-        const response = await wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENTS_REQUEST, options);
+    async function getAccessibleRoots(
+        options?: GetAccessibleRootsOptions
+    ): Promise<AccessibleObject[]> {
+        return parseAccessibleObjects(await wsSend(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, options));
+    }
 
-        if (response !== undefined) {
-            throw createError('CIRF-AOER1', {response});
-        }
+    async function getChildren(hash: SHA256Hash): Promise<ChildObject[]> {
+        return parseChildren(await wsSend(MESSAGE_TYPES.GET_OBJECT_CHILDREN, hash));
+    }
+
+    async function getChildrenForIdObject(idHash: SHA256IdHash): Promise<ChildObject[]> {
+        return parseChildren(await wsSend(MESSAGE_TYPES.GET_ID_OBJECT_CHILDREN, idHash));
     }
 
     /**
@@ -266,7 +149,7 @@ export function createRequestFunctions(
      * @param {SHA256Hash} hash
      * @returns {Promise<AnyObjectCreation>}
      */
-    async function sendGetObjectRequest<T extends OneObjectTypes>(
+    async function fetchObject<T extends OneObjectTypes>(
         hash: SHA256Hash<T>
     ): Promise<AnyObjectCreation<T>> {
         MessageBus.send('debug', `[${connId}] sendGetObjectRequest for ${hash}`);
@@ -300,8 +183,6 @@ export function createRequestFunctions(
         if (REJECTED_TYPES.has(obj.$type$)) {
             throw createError('CIRF-GOR3', {obj});
         }
-
-        await waitForDependencies(obj);
 
         // CRDT Case
         if (isCrdtObject(obj)) {
@@ -358,7 +239,7 @@ export function createRequestFunctions(
      * @param {SHA256IdHash} idHash
      * @returns {Promise<AnyObjectCreation>}
      */
-    async function sendGetIdObjectRequest<T extends OneVersionedObjectTypes>(
+    async function fetchIdObject<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ): Promise<IdFileCreation<T>> {
         MessageBus.send('debug', `[${connId}] sendGetObIdjectRequest for ${idHash}`);
@@ -392,8 +273,6 @@ export function createRequestFunctions(
         if (REJECTED_TYPES.has(obj.$type$)) {
             throw createError('CIRF-GOR3', {obj});
         }
-
-        await waitForDependencies(obj);
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
@@ -443,15 +322,9 @@ export function createRequestFunctions(
         throw createError('CIRF-GOR5');
     }
 
-    async function sendGetBlobRequest(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>>;
-    async function sendGetBlobRequest(
-        hash: SHA256Hash<BLOB>,
-        clob: false
-    ): Promise<FileCreation<BLOB>>;
-    async function sendGetBlobRequest(
-        hash: SHA256Hash<CLOB>,
-        clob: true
-    ): Promise<FileCreation<CLOB>>;
+    async function fetchBLOB(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>>;
+    async function fetchBLOB(hash: SHA256Hash<BLOB>, clob: false): Promise<FileCreation<BLOB>>;
+    async function fetchBLOB(hash: SHA256Hash<CLOB>, clob: true): Promise<FileCreation<CLOB>>;
 
     /**
      * Request a BLOB file by hash.
@@ -459,7 +332,7 @@ export function createRequestFunctions(
      * @param {boolean} [clob=false]
      * @returns {Promise<FileCreation>}
      */
-    async function sendGetBlobRequest(
+    async function fetchBLOB(
         hash: SHA256Hash<BLOB | CLOB>,
         clob: boolean = false
     ): Promise<FileCreation<BLOB | CLOB>> {
@@ -500,41 +373,17 @@ export function createRequestFunctions(
      * @param {SHA256Hash} hash
      * @returns {Promise<FileCreation>}
      */
-    async function sendGetClobRequest(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
-        return await sendGetBlobRequest(hash, true);
-    }
-
-    /**
-     * After they have been fully written to disk by the Chum importer use this function to
-     * acknowledge receipt of ONE objects and BLOBs to the Chum exporter.
-     * @param {SHA256Hash[]} list
-     * @returns {Promise<undefined>}
-     */
-    async function sendAcknowledgement(
-        list: Array<SHA256Hash<HashTypes> | SHA256IdHash>
-    ): Promise<void> {
-        // No need to remember transfers for completed hashes - the exporter does not send any
-        // hash more than once.
-        list.forEach(hash => ObjectTransfers.delete(hash));
-
-        const response = await wsSend(MESSAGE_TYPES.ACKNOWLEDGE, list);
-
-        // It may seem excessive to check "nothing", but if we get something else this is worth
-        // reporting - there should not be any value.
-        if (response !== undefined) {
-            throw createError('CIRF-ACK1', {response});
-        }
+    async function fetchCLOB(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
+        return await fetchBLOB(hash, true);
     }
 
     return {
-        sendAccessibleRootsEventsRequest,
-        sendAcknowledgement,
-        getBLOB: memoizeTransfer(sendGetBlobRequest),
-        getCLOB: memoizeTransfer(sendGetClobRequest),
-        getObject: memoizeTransfer(sendGetObjectRequest),
-        // Typecast "<any>": The return type for this function has no hash property, and it is
-        // about SHA256IdHash instead of SHA256Hash. Making the memoize function type work for
-        // this special case is a lot of work.
-        getIdObject: memoizeTransfer<any>(sendGetIdObjectRequest)
+        getAccessibleRoots,
+        getChildren,
+        getChildrenForIdObject,
+        fetchBLOB,
+        fetchCLOB,
+        fetchObject,
+        fetchIdObject
     };
 }
