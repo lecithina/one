@@ -16,7 +16,7 @@
  * {@link
  * chum-base.sendAccessibleRootsEventsRequest|chum-base.sendAccessibleRootsEventsRequest}
  * @global
- * @typedef {object} AccessibleRootsRequestOptions
+ * @typedef {object} GetAccessibleRootsOptions
  * @property {number} [lastChumTimestamp] - Numeric millisecond timestamp (since 1/1/1970) to only
  * list accessible objects created later than this
  * @property {boolean} [keepRunning=false] - Triggers the sending of update events while the
@@ -33,7 +33,7 @@
  * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
  * seconds, because it will make less and less of a difference very quickly with increasing values.
  */
-export interface AccessibleRootsRequestOptions {
+export interface GetAccessibleRootsOptions {
     lastChumTimestamp?: number;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
@@ -175,14 +175,16 @@ export const MESSAGE_TYPES = {
 
     // Ask the exporter to send lists of accessible objects as events to the importer
     // EXPORTER handles this event
-    ACCESSIBLE_OBJECTS_EVENTS_REQUEST: 2,
-
-    ROOT_CHECK: 3,
+    GET_ACCESSIBLE_ROOTS: 2,
 
     // EVENT: Chum exporter sends a list of accessible object hashes to the Chum importer one or
     // more times during a Chum exchange
     // IMPORTER handles this event
-    ACCESSIBLE_OBJECTS_EVENT: 4,
+    NEW_ACCESSIBLE_ROOT_EVENT: 3,
+
+    GET_OBJECT_CHILDREN: 4,
+
+    GET_ID_OBJECT_CHILDREN: 5,
 
     // Get ONE microdata (UTF-8 string) object with hash, path (path needed for the server to check
     // if the access is legit)
@@ -198,11 +200,7 @@ export const MESSAGE_TYPES = {
     // EXPORTER handles this event
     GET_BLOB: 8,
 
-    // Acknowledge reception of objects (after they have been saved locally)
-    // EXPORTER handles this event
-    ACKNOWLEDGE: 9,
-
     // Get ONE microdata (UTF-8 string) for metadata object of a crdt object.
     // EXPORTER handles this event
-    GET_CRDT_META_OBJECT: 10
+    GET_CRDT_META_OBJECT: 9
 } as const;

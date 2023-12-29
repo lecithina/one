@@ -104,7 +104,7 @@ function createSendAccessibleObjectsEventFn(
             return;
         }
 
-        const responsePromise = wsSend(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, data);
+        const responsePromise = wsSend(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, data);
 
         activeSendPromises.add(responsePromise);
 

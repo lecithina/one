@@ -227,7 +227,9 @@ function createOnNewVersionedObjectFn(
             default: {
                 if (isMonitoredIdHash(newObjectData.idHash)) {
                     // Ask remote importer if it has that object or has an active transfer for it
-                    const result = await wsSend(MESSAGE_TYPES.ROOT_CHECK, [newObjectData.hash]);
+                    const result = await wsSend(0 /* MESSAGE_TYPES.ROOT_CHECK*/, [
+                        newObjectData.hash
+                    ]);
 
                     if (Array.isArray(result) && result[0] === false) {
                         MessageBus.send(

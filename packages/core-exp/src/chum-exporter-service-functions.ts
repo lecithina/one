@@ -27,33 +27,31 @@
 // NOTE: ALL PARAMETERS ARE OF TYPE "unknown" - the data comes from the network and needs to be
 // checked!
 
-export type RunFindAccessibleObjectsFn = (options: unknown) => void;
+export type RunFindAccessibleObjectsFn = (options: unknown) => Promise<string>;
 export type SendRecipeFn = (type: unknown) => Promise<string>;
-export type SendBlobFn = (data: unknown, encoding?: unknown) => SimpleReadStream;
+export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleReadStream>;
 export type SendObjectFn = (data: unknown) => Promise<string>;
 export type AcknowledgeFn = (data: unknown) => void;
 
-import type {FindAccessibleObjectsFn} from './chum-exporter-find-objects.js';
+import {getAccessibleRootHashes, isAccessibleBy, isIdAccessibleBy} from './accessManager.js';
 import {isCrdtTypeName} from './crdt-recipes.js';
 import {getCrdtMetaObjectAsMicrodata} from './crdt.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import {parseHeader} from './microdata-to-object.js';
-import type {BLOB, CLOB, HashTypes, OneCrdtObjectTypes, OneObjectTypes} from './recipes.js';
+import type {BLOB, CLOB, OneCrdtObjectTypes, OneObjectTypes, Person} from './recipes.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream} from './system/storage-streams.js';
-import type {NeverFailAsyncErrorWrappedFn} from './util/function.js';
 import {ID_OBJ_MICRODATA_START, MICRODATA_START} from './util/object.js';
-import {isInteger, isObject} from './util/type-checks-basic.js';
+import {isObject} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
-import {ensureArrayOfSHA256Hash, ensureHash, ensureIdHash} from './util/type-checks.js';
+import {ensureHash, ensureIdHash} from './util/type-checks.js';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
 
 // The default for AccessibleRootsRequestOptions property "maxNotificationDelay" if the other
 // side does not specify one in their Chum request
-const DEFAULT_MAX_NOTIFICATION_DELAY = 30;
 
 /**
  * If parameter "keepRunning" is set to true the Chum exporter will send `ACCESSIBLE_OBJECTS_EVENT`
@@ -61,24 +59,17 @@ const DEFAULT_MAX_NOTIFICATION_DELAY = 30;
  * instance during the lifetime of the websocket connection.
  * @static
  * @function
- * @param {FindAccessibleObjectsFn} findAccessibleObjectsDETACHED - A function that is
- * decoupled from the context of this function by being run through `setTimeout`. The function
- * was WRAPPED before it was given to us here and reports all its errors to
- * {@link chum-exporter.module:ts.create|chum-exporter's create() function} where it was created.
- * @param {boolean} keepRunningLocalSetting - The local instance's `keepRunning` setting to
- * compare against the one received from the remote instance. They must be equal because both
- * instances should have the same expectation about the connection.
+ * @param {SHA256IdHash<Person>} personId
  * @param {number} connId
  * @returns {function({AccessibleRootsRequestOptions}):number} Returns a function that handles
  * Chum importer requests and accepts an {@link AccessibleRootsRequestOptions} object as its
  * single argument (received over the network), which is type-checked before use.
  */
-export function createRunFindAccessibleObjectsFn(
-    findAccessibleObjectsDETACHED: NeverFailAsyncErrorWrappedFn<FindAccessibleObjectsFn>,
-    keepRunningLocalSetting: boolean,
+export function createFindAccessibleRootObjectsFn(
+    personId: SHA256IdHash<Person>,
     connId: number
 ): RunFindAccessibleObjectsFn {
-    return function RunFindAccessibleObjects(options) {
+    return async function RunFindAccessibleObjects(options): Promise<string> {
         MessageBus.send('debug', `[${connId}] FIND-ACCESSIBLE-OBJECTS: ${JSON.stringify(options)}`);
 
         // RECEIVES NETWORK DATA
@@ -86,31 +77,7 @@ export function createRunFindAccessibleObjectsFn(
             throw createError('CES-RFAO1');
         }
 
-        // For the options see documentation for type AccessibleRootsRequestOptions (chum-base)
-
-        const lastChumTimestamp = isInteger(options.lastChumTimestamp)
-            ? options.lastChumTimestamp
-            : 0;
-
-        const keepRunning = typeof options.keepRunning === 'boolean' ? options.keepRunning : false;
-
-        const maxNotificationDelay = isInteger(options.maxNotificationDelay)
-            ? options.maxNotificationDelay
-            : DEFAULT_MAX_NOTIFICATION_DELAY;
-
-        if (keepRunningLocalSetting !== keepRunning) {
-            throw createError('CES-RFAO2', {keepRunningLocalSetting, keepRunning});
-        }
-
-        // DECOUPLE and run independently after this function ends. This function is going to send
-        // "accessible objects" events to the remote instance.
-        setTimeout(
-            findAccessibleObjectsDETACHED,
-            0,
-            lastChumTimestamp,
-            keepRunning,
-            maxNotificationDelay
-        );
+        return JSON.stringify(getAccessibleRootHashes(personId));
     };
 }
 
@@ -127,11 +94,7 @@ export function createRunFindAccessibleObjectsFn(
  * @function
  * @param {function(SHA256Hash):void} logSentBlob
  * @param {function(SHA256Hash):void} logSentClob
- * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
- * means the hash is accessible and the boolean value shows whether the remote instance already
- * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
- * hash in the map of accessible objects.
- * @param {function(SHA256Hash):void} addToUnacknowledgedList
+ * @param {SHA256IdHash<Person>} personId
  * @param {number} connId
  * @returns {function(SHA256Hash,?('base64'|'utf8')):Promise<SimpleReadStream>} Returns an
  * asynchronous function that handles a Chum importer's request to send a BLOB as a stream
@@ -139,11 +102,10 @@ export function createRunFindAccessibleObjectsFn(
 export function createSendBlobFn(
     logSentBlob: (hash: SHA256Hash<BLOB>) => void,
     logSentClob: (hash: SHA256Hash<CLOB>) => void,
-    getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
+    personId: SHA256IdHash<Person>,
     connId: number
 ): SendBlobFn {
-    return function SendBlob(data, encoding) {
+    return async function SendBlob(data, encoding): Promise<SimpleReadStream> {
         MessageBus.send('debug', `[${connId}] SEND-BLOB: ${JSON.stringify(data)}`);
 
         // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
@@ -158,16 +120,8 @@ export function createSendBlobFn(
             throw createError('CES-SENDB1', {encoding});
         }
 
-        const status = getAccessibleHashStatus(hash);
-
-        // NOTE: The remote instance will not receive the concrete error message(s)
-
-        if (status === undefined) {
+        if (!(await isAccessibleBy(personId, hash))) {
             throw createError('CES-SENDB2', {hash});
-        }
-
-        if (status) {
-            throw createError('CES-SENDB3', {hash});
         }
 
         const stream = createFileReadStream(hash, encoding);
@@ -180,11 +134,10 @@ export function createSendBlobFn(
                 encoding === 'utf8'
                     ? logSentClob(hash as SHA256Hash<CLOB>)
                     : logSentBlob(hash as SHA256Hash<BLOB>);
-                addToUnacknowledgedList(hash);
             })
             // stream promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
-            .catch((ignore: any) => undefined);
+            .catch((_ignore: any) => undefined);
 
         return stream;
     };
@@ -200,11 +153,7 @@ export function createSendBlobFn(
  * @static
  * @function
  * @param {function(SHA256Hash):void} logSentObject
- * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
- * means the hash is accessible and the boolean value shows whether the remote instance already
- * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
- * hash in the map of accessible objects.
- * @param {function(SHA256Hash):void} addToUnacknowledgedList
+ * @param {SHA256IdHash<Person>} personId
  * @param {number} connId
  * @returns {function(SHA256Hash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
@@ -212,26 +161,18 @@ export function createSendBlobFn(
  */
 export function createSendObjectFn(
     logSentObject: (hash: SHA256Hash) => void,
-    getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
+    personId: SHA256IdHash<Person>,
     connId: number
 ): SendObjectFn {
-    return async function SendObject(data) {
+    return async function SendObject(data): Promise<string> {
         MessageBus.send('debug', `[${connId}] SEND-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
 
-        const status = getAccessibleHashStatus(hash);
-
-        // NOTE: The remote instance will not receive the concrete error message(s)
-
-        if (status === undefined) {
+        // TODO: check access
+        if (!(await isAccessibleBy(personId, hash))) {
             throw createError('CES-SENDO1', {hash});
-        }
-
-        if (status) {
-            throw createError('CES-SENDO2', {hash});
         }
 
         const microdata = await readUTF8TextFile(hash);
@@ -242,8 +183,6 @@ export function createSendObjectFn(
 
         logSentObject(hash);
 
-        addToUnacknowledgedList(hash);
-
         return microdata;
     };
 }
@@ -253,11 +192,7 @@ export function createSendObjectFn(
  * @static
  * @function
  * @param {function(SHA256IdHash):void} logSentObject
- * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
- * means the hash is accessible and the boolean value shows whether the remote instance already
- * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
- * hash in the map of accessible objects.
- * @param {function(SHA256IdHash):void} addToUnacknowledgedList
+ * @param {SHA256Hash<Person>} personId
  * @param {number} connId
  * @returns {function(SHA256IdHash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 ID hash and returns a promise that resolves with the ONE ID
@@ -265,26 +200,18 @@ export function createSendObjectFn(
  */
 export function createSendIdObjectFn(
     logSentObject: (idHash: SHA256IdHash) => void,
-    getAccessibleHashStatus: (idHash: SHA256IdHash) => void | boolean,
-    addToUnacknowledgedList: (idHash: SHA256IdHash) => void,
+    personId: SHA256IdHash<Person>,
     connId: number
 ): SendObjectFn {
-    return async function SendObject(data) {
+    return async function SendObject(data): Promise<string> {
         MessageBus.send('debug', `[${connId}] SEND-ID-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const idHash = ensureIdHash(data);
 
-        const status = getAccessibleHashStatus(idHash);
-
-        // NOTE: The remote instance will not receive the concrete error message(s)
-
-        if (status === undefined) {
+        // TODO: check access
+        if (!(await isIdAccessibleBy(personId, idHash))) {
             throw createError('CES-SENDIDO1', {idHash});
-        }
-
-        if (status) {
-            throw createError('CES-SENDIDO2', {idHash});
         }
 
         const microdata = await readUTF8TextFile(idHash);
@@ -295,8 +222,6 @@ export function createSendIdObjectFn(
 
         logSentObject(idHash);
 
-        addToUnacknowledgedList(idHash);
-
         return microdata;
     };
 }
@@ -306,11 +231,7 @@ export function createSendIdObjectFn(
  * @static
  * @function
  * @param {function(SHA256Hash):void} logSentObject
- * @param {function(SHA256Hash):undefined|boolean} getAccessibleHashStatus - Any boolean value
- * means the hash is accessible and the boolean value shows whether the remote instance already
- * acknowledged reception of this hash. A value of `undefined` means there is no entry for this
- * hash in the map of accessible objects.
- * @param {function(SHA256Hash):void} addToUnacknowledgedList
+ * @param {SHA256Hash<Person>} personId
  * @param {number} connId
  * @returns {function(SHA256Hash):Promise<string>} Returns a function returns an asynchronous
  * function that accepts a SHA-256 hash and returns a promise that resolves with the ONE object
@@ -318,26 +239,18 @@ export function createSendIdObjectFn(
  */
 export function createSendCrdtMetaObjectFn(
     logSentObject: (hash: SHA256Hash) => void,
-    getAccessibleHashStatus: (hash: SHA256Hash<HashTypes>) => void | boolean,
-    addToUnacknowledgedList: (hash: SHA256Hash<HashTypes>) => void,
+    personId: SHA256IdHash<Person>,
     connId: number
 ): SendObjectFn {
-    return async function SendObject(data) {
+    return async function SendObject(data): Promise<string> {
         MessageBus.send('debug', `[${connId}] SEND-CRDT-META-OBJECT: ${JSON.stringify(data)}`);
 
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
 
-        const status = getAccessibleHashStatus(hash);
-
-        // NOTE: The remote instance will not receive the concrete error message(s)
-
-        if (status === undefined) {
+        // TODO: check access
+        if (!(await isAccessibleBy(personId, hash))) {
             throw createError('CESCM-SENDO1', {hash});
-        }
-
-        if (status) {
-            throw createError('CESCM-SENDO2', {hash});
         }
 
         // Get the type from the file of the crdt object and check that the object is a crdt object.
@@ -365,42 +278,6 @@ export function createSendCrdtMetaObjectFn(
 
         logSentObject(metadata.hash);
 
-        addToUnacknowledgedList(metadata.hash);
-
         return metadata.microdata;
-    };
-}
-
-/**
- * Returns an  instance-methods bound function that expects an array of SHA-256 hashes indicating
- * that the file was received and saved by the importer, and then removes them from the list of
- * un-acknowledged transfers (files we sent) as well as from the list of accessible hashes. It
- * returns `undefined` when there is no error.
- *
- * NOTE: The remote importer sends a list of *all* hashes that it received from us
- * (exporter) as accessible, whether it actually needed them or not. We know which files where
- * requested since the list of unacknowledged files is built responding to actual transfer requests.
- *
- * The purpose of the removal from the sent-and-unacknowledged-hashes list is obvious.
- *
- * The purpose of the removal of no longer needed entries from the accessible-hashes list is to
- * limit the size of that list. Once a hash has been acknowledged by the remote Chum importer we
- * expect it to not send another request for that hash. Therefore, whether the remote instance
- * transferred the file or not is irrelevant.
- * @static
- * @function
- * @param {function(SHA256Hash[]):void} onAcknowledgeMsg
- * @param {number} connId
- * @returns {AcknowledgeFn} Returns a function that handles ACKNOWLEDGE requests
- */
-export function createAcknowledgeFn(
-    onAcknowledgeMsg: (hashes: Array<SHA256Hash<HashTypes>>) => void,
-    connId: number
-): AcknowledgeFn {
-    return function Acknowledge(data) {
-        MessageBus.send('debug', `[${connId}] ACKNOWLEDGE: ${JSON.stringify(data)}`);
-
-        // RECEIVES NETWORK DATA - check that it is an array of SHA256Hash
-        onAcknowledgeMsg(ensureArrayOfSHA256Hash(data));
     };
 }

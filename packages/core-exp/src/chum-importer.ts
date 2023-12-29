@@ -1,3 +1,4 @@
+/* eslint-disable no-await-in-loop */
 /**
  * @author Michael Hasenstein <hasenstein@yahoo.com>
  * @copyright REFINIO GmbH 2018
@@ -39,195 +40,71 @@ export interface ChumimporterOptions {
     maxNotificationDelay?: number;
 }
 
-/**
- * Type of the function called for incoming websocket "AccessibleObject" event messages
- * @typedef {function(*):Promise<undefined>} ProcessHashesFn
- */
-type ProcessHashesFn = (data: unknown) => Promise<void>;
-
-import type {AccessibleObjectsEventData} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
-import {createRequestFunctions, isHashBeingTransfered} from './chum-importer-request-functions.js';
+import {createRequestFunctions} from './chum-importer-request-functions.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
+import {isVersionedObject} from './object-recipes.js';
 import type {BLOB, CLOB} from './recipes.js';
 import {exists} from './system/storage-base.js';
-import {createNeverFailAsyncErrorWrapper} from './util/function.js';
-import {createTrackingPromise, retry} from './util/promise.js';
-import {isInteger, isObject, isString} from './util/type-checks-basic.js';
+import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
+import type {ChildObject} from './util/determineChildren.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
-import {ensureHash, isHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-importer');
 
-/**
- * Expected data format:
- *
- * ```
- * {
- *   list: [
- *     [
- *         hash | idHash,
- *         OneObjectTypeNames | 'BLOB' | 'CLOB' | `[ID] ${OneVersionedObjectTypeNames}`
- *     ],
- *     ...
- *   ],
- *   timestamp: integer | undefined
- * }
- * ```
- *
- * NOTE: This function only checks that the type is a string. It does not check if we have a
- * recipe for the given type. Checking the type string further is up to the caller.
- *
- * @private
- * @param {*} data - Network data
- * @returns {AccessibleObjectsEventData} Returns the data but now checked and as type
- * {@link AccessibleObjectsEventData} and after ensuring the data has the correct structure
- * @throws {Error}
- */
-function ensureAccessibleObjectsEventData(data: unknown): AccessibleObjectsEventData {
-    if (
-        isObject(data) &&
-        (data.timestamp === undefined || isInteger(data.timestamp)) &&
-        Array.isArray(data.list) &&
-        data.list.every(
-            item =>
-                Array.isArray(item) &&
-                item.length === 4 &&
-                isHash(item[0]) &&
-                isString(item[1]) &&
-                isInteger(item[2]) &&
-                isInteger(item[3])
-        )
-    ) {
-        return data as unknown as AccessibleObjectsEventData;
+async function fetchIdObjectWithChildren(
+    req: ImporterRequestFunctions,
+    idHash: SHA256IdHash
+): Promise<void> {
+    if (await exists(idHash)) {
+        return;
     }
 
-    throw createError('CI-EAOED1', {data});
+    await fetchChildren(req, await req.getChildrenForIdObject(idHash));
+    await req.fetchIdObject(idHash);
 }
 
-/**
- * Detached function that obtains files from the remote instance and saves them. Since it is not
- * called by anyone it cannot return anything to a caller - that means it must handle all its
- * errors.
- * @private
- * @param {ImporterRequestFunctions} RequestFunctions
- * @param {function(number):void} onTimestampReceived
- * @param {function(SHA256Hash=):void} logSavedObject
- * @param {function(SHA256IdHash=):void} logSavedIdObject
- * @param {function(SHA256Hash):void} logSavedBlob
- * @param {function(SHA256Hash):void} logSavedClob
- * @param {function(number):void} logExists
- * @param {number} connId
- * @returns {function(AccessibleObjectsEventData):Promise<undefined>} Returns a function that
- * returns a promise that never rejects
- */
-function createProcessHashesFn(
-    RequestFunctions: ImporterRequestFunctions,
-    onTimestampReceived: (timestamp: number) => void,
-    logSavedObject: (hash: SHA256Hash) => void,
-    logSavedIdObject: (hash: SHA256IdHash) => void,
-    logSavedBlob: (hash: SHA256Hash<BLOB>) => void,
-    logSavedClob: (hash: SHA256Hash<CLOB>) => void,
-    logExists: (count: number) => void,
-    connId: number
-): ProcessHashesFn {
-    return async function processHashes(data: unknown): Promise<void> {
-        const {list, timestamp} = ensureAccessibleObjectsEventData(data);
+async function fetchObjectWithChildren(
+    req: ImporterRequestFunctions,
+    hash: SHA256Hash
+): Promise<void> {
+    if (await exists(hash)) {
+        return;
+    }
 
-        MessageBus.send(
-            'log',
-            `[${connId}] Process ${
-                list.length
-            } received hashes, timestamp: ${timestamp}, hashes: [${list.map(o => o[0])}]`
-        );
-
-        let existsCount = 0;
-
-        const ackPromises: Array<Promise<void>> = [];
-
-        while (list.length > 0) {
-            const chunk = list.splice(0, 5);
-            // eslint-disable-next-line no-await-in-loop
-            await Promise.all(
-                chunk.map(async ([objHash, type]) => {
-                    if (await exists(objHash)) {
-                        existsCount += 1;
-                        return;
-                    }
-
-                    if (type === 'blob') {
-                        const {hash} = await RequestFunctions.getBLOB(objHash as SHA256Hash<BLOB>);
-                        logSavedBlob(hash);
-                        return;
-                    }
-
-                    if (type === 'clob') {
-                        const {hash} = await RequestFunctions.getCLOB(objHash as SHA256Hash<CLOB>);
-                        logSavedClob(hash);
-                        return;
-                    }
-
-                    if (type === 'id') {
-                        const {idHash} = await RequestFunctions.getIdObject(
-                            objHash as SHA256IdHash
-                        );
-                        logSavedIdObject(idHash);
-                        return;
-                    }
-
-                    const {hash} = await RequestFunctions.getObject(objHash as SHA256Hash);
-
-                    logSavedObject(hash);
-                })
-            );
-
-            // We send an acknowledgement to increase the quality of the data in the remote instance's
-            // exporter section of its Chum object transfer log. With the importer's acknowledgement the
-            // exporter can be sure files that it sent were successfully imported by the recipient.
-            // The exporter knows if we requested the file. There is no need to differentiate between
-            // "we already have that file" and real transfers.
-            // eslint-disable-next-line no-await-in-loop
-            ackPromises.push(RequestFunctions.sendAcknowledgement(chunk.map(([hash]) => hash)));
-        }
-
-        MessageBus.send(
-            'log',
-            `[${connId}] Done processing received hashes: ${existsCount} hashes already existed`
-        );
-
-        logExists(existsCount);
-
-        if (ackPromises.length === 0) {
-            await RequestFunctions.sendAcknowledgement([]);
-        } else {
-            await Promise.all(ackPromises);
-        }
-
-        if (isInteger(timestamp)) {
-            // There may still be new events when keepRunning===true, but the first one is received
-            // when the initial full synchronization is done.
-            onTimestampReceived(timestamp);
-        }
-    };
+    await fetchChildren(req, await req.getChildren(hash));
+    await req.fetchObject(hash);
 }
 
-async function rootCheck(data: unknown): Promise<boolean[]> {
-    if (!Array.isArray(data)) {
-        throw createError('CI-RCHECK1');
+async function fetchChildren(
+    req: ImporterRequestFunctions,
+    children: ChildObject[]
+): Promise<void> {
+    for (const child of children) {
+        if (await exists(child.hash)) {
+            return;
+        }
+
+        switch (child.type) {
+            case 'blob':
+                await req.fetchBLOB(child.hash);
+                break;
+            case 'clob':
+                await req.fetchCLOB(child.hash);
+                break;
+            case 'id':
+                await req.fetchIdObject(child.hash);
+                break;
+            case 'object':
+                await req.fetchObject(child.hash);
+                break;
+            default:
+                throw createError('TBD-CODE2');
+        }
     }
-
-    const results: boolean[] = [];
-
-    for (const item of data) {
-        const hash = ensureHash(item);
-        // eslint-disable-next-line no-await-in-loop
-        results.push(isHashBeingTransfered(hash) || (await exists(hash)));
-    }
-
-    return results;
 }
 
 /**
@@ -257,129 +134,32 @@ export async function createChumImporter({
     keepRunning = false,
     maxNotificationDelay
 }: ChumimporterOptions): Promise<number> {
-    // Used to wait for the end condition of the importer. It depends on the asynchronously running
-    // processing function, which is an event handler and cannot be used directly for this "async"
-    // (promise based) importer main function.
-    // All stop conditions for the importer are realized through this promise:
-    //   #1: Loss of connection ends the importer (connection error state does not matter)
-    //   #2: A full synchronization means there is nothing left to do - if keepRunning === false
-    //   #3: Any (importer) error ends the importer
-    const importerTracker = createTrackingPromise<void>();
-
-    // The remote instance sends a timestamp when it is certain to have sent all hashes created
-    // before that time, and when keepRunning is enabled it may send more. Here we keep only the
-    // latest and highest remote instance timestamp.
-    // INITIALIZE with the value we already have from a previous chum-sync, in case we don't get
-    // a new timestamp. This can happen if the exporter is interrupted before being able to
-    // finish the full sync.
-    let remoteTimestamp = highestRemoteTimestamp;
-
-    // End condition #2 - The very first timestamp is sent after all hashes required for a full
-    // synchronization have been sent by the remote. There may be more if keepRunning is true.
-    function onTimestampReceived(timestamp: number): void {
-        if (timestamp < remoteTimestamp) {
-            // The remote has a timestamp problem, it went back in time! We got the previous
-            // timestamp after a full sync, any new timestamp after a new full sync has to be
-            // newer. Even if access was given to older objects, the timestamp is from the
-            // Access objects themselves. Nothing the importer side can do but log it.
-            logError(
-                new Error(
-                    `Remote timestamp is less than what we have: ${timestamp} < ${remoteTimestamp}`
-                )
-            );
-        }
-
-        remoteTimestamp = timestamp;
-
-        // The 2nd condition merely avoids the tiny overhead of calling resolve() more than
-        // once, even if that is okay. Micro-optimization...
-        if (!keepRunning && timestamp > 0) {
-            importerTracker.resolve();
-        }
-    }
-
-    // End condition #3
-    function onDecoupledProcessingError(err: Error): void {
-        if (err.name === 'RemoteError') {
-            logError(err);
-        } else {
-            // No logError() here because this happens at the end of this function
-            importerTracker.reject(err);
-        }
-    }
-
     const RequestFunctions = createRequestFunctions(WebsocketObj.send, WebsocketObj.connId);
 
-    // A second error wrapper function that prevents exceptions from being thrown. This is
-    // for fully detached functions started by service functions, whose exceptions would
-    // result in "Uncaught error" or an "Unhandled promise rejection" Javascript runtime error.
-    const detachedFnErrorWrapper = createNeverFailAsyncErrorWrapper(onDecoupledProcessingError);
-
-    // Create the function that does the actual work of requesting hashes obtained from
-    // "accessible objects" events sent by the remote instance's exporter. We create it here for
-    // the event handler to create it only once. Inside the event handler a new function would
-    // be created each time. The function is run decoupled from the event handler (through
-    // setTimeout(..., 0)).
-    const processHashesDETACHED = detachedFnErrorWrapper(
-        createProcessHashesFn(
-            RequestFunctions,
-            onTimestampReceived,
-            logSavedObject,
-            logSavedIdObject,
-            logSavedBlob,
-            logSavedClob,
-            logExists,
-            WebsocketObj.connId
-        )
-    );
-
-    WebsocketObj.addService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT, (data: unknown): void => {
-        // NETWORK DATA: Needs to be checked before use
-        // DECOUPLE the actual processing so that the event handler returns right away. This
-        // creates a response websocket message to the event-sending remote instance,
-        // resolving its event promise. Our processing should be decoupled from the event.
-        setTimeout((): Promise<void> => processHashesDETACHED(data), 0);
+    WebsocketObj.addService(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, (data: unknown): void => {
+        console.log('IMPORTER: NEW DATA AVAILABLE');
     });
-
-    WebsocketObj.addService(MESSAGE_TYPES.ROOT_CHECK, rootCheck);
-
-    // Everything above is set up - the next line actually starts the importer. Tell the remote
-    // instance's exporter to start sending us "accessible objects" events.
-    MessageBus.send('debug', `[${WebsocketObj.connId}] sendAccessibleRootsEventsRequest`);
-    await retry(
-        () =>
-            RequestFunctions.sendAccessibleRootsEventsRequest({
-                lastChumTimestamp: highestRemoteTimestamp,
-                keepRunning,
-                maxNotificationDelay
-            }),
-        {delay: 300, retries: 15}
-    );
-
-    let importerError;
 
     // This tracking promise lets us wait for one of the end conditions
     try {
-        MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT IMPORTER PROMISE`);
+        const accessibleRootObjects = parseAccessibleObjects(
+            await WebsocketObj.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
+        );
 
-        await Promise.race([
-            // End condition #1 - This also is the end condition when keepRunning
-            // Ignore websocket errors - the parent logs them
-            WebsocketObj.promise.catch(ignore => undefined),
-            importerTracker.promise
-        ]);
-    } catch (err) {
-        // Logging is done here because the caller waits for both importer and exporter and could
-        // log only one error if both fail
-        logError(err);
+        const exporterClient = createRequestFunctions(WebsocketObj.send, WebsocketObj.connId);
 
-        // We still make this a rejected promise because the parent decides whether to write a
-        // Chum object based on what it knows from **both** importer and exporter.
-        // HOWEVER, we don't want to throw the error yet because whatever recipes we got should
-        // be saved first.
-        importerError = err;
-
-        MessageBus.send('log', `[${WebsocketObj.connId}] IMPORTER - DONE WITH ERROR`, err);
+        for (const accessibleRootObject of accessibleRootObjects) {
+            if (accessibleRootObject.type === 'unversioned') {
+                await fetchObjectWithChildren(exporterClient, accessibleRootObject.hash);
+            } else if (accessibleRootObject.type === 'versioned') {
+                await fetchIdObjectWithChildren(exporterClient, accessibleRootObject.idHash);
+                await fetchObjectWithChildren(exporterClient, accessibleRootObject.hash);
+            } else if (accessibleRootObject.type === 'id') {
+                await fetchIdObjectWithChildren(exporterClient, accessibleRootObject.idHash);
+            } else {
+                throw createError('TBD-CODE3');
+            }
+        }
     } finally {
         MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT IMPORTER PROMISE - DONE`);
 
@@ -388,18 +168,10 @@ export async function createChumImporter({
         // should, this causes an error (for the remote instance's exporter sending the event),
         // while the behavior if we leave the event handler attached is undefined (it would do
         // its normal job, but we don't want that).
-        WebsocketObj.removeService(MESSAGE_TYPES.ACCESSIBLE_OBJECTS_EVENT);
+        WebsocketObj.removeService(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT);
     }
 
-    if (importerError) {
-        // Received new recipes have been saved, now we can raise the error.
-        throw importerError;
-    }
+    MessageBus.send('log', `[${WebsocketObj.connId}] END OF IMPORTER`);
 
-    MessageBus.send(
-        'log',
-        `[${WebsocketObj.connId}] END OF IMPORTER, timestamp: ${remoteTimestamp}`
-    );
-
-    return remoteTimestamp;
+    return 0;
 }
