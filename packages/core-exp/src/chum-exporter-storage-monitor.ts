@@ -62,7 +62,6 @@ export type ProcessNewAccessObjFn = (
     newObjResult: Readonly<VersionedObjectResult<Access | IdAccess>>
 ) => Promise<void>;
 
-import {MESSAGE_TYPES} from './chum-base.js';
 import type {HashesCollectorFn, ProcessAccessObjsDataFn} from './chum-exporter-find-objects.js';
 import {createMessageBus} from './message-bus.js';
 import {iterateGraphFromObjectBottomUp} from './object-graph-bottom-up-iterator.js';

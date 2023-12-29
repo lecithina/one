@@ -108,6 +108,7 @@ export function parseAccessibleObjects(data: unknown): AccessibleObject[] {
     const accessibleObjects = JSON.parse(data);
 
     if (!Array.isArray(accessibleObjects)) {
+        console.log('DATA', data);
         throw createError('TBD-CODE6');
     }
 

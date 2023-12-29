@@ -45,7 +45,6 @@ import type {ImporterRequestFunctions} from './chum-importer-request-functions.j
 import {createRequestFunctions} from './chum-importer-request-functions.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
-import {isVersionedObject} from './object-recipes.js';
 import type {BLOB, CLOB} from './recipes.js';
 import {exists} from './system/storage-base.js';
 import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
@@ -123,7 +122,7 @@ async function fetchChildren(
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 export async function createChumImporter({
-    WebsocketObj,
+    WebsocketObj /* ,
     logSavedObject,
     logSavedIdObject,
     logSavedBlob,
@@ -132,12 +131,10 @@ export async function createChumImporter({
     logError,
     highestRemoteTimestamp = 0,
     keepRunning = false,
-    maxNotificationDelay
+    maxNotificationDelay*/
 }: ChumimporterOptions): Promise<number> {
-    const RequestFunctions = createRequestFunctions(WebsocketObj.send, WebsocketObj.connId);
-
     WebsocketObj.addService(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, (data: unknown): void => {
-        console.log('IMPORTER: NEW DATA AVAILABLE');
+        console.log('IMPORTER: NEW DATA AVAILABLE', data);
     });
 
     // This tracking promise lets us wait for one of the end conditions
