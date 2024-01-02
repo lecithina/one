@@ -169,6 +169,11 @@ export async function createChumImporter({
             );
 
             for (const rootObject of accessibleRootObjects) {
+                MessageBus.send(
+                    'debug',
+                    `[${connId}] Import root hash: ${JSON.stringify(rootObject)}`
+                );
+
                 if (rootObject.type === 'unversioned') {
                     await fetchObjectWithChildren(exporterClient, rootObject.hash, connId);
                 } else if (rootObject.type === 'versioned') {
