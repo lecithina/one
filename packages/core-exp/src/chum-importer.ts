@@ -49,6 +49,7 @@ import type {BLOB, CLOB} from './recipes.js';
 import {exists} from './system/storage-base.js';
 import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
 import type {ChildObject} from './util/determineChildren.js';
+import {wait} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
@@ -56,25 +57,39 @@ const MessageBus = createMessageBus('chum-importer');
 
 async function fetchIdObjectWithChildren(
     req: ImporterRequestFunctions,
-    idHash: SHA256IdHash
+    idHash: SHA256IdHash,
+    connId: number
 ): Promise<void> {
     if (await exists(idHash)) {
         return;
     }
 
-    await fetchChildren(req, await req.getChildrenForIdObject(idHash));
+    MessageBus.send('log', `fetchIdObjectWithChildren: ${idHash}`);
+
+    const children = await req.getChildrenForIdObject(idHash);
+
+    MessageBus.send('debug', `[${connId}] children for ${idHash}: ${JSON.stringify(children)}`);
+
+    await fetchChildren(req, children);
     await req.fetchIdObject(idHash);
 }
 
 async function fetchObjectWithChildren(
     req: ImporterRequestFunctions,
-    hash: SHA256Hash
+    hash: SHA256Hash,
+    connId: number
 ): Promise<void> {
     if (await exists(hash)) {
         return;
     }
 
-    await fetchChildren(req, await req.getChildren(hash));
+    MessageBus.send('log', `[${connId}] fetchObjectWithChildren: ${hash}`);
+
+    const children = await req.getChildren(hash);
+
+    MessageBus.send('debug', `[${connId}] children for ${hash}: ${JSON.stringify(children)}`);
+
+    await fetchChildren(req, children);
     await req.fetchObject(hash);
 }
 
@@ -133,32 +148,43 @@ export async function createChumImporter({
     keepRunning = false,
     maxNotificationDelay*/
 }: ChumimporterOptions): Promise<number> {
+    const connId = WebsocketObj.connId;
+
     WebsocketObj.addService(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, (data: unknown): void => {
         console.log('IMPORTER: NEW DATA AVAILABLE', data);
     });
 
+    const exporterClient = createRequestFunctions(WebsocketObj.send, connId);
+
     // This tracking promise lets us wait for one of the end conditions
     try {
-        const accessibleRootObjects = parseAccessibleObjects(
-            await WebsocketObj.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
-        );
+        while (true) {
+            const accessibleRootObjects = parseAccessibleObjects(
+                await WebsocketObj.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
+            );
 
-        const exporterClient = createRequestFunctions(WebsocketObj.send, WebsocketObj.connId);
+            MessageBus.send(
+                'log',
+                `[${connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
+            );
 
-        for (const accessibleRootObject of accessibleRootObjects) {
-            if (accessibleRootObject.type === 'unversioned') {
-                await fetchObjectWithChildren(exporterClient, accessibleRootObject.hash);
-            } else if (accessibleRootObject.type === 'versioned') {
-                await fetchIdObjectWithChildren(exporterClient, accessibleRootObject.idHash);
-                await fetchObjectWithChildren(exporterClient, accessibleRootObject.hash);
-            } else if (accessibleRootObject.type === 'id') {
-                await fetchIdObjectWithChildren(exporterClient, accessibleRootObject.idHash);
-            } else {
-                throw createError('TBD-CODE3');
+            for (const rootObject of accessibleRootObjects) {
+                if (rootObject.type === 'unversioned') {
+                    await fetchObjectWithChildren(exporterClient, rootObject.hash, connId);
+                } else if (rootObject.type === 'versioned') {
+                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, connId);
+                    await fetchObjectWithChildren(exporterClient, rootObject.hash, connId);
+                } else if (rootObject.type === 'id') {
+                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, connId);
+                } else {
+                    throw createError('TBD-CODE3');
+                }
             }
+
+            await wait(5000);
         }
     } finally {
-        MessageBus.send('log', `[${WebsocketObj.connId}] AWAIT IMPORTER PROMISE - DONE`);
+        MessageBus.send('log', `[${connId}] AWAIT IMPORTER PROMISE - DONE`);
 
         // Cleanup: Disable the event handler. This should not be necessary, but just in case there
         // is an error somewhere, and we continue to get accessible-objects events when we no longer
@@ -168,7 +194,7 @@ export async function createChumImporter({
         WebsocketObj.removeService(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT);
     }
 
-    MessageBus.send('log', `[${WebsocketObj.connId}] END OF IMPORTER`);
+    /* MessageBus.send('log', `[${connId}] END OF IMPORTER`);
 
-    return 0;
+    return 0;*/
 }
