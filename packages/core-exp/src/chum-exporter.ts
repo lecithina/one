@@ -209,7 +209,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             async (data): Promise<string> => {
                 MessageBus.send(
                     'debug',
-                    `[${options.WebsocketObj.connId}] SEND-OBJECT: ${JSON.stringify(data)}`
+                    `[${options.WebsocketObj.connId}] GET_OBJECT: ${JSON.stringify(data)}`
                 );
 
                 // RECEIVES NETWORK DATA (type enforced below)
@@ -236,7 +236,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             async (data): Promise<string> => {
                 MessageBus.send(
                     'debug',
-                    `[${options.WebsocketObj.connId}] SEND-ID-OBJECT: ${JSON.stringify(data)}`
+                    `[${options.WebsocketObj.connId}] GET_ID_OBJECT: ${JSON.stringify(data)}`
                 );
 
                 // RECEIVES NETWORK DATA (type enforced below)
@@ -263,7 +263,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             async (data, encoding): Promise<SimpleReadStream> => {
                 MessageBus.send(
                     'debug',
-                    `[${options.WebsocketObj.connId}] SEND-BLOB: ${JSON.stringify(data)}`
+                    `[${options.WebsocketObj.connId}] GET_BLOB: ${JSON.stringify(data)}`
                 );
 
                 // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
@@ -305,9 +305,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             async (data): Promise<string> => {
                 MessageBus.send(
                     'debug',
-                    `[${options.WebsocketObj.connId}] SEND-CRDT-META-OBJECT: ${JSON.stringify(
-                        data
-                    )}`
+                    `[${options.WebsocketObj.connId}] GET_CRDT_META_OBJECT: ${JSON.stringify(data)}`
                 );
 
                 // RECEIVES NETWORK DATA (type enforced below)
