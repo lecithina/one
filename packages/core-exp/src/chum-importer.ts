@@ -168,7 +168,7 @@ export async function createChumImporter({
                 `[${connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
             );
 
-            for (const rootObject of accessibleRootObjects) {
+            for (const rootObject of accessibleRootObjects.reverse()) {
                 MessageBus.send(
                     'debug',
                     `[${connId}] Import root hash: ${JSON.stringify(rootObject)}`
