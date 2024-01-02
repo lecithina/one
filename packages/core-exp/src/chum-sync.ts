@@ -90,6 +90,8 @@ export interface ChumSyncOptions {
     remoteInstanceName: string;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
+    noImport?: boolean;
+    noExport?: boolean;
 }
 
 export interface ChumApi {
@@ -106,7 +108,7 @@ export interface ChumApi {
 
 import type {AccessibleObjectsTuple} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
-import {createChumExporter} from './chum-exporter.js';
+import {createChumExporter, type ExporterStats} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
@@ -235,7 +237,9 @@ async function init(
         localInstanceName,
         remoteInstanceName,
         keepRunning = false,
-        maxNotificationDelay
+        maxNotificationDelay,
+        noImport = false,
+        noExport = false
     }: ChumSyncOptions,
     _events: Omit<ChumApi, 'promise'>
 ): Promise<VersionedObjectResult<Chum>> {
@@ -318,31 +322,39 @@ async function init(
     // NO WAITING, just promise creation. This makes the authentication service available.
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
-    const exporterPromise = createChumExporter({
-        WebsocketObj: connection,
-        remotePersonId,
-        logSentObject: createLogSentHashFn(chumObj.AtoBObjects),
-        logSentIdObject: createLogSentHashFn(chumObj.AtoBIdObjects),
-        logSentBlob: createLogSentHashFn(chumObj.AtoBBlob),
-        logSentClob: createLogSentHashFn(chumObj.AtoBClob),
-        logError,
-        localKeepRunningSetting: keepRunning
-    });
+    const exporterPromise = noExport
+        ? Promise.resolve({
+              sentWaitingForImporterAck: new Set(),
+              nrOfAccessible: 0,
+              nrOfAcknowledged: 0
+          } as ExporterStats)
+        : createChumExporter({
+              WebsocketObj: connection,
+              remotePersonId,
+              logSentObject: createLogSentHashFn(chumObj.AtoBObjects),
+              logSentIdObject: createLogSentHashFn(chumObj.AtoBIdObjects),
+              logSentBlob: createLogSentHashFn(chumObj.AtoBBlob),
+              logSentClob: createLogSentHashFn(chumObj.AtoBClob),
+              logError,
+              localKeepRunningSetting: keepRunning
+          });
 
-    const importerPromise = createChumImporter({
-        WebsocketObj: connection,
-        logSavedObject: createLogSentHashFn(chumObj.BtoAObjects),
-        logSavedIdObject: createLogSentHashFn(chumObj.BtoAIdObjects),
-        logSavedBlob: createLogSentHashFn(chumObj.BtoABlob),
-        logSavedClob: createLogSentHashFn(chumObj.BtoAClob),
-        logExists: (count: number) => {
-            chumObj.BtoAExists += count;
-        },
-        logError,
-        highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
-        keepRunning,
-        maxNotificationDelay
-    });
+    const importerPromise = noImport
+        ? connection.promise.then(() => 0)
+        : createChumImporter({
+              WebsocketObj: connection,
+              logSavedObject: createLogSentHashFn(chumObj.BtoAObjects),
+              logSavedIdObject: createLogSentHashFn(chumObj.BtoAIdObjects),
+              logSavedBlob: createLogSentHashFn(chumObj.BtoABlob),
+              logSavedClob: createLogSentHashFn(chumObj.BtoAClob),
+              logExists: (count: number) => {
+                  chumObj.BtoAExists += count;
+              },
+              logError,
+              highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
+              keepRunning,
+              maxNotificationDelay
+          });
 
     // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
     // 1. Loss of connection ends both importer and exporter (error state does not matter)
