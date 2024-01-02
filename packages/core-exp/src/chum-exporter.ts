@@ -170,14 +170,17 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [
             MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS,
             async (): Promise<string> => {
-                MessageBus.send('debug', `[${options.WebsocketObj.connId}] GET_ACCESSIBLE_ROOTS}`);
+                MessageBus.send('debug', `[${options.WebsocketObj.connId}] GET_ACCESSIBLE_ROOTS`);
                 return JSON.stringify(await getAccessibleRootHashes(remotePersonId));
             }
         ],
         [
             MESSAGE_TYPES.GET_OBJECT_CHILDREN,
             async (hash): Promise<string> => {
-                MessageBus.send('debug', `[${options.WebsocketObj.connId}] GET_OBJECT_CHILDREN}`);
+                MessageBus.send(
+                    'debug',
+                    `[${options.WebsocketObj.connId}] GET_OBJECT_CHILDREN ${hash}`
+                );
 
                 if (!(await isAccessibleBy(remotePersonId, hash))) {
                     throw createError('TBD-CODE4');
@@ -191,7 +194,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             async (idHash): Promise<string> => {
                 MessageBus.send(
                     'debug',
-                    `[${options.WebsocketObj.connId}] GET_ID_OBJECT_CHILDREN}`
+                    `[${options.WebsocketObj.connId}] GET_ID_OBJECT_CHILDREN ${idHash}`
                 );
 
                 if (!(await isIdAccessibleBy(remotePersonId, idHash))) {
