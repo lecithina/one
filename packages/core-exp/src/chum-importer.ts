@@ -99,7 +99,7 @@ async function fetchChildren(
 ): Promise<void> {
     for (const child of children) {
         if (await exists(child.hash)) {
-            return;
+            continue;
         }
 
         switch (child.type) {
