@@ -183,9 +183,10 @@ export async function createChumImporter({
 
             await wait(5000);
         }
+    } catch (e) {
+        MessageBus.send('log', `[${connId}] END OF IMPORTER WITH ERRORS`, e);
+        throw e;
     } finally {
-        MessageBus.send('log', `[${connId}] AWAIT IMPORTER PROMISE - DONE`);
-
         // Cleanup: Disable the event handler. This should not be necessary, but just in case there
         // is an error somewhere, and we continue to get accessible-objects events when we no longer
         // should, this causes an error (for the remote instance's exporter sending the event),
