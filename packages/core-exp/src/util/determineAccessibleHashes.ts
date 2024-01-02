@@ -114,8 +114,8 @@ export function parseAccessibleObjects(data: unknown): AccessibleObject[] {
 
     for (const accessibleObject of accessibleObjects) {
         if (
-            accessibleObject.type !== 'unversioned' ||
-            accessibleObject.type !== 'versioned' ||
+            accessibleObject.type !== 'unversioned' &&
+            accessibleObject.type !== 'versioned' &&
             accessibleObject.type !== 'id'
         ) {
             throw createError('TBD-CODE7');
