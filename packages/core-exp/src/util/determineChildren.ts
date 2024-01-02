@@ -67,7 +67,7 @@ export async function determineChildrenForIdObject(hash: SHA256IdHash): Promise<
         }
     });
 
-    return [...childObjects.values()].reverse();
+    return [...childObjects.values()];
 }
 
 /**
@@ -108,7 +108,7 @@ export async function determineChildren(hash: SHA256Hash): Promise<ChildObject[]
         }
     });
 
-    return [...childObjects.values()].reverse();
+    return [...childObjects.values()];
 }
 
 export function parseChildren(data: unknown): ChildObject[] {
