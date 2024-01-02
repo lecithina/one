@@ -132,7 +132,7 @@ export function createRequestFunctions(
     async function fetchObject<T extends OneObjectTypes>(
         hash: SHA256Hash<T>
     ): Promise<AnyObjectCreation<T>> {
-        MessageBus.send('debug', `[${connId}] sendGetObjectRequest for ${hash}`);
+        MessageBus.send('debug', `[${connId}] fetchObject for ${hash}`);
 
         const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
 
@@ -167,10 +167,7 @@ export function createRequestFunctions(
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Request the CRDT metaobject and write the merged result in the version map
-            const metaObj = await sendGetCrdtMetaObjectRequest(
-                hash as SHA256Hash<typeof obj>,
-                obj.$type$
-            );
+            const metaObj = await fetchCrdtMetaObject(hash as SHA256Hash<typeof obj>, obj.$type$);
 
             // We need to do this without any chum interaction in between, because it is
             // imperative, that either both writes happen, or none. This is not completely
@@ -222,7 +219,7 @@ export function createRequestFunctions(
     async function fetchIdObject<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ): Promise<IdFileCreation<T>> {
-        MessageBus.send('debug', `[${connId}] sendGetObIdjectRequest for ${idHash}`);
+        MessageBus.send('debug', `[${connId}] fetchIdObject for ${idHash}`);
 
         const microdata = await wsSend(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
 
@@ -268,11 +265,11 @@ export function createRequestFunctions(
         return result;
     }
 
-    async function sendGetCrdtMetaObjectRequest<T extends OneCrdtObjectTypes>(
+    async function fetchCrdtMetaObject<T extends OneCrdtObjectTypes>(
         hash: SHA256Hash<T>,
         crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
     ): Promise<CRDTMetaData<T>> {
-        MessageBus.send('debug', `[${connId}] sendGetCrdtMetaObjectRequest for ${hash}`);
+        MessageBus.send('debug', `[${connId}] fetchCrdtMetaObject for ${hash}`);
 
         const microdataMetaObj = await wsSend(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
 
@@ -316,10 +313,7 @@ export function createRequestFunctions(
         hash: SHA256Hash<BLOB | CLOB>,
         clob: boolean = false
     ): Promise<FileCreation<BLOB | CLOB>> {
-        MessageBus.send(
-            'debug',
-            `[${connId}] sendGet[C|B]lobRequest for ${hash} (CLOB flag: ${clob})`
-        );
+        MessageBus.send('debug', `[${connId}] fetch[C|B]lob for ${hash} (CLOB flag: ${clob})`);
 
         // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
         //  microdata (at all)
