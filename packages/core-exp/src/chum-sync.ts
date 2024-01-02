@@ -245,7 +245,9 @@ async function init(
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
-        `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}`
+        `[${
+            connection.connId
+        }] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!noImport}, export: ${!noExport}`
     );
 
     if (localPersonId === undefined || remotePersonId === undefined) {
