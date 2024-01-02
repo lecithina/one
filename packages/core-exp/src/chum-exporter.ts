@@ -207,10 +207,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [
             MESSAGE_TYPES.GET_OBJECT,
             async (data): Promise<string> => {
-                MessageBus.send(
-                    'debug',
-                    `[${options.WebsocketObj.connId}] GET_OBJECT: ${JSON.stringify(data)}`
-                );
+                MessageBus.send('debug', `[${options.WebsocketObj.connId}] GET_OBJECT ${data}`);
 
                 // RECEIVES NETWORK DATA (type enforced below)
                 const hash = ensureHash<OneObjectTypes>(data);
@@ -234,10 +231,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [
             MESSAGE_TYPES.GET_ID_OBJECT,
             async (data): Promise<string> => {
-                MessageBus.send(
-                    'debug',
-                    `[${options.WebsocketObj.connId}] GET_ID_OBJECT: ${JSON.stringify(data)}`
-                );
+                MessageBus.send('debug', `[${options.WebsocketObj.connId}] GET_ID_OBJECT ${data}`);
 
                 // RECEIVES NETWORK DATA (type enforced below)
                 const idHash = ensureIdHash(data);
@@ -261,10 +255,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
         [
             MESSAGE_TYPES.GET_BLOB,
             async (data, encoding): Promise<SimpleReadStream> => {
-                MessageBus.send(
-                    'debug',
-                    `[${options.WebsocketObj.connId}] GET_BLOB: ${JSON.stringify(data)}`
-                );
+                MessageBus.send('debug', `[${options.WebsocketObj.connId}] GET_BLOB ${data}`);
 
                 // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
                 //  microdata (at all)
@@ -305,7 +296,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
             async (data): Promise<string> => {
                 MessageBus.send(
                     'debug',
-                    `[${options.WebsocketObj.connId}] GET_CRDT_META_OBJECT: ${JSON.stringify(data)}`
+                    `[${options.WebsocketObj.connId}] GET_CRDT_META_OBJECT ${data}`
                 );
 
                 // RECEIVES NETWORK DATA (type enforced below)
