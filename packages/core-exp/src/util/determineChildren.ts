@@ -124,9 +124,9 @@ export function parseChildren(data: unknown): ChildObject[] {
 
     for (const childObject of childObjects) {
         if (
-            childObject.type !== 'blob' ||
-            childObject.type !== 'clob' ||
-            childObject.type !== 'id' ||
+            childObject.type !== 'blob' &&
+            childObject.type !== 'clob' &&
+            childObject.type !== 'id' &&
             childObject.type !== 'object'
         ) {
             throw createError('TBD-CODE8');
