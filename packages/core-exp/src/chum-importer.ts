@@ -70,7 +70,7 @@ async function fetchIdObjectWithChildren(
 
     MessageBus.send('debug', `[${connId}] children for ${idHash}: ${JSON.stringify(children)}`);
 
-    await fetchChildren(req, children);
+    await fetchChildren(req, children.reverse());
     await req.fetchIdObject(idHash);
 }
 
@@ -89,7 +89,7 @@ async function fetchObjectWithChildren(
 
     MessageBus.send('debug', `[${connId}] children for ${hash}: ${JSON.stringify(children)}`);
 
-    await fetchChildren(req, children);
+    await fetchChildren(req, children.reverse());
     await req.fetchObject(hash);
 }
 
@@ -168,7 +168,7 @@ export async function createChumImporter({
                 `[${connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
             );
 
-            for (const rootObject of accessibleRootObjects.reverse()) {
+            for (const rootObject of accessibleRootObjects) {
                 MessageBus.send(
                     'debug',
                     `[${connId}] Import root hash: ${JSON.stringify(rootObject)}`
