@@ -191,7 +191,7 @@ async function iterateObject(
             );
 
         if (iterate === undefined) {
-            iterate = properties.some(value => value === undefined);
+            iterate = !properties.some(value => value === undefined);
         }
 
         if (iterate) {
@@ -232,7 +232,7 @@ async function iterateIdObject(
             );
 
         if (iterate === undefined) {
-            iterate = properties.some(value => value === undefined);
+            iterate = !properties.some(value => value === undefined);
         }
 
         if (iterate) {
@@ -276,7 +276,7 @@ async function iterateMap(
             );
 
         if (iterate === undefined) {
-            iterate = values.some(value => value === undefined);
+            iterate = !values.some(value => value === undefined);
         }
 
         if (iterate) {
