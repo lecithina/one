@@ -53,9 +53,11 @@ export type AccessibleObject =
  * Returns a list of all objects that are accessible by a specific user.
  *
  * @param person
+ * @param includeReasons
  */
 export async function determineAccessibleObjects(
-    person: SHA256IdHash<Person>
+    person: SHA256IdHash<Person>,
+    includeReasons = false
 ): Promise<AccessibleObject[]> {
     const accessibleObjects = new Map<SHA256Hash | SHA256IdHash, AccessibleObject>();
 
@@ -65,12 +67,14 @@ export async function determineAccessibleObjects(
     const personIdAccessObjs = await getOnlyLatestReferencingObjsHashAndId(person, 'IdAccess');
 
     for (const accessObjHashes of personAccessObjs) {
-        await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {person});
+        await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
+            person: includeReasons ? person : undefined
+        });
     }
 
     for (const idAccessObjHashes of personIdAccessObjs) {
         await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
-            person
+            person: includeReasons ? person : undefined
         });
     }
 
@@ -86,13 +90,13 @@ export async function determineAccessibleObjects(
 
         for (const accessObjHashes of groupAccess) {
             await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
-                groupName
+                groupName: includeReasons ? groupName : undefined
             });
         }
 
         for (const idAccessObjHashes of groupIdAccess) {
             await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
-                groupName
+                groupName: includeReasons ? groupName : undefined
             });
         }
     }
