@@ -308,6 +308,8 @@ async function init(
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
     function logError(err: Error): void {
+        MessageBus.send('log', `[${connection.connId}] Failure during chum service execution`, err);
+
         if (chumEnded) {
             // _Somebody_ should notice this asynchronously thrown uncaught error. This can only
             // mean there is a code logic error.
