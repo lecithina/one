@@ -115,7 +115,7 @@ import {createMessageBus} from './message-bus.js';
 import type {BLOB, Chum, CLOB, HashTypes, Person} from './recipes.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
 import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
-import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects.js';
+import {storeVersionedObject} from './storage-versioned-objects.js';
 import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';

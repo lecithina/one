@@ -136,6 +136,7 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     const {WebsocketObj: ws} = options;
 
     const newAccessibleRoot = (): void => {
+        // eslint-disable-next-line no-console
         console.log('IMPORTER: NEW DATA AVAILABLE');
     };
 
