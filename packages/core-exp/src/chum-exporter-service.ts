@@ -141,7 +141,6 @@ export class ExporterService {
         // RECEIVES NETWORK DATA (type enforced below)
         const hash = ensureHash<OneObjectTypes>(data);
 
-        // TODO: check access
         if (!(await isAccessibleBy(this.remotePersonId, hash))) {
             throw createError('CES-SENDO1', {hash});
         }
@@ -162,7 +161,6 @@ export class ExporterService {
 
         const idHash = ensureIdHash(data);
 
-        // TODO: check access
         if (!(await isIdAccessibleBy(this.remotePersonId, idHash))) {
             throw createError('CES-SENDIDO1', {idHash});
         }
