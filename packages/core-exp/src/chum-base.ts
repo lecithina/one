@@ -202,5 +202,7 @@ export const MESSAGE_TYPES = {
 
     // Get ONE microdata (UTF-8 string) for metadata object of a crdt object.
     // EXPORTER handles this event
-    GET_CRDT_META_OBJECT: 9
+    GET_CRDT_META_OBJECT: 9,
+
+    FIN: 10
 } as const;

@@ -108,7 +108,7 @@ export interface ChumApi {
 
 import type {AccessibleObjectsTuple} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
-import {createChumExporter, type ExporterStats} from './chum-exporter.js';
+import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
@@ -289,37 +289,11 @@ async function init(
         errors: []
     };
 
-    try {
-        const {obj: prevChumObj} = await getObjectByIdObj(chumObj);
-
-        // In case we don't get a synchronization and therefore no new highest timestamp
-        chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
-    } catch (err) {
-        if (err.name !== 'FileNotFoundError') {
-            throw err;
-        }
-    }
-
-    // FOR FINDING CODE ISSUES: When the logError function is called and the Chum was already
-    // written we lose the error.
-    let chumEnded = false;
-
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
     function logError(err: Error): void {
         MessageBus.send('log', `[${connection.connId}] Failure during chum service execution`, err);
-
-        if (chumEnded) {
-            // _Somebody_ should notice this asynchronously thrown uncaught error. This can only
-            // mean there is a code logic error.
-            return MessageBus.send(
-                'error',
-                `[${connection.connId}] Received Error after Chum ended`,
-                err
-            );
-        }
-
         chumObj.errors.push(err);
     }
 
@@ -327,11 +301,7 @@ async function init(
     // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
     // available already without even the slightest delay.
     const exporterPromise = noExport
-        ? Promise.resolve({
-              sentWaitingForImporterAck: new Set(),
-              nrOfAccessible: 0,
-              nrOfAcknowledged: 0
-          } as ExporterStats)
+        ? Promise.resolve()
         : createChumExporter({
               WebsocketObj: connection,
               remotePersonId,
@@ -360,22 +330,9 @@ async function init(
               maxNotificationDelay
           });
 
-    // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
-    // 1. Loss of connection ends both importer and exporter (error state does not matter)
-    // 2. A full synchronization of both importer and exporter means there is nothing left to do
-    //    if keepRunning === false
-    // 3. Any error independently ends (only) importer or exporter (incl. errors in detached
-    //    functions)
     try {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE`);
-
-        const [exporterStats, highestRemoteTimestamp] = await Promise.all([
-            exporterPromise,
-            importerPromise
-        ]);
-
-        chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
-        chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
+        await Promise.all([exporterPromise, importerPromise]);
     } catch (err) {
         // POLICY DECISION
         // If nothing was transferred, yet we don't bother writing a Chum object. As soon as
@@ -385,9 +342,6 @@ async function init(
         if (nrOfTotalLoggedTransfers(chumObj) === 0) {
             throw err;
         }
-        // No logging of errors in the Chum object - importer and exporter already did that.
-        // Logging here would only log the first error coming from either the importer or the
-        // exporter but not both, if they both fail.
     } finally {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
 
@@ -419,9 +373,6 @@ async function init(
             // begin with.
             chumObj.errors.push(err);
         }
-
-        // For callbacks called after this point by still running asynchronous code
-        chumEnded = true;
     }
 
     MessageBus.send(

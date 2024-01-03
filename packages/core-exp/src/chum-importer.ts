@@ -27,7 +27,7 @@
  * {@link AccessibleRootsRequestOptions} property of the same name
  * @property {number} [maxNotificationDelay]
  */
-export interface ChumimporterOptions {
+export interface ChumImporterOptions {
     WebsocketObj: WebsocketPromisifierAPI;
     logSavedObject: (hash: SHA256Hash) => void;
     logSavedIdObject: (hash: SHA256IdHash) => void;
@@ -41,8 +41,7 @@ export interface ChumimporterOptions {
 }
 
 import {MESSAGE_TYPES} from './chum-base.js';
-import type {ImporterRequestFunctions} from './chum-importer-request-functions.js';
-import {createRequestFunctions} from './chum-importer-request-functions.js';
+import {ExporterClient} from './chum-importer-exporterclient.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB} from './recipes.js';
@@ -56,7 +55,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 const MessageBus = createMessageBus('chum-importer');
 
 async function fetchIdObjectWithChildren(
-    req: ImporterRequestFunctions,
+    client: ExporterClient,
     idHash: SHA256IdHash,
     connId: number
 ): Promise<void> {
@@ -66,16 +65,16 @@ async function fetchIdObjectWithChildren(
 
     MessageBus.send('log', `fetchIdObjectWithChildren: ${idHash}`);
 
-    const children = await req.getChildrenForIdObject(idHash);
+    const children = await client.getIdObjectChildren(idHash);
 
     MessageBus.send('debug', `[${connId}] children for ${idHash}: ${JSON.stringify(children)}`);
 
-    await fetchChildren(req, children.reverse());
-    await req.fetchIdObject(idHash);
+    await fetchChildren(client, children.reverse());
+    await client.fetchIdObject(idHash);
 }
 
 async function fetchObjectWithChildren(
-    req: ImporterRequestFunctions,
+    client: ExporterClient,
     hash: SHA256Hash,
     connId: number
 ): Promise<void> {
@@ -85,18 +84,15 @@ async function fetchObjectWithChildren(
 
     MessageBus.send('log', `[${connId}] fetchObjectWithChildren: ${hash}`);
 
-    const children = await req.getChildren(hash);
+    const children = await client.getObjectChildren(hash);
 
     MessageBus.send('debug', `[${connId}] children for ${hash}: ${JSON.stringify(children)}`);
 
-    await fetchChildren(req, children.reverse());
-    await req.fetchObject(hash);
+    await fetchChildren(client, children.reverse());
+    await client.fetchObject(hash);
 }
 
-async function fetchChildren(
-    req: ImporterRequestFunctions,
-    children: ChildObject[]
-): Promise<void> {
+async function fetchChildren(client: ExporterClient, children: ChildObject[]): Promise<void> {
     for (const child of children) {
         if (await exists(child.hash)) {
             continue;
@@ -104,16 +100,16 @@ async function fetchChildren(
 
         switch (child.type) {
             case 'blob':
-                await req.fetchBLOB(child.hash);
+                await client.fetchBLOB(child.hash);
                 break;
             case 'clob':
-                await req.fetchCLOB(child.hash);
+                await client.fetchCLOB(child.hash);
                 break;
             case 'id':
-                await req.fetchIdObject(child.hash);
+                await client.fetchIdObject(child.hash);
                 break;
             case 'object':
-                await req.fetchObject(child.hash);
+                await client.fetchObject(child.hash);
                 break;
             default:
                 throw createError('TBD-CODE2');
@@ -136,71 +132,66 @@ async function fetchChildren(
  * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
-export async function createChumImporter({
-    WebsocketObj /* ,
-    logSavedObject,
-    logSavedIdObject,
-    logSavedBlob,
-    logSavedClob,
-    logExists,
-    logError,
-    highestRemoteTimestamp = 0,
-    keepRunning = false,
-    maxNotificationDelay*/
-}: ChumimporterOptions): Promise<number> {
-    const connId = WebsocketObj.connId;
+export async function createChumImporter(options: ChumImporterOptions): Promise<void> {
+    const {WebsocketObj: ws} = options;
 
-    WebsocketObj.addService(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, (data: unknown): void => {
-        console.log('IMPORTER: NEW DATA AVAILABLE', data);
-    });
+    const newAccessibleRoot = (): void => {
+        console.log('IMPORTER: NEW DATA AVAILABLE');
+    };
 
-    const exporterClient = createRequestFunctions(WebsocketObj.send, connId);
+    const exporterClient = new ExporterClient(ws);
+    exporterClient.onBlobStored = options.logSavedBlob;
+    exporterClient.onClobStored = options.logSavedClob;
+    exporterClient.onIdObjectStored = options.logSavedIdObject;
+    exporterClient.onObjectStored = options.logSavedObject;
+    exporterClient.onNewAccessibleRoot = newAccessibleRoot;
+    exporterClient.start();
+
+    MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
 
     // This tracking promise lets us wait for one of the end conditions
     try {
         while (true) {
             const accessibleRootObjects = parseAccessibleObjects(
-                await WebsocketObj.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
+                await ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
             );
 
             MessageBus.send(
                 'log',
-                `[${connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
+                `[${ws.connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
             );
 
             for (const rootObject of accessibleRootObjects) {
                 MessageBus.send(
                     'debug',
-                    `[${connId}] Import root hash: ${JSON.stringify(rootObject)}`
+                    `[${ws.connId}] Import root hash: ${JSON.stringify(rootObject)}`
                 );
 
                 if (rootObject.type === 'unversioned') {
-                    await fetchObjectWithChildren(exporterClient, rootObject.hash, connId);
+                    await fetchObjectWithChildren(exporterClient, rootObject.hash, ws.connId);
                 } else if (rootObject.type === 'versioned') {
-                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, connId);
-                    await fetchObjectWithChildren(exporterClient, rootObject.hash, connId);
+                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, ws.connId);
+                    await fetchObjectWithChildren(exporterClient, rootObject.hash, ws.connId);
                 } else if (rootObject.type === 'id') {
-                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, connId);
+                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, ws.connId);
                 } else {
                     throw createError('TBD-CODE3');
                 }
             }
 
-            await wait(5000);
+            if (options.keepRunning) {
+                await wait(5000);
+            } else {
+                await exporterClient.sendFin();
+                break;
+            }
         }
-    } catch (e) {
-        MessageBus.send('log', `[${connId}] END OF IMPORTER WITH ERRORS`, e);
-        throw e;
+
+        MessageBus.send('log', `[${ws.connId}] IMPORTER ENDED GRACEFULLY`);
+    } catch (err) {
+        MessageBus.send('log', `[${ws.connId}] IMPORTER ENDED WITH ERROR`, err);
+        throw err;
     } finally {
-        // Cleanup: Disable the event handler. This should not be necessary, but just in case there
-        // is an error somewhere, and we continue to get accessible-objects events when we no longer
-        // should, this causes an error (for the remote instance's exporter sending the event),
-        // while the behavior if we leave the event handler attached is undefined (it would do
-        // its normal job, but we don't want that).
-        WebsocketObj.removeService(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT);
+        exporterClient.stop();
     }
-
-    /* MessageBus.send('log', `[${connId}] END OF IMPORTER`);
-
-    return 0;*/
 }
