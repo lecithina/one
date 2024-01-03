@@ -10,26 +10,6 @@
  * @module
  */
 
-/**
- * @typedef {object} ImporterRequestFunctions
- * @property {function(GetAccessibleRootsOptions):Promise<undefined>}
- *   sendAccessibleRootsEventsRequest
- * @property {function(SHA256Hash,?'base64'):Promise<FileCreation>} fetchBLOB
- * @property {function(SHA256Hash):Promise<ObjectCreation>} fetchObject
- * @property {function(SHA256IdHash):Promise<IdFileCreation>} fetchIdObject
- */
-export interface ImporterRequestFunctions {
-    getAccessibleRoots: (options?: GetAccessibleRootsOptions) => Promise<AccessibleObject[]>;
-    getChildren: (hash: SHA256Hash) => Promise<ChildObject[]>;
-    getChildrenForIdObject: (hash: SHA256IdHash) => Promise<ChildObject[]>;
-    fetchBLOB: (hash: SHA256Hash<BLOB>, clob?: boolean) => Promise<FileCreation<BLOB>>;
-    fetchCLOB: (hash: SHA256Hash<CLOB>) => Promise<FileCreation<CLOB>>;
-    fetchObject: <T extends OneObjectTypes>(hash: SHA256Hash<T>) => Promise<AnyObjectCreation<T>>;
-    fetchIdObject: <T extends OneVersionedObjectTypes>(
-        idHash: SHA256IdHash<T>
-    ) => Promise<IdFileCreation<T>>;
-}
-
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 
 import type {GetAccessibleRootsOptions} from './chum-base.js';
@@ -44,7 +24,6 @@ import type {
     BLOB,
     CLOB,
     CRDTMetaData,
-    HashTypes,
     OneCrdtObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
@@ -66,6 +45,8 @@ import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
 import type {AccessibleObject} from './util/determineAccessibleHashes.js';
 import {parseChildren} from './util/determineChildren.js';
 import type {ChildObject} from './util/determineChildren.js';
+import type {AnyFunction} from './util/function.js';
+import {createRethrowingAsyncErrorWrapper} from './util/function.js';
 import {isIdObjMicrodata} from './util/object.js';
 import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
@@ -79,62 +60,63 @@ const MessageBus = createMessageBus('chum-importer-request-functions');
 // Chum: Reject incoming Access and Group objects
 const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set(['Access', 'IdAccess', 'Group']);
 
-// Already started (and possibly completed) transfers of ONE objects, CLOBs, BLOBs.
-// Entries are removed for all hashes for which "acknowledge" messages where sent.
-const ObjectTransfers: Map<
-    SHA256Hash<HashTypes> | SHA256IdHash,
-    Promise<AnyObjectCreation | FileCreation<any> | IdFileCreation>
-> = new Map();
+export class ExporterClient {
+    private readonly ws: WebsocketPromisifierAPI;
+    private readonly services: Array<[number, AnyFunction]>;
 
-export function isHashBeingTransfered(hash: SHA256Hash<HashTypes> | SHA256IdHash): boolean {
-    return ObjectTransfers.get(hash) !== undefined;
-}
+    onError?: (err: Error) => void;
+    onBlobStored?: (hash: SHA256Hash<BLOB>) => void;
+    onClobStored?: (hash: SHA256Hash<CLOB>) => void;
+    onObjectStored?: (hash: SHA256Hash) => void;
+    onIdObjectStored?: (hash: SHA256IdHash) => void;
 
-/**
- * @static
- * @param {function(number,*):Promise<*>} wsSend
- * @param {number} connId
- * @returns {ImporterRequestFunctions}
- */
-export function createRequestFunctions(
-    wsSend: WebsocketPromisifierAPI['send'],
-    connId: number
-): ImporterRequestFunctions {
-    /**
-     * Request an array of hashes of all ONE objects accessible to us on the other system.
-     * @param {GetAccessibleRootsOptions} [options]
-     * @returns {Promise<undefined>} The current time on the remote instance as milliseconds since
-     * 1/1/1970 timestamp.
-     */
-    async function getAccessibleRoots(
-        options?: GetAccessibleRootsOptions
-    ): Promise<AccessibleObject[]> {
-        return parseAccessibleObjects(await wsSend(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, options));
+    onNewAccessibleRoot?: () => void;
+
+    constructor(ws: WebsocketPromisifierAPI) {
+        this.ws = ws;
+        this.services = [[MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, this.handleNewAccessibleRoot]];
     }
 
-    async function getChildren(hash: SHA256Hash): Promise<ChildObject[]> {
-        return parseChildren(await wsSend(MESSAGE_TYPES.GET_OBJECT_CHILDREN, hash));
+    start(): void {
+        const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper((error: Error) => {
+            this.onError && this.onError(error);
+        });
+
+        for (const [serviceId, serviceFn] of this.services) {
+            this.ws.addService(serviceId, serviceFnErrorWrapper(serviceFn.bind(this)));
+        }
     }
 
-    async function getChildrenForIdObject(idHash: SHA256IdHash): Promise<ChildObject[]> {
-        return parseChildren(await wsSend(MESSAGE_TYPES.GET_ID_OBJECT_CHILDREN, idHash));
+    stop(): void {
+        for (const [serviceId] of this.services) {
+            this.ws.removeService(serviceId);
+        }
     }
 
-    /**
-     * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
-     * objects linked by the current object have been saved before saving it too. This avoids
-     * broken links to non-existing objects should the transfers be interrupted before all have
-     * been received and saved, and apps waiting for certain objects to be saved can be sure
-     * that the complete subtree for which the current object is the root is available.
-     * @param {SHA256Hash} hash
-     * @returns {Promise<AnyObjectCreation>}
-     */
-    async function fetchObject<T extends OneObjectTypes>(
+    async sendFin(): Promise<void> {
+        await this.ws.send(MESSAGE_TYPES.FIN);
+    }
+
+    async getAccessibleRoots(options?: GetAccessibleRootsOptions): Promise<AccessibleObject[]> {
+        return parseAccessibleObjects(
+            await this.ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, options)
+        );
+    }
+
+    async getObjectChildren(hash: SHA256Hash): Promise<ChildObject[]> {
+        return parseChildren(await this.ws.send(MESSAGE_TYPES.GET_OBJECT_CHILDREN, hash));
+    }
+
+    async getIdObjectChildren(idHash: SHA256IdHash): Promise<ChildObject[]> {
+        return parseChildren(await this.ws.send(MESSAGE_TYPES.GET_ID_OBJECT_CHILDREN, idHash));
+    }
+
+    async fetchObject<T extends OneObjectTypes>(
         hash: SHA256Hash<T>
     ): Promise<AnyObjectCreation<T>> {
-        MessageBus.send('debug', `[${connId}] fetchObject for ${hash}`);
+        MessageBus.send('debug', `[${this.ws.connId}] fetchObject for ${hash}`);
 
-        const microdata = await wsSend(MESSAGE_TYPES.GET_OBJECT, hash);
+        const microdata = await this.ws.send(MESSAGE_TYPES.GET_OBJECT, hash);
 
         if (!isString(microdata)) {
             throw createError('CIRF-GOR1', {type: typeof microdata});
@@ -164,10 +146,15 @@ export function createRequestFunctions(
             throw createError('CIRF-GOR3', {obj});
         }
 
+        let result;
+
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Request the CRDT metaobject and write the merged result in the version map
-            const metaObj = await fetchCrdtMetaObject(hash as SHA256Hash<typeof obj>, obj.$type$);
+            const metaObj = await this.fetchCrdtMetaObject(
+                hash as SHA256Hash<typeof obj>,
+                obj.$type$
+            );
 
             // We need to do this without any chum interaction in between, because it is
             // imperative, that either both writes happen, or none. This is not completely
@@ -185,26 +172,30 @@ export function createRequestFunctions(
             // version map with the specified id hash. Instead, the new version was written with
             // a different hash (merge result). But we have to return it like this, so that
             // the AtoB and BtoA lists are equal on both sides.
-            return {
+            result = {
                 obj: obj,
                 hash: objHash,
                 idHash: metaObjResult.idHash,
                 status: metaObjResult.status,
                 timestamp: metaObjResult.timestamp
-            } as AnyObjectCreation<T>;
+            };
+        } else if (isVersionedObject(obj)) {
+            result = await storeVersionedObjectWithMicrodata(
+                obj,
+                microdata,
+                hash as SHA256Hash<OneVersionedObjectTypes>
+            );
+        } else {
+            result = await storeUnversionedObjectWithMicrodata(
+                obj,
+                microdata,
+                hash as SHA256Hash<OneUnversionedObjectTypes>
+            );
         }
 
-        return isVersionedObject(obj)
-            ? (storeVersionedObjectWithMicrodata(
-                  obj,
-                  microdata,
-                  hash as SHA256Hash<OneVersionedObjectTypes>
-              ) as Promise<AnyObjectCreation<T>>)
-            : (storeUnversionedObjectWithMicrodata(
-                  obj,
-                  microdata,
-                  hash as SHA256Hash<OneUnversionedObjectTypes>
-              ) as Promise<AnyObjectCreation<T>>);
+        this.onObjectStored && this.onObjectStored(hash);
+
+        return result as AnyObjectCreation<T>;
     }
 
     /**
@@ -216,12 +207,12 @@ export function createRequestFunctions(
      * @param {SHA256IdHash} idHash
      * @returns {Promise<AnyObjectCreation>}
      */
-    async function fetchIdObject<T extends OneVersionedObjectTypes>(
+    async fetchIdObject<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
     ): Promise<IdFileCreation<T>> {
-        MessageBus.send('debug', `[${connId}] fetchIdObject for ${idHash}`);
+        MessageBus.send('debug', `[${this.ws.connId}] fetchIdObject for ${idHash}`);
 
-        const microdata = await wsSend(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
+        const microdata = await this.ws.send(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
 
         if (!isString(microdata)) {
             throw createError('CIRF-GOR1', {type: typeof microdata});
@@ -260,18 +251,45 @@ export function createRequestFunctions(
 
         await reverseMapUpdaterForIdObject(obj, result);
 
+        this.onIdObjectStored && this.onIdObjectStored(idHash);
         idObjEvent.dispatch(result);
 
         return result;
     }
 
-    async function fetchCrdtMetaObject<T extends OneCrdtObjectTypes>(
+    /**
+     * Request a BLOB file by hash.
+     * @param {SHA256Hash} hash
+     * @returns {Promise<FileCreation>}
+     */
+    async fetchBLOB(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>> {
+        MessageBus.send('debug', `[${this.ws.connId}] fetchBlob for ${hash}`);
+
+        const result = await this.fetchBLOBorCLOB(hash, false);
+        this.onBlobStored && this.onBlobStored(result.hash);
+        return result;
+    }
+
+    /**
+     * Request a CLOB (UTF-8) file by hash.
+     * @param {SHA256Hash} hash
+     * @returns {Promise<FileCreation>}
+     */
+    async fetchCLOB(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
+        MessageBus.send('debug', `[${this.ws.connId}] fetchClob for ${hash}`);
+
+        const result = await this.fetchBLOBorCLOB(hash, true);
+        this.onClobStored && this.onClobStored(result.hash);
+        return result;
+    }
+
+    private async fetchCrdtMetaObject<T extends OneCrdtObjectTypes>(
         hash: SHA256Hash<T>,
         crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
     ): Promise<CRDTMetaData<T>> {
-        MessageBus.send('debug', `[${connId}] fetchCrdtMetaObject for ${hash}`);
+        MessageBus.send('debug', `[${this.ws.connId}] fetchCrdtMetaObject for ${hash}`);
 
-        const microdataMetaObj = await wsSend(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
+        const microdataMetaObj = await this.ws.send(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
 
         if (!isString(microdataMetaObj)) {
             throw createError('CIRF-GOR4', {type: typeof microdataMetaObj});
@@ -299,21 +317,14 @@ export function createRequestFunctions(
         throw createError('CIRF-GOR5');
     }
 
-    async function fetchBLOB(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>>;
-    async function fetchBLOB(hash: SHA256Hash<BLOB>, clob: false): Promise<FileCreation<BLOB>>;
-    async function fetchBLOB(hash: SHA256Hash<CLOB>, clob: true): Promise<FileCreation<CLOB>>;
-
-    /**
-     * Request a BLOB file by hash.
-     * @param {SHA256Hash} hash
-     * @param {boolean} [clob=false]
-     * @returns {Promise<FileCreation>}
-     */
-    async function fetchBLOB(
-        hash: SHA256Hash<BLOB | CLOB>,
-        clob: boolean = false
-    ): Promise<FileCreation<BLOB | CLOB>> {
-        MessageBus.send('debug', `[${connId}] fetch[C|B]lob for ${hash} (CLOB flag: ${clob})`);
+    private async fetchBLOBorCLOB<T extends boolean>(
+        hash: SHA256Hash<T extends true ? CLOB : BLOB>,
+        clob: T
+    ): Promise<FileCreation<T extends true ? CLOB : BLOB>> {
+        MessageBus.send(
+            'debug',
+            `[${this.ws.connId}] fetch[C|B]lob for ${hash} (CLOB flag: ${!!clob})`
+        );
 
         // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
         //  microdata (at all)
@@ -325,7 +336,7 @@ export function createRequestFunctions(
             encoding = 'utf8';
         }
 
-        const blobResult = await wsSend(MESSAGE_TYPES.GET_BLOB, hash, encoding);
+        const blobResult = await this.ws.send(MESSAGE_TYPES.GET_BLOB, hash, encoding);
 
         if (!isFileCreationResult(blobResult)) {
             throw createError('CIRF-GBR1', {blobResult});
@@ -339,25 +350,10 @@ export function createRequestFunctions(
 
         // Type cast: Force acceptance that we checked the type (thoroughly). We only
         // did not check if there are additional properties - they don't matter.
-        return blobResult as FileCreation<BLOB | CLOB>;
+        return blobResult as FileCreation<T extends true ? CLOB : BLOB>;
     }
 
-    /**
-     * Request a CLOB (UTF-8) file by hash.
-     * @param {SHA256Hash} hash
-     * @returns {Promise<FileCreation>}
-     */
-    async function fetchCLOB(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
-        return await fetchBLOB(hash, true);
+    private handleNewAccessibleRoot(): void {
+        this.onNewAccessibleRoot && this.onNewAccessibleRoot();
     }
-
-    return {
-        getAccessibleRoots,
-        getChildren,
-        getChildrenForIdObject,
-        fetchBLOB,
-        fetchCLOB,
-        fetchObject,
-        fetchIdObject
-    };
 }

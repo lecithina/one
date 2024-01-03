@@ -54,7 +54,7 @@ import type {BobChumOptions} from './chum-sync-bob.js';
 
 // start({includeInstanceName: true, types: ['log', 'alert', 'error']});
 // start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
-start({includeInstanceName: true, types: ['error']});
+start({includeInstanceName: true, types: ['log', 'debug', 'error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
