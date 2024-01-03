@@ -131,7 +131,7 @@ const MessageBus = createMessageBus('chum-sync');
  * nodes donÄt match the chum exchange will be aborted with an error.
  * @type {number}
  */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 // FOR TESTS ONLY
 // export function setProtocolVersion(v: number): void {
