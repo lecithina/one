@@ -3,7 +3,7 @@ import {createError} from '../errors.js';
 import {getIdObject} from '../storage-versioned-objects.js';
 import {iterateIdObject, iterateObject} from './iterateObject.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
-import type {BLOB, CLOB, OneObjectTypes} from '../recipes.js';
+import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes} from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
 
 export interface Blob {
@@ -31,15 +31,21 @@ export type ChildObject = Blob | Clob | IdObject | PlainObject;
 /**
  * Returns a list of all objects that are accessible by a specific user.
  *
- * @param hash
+ * @param {SHA256IdHash | OneIdObjectTypes} idHashOrObj
+ * @param iterateChildren
  */
-export async function determineChildrenForIdObject(hash: SHA256IdHash): Promise<ChildObject[]> {
+export async function determineChildrenForIdObject(
+    idHashOrObj: SHA256IdHash | OneIdObjectTypes,
+    iterateChildren = true
+): Promise<ChildObject[]> {
     const childObjects = new Map<
         SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash,
         ChildObject
     >();
 
-    await iterateIdObject(await getIdObject(hash), {
+    const idObj = typeof idHashOrObj === 'string' ? await getIdObject(idHashOrObj) : idHashOrObj;
+
+    await iterateIdObject(idObj, {
         referenceToBlob(arg) {
             childObjects.set(arg.value, {type: 'blob', hash: arg.value});
         },
@@ -60,15 +66,19 @@ export async function determineChildrenForIdObject(hash: SHA256IdHash): Promise<
 /**
  * Returns a list of all objects that are accessible by a specific user.
  *
- * @param {SHA256Hash} hash
+ * @param {SHA256Hash} hashOrObj
  */
-export async function determineChildren(hash: SHA256Hash): Promise<ChildObject[]> {
+export async function determineChildren(
+    hashOrObj: SHA256Hash | OneObjectTypes
+): Promise<ChildObject[]> {
     const childObjects = new Map<
         SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash,
         ChildObject
     >();
 
-    await iterateObject(await getObject(hash), {
+    const obj = typeof hashOrObj === 'string' ? await getObject(hashOrObj) : hashOrObj;
+
+    await iterateObject(obj, {
         referenceToBlob(arg) {
             childObjects.set(arg.value, {type: 'blob', hash: arg.value});
         },
