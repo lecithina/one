@@ -49,15 +49,19 @@ export async function determineChildrenForIdObject(
         idObj,
         {
             referenceToBlob(arg) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'blob', hash: arg.value});
             },
             referenceToClob(arg) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'clob', hash: arg.value});
             },
             referenceToId(arg) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'id', hash: arg.value});
             },
             referenceToObj(arg, _obj) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'object', hash: arg.value});
             }
         },
@@ -88,15 +92,19 @@ export async function determineChildren(
         obj,
         {
             referenceToBlob(arg) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'blob', hash: arg.value});
             },
             referenceToClob(arg) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'clob', hash: arg.value});
             },
             referenceToId(arg) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'id', hash: arg.value});
             },
             referenceToObj(arg, _obj) {
+                childObjects.delete(arg.value);
                 childObjects.set(arg.value, {type: 'object', hash: arg.value});
             }
         },
