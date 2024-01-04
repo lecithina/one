@@ -6,6 +6,7 @@ import {convertMicrodataToJSON} from '../lib/microdata-to-json.js';
 import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
 import {convertObjToIdMicrodata} from '../lib/object-to-microdata.js';
+import {SYSTEM} from '../lib/system/platform.js';
 import * as ObjectUtils from '../lib/util/object.js';
 import {ID_OBJ_MICRODATA_START} from '../lib/util/object.js';
 import {stringify} from '../lib/util/sorted-stringify.js';
@@ -13,7 +14,8 @@ import {stringify} from '../lib/util/sorted-stringify.js';
 import * as TestTypes from './_register-types.js';
 
 describe('Microdata to JSON conversion tests', () => {
-    before(() => {
+    before(async () => {
+        await import(`../lib/system/load-${SYSTEM}.js`);
         addCoreRecipesToRuntime();
         TestTypes.addTestTypes();
     });
@@ -308,6 +310,7 @@ describe('Microdata to JSON conversion tests', () => {
             })
         );
     });
+
     it('should convert "OneTest$TypeTest" microdata to object', () => {
         const json = MicrodataToJSON.convertMicrodataToJSON(
             '<div itemscope itemtype="//refin.io/OneTest$TypeTest">' +
