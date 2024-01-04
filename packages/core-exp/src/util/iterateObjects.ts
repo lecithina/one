@@ -1,4 +1,4 @@
-import {getRecipe} from '../object-recipes.js';
+import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
 import type {
     BLOB,
     CLOB,
@@ -176,8 +176,10 @@ async function iterateObject(
     cb: Callbacks
 ): Promise<void> {
     for (const rule of recipeValue.rules) {
+        const resolvedRule = resolveRuleInheritance(rule);
+
         const properties = objs.map(
-            obj => obj && (obj as unknown as Record<string, unknown>)[rule.itemprop]
+            obj => obj && (obj as unknown as Record<string, unknown>)[resolvedRule.itemprop]
         );
 
         let iterate =
@@ -185,9 +187,12 @@ async function iterateObject(
             cb.objectProperty(
                 {
                     values: properties,
-                    path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop)
+                    path:
+                        path.length === 0
+                            ? resolvedRule.itemprop
+                            : path.concat('.', resolvedRule.itemprop)
                 },
-                rule.itemprop
+                resolvedRule.itemprop
             );
 
         if (iterate === undefined) {
@@ -197,9 +202,9 @@ async function iterateObject(
         if (iterate) {
             // eslint-disable-next-line no-await-in-loop
             await iterateRecipeValue(
-                rule.itemtype || {type: 'string'},
+                resolvedRule.itemtype || {type: 'string'},
                 properties,
-                path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
+                path.length === 0 ? resolvedRule.itemprop : path.concat('.', resolvedRule.itemprop),
                 cb
             );
         }
@@ -213,12 +218,14 @@ async function iterateIdObject(
     cb: Callbacks
 ): Promise<void> {
     for (const rule of recipeValue.rules) {
-        if (rule.isId !== true) {
+        const resolvedRule = resolveRuleInheritance(rule);
+
+        if (resolvedRule.isId !== true) {
             continue;
         }
 
         const properties = objs.map(
-            obj => obj && (obj as unknown as Record<string, unknown>)[rule.itemprop]
+            obj => obj && (obj as unknown as Record<string, unknown>)[resolvedRule.itemprop]
         );
 
         let iterate =
@@ -226,9 +233,12 @@ async function iterateIdObject(
             cb.objectProperty(
                 {
                     values: properties,
-                    path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop)
+                    path:
+                        path.length === 0
+                            ? resolvedRule.itemprop
+                            : path.concat('.', resolvedRule.itemprop)
                 },
-                rule.itemprop
+                resolvedRule.itemprop
             );
 
         if (iterate === undefined) {
@@ -238,9 +248,9 @@ async function iterateIdObject(
         if (iterate) {
             // eslint-disable-next-line no-await-in-loop
             await iterateRecipeValue(
-                rule.itemtype || {type: 'string'},
+                resolvedRule.itemtype || {type: 'string'},
                 properties,
-                path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
+                path.length === 0 ? resolvedRule.itemprop : path.concat('.', resolvedRule.itemprop),
                 cb
             );
         }
