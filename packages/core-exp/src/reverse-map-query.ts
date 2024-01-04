@@ -256,9 +256,9 @@ export async function getOnlyLatestReferencingObjsHash<T extends OneVersionedObj
  * @returns {Promise<SHA256Hash[]>}
  */
 async function _getAllEntries(mapName: string): Promise<Array<SHA256Hash<OneObjectTypes>>> {
-    const isHash = looksLikeHash(mapName.substr(0, 64));
-    const hasObject = mapName.substr(64, 8) === '.Object.';
-    const isValidType = hasRecipe(mapName.substr(72));
+    const isHash = looksLikeHash(mapName.slice(0, 64));
+    const hasObject = mapName.slice(64, 72) === '.Object.';
+    const isValidType = hasRecipe(mapName.slice(72));
 
     if (!isHash || !hasObject || !isValidType) {
         throw createError('RMQ-AE1', {
@@ -266,7 +266,7 @@ async function _getAllEntries(mapName: string): Promise<Array<SHA256Hash<OneObje
             isHash,
             hasObject,
             isValidType,
-            type: mapName.substr(72)
+            type: mapName.slice(72)
         });
     }
 
@@ -295,9 +295,9 @@ async function _getAllEntries(mapName: string): Promise<Array<SHA256Hash<OneObje
 async function _getAllIdObjectEntries(
     mapName: string
 ): Promise<Array<SHA256IdHash<OneVersionedObjectTypes>>> {
-    const isHash = looksLikeHash(mapName.substr(0, 64));
-    const hasIdObject = mapName.substr(64, 10) === '.IdObject.';
-    const isValidType = hasRecipe(mapName.substr(74));
+    const isHash = looksLikeHash(mapName.slice(0, 64));
+    const hasIdObject = mapName.slice(64, 74) === '.IdObject.';
+    const isValidType = hasRecipe(mapName.slice(74));
 
     if (!isHash || !hasIdObject || !isValidType) {
         throw createError('RMQ-AE2', {
@@ -305,7 +305,7 @@ async function _getAllIdObjectEntries(
             isHash,
             hasIdObject,
             isValidType,
-            type: mapName.substr(74)
+            type: mapName.slice(74)
         });
     }
 

@@ -122,7 +122,7 @@ function getNthLineSerializedFullFileRead(filename: string, index: number = -1):
             newIndex = total + newIndex;
         }
 
-        return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
+        return mapData.slice(LINE_LENGTH * newIndex, LINE_LENGTH * newIndex + LINE_LENGTH);
     }
 
     return serializeWithType('VersionMap ' + filename, getNthLineSerializedCb);
