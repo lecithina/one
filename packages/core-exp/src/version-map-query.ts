@@ -130,7 +130,7 @@ export async function getNthVersionMapEntry<T extends OneVersionedObjectTypes>(
         ? getNthLineSerialized(idHash, index)
         : getNthLine(idHash, index));
     return {
-        timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
+        timestamp: +entry.slice(0, TIMESTAMP_LENGTH),
         hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64))
     };
 }
@@ -154,7 +154,7 @@ export function getAllVersionMapEntries<T extends OneVersionedObjectTypes>(
             .slice(0, -1) // Remove the final newline character
             .split('\n')
             .map(entry => ({
-                timestamp: +entry.substr(0, TIMESTAMP_LENGTH),
+                timestamp: +entry.slice(0, TIMESTAMP_LENGTH),
                 hash: ensureHash(substrForceMemCopy(entry, TIMESTAMP_LENGTH + 1, 64))
             }));
     }
@@ -191,8 +191,10 @@ export function getTimestampForHash<T extends OneVersionedObjectTypes>(
             // Each entry is: "timestamp,hash\n"
             pos -= TIMESTAMP_LENGTH + 66;
 
-            if (mapData.substr(pos + TIMESTAMP_LENGTH + 1, 64) === hash) {
-                return +mapData.substr(pos, TIMESTAMP_LENGTH);
+            const start = pos + TIMESTAMP_LENGTH + 1;
+
+            if (mapData.slice(start, start + 64) === hash) {
+                return +mapData.slice(pos, pos + TIMESTAMP_LENGTH);
             }
         }
     }

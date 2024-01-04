@@ -55,7 +55,7 @@ describe('Crypto-helpers tests', () => {
 
     it('should regex-check that these strings are NOT valid hashes', () => {
         // too short
-        expect(isHash(testHash.substr(1))).to.equal(false);
+        expect(isHash(testHash.slice(1))).to.equal(false);
         // only lowercase
         expect(isHash('testHash'.toUpperCase())).to.equal(false);
     });

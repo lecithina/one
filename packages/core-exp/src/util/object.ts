@@ -74,7 +74,7 @@ export const ID_OBJ_MICRODATA_START = `<div ${ID_OBJECT_ATTR} itemscope itemtype
  * @returns {boolean}
  */
 export function isIdObjMicrodata(html: string): boolean {
-    return html.substr(5, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+    return html.slice(5, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
 }
 
 /**

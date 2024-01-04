@@ -643,7 +643,7 @@ export async function readTextFileSection(
         throw createError('SB-RASEC5', {filename, type, offset, length, size: contents.length});
     }
 
-    return contents.substr(offset, length);
+    return contents.slice(offset, offset + length);
 }
 
 /**
