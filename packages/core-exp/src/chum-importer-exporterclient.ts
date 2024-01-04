@@ -118,7 +118,7 @@ export class ExporterClient {
     async fetchObject<T extends OneObjectTypes>(
         hash: SHA256Hash<T>,
         objExists?: (
-            hash: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
+            h: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
         ) => Promise<boolean> | boolean
     ): Promise<AnyObjectCreation<T>> {
         MessageBus.send('debug', `[${this.ws.connId}] fetchObject for ${hash}`);
@@ -155,7 +155,7 @@ export class ExporterClient {
 
         // Checks if the children of this object exist
         if (objExists) {
-            const children = await determineChildren(obj);
+            const children = await determineChildren(obj, false);
 
             await Promise.all(
                 children.map(async child => {
@@ -271,7 +271,7 @@ export class ExporterClient {
 
         // Checks if the children of this object exist
         if (objExists) {
-            const children = await determineChildrenForIdObject(obj);
+            const children = await determineChildrenForIdObject(obj, false);
 
             await Promise.all(
                 children.map(async child => {

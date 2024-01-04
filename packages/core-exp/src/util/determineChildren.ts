@@ -32,11 +32,11 @@ export type ChildObject = Blob | Clob | IdObject | PlainObject;
  * Returns a list of all objects that are accessible by a specific user.
  *
  * @param {SHA256IdHash | OneIdObjectTypes} idHashOrObj
- * @param iterateChildren
+ * @param {boolean} iterateChildObjects
  */
 export async function determineChildrenForIdObject(
     idHashOrObj: SHA256IdHash | OneIdObjectTypes,
-    iterateChildren = true
+    iterateChildObjects = true
 ): Promise<ChildObject[]> {
     const childObjects = new Map<
         SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash,
@@ -45,20 +45,24 @@ export async function determineChildrenForIdObject(
 
     const idObj = typeof idHashOrObj === 'string' ? await getIdObject(idHashOrObj) : idHashOrObj;
 
-    await iterateIdObject(idObj, {
-        referenceToBlob(arg) {
-            childObjects.set(arg.value, {type: 'blob', hash: arg.value});
+    await iterateIdObject(
+        idObj,
+        {
+            referenceToBlob(arg) {
+                childObjects.set(arg.value, {type: 'blob', hash: arg.value});
+            },
+            referenceToClob(arg) {
+                childObjects.set(arg.value, {type: 'clob', hash: arg.value});
+            },
+            referenceToId(arg) {
+                childObjects.set(arg.value, {type: 'id', hash: arg.value});
+            },
+            referenceToObj(arg, _obj) {
+                childObjects.set(arg.value, {type: 'object', hash: arg.value});
+            }
         },
-        referenceToClob(arg) {
-            childObjects.set(arg.value, {type: 'clob', hash: arg.value});
-        },
-        referenceToId(arg) {
-            childObjects.set(arg.value, {type: 'id', hash: arg.value});
-        },
-        referenceToObj(arg, _obj) {
-            childObjects.set(arg.value, {type: 'object', hash: arg.value});
-        }
-    });
+        {iterateChildObjects}
+    );
 
     return [...childObjects.values()];
 }
@@ -67,9 +71,11 @@ export async function determineChildrenForIdObject(
  * Returns a list of all objects that are accessible by a specific user.
  *
  * @param {SHA256Hash} hashOrObj
+ * @param {boolean} iterateChildObjects
  */
 export async function determineChildren(
-    hashOrObj: SHA256Hash | OneObjectTypes
+    hashOrObj: SHA256Hash | OneObjectTypes,
+    iterateChildObjects = true
 ): Promise<ChildObject[]> {
     const childObjects = new Map<
         SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash,
@@ -78,20 +84,24 @@ export async function determineChildren(
 
     const obj = typeof hashOrObj === 'string' ? await getObject(hashOrObj) : hashOrObj;
 
-    await iterateObject(obj, {
-        referenceToBlob(arg) {
-            childObjects.set(arg.value, {type: 'blob', hash: arg.value});
+    await iterateObject(
+        obj,
+        {
+            referenceToBlob(arg) {
+                childObjects.set(arg.value, {type: 'blob', hash: arg.value});
+            },
+            referenceToClob(arg) {
+                childObjects.set(arg.value, {type: 'clob', hash: arg.value});
+            },
+            referenceToId(arg) {
+                childObjects.set(arg.value, {type: 'id', hash: arg.value});
+            },
+            referenceToObj(arg, _obj) {
+                childObjects.set(arg.value, {type: 'object', hash: arg.value});
+            }
         },
-        referenceToClob(arg) {
-            childObjects.set(arg.value, {type: 'clob', hash: arg.value});
-        },
-        referenceToId(arg) {
-            childObjects.set(arg.value, {type: 'id', hash: arg.value});
-        },
-        referenceToObj(arg, _obj) {
-            childObjects.set(arg.value, {type: 'object', hash: arg.value});
-        }
-    });
+        {iterateChildObjects}
+    );
 
     return [...childObjects.values()];
 }
