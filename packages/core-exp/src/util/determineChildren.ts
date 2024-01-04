@@ -1,8 +1,7 @@
 /* eslint-disable no-await-in-loop,jsdoc/require-param-type,jsdoc/require-returns */
 import {createError} from '../errors.js';
 import {getIdObject} from '../storage-versioned-objects.js';
-import type {StdArgs} from './iterateObjects.js';
-import {iterateIdObjects, iterateObjects} from './iterateObjects.js';
+import {iterateIdObject, iterateObject} from './iterateObjects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {BLOB, CLOB, OneObjectTypes} from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
@@ -40,30 +39,18 @@ export async function determineChildrenForIdObject(hash: SHA256IdHash): Promise<
         ChildObject
     >();
 
-    await iterateIdObjects([await getIdObject(hash)], {
-        referenceToBlob(args: StdArgs<Array<SHA256Hash<BLOB>>>) {
-            childObjects.set(args.values[0], {
-                type: 'blob',
-                hash: args.values[0]
-            });
+    await iterateIdObject(await getIdObject(hash), {
+        referenceToBlob(arg) {
+            childObjects.set(arg.value, {type: 'blob', hash: arg.value});
         },
-        referenceToClob(args: StdArgs<Array<SHA256Hash<CLOB>>>) {
-            childObjects.set(args.values[0], {
-                type: 'clob',
-                hash: args.values[0]
-            });
+        referenceToClob(arg) {
+            childObjects.set(arg.value, {type: 'clob', hash: arg.value});
         },
-        referenceToId(args: StdArgs<SHA256IdHash[]>) {
-            childObjects.set(args.values[0], {
-                type: 'id',
-                hash: args.values[0]
-            });
+        referenceToId(arg) {
+            childObjects.set(arg.value, {type: 'id', hash: arg.value});
         },
-        referenceToObj(args: StdArgs<SHA256Hash[]>, _objs: OneObjectTypes[]) {
-            childObjects.set(args.values[0], {
-                type: 'object',
-                hash: args.values[0]
-            });
+        referenceToObj(arg, _obj) {
+            childObjects.set(arg.value, {type: 'object', hash: arg.value});
         }
     });
 
@@ -81,30 +68,18 @@ export async function determineChildren(hash: SHA256Hash): Promise<ChildObject[]
         ChildObject
     >();
 
-    await iterateObjects([await getObject(hash)], {
-        referenceToBlob(args: StdArgs<Array<SHA256Hash<BLOB>>>) {
-            childObjects.set(args.values[0], {
-                type: 'blob',
-                hash: args.values[0]
-            });
+    await iterateObject(await getObject(hash), {
+        referenceToBlob(arg) {
+            childObjects.set(arg.value, {type: 'blob', hash: arg.value});
         },
-        referenceToClob(args: StdArgs<Array<SHA256Hash<CLOB>>>) {
-            childObjects.set(args.values[0], {
-                type: 'clob',
-                hash: args.values[0]
-            });
+        referenceToClob(arg) {
+            childObjects.set(arg.value, {type: 'clob', hash: arg.value});
         },
-        referenceToId(args: StdArgs<SHA256IdHash[]>) {
-            childObjects.set(args.values[0], {
-                type: 'id',
-                hash: args.values[0]
-            });
+        referenceToId(arg) {
+            childObjects.set(arg.value, {type: 'id', hash: arg.value});
         },
-        referenceToObj(args: StdArgs<SHA256Hash[]>, _objs: OneObjectTypes[]) {
-            childObjects.set(args.values[0], {
-                type: 'object',
-                hash: args.values[0]
-            });
+        referenceToObj(arg, _obj) {
+            childObjects.set(arg.value, {type: 'object', hash: arg.value});
         }
     });
 
