@@ -1,5 +1,8 @@
+/* eslint-disable no-await-in-loop */
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
 import type {
+    ArrayValue,
+    BagValue,
     BLOB,
     CLOB,
     MapValue,
@@ -7,20 +10,17 @@ import type {
     OneIdObjectTypes,
     OneObjectTypes,
     ReferenceToObjValue,
+    SetValue,
     ValueType
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
-// ######## CRDT Algorithms ########
-
-// ######## CRDT Algorithm implementations ########
-
 /**
  * Arguments that all callbacks receive.
  */
 export interface StdArgs<T> {
-    values: T;
+    value: T;
     path: string;
 }
 
@@ -28,275 +28,231 @@ export interface StdArgs<T> {
  * Interface that must be implemented by the caller of iterateObjects.
  */
 export interface Callbacks {
-    string?(args: StdArgs<string[]>): void;
-    integer?(args: StdArgs<number[]>): void;
-    number?(args: StdArgs<number[]>): void;
-    boolean?(args: StdArgs<boolean[]>): void;
-    referenceToObj?(args: StdArgs<SHA256Hash[]>, objs: OneObjectTypes[]): void;
-    referenceToId?(args: StdArgs<SHA256IdHash[]>): void;
-    referenceToClob?(args: StdArgs<Array<SHA256Hash<CLOB>>>): void;
-    referenceToBlob?(args: StdArgs<Array<SHA256Hash<BLOB>>>): void;
-    mapEntry?(args: StdArgs<unknown[]>, key: string): boolean;
-    bag?(args: StdArgs<unknown[][]>): void;
-    array?(args: StdArgs<unknown[][]>): void;
-    set?(args: StdArgs<Array<Set<unknown>>>): void;
-    objectProperty?(args: StdArgs<unknown[]>, propertyName: string): boolean;
-    stringifiable?(args: StdArgs<string[]>): void;
+    string?(args: StdArgs<string>): void;
+    integer?(args: StdArgs<number>): void;
+    number?(args: StdArgs<number>): void;
+    boolean?(args: StdArgs<boolean>): void;
+    referenceToObj?(args: StdArgs<SHA256Hash>, objs: OneObjectTypes): void;
+    referenceToId?(args: StdArgs<SHA256IdHash>): void;
+    referenceToClob?(args: StdArgs<SHA256Hash<CLOB>>): void;
+    referenceToBlob?(args: StdArgs<SHA256Hash<BLOB>>): void;
+    map?(args: StdArgs<Map<unknown, unknown>>): boolean;
+    bag?(args: StdArgs<unknown[]>): void;
+    array?(args: StdArgs<unknown[]>): void;
+    set?(args: StdArgs<Set<unknown>>): void;
+    object?(args: StdArgs<Record<string, unknown>>): boolean;
+    stringifiable?(args: StdArgs<string>): void;
+}
+
+/**
+ * Iterate over a single object and call the specified callbacks
+ *
+ * Note:
+ * - No type checks are performed. The whole iteration assumes it got an object that is
+ *   well-formed according to the matching recipe
+ * - We could make the iteration faster if only a subset of callbacks are specified: We could
+ *   filter branches of the recipe that do not contain children of the specified type. For example
+ *   if you only want to find the referenced objects, but there is also a very large array of
+ *   string, you would avoid to iterate the array.
+ *
+ * @param {T} obj
+ * @param {Callbacks} cb
+ * @returns {Promise<void>}
+ */
+export async function iterateObject<T extends OneObjectTypes>(
+    obj: T,
+    cb: Callbacks
+): Promise<void> {
+    const recipe = getRecipe(obj.$type$);
+    await iterateObjectValue(
+        {type: 'object', rules: recipe.rule},
+        obj as unknown as Record<string, unknown>,
+        '',
+        cb
+    );
 }
 
 /**
  * Iterate over multiple objects at the same time and calling the passed callbacks.
  *
- * @param {T[]} objs
+ * @param {T} obj
  * @param {Callbacks} cb
  * @returns {Promise<void>}
  */
-export async function iterateObjects<T extends OneObjectTypes>(
-    objs: T[],
+export async function iterateIdObject<T extends OneIdObjectTypes>(
+    obj: T,
     cb: Callbacks
 ): Promise<void> {
-    for (const obj of objs) {
-        if (obj.$type$ !== objs[0].$type$) {
-            throw new Error('All objects passed to iterateRecipeAndObj need to be of same type');
-        }
-    }
-
-    const recipe = getRecipe(objs[0].$type$);
-    await iterateObject({type: 'object', rules: recipe.rule}, objs, '', cb);
-}
-
-/**
- * Iterate over multiple objects at the same time and calling the passed callbacks.
- *
- * @param {T[]} objs
- * @param {Callbacks} cb
- * @returns {Promise<void>}
- */
-export async function iterateIdObjects<T extends OneIdObjectTypes>(
-    objs: T[],
-    cb: Callbacks
-): Promise<void> {
-    for (const obj of objs) {
-        if (obj.$type$ !== objs[0].$type$) {
-            throw new Error('All objects passed to iterateRecipeAndObj need to be of same type');
-        }
-    }
-
-    const recipe = getRecipe(objs[0].$type$);
-    await iterateIdObject({type: 'object', rules: recipe.rule}, objs, '', cb);
+    const recipe = getRecipe(obj.$type$);
+    await iterateObjectValue(
+        {type: 'object', rules: recipe.rule},
+        obj as unknown as Record<string, unknown>,
+        '',
+        cb,
+        true
+    );
 }
 
 // ######## Private API ########
 
 async function iterateRecipeValue(
     recipeValue: ValueType,
-    values: unknown[],
+    value: unknown,
     path: string,
     cb: Callbacks
 ): Promise<void> {
-    const cbArgs = {
-        values: values,
-        path
-    };
+    const cbArgs = {value, path};
 
     switch (recipeValue.type) {
         case 'string':
-            cb.string && cb.string(cbArgs as StdArgs<string[]>);
+            cb.string && cb.string(cbArgs as StdArgs<string>);
             break;
         case 'integer':
-            cb.integer && cb.integer(cbArgs as StdArgs<number[]>);
+            cb.integer && cb.integer(cbArgs as StdArgs<number>);
             break;
         case 'number':
-            cb.number && cb.number(cbArgs as StdArgs<number[]>);
+            cb.number && cb.number(cbArgs as StdArgs<number>);
             break;
         case 'boolean':
-            cb.boolean && cb.boolean(cbArgs as StdArgs<boolean[]>);
+            cb.boolean && cb.boolean(cbArgs as StdArgs<boolean>);
             break;
         case 'referenceToObj':
-            await iterateReferenceToObject(recipeValue, values as SHA256Hash[], path, cb);
+            await iterateReferenceToObject(recipeValue, value as SHA256Hash, path, cb);
             break;
         case 'referenceToId':
-            cb.referenceToId && cb.referenceToId(cbArgs as StdArgs<SHA256IdHash[]>);
+            cb.referenceToId && cb.referenceToId(cbArgs as StdArgs<SHA256IdHash>);
             break;
         case 'referenceToClob':
-            cb.referenceToClob && cb.referenceToClob(cbArgs as StdArgs<Array<SHA256Hash<CLOB>>>);
+            cb.referenceToClob && cb.referenceToClob(cbArgs as StdArgs<SHA256Hash<CLOB>>);
             break;
         case 'referenceToBlob':
-            cb.referenceToBlob && cb.referenceToBlob(cbArgs as StdArgs<Array<SHA256Hash<BLOB>>>);
+            cb.referenceToBlob && cb.referenceToBlob(cbArgs as StdArgs<SHA256Hash<BLOB>>);
             break;
         case 'map':
-            await iterateMap(recipeValue, path, values as Array<Map<string, unknown>>, cb);
+            await iterateMapValue(recipeValue, value as Map<string, unknown>, path, cb);
             break;
         case 'bag':
-            cb.bag && cb.bag(cbArgs as StdArgs<unknown[][]>);
+            await iterateBagValue(recipeValue, value as unknown[], path, cb);
             break;
         case 'array':
-            cb.array && cb.array(cbArgs as StdArgs<unknown[][]>);
+            await iterateArrayValue(recipeValue, value as unknown[], path, cb);
             break;
         case 'set':
-            cb.set && cb.set(cbArgs as StdArgs<Array<Set<unknown>>>);
+            await iterateSetValue(recipeValue, value as Set<unknown>, path, cb);
             break;
         case 'object':
-            await iterateObject(recipeValue, values as OneObjectTypes[], path, cb);
+            await iterateObjectValue(recipeValue, value as Record<string, unknown>, path, cb);
             break;
         case 'stringifiable':
-            cb.stringifiable && cb.stringifiable(cbArgs as StdArgs<string[]>);
+            cb.stringifiable && cb.stringifiable(cbArgs as StdArgs<string>);
             break;
     }
 }
 
 async function iterateReferenceToObject(
     _recipeValue: ReferenceToObjValue,
-    hashes: SHA256Hash[],
+    hash: SHA256Hash,
     path: string,
     cb: Callbacks
 ): Promise<void> {
-    const objs = await Promise.all(hashes.map(getObject));
-    const recipes = objs.map(obj => obj && getRecipe(obj.$type$));
-    const types = new Set(objs.map(obj => obj.$type$));
+    const obj = await getObject(hash);
+    const recipe = getRecipe(obj.$type$);
 
-    cb.referenceToObj &&
-        cb.referenceToObj(
-            {
-                values: hashes,
-                path
-            },
-            objs
-        );
+    cb.referenceToObj && cb.referenceToObj({value: hash, path}, obj);
 
-    if (types.size === 1) {
-        await iterateObject({type: 'object', rules: recipes[0].rule}, objs, path, cb);
+    await iterateObjectValue(
+        {type: 'object', rules: recipe.rule},
+        obj as unknown as Record<string, unknown>,
+        path,
+        cb
+    );
+}
+
+async function iterateMapValue(
+    recipeValue: MapValue,
+    map: Map<unknown, unknown>,
+    path: string,
+    cb: Callbacks
+): Promise<void> {
+    cb.map && cb.map({value: map, path});
+
+    for (const [key, value] of map) {
+        await iterateRecipeValue(recipeValue.value, value, path.concat('.', String(key)), cb);
     }
 }
 
-async function iterateObject(
-    recipeValue: ObjectValue,
-    objs: OneObjectTypes[],
+async function iterateBagValue(
+    recipeValue: BagValue,
+    bag: unknown[],
     path: string,
     cb: Callbacks
 ): Promise<void> {
-    for (const rule of recipeValue.rules) {
-        const resolvedRule = resolveRuleInheritance(rule);
+    cb.bag && cb.bag({value: bag, path});
 
-        const properties = objs.map(
-            obj => obj && (obj as unknown as Record<string, unknown>)[resolvedRule.itemprop]
-        );
+    // Note: An integer for representing an element in the path is bad, because the index might
+    // change when the bag is reordered (bag is unordered)
 
-        let iterate =
-            cb.objectProperty &&
-            cb.objectProperty(
-                {
-                    values: properties,
-                    path:
-                        path.length === 0
-                            ? resolvedRule.itemprop
-                            : path.concat('.', resolvedRule.itemprop)
-                },
-                resolvedRule.itemprop
-            );
-
-        if (iterate === undefined) {
-            iterate = !properties.some(value => value === undefined);
-        }
-
-        if (iterate) {
-            // eslint-disable-next-line no-await-in-loop
-            await iterateRecipeValue(
-                resolvedRule.itemtype || {type: 'string'},
-                properties,
-                path.length === 0 ? resolvedRule.itemprop : path.concat('.', resolvedRule.itemprop),
-                cb
-            );
-        }
+    for (let i = 0; i < bag.length; ++i) {
+        await iterateRecipeValue(recipeValue.item, bag[i], path.concat('.', `[${i}]`), cb);
     }
 }
 
-async function iterateIdObject(
-    recipeValue: ObjectValue,
-    objs: OneIdObjectTypes[],
+async function iterateArrayValue(
+    recipeValue: ArrayValue,
+    array: unknown[],
     path: string,
     cb: Callbacks
 ): Promise<void> {
+    cb.array && cb.array({value: array, path});
+
+    for (let i = 0; i < array.length; ++i) {
+        await iterateRecipeValue(recipeValue.item, array[i], path.concat('.', `[${i}]`), cb);
+    }
+}
+
+async function iterateSetValue(
+    recipeValue: SetValue,
+    set: Set<unknown>,
+    path: string,
+    cb: Callbacks
+): Promise<void> {
+    cb.set && cb.set({value: set, path});
+
+    // Note: An integer for representing an element in the path is bad, because the index might
+    // change when the set is reordered (set is unordered in one, but ordered in javascript)
+    let i = 0;
+
+    for (const elem of set) {
+        await iterateRecipeValue(recipeValue.item, elem, path.concat('.', `[${i++}]`), cb);
+    }
+}
+
+async function iterateObjectValue(
+    recipeValue: ObjectValue,
+    obj: Record<string, unknown>,
+    path: string,
+    cb: Callbacks,
+    idObject = false
+): Promise<void> {
+    cb.object && cb.object({value: obj, path});
+
     for (const rule of recipeValue.rules) {
         const resolvedRule = resolveRuleInheritance(rule);
+        const property = obj[resolvedRule.itemprop];
 
-        if (resolvedRule.isId !== true) {
+        if (idObject && resolvedRule.isId !== true) {
             continue;
         }
 
-        const properties = objs.map(
-            obj => obj && (obj as unknown as Record<string, unknown>)[resolvedRule.itemprop]
+        if (property === undefined) {
+            continue;
+        }
+
+        await iterateRecipeValue(
+            resolvedRule.itemtype || {type: 'string'},
+            property,
+            path.length === 0 ? resolvedRule.itemprop : path.concat('.', resolvedRule.itemprop),
+            cb
         );
-
-        let iterate =
-            cb.objectProperty &&
-            cb.objectProperty(
-                {
-                    values: properties,
-                    path:
-                        path.length === 0
-                            ? resolvedRule.itemprop
-                            : path.concat('.', resolvedRule.itemprop)
-                },
-                resolvedRule.itemprop
-            );
-
-        if (iterate === undefined) {
-            iterate = !properties.some(value => value === undefined);
-        }
-
-        if (iterate) {
-            // eslint-disable-next-line no-await-in-loop
-            await iterateRecipeValue(
-                resolvedRule.itemtype || {type: 'string'},
-                properties,
-                path.length === 0 ? resolvedRule.itemprop : path.concat('.', resolvedRule.itemprop),
-                cb
-            );
-        }
-    }
-}
-
-async function iterateMap(
-    recipeValue: MapValue,
-    path: string,
-    maps: Array<Map<string, unknown>>,
-    cb: Callbacks
-): Promise<void> {
-    const keys = new Set<string>();
-
-    // Get union of all keys of all maps
-    for (const map of maps) {
-        for (const [key] of map) {
-            keys.add(key);
-        }
-    }
-
-    for (const key of keys) {
-        const values = [maps.map(m => m.get(key))];
-
-        let iterate =
-            cb.mapEntry &&
-            cb.mapEntry(
-                {
-                    values,
-                    path: path.length === 0 ? key : path.concat('.', key)
-                },
-                key
-            );
-
-        if (iterate === undefined) {
-            iterate = !values.some(value => value === undefined);
-        }
-
-        if (iterate) {
-            // eslint-disable-next-line no-await-in-loop
-            await iterateRecipeValue(
-                recipeValue.value,
-                [maps.map(m => m.get(key))],
-                path.length === 0 ? key : path.concat('.', key),
-                cb
-            );
-        }
     }
 }
