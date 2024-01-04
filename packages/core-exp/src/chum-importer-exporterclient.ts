@@ -43,7 +43,11 @@ import {createCryptoHash} from './system/crypto-helpers.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
 import type {AccessibleObject} from './util/determineAccessibleHashes.js';
-import {parseChildren} from './util/determineChildren.js';
+import {
+    determineChildren,
+    determineChildrenForIdObject,
+    parseChildren
+} from './util/determineChildren.js';
 import type {ChildObject} from './util/determineChildren.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
@@ -112,7 +116,10 @@ export class ExporterClient {
     }
 
     async fetchObject<T extends OneObjectTypes>(
-        hash: SHA256Hash<T>
+        hash: SHA256Hash<T>,
+        objExists?: (
+            hash: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
+        ) => Promise<boolean> | boolean
     ): Promise<AnyObjectCreation<T>> {
         MessageBus.send('debug', `[${this.ws.connId}] fetchObject for ${hash}`);
 
@@ -144,6 +151,19 @@ export class ExporterClient {
         // Chum: Reject incoming Access and Group objects
         if (REJECTED_TYPES.has(obj.$type$)) {
             throw createError('CIRF-GOR3', {obj});
+        }
+
+        // Checks if the children of this object exist
+        if (objExists) {
+            const children = await determineChildren(obj);
+
+            await Promise.all(
+                children.map(async child => {
+                    if (!(await objExists(child.hash))) {
+                        throw createError('TBD-CODE8', {obj});
+                    }
+                })
+            );
         }
 
         let result;
@@ -205,10 +225,17 @@ export class ExporterClient {
      * been received and saved, and apps waiting for certain objects to be saved can be sure
      * that the complete subtree for which the current object is the root is available.
      * @param {SHA256IdHash} idHash
+     * @param {Function} objExists - If specified this function is used to check if a child
+     * already exists. This is a parameter, so that the caller can implement it more efficient
+     * than using the "exists" function - e.g. by checking against a list of recently transferred
+     * objects
      * @returns {Promise<AnyObjectCreation>}
      */
     async fetchIdObject<T extends OneVersionedObjectTypes>(
-        idHash: SHA256IdHash<T>
+        idHash: SHA256IdHash<T>,
+        objExists?: (
+            hash: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
+        ) => Promise<boolean> | boolean
     ): Promise<IdFileCreation<T>> {
         MessageBus.send('debug', `[${this.ws.connId}] fetchIdObject for ${idHash}`);
 
@@ -240,6 +267,19 @@ export class ExporterClient {
         // Chum: Reject incoming Access and Group objects
         if (REJECTED_TYPES.has(obj.$type$)) {
             throw createError('CIRF-GOR3', {obj});
+        }
+
+        // Checks if the children of this object exist
+        if (objExists) {
+            const children = await determineChildrenForIdObject(obj);
+
+            await Promise.all(
+                children.map(async child => {
+                    if (!(await objExists(child.hash))) {
+                        throw createError('TBD-CODE9', {obj});
+                    }
+                })
+            );
         }
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store

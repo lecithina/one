@@ -9,11 +9,13 @@ import type {
     ObjectValue,
     OneIdObjectTypes,
     OneObjectTypes,
+    ReferenceToIdValue,
     ReferenceToObjValue,
     SetValue,
     ValueType
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
+import {getIdObject} from '../storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 /**
@@ -24,6 +26,11 @@ export interface StdArgs<T> {
     path: string;
 }
 
+export interface IterateOptions {
+    // Iterate into child objects (referenceToObj, referenceToId)
+    iterateChildObjects: boolean;
+}
+
 /**
  * Interface that must be implemented by the caller of iterateObjects.
  */
@@ -32,8 +39,9 @@ export interface Callbacks {
     integer?(args: StdArgs<number>): void;
     number?(args: StdArgs<number>): void;
     boolean?(args: StdArgs<boolean>): void;
-    referenceToObj?(args: StdArgs<SHA256Hash>, objs: OneObjectTypes): void;
-    referenceToId?(args: StdArgs<SHA256IdHash>): void;
+    // objs is specified if iterateChildObjects option is true
+    referenceToObj?(args: StdArgs<SHA256Hash>, obj?: OneObjectTypes): void;
+    referenceToId?(args: StdArgs<SHA256IdHash>, obj?: OneIdObjectTypes): void;
     referenceToClob?(args: StdArgs<SHA256Hash<CLOB>>): void;
     referenceToBlob?(args: StdArgs<SHA256Hash<BLOB>>): void;
     map?(args: StdArgs<Map<unknown, unknown>>): boolean;
@@ -50,25 +58,28 @@ export interface Callbacks {
  * Note:
  * - No type checks are performed. The whole iteration assumes it got an object that is
  *   well-formed according to the matching recipe
- * - We could make the iteration faster if only a subset of callbacks are specified: We could
+ * - We could make the iteration faster when only a subset of callbacks are specified: We could
  *   filter branches of the recipe that do not contain children of the specified type. For example
  *   if you only want to find the referenced objects, but there is also a very large array of
  *   string, you would avoid to iterate the array.
  *
  * @param {T} obj
  * @param {Callbacks} cb
+ * @param {IterateOptions} options
  * @returns {Promise<void>}
  */
 export async function iterateObject<T extends OneObjectTypes>(
     obj: T,
-    cb: Callbacks
+    cb: Callbacks,
+    options?: IterateOptions
 ): Promise<void> {
     const recipe = getRecipe(obj.$type$);
     await iterateObjectValue(
         {type: 'object', rules: recipe.rule},
         obj as unknown as Record<string, unknown>,
         '',
-        cb
+        cb,
+        options || {iterateChildObjects: true}
     );
 }
 
@@ -77,11 +88,13 @@ export async function iterateObject<T extends OneObjectTypes>(
  *
  * @param {T} obj
  * @param {Callbacks} cb
+ * @param {IterateOptions} options
  * @returns {Promise<void>}
  */
 export async function iterateIdObject<T extends OneIdObjectTypes>(
     obj: T,
-    cb: Callbacks
+    cb: Callbacks,
+    options?: IterateOptions
 ): Promise<void> {
     const recipe = getRecipe(obj.$type$);
     await iterateObjectValue(
@@ -89,7 +102,7 @@ export async function iterateIdObject<T extends OneIdObjectTypes>(
         obj as unknown as Record<string, unknown>,
         '',
         cb,
-        true
+        options || {iterateChildObjects: true}
     );
 }
 
@@ -99,7 +112,8 @@ async function iterateRecipeValue(
     recipeValue: ValueType,
     value: unknown,
     path: string,
-    cb: Callbacks
+    cb: Callbacks,
+    options: IterateOptions
 ): Promise<void> {
     const cbArgs = {value, path};
 
@@ -117,9 +131,10 @@ async function iterateRecipeValue(
             cb.boolean && cb.boolean(cbArgs as StdArgs<boolean>);
             break;
         case 'referenceToObj':
-            await iterateReferenceToObject(recipeValue, value as SHA256Hash, path, cb);
+            await iterateReferenceToObject(recipeValue, value as SHA256Hash, path, cb, options);
             break;
         case 'referenceToId':
+            await iterateReferenceToId(recipeValue, value as SHA256IdHash, path, cb, options);
             cb.referenceToId && cb.referenceToId(cbArgs as StdArgs<SHA256IdHash>);
             break;
         case 'referenceToClob':
@@ -129,19 +144,25 @@ async function iterateRecipeValue(
             cb.referenceToBlob && cb.referenceToBlob(cbArgs as StdArgs<SHA256Hash<BLOB>>);
             break;
         case 'map':
-            await iterateMapValue(recipeValue, value as Map<string, unknown>, path, cb);
+            await iterateMapValue(recipeValue, value as Map<string, unknown>, path, cb, options);
             break;
         case 'bag':
-            await iterateBagValue(recipeValue, value as unknown[], path, cb);
+            await iterateBagValue(recipeValue, value as unknown[], path, cb, options);
             break;
         case 'array':
-            await iterateArrayValue(recipeValue, value as unknown[], path, cb);
+            await iterateArrayValue(recipeValue, value as unknown[], path, cb, options);
             break;
         case 'set':
-            await iterateSetValue(recipeValue, value as Set<unknown>, path, cb);
+            await iterateSetValue(recipeValue, value as Set<unknown>, path, cb, options);
             break;
         case 'object':
-            await iterateObjectValue(recipeValue, value as Record<string, unknown>, path, cb);
+            await iterateObjectValue(
+                recipeValue,
+                value as Record<string, unknown>,
+                path,
+                cb,
+                options
+            );
             break;
         case 'stringifiable':
             cb.stringifiable && cb.stringifiable(cbArgs as StdArgs<string>);
@@ -153,31 +174,70 @@ async function iterateReferenceToObject(
     _recipeValue: ReferenceToObjValue,
     hash: SHA256Hash,
     path: string,
-    cb: Callbacks
+    cb: Callbacks,
+    options: IterateOptions
 ): Promise<void> {
-    const obj = await getObject(hash);
-    const recipe = getRecipe(obj.$type$);
+    if (options.iterateChildObjects) {
+        const obj = await getObject(hash);
+        const recipe = getRecipe(obj.$type$);
 
-    cb.referenceToObj && cb.referenceToObj({value: hash, path}, obj);
+        cb.referenceToObj && cb.referenceToObj({value: hash, path}, obj);
 
-    await iterateObjectValue(
-        {type: 'object', rules: recipe.rule},
-        obj as unknown as Record<string, unknown>,
-        path,
-        cb
-    );
+        await iterateObjectValue(
+            {type: 'object', rules: recipe.rule},
+            obj as unknown as Record<string, unknown>,
+            path,
+            cb,
+            options
+        );
+    } else {
+        cb.referenceToObj && cb.referenceToObj({value: hash, path});
+    }
+}
+
+async function iterateReferenceToId(
+    _recipeValue: ReferenceToIdValue,
+    idHash: SHA256IdHash,
+    path: string,
+    cb: Callbacks,
+    options: IterateOptions
+): Promise<void> {
+    if (options.iterateChildObjects) {
+        const obj = await getIdObject(idHash);
+        const recipe = getRecipe(obj.$type$);
+
+        cb.referenceToId && cb.referenceToId({value: idHash, path}, obj);
+
+        await iterateObjectValue(
+            {type: 'object', rules: recipe.rule},
+            obj as unknown as Record<string, unknown>,
+            path,
+            cb,
+            options,
+            true
+        );
+    } else {
+        cb.referenceToId && cb.referenceToId({value: idHash, path});
+    }
 }
 
 async function iterateMapValue(
     recipeValue: MapValue,
     map: Map<unknown, unknown>,
     path: string,
-    cb: Callbacks
+    cb: Callbacks,
+    options: IterateOptions
 ): Promise<void> {
     cb.map && cb.map({value: map, path});
 
     for (const [key, value] of map) {
-        await iterateRecipeValue(recipeValue.value, value, path.concat('.', String(key)), cb);
+        await iterateRecipeValue(
+            recipeValue.value,
+            value,
+            path.concat('.', String(key)),
+            cb,
+            options
+        );
     }
 }
 
@@ -185,7 +245,8 @@ async function iterateBagValue(
     recipeValue: BagValue,
     bag: unknown[],
     path: string,
-    cb: Callbacks
+    cb: Callbacks,
+    options: IterateOptions
 ): Promise<void> {
     cb.bag && cb.bag({value: bag, path});
 
@@ -193,7 +254,7 @@ async function iterateBagValue(
     // change when the bag is reordered (bag is unordered)
 
     for (let i = 0; i < bag.length; ++i) {
-        await iterateRecipeValue(recipeValue.item, bag[i], path.concat('.', `[${i}]`), cb);
+        await iterateRecipeValue(recipeValue.item, bag[i], path.concat('.', `[${i}]`), cb, options);
     }
 }
 
@@ -201,12 +262,19 @@ async function iterateArrayValue(
     recipeValue: ArrayValue,
     array: unknown[],
     path: string,
-    cb: Callbacks
+    cb: Callbacks,
+    options: IterateOptions
 ): Promise<void> {
     cb.array && cb.array({value: array, path});
 
     for (let i = 0; i < array.length; ++i) {
-        await iterateRecipeValue(recipeValue.item, array[i], path.concat('.', `[${i}]`), cb);
+        await iterateRecipeValue(
+            recipeValue.item,
+            array[i],
+            path.concat('.', `[${i}]`),
+            cb,
+            options
+        );
     }
 }
 
@@ -214,7 +282,8 @@ async function iterateSetValue(
     recipeValue: SetValue,
     set: Set<unknown>,
     path: string,
-    cb: Callbacks
+    cb: Callbacks,
+    options: IterateOptions
 ): Promise<void> {
     cb.set && cb.set({value: set, path});
 
@@ -223,7 +292,7 @@ async function iterateSetValue(
     let i = 0;
 
     for (const elem of set) {
-        await iterateRecipeValue(recipeValue.item, elem, path.concat('.', `[${i++}]`), cb);
+        await iterateRecipeValue(recipeValue.item, elem, path.concat('.', `[${i++}]`), cb, options);
     }
 }
 
@@ -232,6 +301,7 @@ async function iterateObjectValue(
     obj: Record<string, unknown>,
     path: string,
     cb: Callbacks,
+    options: IterateOptions,
     idObject = false
 ): Promise<void> {
     cb.object && cb.object({value: obj, path});
@@ -252,7 +322,8 @@ async function iterateObjectValue(
             resolvedRule.itemtype || {type: 'string'},
             property,
             path.length === 0 ? resolvedRule.itemprop : path.concat('.', resolvedRule.itemprop),
-            cb
+            cb,
+            options
         );
     }
 }

@@ -70,7 +70,9 @@ async function fetchIdObjectWithChildren(
     MessageBus.send('debug', `[${connId}] children for ${idHash}: ${JSON.stringify(children)}`);
 
     await fetchChildren(client, children.reverse());
-    await client.fetchIdObject(idHash);
+    await client.fetchIdObject(idHash, h => {
+        return children.find(elem => h === elem.hash) !== undefined;
+    });
 }
 
 async function fetchObjectWithChildren(
@@ -89,11 +91,15 @@ async function fetchObjectWithChildren(
     MessageBus.send('debug', `[${connId}] children for ${hash}: ${JSON.stringify(children)}`);
 
     await fetchChildren(client, children.reverse());
-    await client.fetchObject(hash);
+    await client.fetchObject(hash, h => {
+        return children.find(elem => h === elem.hash) !== undefined;
+    });
 }
 
 async function fetchChildren(client: ExporterClient, children: ChildObject[]): Promise<void> {
-    for (const child of children) {
+    for (let i = 0; i < children.length; ++i) {
+        const child = children[i];
+
         if (await exists(child.hash)) {
             continue;
         }
@@ -105,12 +111,20 @@ async function fetchChildren(client: ExporterClient, children: ChildObject[]): P
             case 'clob':
                 await client.fetchCLOB(child.hash);
                 break;
-            case 'id':
-                await client.fetchIdObject(child.hash);
+            case 'id': {
+                const previousChildren = children;
+                await client.fetchIdObject(child.hash, h => {
+                    return previousChildren.findIndex(elem => h === elem.hash) < i;
+                });
                 break;
-            case 'object':
-                await client.fetchObject(child.hash);
+            }
+            case 'object': {
+                const previousChildren = children;
+                await client.fetchObject(child.hash, h => {
+                    return previousChildren.findIndex(elem => h === elem.hash) < i;
+                });
                 break;
+            }
             default:
                 throw createError('TBD-CODE2');
         }
