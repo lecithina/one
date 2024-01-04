@@ -44,7 +44,7 @@ import {MESSAGE_TYPES} from './chum-base.js';
 import {ExporterClient} from './chum-importer-exporterclient.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
-import type {BLOB, CLOB} from './recipes.js';
+import type {BLOB, CLOB, OneObjectTypes} from './recipes.js';
 import {exists} from './system/storage-base.js';
 import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
 import type {ChildObject} from './util/determineChildren.js';
@@ -70,9 +70,10 @@ async function fetchIdObjectWithChildren(
     MessageBus.send('debug', `[${connId}] children for ${idHash}: ${JSON.stringify(children)}`);
 
     await fetchChildren(client, children.reverse());
-    await client.fetchIdObject(idHash, h => {
-        return children.find(elem => h === elem.hash) !== undefined;
-    });
+    await client.fetchIdObject(
+        idHash,
+        createCheckIfChildHashInRangeFunction(children, 0, children.length)
+    );
 }
 
 async function fetchObjectWithChildren(
@@ -91,9 +92,10 @@ async function fetchObjectWithChildren(
     MessageBus.send('debug', `[${connId}] children for ${hash}: ${JSON.stringify(children)}`);
 
     await fetchChildren(client, children.reverse());
-    await client.fetchObject(hash, h => {
-        return children.find(elem => h === elem.hash) !== undefined;
-    });
+    await client.fetchObject(
+        hash,
+        createCheckIfChildHashInRangeFunction(children, 0, children.length)
+    );
 }
 
 async function fetchChildren(client: ExporterClient, children: ChildObject[]): Promise<void> {
@@ -112,17 +114,17 @@ async function fetchChildren(client: ExporterClient, children: ChildObject[]): P
                 await client.fetchCLOB(child.hash);
                 break;
             case 'id': {
-                const previousChildren = children;
-                await client.fetchIdObject(child.hash, h => {
-                    return previousChildren.findIndex(elem => h === elem.hash) < i;
-                });
+                await client.fetchIdObject(
+                    child.hash,
+                    createCheckIfChildHashInRangeFunction(children, 0, i)
+                );
                 break;
             }
             case 'object': {
-                const previousChildren = children;
-                await client.fetchObject(child.hash, h => {
-                    return previousChildren.findIndex(elem => h === elem.hash) < i;
-                });
+                await client.fetchObject(
+                    child.hash,
+                    createCheckIfChildHashInRangeFunction(children, 0, i)
+                );
                 break;
             }
             default:
@@ -209,4 +211,26 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     } finally {
         exporterClient.stop();
     }
+}
+
+/**
+ * Returns a function that checks if the hash is part od the range in children array.
+ *
+ * This is used as quick way to see if the requested hash was part of the already requested
+ * objects, because then it is at a position before the current element.
+ *
+ * @param {ChildObject[]} children
+ * @param {number} start - inclusive
+ * @param {number} end - exclusive
+ * @returns {(hash: (SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash)) => boolean}
+ */
+function createCheckIfChildHashInRangeFunction(
+    children: ChildObject[],
+    start: number,
+    end: number
+): (hash: SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash) => boolean {
+    return hash => {
+        const foundIndex = children.findIndex(elem => hash === elem.hash);
+        return foundIndex >= start && foundIndex < end;
+    };
 }
