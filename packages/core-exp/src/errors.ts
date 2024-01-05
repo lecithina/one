@@ -448,6 +448,7 @@ const ERRORS = {
     'USC-CAOH1': 'Function checkAllObjectHashes is already running (once is enough)',
 
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
+    'UTC-EIDHASH': 'Value "$thing" is not a SHA-256 hash (ID)',
     'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing',
 
     'URC-EREF': 'Value "$thing" is not a ONE Reference object',
