@@ -625,7 +625,7 @@ export async function readTextFileSection(
     length: number,
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
-    if (!isString(filename) || !isInteger(offset) || !isInteger(length)) {
+    if (!isString(filename) || !isInteger(offset) || !isInteger(length) || length < 0) {
         throw createError('SB-RASEC1', {filename, type, offset, length});
     }
 
@@ -639,6 +639,8 @@ export async function readTextFileSection(
         if (-offset > contents.length) {
             throw createError('SB-RASEC4', {filename, type, offset, length, size: contents.length});
         }
+
+        return contents.slice(offset, contents.length - offset + length);
     } else if (offset + length > contents.length) {
         throw createError('SB-RASEC5', {filename, type, offset, length, size: contents.length});
     }
