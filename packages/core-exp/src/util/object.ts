@@ -66,6 +66,9 @@ export const ID_OBJECT_ATTR = 'data-id-object="true"';
  */
 export const ID_OBJ_MICRODATA_START = `<div ${ID_OBJECT_ATTR} itemscope itemtype="//refin.io/`;
 
+// "<div ".length
+const ID_ATTR_POS = 5;
+
 /**
  * A helper function that takes a ONE object microdata string and returns `true` if the
  * microdata represents an ID object, `false` otherwise.
@@ -74,7 +77,7 @@ export const ID_OBJ_MICRODATA_START = `<div ${ID_OBJECT_ATTR} itemscope itemtype
  * @returns {boolean}
  */
 export function isIdObjMicrodata(html: string): boolean {
-    return html.substr(5, ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
+    return html.slice(ID_ATTR_POS, ID_ATTR_POS + ID_OBJECT_ATTR.length) === ID_OBJECT_ATTR;
 }
 
 /**

@@ -143,7 +143,10 @@ export function findAllReferenceHashes(
         // Sanity check: match the next fixed part of the string. OPTIONAL - this could be moved
         // behind a flag for "development" builds, any data created with one.core should never
         // trigger an error.
-        if (microdata.substr(sanityCheckFrom, sanityCheckSubStrLen) !== 'data-type="') {
+        if (
+            microdata.slice(sanityCheckFrom, sanityCheckFrom + sanityCheckSubStrLen) !==
+            'data-type="'
+        ) {
             throw createError('MIMP-FRH1', {
                 itemprop,
                 position: dataTypeBegin + itemprop.length,
@@ -172,7 +175,7 @@ export function findAllReferenceHashes(
 
         // <a itemprop="${propertyName}" data-type="${linkType}" href="${hash}">${hash}</a>
         //                                                             ^^^^^^^ <= substring
-        const hash = microdata.substr(hashStart, 64) as SHA256Hash | SHA256IdHash;
+        const hash = microdata.slice(hashStart, hashStart + 64) as SHA256Hash | SHA256IdHash;
 
         if (!isHash(hash)) {
             throw createError('MIMP-FRH5', {itemprop, position: hashStart, microdata});
