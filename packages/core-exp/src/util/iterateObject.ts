@@ -135,7 +135,6 @@ async function iterateRecipeValue(
             break;
         case 'referenceToId':
             await iterateReferenceToId(recipeValue, value as SHA256IdHash, path, cb, options);
-            cb.referenceToId && cb.referenceToId(cbArgs as StdArgs<SHA256IdHash>);
             break;
         case 'referenceToClob':
             cb.referenceToClob && cb.referenceToClob(cbArgs as StdArgs<SHA256Hash<CLOB>>);
