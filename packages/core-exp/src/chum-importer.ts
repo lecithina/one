@@ -192,6 +192,7 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 } else if (rootObject.type === 'id') {
                     await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, ws.connId);
                 } else {
+                    // noinspection ExceptionCaughtLocallyJS
                     throw createError('TBD-CODE3');
                 }
             }
