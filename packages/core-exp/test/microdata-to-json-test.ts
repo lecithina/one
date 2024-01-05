@@ -10,6 +10,7 @@ import {SYSTEM} from '../lib/system/platform.js';
 import * as ObjectUtils from '../lib/util/object.js';
 import {ID_OBJ_MICRODATA_START} from '../lib/util/object.js';
 import {stringify} from '../lib/util/sorted-stringify.js';
+import {isIdObjMicrodata} from '../lib/util/object.js';
 
 import * as TestTypes from './_register-types.js';
 
@@ -79,9 +80,14 @@ describe('Microdata to JSON conversion tests', () => {
     });
 
     it('should convert microdata of type "OneTest$Email" to a JS object', () => {
-        const idMicrodata = convertObjToIdMicrodata(convertMicrodataToObject(microdata));
+        const obj = convertMicrodataToObject(microdata);
+        const idMicrodata = convertObjToIdMicrodata(obj);
 
         expect(idMicrodata).to.contain(ID_OBJ_MICRODATA_START);
+        expect(
+            isIdObjMicrodata(idMicrodata),
+            'isIdObjMicrodata() does not recognize that this is ID-microdata'
+        ).to.be.true;
 
         const json2 = convertMicrodataToJSON(idMicrodata);
 
