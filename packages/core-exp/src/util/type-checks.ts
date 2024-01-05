@@ -215,7 +215,7 @@ export function ensureIdHash<T extends OneVersionedObjectTypes = any>(
         return thing as SHA256IdHash<T>;
     }
 
-    throw createError('UTC-EHASH', {thing});
+    throw createError('UTC-EIDHASH', {thing});
 }
 
 /**
