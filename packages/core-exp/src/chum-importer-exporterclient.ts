@@ -1,0 +1,404 @@
+/**
+ * @author Michael Hasenstein <hasenstein@yahoo.com>
+ * @copyright REFINIO GmbH 2018
+ * @license CC-BY-NC-SA-2.5; portions MIT License
+ * @version 0.0.1
+ */
+
+/**
+ * @private
+ * @module
+ */
+
+import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
+
+import type {GetAccessibleRootsOptions} from './chum-base.js';
+import {MESSAGE_TYPES} from './chum-base.js';
+import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
+import {mergeCRDTData} from './crdt.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
+import {isVersionedObject} from './object-recipes.js';
+import type {
+    BLOB,
+    CLOB,
+    CRDTMetaData,
+    OneCrdtObjectTypes,
+    OneObjectTypeNames,
+    OneObjectTypes,
+    OneUnversionedObjectTypes,
+    OneVersionedObjectTypes
+} from './recipes.js';
+import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
+import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
+import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects.js';
+import type {IdFileCreation} from './storage-versioned-objects.js';
+import {
+    idObjEvent,
+    storeVersionedObjectOmitVersionMap,
+    storeVersionedObjectWithMicrodata
+} from './storage-versioned-objects.js';
+import {createCryptoHash} from './system/crypto-helpers.js';
+import {writeUTF8TextFile} from './system/storage-base.js';
+import {parseAccessibleObjects} from './util/determine-accessible-hashes.js';
+import type {AccessibleObject} from './util/determine-accessible-hashes.js';
+import {
+    determineChildren,
+    determineChildrenForIdObject,
+    parseChildren
+} from './util/determine-children.js';
+import type {ChildObject} from './util/determine-children.js';
+import type {AnyFunction} from './util/function.js';
+import {createRethrowingAsyncErrorWrapper} from './util/function.js';
+import {isIdObjMicrodata} from './util/object.js';
+import {isString} from './util/type-checks-basic.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {isFileCreationResult} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+
+const MessageBus = createMessageBus('chum-importer-request-functions');
+
+// HACK
+// https://github.com/refinio/one.core/issues/86
+// Chum: Reject incoming Access and Group objects
+const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set(['Access', 'IdAccess', 'Group']);
+
+export class ExporterClient {
+    private readonly ws: WebsocketPromisifierAPI;
+    private readonly services: Array<[number, AnyFunction]>;
+
+    onError?: (err: Error) => void;
+    onBlobStored?: (hash: SHA256Hash<BLOB>) => void;
+    onClobStored?: (hash: SHA256Hash<CLOB>) => void;
+    onObjectStored?: (hash: SHA256Hash) => void;
+    onIdObjectStored?: (hash: SHA256IdHash) => void;
+
+    onNewAccessibleRoot?: () => void;
+
+    constructor(ws: WebsocketPromisifierAPI) {
+        this.ws = ws;
+        this.services = [[MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, this.handleNewAccessibleRoot]];
+    }
+
+    get connId(): number {
+        return this.ws.connId;
+    }
+
+    start(): void {
+        const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper((error: Error) => {
+            this.onError && this.onError(error);
+        });
+
+        for (const [serviceId, serviceFn] of this.services) {
+            this.ws.addService(serviceId, serviceFnErrorWrapper(serviceFn.bind(this)));
+        }
+    }
+
+    stop(): void {
+        for (const [serviceId] of this.services) {
+            this.ws.removeService(serviceId);
+        }
+    }
+
+    async sendFin(): Promise<void> {
+        await this.ws.send(MESSAGE_TYPES.FIN);
+    }
+
+    async getAccessibleRoots(options?: GetAccessibleRootsOptions): Promise<AccessibleObject[]> {
+        return parseAccessibleObjects(
+            await this.ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, options)
+        );
+    }
+
+    async getObjectChildren(hash: SHA256Hash): Promise<ChildObject[]> {
+        return parseChildren(await this.ws.send(MESSAGE_TYPES.GET_OBJECT_CHILDREN, hash));
+    }
+
+    async getIdObjectChildren(idHash: SHA256IdHash): Promise<ChildObject[]> {
+        return parseChildren(await this.ws.send(MESSAGE_TYPES.GET_ID_OBJECT_CHILDREN, idHash));
+    }
+
+    async fetchObject<T extends OneObjectTypes>(
+        hash: SHA256Hash<T>,
+        objExists?: (
+            h: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
+        ) => Promise<boolean> | boolean
+    ): Promise<AnyObjectCreation<T>> {
+        MessageBus.send('debug', `[${this.ws.connId}] fetchObject for ${hash}`);
+
+        const microdata = await this.ws.send(MESSAGE_TYPES.GET_OBJECT, hash);
+
+        if (!isString(microdata)) {
+            throw createError('CIEC-FO1', {type: typeof microdata});
+        }
+
+        // We check that we were told the correct hash. We don't use the hash that we could get back
+        // from the save-to-storage function because if the hash doesn't match we don't want to
+        // write the object in the first place!
+        const calculatedHash = await createCryptoHash(microdata);
+
+        if (calculatedHash !== hash) {
+            throw createError('CIEC-FO2', {hash, calculatedHash});
+        }
+
+        // Instead of storing the string directly we convert the microdata to Javascript object
+        // form. This step ensures that the microdata really is a syntactically correct ONE
+        // object.
+        // This operation throws an Error (object) if it cannot completely parse the
+        // microdata to the last character, which leads to a rejected promise - so we don't
+        // need to add any additional "if"-checks.
+        const obj = convertMicrodataToObject(microdata) as T;
+
+        // HACK
+        // https://github.com/refinio/one.core/issues/86
+        // Chum: Reject incoming Access and Group objects
+        if (REJECTED_TYPES.has(obj.$type$)) {
+            throw createError('CIEC-FO3', {obj});
+        }
+
+        // Checks if the children of this object exist
+        if (objExists) {
+            const children = await determineChildren(obj, false);
+
+            await Promise.all(
+                children.map(async child => {
+                    if (!(await objExists(child.hash))) {
+                        throw createError('CIEC-FO4', {dep: child.hash, obj});
+                    }
+                })
+            );
+        }
+
+        let result;
+
+        // CRDT Case
+        if (isCrdtObject(obj)) {
+            // Request the CRDT metaobject and write the merged result in the version map
+            const metaObj = await this.fetchCrdtMetaObject(
+                hash as SHA256Hash<typeof obj>,
+                obj.$type$
+            );
+
+            // We need to do this without any chum interaction in between, because it is
+            // imperative, that either both writes happen, or none. This is not completely
+            // foolproof, but it is better than the version before, that first wrote the object
+            // and then requested the metaobject
+            const objHash = await storeVersionedObjectOmitVersionMap(
+                obj,
+                microdata,
+                hash as SHA256Hash<OneVersionedObjectTypes>
+            );
+            const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
+
+            // Create a fake object creation result
+            // The object was written with the specified hash, but it was not added to the
+            // version map with the specified id hash. Instead, the new version was written with
+            // a different hash (merge result). But we have to return it like this, so that
+            // the AtoB and BtoA lists are equal on both sides.
+            result = {
+                obj: obj,
+                hash: objHash,
+                idHash: metaObjResult.idHash,
+                status: metaObjResult.status,
+                timestamp: metaObjResult.timestamp
+            };
+        } else if (isVersionedObject(obj)) {
+            result = await storeVersionedObjectWithMicrodata(
+                obj,
+                microdata,
+                hash as SHA256Hash<OneVersionedObjectTypes>
+            );
+        } else {
+            result = await storeUnversionedObjectWithMicrodata(
+                obj,
+                microdata,
+                hash as SHA256Hash<OneUnversionedObjectTypes>
+            );
+        }
+
+        this.onObjectStored && this.onObjectStored(hash);
+
+        return result as AnyObjectCreation<T>;
+    }
+
+    /**
+     * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
+     * objects linked by the current object have been saved before saving it too. This avoids
+     * broken links to non-existing objects should the transfers be interrupted before all have
+     * been received and saved, and apps waiting for certain objects to be saved can be sure
+     * that the complete subtree for which the current object is the root is available.
+     * @param {SHA256IdHash} idHash
+     * @param {Function} objExists - If specified this function is used to check if a child
+     * already exists. This is a parameter, so that the caller can implement it more efficient
+     * than using the "exists" function - e.g. by checking against a list of recently transferred
+     * objects
+     * @returns {Promise<AnyObjectCreation>}
+     */
+    async fetchIdObject<T extends OneVersionedObjectTypes>(
+        idHash: SHA256IdHash<T>,
+        objExists?: (
+            hash: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
+        ) => Promise<boolean> | boolean
+    ): Promise<IdFileCreation<T>> {
+        MessageBus.send('debug', `[${this.ws.connId}] fetchIdObject for ${idHash}`);
+
+        const microdata = await this.ws.send(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
+
+        if (!isString(microdata)) {
+            throw createError('CIEC-FIDO1', {type: typeof microdata});
+        }
+
+        // We check that we were told the correct hash. We don't use the hash that we could get back
+        // from the save-to-storage function because if the hash doesn't match we don't want to
+        // write the object in the first place!
+        const calculatedHash = (await createCryptoHash(microdata)) as unknown as SHA256IdHash<T>;
+
+        if (calculatedHash !== idHash) {
+            throw createError('CIEC-FIDO2', {idHash, calculatedHash});
+        }
+
+        // Instead of storing the string directly we convert the microdata to Javascript object
+        // form. This step ensures that the microdata really is a syntactically correct ONE
+        // object.
+        // This operation throws an Error (object) if it cannot completely parse the
+        // microdata to the last character, which leads to a rejected promise - so we don't
+        // need to add any additional "if"-checks.
+        const obj = convertIdMicrodataToObject(microdata) as T;
+
+        // HACK
+        // https://github.com/refinio/one.core/issues/86
+        // Chum: Reject incoming Access and Group objects
+        if (REJECTED_TYPES.has(obj.$type$)) {
+            throw createError('CIEC-FIDO3', {obj});
+        }
+
+        // Checks if the children of this object exist
+        if (objExists) {
+            const children = await determineChildrenForIdObject(obj, false);
+
+            await Promise.all(
+                children.map(async child => {
+                    if (!(await objExists(child.hash))) {
+                        throw createError('CIEC-FIDO4', {obj});
+                    }
+                })
+            );
+        }
+
+        // Once all referenced/linked sub-objects have been stored it is finally okay to store
+        // the object.
+        const result = {
+            idHash,
+            status: await writeUTF8TextFile(microdata, idHash)
+        };
+
+        await reverseMapUpdaterForIdObject(obj, result);
+
+        this.onIdObjectStored && this.onIdObjectStored(idHash);
+        idObjEvent.dispatch(result);
+
+        return result;
+    }
+
+    /**
+     * Request a BLOB file by hash.
+     * @param {SHA256Hash} hash
+     * @returns {Promise<FileCreation>}
+     */
+    async fetchBLOB(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>> {
+        MessageBus.send('debug', `[${this.ws.connId}] fetchBlob for ${hash}`);
+
+        const result = await this.fetchBLOBorCLOB(hash, false);
+        this.onBlobStored && this.onBlobStored(result.hash);
+        return result;
+    }
+
+    /**
+     * Request a CLOB (UTF-8) file by hash.
+     * @param {SHA256Hash} hash
+     * @returns {Promise<FileCreation>}
+     */
+    async fetchCLOB(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
+        MessageBus.send('debug', `[${this.ws.connId}] fetchClob for ${hash}`);
+
+        const result = await this.fetchBLOBorCLOB(hash, true);
+        this.onClobStored && this.onClobStored(result.hash);
+        return result;
+    }
+
+    private async fetchCrdtMetaObject<T extends OneCrdtObjectTypes>(
+        hash: SHA256Hash<T>,
+        crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
+    ): Promise<CRDTMetaData<T>> {
+        MessageBus.send('debug', `[${this.ws.connId}] fetchCrdtMetaObject for ${hash}`);
+
+        const microdataMetaObj = await this.ws.send(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
+
+        if (!isString(microdataMetaObj)) {
+            throw createError('CIEC-FMD1', {type: typeof microdataMetaObj});
+        }
+
+        // Instead of storing the string directly we convert the microdata to Javascript object
+        // form. This step ensures that the microdata really is a syntactically correct ONE
+        // object.
+        // This operation throws an Error (object) if it cannot completely parse the
+        // microdata to the last character, which leads to a rejected promise - so we don't
+        // need to add any additional "if"-checks.
+
+        const metaObj = (
+            isIdObjMicrodata(microdataMetaObj)
+                ? convertIdMicrodataToObject(microdataMetaObj)
+                : convertMicrodataToObject(microdataMetaObj)
+        ) as T;
+
+        if (!isCrdtMetaObjectForCrdtObjectTypeName(metaObj, crdtTypeName)) {
+            throw createError('CIEC-FMD2');
+        }
+
+        // This 'as' cast is weird. It should in theory work to directly cast to
+        // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
+        // necessary altogether ...
+        return metaObj as unknown as CRDTMetaData<T>;
+    }
+
+    private async fetchBLOBorCLOB<T extends boolean>(
+        hash: SHA256Hash<T extends true ? CLOB : BLOB>,
+        clob: T
+    ): Promise<FileCreation<T extends true ? CLOB : BLOB>> {
+        MessageBus.send(
+            'debug',
+            `[${this.ws.connId}] fetch[C|B]lob for ${hash} (CLOB flag: ${!!clob})`
+        );
+
+        // TODO Prevent misuse - no sending of text files as BLOB, no sending of ONE object
+        //  microdata (at all)
+
+        // Default: undefined, which leads to binary streams (ArrayBuffer chunks)
+        let encoding;
+
+        if (clob) {
+            encoding = 'utf8';
+        }
+
+        const blobResult = await this.ws.send(MESSAGE_TYPES.GET_BLOB, hash, encoding);
+
+        if (!isFileCreationResult(blobResult)) {
+            throw createError('CIEC-FBL1', {blobResult});
+        }
+
+        if (blobResult.hash !== hash) {
+            // TODO: Remove file? Probably better only do so after user confirmation in case
+            //  they want to look at what exactly is wrong. Quietly removing the evidence - bad.
+            throw createError('CIEC-FBL2', {hash, resultHash: blobResult.hash});
+        }
+
+        // Type cast: Force acceptance that we checked the type (thoroughly). We only
+        // did not check if there are additional properties - they don't matter.
+        return blobResult as FileCreation<T extends true ? CLOB : BLOB>;
+    }
+
+    private handleNewAccessibleRoot(): void {
+        this.onNewAccessibleRoot && this.onNewAccessibleRoot();
+    }
+}
