@@ -72,8 +72,8 @@ function getAllowedTypesFromRule(
 
 /**
  * Function to check storage integrity of storage space "objects". It iterates over all files
- * and checks if all linked hashs exist and are readable, and if all links have the correct tyoe
- * asked for in the recipe.
+ * and checks if all linked hashes exist and are readable, and if all links have the correct
+ * tyoe asked for in the recipe.
  * @static
  * @param {function(string):undefined} [onProblemCb]
  * @param {function(StorageCheckStatistics):undefined} [onProgressCb]

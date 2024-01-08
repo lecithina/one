@@ -306,7 +306,7 @@ describe('Storage reverse map test', () => {
         // stored under expectedOneTest$Email IdHash
         const expectedEmailVersionMapObj = expectedEmailObjHash + '\n';
 
-        expect((actualVersionMaps.get(expectedEmailIdHash) as any).substr(17)).to.equal(
+        expect((actualVersionMaps.get(expectedEmailIdHash) as any).slice(17)).to.equal(
             expectedEmailVersionMapObj
         );
 
