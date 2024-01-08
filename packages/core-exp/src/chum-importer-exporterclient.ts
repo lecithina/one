@@ -81,6 +81,10 @@ export class ExporterClient {
         this.services = [[MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, this.handleNewAccessibleRoot]];
     }
 
+    get connId(): number {
+        return this.ws.connId;
+    }
+
     start(): void {
         const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper((error: Error) => {
             this.onError && this.onError(error);
@@ -126,7 +130,7 @@ export class ExporterClient {
         const microdata = await this.ws.send(MESSAGE_TYPES.GET_OBJECT, hash);
 
         if (!isString(microdata)) {
-            throw createError('CIRF-GOR1', {type: typeof microdata});
+            throw createError('CIEC-FO1', {type: typeof microdata});
         }
 
         // We check that we were told the correct hash. We don't use the hash that we could get back
@@ -135,7 +139,7 @@ export class ExporterClient {
         const calculatedHash = await createCryptoHash(microdata);
 
         if (calculatedHash !== hash) {
-            throw createError('CIRF-GOR2', {hash, calculatedHash});
+            throw createError('CIEC-FO2', {hash, calculatedHash});
         }
 
         // Instead of storing the string directly we convert the microdata to Javascript object
@@ -150,7 +154,7 @@ export class ExporterClient {
         // https://github.com/refinio/one.core/issues/86
         // Chum: Reject incoming Access and Group objects
         if (REJECTED_TYPES.has(obj.$type$)) {
-            throw createError('CIRF-GOR3', {obj});
+            throw createError('CIEC-FO3', {obj});
         }
 
         // Checks if the children of this object exist
@@ -160,7 +164,7 @@ export class ExporterClient {
             await Promise.all(
                 children.map(async child => {
                     if (!(await objExists(child.hash))) {
-                        throw createError('TBD-CODE8', {obj});
+                        throw createError('CIEC-FO4', {dep: child.hash, obj});
                     }
                 })
             );
@@ -242,7 +246,7 @@ export class ExporterClient {
         const microdata = await this.ws.send(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
 
         if (!isString(microdata)) {
-            throw createError('CIRF-GOR1', {type: typeof microdata});
+            throw createError('CIEC-FIDO1', {type: typeof microdata});
         }
 
         // We check that we were told the correct hash. We don't use the hash that we could get back
@@ -251,7 +255,7 @@ export class ExporterClient {
         const calculatedHash = (await createCryptoHash(microdata)) as unknown as SHA256IdHash<T>;
 
         if (calculatedHash !== idHash) {
-            throw createError('CIRF-GOR2', {idHash, calculatedHash});
+            throw createError('CIEC-FIDO2', {idHash, calculatedHash});
         }
 
         // Instead of storing the string directly we convert the microdata to Javascript object
@@ -266,7 +270,7 @@ export class ExporterClient {
         // https://github.com/refinio/one.core/issues/86
         // Chum: Reject incoming Access and Group objects
         if (REJECTED_TYPES.has(obj.$type$)) {
-            throw createError('CIRF-GOR3', {obj});
+            throw createError('CIEC-FIDO3', {obj});
         }
 
         // Checks if the children of this object exist
@@ -276,7 +280,7 @@ export class ExporterClient {
             await Promise.all(
                 children.map(async child => {
                     if (!(await objExists(child.hash))) {
-                        throw createError('TBD-CODE9', {obj});
+                        throw createError('CIEC-FIDO4', {obj});
                     }
                 })
             );
@@ -332,7 +336,7 @@ export class ExporterClient {
         const microdataMetaObj = await this.ws.send(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
 
         if (!isString(microdataMetaObj)) {
-            throw createError('CIRF-GOR4', {type: typeof microdataMetaObj});
+            throw createError('CIEC-FMD1', {type: typeof microdataMetaObj});
         }
 
         // Instead of storing the string directly we convert the microdata to Javascript object
@@ -348,13 +352,14 @@ export class ExporterClient {
                 : convertMicrodataToObject(microdataMetaObj)
         ) as T;
 
-        if (isCrdtMetaObjectForCrdtObjectTypeName(metaObj, crdtTypeName)) {
-            // This 'as' cast is weird. It should in theory work to directly cast to
-            // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
-            // necessary altogether ...
-            return metaObj as unknown as CRDTMetaData<T>;
+        if (!isCrdtMetaObjectForCrdtObjectTypeName(metaObj, crdtTypeName)) {
+            throw createError('CIEC-FMD2');
         }
-        throw createError('CIRF-GOR5');
+
+        // This 'as' cast is weird. It should in theory work to directly cast to
+        // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
+        // necessary altogether ...
+        return metaObj as unknown as CRDTMetaData<T>;
     }
 
     private async fetchBLOBorCLOB<T extends boolean>(
@@ -379,13 +384,13 @@ export class ExporterClient {
         const blobResult = await this.ws.send(MESSAGE_TYPES.GET_BLOB, hash, encoding);
 
         if (!isFileCreationResult(blobResult)) {
-            throw createError('CIRF-GBR1', {blobResult});
+            throw createError('CIEC-FBL1', {blobResult});
         }
 
         if (blobResult.hash !== hash) {
             // TODO: Remove file? Probably better only do so after user confirmation in case
             //  they want to look at what exactly is wrong. Quietly removing the evidence - bad.
-            throw createError('CIRF-GBR2', {hash, resultHash: blobResult.hash});
+            throw createError('CIEC-FBL2', {hash, resultHash: blobResult.hash});
         }
 
         // Type cast: Force acceptance that we checked the type (thoroughly). We only

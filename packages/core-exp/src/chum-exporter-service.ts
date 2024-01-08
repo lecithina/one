@@ -5,15 +5,6 @@
  * @version 0.0.1
  */
 
-// NOTE: ALL PARAMETERS ARE OF TYPE "unknown" - the data comes from the network and needs to be
-// checked!
-
-export type RunFindAccessibleObjectsFn = (options: unknown) => Promise<string>;
-export type SendRecipeFn = (type: unknown) => Promise<string>;
-export type SendBlobFn = (data: unknown, encoding?: unknown) => Promise<SimpleReadStream>;
-export type SendObjectFn = (data: unknown) => Promise<string>;
-export type AcknowledgeFn = (data: unknown) => void;
-
 import {
     getAccessibleRootHashes,
     getChildren,
@@ -47,6 +38,9 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 const MessageBus = createMessageBus('chum-exporter-service-functions');
 
+/**
+ * Manages and implements all service functions exported by the exporter.
+ */
 export class ExporterService {
     private readonly ws: WebsocketPromisifierAPI;
     private readonly remotePersonId: SHA256IdHash<Person>;
@@ -57,9 +51,12 @@ export class ExporterService {
     onClobSent?: (hash: SHA256Hash<CLOB>) => void;
     onObjectSent?: (hash: SHA256Hash) => void;
     onIdObjectSent?: (hash: SHA256IdHash) => void;
-
     onFin?: () => void;
 
+    /**
+     * @param {WebsocketPromisifierAPI} ws
+     * @param {SHA256IdHash<Person>} remotePersonId
+     */
     constructor(ws: WebsocketPromisifierAPI, remotePersonId: SHA256IdHash<Person>) {
         this.ws = ws;
         this.remotePersonId = remotePersonId;
@@ -75,6 +72,9 @@ export class ExporterService {
         ];
     }
 
+    /**
+     * Starts the exporter by registereing all services at the web socket object.
+     */
     start(): void {
         const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper((error: Error) => {
             this.onError && this.onError(error);
@@ -85,6 +85,9 @@ export class ExporterService {
         }
     }
 
+    /**
+     * Stops the exporter by de-registereing all services at the web socket object.
+     */
     stop(): void {
         this.ws.connId = -1;
 
@@ -93,6 +96,14 @@ export class ExporterService {
         }
     }
 
+    // #### Implementation of the services ####
+
+    /**
+     * Implementation of the GET_ACCESSIBLE_ROOTS service
+     *
+     * @returns {Promise<string>}
+     * @private
+     */
     private async getAccessibleRoots(): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_ACCESSIBLE_ROOTS`);
 
@@ -103,13 +114,20 @@ export class ExporterService {
         return result;
     }
 
+    /**
+     * Implementation of the GET_OBJECT_CHILDREN service
+     *
+     * @param {unknown} data - The hash of the object for which to determine children
+     * @returns {Promise<string>}
+     * @private
+     */
     private async getObjectChildren(data: unknown): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN ${data}`);
 
         const hash = ensureHash<OneObjectTypes>(data);
 
         if (!(await isAccessibleBy(this.remotePersonId, hash))) {
-            throw createError('TBD-CODE4');
+            throw createError('CES-GOC1');
         }
 
         const result = JSON.stringify(await getChildren(hash));
@@ -119,13 +137,20 @@ export class ExporterService {
         return result;
     }
 
+    /**
+     * Implementation of the GET_ID_OBJECT_CHILDREN service
+     *
+     * @param {unknown} data - The hash of the id-object for which to determine children
+     * @returns {Promise<string>}
+     * @private
+     */
     private async getIdObjectChildren(data: unknown): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_ID_OBJECT_CHILDREN ${data}`);
 
         const idHash = ensureIdHash<OneVersionedObjectTypes>(data);
 
         if (!(await isIdAccessibleBy(this.remotePersonId, idHash))) {
-            throw createError('TBD-CODE5');
+            throw createError('CES-GIDOC1');
         }
 
         const result = JSON.stringify(await getChildrenForIdObject(idHash));
@@ -135,6 +160,13 @@ export class ExporterService {
         return result;
     }
 
+    /**
+     * Implementation of the GET_OBJECT service
+     *
+     * @param {unknown} data - The hash of object to fetch
+     * @returns {Promise<string>}
+     * @private
+     */
     private async getObject(data: unknown): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT ${data}`);
 
@@ -142,13 +174,13 @@ export class ExporterService {
         const hash = ensureHash<OneObjectTypes>(data);
 
         if (!(await isAccessibleBy(this.remotePersonId, hash))) {
-            throw createError('CES-SENDO1', {hash});
+            throw createError('CES-GO1', {hash});
         }
 
         const microdata = await readUTF8TextFile(hash);
 
         if (!microdata.startsWith(MICRODATA_START)) {
-            throw createError('CES-SENDO3', {hash});
+            throw createError('CES-GO2', {hash});
         }
 
         this.onObjectSent && this.onObjectSent(hash);
@@ -156,19 +188,26 @@ export class ExporterService {
         return microdata;
     }
 
+    /**
+     * Implementation of the GET_ID_OBJECT service
+     *
+     * @param {unknown} data - The hash of id-object to fetch
+     * @returns {Promise<string>}
+     * @private
+     */
     private async getIdObject(data: unknown): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_ID_OBJECT ${data}`);
 
         const idHash = ensureIdHash(data);
 
         if (!(await isIdAccessibleBy(this.remotePersonId, idHash))) {
-            throw createError('CES-SENDIDO1', {idHash});
+            throw createError('CES-GIDO1', {idHash});
         }
 
         const microdata = await readUTF8TextFile(idHash);
 
         if (!microdata.startsWith(ID_OBJ_MICRODATA_START)) {
-            throw createError('CES-SENDIDO3');
+            throw createError('CES-GIDO2', {idHash});
         }
 
         this.onIdObjectSent && this.onIdObjectSent(idHash);
@@ -176,6 +215,15 @@ export class ExporterService {
         return microdata;
     }
 
+    /**
+     * Implementation of the GET_BLOB service
+     *
+     * @param {unknown} data - The hash of id-object to fetch
+     * @param {unknown} encoding - The encoding of the data - either 'utf-8' for clob or
+     *                             undefined for blob
+     * @returns {Promise<SimpleReadStream>}
+     * @private
+     */
     private async getBlob(data: unknown, encoding: unknown): Promise<SimpleReadStream> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_BLOB ${data}`);
 
@@ -185,14 +233,14 @@ export class ExporterService {
         // RECEIVES NETWORK DATA
         const hash = ensureHash<BLOB | CLOB>(data);
 
+        if (!(await isAccessibleBy(this.remotePersonId, hash))) {
+            throw createError('CES-GBL1', {hash});
+        }
+
         // Requests for BLOBs: undefined (normal case)
         // Requests for CLOBs and ONE objects: utf8
         if (encoding !== 'utf8' && encoding !== undefined) {
-            throw createError('CES-SENDB1', {encoding});
-        }
-
-        if (!(await isAccessibleBy(this.remotePersonId, hash))) {
-            throw createError('CES-SENDB2', {hash});
+            throw createError('CES-GBL2', {encoding});
         }
 
         const stream = createFileReadStream(hash, encoding);
@@ -213,6 +261,15 @@ export class ExporterService {
         return stream;
     }
 
+    /**
+     * Implementation of the GET_CRDT_META_OBJECT service
+     *
+     * @param {unknown} data - The hash of the object for which to fetch teh metadata. This
+     *                         means that you don't pass the hash of the metadata object, but
+     *                         the hash of the objection to which the metadata points to.
+     * @returns {Promise<string>}
+     * @private
+     */
     private async getCrtdMetaObject(data: unknown): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_CRDT_META_OBJECT ${data}`);
 
@@ -220,14 +277,14 @@ export class ExporterService {
         const hash = ensureHash<OneObjectTypes>(data);
 
         if (!(await isAccessibleBy(this.remotePersonId, hash))) {
-            throw createError('CESCM-SENDO1', {hash});
+            throw createError('CES-GMD1', {hash});
         }
 
         // Get the type from the file of the crdt object and check that the object is a crdt object.
         const microdata = await readUTF8TextFile(hash);
 
         if (!microdata.startsWith(MICRODATA_START)) {
-            throw createError('CESCM-SENDO3');
+            throw createError('CES-GMD2', {hash});
         }
 
         const type = parseHeader(undefined, {
@@ -237,7 +294,7 @@ export class ExporterService {
         });
 
         if (!isCrdtTypeName(type)) {
-            throw createError('CESCM-SENDO4', {hash});
+            throw createError('CES-GMD3', {hash, type});
         }
 
         // Get the metadata end send it over
@@ -251,6 +308,11 @@ export class ExporterService {
         return metadata.microdata;
     }
 
+    /**
+     * Implementation of the FIN service
+     *
+     * @private
+     */
     private handleFin(): void {
         this.onFin && this.onFin();
     }

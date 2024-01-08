@@ -26,20 +26,34 @@ export interface StdArgs<T> {
     path: string;
 }
 
+/**
+ * Options for the iteration.
+ */
 export interface IterateOptions {
-    // Iterate into child objects (referenceToObj, referenceToId)
+    /**
+     * If true, then iterate into child objects (referenceToObj, referenceToId)
+     * If false, then do not iterate child objects. In theory the whole iteration is
+     * then synchronous, but I do not know how to make functions sync/async based on a boolean
+     * flag, so for now everything is async.
+     */
     iterateChildObjects: boolean;
 }
 
 /**
- * Interface that must be implemented by the caller of iterateObjects.
+ * Interface that must be implemented by the caller of iterateObjects or iterateIdObjects.
+ *
+ * The callback is called for each value of the referenced object. The name of the callback
+ * corresponds to the type of the element that is currently iterated.
+ * The two callbacks referenceToObj and refrenceToId have an additional parameter that is only
+ * set, if the option 'iterateChildObjects' is set to true. It is the referenced object.
+ *
+ * The iteration order is depth first. The callbacks are called top-down.
  */
 export interface Callbacks {
     string?(args: StdArgs<string>): void;
     integer?(args: StdArgs<number>): void;
     number?(args: StdArgs<number>): void;
     boolean?(args: StdArgs<boolean>): void;
-    // objs is specified if iterateChildObjects option is true
     referenceToObj?(args: StdArgs<SHA256Hash>, obj?: OneObjectTypes): void;
     referenceToId?(args: StdArgs<SHA256IdHash>, obj?: OneIdObjectTypes): void;
     referenceToClob?(args: StdArgs<SHA256Hash<CLOB>>): void;
@@ -61,7 +75,7 @@ export interface Callbacks {
  * - We could make the iteration faster when only a subset of callbacks are specified: We could
  *   filter branches of the recipe that do not contain children of the specified type. For example
  *   if you only want to find the referenced objects, but there is also a very large array of
- *   string, you would avoid to iterate the array.
+ *   strings, you would avoid to iterate the array.
  *
  * @param {T} obj
  * @param {Callbacks} cb
@@ -84,7 +98,7 @@ export async function iterateObject<T extends OneObjectTypes>(
 }
 
 /**
- * Iterate over multiple objects at the same time and calling the passed callbacks.
+ * Iterate over a single id-object and call the specified callbacks
  *
  * @param {T} obj
  * @param {Callbacks} cb
@@ -108,6 +122,20 @@ export async function iterateIdObject<T extends OneIdObjectTypes>(
 
 // ######## Private API ########
 
+/**
+ * Iteratre value based on recipe value
+ *
+ * Calls callbacks for primitive types (string, integer, number, boolean, referenceToClob,
+ * referenceToBlob, stringifiable) and iterate functions for container types (referenceToObj,
+ * referenceToId, map, bag, array, set, object)
+ *
+ * @param {ValueType} recipeValue
+ * @param {unknown} value
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
 async function iterateRecipeValue(
     recipeValue: ValueType,
     value: unknown,
@@ -169,6 +197,16 @@ async function iterateRecipeValue(
     }
 }
 
+/**
+ * Iterate referenceToObj value
+ *
+ * @param {ReferenceToObjValue} _recipeValue
+ * @param {SHA256Hash} hash
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
 async function iterateReferenceToObject(
     _recipeValue: ReferenceToObjValue,
     hash: SHA256Hash,
@@ -194,6 +232,16 @@ async function iterateReferenceToObject(
     }
 }
 
+/**
+ * Iterate referenceToId value
+ *
+ * @param {ReferenceToIdValue} _recipeValue
+ * @param {SHA256IdHash} idHash
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
 async function iterateReferenceToId(
     _recipeValue: ReferenceToIdValue,
     idHash: SHA256IdHash,
@@ -220,6 +268,16 @@ async function iterateReferenceToId(
     }
 }
 
+/**
+ * Iterate map value
+ *
+ * @param {MapValue} recipeValue
+ * @param {Map<unknown, unknown>} map
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
 async function iterateMapValue(
     recipeValue: MapValue,
     map: Map<unknown, unknown>,
@@ -240,6 +298,16 @@ async function iterateMapValue(
     }
 }
 
+/**
+ * Iterate bag value
+ *
+ * @param {BagValue} recipeValue
+ * @param {unknown[]} bag
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
 async function iterateBagValue(
     recipeValue: BagValue,
     bag: unknown[],
@@ -257,6 +325,16 @@ async function iterateBagValue(
     }
 }
 
+/**
+ * Iterate array value
+ *
+ * @param {ArrayValue} recipeValue
+ * @param {unknown[]} array
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
 async function iterateArrayValue(
     recipeValue: ArrayValue,
     array: unknown[],
@@ -277,6 +355,16 @@ async function iterateArrayValue(
     }
 }
 
+/**
+ * Iterate set value
+ *
+ * @param {SetValue} recipeValue
+ * @param {Set<unknown>} set
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
 async function iterateSetValue(
     recipeValue: SetValue,
     set: Set<unknown>,
@@ -295,6 +383,17 @@ async function iterateSetValue(
     }
 }
 
+/**
+ * Iterate object value
+ *
+ * @param {ObjectValue} recipeValue
+ * @param {Record<string, unknown>} obj
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @param {boolean} idObject
+ * @returns {Promise<void>}
+ */
 async function iterateObjectValue(
     recipeValue: ObjectValue,
     obj: Record<string, unknown>,

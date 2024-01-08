@@ -5,9 +5,11 @@ export type MapValueType<M extends Map<any, any>> = M extends Map<any, infer V> 
 /**
  * This function returns a map entry or v that is added to the map.
  *
- * @param map
- * @param k
- * @param v
+ * @param {Map} map
+ * @param {MapKeyType} k
+ * @param {MapValueType} v - The newly created element. If you specify a function the function
+ *                           needs to return the new element. This is useful if creating an
+ *                           element is expensive, and you only want to do it if it does not exist.
  */
 export function getOrCreate<M extends Map<any, any>>(
     map: M,
@@ -23,22 +25,4 @@ export function getOrCreate<M extends Map<any, any>>(
     } else {
         return value;
     }
-}
-
-export function isLastKey<M extends Map<any, any>>(map: M, k: MapKeyType<M>): boolean {
-    const keys = [...map.keys()];
-    return k === keys[keys.length - 1];
-}
-
-export function isLastValue<M extends Map<any, any>>(map: M, v: MapValueType<M>): boolean {
-    const values = [...map.values()];
-    return v === values[values.length - 1];
-}
-
-export function isLastEntry<M extends Map<any, any>>(
-    map: M,
-    e: [MapKeyType<M>, MapValueType<M>]
-): boolean {
-    const entries = [...map.entries()];
-    return e[0] === entries[entries.length - 1][0] && e[1] === entries[entries.length - 1][1];
 }
