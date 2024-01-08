@@ -10,32 +10,6 @@
  * @module
  */
 
-/**
- * The {@link chum-exporter.module:ts.create|Chum exporter module's create function} accepts a
- * single options object parameter of this type
- * @private
- * @typedef {object} ChumExporterOptions
- * @property {WebsocketPromisifierAPI} WebsocketObj - Websocket-promisifier API-object
- * @property {function((SHA256Hash)):void} logSentObject - Log ONE object transfers
- * @property {function((SHA256IdHash)):void} logSentIdObject - Log ONE ID object transfers
- * @property {function(SHA256Hash):void} logSentBlob - Log BLOB transfers
- * @property {function(SHA256Hash):void} logSentClob - Log CLOB transfers
- * @property {function(Error):void} logError - Log Errors
- * @property {boolean} localKeepRunningSetting - Keep updating even after a full sync. is done
- * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
- * chum is exchanging data with
- */
-export interface ChumExporterOptions {
-    WebsocketObj: WebsocketPromisifierAPI;
-    logSentObject: (hash: SHA256Hash) => void;
-    logSentIdObject: (hash: SHA256IdHash) => void;
-    logSentBlob: (hash: SHA256Hash<BLOB>) => void;
-    logSentClob: (hash: SHA256Hash<CLOB>) => void;
-    logError: (error: Error) => void;
-    localKeepRunningSetting: boolean;
-    remotePersonId: SHA256IdHash<Person>;
-}
-
 import {ExporterService} from './chum-exporter-service.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
@@ -43,60 +17,51 @@ import type {BLOB, CLOB, Person} from './recipes.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
+/**
+ * Options for the chum exporter.
+ *
+ * @private
+ * @typedef {object} ChumExporterOptions
+ * @property {WebsocketPromisifierAPI} ws - Websocket-promisifier API-object
+ * @property {SHA256IdHash} remotePersonId - The ID hash of the owner of the remove instance the
+ * @property {function(SHA256Hash):void} onBlobSent - Emitted after a blob was sent
+ * @property {function(SHA256Hash):void} onClobSent - Emitted after a clob was sent
+ * @property {function((SHA256IdHash)):void} onIdObjectSent - Emitted after an id-object was sent
+ * @property {function((SHA256Hash)):void} onObjectSent - Emitted after an object was sent
+ * @property {function(Error):void} onError - Emitted when a error happened usually the exporter
+ *                                            does not terminate in such a case
+ */
+export interface ChumExporterOptions {
+    ws: WebsocketPromisifierAPI;
+    remotePersonId: SHA256IdHash<Person>;
+    onBlobSent: (hash: SHA256Hash<BLOB>) => void;
+    onClobSent: (hash: SHA256Hash<CLOB>) => void;
+    onIdObjectSent: (hash: SHA256IdHash) => void;
+    onObjectSent: (hash: SHA256Hash) => void;
+    onError: (error: Error) => void;
+}
+
 const MessageBus = createMessageBus('chum-exporter');
 
 /**
  * Function that creates a Chum exporter instance.
  *
- * ## End conditions
+ * The exporter provides a few services to the importer so that the importer can import objects.
+ * The provided services can be seen in {@link ExporterService}.
  *
- * 1. Authentication failure
- * 2. Loss of connection (connection error state does not matter)
- * 3. A full synchronization means there is nothing left to do - if keepRunning === false
- * 4. Any error ends the exporter (incl. errors in detached functions)
- *
- * The exporter instance also needs to be aware of some decoupled functions:
- *
- * 1. **Service functions** called by websocket-promisifier. Their caller has only very limited
- *    error handling: All errors are caught and the remote instance only receives a generic
- *    error message. However, it is this module (chum-exporter) that ultimately controls the
- *    services, even if it is not involved in the actual service function invocation. If there
- *    is an error we probably want to stop the exporter since we are in an undefined state that
- *    should be fixed.
- *
- * 2. **Finding accessible hashes** is a service function run in response to a request from the
- *    remote instance, but it only checks the arguments received over the network and then spawns a
- *    decoupled function which runs independent of and for much longer than the service request
- *    function, and therefore has no parent that errors could bubble up to automatically. This
- *    function consists of two parts:
- *    - Find the directly accessible root-level objects, i.e. the ones where an
- *      {@link Access|Access object} exists that points to it granting access for a given
- *      user and/or group,
- *    - For each root-level object iterate over the graph created by its hash links.
- *
- * 3. **Sending accessible hashes events** to the remote instance's importer is another
- *    decoupled function decoupled from the one described above.
- *
- * @static
- * @async
  * @param {ChumExporterOptions} options
- * @returns {Promise<Set<SHA256Hash>>} Returns a promise that resolves with a Set object
- * containing the hashes of objects we sent but did not receive an acknowledgement for, so we
- * don't know if the recipient was able to successfully add them to their storage
+ * @returns {Promise<void>} - Promise will resolve when the connection was lost or when the
+ * importer sent the FIN command.
  */
 export async function createChumExporter(options: ChumExporterOptions): Promise<void> {
-    const {WebsocketObj, remotePersonId} = options;
+    const {ws, remotePersonId} = options;
 
-    if (remotePersonId === undefined) {
-        throw createError('CE-CCE1');
-    }
-
-    const exporterService = new ExporterService(WebsocketObj, remotePersonId);
-    exporterService.onError = options.logError;
-    exporterService.onBlobSent = options.logSentBlob;
-    exporterService.onClobSent = options.logSentClob;
-    exporterService.onIdObjectSent = options.logSentIdObject;
-    exporterService.onObjectSent = options.logSentObject;
+    const exporterService = new ExporterService(ws, remotePersonId);
+    exporterService.onError = options.onError;
+    exporterService.onBlobSent = options.onBlobSent;
+    exporterService.onClobSent = options.onClobSent;
+    exporterService.onIdObjectSent = options.onIdObjectSent;
+    exporterService.onObjectSent = options.onObjectSent;
 
     const finPromise = new Promise<void>(resolve => {
         exporterService.onFin = resolve;
@@ -105,19 +70,19 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
     exporterService.start();
 
     try {
-        MessageBus.send('log', `[${WebsocketObj.connId}] EXPORTER STARTED`);
+        MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
 
         const finReceived = await Promise.race([
             finPromise.then(() => true),
-            WebsocketObj.promise.catch(ignore => undefined).then(() => false)
+            ws.promise.catch(ignore => undefined).then(() => false)
         ]);
 
         MessageBus.send(
             'log',
-            `[${WebsocketObj.connId}] EXPORTER ENDED GRACEFULLY: ${finReceived ? 'FIN' : 'CLOSE'}`
+            `[${ws.connId}] EXPORTER ENDED GRACEFULLY: ${finReceived ? 'FIN' : 'CLOSE'}`
         );
     } catch (err) {
-        MessageBus.send('log', `[${WebsocketObj.connId}] EXPORTER ENDED WITH ERROR`, err);
+        MessageBus.send('log', `[${ws.connId}] EXPORTER ENDED WITH ERROR`, err);
     } finally {
         exporterService.stop();
     }

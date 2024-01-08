@@ -11,38 +11,9 @@
  * @module
  */
 
-/**
- * The {@link chum-exporter.module:ts.create|Chum exporter module's create function} accepts a
- * single options object parameter of this type
- * @private
- * @typedef {object} ChumImporterOptions
- * @property {WebsocketPromisifierAPI} WebsocketObj
- * @property {function(SHA256Hash):void} logSavedObject
- * @property {function(SHA256IdHash):void} logSavedIdObject
- * @property {function(SHA256Hash):void} logSavedBlob
- * @property {function(SHA256Hash):void} logSavedClob
- * @property {function(SHA256Hash):void} logError
- * @property {number} [highestRemoteTimestamp=0]
- * @property {boolean} [keepRunning=false]
- * {@link AccessibleRootsRequestOptions} property of the same name
- * @property {number} [maxNotificationDelay]
- */
-export interface ChumImporterOptions {
-    WebsocketObj: WebsocketPromisifierAPI;
-    logSavedObject: (hash: SHA256Hash) => void;
-    logSavedIdObject: (hash: SHA256IdHash) => void;
-    logSavedBlob: (hash: SHA256Hash<BLOB>) => void;
-    logSavedClob: (hash: SHA256Hash<CLOB>) => void;
-    logExists: (count: number) => void;
-    logError: (err: Error) => void;
-    highestRemoteTimestamp?: number;
-    keepRunning?: boolean;
-    maxNotificationDelay?: number;
-}
-
 import {MESSAGE_TYPES} from './chum-base.js';
 import {ExporterClient} from './chum-importer-exporterclient.js';
-import {createError} from './errors.js';
+import type {ERROR_CODES} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB, OneObjectTypes} from './recipes.js';
 import {exists} from './system/storage-base.js';
@@ -52,52 +23,209 @@ import {wait} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
+/**
+ * Options for the chum importer.
+ *
+ * @private
+ * @typedef {object} ChumImporterOptions
+ * @property {WebsocketPromisifierAPI} ws - Websocket-promisifier API-object
+ * @property {boolean} [keepRunning=false] - if true, then the importer will wait for new data
+ *                                           after the initial sync
+ * @property {function(SHA256Hash):void} onBlobSaved - Emitted after a blob was imported
+ * @property {function(SHA256Hash):void} onClobSaved - Emitted after a clob was imported
+ * @property {function(SHA256IdHash):void} onIdObjectSaved - Emitted after an id-object was imported
+ * @property {function(SHA256Hash):void} onObjectSaved  - Emitted after an object was imported
+ * @property {function(Error):void} onError - Emitted on error. Importer does not necessarily
+ *                                            terminate
+ */
+export interface ChumImporterOptions {
+    ws: WebsocketPromisifierAPI;
+    keepRunning?: boolean;
+    onFirstSync?: () => void;
+    onObjectSaved: (hash: SHA256Hash) => void;
+    onIdObjectSaved: (hash: SHA256IdHash) => void;
+    onBlobSaved: (hash: SHA256Hash<BLOB>) => void;
+    onClobSaved: (hash: SHA256Hash<CLOB>) => void;
+    onError: (err: Error) => void;
+}
+
 const MessageBus = createMessageBus('chum-importer');
 
+/**
+ * Function that creates a ChumImporter instance.
+ *
+ * ## End conditions
+ *
+ * 1. Loss of connection (connection error state does not matter)
+ * 2. A full synchronization means there is nothing left to do - if keepRunning === false
+ * 3. Any error ends the importer (incl. errors in detached functions)
+ *
+ * @static
+ * @async
+ * @param {ChumImporterOptions} options - An object with options
+ * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
+ * 1/1/1970 timestamp before which we have all top level accessible objects
+ */
+export async function createChumImporter(options: ChumImporterOptions): Promise<void> {
+    const {ws} = options;
+    let onFirstSyncDone = false;
+
+    const newAccessibleRoot = (): void => {
+        // eslint-disable-next-line no-console
+        console.log('IMPORTER: NEW DATA AVAILABLE');
+    };
+
+    const exporterClient = new ExporterClient(ws);
+    exporterClient.onBlobStored = options.onBlobSaved;
+    exporterClient.onClobStored = options.onClobSaved;
+    exporterClient.onIdObjectStored = options.onIdObjectSaved;
+    exporterClient.onObjectStored = options.onObjectSaved;
+    exporterClient.onNewAccessibleRoot = newAccessibleRoot;
+    exporterClient.start();
+
+    MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
+
+    // This tracking promise lets us wait for one of the end conditions
+    try {
+        while (true) {
+            const accessibleRootObjects = parseAccessibleObjects(
+                await ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
+            );
+
+            MessageBus.send(
+                'log',
+                `[${ws.connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
+            );
+
+            for (const rootObject of accessibleRootObjects) {
+                MessageBus.send(
+                    'debug',
+                    `[${ws.connId}] Import root hash: ${JSON.stringify(rootObject)}`
+                );
+
+                try {
+                    if (rootObject.type === 'unversioned') {
+                        await fetchObjectWithChildren(exporterClient, rootObject.hash);
+                    } else if (rootObject.type === 'versioned') {
+                        await fetchIdObjectWithChildren(exporterClient, rootObject.idHash);
+                        await fetchObjectWithChildren(exporterClient, rootObject.hash);
+                    } else if (rootObject.type === 'id') {
+                        await fetchIdObjectWithChildren(exporterClient, rootObject.idHash);
+                    }
+                } catch (e) {
+                    // Do not stop the importer because the remote sent wrong hashes
+                    if (
+                        e.code !== undefined &&
+                        (e.code === 'CIEC-FIDO4' || e.code === 'CIEC-FO4')
+                    ) {
+                        options.onError(e);
+                    } else {
+                        // noinspection ExceptionCaughtLocallyJS
+                        throw e;
+                    }
+                }
+            }
+
+            if (!onFirstSyncDone) {
+                options.onFirstSync && options.onFirstSync();
+                onFirstSyncDone = true;
+            }
+
+            if (options.keepRunning) {
+                await wait(5000);
+            } else {
+                await exporterClient.sendFin();
+                break;
+            }
+        }
+
+        MessageBus.send('log', `[${ws.connId}] IMPORTER ENDED GRACEFULLY`);
+    } catch (err) {
+        MessageBus.send('log', `[${ws.connId}] IMPORTER ENDED WITH ERROR`, err);
+        throw err;
+    } finally {
+        exporterClient.stop();
+    }
+}
+
+// #### Private fetch functions ####
+
+/**
+ * Fetch the object and all its children from the remote exporter.
+ *
+ * This will query the list of children and then iterate all of them bottom-up and store each
+ * non-existing object until it reaches the root. This means that no holes in the object tree will
+ * exist at any time
+ *
+ * @param {ExporterClient} client
+ * @param {SHA256IdHash} hash
+ * @returns {Promise<void>}
+ */
+async function fetchObjectWithChildren(client: ExporterClient, hash: SHA256Hash): Promise<void> {
+    if (await exists(hash)) {
+        return;
+    }
+
+    MessageBus.send('log', `[${client.connId}] fetchObjectWithChildren: ${hash}`);
+
+    const children = await client.getObjectChildren(hash);
+
+    MessageBus.send(
+        'debug',
+        `[${client.connId}] children for ${hash}: ${JSON.stringify(children)}`
+    );
+
+    // Reverse the children list, so that the children deepest in the tree are fetched first. Then
+    // append the root object, so that it is also fetched.
+    children.reverse();
+    children.push({type: 'object', hash});
+
+    await fetchChildren(client, children);
+}
+
+/**
+ * Fetch the id object and all its children from the remote exporter.
+ *
+ * This will query the list of children and then iterate all of them bottom-up and store each
+ * non-existing object until it reaches the root. This means that no holes in the object tree will
+ * exist at any time
+ *
+ * @param {ExporterClient} client
+ * @param {SHA256IdHash} idHash
+ * @returns {Promise<void>}
+ */
 async function fetchIdObjectWithChildren(
     client: ExporterClient,
-    idHash: SHA256IdHash,
-    connId: number
+    idHash: SHA256IdHash
 ): Promise<void> {
     if (await exists(idHash)) {
         return;
     }
 
-    MessageBus.send('log', `fetchIdObjectWithChildren: ${idHash}`);
+    MessageBus.send('log', `[${client.connId}] fetchIdObjectWithChildren: ${idHash}`);
 
     const children = await client.getIdObjectChildren(idHash);
 
-    MessageBus.send('debug', `[${connId}] children for ${idHash}: ${JSON.stringify(children)}`);
-
-    await fetchChildren(client, children.reverse());
-    await client.fetchIdObject(
-        idHash,
-        createCheckIfChildHashInRangeFunction(children, 0, children.length)
+    MessageBus.send(
+        'debug',
+        `[${client.connId}] children for ${idHash}: ${JSON.stringify(children)}`
     );
+
+    // Reverse the children list, so that the children deepest in the tree are fetched first. Then
+    // append the root object, so that it is also fetched.
+    children.reverse();
+    children.push({type: 'id', hash: idHash});
+
+    await fetchChildren(client, children);
 }
 
-async function fetchObjectWithChildren(
-    client: ExporterClient,
-    hash: SHA256Hash,
-    connId: number
-): Promise<void> {
-    if (await exists(hash)) {
-        return;
-    }
-
-    MessageBus.send('log', `[${connId}] fetchObjectWithChildren: ${hash}`);
-
-    const children = await client.getObjectChildren(hash);
-
-    MessageBus.send('debug', `[${connId}] children for ${hash}: ${JSON.stringify(children)}`);
-
-    await fetchChildren(client, children.reverse());
-    await client.fetchObject(
-        hash,
-        createCheckIfChildHashInRangeFunction(children, 0, children.length)
-    );
-}
-
+/**
+ * Fetch the list of children from the exporter in the list order.
+ *
+ * @param {ExporterClient} client
+ * @param {ChildObject[]} children
+ * @returns {Promise<void>}
+ */
 async function fetchChildren(client: ExporterClient, children: ChildObject[]): Promise<void> {
     for (let i = 0; i < children.length; ++i) {
         const child = children[i];
@@ -127,95 +255,12 @@ async function fetchChildren(client: ExporterClient, children: ChildObject[]): P
                 );
                 break;
             }
-            default:
-                throw createError('TBD-CODE2');
         }
     }
 }
 
 /**
- * Function that creates a ChumImporter instance.
- *
- * ## End conditions
- *
- * 1. Loss of connection (connection error state does not matter)
- * 2. A full synchronization means there is nothing left to do - if keepRunning === false
- * 3. Any error ends the importer (incl. errors in detached functions)
- *
- * @static
- * @async
- * @param {ChumImporterOptions} options - An object with options
- * @returns {Promise<number>} Returns the time on the remote instance as milliseconds since
- * 1/1/1970 timestamp before which we have all top level accessible objects
- */
-export async function createChumImporter(options: ChumImporterOptions): Promise<void> {
-    const {WebsocketObj: ws} = options;
-
-    const newAccessibleRoot = (): void => {
-        // eslint-disable-next-line no-console
-        console.log('IMPORTER: NEW DATA AVAILABLE');
-    };
-
-    const exporterClient = new ExporterClient(ws);
-    exporterClient.onBlobStored = options.logSavedBlob;
-    exporterClient.onClobStored = options.logSavedClob;
-    exporterClient.onIdObjectStored = options.logSavedIdObject;
-    exporterClient.onObjectStored = options.logSavedObject;
-    exporterClient.onNewAccessibleRoot = newAccessibleRoot;
-    exporterClient.start();
-
-    MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
-
-    // This tracking promise lets us wait for one of the end conditions
-    try {
-        while (true) {
-            const accessibleRootObjects = parseAccessibleObjects(
-                await ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
-            );
-
-            MessageBus.send(
-                'log',
-                `[${ws.connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
-            );
-
-            for (const rootObject of accessibleRootObjects) {
-                MessageBus.send(
-                    'debug',
-                    `[${ws.connId}] Import root hash: ${JSON.stringify(rootObject)}`
-                );
-
-                if (rootObject.type === 'unversioned') {
-                    await fetchObjectWithChildren(exporterClient, rootObject.hash, ws.connId);
-                } else if (rootObject.type === 'versioned') {
-                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, ws.connId);
-                    await fetchObjectWithChildren(exporterClient, rootObject.hash, ws.connId);
-                } else if (rootObject.type === 'id') {
-                    await fetchIdObjectWithChildren(exporterClient, rootObject.idHash, ws.connId);
-                } else {
-                    // noinspection ExceptionCaughtLocallyJS
-                    throw createError('TBD-CODE3');
-                }
-            }
-
-            if (options.keepRunning) {
-                await wait(5000);
-            } else {
-                await exporterClient.sendFin();
-                break;
-            }
-        }
-
-        MessageBus.send('log', `[${ws.connId}] IMPORTER ENDED GRACEFULLY`);
-    } catch (err) {
-        MessageBus.send('log', `[${ws.connId}] IMPORTER ENDED WITH ERROR`, err);
-        throw err;
-    } finally {
-        exporterClient.stop();
-    }
-}
-
-/**
- * Returns a function that checks if the hash is part od the range in children array.
+ * Returns a function that checks if the hash is part of the range in children array.
  *
  * This is used as quick way to see if the requested hash was part of the already requested
  * objects, because then it is at a position before the current element.

@@ -1,4 +1,4 @@
-/* eslint-disable no-await-in-loop,jsdoc/require-param-type,jsdoc/require-returns */
+/* eslint-disable no-await-in-loop */
 import {createError} from '../errors.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {
@@ -52,10 +52,11 @@ export type AccessibleObject =
 /**
  * Returns a list of all objects that are accessible by a specific user.
  *
- * @param person
- * @param includeReasons
+ * @param {SHA256IdHash<Person>} person
+ * @param {boolean} includeReasons
+ * @returns {AccessibleObject[]}
  */
-export async function determineAccessibleObjects(
+export async function determineAccessibleHashes(
     person: SHA256IdHash<Person>,
     includeReasons = false
 ): Promise<AccessibleObject[]> {
@@ -104,15 +105,21 @@ export async function determineAccessibleObjects(
     return [...accessibleObjects.values()];
 }
 
+/**
+ * Parse and validate a JSON serialized AccessibleObject array.
+ *
+ * @param {unknown} data - string with JSON array of AccessibleObjects
+ * @returns {ChildObject[]}
+ */
 export function parseAccessibleObjects(data: unknown): AccessibleObject[] {
     if (typeof data !== 'string') {
-        throw createError('CIRF-AOER1'); // TODO change error
+        throw createError('DAH-PAO1', {data});
     }
 
     const accessibleObjects = JSON.parse(data);
 
     if (!Array.isArray(accessibleObjects)) {
-        throw createError('TBD-CODE6');
+        throw createError('DAH-PAO2', {data: accessibleObjects});
     }
 
     for (const accessibleObject of accessibleObjects) {
@@ -121,7 +128,7 @@ export function parseAccessibleObjects(data: unknown): AccessibleObject[] {
             accessibleObject.type !== 'versioned' &&
             accessibleObject.type !== 'id'
         ) {
-            throw createError('TBD-CODE7');
+            throw createError('DAH-PAO3', {type: accessibleObject.type});
         }
     }
 
@@ -137,8 +144,9 @@ interface AccessReason {
 
 /**
  * Appends the reason why the object was shared to the accessible object.
- * @param accessibleObject
- * @param accessReason
+ *
+ * @param {AccessibleObject} accessibleObject
+ * @param {AccessReason} accessReason
  */
 function appendShareReason(accessibleObject: AccessibleObject, accessReason: AccessReason): void {
     if (accessReason.person !== undefined) {
@@ -159,9 +167,9 @@ function appendShareReason(accessibleObject: AccessibleObject, accessReason: Acc
 /**
  * Adds the id object and all versions to the map of accessible objects.
  *
- * @param accessibleObjects
- * @param idAccessObjHash
- * @param accessReason
+ * @param {Map} accessibleObjects
+ * @param {SHA256Hash<IdAccess>} idAccessObjHash
+ * @param {AccessReason} accessReason
  */
 async function addVersionedObjToAccessibleObjectsMap(
     accessibleObjects: Map<SHA256Hash | SHA256IdHash, AccessibleObject>,
@@ -195,9 +203,9 @@ async function addVersionedObjToAccessibleObjectsMap(
 /**
  * Adds the object and all versions to the map of accessible objects.
  *
- * @param accessibleObjects
- * @param accessObjHash
- * @param accessReason
+ * @param {Map} accessibleObjects
+ * @param {SHA256Hash<Access>} accessObjHash
+ * @param {AccessReason} accessReason
  */
 async function addObjToAccessibleObjectsMap(
     accessibleObjects: Map<SHA256Hash | SHA256IdHash, AccessibleObject>,
