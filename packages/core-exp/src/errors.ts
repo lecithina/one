@@ -39,28 +39,32 @@ const ERRORS = {
         'Unexpectedly found hash $hash in path $path, after $lineNr hashes collected, ' +
         'which we did not see previously, despite top-dopwn iteration.',
 
-    'CEC-SAOE1': 'Expected undefined, got $response',
-    'CES-RFAO1': 'Bad request: expected options object',
-    'CES-RFAO2':
-        'Local and remote setting for "keepRunning" differ, ' +
-        'local: $keepRunningLocalSetting, remote: $keepRunning',
-    'CES-SENDR1': 'Bad request: Invalid "type" parameter: $type',
-    'CES-SENDB1': 'Bad request: Invalid "encoding" parameter: $encoding',
-    'CES-SENDB2': 'Unauthorized, BLOB $hash',
-    'CES-SENDB3': 'This object was already sent previously, BLOB $hash',
-    'CES-SENDO1': 'Unauthorized, obj $hash',
-    'CES-SENDO2': 'This object was already sent previously, $hash',
-    'CES-SENDO3': 'Requested file $hash is not a ONE microdata object',
+    // Chum exporter service
+    'CES-GBL1': 'Unauthorized, BLOB $hash',
+    'CES-GBL2': 'Bad request: Invalid "encoding" parameter: $encoding',
+    'CES-GIDO1': 'Unauthorized, id-obj $hash',
+    'CES-GIDO2': 'Requested file $hash is not a ONE microdata object',
+    'CES-GIDOC1': 'Unauthorized, id-obj children for $hash',
+    'CES-GMD1': 'Unauthorized, metadata $hash',
+    'CES-GMD2': 'Requested file $hash is not a ONE microdata object',
+    'CES-GMD3': 'Requested file $hash has not a crdt type, found $type',
+    'CES-GO1': 'Unauthorized, obj $hash',
+    'CES-GO2': 'Requested file $hash is not a ONE microdata object',
+    'CES-GOC1': 'Unauthorized, obj children for $hash',
 
-    'CI-EAOED1': 'Bad request: Invalid data: $data',
-
-    'CIRF-AOER1': 'Expected undefined, got $response',
-    'CIRF-GOR1': 'Expected ONE object microdata string, got $type',
-    'CIRF-GOR2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
-    'CIRF-GOR3': 'Reject received object of forbidden access-related type, obj: $obj',
-    'CIRF-GBR1': 'Expected FileCreation object, got $blobResult',
-    'CIRF-GBR2': 'Blob hash mismatch, expected: $hash, actual: $resultHash',
-    'CIRF-ACK1': 'Expected undefined, got $response',
+    // Chum importer exporter client
+    'CIEC-FO1': 'Expected ONE object microdata string, got $type',
+    'CIEC-FO2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
+    'CIEC-FO3': 'Reject received object of forbidden access-related type, obj: $obj',
+    'CIEC-FO4': 'Reject received object - missing dependency $dep of obj $obj',
+    'CIEC-FIDO1': 'Expected ONE object microdata string, got $type',
+    'CIEC-FIDO2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
+    'CIEC-FIDO3': 'Reject received id-object of forbidden access-related type, obj: $obj',
+    'CIEC-FIDO4': 'Reject received id-object - missing dependency $dep of obj $obj',
+    'CIEC-FMD1': 'Expected ONE object microdata string, got $type',
+    'CIEC-FMD2': 'Received metadata is not metadata for requested object',
+    'CIEC-FBL1': 'Expected FileCreation object, got $blobResult',
+    'CIEC-FBL2': 'Blob hash mismatch, expected: $hash, actual: $resultHash',
 
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
 
@@ -84,6 +88,17 @@ const ERRORS = {
 
     'CYSIG-ENSPUB': 'Data is not a public sign key',
     'CYSIG-ENSSEC': 'Data is not a secret sign key',
+
+    // Determine accessible hashes
+    'DAH-PAO1': 'Expected string, found $data',
+    'DAH-PAO2': 'Expected array, found $data',
+    'DAH-PAO3': 'Expected unversioned, versioned or id, found $type',
+
+    // Determine children
+    'DC-PC1': 'Expected string, found $data',
+    'DC-PC2': 'Expected array, found $data',
+    'DC-PC3': 'Expected blob, clob, id or object found $type',
+    'DC-PC4': 'Expected hash found $hash',
 
     'EVS-CR1': 'Function is already subscribed',
     'EVS-CR2': 'Function is not subscribed',

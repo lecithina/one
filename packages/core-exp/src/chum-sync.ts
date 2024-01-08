@@ -59,6 +59,23 @@
  * @module
  */
 
+import {MESSAGE_TYPES} from './chum-base.js';
+import {createChumExporter} from './chum-exporter.js';
+import {createChumImporter} from './chum-importer.js';
+import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
+import type {BLOB, Chum, CLOB, Person} from './recipes.js';
+import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
+import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
+import {storeVersionedObject} from './storage-versioned-objects.js';
+import type {AnyObject} from './util/object.js';
+import type {OneEventSource} from './util/one-event-source.js';
+import {createEventSource} from './util/one-event-source.js';
+import {createTrackingPromise, retry, timeout} from './util/promise.js';
+import type {SHA256IdHash} from './util/type-checks.js';
+import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
+
 /**
  * @typedef {object} ChumSyncOptions
  * @property {WebsocketPromisifierAPI} connection - A WebSocket promisifier API object
@@ -90,37 +107,19 @@ export interface ChumSyncOptions {
     remoteInstanceName: string;
     keepRunning?: boolean;
     maxNotificationDelay?: number;
+    disableImporter?: boolean;
+    disableExporter?: boolean;
 }
 
 export interface ChumApi {
     promise: Promise<VersionedObjectResult<Chum>>;
-    onAccessibleHash: OneEventSource<AccessibleObjectsTuple>;
-    onBlobSaved: OneEventSource<FileCreation<BLOB>>;
-    onClobSaved: OneEventSource<FileCreation<CLOB>>;
     onFullSync: OneEventSource<void>;
+    /* onBlobSaved: OneEventSource<FileCreation<BLOB>>;
+    onClobSaved: OneEventSource<FileCreation<CLOB>>;
     onIdObjectSaved: OneEventSource<IdFileCreation>;
-    onActivity: OneEventSource<string>;
     onObjectSaved: OneEventSource<AnyObjectCreation>;
-    // close: () => Promise<Chum>;
+    onActivity: OneEventSource<string>;*/
 }
-
-import type {AccessibleObjectsTuple} from './chum-base.js';
-import {MESSAGE_TYPES} from './chum-base.js';
-import {createChumExporter} from './chum-exporter.js';
-import {createChumImporter} from './chum-importer.js';
-import {createError} from './errors.js';
-import {createMessageBus} from './message-bus.js';
-import type {BLOB, Chum, CLOB, HashTypes, Person} from './recipes.js';
-import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
-import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
-import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects.js';
-import type {AnyObject} from './util/object.js';
-import type {OneEventSource} from './util/one-event-source.js';
-import {createEventSource} from './util/one-event-source.js';
-import {createTrackingPromise, retry, timeout} from './util/promise.js';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
-import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
 
 const MessageBus = createMessageBus('chum-sync');
 
@@ -129,30 +128,12 @@ const MessageBus = createMessageBus('chum-sync');
  * nodes donÄt match the chum exchange will be aborted with an error.
  * @type {number}
  */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 6;
 
 // FOR TESTS ONLY
 // export function setProtocolVersion(v: number): void {
 //     PROTOCOL_VERSION = v;
 // }
-
-/**
- * Creates a function that lets importer and exporter and their submodules log received and sent
- * ONE objects directly to the prepared Chum object. There only are regular references since ID
- * references in objects cause the transfer of the actual object versions. The transfers are
- * added as hash links in order to get reverse maps written from the linked objects back to
- * the Chum object.
- * @private
- * @param {(SHA256Hash[]|SHA256IdHash[])} hashes
- * @returns {function(SHA256Hash):void}
- */
-function createLogSentHashFn<T extends SHA256Hash<HashTypes> | SHA256IdHash>(
-    hashes: T[]
-): (hash: T) => void {
-    return (hash: T): void => {
-        hashes.push(hash);
-    };
-}
 
 /**
  * @private
@@ -222,7 +203,7 @@ async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promi
 /**
  * @private
  * @param {ChumSyncOptions} options - An object with options
- * @param {ChumApi} _events - The Chum API object, passed through for the OneEventSource objects, to
+ * @param {ChumApi} events - The Chum API object, passed through for the OneEventSource objects, to
  * dispatch the events from the proper places in the various Chum modules
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
@@ -235,13 +216,16 @@ async function init(
         localInstanceName,
         remoteInstanceName,
         keepRunning = false,
-        maxNotificationDelay
+        disableImporter = false,
+        disableExporter = false
     }: ChumSyncOptions,
-    _events: Omit<ChumApi, 'promise'>
+    events: Omit<ChumApi, 'promise'>
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
-        `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}`
+        `[${
+            connection.connId
+        }] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!disableImporter}, export: ${!disableExporter}`
     );
 
     if (localPersonId === undefined || remotePersonId === undefined) {
@@ -278,88 +262,46 @@ async function init(
         BtoABlob: [],
         BtoAClob: [],
         BtoAExists: 0,
-        unacknowledged: undefined,
         statistics: undefined,
         errors: []
     };
-
-    try {
-        const {obj: prevChumObj} = await getObjectByIdObj(chumObj);
-
-        // In case we don't get a synchronization and therefore no new highest timestamp
-        chumObj.highestRemoteTimestamp = prevChumObj.highestRemoteTimestamp;
-    } catch (err) {
-        if (err.name !== 'FileNotFoundError') {
-            throw err;
-        }
-    }
-
-    // FOR FINDING CODE ISSUES: When the logError function is called and the Chum was already
-    // written we lose the error.
-    let chumEnded = false;
 
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
     function logError(err: Error): void {
-        if (chumEnded) {
-            // _Somebody_ should notice this asynchronously thrown uncaught error. This can only
-            // mean there is a code logic error.
-            return MessageBus.send(
-                'error',
-                `[${connection.connId}] Received Error after Chum ended`,
-                err
-            );
-        }
-
+        MessageBus.send('log', `[${connection.connId}] Failure during chum service execution`, err);
         chumObj.errors.push(err);
     }
 
-    // NO WAITING, just promise creation. This makes the authentication service available.
-    // THIS NEEDS TO HAPPEN BEFORE WE CONNECT to guarantee that the authentication service is
-    // available already without even the slightest delay.
-    const exporterPromise = createChumExporter({
-        WebsocketObj: connection,
-        remotePersonId,
-        logSentObject: createLogSentHashFn(chumObj.AtoBObjects),
-        logSentIdObject: createLogSentHashFn(chumObj.AtoBIdObjects),
-        logSentBlob: createLogSentHashFn(chumObj.AtoBBlob),
-        logSentClob: createLogSentHashFn(chumObj.AtoBClob),
-        logError,
-        localKeepRunningSetting: keepRunning
-    });
+    const exporterPromise = disableExporter
+        ? Promise.resolve()
+        : createChumExporter({
+              ws: connection,
+              remotePersonId,
+              onBlobSent: hash => chumObj.AtoBBlob.push(hash),
+              onClobSent: hash => chumObj.AtoBClob.push(hash),
+              onIdObjectSent: hash => chumObj.AtoBIdObjects.push(hash),
+              onObjectSent: hash => chumObj.AtoBObjects.push(hash),
+              onError: logError
+          });
 
-    const importerPromise = createChumImporter({
-        WebsocketObj: connection,
-        logSavedObject: createLogSentHashFn(chumObj.BtoAObjects),
-        logSavedIdObject: createLogSentHashFn(chumObj.BtoAIdObjects),
-        logSavedBlob: createLogSentHashFn(chumObj.BtoABlob),
-        logSavedClob: createLogSentHashFn(chumObj.BtoAClob),
-        logExists: (count: number) => {
-            chumObj.BtoAExists += count;
-        },
-        logError,
-        highestRemoteTimestamp: chumObj.highestRemoteTimestamp,
-        keepRunning,
-        maxNotificationDelay
-    });
+    const importerPromise = disableImporter
+        ? connection.promise.then(() => 0)
+        : createChumImporter({
+              ws: connection,
+              keepRunning,
+              onFirstSync: events.onFullSync.dispatch,
+              onBlobSaved: hash => chumObj.BtoABlob.push(hash),
+              onClobSaved: hash => chumObj.BtoAClob.push(hash),
+              onIdObjectSaved: hash => chumObj.BtoAIdObjects.push(hash),
+              onObjectSaved: hash => chumObj.BtoAObjects.push(hash),
+              onError: logError
+          });
 
-    // LONG WAIT: This is where we wait for the exchange of files to be over; end conditions are:
-    // 1. Loss of connection ends both importer and exporter (error state does not matter)
-    // 2. A full synchronization of both importer and exporter means there is nothing left to do
-    //    if keepRunning === false
-    // 3. Any error independently ends (only) importer or exporter (incl. errors in detached
-    //    functions)
     try {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE`);
-
-        const [exporterStats, highestRemoteTimestamp] = await Promise.all([
-            exporterPromise,
-            importerPromise
-        ]);
-
-        chumObj.highestRemoteTimestamp = highestRemoteTimestamp;
-        chumObj.unacknowledged = exporterStats.sentWaitingForImporterAck;
+        await Promise.all([exporterPromise, importerPromise]);
     } catch (err) {
         // POLICY DECISION
         // If nothing was transferred, yet we don't bother writing a Chum object. As soon as
@@ -369,9 +311,6 @@ async function init(
         if (nrOfTotalLoggedTransfers(chumObj) === 0) {
             throw err;
         }
-        // No logging of errors in the Chum object - importer and exporter already did that.
-        // Logging here would only log the first error coming from either the importer or the
-        // exporter but not both, if they both fail.
     } finally {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
 
@@ -380,7 +319,6 @@ async function init(
         // exporter and importer are done (their promises resolved but the websocket connection
         // still is there). This function is synchronous, its possibly asynchronous effect is
         // reflected by the websocket connection's tracking promise.
-        // TRANSPARENCY: Added connection id and length of errors
         connection.close(
             `Chum ended - connId [${connection.connId}], errors: [${chumObj.errors.length}]`
         );
@@ -403,9 +341,6 @@ async function init(
             // begin with.
             chumObj.errors.push(err);
         }
-
-        // For callbacks called after this point by still running asynchronous code
-        chumEnded = true;
     }
 
     MessageBus.send(
@@ -445,22 +380,20 @@ async function init(
 /**
  * This function executes a Chum synchronization between two ONE instances and when done stores
  * a new Chum object with a log of what was exchanged.
+ *
  * @static
  * @async
  * @param {ChumSyncOptions} options
- * @returns {Promise<ChumApi>} Resolves with the result of storing the new Chum
- * object.
+ * @returns {ChumApi} The api that can be used to get more information from the chum.
  */
 export function createChum(options: ChumSyncOptions): ChumApi {
     MessageBus.send('log', `CHUM OPTIONS: ${JSON.stringify(options)}`);
 
     const events = {
-        onAccessibleHash: createEventSource<AccessibleObjectsTuple>(),
+        onFullSync: createEventSource<void>(),
         onBlobSaved: createEventSource<FileCreation<BLOB>>(),
         onClobSaved: createEventSource<FileCreation<CLOB>>(),
-        onFullSync: createEventSource<void>(),
         onIdObjectSaved: createEventSource<IdFileCreation>(),
-        onActivity: createEventSource<string>(),
         onObjectSaved: createEventSource<AnyObjectCreation>()
     };
 
