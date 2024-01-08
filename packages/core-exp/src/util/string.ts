@@ -52,5 +52,5 @@ export function substrForceMemCopy(
     // Adding the last character in a string concatenation operation *should* work around any
     // current string operation optimizations and force the runtime to allocate new memory for the
     // resulting string.
-    return s.substr(start, length - 1) + s.charAt(start + length - 1);
+    return s.slice(start, start + length - 1) + s.charAt(start + length - 1);
 }

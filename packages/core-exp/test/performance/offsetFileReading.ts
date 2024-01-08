@@ -18,7 +18,9 @@
 import {access, mkdir, open, readFile, rm, writeFile} from 'fs/promises';
 import {basename, dirname, join} from 'path';
 import {fileURLToPath} from 'url';
+
 import {createRandomSHA256Hash} from '../../lib/system/crypto-helpers.js';
+import {SYSTEM} from '../../lib/system/platform.js';
 import {serializeWithType} from '../../lib/util/promise.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -122,7 +124,7 @@ function getNthLineSerializedFullFileRead(filename: string, index: number = -1):
             newIndex = total + newIndex;
         }
 
-        return mapData.substr(LINE_LENGTH * newIndex, LINE_LENGTH);
+        return mapData.slice(LINE_LENGTH * newIndex, LINE_LENGTH * newIndex + LINE_LENGTH);
     }
 
     return serializeWithType('VersionMap ' + filename, getNthLineSerializedCb);
@@ -204,6 +206,8 @@ async function readAndMeasureReads(
  * @returns {Promise<void>}
  */
 async function run(): Promise<void> {
+    await import(`../../lib/system/load-${SYSTEM}.js`);
+
     // TEST SETUP
     console.log('========== Begin Offset-File-Reading Performance Test ==============\n');
 
