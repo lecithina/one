@@ -15,7 +15,7 @@ import {getIdObject} from '../storage-versioned-objects.js';
 import {getAllVersionMapEntries} from '../version-map-query.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
-import {getOrCreate} from './MapUtils.js';
+import {getOrCreate} from './map.js';
 
 export interface AccessReasons {
     person?: SHA256IdHash<Person>;

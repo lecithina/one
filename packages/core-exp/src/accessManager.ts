@@ -4,10 +4,10 @@
  * - at least until we have implemented all of them. Some of them are placeholders for the future.
  */
 import type {BLOB, CLOB, OneObjectTypes, OneVersionedObjectTypes, Person} from './recipes.js';
-import type {AccessibleObject} from './util/determineAccessibleHashes.js';
-import {determineAccessibleHashes} from './util/determineAccessibleHashes.js';
-import {determineChildren, determineChildrenForIdObject} from './util/determineChildren.js';
-import type {ChildObject} from './util/determineChildren.js';
+import type {AccessibleObject} from './util/determine-accessible-hashes.js';
+import {determineAccessibleHashes} from './util/determine-accessible-hashes.js';
+import {determineChildren, determineChildrenForIdObject} from './util/determine-children.js';
+import type {ChildObject} from './util/determine-children.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
