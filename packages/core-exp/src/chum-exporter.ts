@@ -11,7 +11,6 @@
  */
 
 import {ExporterService} from './chum-exporter-service.js';
-import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB, Person} from './recipes.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';

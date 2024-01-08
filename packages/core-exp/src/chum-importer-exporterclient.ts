@@ -41,14 +41,14 @@ import {
 } from './storage-versioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
-import {parseAccessibleObjects} from './util/determineAccessibleHashes.js';
-import type {AccessibleObject} from './util/determineAccessibleHashes.js';
+import {parseAccessibleObjects} from './util/determine-accessible-hashes.js';
+import type {AccessibleObject} from './util/determine-accessible-hashes.js';
 import {
     determineChildren,
     determineChildrenForIdObject,
     parseChildren
-} from './util/determineChildren.js';
-import type {ChildObject} from './util/determineChildren.js';
+} from './util/determine-children.js';
+import type {ChildObject} from './util/determine-children.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
 import {isIdObjMicrodata} from './util/object.js';

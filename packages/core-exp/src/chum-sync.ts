@@ -64,7 +64,7 @@ import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
-import type {BLOB, Chum, CLOB, HashTypes, Person} from './recipes.js';
+import type {BLOB, Chum, CLOB, Person} from './recipes.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
 import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
 import {storeVersionedObject} from './storage-versioned-objects.js';
@@ -72,7 +72,7 @@ import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import {createTrackingPromise, retry, timeout} from './util/promise.js';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import type {SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
 

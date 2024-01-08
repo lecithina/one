@@ -1,7 +1,7 @@
 /* eslint-disable no-await-in-loop,jsdoc/require-param-type,jsdoc/require-returns */
 import {createError} from '../errors.js';
 import {getIdObject} from '../storage-versioned-objects.js';
-import {iterateIdObject, iterateObject} from './iterateObject.js';
+import {iterateIdObject, iterateObject} from './iterate-object.js';
 import {isHash} from './type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes} from '../recipes.js';
