@@ -84,9 +84,17 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
 
     MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
 
+    let connected = true;
+
+    ws.promise
+        .finally(() => {
+            connected = false;
+        })
+        .catch(() => null);
+
     // This tracking promise lets us wait for one of the end conditions
     try {
-        while (true) {
+        while (connected) {
             const accessibleRootObjects = parseAccessibleObjects(
                 await ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
             );
