@@ -52,19 +52,34 @@ const ERRORS = {
     'CES-GO2': 'Requested file $hash is not a ONE microdata object',
     'CES-GOC1': 'Unauthorized, obj children for $hash',
 
+    // Chum importer
+    'CI-PVO1': 'Root type assertion failed for id, expected $eType, found $fType',
+    'CI-PVO2': 'Root type assertion failed for version, expected $eType, found $fType',
+    'CI-PVH1': 'Reject received object - type mismatch, expected $eType, found $fType',
+    'CI-PVH2': 'Reject received object - type mismatch, expected $eType, found $fType',
+    'CI-PID1': 'Reject received object - type mismatch, expected $eType, found $fType',
+    'CI-CCI1':
+        'The root AccessibleVersionHead.dataIdHash $dataIdHash does not match the' +
+        ' VersionHead.idHash $idHash',
+    'CI-CCI2':
+        'The root dataType AccessibleVersionHead.dataType $dataType does not match the type of' +
+        ' VersionHead.dataIdHash $type',
+    'CI-ACO': 'Reject received object - missing dependency $dep of obj $obj',
+    'CI-ACIDO': 'Reject received id-object - missing dependency $dep of obj $obj',
+
     // Chum importer exporter client
-    'CIEC-FO1': 'Expected ONE object microdata string, got $type',
-    'CIEC-FO2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
-    'CIEC-FO3': 'Reject received object of forbidden access-related type, obj: $obj',
-    'CIEC-FO4': 'Reject received object - missing dependency $dep of obj $obj',
+    'CIEC-FBL1': 'Expected FileCreation object, got $blobResult',
+    'CIEC-FBL2': 'Blob hash mismatch, expected: $hash, actual: $resultHash',
     'CIEC-FIDO1': 'Expected ONE object microdata string, got $type',
     'CIEC-FIDO2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
     'CIEC-FIDO3': 'Reject received id-object of forbidden access-related type, obj: $obj',
-    'CIEC-FIDO4': 'Reject received id-object - missing dependency $dep of obj $obj',
+    'CIEC-FIDOWT1': 'Type assertion failed, expected $eType, found $fType',
     'CIEC-FMD1': 'Expected ONE object microdata string, got $type',
     'CIEC-FMD2': 'Received metadata is not metadata for requested object',
-    'CIEC-FBL1': 'Expected FileCreation object, got $blobResult',
-    'CIEC-FBL2': 'Blob hash mismatch, expected: $hash, actual: $resultHash',
+    'CIEC-FO1': 'Expected ONE object microdata string, got $type',
+    'CIEC-FO2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
+    'CIEC-FO3': 'Reject received object of forbidden access-related type, obj: $obj',
+    'CIEC-FOWT1': 'Type assertion failed, expected $eType, found $fType',
 
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
 

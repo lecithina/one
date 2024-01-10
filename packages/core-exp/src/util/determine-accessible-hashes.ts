@@ -1,5 +1,6 @@
 /* eslint-disable no-await-in-loop */
 import {createError} from '../errors.js';
+import {getCurrentVersionHead} from '../newStorage.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {
     Access,
@@ -8,11 +9,11 @@ import type {
     OneUnversionedObjectTypes,
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
-    Person
+    Person,
+    VersionHead
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import {getIdObject} from '../storage-versioned-objects.js';
-import {getAllVersionMapEntries} from '../version-map-query.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
 import {getOrCreate} from './map.js';
@@ -37,6 +38,14 @@ export interface AccessibleVersionedObject {
     accessReasons?: AccessReasons;
 }
 
+export interface AccessibleVersionHead {
+    type: 'version_head';
+    head: SHA256Hash<VersionHead>;
+    dataIdHash: SHA256IdHash;
+    dataType: OneVersionedObjectTypeNames;
+    accessReasons?: AccessReasons;
+}
+
 export interface AccessibleIdObject {
     type: 'id';
     idHash: SHA256IdHash;
@@ -47,6 +56,7 @@ export interface AccessibleIdObject {
 export type AccessibleObject =
     | AccessibleUnversionedObject
     | AccessibleVersionedObject
+    | AccessibleVersionHead
     | AccessibleIdObject;
 
 /**
@@ -126,6 +136,7 @@ export function parseAccessibleObjects(data: unknown): AccessibleObject[] {
         if (
             accessibleObject.type !== 'unversioned' &&
             accessibleObject.type !== 'versioned' &&
+            accessibleObject.type !== 'version_head' &&
             accessibleObject.type !== 'id'
         ) {
             throw createError('DAH-PAO3', {type: accessibleObject.type});
@@ -180,6 +191,8 @@ async function addVersionedObjToAccessibleObjectsMap(
     const idObj = await getIdObject(idHash);
 
     // Add the id object to list of accessible hashes
+    // We need to share it, because if no versions exist, then at least we need to share the id
+    // object.
     const accessibleIdObject = getOrCreate(accessibleObjects, idHash, {
         type: 'id',
         idHash,
@@ -187,16 +200,20 @@ async function addVersionedObjToAccessibleObjectsMap(
     });
     appendShareReason(accessibleIdObject, accessReason);
 
-    // Add all versions to the list of accessible hashes
-    const versions = await getAllVersionMapEntries(idHash);
+    // Add latest version to the list of accessible hashes
+    try {
+        const currentVersionHead = await getCurrentVersionHead(idHash);
+        const dataIdObject = await getIdObject(currentVersionHead.idHash);
 
-    for (const version of versions) {
-        getOrCreate(accessibleObjects, version.hash, {
-            type: 'versioned',
-            hash: version.hash,
-            idHash,
-            oneType: idObj.$type$
+        const accessibleVersionHead = getOrCreate(accessibleObjects, currentVersionHead.idHash, {
+            type: 'version_head',
+            head: currentVersionHead.hash,
+            dataIdHash: currentVersionHead.obj.idHash,
+            dataType: dataIdObject.$type$
         });
+        appendShareReason(accessibleVersionHead, accessReason);
+    } catch (_e) {
+        // Ignore - no versions, yet
     }
 }
 
@@ -227,18 +244,11 @@ async function addObjToAccessibleObjectsMap(
         });
         appendShareReason(accessibleObject, accessReason);
     } else {
-        const idObj = await getIdObject(idHash);
-        getOrCreate(accessibleObjects, idHash, {
-            type: 'id',
-            idHash,
-            oneType: idObj.$type$
-        });
-
         const accessibleObject = getOrCreate(accessibleObjects, accessObj.object, {
             type: 'versioned',
             hash: accessObj.object as SHA256Hash<OneVersionedObjectTypes>,
             idHash,
-            oneType: idObj.$type$
+            oneType: ((await getObject(accessObj.object)) as OneVersionedObjectTypes).$type$
         });
         appendShareReason(accessibleObject, accessReason);
     }

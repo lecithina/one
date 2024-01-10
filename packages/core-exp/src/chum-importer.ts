@@ -13,10 +13,28 @@
 
 import {MESSAGE_TYPES} from './chum-base.js';
 import {ExporterClient} from './chum-importer-exporterclient.js';
+import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
-import type {BLOB, CLOB, OneObjectTypes} from './recipes.js';
+import {mergeNewVersion} from './newStorage.js';
+import type {
+    BLOB,
+    CLOB,
+    OneIdObjectTypes,
+    OneObjectTypes,
+    OneVersionedObjectTypes
+} from './recipes.js';
+import type {AnyObjectCreation} from './storage-base-common.js';
+import {getIdObject} from './storage-versioned-objects.js';
+import type {IdFileCreation} from './storage-versioned-objects.js';
 import {exists} from './system/storage-base.js';
+import type {
+    AccessibleIdObject,
+    AccessibleUnversionedObject,
+    AccessibleVersionedObject,
+    AccessibleVersionHead
+} from './util/determine-accessible-hashes.js';
 import {parseAccessibleObjects} from './util/determine-accessible-hashes.js';
+import {determineChildren, determineChildrenForIdObject} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
 import {wait} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
@@ -96,20 +114,21 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 `[${ws.connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
             );
 
-            for (const rootObject of accessibleRootObjects) {
+            for (const root of accessibleRootObjects) {
                 MessageBus.send(
                     'debug',
-                    `[${ws.connId}] Import root hash: ${JSON.stringify(rootObject)}`
+                    `[${ws.connId}] Import root hash: ${JSON.stringify(root)}`
                 );
 
                 try {
-                    if (rootObject.type === 'unversioned') {
-                        await fetchObjectWithChildren(exporterClient, rootObject.hash);
-                    } else if (rootObject.type === 'versioned') {
-                        await fetchIdObjectWithChildren(exporterClient, rootObject.idHash);
-                        await fetchObjectWithChildren(exporterClient, rootObject.hash);
-                    } else if (rootObject.type === 'id') {
-                        await fetchIdObjectWithChildren(exporterClient, rootObject.idHash);
+                    if (root.type === 'unversioned') {
+                        await processUnversionedObject(exporterClient, root);
+                    } else if (root.type === 'versioned') {
+                        await processVersionedObject(exporterClient, root);
+                    } else if (root.type === 'version_head') {
+                        await processVersionHead(exporterClient, root);
+                    } else if (root.type === 'id') {
+                        await processIdObject(exporterClient, root);
                     }
                 } catch (e) {
                     // Do not stop the importer because the remote sent wrong hashes
@@ -147,6 +166,79 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     }
 }
 
+// #### Private process functions ####
+
+async function processUnversionedObject(
+    exporterClient: ExporterClient,
+    root: AccessibleUnversionedObject
+): Promise<void> {
+    if (await exists(root.hash)) {
+        return;
+    }
+
+    await fetchObjectWithChildren(exporterClient, root.hash, root.oneType);
+}
+
+async function processVersionedObject(
+    exporterClient: ExporterClient,
+    root: AccessibleVersionedObject
+): Promise<void> {
+    if (!(await exists(root.idHash))) {
+        await fetchIdObjectWithChildren(exporterClient, root.idHash, root.oneType);
+    }
+
+    if (!(await exists(root.hash))) {
+        await fetchObjectWithChildren(exporterClient, root.hash, root.oneType);
+    }
+}
+
+async function processVersionHead(
+    exporterClient: ExporterClient,
+    root: AccessibleVersionHead
+): Promise<void> {
+    if (await exists(root.head)) {
+        return;
+    }
+
+    let dataIdObject;
+
+    const headResult = await fetchObjectWithChildren(
+        exporterClient,
+        root.head,
+        'VersionHead',
+        async obj => {
+            if (root.dataIdHash !== obj.idHash) {
+                throw createError('CI_CCI1', {
+                    dataIdHash: root.dataIdHash,
+                    idHash: obj.idHash
+                });
+            }
+
+            dataIdObject = await getIdObject(root.dataIdHash);
+
+            if (root.dataType !== dataIdObject.$type$) {
+                throw createError('CI_CCI2', {
+                    dataType: root.dataType,
+                    type: dataIdObject.$type$
+                });
+            }
+        }
+    );
+
+    await mergeNewVersion(headResult);
+}
+
+async function processIdObject(
+    exporterClient: ExporterClient,
+    root: AccessibleIdObject
+): Promise<void> {
+    if (await exists(root.idHash)) {
+        return;
+    }
+
+    await fetchIdObjectWithChildren(exporterClient, root.idHash, root.oneType);
+}
+
 // #### Private fetch functions ####
 
 /**
@@ -158,13 +250,16 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
  *
  * @param {ExporterClient} client
  * @param {SHA256IdHash} hash
+ * @param {OneObjectTypeNames} rootType
+ * @param {Function} assertRootBeforeWrite
  * @returns {Promise<void>}
  */
-async function fetchObjectWithChildren(client: ExporterClient, hash: SHA256Hash): Promise<void> {
-    if (await exists(hash)) {
-        return;
-    }
-
+async function fetchObjectWithChildren<T extends OneObjectTypes>(
+    client: ExporterClient,
+    hash: SHA256Hash<T>,
+    rootType?: T['$type$'],
+    assertRootBeforeWrite?: (obj: T) => Promise<void> | void
+): Promise<AnyObjectCreation<T>> {
     MessageBus.send('log', `[${client.connId}] fetchObjectWithChildren: ${hash}`);
 
     const children = await client.getObjectChildren(hash);
@@ -174,12 +269,28 @@ async function fetchObjectWithChildren(client: ExporterClient, hash: SHA256Hash)
         `[${client.connId}] children for ${hash}: ${JSON.stringify(children)}`
     );
 
-    // Reverse the children list, so that the children deepest in the tree are fetched first. Then
-    // append the root object, so that it is also fetched.
+    // Reverse the children list, so that the children deepest in the tree are fetched first.
     children.reverse();
-    children.push({type: 'object', hash});
 
     await fetchChildren(client, children);
+
+    if (rootType === undefined) {
+        return client.fetchObject(hash, async obj => {
+            await assertChildrenOfObjInList(children.slice(0, children.length), obj);
+
+            if (assertRootBeforeWrite) {
+                await assertRootBeforeWrite(obj as T);
+            }
+        }) as Promise<AnyObjectCreation<T>>;
+    } else {
+        return client.fetchObjectWithType(hash, rootType, async obj => {
+            await assertChildrenOfObjInList(children.slice(0, children.length), obj);
+
+            if (assertRootBeforeWrite) {
+                await assertRootBeforeWrite(obj);
+            }
+        });
+    }
 }
 
 /**
@@ -191,16 +302,18 @@ async function fetchObjectWithChildren(client: ExporterClient, hash: SHA256Hash)
  *
  * @param {ExporterClient} client
  * @param {SHA256IdHash} idHash
+ * @param {OneVersionedObjectTypeNames} rootType
+ * @param {Function} assertRootBeforeWrite
  * @returns {Promise<void>}
  */
-async function fetchIdObjectWithChildren(
+async function fetchIdObjectWithChildren<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+>(
     client: ExporterClient,
-    idHash: SHA256IdHash
-): Promise<void> {
-    if (await exists(idHash)) {
-        return;
-    }
-
+    idHash: SHA256IdHash<T>,
+    rootType?: T['$type$'],
+    assertRootBeforeWrite?: (obj: T) => Promise<void> | void
+): Promise<IdFileCreation<T>> {
     MessageBus.send('log', `[${client.connId}] fetchIdObjectWithChildren: ${idHash}`);
 
     const children = await client.getIdObjectChildren(idHash);
@@ -210,12 +323,28 @@ async function fetchIdObjectWithChildren(
         `[${client.connId}] children for ${idHash}: ${JSON.stringify(children)}`
     );
 
-    // Reverse the children list, so that the children deepest in the tree are fetched first. Then
-    // append the root object, so that it is also fetched.
+    // Reverse the children list, so that the children deepest in the tree are fetched first.
     children.reverse();
-    children.push({type: 'id', hash: idHash});
 
     await fetchChildren(client, children);
+
+    if (rootType === undefined) {
+        return client.fetchIdObject(idHash, async obj => {
+            await assertChildrenOfIdObjInList(children.slice(0, children.length), obj);
+
+            if (assertRootBeforeWrite) {
+                await assertRootBeforeWrite(obj as T);
+            }
+        }) as Promise<IdFileCreation<T>>;
+    } else {
+        return client.fetchIdObjectWithType(idHash, rootType, async obj => {
+            await assertChildrenOfIdObjInList(children.slice(0, children.length), obj);
+
+            if (assertRootBeforeWrite) {
+                await assertRootBeforeWrite(obj);
+            }
+        });
+    }
 }
 
 /**
@@ -243,14 +372,14 @@ async function fetchChildren(client: ExporterClient, children: ChildObject[]): P
             case 'id': {
                 await client.fetchIdObject(
                     child.hash,
-                    createCheckIfChildHashInRangeFunction(children, 0, i)
+                    assertChildrenOfIdObjInList.bind(undefined, children.slice(0, i))
                 );
                 break;
             }
             case 'object': {
                 await client.fetchObject(
                     child.hash,
-                    createCheckIfChildHashInRangeFunction(children, 0, i)
+                    assertChildrenOfObjInList.bind(undefined, children.slice(0, i))
                 );
                 break;
             }
@@ -258,24 +387,31 @@ async function fetchChildren(client: ExporterClient, children: ChildObject[]): P
     }
 }
 
-/**
- * Returns a function that checks if the hash is part of the range in children array.
- *
- * This is used as quick way to see if the requested hash was part of the already requested
- * objects, because then it is at a position before the current element.
- *
- * @param {ChildObject[]} children
- * @param {number} start - inclusive
- * @param {number} end - exclusive
- * @returns {(hash: (SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash)) => boolean}
- */
-function createCheckIfChildHashInRangeFunction(
-    children: ChildObject[],
-    start: number,
-    end: number
-): (hash: SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash) => boolean {
-    return hash => {
-        const foundIndex = children.findIndex(elem => hash === elem.hash);
-        return foundIndex >= start && foundIndex < end;
-    };
+// #### Assertion functions ####
+
+async function assertChildrenOfObjInList(list: ChildObject[], obj: OneObjectTypes): Promise<void> {
+    const children = await determineChildren(obj, false);
+
+    await Promise.all(
+        children.map(async child => {
+            if (!list.findIndex(elem => child.hash === elem.hash)) {
+                throw createError('CI-ACO', {dep: child.hash, obj});
+            }
+        })
+    );
+}
+
+async function assertChildrenOfIdObjInList(
+    list: ChildObject[],
+    obj: OneIdObjectTypes
+): Promise<void> {
+    const children = await determineChildrenForIdObject(obj, false);
+
+    await Promise.all(
+        children.map(async child => {
+            if (!list.findIndex(elem => child.hash === elem.hash)) {
+                throw createError('CI-ACIDO', {dep: child.hash, obj});
+            }
+        })
+    );
 }
