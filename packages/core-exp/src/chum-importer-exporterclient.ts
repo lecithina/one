@@ -25,6 +25,7 @@ import type {
     CLOB,
     CRDTMetaData,
     OneCrdtObjectTypes,
+    OneIdObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
     OneUnversionedObjectTypes,
@@ -43,11 +44,7 @@ import {createCryptoHash} from './system/crypto-helpers.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {parseAccessibleObjects} from './util/determine-accessible-hashes.js';
 import type {AccessibleObject} from './util/determine-accessible-hashes.js';
-import {
-    determineChildren,
-    determineChildrenForIdObject,
-    parseChildren
-} from './util/determine-children.js';
+import {parseChildren} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
@@ -119,12 +116,48 @@ export class ExporterClient {
         return parseChildren(await this.ws.send(MESSAGE_TYPES.GET_ID_OBJECT_CHILDREN, idHash));
     }
 
-    async fetchObject<T extends OneObjectTypes>(
+    /**
+     * Fetch an object by requesting the microdata and then writing it to disk with a specific type.
+     *
+     * @param {SHA256Hash} hash
+     * @param {OneObjectTypeNames} type
+     * @param {Function} assertBeforeWrite - This function is called with the fetched object
+     * before it is stored. So it can be used to assert stuff before writing. If assertion fails
+     * throw an error.
+     * @returns {Promise<AnyObjectCreation>}
+     */
+    async fetchObjectWithType<T extends OneObjectTypes>(
         hash: SHA256Hash<T>,
-        objExists?: (
-            h: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
-        ) => Promise<boolean> | boolean
+        type: T['$type$'],
+        assertBeforeWrite?: (obj: T) => Promise<void> | void
     ): Promise<AnyObjectCreation<T>> {
+        return this.fetchObject(hash, async obj => {
+            if (obj.$type$ !== type) {
+                throw createError('CIEC-FOWT1', {
+                    eType: type,
+                    fType: obj.$type$
+                });
+            }
+
+            if (assertBeforeWrite) {
+                await assertBeforeWrite(obj as T);
+            }
+        }) as Promise<AnyObjectCreation<T>>;
+    }
+
+    /**
+     * Fetch an object by requesting the microdata and then writing it to disk.
+     *
+     * @param {SHA256Hash} hash
+     * @param {Function} assertBeforeWrite - This function is called with the fetched object
+     * before it is stored. So it can be used to assert stuff before writing. If assertion fails
+     * throw an error.
+     * @returns {Promise<AnyObjectCreation>}
+     */
+    async fetchObject(
+        hash: SHA256Hash,
+        assertBeforeWrite?: (obj: OneObjectTypes) => Promise<void> | void
+    ): Promise<AnyObjectCreation> {
         MessageBus.send('debug', `[${this.ws.connId}] fetchObject for ${hash}`);
 
         const microdata = await this.ws.send(MESSAGE_TYPES.GET_OBJECT, hash);
@@ -148,7 +181,7 @@ export class ExporterClient {
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const obj = convertMicrodataToObject(microdata) as T;
+        const obj = convertMicrodataToObject(microdata);
 
         // HACK
         // https://github.com/refinio/one.core/issues/86
@@ -157,17 +190,9 @@ export class ExporterClient {
             throw createError('CIEC-FO3', {obj});
         }
 
-        // Checks if the children of this object exist
-        if (objExists) {
-            const children = await determineChildren(obj, false);
-
-            await Promise.all(
-                children.map(async child => {
-                    if (!(await objExists(child.hash))) {
-                        throw createError('CIEC-FO4', {dep: child.hash, obj});
-                    }
-                })
-            );
+        // Perform some assertions before writing anything
+        if (assertBeforeWrite) {
+            await assertBeforeWrite(obj);
         }
 
         let result;
@@ -219,28 +244,52 @@ export class ExporterClient {
 
         this.onObjectStored && this.onObjectStored(hash);
 
-        return result as AnyObjectCreation<T>;
+        return result as AnyObjectCreation;
     }
 
     /**
-     * Request a ONE object in UTF-8 microdata format by hash. The function waits until all
-     * objects linked by the current object have been saved before saving it too. This avoids
-     * broken links to non-existing objects should the transfers be interrupted before all have
-     * been received and saved, and apps waiting for certain objects to be saved can be sure
-     * that the complete subtree for which the current object is the root is available.
-     * @param {SHA256IdHash} idHash
-     * @param {Function} objExists - If specified this function is used to check if a child
-     * already exists. This is a parameter, so that the caller can implement it more efficient
-     * than using the "exists" function - e.g. by checking against a list of recently transferred
-     * objects
+     * Fetch an id-object by requesting the microdata and then writing it to disk with a specific
+     * type.
+     *
+     * @param {SHA256Hash} idHash
+     * @param {OneObjectTypeNames} type
+     * @param {Function} assertBeforeWrite - This function is called with the fetched object
+     * before it is stored. So it can be used to assert stuff before writing. If assertion fails
+     * throw an error.
      * @returns {Promise<AnyObjectCreation>}
      */
-    async fetchIdObject<T extends OneVersionedObjectTypes>(
+    async fetchIdObjectWithType<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>,
-        objExists?: (
-            hash: SHA256Hash<OneObjectTypes | BLOB | CLOB> | SHA256IdHash
-        ) => Promise<boolean> | boolean
+        type: T['$type$'],
+        assertBeforeWrite?: (obj: T) => Promise<void> | void
     ): Promise<IdFileCreation<T>> {
+        return this.fetchIdObject(idHash, async obj => {
+            if (obj.$type$ !== type) {
+                throw createError('CIEC-FIDOWT1', {
+                    eType: type,
+                    fType: obj.$type$
+                });
+            }
+
+            if (assertBeforeWrite) {
+                await assertBeforeWrite(obj as T);
+            }
+        }) as Promise<IdFileCreation<T>>;
+    }
+
+    /**
+     * Fetch an id-object by requesting the microdata and then writing it to disk.
+     *
+     * @param {SHA256IdHash} idHash
+     * @param {Function} assertBeforeWrite - This function is called with the fetched object
+     * before it is stored. So it can be used to assert stuff before writing. If assertion fails
+     * throw an error.
+     * @returns {Promise<AnyObjectCreation>}
+     */
+    async fetchIdObject(
+        idHash: SHA256IdHash,
+        assertBeforeWrite?: (obj: OneIdObjectTypes) => Promise<void> | void
+    ): Promise<IdFileCreation<OneVersionedObjectTypes>> {
         MessageBus.send('debug', `[${this.ws.connId}] fetchIdObject for ${idHash}`);
 
         const microdata = await this.ws.send(MESSAGE_TYPES.GET_ID_OBJECT, idHash);
@@ -252,7 +301,7 @@ export class ExporterClient {
         // We check that we were told the correct hash. We don't use the hash that we could get back
         // from the save-to-storage function because if the hash doesn't match we don't want to
         // write the object in the first place!
-        const calculatedHash = (await createCryptoHash(microdata)) as unknown as SHA256IdHash<T>;
+        const calculatedHash = (await createCryptoHash(microdata)) as unknown as SHA256IdHash;
 
         if (calculatedHash !== idHash) {
             throw createError('CIEC-FIDO2', {idHash, calculatedHash});
@@ -264,7 +313,7 @@ export class ExporterClient {
         // This operation throws an Error (object) if it cannot completely parse the
         // microdata to the last character, which leads to a rejected promise - so we don't
         // need to add any additional "if"-checks.
-        const obj = convertIdMicrodataToObject(microdata) as T;
+        const obj = convertIdMicrodataToObject(microdata);
 
         // HACK
         // https://github.com/refinio/one.core/issues/86
@@ -274,16 +323,8 @@ export class ExporterClient {
         }
 
         // Checks if the children of this object exist
-        if (objExists) {
-            const children = await determineChildrenForIdObject(obj, false);
-
-            await Promise.all(
-                children.map(async child => {
-                    if (!(await objExists(child.hash))) {
-                        throw createError('CIEC-FIDO4', {obj});
-                    }
-                })
-            );
+        if (assertBeforeWrite) {
+            await assertBeforeWrite(obj);
         }
 
         // Once all referenced/linked sub-objects have been stored it is finally okay to store

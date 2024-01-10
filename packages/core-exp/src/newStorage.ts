@@ -8,6 +8,7 @@ import {
     storeVersionedObject
 } from './storage-versioned-objects.js';
 import {mergeObjects} from './util/mergeObjects.js';
+import {calculateIdHashOfObj} from './util/object.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
@@ -36,13 +37,19 @@ export async function storeNewVersion<T extends OneVersionedObjectTypes>(
     });
 }
 
+/**
+ * Merge a new version into the current storage
+ *
+ * @param {VersionedObjectResult<VersionHead>} mergeHeadResult
+ * @returns {Promise<void>}
+ */
 export async function mergeNewVersion(
     mergeHeadResult: VersionedObjectResult<VersionHead>
 ): Promise<void> {
     let currentHeadResult;
 
     try {
-        currentHeadResult = await getCurrentVersionHead(mergeHeadResult.idHash);
+        currentHeadResult = await getObjectByIdHash(mergeHeadResult.idHash);
     } catch (_e) {
         // This should just set the last entry of the version map to this version
         await storeVersionedObject(mergeHeadResult.obj);
@@ -107,10 +114,13 @@ export async function getLatestVersion<T extends OneVersionedObjectTypes>(
     return data;
 }
 
-// ######## Private ########
+export async function getCurrentVersionHead<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+>(idHash: SHA256IdHash<T>): Promise<VersionedObjectResult<VersionHead>> {
+    const versionHeadIdHash = await calculateIdHashOfObj({
+        $type$: 'VersionHead',
+        idHash
+    });
 
-async function getCurrentVersionHead<T extends OneVersionedObjectTypes = OneVersionedObjectTypes>(
-    idHash: SHA256IdHash<T>
-): Promise<VersionedObjectResult<T>> {
-    return getObjectByIdHash(idHash);
+    return getObjectByIdHash(versionHeadIdHash);
 }
