@@ -12,7 +12,6 @@ import {
 } from './storage-versioned-objects.js';
 import {exists} from './system/storage-base.js';
 import {mergeObjects} from './util/mergeObjects.js';
-import {calculateIdHashOfObj} from './util/object.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater.js';
 
