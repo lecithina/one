@@ -27,7 +27,7 @@ export async function storeNewVersion<T extends OneVersionedObjectTypes>(
     const timestamp = Date.now();
 
     const cpy = {...obj};
-    delete obj.$versionHash$;
+    delete cpy.$versionHash$;
 
     const dataResult = await storeVersionedObject(cpy);
 
