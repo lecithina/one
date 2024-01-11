@@ -1,14 +1,20 @@
 import type {OneVersionedObjectTypes, VersionHead, VersionNodeChange} from './recipes.js';
+import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
 import {getObject, storeUnversionedObject} from './storage-unversioned-objects.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {
     getIdObject,
     getObjectByIdHash,
     getObjectByIdObj,
-    storeVersionedObject
+    storeIdObject,
+    storeVersionedObject,
+    storeVersionedObjectOmitVersionMap
 } from './storage-versioned-objects.js';
+import {exists} from './system/storage-base.js';
 import {mergeObjects} from './util/mergeObjects.js';
+import {calculateIdHashOfObj} from './util/object.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater.js';
 
 /**
  * We should probably point it to the top of the current version ... later
@@ -19,21 +25,41 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 export async function storeNewVersion<T extends OneVersionedObjectTypes>(
     obj: T
 ): Promise<VersionedObjectResult<VersionHead>> {
-    const dataResult = await storeVersionedObject(obj);
+    const timestamp = Date.now();
+
+    const cpy = {...obj};
+    delete obj.$versionHash$;
+
+    const dataResult = await storeVersionedObject(cpy);
 
     const newNodeResult = await storeUnversionedObject({
         $type$: 'VersionNodeChange',
         node: obj.$versionHash$,
         data: dataResult.hash,
-        creationTime: Date.now(),
+        creationTime: timestamp,
         depth: 0
     });
 
-    return await storeVersionedObject({
+    const vhObj: VersionHead = {
         $type$: 'VersionHead',
         idHash: dataResult.idHash,
         node: newNodeResult.hash
-    });
+    };
+
+    const idHash = (await storeIdObject(vhObj)).idHash;
+    const hash = await storeVersionedObjectOmitVersionMap(vhObj);
+
+    const result: VersionedObjectResult<VersionHead> = {
+        idHash,
+        hash,
+        obj: vhObj,
+        status: 'new',
+        timestamp: timestamp
+    };
+
+    await mergeNewVersion(result);
+
+    return result;
 }
 
 /**
@@ -51,7 +77,15 @@ export async function mergeNewVersion(
         currentHeadResult = await getObjectByIdHash(mergeHeadResult.idHash);
     } catch (_e) {
         // This should just set the last entry of the version map to this version
-        await storeVersionedObject(mergeHeadResult.obj);
+        // await storeVersionedObject(mergeHeadResult.obj);
+        await createVersionMapOrAppendEntry(
+            mergeHeadResult.idHash,
+            mergeHeadResult.hash,
+            (await exists(mergeHeadResult.idHash, STORAGE.VMAPS))
+                ? CREATION_STATUS.EXISTS
+                : CREATION_STATUS.NEW,
+            VERSION_UPDATES.NONE_IF_LATEST
+        );
         return;
     }
 
@@ -88,7 +122,7 @@ export async function mergeNewVersion(
         $type$: 'VersionNodeMerge',
         data: mergeResult.hash,
         depth: Math.max(currentHeadNode.depth, mergeHeadNode.depth) + 1,
-        nodes
+        nodes: new Set(nodes)
     });
 
     await storeVersionedObject({

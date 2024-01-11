@@ -984,7 +984,7 @@ export interface VersionNodeChange {
 export interface VersionNodeMerge {
     $type$: 'VersionNodeMerge';
     depth: number;
-    nodes: Array<SHA256Hash<VersionNodeChange>>;
+    nodes: Set<SHA256Hash<VersionNodeChange>>;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
@@ -1599,7 +1599,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
         name: 'VersionNodeMerge',
         rule: [
             {
-                itemprop: 'node',
+                itemprop: 'nodes',
                 itemtype: {
                     type: 'set',
                     item: {

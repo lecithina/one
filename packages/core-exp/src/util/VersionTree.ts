@@ -562,10 +562,10 @@ export class VersionTree extends ChildVersionTree {
             }
 
             if (node.type === 'merge') {
-                if (node.obj.nodes.length === 0) {
+                if (node.obj.nodes.size === 0) {
                     await nodeQueue.pushIfNew('empty');
                 } else {
-                    await Promise.all(node.obj.nodes.map(nodeQueue.pushIfNew.bind(nodeQueue)));
+                    await Promise.all([...node.obj.nodes].map(nodeQueue.pushIfNew.bind(nodeQueue)));
                 }
             }
 
@@ -616,10 +616,10 @@ export class VersionTree extends ChildVersionTree {
             };
 
             if (node.type === 'merge') {
-                if (node.obj.nodes.length === 0) {
+                if (node.obj.nodes.size === 0) {
                     await createEdgesAndDiff('empty');
                 } else {
-                    await Promise.all(node.obj.nodes.map(createEdgesAndDiff));
+                    await Promise.all([...node.obj.nodes].map(createEdgesAndDiff));
                 }
             }
 
