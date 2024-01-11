@@ -29,6 +29,8 @@ export async function storeNewVersion<T extends OneVersionedObjectTypes>(
     const cpy = {...obj};
     delete cpy.$versionHash$;
 
+    console.log('CPY CPY', cpy);
+
     const dataResult = await storeVersionedObject(cpy);
 
     const newNodeResult = await storeUnversionedObject({
