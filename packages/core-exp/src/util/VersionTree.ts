@@ -532,10 +532,11 @@ export class VersionTree extends ChildVersionTree {
     }
 
     static async addNodes(tree: VersionTree, stopAtCommonHistory: boolean): Promise<void> {
-        const nodeQueue = new GraphNodeDepthPriorityQueue([
-            tree.firstMergeNode,
-            tree.secondMergeNode
-        ]);
+        const nodeQueue = new GraphNodeDepthPriorityQueue(
+            tree.firstMergeNode.hash === tree.secondMergeNode.hash
+                ? [tree.firstMergeNode]
+                : [tree.firstMergeNode, tree.secondMergeNode]
+        );
 
         function popAndAddNode(): GraphNode {
             const node = nodeQueue.pop();
