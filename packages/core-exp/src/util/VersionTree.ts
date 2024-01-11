@@ -578,7 +578,9 @@ export class VersionTree extends ChildVersionTree {
         }
 
         // We also need to push the common history element
-        popAndAddNode();
+        if (stopAtCommonHistory) {
+            popAndAddNode();
+        }
     }
 
     static async computeEdgesAndDiffs(tree: VersionTree): Promise<void> {
