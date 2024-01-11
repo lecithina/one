@@ -104,6 +104,10 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
         return this.nodes[this.nodes.length - 1];
     }
 
+    get allNodes(): Array<GraphNode<T, DiffT>> {
+        return [...this.nodes];
+    }
+
     node(i: number): GraphNode<T, DiffT> {
         if (i >= this.nodes.length) {
             throw new Error('Node index does not exist');
@@ -452,8 +456,6 @@ export class VersionTree extends ChildVersionTree {
 
     getChangedSubPaths(path: string, relativePaths = false): string[] {
         const p = path.split('#')[0];
-        console.log('getChangedSubPaths', p, path);
-
         const changedPaths: Set<string> = new Set();
 
         for (const node of this.nodes) {
@@ -486,7 +488,7 @@ export class VersionTree extends ChildVersionTree {
             await nodeHashToGraphNode(secondNodeHash)
         );
 
-        await VersionTree.addNodesUntilCommonHistory(tree);
+        await VersionTree.addNodes(tree, true);
         await VersionTree.computeEdgesAndDiffs(tree);
 
         if (
@@ -508,7 +510,7 @@ export class VersionTree extends ChildVersionTree {
                 await nodeHashToGraphNode(parentNodeHash)
             );
 
-            await VersionTree.addNodesUntilCommonHistory(tree2);
+            await VersionTree.addNodes(tree2, true);
             await VersionTree.computeEdgesAndDiffs(tree2);
 
             return tree2;
@@ -517,7 +519,19 @@ export class VersionTree extends ChildVersionTree {
         }
     }
 
-    static async addNodesUntilCommonHistory(tree: VersionTree): Promise<void> {
+    static async constructCompleteVersionTree(
+        nodeHash: SHA256Hash<VersionNode>
+    ): Promise<VersionTree> {
+        const node = await nodeHashToGraphNode(nodeHash);
+        const tree = new VersionTree(node, node);
+
+        await VersionTree.addNodes(tree, false);
+        await VersionTree.computeEdgesAndDiffs(tree);
+
+        return tree;
+    }
+
+    static async addNodes(tree: VersionTree, stopAtCommonHistory: boolean): Promise<void> {
         const nodeQueue = new GraphNodeDepthPriorityQueue([
             tree.firstMergeNode,
             tree.secondMergeNode
@@ -537,7 +551,7 @@ export class VersionTree extends ChildVersionTree {
         }
 
         // Iterate until only one element is left in the queue. One element = common history
-        while (nodeQueue.length > 1) {
+        while (nodeQueue.length > (stopAtCommonHistory ? 1 : 0)) {
             const node = popAndAddNode();
 
             // This case should never happen, because the empty type should be the last one in the

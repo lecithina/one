@@ -117,10 +117,8 @@ export async function getLatestVersion<T extends OneVersionedObjectTypes>(
 export async function getCurrentVersionHead<
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 >(idHash: SHA256IdHash<T>): Promise<VersionedObjectResult<VersionHead>> {
-    const versionHeadIdHash = await calculateIdHashOfObj({
+    return getObjectByIdObj({
         $type$: 'VersionHead',
         idHash
     });
-
-    return getObjectByIdHash(versionHeadIdHash);
 }
