@@ -6,13 +6,13 @@
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
-import {storeNewVersion} from '../lib/newStorage.js';
+import {getCurrentVersionHead, storeNewVersion} from '../lib/newStorage.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {mergeObjects} from '../lib/util/mergeObjects.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
-import {getChild} from '../lib/util/VersionTree.js';
+import {getChild, VersionTree} from '../lib/util/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
 
@@ -124,6 +124,43 @@ describe('CRDT sychronous test suite', () => {
         console.log(o1_vh);
 
         console.log('CHILD', await getChild(o1_v.obj, 'unversionedOptionalLvl1', true));
+    });
+
+    it.skip('Person test', async () => {
+        async function dumpTree(): Promise<void> {
+            const vhResult = await getCurrentVersionHead(r1.obj.idHash);
+            const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
+
+            console.log('');
+            console.log('TREE');
+
+            for (const node of tree.allNodes) {
+                console.log(node.depth, node.type === 'empty' ? 'empty' : node.hash, node.type);
+            }
+        }
+
+        const r1 = await storeNewVersion({
+            $type$: 'Person',
+            email: 'e@e',
+            name: 'Erik H'
+        });
+
+        await dumpTree();
+
+        await storeNewVersion({
+            $type$: 'Person',
+            $versionHash$: r1.obj.node,
+            email: 'e@e',
+            name: 'Erik Hohoho'
+        });
+        await dumpTree();
+
+        await storeNewVersion({
+            $type$: 'Person',
+            email: 'e@e',
+            name: 'Erik Zhou'
+        });
+        await dumpTree();
     });
 });
 

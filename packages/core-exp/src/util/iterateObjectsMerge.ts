@@ -78,8 +78,6 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
         $type$: type
     } as OneVersionedObjectInterfaces[T];
 
-    console.log('MERGE NEW', newObj);
-
     // TODO: we should not write the version map.
     return storeVersionedObject(newObj);
 }
@@ -102,8 +100,6 @@ async function iterateRecipeValueMerge(
         tree: await params.tree.createTreeForSubPath(path),
         crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type)
     };
-
-    console.log('ITER RECVAL MERGE', recipeValue, path, params);
 
     switch (recipeValue.type) {
         case 'string':
@@ -153,8 +149,6 @@ async function iterateReferenceToObjectMerge(
         crdtAlgorithm
     });
 
-    console.log('ITER REFOBJ MERGE', result, path);
-
     if (result.action === 'setValue') {
         return result.value;
     } else {
@@ -194,20 +188,13 @@ async function iterateObjectMerge(
         params.tree.getChangedSubPaths(path, true).map(p => p.split('.')[0])
     );
 
-    console.log('ITER OBJ MERGE', resultObj, path, changedProps);
-
     for (const rule of recipeValue.rules) {
-        console.log('iterate rule', rule, changedProps);
-
         // Skip children that have no changes
         if (!changedProps.has(rule.itemprop)) {
-            console.log('iterate rule - skip');
             continue;
         }
 
         const subPath = path === '' ? rule.itemprop : path.concat('.', rule.itemprop);
-
-        console.log('iterate rule - noskip', subPath);
 
         const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'object');
 
@@ -216,8 +203,6 @@ async function iterateObjectMerge(
             tree: await params.tree.createTreeForSubPath(`${subPath}#${crdtAlgorithm.id}`, false),
             crdtAlgorithm
         });
-
-        console.log('iterate rule result', rule.itemprop, result);
 
         if (result.action === 'setValue') {
             resultObj[rule.itemprop] = result.value;
