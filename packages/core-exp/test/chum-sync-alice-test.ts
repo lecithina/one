@@ -302,9 +302,7 @@ describe('ChumSync Alice tests', () => {
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
         keepRunning: false,
-        maxNotificationDelay: 10
-        // initialRequestRetryDelay?: number;
-        // nrOfInitialRequestRetries?: number;
+        pollInterval: 200
     };
 
     // Alice-Bob control connection - the communication server spawns Bob
@@ -638,8 +636,7 @@ describe('ChumSync Alice tests', () => {
                     connection
                 }),
                 {
-                    keepRunning: true,
-                    maxNotificationDelay: 10
+                    keepRunning: true
                 }
             )
         ).promise;
@@ -849,8 +846,7 @@ describe('ChumSync Alice tests', () => {
                     connection
                 }),
                 {
-                    keepRunning: true,
-                    maxNotificationDelay: 10
+                    keepRunning: true
                 }
             )
         ).promise;
@@ -973,8 +969,7 @@ describe('ChumSync Alice tests', () => {
                     connection
                 }),
                 {
-                    keepRunning: true,
-                    maxNotificationDelay: 10
+                    keepRunning: true
                 }
             )
         ).promise;
@@ -1200,8 +1195,7 @@ describe('ChumSync Alice tests', () => {
         const alicePromise = startTestChum(
             Object.assign(defaultInitialChumObj, {
                 connection: await createWsPromiObj(),
-                keepRunning: true,
-                maxNotificationDelay: 10
+                keepRunning: true
             })
         ).promise;
 
@@ -1250,8 +1244,7 @@ describe('ChumSync Alice tests', () => {
                     connection
                 },
                 {
-                    keepRunning: true,
-                    maxNotificationDelay: 10
+                    keepRunning: true
                 }
             )
         ).promise;

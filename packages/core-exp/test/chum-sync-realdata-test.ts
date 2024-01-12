@@ -39,9 +39,7 @@ describe.skip('ChumSync Real-Data tests', () => {
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
         keepRunning: false,
-        maxNotificationDelay: 10
-        // initialRequestRetryDelay?: number;
-        // nrOfInitialRequestRetries?: number;
+        pollInterval: 200
     };
 
     // Alice-Bob control connection - the communication server spawns Bob

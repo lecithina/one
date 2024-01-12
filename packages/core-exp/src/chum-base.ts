@@ -23,7 +23,6 @@
 export interface GetAccessibleRootsOptions {
     lastChumTimestamp?: number;
     keepRunning?: boolean;
-    maxNotificationDelay?: number;
 }
 
 /**

@@ -28,8 +28,9 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
  * @private
  * @typedef {object} ChumImporterOptions
  * @property {WebsocketPromisifierAPI} ws - Websocket-promisifier API-object
- * @property {boolean} [keepRunning=false] - if true, then the importer will wait for new data
- *                                           after the initial sync
+ * @property {boolean} [keepRunning=false] - If true, then the importer will wait for new data
+ * after the initial sync
+ * @property {number} [pollInterval=5000] - KeepRunning interval between polls (in ms)
  * @property {function(SHA256Hash):void} onBlobSaved - Emitted after a blob was imported
  * @property {function(SHA256Hash):void} onClobSaved - Emitted after a clob was imported
  * @property {function(SHA256IdHash):void} onIdObjectSaved - Emitted after an id-object was imported
@@ -40,6 +41,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 export interface ChumImporterOptions {
     ws: WebsocketPromisifierAPI;
     keepRunning?: boolean;
+    pollInterval?: number;
     onFirstSync?: () => void;
     onObjectSaved: (hash: SHA256Hash) => void;
     onIdObjectSaved: (hash: SHA256IdHash) => void;
@@ -66,7 +68,7 @@ const MessageBus = createMessageBus('chum-importer');
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 export async function createChumImporter(options: ChumImporterOptions): Promise<void> {
-    const {ws} = options;
+    const {keepRunning, pollInterval, ws} = options;
     let onFirstSyncDone = false;
 
     const newAccessibleRoot = (): void => {
@@ -138,8 +140,8 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 onFirstSyncDone = true;
             }
 
-            if (options.keepRunning) {
-                await wait(5000);
+            if (keepRunning) {
+                await wait(pollInterval);
             } else {
                 await exporterClient.sendFin();
                 break;

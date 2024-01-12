@@ -112,7 +112,7 @@ async function chumTest(name: string): Promise<void> {
         localInstanceName: CONFIGURATION.alice.instance.name,
         remoteInstanceName: CONFIGURATION.bob.instance.name,
         keepRunning: false,
-        maxNotificationDelay: 20
+        pollInterval: 200
     }).promise;
 
     reportInterval = setInterval(() => {
