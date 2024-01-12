@@ -328,8 +328,9 @@ export function createResponseHandler(
         }
 
         if (msg.type === 'error') {
-            const err = new Error(msg.error);
-            err.name = 'RemoteError';
+            const err = new Error(msg.error.message) as Error & {code: string};
+            err.name = msg.error.name || 'Error';
+            err.code = msg.error.code || 'WSRH-JSON-RESP-HNDL';
             reject(err);
         } else {
             // Resolve the pending request promise with the response we got - the type is unknown

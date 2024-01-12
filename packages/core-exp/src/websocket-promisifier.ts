@@ -89,7 +89,11 @@ export interface MsgResponseStreamErrorObject {
 export interface MsgResponseErrorObject {
     responseId: number;
     type: 'error';
-    error: string;
+    error: {
+        name?: string;
+        message: string;
+        code?: string;
+    };
 }
 
 export type MsgResponseTypes =
@@ -156,15 +160,11 @@ import {createResponseHandler} from './websocket-response-handler.js';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 
-/**
- * When sending requests to the remote client undefined values in JSON-stringified arguments
- * that are undefined are represented by this string constant. JSON.stringify would turn
- * undefined into null. The string is chosen in the hope that there is no such string as
- * (complete) value in the data.
- * Also see {@link encodeUnstringifiableValues} and {@link decodeUnstringifiableValues}
- * @private
- * @type {'$__undefined$'}
- */
+// When sending requests to the remote client undefined values in JSON-stringified arguments
+// that are undefined are represented by this string constant. JSON.stringify would turn
+// undefined into null. The string is chosen in the hope that there is no such string as
+// (complete) value in the data.
+// Also see {@link encodeUnstringifiableValues} and {@link decodeUnstringifiableValues}
 const UNDEFINED_STR = '$__undefined$';
 
 /**
