@@ -248,19 +248,22 @@ function createRequestMsgHandler(
                 responseId: msg.requestId,
                 type: 'error',
                 // This string is checked against in chum-sync
-                error: `${UNKNOWN_SERVICE_MSG_START} ${String(
-                    msg.serviceId
-                )} [${typeof msg.serviceId}]`
+                error: {
+                    message: `${UNKNOWN_SERVICE_MSG_START} ${String(
+                        msg.serviceId
+                    )} [${typeof msg.serviceId}]`
+                }
             } as MsgResponseErrorObject);
             return;
         }
 
-        // Wrap in a promise to ensure that it is always a promise (NOOP if it already is one)
-        // See http://www.ecma-international.org/ecma-262/6.0/#sec-promise.resolve
-        const result = Promise.resolve(msg.args === undefined ? fn() : fn(...msg.args));
+        const rawResult = msg.args === undefined ? fn() : fn(...msg.args);
+        const promiseResult = isFunction(rawResult.then)
+            ? (rawResult as Promise<any>)
+            : Promise.resolve(rawResult);
 
         // This is an event handler: Errors must be handled right here, completely.
-        result
+        promiseResult
             .then(data => {
                 // We interpret this to mean that this is a SimpleReadStream
                 if (isSimpleReadStream(data)) {
@@ -283,7 +286,9 @@ function createRequestMsgHandler(
                     sendObj({
                         responseId: msg.requestId,
                         type: 'error',
-                        error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                        error: {
+                            message: 'Binary data must be sent from a SimpleReadStream'
+                        }
                     } as MsgResponseErrorObject);
                 } else {
                     sendObj({
@@ -300,7 +305,9 @@ function createRequestMsgHandler(
                     responseId: msg.requestId,
                     type: 'error',
                     // TRANSPARENCY: We don't reveal any details to strangers
-                    error: `Request failed: ${String(err)}`
+                    error: {
+                        message: `Request failed: ${String(err)}`
+                    }
                 } as MsgResponseErrorObject);
             });
     };
