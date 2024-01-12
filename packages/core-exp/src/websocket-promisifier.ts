@@ -312,7 +312,7 @@ function createJsonMessageHandler(
 
         try {
             msg = JSON.parse(json, decodeUnstringifiableValues);
-        } catch (ignored) {
+        } catch (_) {
             statistics.requestsReceivedInvalid += 1;
             return MessageBus.send('alert', 'Received unparsable message: ' + json);
         }

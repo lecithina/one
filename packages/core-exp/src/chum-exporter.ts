@@ -73,7 +73,7 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
         const finReceived = await Promise.race([
             finPromise.then(() => true),
-            ws.promise.catch(ignore => undefined).then(() => false)
+            ws.promise.catch(_ => undefined).then(() => false)
         ]);
 
         MessageBus.send(

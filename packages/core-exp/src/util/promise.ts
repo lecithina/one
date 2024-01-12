@@ -144,7 +144,7 @@ export async function timeout<T>(
         // the timeout wins). We ignore any promise error because 1) we don't have to the to
         // wait for it (this local error here is immediate, the promise may take an
         // indeterminate amount of time), and 2) the local error has precedence.
-        promise.catch(ignore => undefined);
+        promise.catch(_ => undefined);
         throw createError('UPR-TO1');
     }
 
@@ -605,7 +605,7 @@ export function createTrackingPromise<T>(): TrackingPromiseObj<T> {
     // Prevent "Unhandled promise rejection" errors if the "promise" property is not used (i.e. the
     // tracking promise was created in vain, but the code that uses it to signal something might
     // still reject it)
-    promise.catch(ignore => undefined);
+    promise.catch(_ => undefined);
 
     return {
         promise,

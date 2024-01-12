@@ -353,7 +353,7 @@ export function createResponseHandler(
     function cancelWriteStreams(): void {
         streams.forEach((stream, requestId) => {
             if (stream !== null) {
-                stream.cancel().catch(ignore => undefined);
+                stream.cancel().catch(_ => undefined);
                 // Not needed if the websocket was closed, but let's do it anyway because it's the
                 // clean thing to do and after some now unforeseen code changes elsewhere later
                 // this may be needed
