@@ -29,16 +29,21 @@ export async function storeNewVersion<T extends OneVersionedObjectTypes>(
     const cpy = {...obj};
     delete cpy.$versionHash$;
 
-    console.log('CPY CPY', cpy);
-
     const dataResult = await storeVersionedObject(cpy);
+
+    let oldDepth = -1;
+
+    if (obj.$versionHash$) {
+        const oldNode = await getObject(obj.$versionHash$);
+        oldDepth = oldNode.depth;
+    }
 
     const newNodeResult = await storeUnversionedObject({
         $type$: 'VersionNodeChange',
         node: obj.$versionHash$,
         data: dataResult.hash,
         creationTime: timestamp,
-        depth: 0
+        depth: oldDepth + 1
     });
 
     const vhObj: VersionHead = {
@@ -118,11 +123,16 @@ export async function mergeNewVersion(
             : mergeHeadNode.nodes)
     ];
 
+    const depth = Math.max(
+        currentHeadNode.depth + (currentHeadNode.$type$ === 'VersionNodeChange' ? 1 : 0),
+        mergeHeadNode.depth + (mergeHeadNode.$type$ === 'VersionNodeChange' ? 1 : 0)
+    );
+
     // Write new merge node and advance the head
     const newMergeNode = await storeUnversionedObject({
         $type$: 'VersionNodeMerge',
         data: mergeResult.hash,
-        depth: Math.max(currentHeadNode.depth, mergeHeadNode.depth) + 1,
+        depth,
         nodes: new Set(nodes)
     });
 

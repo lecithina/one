@@ -585,7 +585,8 @@ export class VersionTree extends ChildVersionTree {
     }
 
     static async computeEdgesAndDiffs(tree: VersionTree): Promise<void> {
-        for (let i = 0; i < tree.nodes.length; ++i) {
+        // We can not iterate the last element, because no predecessor node was created
+        for (let i = 0; i < tree.nodes.length - 1; ++i) {
             const node = tree.nodes[i];
 
             const createEdgesAndDiff = async (

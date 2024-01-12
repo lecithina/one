@@ -27,8 +27,6 @@ export class CrdtObject implements CrdtAlgorithm {
     }
 
     merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
-        console.log('OBJECT MERGE', tree.firstMergeNode.data);
-
         const hasTransformation = (node: ChangeGraphNode<unknown, Transformation[]>): boolean => {
             return node.predecessorDiff.length > 0;
         };
