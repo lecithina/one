@@ -88,15 +88,7 @@ import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
  * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
- * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
- * synchronization is over, what should be the maximum delay between new accessible objects
- * being created and notification events sent to us? The remote instance is going to collect all
- * new accessible hashes and only sends them after waiting for this many milliseconds. If there
- * are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
- * If you require fast notifications about rare new-accessible-object events you can set the
- * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
- * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
- * seconds, because it will make less and less of a difference very quickly with increasing values.
+ * @property {number} [pollInterval=5000] - KeepRunning interval between polls (in ms)
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -106,7 +98,7 @@ export interface ChumSyncOptions {
     localInstanceName: string;
     remoteInstanceName: string;
     keepRunning?: boolean;
-    maxNotificationDelay?: number;
+    pollInterval?: number;
     disableImporter?: boolean;
     disableExporter?: boolean;
 }
@@ -216,6 +208,7 @@ async function init(
         localInstanceName,
         remoteInstanceName,
         keepRunning = false,
+        pollInterval = 5000,
         disableImporter = false,
         disableExporter = false
     }: ChumSyncOptions,
@@ -291,6 +284,7 @@ async function init(
         : createChumImporter({
               ws: connection,
               keepRunning,
+              pollInterval,
               onFirstSync: events.onFullSync.dispatch,
               onBlobSaved: hash => chumObj.BtoABlob.push(hash),
               onClobSaved: hash => chumObj.BtoAClob.push(hash),
