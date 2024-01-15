@@ -230,7 +230,7 @@ export class VersionTree extends ChildVersionTree {
         super(firstMergeNode, secondMergeNode, '');
     }
 
-    async createNewTreeWithNewCommonHistory(newCommonHistoryNode: GraphNode): Promise<VersionTree> {
+    createNewTreeWithNewCommonHistory(newCommonHistoryNode: GraphNode): VersionTree {
         const newNodes: GraphNode[] = [];
         const hashToNodeIndex: Map<SHA256Hash | 'empty', number> = new Map();
         const visitedNodeIndexes = new Set();
@@ -532,11 +532,25 @@ export class VersionTree extends ChildVersionTree {
     }
 
     static async addNodes(tree: VersionTree, stopAtCommonHistory: boolean): Promise<void> {
-        const nodeQueue = new GraphNodeDepthPriorityQueue(
-            tree.firstMergeNode.hash === tree.secondMergeNode.hash
-                ? [tree.firstMergeNode]
-                : [tree.firstMergeNode, tree.secondMergeNode]
-        );
+        const initialNodes = [];
+
+        const [mn1, mn2] =
+            tree.firstMergeNode.depth >= tree.secondMergeNode.depth
+                ? [tree.firstMergeNode, tree.secondMergeNode]
+                : [tree.secondMergeNode, tree.firstMergeNode];
+
+        const mn1Pred =
+            mn1.obj.$type$ === 'VersionNodeMerge'
+                ? mn1.obj.nodes
+                : new Set(mn1.obj.node ? [mn1.obj.node] : null);
+
+        if (mn1Pred.has(mn2.hash) || mn1.hash === mn2.hash) {
+            initialNodes.push(mn1);
+        } else {
+            initialNodes.push(mn1, mn2);
+        }
+
+        const nodeQueue = new GraphNodeDepthPriorityQueue(initialNodes);
 
         function popAndAddNode(): GraphNode {
             const node = nodeQueue.pop();

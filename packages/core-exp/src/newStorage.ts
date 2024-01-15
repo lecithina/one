@@ -1,4 +1,9 @@
-import type {OneVersionedObjectTypes, VersionHead, VersionNodeChange} from './recipes.js';
+import type {
+    OneVersionedObjectTypes,
+    VersionHead,
+    VersionNode,
+    VersionNodeChange
+} from './recipes.js';
 import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
 import {getObject, storeUnversionedObject} from './storage-unversioned-objects.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
@@ -114,14 +119,14 @@ export async function mergeNewVersion(
     const mergeResult = await mergeObjects(currentHead.node, mergeHead.node, type);
 
     // Compute the new head node children
-    const nodes: Array<SHA256Hash<VersionNodeChange>> = [
+    const nodes = new Set([
         ...(currentHeadNode.$type$ === 'VersionNodeChange'
             ? [currentHead.node as SHA256Hash<VersionNodeChange>]
             : currentHeadNode.nodes),
         ...(mergeHeadNode.$type$ === 'VersionNodeChange'
             ? [mergeHead.node as SHA256Hash<VersionNodeChange>]
             : mergeHeadNode.nodes)
-    ];
+    ]);
 
     const depth = Math.max(
         currentHeadNode.depth + (currentHeadNode.$type$ === 'VersionNodeChange' ? 1 : 0),
@@ -129,17 +134,25 @@ export async function mergeNewVersion(
     );
 
     // Write new merge node and advance the head
-    const newMergeNode = await storeUnversionedObject({
-        $type$: 'VersionNodeMerge',
-        data: mergeResult.hash,
-        depth,
-        nodes: new Set(nodes)
-    });
+    let newHeadNodeHash: SHA256Hash<VersionNode>;
+
+    if (nodes.size > 1) {
+        newHeadNodeHash = (
+            await storeUnversionedObject({
+                $type$: 'VersionNodeMerge',
+                data: mergeResult.hash,
+                depth,
+                nodes: new Set(nodes)
+            })
+        ).hash;
+    } else {
+        newHeadNodeHash = [...nodes][0];
+    }
 
     await storeVersionedObject({
         $type$: 'VersionHead',
         idHash: mergeHead.idHash,
-        node: newMergeNode.hash
+        node: newHeadNodeHash
     });
 }
 

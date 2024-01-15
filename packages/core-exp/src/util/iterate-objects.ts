@@ -1,3 +1,4 @@
+/* eslint-disable no-await-in-loop */
 import type {CrdtAlgorithm} from '../algos/CrdtAlgorithm.js';
 import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
 import {getRecipe} from '../object-recipes.js';
@@ -12,10 +13,6 @@ import type {
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
-
-// ######## CRDT Algorithms ########
-
-// ######## CRDT Algorithm implementations ########
 
 /**
  * Arguments that all callbacks receive.
@@ -183,7 +180,6 @@ async function iterateObject(
         );
 
         if (iterate) {
-            // eslint-disable-next-line no-await-in-loop
             await iterateRecipeValue(
                 rule.itemtype || {type: 'string'},
                 properties,
@@ -224,7 +220,6 @@ async function iterateMap(
         );
 
         if (iterate) {
-            // eslint-disable-next-line no-await-in-loop
             await iterateRecipeValue(
                 recipeValue.value,
                 [maps.map(m => m.get(key))],
