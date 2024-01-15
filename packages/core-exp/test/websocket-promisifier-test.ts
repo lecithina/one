@@ -312,9 +312,12 @@ describe('WebSocket promisifier and Streams tests', () => {
             expect(true).to.be.false;
         } catch (err) {
             expect(isObject(err)).to.be.true;
-            expect(err.name).to.equal('Error');
-            expect(err.message).to.equal('Something is very wrong');
-            expect(err.code).to.equal('WSRH-JSON-RESP-HNDL');
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('Error');
+            expect(err.cause.message).to.equal('Something is very wrong');
+            expect(err.cause.code).to.be.undefined;
         }
     });
 
@@ -324,11 +327,14 @@ describe('WebSocket promisifier and Streams tests', () => {
             expect(true).to.be.false;
         } catch (err) {
             expect(isObject(err)).to.be.true;
-            expect(err.name).to.equal('FileNotFoundError');
-            expect(err.message).to.equal(
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('FileNotFoundError');
+            expect(err.cause.message).to.equal(
                 'SB-READ2: File not found: öööööööööööööööööööööööö [objects]'
             );
-            expect(err.code).to.equal('SB-READ2');
+            expect(err.cause.code).to.equal('SB-READ2');
         }
     });
 
@@ -338,11 +344,14 @@ describe('WebSocket promisifier and Streams tests', () => {
             expect(true).to.be.false;
         } catch (err) {
             expect(isObject(err)).to.be.true;
-            expect(err.name).to.equal('Error');
-            expect(err.message).to.equal(
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('Error');
+            expect(err.cause.message).to.equal(
                 'M2O-PH1: This does not look like valid ONE microdata (isIdObj is false): NOT AN OBJECT'
             );
-            expect(err.code).to.equal('M2O-PH1');
+            expect(err.cause.code).to.equal('M2O-PH1');
         }
     });
 
@@ -352,9 +361,12 @@ describe('WebSocket promisifier and Streams tests', () => {
             expect(true).to.be.false;
         } catch (err) {
             expect(isObject(err)).to.be.true;
-            expect(err.name).to.equal('CustomError');
-            expect(err.message).to.equal('Custom error creation');
-            expect(err.code).to.equal('CE-CODE-TEST');
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('CustomError');
+            expect(err.cause.message).to.equal('Custom error creation');
+            expect(err.cause.code).to.equal('CE-CODE-TEST');
         }
     });
 
@@ -364,9 +376,12 @@ describe('WebSocket promisifier and Streams tests', () => {
             expect(true).to.be.false;
         } catch (err) {
             expect(isObject(err)).to.be.true;
-            expect(err.name).to.equal('TypeError');
-            expect(err.message).to.equal('Unrecognized id: 42');
-            expect(err.code).to.equal('WSRH-JSON-RESP-HNDL');
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('TypeError');
+            expect(err.cause.message).to.equal('Unrecognized id: 42');
+            expect(err.cause.code).to.be.undefined;
         }
     });
 
