@@ -47,7 +47,7 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
-import {isFunction, isString} from './util/type-checks-basic.js';
+import {isFunction, isObject, isString} from './util/type-checks-basic.js';
 import {isSimpleReadStream} from './util/type-checks.js';
 import type {
     EncryptedConnectionInterface,
@@ -198,7 +198,7 @@ function createReadStreamHandler(
             },
             // If the stream promise rejected this ensures that the new promise created by then()
             // does not reject. We already have a catch() handler attached separately above.
-            ignore => undefined
+            _ => undefined
         );
     };
 }
@@ -248,7 +248,8 @@ function createRequestMsgHandler(
                 responseId: msg.requestId,
                 type: 'error',
                 error: {
-                    message: `${String(msg.serviceId)} [${typeof msg.serviceId}]`,
+                    name: 'TypeError',
+                    message: `Not a function: Servcie ID ${msg.serviceId} [${typeof msg.serviceId}]`,
                     code: UNKNOWN_SERVICE
                 }
             } as MsgResponseErrorObject);
@@ -282,8 +283,9 @@ function createRequestMsgHandler(
 
                     readStreamHandler(msg, data);
                 } else if (
-                    data instanceof ArrayBuffer ||
-                    ('buffer' in data && data.buffer instanceof ArrayBuffer)
+                    isObject(data) &&
+                    (data instanceof ArrayBuffer ||
+                        ('buffer' in data && data.buffer instanceof ArrayBuffer))
                 ) {
                     // Is this necessary? Try to catch what could be(come) a common developer error
                     MessageBus.send(
@@ -295,7 +297,8 @@ function createRequestMsgHandler(
                         type: 'error',
                         error: {
                             name: 'TypeError',
-                            message: 'Binary data must be sent from a SimpleReadStream'
+                            message:
+                                'Service function returned binary data - which must be sent from a SimpleReadStream'
                         }
                     } as MsgResponseErrorObject);
                 } else {
