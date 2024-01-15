@@ -133,6 +133,8 @@ describe('CRDT sychronous test suite', () => {
 
             console.log('');
             console.log('TREE');
+            console.log('first', tree.firstMergeNode.hash);
+            console.log('second', tree.secondMergeNode.hash);
 
             for (const node of tree.allNodes) {
                 console.log(node.depth, node.type === 'empty' ? 'empty' : node.hash, node.type);

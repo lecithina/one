@@ -57,12 +57,19 @@ export type GraphNodeNoEmpty<T = OneVersionedObjectTypes, DiffT = Map<string, Tr
     | ChangeGraphNode<T, DiffT>;
 
 export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
-    readonly firstMergeNode: GraphNodeNoEmpty<T, DiffT>;
-    readonly secondMergeNode: GraphNodeNoEmpty<T, DiffT>;
+    protected firstMergeNodeP: GraphNodeNoEmpty<T, DiffT>;
+    protected secondMergeNodeP: GraphNodeNoEmpty<T, DiffT>;
     readonly path: string;
     readonly parentVersionTree: VersionTree;
     protected nodes: Array<GraphNode<T, DiffT>>;
     protected hashToNodeIndex: Map<SHA256Hash | 'empty', number>;
+
+    get firstMergeNode(): GraphNodeNoEmpty<T, DiffT> {
+        return this.firstMergeNodeP;
+    }
+    get secondMergeNode(): GraphNodeNoEmpty<T, DiffT> {
+        return this.secondMergeNodeP;
+    }
 
     protected constructor(
         firstMergeNode: GraphNode<T, DiffT>,
@@ -80,8 +87,8 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
             throw new Error('secondMergeNote is not allowed to be empty');
         }
 
-        this.firstMergeNode = firstMergeNode;
-        this.secondMergeNode = secondMergeNode;
+        this.firstMergeNodeP = firstMergeNode;
+        this.secondMergeNodeP = secondMergeNode;
         this.path = path;
         this.nodes = nodes;
         this.hashToNodeIndex = hashToNodeIndex;
@@ -130,7 +137,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
         const index = this.hashToNodeIndex.get(node.type === 'empty' ? 'empty' : node.hash);
 
         if (index === undefined) {
-            throw new Error('Passed graph node is not managed by this versino tree');
+            throw new Error('Passed graph node is not managed by this version tree');
         }
 
         return index;
@@ -422,9 +429,13 @@ export class VersionTree extends ChildVersionTree {
             path,
             this,
             await Promise.all(
-                this.nodes.map(node =>
-                    this.createNodeForSubPath<ChildT>(this.nodeIndexByNode(node), path, derefObjRef)
-                )
+                this.nodes.map(node => {
+                    return this.createNodeForSubPath<ChildT>(
+                        this.nodeIndexByNode(node),
+                        path,
+                        derefObjRef
+                    );
+                })
             ),
             new Map(this.hashToNodeIndex)
         );
@@ -534,20 +545,10 @@ export class VersionTree extends ChildVersionTree {
     static async addNodes(tree: VersionTree, stopAtCommonHistory: boolean): Promise<void> {
         const initialNodes = [];
 
-        const [mn1, mn2] =
-            tree.firstMergeNode.depth >= tree.secondMergeNode.depth
-                ? [tree.firstMergeNode, tree.secondMergeNode]
-                : [tree.secondMergeNode, tree.firstMergeNode];
-
-        const mn1Pred =
-            mn1.obj.$type$ === 'VersionNodeMerge'
-                ? mn1.obj.nodes
-                : new Set(mn1.obj.node ? [mn1.obj.node] : null);
-
-        if (mn1Pred.has(mn2.hash) || mn1.hash === mn2.hash) {
-            initialNodes.push(mn1);
+        if (tree.firstMergeNode.hash === tree.secondMergeNode.hash) {
+            initialNodes.push(tree.firstMergeNode);
         } else {
-            initialNodes.push(mn1, mn2);
+            initialNodes.push(tree.firstMergeNode, tree.secondMergeNode);
         }
 
         const nodeQueue = new GraphNodeDepthPriorityQueue(initialNodes);
@@ -578,6 +579,22 @@ export class VersionTree extends ChildVersionTree {
             if (node.type === 'merge') {
                 if (node.obj.nodes.size === 0) {
                     await nodeQueue.pushIfNew('empty');
+                } else if (
+                    tree.firstMergeNode.type === 'change' &&
+                    node.obj.nodes.has(tree.firstMergeNode.hash)
+                ) {
+                    tree.firstMergeNodeP = tree.secondMergeNodeP;
+                    tree.nodes = [tree.firstMergeNodeP];
+                    tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
+                    return;
+                } else if (
+                    tree.secondMergeNode.type === 'change' &&
+                    node.obj.nodes.has(tree.secondMergeNode.hash)
+                ) {
+                    tree.secondMergeNodeP = tree.firstMergeNodeP;
+                    tree.nodes = [tree.firstMergeNodeP];
+                    tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
+                    return;
                 } else {
                     await Promise.all([...node.obj.nodes].map(nodeQueue.pushIfNew.bind(nodeQueue)));
                 }
@@ -586,6 +603,16 @@ export class VersionTree extends ChildVersionTree {
             if (node.type === 'change') {
                 if (node.obj.node === undefined) {
                     await nodeQueue.pushIfNew('empty');
+                } else if (node.obj.node === tree.firstMergeNode.hash) {
+                    tree.firstMergeNodeP = tree.secondMergeNodeP;
+                    tree.nodes = [tree.firstMergeNodeP];
+                    tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
+                    return;
+                } else if (node.obj.node === tree.secondMergeNode.hash) {
+                    tree.secondMergeNodeP = tree.firstMergeNodeP;
+                    tree.nodes = [tree.firstMergeNodeP];
+                    tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
+                    return;
                 } else {
                     await nodeQueue.pushIfNew(node.obj.node);
                 }
