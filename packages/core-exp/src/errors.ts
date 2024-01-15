@@ -429,7 +429,7 @@ const ERRORS = {
 
     'WSRQ-CRSTH1': 'Read stream already exists for #$id',
     'WSRQ-CWRST1': 'Write stream already exists for request #$responseId',
-    'WSRQ-JRMH1': 'Remote websocket function returned an error',
+    'WSRQ-JRMH1': 'Remote websocket function returned an error (see "cause" property)',
     'WSRQ-SEH1':
         'Remote ReadStream failed. While receiving a stream we received an error from ' +
         'the sender. Message: $msg',
