@@ -313,7 +313,9 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('WebsocketRequestError');
-            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
             expect(err.code).to.equal('WSRQ-JRMH1');
             expect(err.cause.name).to.equal('Error');
             expect(err.cause.message).to.equal('Something is very wrong');
@@ -328,7 +330,9 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('WebsocketRequestError');
-            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
             expect(err.code).to.equal('WSRQ-JRMH1');
             expect(err.cause.name).to.equal('FileNotFoundError');
             expect(err.cause.message).to.equal(
@@ -345,7 +349,9 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('WebsocketRequestError');
-            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
             expect(err.code).to.equal('WSRQ-JRMH1');
             expect(err.cause.name).to.equal('Error');
             expect(err.cause.message).to.equal(
@@ -362,7 +368,9 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('WebsocketRequestError');
-            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
             expect(err.code).to.equal('WSRQ-JRMH1');
             expect(err.cause.name).to.equal('CustomError');
             expect(err.cause.message).to.equal('Custom error creation');
@@ -377,7 +385,9 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('WebsocketRequestError');
-            expect(err.message).to.equal('WSRQ-JRMH1: Remote websocket function returned an error');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
             expect(err.code).to.equal('WSRQ-JRMH1');
             expect(err.cause.name).to.equal('TypeError');
             expect(err.cause.message).to.equal('Unrecognized id: 42');
