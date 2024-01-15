@@ -1,6 +1,6 @@
 import type {Transformation} from '../algos/CrdtAlgorithm.js';
 import type {OneObjectTypes} from '../recipes.js';
-import {iterateObjects} from './iterateObjects.js';
+import {iterateObjects} from './iterate-objects.js';
 
 /**
  * Calculates the difference of two objects expressed as transofrmations of children.
