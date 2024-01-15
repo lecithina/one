@@ -615,12 +615,6 @@ export function createError(
     code: string,
     additionalProps?: Readonly<Record<string, any>> | null
 ): Error & {code: ERROR_CODES} {
-    if (!ERROR_CODE_REGEXP.test(code)) {
-        throw new TypeError(
-            `Error code "${code}" does not match RegExp ${ERROR_CODE_REGEXP.toString()}`
-        );
-    }
-
     const err = new Error() as Error & {code: ERROR_CODES};
     const txt = ERRORS[code as ERROR_CODES] ?? code;
 
@@ -658,6 +652,10 @@ export function createError(
         }
     } else {
         err.message = `${code}: ${txt}`;
+    }
+
+    if (!ERROR_CODE_REGEXP.test(code)) {
+        err.message += `WARNING: Error code "${code}" does not match RegExp ${ERROR_CODE_REGEXP}\n`;
     }
 
     // TODO Add the tracking service option
