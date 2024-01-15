@@ -341,7 +341,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             .finally(() => streamTracker.reject(err))
             // Promise failure is handled elsewhere, but we need to handle
             // rejections of the new Promise created by the finally() method
-            .catch(ignore => undefined);
+            .catch(_ => undefined);
     });
 
     function writeFn(data: string | ArrayBuffer): void {
@@ -350,14 +350,14 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
         if (isString(data)) {
             // This is a UTF-8 text file or a base64 encoded binary chunk
             if (encoding === undefined) {
-                cancelFn().catch(ignore => undefined);
+                cancelFn().catch(_ => undefined);
                 return streamTracker.reject(createError('SST-CW2'));
             }
 
             buf = Buffer.from(data, encoding);
         } else {
             if (encoding !== undefined) {
-                cancelFn().catch(ignore => undefined);
+                cancelFn().catch(_ => undefined);
                 return streamTracker.reject(createError('SST-CW3', {encoding}));
             }
 

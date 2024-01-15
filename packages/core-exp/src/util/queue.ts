@@ -144,7 +144,7 @@ export function createSimpleQueue<T>(): SimpleQueue<T> {
             throw createError('UQ-DEQN');
         }
 
-        return new Array(n).fill(null).map(ignore => dequeue());
+        return new Array(n).fill(null).map(_ => dequeue());
     }
 
     function clear(): void {

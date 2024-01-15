@@ -47,7 +47,7 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
-import {isFunction, isString} from './util/type-checks-basic.js';
+import {isFunction, isObject, isString} from './util/type-checks-basic.js';
 import {isSimpleReadStream} from './util/type-checks.js';
 import type {
     EncryptedConnectionInterface,
@@ -85,7 +85,7 @@ const PAUSED_STREAM_CHECK_INTERVAL = 100;
  */
 const STREAM_HIGH_WATER_MARK = 262144;
 
-export const UNKNOWN_SERVICE_MSG_START = 'Unknown service';
+export const UNKNOWN_SERVICE = 'UNKNOWN-SERVICE';
 
 /**
  * Create a function that handles requests that result in a SimpleReadStream. The handler
@@ -198,7 +198,7 @@ function createReadStreamHandler(
             },
             // If the stream promise rejected this ensures that the new promise created by then()
             // does not reject. We already have a catch() handler attached separately above.
-            ignore => undefined
+            _ => undefined
         );
     };
 }
@@ -247,20 +247,30 @@ function createRequestMsgHandler(
             sendObj({
                 responseId: msg.requestId,
                 type: 'error',
-                // This string is checked against in chum-sync
-                error: `${UNKNOWN_SERVICE_MSG_START} ${String(
-                    msg.serviceId
-                )} [${typeof msg.serviceId}]`
+                error: {
+                    name: 'TypeError',
+                    message: `Not a function: Servcie ID ${msg.serviceId} [${typeof msg.serviceId}]`,
+                    code: UNKNOWN_SERVICE
+                }
             } as MsgResponseErrorObject);
             return;
         }
 
-        // Wrap in a promise to ensure that it is always a promise (NOOP if it already is one)
-        // See http://www.ecma-international.org/ecma-262/6.0/#sec-promise.resolve
-        const result = Promise.resolve(msg.args === undefined ? fn() : fn(...msg.args));
+        let rawResult;
+
+        try {
+            rawResult = msg.args === undefined ? fn() : fn(...msg.args);
+        } catch (err) {
+            // Only non-promise results can possibly get here
+            rawResult = Promise.reject(err);
+        }
+
+        const promiseResult = isFunction(rawResult.then)
+            ? (rawResult as Promise<any>)
+            : Promise.resolve(rawResult);
 
         // This is an event handler: Errors must be handled right here, completely.
-        result
+        promiseResult
             .then(data => {
                 // We interpret this to mean that this is a SimpleReadStream
                 if (isSimpleReadStream(data)) {
@@ -272,18 +282,24 @@ function createRequestMsgHandler(
                     );
 
                     readStreamHandler(msg, data);
-                } else if (data instanceof Uint8Array) {
+                } else if (
+                    isObject(data) &&
+                    (data instanceof ArrayBuffer ||
+                        ('buffer' in data && data.buffer instanceof ArrayBuffer))
+                ) {
                     // Is this necessary? Try to catch what could be(come) a common developer error
                     MessageBus.send(
                         'error',
-                        'Found "ArrayBuffer": Binary data must be sent from a SimpleReadStream;' +
-                            ' Request: ' +
-                            JSON.stringify(msg)
+                        `Binary data must be sent from a SimpleReadStream; Request: ${JSON.stringify(msg)}`
                     );
                     sendObj({
                         responseId: msg.requestId,
                         type: 'error',
-                        error: 'INTERNAL ERROR: Binary data must be sent from a SimpleReadStream'
+                        error: {
+                            name: 'TypeError',
+                            message:
+                                'Service function returned binary data - which must be sent from a SimpleReadStream'
+                        }
                     } as MsgResponseErrorObject);
                 } else {
                     sendObj({
@@ -299,8 +315,11 @@ function createRequestMsgHandler(
                 sendObj({
                     responseId: msg.requestId,
                     type: 'error',
-                    // TRANSPARENCY: We don't reveal any details to strangers
-                    error: `Request failed: ${String(err)}`
+                    error: {
+                        name: err.name,
+                        message: err.message,
+                        code: err.code
+                    }
                 } as MsgResponseErrorObject);
             });
     };
