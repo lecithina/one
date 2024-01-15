@@ -257,7 +257,14 @@ function createRequestMsgHandler(
             return;
         }
 
-        const rawResult = msg.args === undefined ? fn() : fn(...msg.args);
+        let rawResult;
+
+        try {
+            rawResult = msg.args === undefined ? fn() : fn(...msg.args);
+        } catch (err) {
+            rawResult = Promise.reject(err);
+        }
+
         const promiseResult = isFunction(rawResult.then)
             ? (rawResult as Promise<any>)
             : Promise.resolve(rawResult);
@@ -306,7 +313,9 @@ function createRequestMsgHandler(
                     type: 'error',
                     // TRANSPARENCY: We don't reveal any details to strangers
                     error: {
-                        message: `Request failed: ${String(err)}`
+                        name: err.name,
+                        message: `${String(err)}`,
+                        code: err.code
                     }
                 } as MsgResponseErrorObject);
             });
