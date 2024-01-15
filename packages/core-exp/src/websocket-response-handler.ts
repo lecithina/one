@@ -328,9 +328,11 @@ export function createResponseHandler(
         }
 
         if (msg.type === 'error') {
-            const err = new Error(msg.error.message) as Error & {code: string};
-            err.name = msg.error.name || 'WebsocketRequestError';
-            err.code = msg.error.code || 'WSRH-JSON-RESP-HNDL';
+            const err = createError('WSRQ-JRMH1', {name: 'WebsocketRequestError'});
+            const cause = new Error(msg.error.message) as Error & {code?: string};
+            cause.name = msg.error.name || cause.name;
+            cause.code = msg.error.code;
+            err.cause = cause;
             reject(err);
         } else {
             // Resolve the pending request promise with the response we got - the type is unknown
