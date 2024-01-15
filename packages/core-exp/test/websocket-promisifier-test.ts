@@ -313,7 +313,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('Error');
-            expect(err.message).to.equal('Error: Something is very wrong');
+            expect(err.message).to.equal('Something is very wrong');
             expect(err.code).to.equal('WSRH-JSON-RESP-HNDL');
         }
     });
@@ -326,7 +326,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('FileNotFoundError');
             expect(err.message).to.equal(
-                'FileNotFoundError: SB-READ2: File not found: öööööööööööööööööööööööö [objects]'
+                'SB-READ2: File not found: öööööööööööööööööööööööö [objects]'
             );
             expect(err.code).to.equal('SB-READ2');
         }
@@ -340,7 +340,7 @@ describe('WebSocket promisifier and Streams tests', () => {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('Error');
             expect(err.message).to.equal(
-                'Error: M2O-PH1: This does not look like valid ONE microdata (isIdObj is false): NOT AN OBJECT'
+                'M2O-PH1: This does not look like valid ONE microdata (isIdObj is false): NOT AN OBJECT'
             );
             expect(err.code).to.equal('M2O-PH1');
         }
@@ -353,7 +353,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('CustomError');
-            expect(err.message).to.equal('CustomError: Custom error creation');
+            expect(err.message).to.equal('Custom error creation');
             expect(err.code).to.equal('CE-CODE-TEST');
         }
     });
@@ -365,7 +365,7 @@ describe('WebSocket promisifier and Streams tests', () => {
         } catch (err) {
             expect(isObject(err)).to.be.true;
             expect(err.name).to.equal('TypeError');
-            expect(err.message).to.equal('TypeError: Unrecognized id: 42');
+            expect(err.message).to.equal('Unrecognized id: 42');
             expect(err.code).to.equal('WSRH-JSON-RESP-HNDL');
         }
     });
