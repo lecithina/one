@@ -329,7 +329,7 @@ export function createResponseHandler(
 
         if (msg.type === 'error') {
             const err = new Error(msg.error.message) as Error & {code: string};
-            err.name = msg.error.name || 'Error';
+            err.name = msg.error.name || 'WebsocketRequestError';
             err.code = msg.error.code || 'WSRH-JSON-RESP-HNDL';
             reject(err);
         } else {
