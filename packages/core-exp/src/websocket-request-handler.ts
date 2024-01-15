@@ -85,7 +85,7 @@ const PAUSED_STREAM_CHECK_INTERVAL = 100;
  */
 const STREAM_HIGH_WATER_MARK = 262144;
 
-export const UNKNOWN_SERVICE_MSG_START = 'Unknown service';
+export const UNKNOWN_SERVICE = 'UNKNOWN-SERVICE';
 
 /**
  * Create a function that handles requests that result in a SimpleReadStream. The handler
@@ -247,11 +247,9 @@ function createRequestMsgHandler(
             sendObj({
                 responseId: msg.requestId,
                 type: 'error',
-                // This string is checked against in chum-sync
                 error: {
-                    message: `${UNKNOWN_SERVICE_MSG_START} ${String(
-                        msg.serviceId
-                    )} [${typeof msg.serviceId}]`
+                    message: `${String(msg.serviceId)} [${typeof msg.serviceId}]`,
+                    code: UNKNOWN_SERVICE
                 }
             } as MsgResponseErrorObject);
             return;
@@ -262,6 +260,7 @@ function createRequestMsgHandler(
         try {
             rawResult = msg.args === undefined ? fn() : fn(...msg.args);
         } catch (err) {
+            // Only non-promise results can possibly get here
             rawResult = Promise.reject(err);
         }
 
@@ -282,18 +281,20 @@ function createRequestMsgHandler(
                     );
 
                     readStreamHandler(msg, data);
-                } else if (data instanceof Uint8Array) {
+                } else if (
+                    data instanceof ArrayBuffer ||
+                    ('buffer' in data && data.buffer instanceof ArrayBuffer)
+                ) {
                     // Is this necessary? Try to catch what could be(come) a common developer error
                     MessageBus.send(
                         'error',
-                        'Found "ArrayBuffer": Binary data must be sent from a SimpleReadStream;' +
-                            ' Request: ' +
-                            JSON.stringify(msg)
+                        `Binary data must be sent from a SimpleReadStream; Request: ${JSON.stringify(msg)}`
                     );
                     sendObj({
                         responseId: msg.requestId,
                         type: 'error',
                         error: {
+                            name: 'TypeError',
                             message: 'Binary data must be sent from a SimpleReadStream'
                         }
                     } as MsgResponseErrorObject);
@@ -311,10 +312,9 @@ function createRequestMsgHandler(
                 sendObj({
                     responseId: msg.requestId,
                     type: 'error',
-                    // TRANSPARENCY: We don't reveal any details to strangers
                     error: {
                         name: err.name,
-                        message: `${String(err)}`,
+                        message: err.message,
                         code: err.code
                     }
                 } as MsgResponseErrorObject);

@@ -479,7 +479,7 @@ export async function retry<T>(
         delay?: number;
         retries?: number;
         delayMultiplier?: number;
-        shouldRetry?: (err: Error) => boolean;
+        shouldRetry?: (err: Error & {code?: string}) => boolean;
     } = {
         // Defaults when no object is provided at all
         delay: 600,

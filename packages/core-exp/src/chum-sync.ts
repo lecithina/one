@@ -74,7 +74,7 @@ import {createEventSource} from './util/one-event-source.js';
 import {createTrackingPromise, retry, timeout} from './util/promise.js';
 import type {SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
+import {UNKNOWN_SERVICE} from './websocket-request-handler.js';
 
 /**
  * @typedef {object} ChumSyncOptions
@@ -162,7 +162,7 @@ async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promi
     const remoteVersion = await retry(() => connection.send(MESSAGE_TYPES.VERSION_CHECK), {
         delay: 300,
         retries: 15,
-        shouldRetry: (err: Error) => err.message.startsWith(UNKNOWN_SERVICE_MSG_START)
+        shouldRetry: err => err.code === UNKNOWN_SERVICE
     });
 
     // A full second AFTER our version check request either timed out or was successful, meaning
