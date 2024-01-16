@@ -11,16 +11,17 @@
  * @module
  */
 
-import {MESSAGE_TYPES} from './chum-base.js';
+import {PROTOCOL_VERSION} from './chum-base.js';
 import {ExporterClient} from './chum-importer-exporterclient.js';
+import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB, OneObjectTypes} from './recipes.js';
 import {exists} from './system/storage-base.js';
-import {parseAccessibleObjects} from './util/determine-accessible-hashes.js';
 import type {ChildObject} from './util/determine-children.js';
-import {wait} from './util/promise.js';
+import {retry, wait} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import {UNKNOWN_SERVICE} from './websocket-request-handler.js';
 
 /**
  * Options for the chum importer.
@@ -71,10 +72,24 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     const {keepRunning, pollInterval, ws} = options;
     let onFirstSyncDone = false;
 
+    // #### a few local helpers ####
+
     const newAccessibleRoot = (): void => {
         // eslint-disable-next-line no-console
         console.log('IMPORTER: NEW DATA AVAILABLE');
     };
+
+    function logError(err: Error): void {
+        MessageBus.send('log', `[${exporterClient.connId}] BAD REQUEST`, err);
+    }
+
+    let connected = true;
+
+    function handleDisconnect(): void {
+        connected = false;
+    }
+
+    // #### Exporter client ####
 
     const exporterClient = new ExporterClient(ws);
     exporterClient.onBlobStored = options.onBlobSaved;
@@ -82,24 +97,17 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     exporterClient.onIdObjectStored = options.onIdObjectSaved;
     exporterClient.onObjectStored = options.onObjectSaved;
     exporterClient.onNewAccessibleRoot = newAccessibleRoot;
+    exporterClient.onError = logError;
+    exporterClient.onDisconnect = handleDisconnect;
     exporterClient.start();
 
-    MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
+    MessageBus.send('log', `[${exporterClient.connId}] EXPORTER STARTED`);
 
-    let connected = true;
-
-    ws.promise
-        .finally(() => {
-            connected = false;
-        })
-        .catch(() => null);
-
-    // This tracking promise lets us wait for one of the end conditions
     try {
+        await waitForRemoteExporterAndCheckProtocolVersions(exporterClient);
+
         while (connected) {
-            const accessibleRootObjects = parseAccessibleObjects(
-                await ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
-            );
+            const accessibleRootObjects = await exporterClient.getAccessibleRoots();
 
             MessageBus.send(
                 'log',
@@ -288,4 +296,34 @@ function createCheckIfChildHashInRangeFunction(
         const foundIndex = children.findIndex(elem => hash === elem.hash);
         return foundIndex >= start && foundIndex < end;
     };
+}
+
+/**
+ * Waits for the remote exporter to start and compares protocol versions.
+ *
+ * @param {ExporterClient} client
+ * @returns {Promise<void>}
+ */
+async function waitForRemoteExporterAndCheckProtocolVersions(
+    client: ExporterClient
+): Promise<void> {
+    // Retries until the remote exporter registered its services
+    const remoteVersion = await retry(() => client.getProtocolVersion(), {
+        delay: 300,
+        retries: 15,
+        shouldRetry: err => err.code === UNKNOWN_SERVICE
+    });
+
+    if (remoteVersion !== PROTOCOL_VERSION) {
+        MessageBus.send(
+            'alert',
+            `[${client.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
+        );
+
+        throw createError('CS-MISMATCH', {
+            connId: client.connId,
+            local: PROTOCOL_VERSION,
+            remote: remoteVersion
+        });
+    }
 }

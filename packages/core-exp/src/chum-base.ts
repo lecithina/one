@@ -12,23 +12,19 @@
  */
 
 /**
- * Options object for Chum importer function
+ * Current version of the chum protocol.
  *
- * @typedef {object} GetAccessibleRootsOptions
- * @property {boolean} [keepRunning=false] - Triggers the sending of update events while the
- * websocket connection and the Chum exchange remain active, informing the Chum importer of any
- * newly created objects that it has access to (may overlap with the initial list of accessible
- * objects depending on millisecond timing - but the Chum importer has double-download prevention)
+ * This version is compared at the beginning of the importer against the value provided by the
+ * exporter. On mismatch the importer will terminate.
+ *
+ * @type {number}
  */
-export interface GetAccessibleRootsOptions {
-    lastChumTimestamp?: number;
-    keepRunning?: boolean;
-}
+export const PROTOCOL_VERSION = 6;
 
 /**
  * @static
  * @type {object}
- * @property {1} VERSION_CHECK - Chum protocol version check to check if both sides are compatible
+ * @property {1} GET_PROTOCOL_VERSION - Chum protocol version to check if both sides are compatible
  * @property {2} GET_ACCESSIBLE_ROOTS - Get a list of accessible root hashes from the exporter
  * @property {3} NEW_ACCESSIBLE_ROOT_EVENT - Exporter notifies importer that a new accesible
  *                                           root hash was added
@@ -43,7 +39,7 @@ export interface GetAccessibleRootsOptions {
  * @property {10} FIN - Signal the exporter, that the importer is done. The exporter will terminate
  */
 export const MESSAGE_TYPES = {
-    VERSION_CHECK: 1,
+    GET_PROTOCOL_VERSION: 1,
     GET_ACCESSIBLE_ROOTS: 2,
     NEW_ACCESSIBLE_ROOT_EVENT: 3,
     GET_OBJECT_CHILDREN: 4,
