@@ -266,8 +266,8 @@ function createRequestMsgHandler(
         }
 
         const promiseResult = isFunction(rawResult.then)
-            ? (rawResult as Promise<any>)
-            : Promise.resolve(rawResult);
+            ? (rawResult as Promise<unknown>)
+            : Promise.resolve<unknown>(rawResult);
 
         // This is an event handler: Errors must be handled right here, completely.
         promiseResult
@@ -297,8 +297,7 @@ function createRequestMsgHandler(
                         type: 'error',
                         error: {
                             name: 'TypeError',
-                            message:
-                                'Service function returned binary data - which must be sent from a SimpleReadStream'
+                            message: 'Binary data must be sent from a SimpleReadStream'
                         }
                     } as MsgResponseErrorObject);
                 } else {
