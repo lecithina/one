@@ -59,7 +59,6 @@
  * @module
  */
 
-import {MESSAGE_TYPES} from './chum-base.js';
 import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
 import {createError} from './errors.js';
@@ -71,10 +70,8 @@ import {storeVersionedObject} from './storage-versioned-objects.js';
 import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
-import {createTrackingPromise, retry, timeout} from './util/promise.js';
 import type {SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import {UNKNOWN_SERVICE} from './websocket-request-handler.js';
 
 /**
  * @typedef {object} ChumSyncOptions
@@ -115,13 +112,6 @@ export interface ChumApi {
 
 const MessageBus = createMessageBus('chum-sync');
 
-/**
- * Exchanged at the beginning of the Chum protocol. If versions of im- and exporter of both
- * nodes donÄt match the chum exchange will be aborted with an error.
- * @type {number}
- */
-export const PROTOCOL_VERSION = 6;
-
 // FOR TESTS ONLY
 // export function setProtocolVersion(v: number): void {
 //     PROTOCOL_VERSION = v;
@@ -146,50 +136,6 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
         (sum, prop) => sum + (chumObj as AnyObject)[prop].length,
         0 // Initial value
     );
-}
-
-async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promise<void> {
-    // Tracks if our own exported version check service function was called by the remote chum-sync.
-    const remotePerformedVersionCheck = createTrackingPromise<void>();
-
-    connection.addService(MESSAGE_TYPES.VERSION_CHECK, (): number => {
-        remotePerformedVersionCheck.resolve();
-        return PROTOCOL_VERSION;
-    });
-
-    // This requires the other side's chum-sync to be started at around the same time, the
-    // retry() is to work around any differences in timing and is a kind of polling mechanism.
-    const remoteVersion = await retry(() => connection.send(MESSAGE_TYPES.VERSION_CHECK), {
-        delay: 300,
-        retries: 15,
-        shouldRetry: err => err.code === UNKNOWN_SERVICE
-    });
-
-    // A full second AFTER our version check request either timed out or was successful, meaning
-    // the other side is at about the same point (i.e. right here in the code), should be more
-    // than enough to give the other side's chum-sync time to make its own version check request
-    // and to have it answered.
-    // The timeout is for when we connect to clients that don't send a version check request, in
-    // that case our own service function (just above) would never get called, and the promise
-    // would never resolve.
-    await timeout(1000, remotePerformedVersionCheck.promise);
-
-    connection.removeService(MESSAGE_TYPES.VERSION_CHECK);
-
-    if (remoteVersion !== PROTOCOL_VERSION) {
-        MessageBus.send(
-            'alert',
-            `[${connection.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
-        );
-
-        // Caught by one.models, which also closes the connection when the chum ends with a
-        // rejected promise.
-        throw createError('CS-MISMATCH', {
-            connId: connection.connId,
-            local: PROTOCOL_VERSION,
-            remote: remoteVersion
-        });
-    }
 }
 
 /**
@@ -228,8 +174,6 @@ async function init(
     connection.promise
         .then(() => MessageBus.send('log', `[${connection.connId}] CONECTION CLOSED`))
         .catch(err => MessageBus.send('alert', `[${connection.connId}] CONECTION CLOSED ERR`, err));
-
-    await checkProtocolVersions(connection);
 
     // Tp get the exact same Chum ID on both sides we order ID properties "instance" (name) and
     // "person" in the same way on both sides. Of course, this means the position in the tuple

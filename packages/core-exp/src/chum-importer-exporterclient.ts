@@ -12,7 +12,6 @@
 
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 
-import type {GetAccessibleRootsOptions} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
 import {mergeCRDTData} from './crdt.js';
@@ -69,6 +68,7 @@ export class ExporterClient {
     private readonly services: Array<[number, AnyFunction]>;
 
     onError?: (err: Error) => void;
+    onDisconnect?: (err?: unknown) => void;
     onBlobStored?: (hash: SHA256Hash<BLOB>) => void;
     onClobStored?: (hash: SHA256Hash<CLOB>) => void;
     onObjectStored?: (hash: SHA256Hash) => void;
@@ -90,6 +90,15 @@ export class ExporterClient {
             this.onError && this.onError(error);
         });
 
+        this.ws.promise.then(
+            () => {
+                this.onDisconnect && this.onDisconnect();
+            },
+            err => {
+                this.onDisconnect && this.onDisconnect(err);
+            }
+        );
+
         for (const [serviceId, serviceFn] of this.services) {
             this.ws.addService(serviceId, serviceFnErrorWrapper(serviceFn.bind(this)));
         }
@@ -101,14 +110,12 @@ export class ExporterClient {
         }
     }
 
-    async sendFin(): Promise<void> {
-        await this.ws.send(MESSAGE_TYPES.FIN);
+    async getProtocolVersion(): Promise<unknown> {
+        return this.ws.send(MESSAGE_TYPES.GET_PROTOCOL_VERSION);
     }
 
-    async getAccessibleRoots(options?: GetAccessibleRootsOptions): Promise<AccessibleObject[]> {
-        return parseAccessibleObjects(
-            await this.ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, options)
-        );
+    async getAccessibleRoots(): Promise<AccessibleObject[]> {
+        return parseAccessibleObjects(await this.ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS));
     }
 
     async getObjectChildren(hash: SHA256Hash): Promise<ChildObject[]> {
@@ -325,6 +332,15 @@ export class ExporterClient {
         const result = await this.fetchBLOBorCLOB(hash, true);
         this.onClobStored && this.onClobStored(result.hash);
         return result;
+    }
+
+    /**
+     * Signals the exporter, that it is no longer needed.
+     *
+     * @returns {Promise<void>}
+     */
+    async sendFin(): Promise<void> {
+        await this.ws.send(MESSAGE_TYPES.FIN);
     }
 
     private async fetchCrdtMetaObject<T extends OneCrdtObjectTypes>(
