@@ -19,7 +19,7 @@
  *
  * @type {number}
  */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /**
  * @static
