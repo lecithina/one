@@ -240,7 +240,21 @@ async function init(
     try {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE`);
         await Promise.all([exporterPromise, importerPromise]);
+
+        connection.close(
+            `Chum ended [${connection.connId}] normally. Error count ${chumObj.errors.length}`
+        );
+
+        MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
     } catch (err) {
+        connection.close(`Chum ended [${connection.connId}] with error: ${err}`);
+
+        MessageBus.send(
+            'log',
+            `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE WITH ERRORS`,
+            err
+        );
+
         // POLICY DECISION
         // If nothing was transferred, yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and
@@ -250,17 +264,6 @@ async function init(
             throw err;
         }
     } finally {
-        MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
-
-        // If it is not closed yet, close it. We expect to need this for the case when
-        // keepRunning is false, and we complete a full synchronization on both sides, i.e. both
-        // exporter and importer are done (their promises resolved but the websocket connection
-        // still is there). This function is synchronous, its possibly asynchronous effect is
-        // reflected by the websocket connection's tracking promise.
-        connection.close(
-            `Chum ended - connId [${connection.connId}], errors: [${chumObj.errors.length}]`
-        );
-
         try {
             chumObj.statistics = await connection.promise;
         } catch (err) {
