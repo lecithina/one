@@ -131,15 +131,15 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                     }
                 } catch (e) {
                     // Do not stop the importer because the remote sent wrong hashes
-                    if (
+                    /* if (
                         e.code !== undefined &&
                         (e.code === 'CIEC-FIDO4' || e.code === 'CIEC-FO4')
-                    ) {
-                        options.onError(e);
-                    } else {
+                    ) {*/
+                    options.onError(e);
+                    /* } else {
                         // noinspection ExceptionCaughtLocallyJS
                         throw e;
-                    }
+                    }*/
                 }
             }
 
