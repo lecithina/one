@@ -30,6 +30,7 @@ import type {
     OneVersionedObjectTypes
 } from './recipes.js';
 import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
+import {CREATION_STATUS} from './storage-base-common.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
 import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
@@ -50,7 +51,7 @@ import {
 import type {ChildObject} from './util/determine-children.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
-import {isIdObjMicrodata} from './util/object.js';
+import {calculateIdHashOfObj, isIdObjMicrodata} from './util/object.js';
 import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isFileCreationResult} from './util/type-checks.js';
@@ -182,10 +183,16 @@ export class ExporterClient {
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Request the CRDT metaobject and write the merged result in the version map
-            const metaObj = await this.fetchCrdtMetaObject(
-                hash as SHA256Hash<typeof obj>,
-                obj.$type$
-            );
+            let metaObj;
+
+            try {
+                metaObj = await this.fetchCrdtMetaObject(
+                    hash as SHA256Hash<typeof obj>,
+                    obj.$type$
+                );
+            } catch (e) {
+                this.onError && this.onError(e);
+            }
 
             // We need to do this without any chum interaction in between, because it is
             // imperative, that either both writes happen, or none. This is not completely
@@ -196,20 +203,31 @@ export class ExporterClient {
                 microdata,
                 hash as SHA256Hash<OneVersionedObjectTypes>
             );
-            const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
 
-            // Create a fake object creation result
-            // The object was written with the specified hash, but it was not added to the
-            // version map with the specified id hash. Instead, the new version was written with
-            // a different hash (merge result). But we have to return it like this, so that
-            // the AtoB and BtoA lists are equal on both sides.
-            result = {
-                obj: obj,
-                hash: objHash,
-                idHash: metaObjResult.idHash,
-                status: metaObjResult.status,
-                timestamp: metaObjResult.timestamp
-            };
+            if (metaObj) {
+                const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
+
+                // Create a fake object creation result
+                // The object was written with the specified hash, but it was not added to the
+                // version map with the specified id hash. Instead, the new version was written with
+                // a different hash (merge result). But we have to return it like this, so that
+                // the AtoB and BtoA lists are equal on both sides.
+                result = {
+                    obj: obj,
+                    hash: objHash,
+                    idHash: metaObjResult.idHash,
+                    status: metaObjResult.status,
+                    timestamp: metaObjResult.timestamp
+                };
+            } else {
+                result = {
+                    obj: obj,
+                    hash: objHash,
+                    idHash: await calculateIdHashOfObj(obj),
+                    status: CREATION_STATUS.NEW,
+                    timestamp: 0
+                };
+            }
         } else if (isVersionedObject(obj)) {
             result = await storeVersionedObjectWithMicrodata(
                 obj,
