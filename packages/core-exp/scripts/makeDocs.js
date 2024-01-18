@@ -41,12 +41,19 @@ export async function generateDocumentation() {
     await rename(join(__dirname, '..', 'package.json'), join(__dirname, '..', 'package.jsonORIG'));
     await writeFile(join(__dirname, '..', 'package.json'), JSON.stringify(pkgJsonObj, null, 4));
 
-    execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
-        stdio: 'inherit'
-    });
-
-    await rm(join(__dirname, '..', 'package.json'), {force: true});
-    await rename(join(__dirname, '..', 'package.jsonORIG'), join(__dirname, '..', 'package.json'));
+    try {
+        execSync('npx --no-install jsdoc --verbose -a undefined -a public -c jsdoc.json', {
+            stdio: 'inherit'
+        });
+    } catch (err) {
+        console.error(err);
+    } finally {
+        await rm(join(__dirname, '..', 'package.json'), {force: true});
+        await rename(
+            join(__dirname, '..', 'package.jsonORIG'),
+            join(__dirname, '..', 'package.json')
+        );
+    }
 }
 
 async function run() {
@@ -61,7 +68,7 @@ async function run() {
     console.log('########## one.core: End make docs (jsdoc) ##########\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url.startsWith('file:') && fileURLToPath(import.meta.url) === process.argv[1]) {
     // module was not imported but called directly
     run().catch(err => {
         console.log(err.message);
