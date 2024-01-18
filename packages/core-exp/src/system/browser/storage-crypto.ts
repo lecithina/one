@@ -57,6 +57,8 @@ const STRING = 1;
  * about equally distributed using the middle value will yield the best results on average.
  *
  * The result will be within 16 bytes of the true size, plus or minus.
+ * @internal
+ * @static
  * @param {ArrayBuffer} encrypted
  * @returns {number}
  */
@@ -76,6 +78,7 @@ export function getApproxSize(encrypted: ArrayBuffer): number {
 }
 
 /**
+ * @internal
  * @static
  * @param {string} key
  * @returns {Uint8Array} Returns a Uint8Array `nacl.secretbox.overheadLength = 16` larger th
@@ -98,6 +101,7 @@ export function encryptKey(key: string): ArrayBuffer {
 }
 
 /**
+ * @internal
  * @static
  * @param {Uint8Array} encryptedKey - An encrypted IndexedDB key/filename
  * @returns {string}
@@ -125,6 +129,7 @@ export function decryptKey(encryptedKey: ArrayBuffer): string {
 }
 
 /**
+ * @internal
  * @static
  * @param {string | Uint8Array} contents
  * @returns {Uint8Array}
@@ -172,6 +177,7 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
 }
 
 /**
+ * @internal
  * @static
  * @param {Uint8Array} contents
  * @returns {Uint8Array | string}
@@ -359,7 +365,7 @@ async function createKeys(secret: string): Promise<KeysAndNonce> {
  *   for filename lookups, when the filename is already known and the encrypted filename needs
  *   to be found. The alternative would be an encrypted file with a map filename => encrypted
  *   filename (the IndexedDB key) that would have to be kept in RAM.
- * @private
+ * @internal
  * @static
  * @param {string} secret - The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
