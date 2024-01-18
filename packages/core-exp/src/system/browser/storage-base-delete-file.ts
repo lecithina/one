@@ -21,6 +21,7 @@ import {encryptKey} from './storage-crypto.js';
  * happens, no error is thrown.
  *
  * **Note:** There will be no error if the file to be deleted does not exist to begin with.
+ * @internal
  * @static
  * @param {string} filename - The key to be deleted from the database
  * @param {StorageDirTypes} [type='objects']

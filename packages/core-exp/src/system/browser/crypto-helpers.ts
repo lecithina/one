@@ -18,6 +18,7 @@ import type {SHA256Hash} from '../../util/type-checks.js';
  * Helper function to have one place where the crypto hash of a UTF-8 string is calculated. The
  * implementation depends on the platform. This function is asynchronous because the hash
  * function of the crypto API implemented in browsers is asynchronous.
+ * @internal
  * @static
  * @async
  * @param {string} s - The input string
@@ -55,6 +56,7 @@ export async function createCryptoHash<T extends OneObjectTypes | CLOB>(
  * - Returns a promise because on node.js the (preferred way to call the native) method is
  *   asynchronous
  *
+ * @internal
  * @static
  * @param {number} [length=64] - Desired length of the random string. The maximum allowed is
  * 65,536 (platform limit in browsers, enforced on all our platforms for portability).
@@ -88,6 +90,7 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
  * This function is a frontend for `createRandomString` to correctly type-annotate the special case
  * when a random hex string of exactly 64 characters is created: The result will then be a
  * SHA-256 hash.
+ * @internal
  * @returns {Promise<SHA256Hash>}
  */
 export function createRandomSHA256Hash(): Promise<SHA256Hash<any>> {

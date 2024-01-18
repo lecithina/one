@@ -13,6 +13,9 @@ import {createError} from '../../errors.js';
 
 /**
  * Post a JSON string to a remote location via HTTPRequest (POST)
+ * @internal
+ * @static
+ * @async
  * @param {string} url - A URL to a remote location. If relative, it is relative to the loaded
  * app if this is called from a browser.
  * @param {string} jsonContent - Already stringified JSON
