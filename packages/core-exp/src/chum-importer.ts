@@ -285,7 +285,7 @@ async function fetchChildren(client: ExporterClient, children: ChildObject[]): P
  * @param {ChildObject[]} children
  * @param {number} start - inclusive
  * @param {number} end - exclusive
- * @returns {(hash: (SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash)) => boolean}
+ * @returns {function((SHA256Hash|SHA256IdHash)):boolean}
  */
 function createCheckIfChildHashInRangeFunction(
     children: ChildObject[],
