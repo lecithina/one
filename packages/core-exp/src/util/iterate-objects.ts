@@ -1,48 +1,111 @@
 /* eslint-disable no-await-in-loop */
 import type {CrdtAlgorithm} from '../algos/CrdtAlgorithm.js';
 import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
-import {getRecipe} from '../object-recipes.js';
+import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
 import type {
+    ArrayValue,
+    BagValue,
     BLOB,
     CLOB,
     MapValue,
     ObjectValue,
+    OneIdObjectTypes,
+    OneObjectTypeNames,
     OneObjectTypes,
+    ReferenceToIdValue,
     ReferenceToObjValue,
+    SetValue,
     ValueType
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
+import {getIdObject} from '../storage-versioned-objects.js';
+import {makeSparseArray, sparseMap, sparsePromiseAll} from './array.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 /**
  * Arguments that all callbacks receive.
  */
-export interface StdArgs<T> {
+export interface CbArgs<T> {
     values: T;
     path: string;
     crdtAlgorithm: CrdtAlgorithm;
 }
 
 /**
+ * Options for the iteration.
+ */
+export interface IterateOptions {
+    /**
+     * If true, then iterate into child objects (referenceToObj, referenceToId)
+     * If false, then do not iterate child objects. In theory the whole iteration is
+     * then synchronous, but I do not know how to make functions sync/async based on a boolean
+     * flag, so for now everything is async.
+     */
+    iterateChildObjects: boolean;
+    iterateChildIdObjects: boolean;
+}
+
+/**
+ *
+ */
+export type IterationStrategy = 'off' | 'parallel' | 'separate';
+
+/**
  * Interface that must be implemented by the caller of iterateObjects.
  */
 export interface Callbacks {
-    string(args: StdArgs<string[]>): void;
-    integer(args: StdArgs<number[]>): void;
-    number(args: StdArgs<number[]>): void;
-    boolean(args: StdArgs<boolean[]>): void;
-    referenceToObj(args: StdArgs<SHA256Hash[]>, objs: OneObjectTypes[]): void;
-    referenceToId(args: StdArgs<SHA256IdHash[]>): void;
-    referenceToClob(args: StdArgs<Array<SHA256Hash<CLOB>>>): void;
-    referenceToBlob(args: StdArgs<Array<SHA256Hash<BLOB>>>): void;
-    // map(args: StdArgs<Array<Map<string, unknown>>>): void;
-    mapEntry(args: StdArgs<unknown[]>, key: string): boolean;
-    bag(args: StdArgs<unknown[][]>): void;
-    array(args: StdArgs<unknown[][]>): void;
-    set(args: StdArgs<Array<Set<unknown>>>): void;
-    // object(args: StdArgs<OneObjectTypes[]>): void;
-    objectProperty(args: StdArgs<unknown[]>, propertyName: string): boolean;
-    stringifiable(args: StdArgs<string[]>): void;
+    string?(args: CbArgs<string[]>): void;
+    integer?(args: CbArgs<number[]>): void;
+    number?(args: CbArgs<number[]>): void;
+    boolean?(args: CbArgs<boolean[]>): void;
+
+    /**
+     * Iterate a map entry
+     *
+     * @param {CbArgs<SHA256Hash[]>} args - You are allowed to change top level of the value array
+     *                                    in order to continue the iteration with different values.
+     * @param {string} args.objs - the objects behind the hash
+     * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
+     *                             other value including undefined will continue the iteration.
+     */
+    referenceToObj?(
+        args: CbArgs<SHA256Hash[]> & {objs?: OneObjectTypes[]}
+    ): IterationStrategy | void;
+    referenceToId?(
+        args: CbArgs<SHA256IdHash[]> & {objs?: OneIdObjectTypes[]}
+    ): IterationStrategy | void;
+    referenceToClob?(args: CbArgs<Array<SHA256Hash<CLOB>>>): void;
+    referenceToBlob?(args: CbArgs<Array<SHA256Hash<BLOB>>>): void;
+    map?(args: CbArgs<Array<Map<string, unknown>>>): void;
+
+    /**
+     * Iterate a map entry
+     *
+     * @param {CbArgs<unknown[]>} args - You are allowed to change top level of the value array
+     *                                    in order to continue the iteration with different values.
+     * @param {string} args.key - key of map entry
+     * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
+     *                             other value including undefined will continue the iteration.
+     */
+    mapEntry?(args: CbArgs<unknown[]> & {key: string}): IterationStrategy | void;
+    bag?(args: CbArgs<unknown[][]>): IterationStrategy | void;
+    array?(args: CbArgs<unknown[][]>): IterationStrategy | void;
+    set?(args: CbArgs<Array<Set<unknown>>>): IterationStrategy | void;
+    object?(args: CbArgs<Array<Record<string, unknown>>>): void;
+
+    /**
+     * Iterate an object property
+     *
+     * @param {CbArgs<unknown[]>} args - You are allowed to change top level of the value array
+     *                                    in order to continue the iteration with different values.
+     * @param {string} args.propertyName - name of property
+     * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
+     *                             other value including undefined will continue the iteration.
+     */
+    objectProperty?(
+        args: CbArgs<unknown[]> & {propertyName: string; optional: boolean}
+    ): IterationStrategy | void;
+    stringifiable?(args: CbArgs<string[]>): void;
 }
 
 /**
@@ -50,140 +113,298 @@ export interface Callbacks {
  *
  * @param {T[]} objs
  * @param {Callbacks} cb
+ * @param {IterateOptions} options
  * @returns {Promise<void>}
  */
 export async function iterateObjects<T extends OneObjectTypes>(
     objs: T[],
-    cb: Callbacks
+    cb: Callbacks,
+    options?: IterateOptions
 ): Promise<void> {
+    const types = new Set<OneObjectTypeNames>();
+
     for (const obj of objs) {
-        if (obj.$type$ !== objs[0].$type$) {
-            throw new Error('All objects passed to iterateRecipeAndObj need to be of same type');
+        if (obj !== undefined) {
+            types.add(obj.$type$);
         }
     }
 
-    const recipe = getRecipe(objs[0].$type$);
-    await iterateObject({type: 'object', rules: recipe.rule}, objs, '', cb, {
-        crdtConfig: recipe.crdtConfig || new Map()
-    });
+    if (types.size !== 1) {
+        throw new Error('All objects passed to iterateObjects need to be of same type');
+    }
+
+    const recipe = getRecipe([...types][0]);
+    await iterateObjectValue(
+        {type: 'object', rules: recipe.rule},
+        objs as unknown as Array<Record<string, unknown>>,
+        '',
+        cb,
+        {
+            crdtConfig: recipe.crdtConfig || new Map<string, string>(),
+            iterateChildObjects: options ? options.iterateChildObjects : true,
+            iterateChildIdObjects: options ? options.iterateChildIdObjects : true
+        },
+        false
+    );
+}
+
+/**
+ * Iterate over a single id-object and call the specified callbacks
+ *
+ * @param {T} objs
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @returns {Promise<void>}
+ */
+export async function iterateIdObjects<T extends OneIdObjectTypes>(
+    objs: T[],
+    cb: Callbacks,
+    options?: IterateOptions
+): Promise<void> {
+    const types = new Set<OneObjectTypeNames>();
+
+    for (const obj of objs) {
+        if (obj !== undefined) {
+            types.add(obj.$type$);
+        }
+    }
+
+    if (types.size !== 1) {
+        throw new Error('All objects passed to iterateObjects need to be of same type');
+    }
+
+    const recipe = getRecipe([...types][0]);
+    await iterateObjectValue(
+        {type: 'object', rules: recipe.rule},
+        objs as unknown as Array<Record<string, unknown>>,
+        '',
+        cb,
+        {
+            crdtConfig: recipe.crdtConfig || new Map<string, string>(),
+            iterateChildObjects: options ? options.iterateChildObjects : true,
+            iterateChildIdObjects: options ? options.iterateChildIdObjects : true
+        },
+        true
+    );
 }
 
 // ######## Private API ########
 
 interface Params {
     crdtConfig: Map<string, string>;
+    iterateChildObjects: boolean;
+    iterateChildIdObjects: boolean;
 }
+
+// ######## Iterate various ValueTypes ########
 
 async function iterateRecipeValue(
     recipeValue: ValueType,
     values: unknown[],
     path: string,
     cb: Callbacks,
-    params: Params
+    p: Params
 ): Promise<void> {
+    if (values.length === 0) {
+        return;
+    }
+
     const cbArgs = {
         values: values,
         path,
-        crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type)
+        crdtAlgorithm: getCrdtAlgorithmOrDefault(p.crdtConfig.get(path), recipeValue.type)
     };
 
     switch (recipeValue.type) {
         case 'string':
-            cb.string(cbArgs as StdArgs<string[]>);
+            cb.string && cb.string(cbArgs as CbArgs<string[]>);
             break;
         case 'integer':
-            cb.integer(cbArgs as StdArgs<number[]>);
+            cb.integer && cb.integer(cbArgs as CbArgs<number[]>);
             break;
         case 'number':
-            cb.number(cbArgs as StdArgs<number[]>);
+            cb.number && cb.number(cbArgs as CbArgs<number[]>);
             break;
         case 'boolean':
-            cb.boolean(cbArgs as StdArgs<boolean[]>);
+            cb.boolean && cb.boolean(cbArgs as CbArgs<boolean[]>);
             break;
         case 'referenceToObj':
-            await iterateReferenceToObject(recipeValue, values as SHA256Hash[], path, cb, params);
+            await iterateReferenceToObjectValue(recipeValue, values as SHA256Hash[], path, cb, p);
             break;
         case 'referenceToId':
-            cb.referenceToId(cbArgs as StdArgs<SHA256IdHash[]>);
+            await iterateReferenceToIdValue(recipeValue, values as SHA256IdHash[], path, cb, p);
             break;
         case 'referenceToClob':
-            cb.referenceToClob(cbArgs as StdArgs<Array<SHA256Hash<CLOB>>>);
+            cb.referenceToClob && cb.referenceToClob(cbArgs as CbArgs<Array<SHA256Hash<CLOB>>>);
             break;
         case 'referenceToBlob':
-            cb.referenceToBlob(cbArgs as StdArgs<Array<SHA256Hash<BLOB>>>);
+            cb.referenceToBlob && cb.referenceToBlob(cbArgs as CbArgs<Array<SHA256Hash<BLOB>>>);
             break;
         case 'map':
-            await iterateMap(recipeValue, path, values as Array<Map<string, unknown>>, cb, params);
+            await iterateMapValue(recipeValue, values as Array<Map<string, unknown>>, path, cb, p);
             break;
         case 'bag':
-            cb.bag(cbArgs as StdArgs<unknown[][]>);
+            await iterateBagValue(recipeValue, values as unknown[][], path, cb, p);
             break;
         case 'array':
-            cb.array(cbArgs as StdArgs<unknown[][]>);
+            await iterateArrayValue(recipeValue, values as unknown[][], path, cb, p);
             break;
         case 'set':
-            cb.set(cbArgs as StdArgs<Array<Set<unknown>>>);
+            await iterateSetValue(recipeValue, values as Array<Set<unknown>>, path, cb, p);
             break;
         case 'object':
-            await iterateObject(recipeValue, values as OneObjectTypes[], path, cb, params);
+            await iterateObjectValue(
+                recipeValue,
+                values as Array<Record<string, unknown>>,
+                path,
+                cb,
+                p,
+                false
+            );
             break;
         case 'stringifiable':
-            cb.stringifiable(cbArgs as StdArgs<string[]>);
+            cb.stringifiable && cb.stringifiable(cbArgs as CbArgs<string[]>);
             break;
     }
 }
 
-async function iterateReferenceToObject(
+async function iterateReferenceToObjectValue(
     _recipeValue: ReferenceToObjValue,
     hashes: SHA256Hash[],
     path: string,
     cb: Callbacks,
     params: Params
 ): Promise<void> {
-    const objs = await Promise.all(hashes.map(getObject));
-    const recipes = objs.map(obj => obj && getRecipe(obj.$type$));
-    const types = new Set(objs.map(obj => obj.$type$));
+    if (!params.iterateChildObjects) {
+        cb.referenceToObj &&
+            cb.referenceToObj({
+                values: hashes,
+                path,
+                crdtAlgorithm: getCrdtAlgorithmOrDefault(
+                    params.crdtConfig.get(path),
+                    'referenceToObj'
+                )
+            });
+        return;
+    }
 
-    cb.referenceToObj(
-        {
+    const objs = await sparsePromiseAll(sparseMap(hashes, getObject));
+
+    const iterate =
+        cb.referenceToObj &&
+        cb.referenceToObj({
             values: hashes,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj')
-        },
-        objs
-    );
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj'),
+            objs
+        });
 
-    if (types.size === 1) {
-        await iterateObject({type: 'object', rules: recipes[0].rule}, objs, path, cb, params);
-    }
+    await iterateReferenceValue(
+        getIterationStrategyFromCB(iterate, 'parallel'),
+        objs,
+        path,
+        cb,
+        params,
+        false
+    );
 }
 
-async function iterateObject(
-    recipeValue: ObjectValue,
-    objs: OneObjectTypes[],
+async function iterateReferenceToIdValue(
+    _recipeValue: ReferenceToIdValue,
+    hashes: SHA256IdHash[],
     path: string,
     cb: Callbacks,
     params: Params
 ): Promise<void> {
-    for (const rule of recipeValue.rules) {
-        const properties = objs.map(
-            obj => obj && (obj as unknown as Record<string, unknown>)[rule.itemprop]
-        );
+    if (!params.iterateChildIdObjects) {
+        cb.referenceToId &&
+            cb.referenceToId({
+                values: hashes,
+                path,
+                crdtAlgorithm: getCrdtAlgorithmOrDefault(
+                    params.crdtConfig.get(path),
+                    'referenceToId'
+                )
+            });
+        return;
+    }
 
-        const iterate = cb.objectProperty(
-            {
-                values: properties,
+    const objs = await sparsePromiseAll(sparseMap(hashes, getIdObject));
+
+    const iterate =
+        cb.referenceToId &&
+        cb.referenceToId({
+            values: hashes,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToId'),
+            objs
+        });
+
+    await iterateReferenceValue(
+        getIterationStrategyFromCB(iterate, 'parallel'),
+        objs,
+        path,
+        cb,
+        params,
+        true
+    );
+}
+
+async function iterateObjectValue(
+    recipeValue: ObjectValue,
+    objs: Array<Record<string, unknown>>,
+    path: string,
+    cb: Callbacks,
+    params: Params,
+    idObject: boolean
+): Promise<void> {
+    cb.object &&
+        cb.object({
+            values: objs,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
+        });
+
+    for (const rawRule of recipeValue.rules) {
+        const rule = resolveRuleInheritance(rawRule);
+        const values = sparseMap(objs, obj => obj[rule.itemprop]);
+        const propPath = path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop);
+
+        if (idObject && rule.isId !== true) {
+            continue;
+        }
+
+        const iterate =
+            cb.objectProperty &&
+            cb.objectProperty({
+                values: values,
                 path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
-                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
-            },
-            rule.itemprop
-        );
+                crdtAlgorithm: getCrdtAlgorithmOrDefault(
+                    params.crdtConfig.get(path),
+                    'objectProperty'
+                ),
+                propertyName: rule.itemprop,
+                optional: rule.optional === undefined ? false : rule.optional
+            });
 
-        if (iterate) {
-            await iterateRecipeValue(
+        let hasValuesLeft = false;
+
+        // Filter out values that are set to undefined => deleted (optional properties)
+        // eslint-disable-next-line @typescript-eslint/no-for-in-array
+        for (const i in values) {
+            if (values[i] === undefined) {
+                delete values[i];
+            } else {
+                hasValuesLeft = true;
+            }
+        }
+
+        if (hasValuesLeft) {
+            await iterateValues(
+                getIterationStrategyFromCB(iterate, 'parallel'),
                 rule.itemtype || {type: 'string'},
-                properties,
-                path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
+                values,
+                propPath,
                 cb,
                 params
             );
@@ -191,42 +412,288 @@ async function iterateObject(
     }
 }
 
-async function iterateMap(
+async function iterateMapValue(
     recipeValue: MapValue,
-    path: string,
     maps: Array<Map<string, unknown>>,
+    path: string,
     cb: Callbacks,
     params: Params
 ): Promise<void> {
+    cb.map &&
+        cb.map({
+            values: maps,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
+        });
+
     const keys = new Set<string>();
 
     // Get union of all keys of all maps
     for (const map of maps) {
-        for (const [key] of map) {
-            keys.add(key);
+        if (map !== undefined) {
+            for (const [key] of map) {
+                keys.add(key);
+            }
         }
     }
 
     for (const key of keys) {
-        const values = [maps.map(m => m.get(key))];
+        const values = [sparseMap(maps, m => m.get(key))];
+        const keyPath = path.length === 0 ? key : path.concat('.', key);
 
-        const iterate = cb.mapEntry(
-            {
+        const iterate =
+            cb.mapEntry &&
+            cb.mapEntry({
                 values,
-                path: path.length === 0 ? key : path.concat('.', key),
-                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
-            },
-            key
-        );
+                path: keyPath,
+                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'mapEntry'),
+                key
+            });
 
-        if (iterate) {
-            await iterateRecipeValue(
+        let hasValuesLeft = false;
+
+        // Filter out values that are set to undefined => deleted (optional properties)
+        // eslint-disable-next-line @typescript-eslint/no-for-in-array
+        for (const i in values) {
+            if (values[i] === undefined) {
+                delete values[i];
+            } else {
+                hasValuesLeft = true;
+            }
+        }
+
+        if (hasValuesLeft) {
+            await iterateValues(
+                getIterationStrategyFromCB(iterate, 'parallel'),
                 recipeValue.value,
-                [maps.map(m => m.get(key))],
-                path.length === 0 ? key : path.concat('.', key),
+                values,
+                keyPath,
                 cb,
                 params
             );
         }
+    }
+}
+
+/**
+ * Iterate bag value
+ *
+ * @param {BagValue} recipeValue
+ * @param {unknown[]} bags
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {Params} params
+ * @returns {Promise<void>}
+ */
+async function iterateBagValue(
+    recipeValue: BagValue,
+    bags: unknown[][],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    const iterate =
+        cb.bag &&
+        cb.bag({
+            values: bags,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'bag')
+        });
+
+    await iterateValueArrays(
+        getIterationStrategyFromCB(iterate, 'separate'),
+        recipeValue.item,
+        bags,
+        path,
+        cb,
+        params
+    );
+}
+
+/**
+ * Iterate array value
+ *
+ * @param {ArrayValue} recipeValue
+ * @param {unknown[]} arrays
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {Params} params
+ * @returns {Promise<void>}
+ */
+async function iterateArrayValue(
+    recipeValue: ArrayValue,
+    arrays: unknown[][],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    const iterate =
+        cb.array &&
+        cb.array({
+            values: arrays,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'array')
+        });
+
+    await iterateValueArrays(
+        getIterationStrategyFromCB(iterate, 'separate'),
+        recipeValue.item,
+        arrays,
+        path,
+        cb,
+        params
+    );
+}
+
+/**
+ * Iterate set value
+ *
+ * @param {SetValue} recipeValue
+ * @param {Set<unknown>} sets
+ * @param {string} path
+ * @param {Callbacks} cb
+ * @param {Params} params
+ * @returns {Promise<void>}
+ */
+async function iterateSetValue(
+    recipeValue: SetValue,
+    sets: Array<Set<unknown>>,
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    const iterate =
+        cb.set &&
+        cb.set({
+            values: sets,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'set')
+        });
+
+    await iterateValueArrays(
+        getIterationStrategyFromCB(iterate, 'separate'),
+        recipeValue.item,
+        sparseMap(sets, v => [...v]),
+        path,
+        cb,
+        params
+    );
+}
+
+// ######## Common iterations of the ValueType iterators ########
+
+async function iterateReferenceValue(
+    iterate: IterationStrategy,
+    objs: Array<OneObjectTypes | OneIdObjectTypes>,
+    path: string,
+    cb: Callbacks,
+    params: Params,
+    idObject: boolean
+): Promise<void> {
+    const types = new Set<OneObjectTypeNames>();
+
+    for (const obj of objs) {
+        if (obj !== undefined) {
+            types.add(obj.$type$);
+        }
+    }
+
+    if (iterate === 'parallel') {
+        if (types.size !== 1) {
+            return;
+        }
+
+        const recipe = getRecipe([...types][0]);
+
+        await iterateObjectValue(
+            {type: 'object', rules: recipe.rule},
+            objs as unknown as Array<Record<string, unknown>>,
+            path,
+            cb,
+            params,
+            idObject
+        );
+    } else if (iterate === 'separate') {
+        const recipes = sparseMap(objs, obj => obj && getRecipe(obj.$type$));
+
+        // eslint-disable-next-line @typescript-eslint/no-for-in-array
+        for (const i in objs) {
+            await iterateObjectValue(
+                {type: 'object', rules: recipes[i].rule},
+                makeSparseArray([[i, objs[i]]]) as unknown as Array<Record<string, unknown>>,
+                path,
+                cb,
+                params,
+                idObject
+            );
+        }
+    }
+}
+
+async function iterateValues(
+    iterate: IterationStrategy,
+    valueType: ValueType,
+    values: unknown[],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    if (iterate === 'parallel') {
+        await iterateRecipeValue(valueType, values, path, cb, params);
+    } else if (iterate === 'separate') {
+        // eslint-disable-next-line @typescript-eslint/no-for-in-array
+        for (const i in values) {
+            const newValues: unknown[] = [];
+            newValues[i] = values[i];
+            await iterateRecipeValue(valueType, newValues, path, cb, params);
+        }
+    }
+}
+
+async function iterateValueArrays(
+    iterate: IterationStrategy,
+    valueType: ValueType,
+    arrays: unknown[][],
+    path: string,
+    cb: Callbacks,
+    params: Params
+): Promise<void> {
+    if (iterate === 'parallel') {
+        const lengths = sparseMap(arrays, v => v.length);
+        const maxLength = Math.max(...lengths.filter(v => v !== undefined));
+
+        for (let i = 0; i < maxLength; ++i) {
+            const valuePath = path + `.[${i}]`;
+            await iterateRecipeValue(
+                valueType,
+                sparseMap(arrays, v => v[i]),
+                valuePath,
+                cb,
+                params
+            );
+        }
+    } else if (iterate === 'separate') {
+        // eslint-disable-next-line @typescript-eslint/no-for-in-array
+        for (const sparseIndex in arrays) {
+            for (let i = 0; i < arrays[sparseIndex].length; ++i) {
+                const valuePath = path + `.[${i}]`;
+                const newValues: unknown[] = [];
+                newValues[sparseIndex] = arrays[sparseIndex][i];
+                await iterateRecipeValue(valueType, newValues, valuePath, cb, params);
+            }
+        }
+    }
+}
+
+function getIterationStrategyFromCB(
+    iterationStrategy: unknown,
+    defaultStrategy: IterationStrategy
+): IterationStrategy {
+    if (iterationStrategy === undefined) {
+        return defaultStrategy;
+    } else if (iterationStrategy === 'parallel' || iterationStrategy === 'separate') {
+        return iterationStrategy;
+    } else {
+        return 'off';
     }
 }

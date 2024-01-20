@@ -1,42 +1,45 @@
 import {arrayMax} from '../util/array.js';
+import type {OptionalValueMergeResult} from '../util/iterate-objects-merge.js';
 import type {ChangeGraphNode} from '../util/VersionTree.js';
 import type {ChildVersionTree} from '../util/VersionTree.js';
-import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
+import {CrdtAlgorithmOptionalValue} from './CrdtAlgorithm.js';
+import type {Transformation} from './CrdtAlgorithm.js';
 
-export class CrdtObject implements CrdtAlgorithm {
-    readonly id: string = 'ObjectProperty';
+export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
+    readonly id = 'OptionalValue';
 
-    initialDiff(property: unknown): Transformation[] {
-        if (property !== undefined) {
-            return [{op: 'set', value: property}];
+    initialDiff(value: unknown, key?: string): Transformation[] {
+        if (value !== undefined) {
+            return [{op: 'set', key}];
         }
 
         return [];
     }
 
-    diff(property1: unknown, property2: unknown): Transformation[] {
-        if (property1 === undefined && property2 !== undefined) {
-            return [{op: 'set', value: property2}];
+    diff(value1: unknown, value2: unknown, key?: string): Transformation[] {
+        if (value1 === undefined && value2 !== undefined) {
+            return [{op: 'set', key}];
         }
 
-        if (property1 !== undefined && property2 === undefined) {
-            return [{op: 'delete'}];
+        if (value1 !== undefined && value2 === undefined) {
+            return [{op: 'delete', key}];
         }
 
         return [];
     }
 
-    merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
+    merge(tree: ChildVersionTree<unknown, Transformation[]>): OptionalValueMergeResult {
         const hasTransformation = (node: ChangeGraphNode<unknown, Transformation[]>): boolean => {
-            return node.predecessorDiff.length > 0;
+            return node.predecessorDiff.filter(t => t.op === 'set' || t.op === 'delete').length > 0;
         };
 
         // Follow all branches from the merge nodes, until a node with a transition was found that
         // has no succeeding transformations
-        const firstOpNodes = tree
-            .findPredecessingNodesDepthFirst(tree.firstMergeNode, hasTransformation)
-            .filter((n): boolean => !tree.hasSucceedingNodesDepthFirst(n, hasTransformation));
-        const firstOpNode = arrayMax(firstOpNodes, CrdtObject.compareFn);
+        const firstOpNode = tree.findMaximumPredecessingTopLevelNode(
+            tree.firstMergeNode,
+            hasTransformation,
+            CrdtOptionalValue.compareFn
+        );
         const firstOpNodeHasSet =
             firstOpNode === undefined
                 ? false
@@ -46,10 +49,11 @@ export class CrdtObject implements CrdtAlgorithm {
                 ? false
                 : firstOpNode.predecessorDiff.some(t => t.op === 'delete');
 
-        const secondOpNodes = tree
-            .findPredecessingNodesDepthFirst(tree.secondMergeNode, hasTransformation)
-            .filter((n): boolean => !tree.hasSucceedingNodesDepthFirst(n, hasTransformation));
-        const secondOpNode = arrayMax(secondOpNodes, CrdtObject.compareFn);
+        const secondOpNode = tree.findMaximumPredecessingTopLevelNode(
+            tree.firstMergeNode,
+            hasTransformation,
+            CrdtOptionalValue.compareFn
+        );
         const secondOpNodeHasSet =
             secondOpNode === undefined
                 ? false
@@ -61,30 +65,38 @@ export class CrdtObject implements CrdtAlgorithm {
 
         if (firstOpNode === secondOpNode) {
             if (firstOpNode === undefined) {
-                // This means, that no optional change happened
+                // This means, that no optional change happened since common history
                 if (
                     tree.commonHistoryNode.type === 'empty' ||
                     tree.commonHistoryNode.data === undefined
                 ) {
+                    // This means, that common history had property deleted => delete it
                     return {
-                        action: 'deleteValue'
+                        action: 'delete'
                     };
                 } else {
+                    // This means, that common history had a property value
+                    // => iterate into children to merge
                     return {
                         action: 'iterate',
-                        tree: tree.parentVersionTree,
-                        type: tree.firstMergeNode.dataType
+                        tree: tree.parentVersionTree
                     };
                 }
             } else if (firstOpNodeHasSet) {
+                // This means, that no optional change happened since last node with 'set'
+                // operation.
+                // => Trimming tree of information of other optional states
+                // => iterate into children to merge
                 return {
                     action: 'iterate',
                     tree: tree.parentVersionTree.createNewTreeWithNewCommonHistory(
                         tree.parentVersionTree.nodeByHash(firstOpNode.hash)
-                    ),
-                    type: tree.firstMergeNode.dataType
+                    )
                 };
             } else if (firstOpNodeHasDelete) {
+                // This means, that no optional change happened since last node with 'delete'
+                // operation.
+                // => delete property
                 return {
                     action: 'delete'
                 };
@@ -92,7 +104,9 @@ export class CrdtObject implements CrdtAlgorithm {
                 throw new Error('firstOpNode has no set and no delete');
             }
         } else {
-            const firstWins = CrdtObject.compareFn(firstOpNode, secondOpNode) > 0;
+            // Type optional change happened => no merge of children, just pick one of the already
+            // calculated hashes based on priority.
+            const firstWins = CrdtOptionalValue.compareFn(firstOpNode, secondOpNode) > 0;
 
             const hasSet = firstWins ? firstOpNodeHasSet : secondOpNodeHasSet;
             const hasDelete = firstWins ? firstOpNodeHasDelete : secondOpNodeHasDelete;
@@ -100,7 +114,7 @@ export class CrdtObject implements CrdtAlgorithm {
 
             if (hasSet) {
                 return {
-                    action: 'setValue',
+                    action: 'set',
                     value: data
                 };
             } else if (hasDelete) {

@@ -1,11 +1,14 @@
 import {arrayMax} from '../util/array.js';
 import type {ChangeGraphNode, ChildVersionTree} from '../util/VersionTree.js';
-import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
+import {CrdtAlgorithmStandard} from './CrdtAlgorithm.js';
+import type {Transformation} from './CrdtAlgorithm.js';
 
-export class CrdtRegister implements CrdtAlgorithm {
-    readonly id: string = 'Register';
+export type PrimitiveTypes = boolean | number | string;
 
-    initialDiff(obj: unknown): Transformation[] {
+export class CrdtRegister extends CrdtAlgorithmStandard<PrimitiveTypes> {
+    readonly id = 'Register';
+
+    initialDiff(obj: PrimitiveTypes): Transformation[] {
         return [
             {
                 op: 'set',
@@ -14,7 +17,7 @@ export class CrdtRegister implements CrdtAlgorithm {
         ];
     }
 
-    diff(obj1: unknown, obj2: unknown): Transformation[] {
+    diff(obj1: PrimitiveTypes, obj2: PrimitiveTypes): Transformation[] {
         return obj1 === obj2
             ? []
             : [
@@ -25,55 +28,49 @@ export class CrdtRegister implements CrdtAlgorithm {
               ];
     }
 
-    merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
+    merge(tree: ChildVersionTree<PrimitiveTypes, Transformation[]>): PrimitiveTypes {
         if (tree.firstMergeNode.dataType !== undefined) {
             throw new Error('Child has no dataType member');
         }
 
-        const hasTransformation = (node: ChangeGraphNode<unknown, Transformation[]>): boolean => {
-            return node.predecessorDiff.length > 0;
+        const hasSetTransformation = (
+            node: ChangeGraphNode<unknown, Transformation[]>
+        ): boolean => {
+            return node.predecessorDiff.filter(t => t.op === 'set').length > 0;
         };
 
-        // Follow all branches from the merge nodes, until a node with a transition was found that
-        // has no succeeding transformations
-        const firstSetNodes = tree
-            .findPredecessingNodesDepthFirst(tree.firstMergeNode, hasTransformation)
-            .filter((n): boolean => !tree.hasSucceedingNodesDepthFirst(n, hasTransformation));
-        const firstSetNode = arrayMax(firstSetNodes, CrdtRegister.compareFn);
+        const firstSetNode = tree.findMaximumPredecessingTopLevelNode(
+            tree.firstMergeNode,
+            hasSetTransformation,
+            CrdtRegister.compareFn
+        );
 
-        const secondSetNodes = tree
-            .findPredecessingNodesDepthFirst(tree.secondMergeNode, hasTransformation)
-            .filter((n): boolean => !tree.hasSucceedingNodesDepthFirst(n, hasTransformation));
-        const secondSetNode = arrayMax(secondSetNodes, CrdtRegister.compareFn);
+        const secondSetNode = tree.findMaximumPredecessingTopLevelNode(
+            tree.secondMergeNode,
+            hasSetTransformation,
+            CrdtRegister.compareFn
+        );
 
-        if (firstSetNode === secondSetNode) {
-            if (firstSetNode === undefined) {
-                // This means, that no type change happened ever
-                return {
-                    action: 'iterate',
-                    tree: tree.parentVersionTree,
-                    type: tree.firstMergeNode.dataType
-                };
-            } else {
-                // This means, that no type change happened between merge nodes. Trimming tree
-                // for information of other types
-                return {
-                    action: 'iterate',
-                    tree: tree.parentVersionTree.createNewTreeWithNewCommonHistory(
-                        tree.parentVersionTree.nodeByHash(firstSetNode.hash)
-                    ),
-                    type: tree.firstMergeNode.dataType
-                };
+        // Just use the value of the node with the highest priority
+        const winningNode = arrayMax([firstSetNode, secondSetNode], CrdtRegister.compareFn);
+
+        // Not sure if this case can even happen, because if winningNode is undefined, no
+        // value was set, so the only predecessor would be empty => no merge would happen
+        if (winningNode === undefined) {
+            if (tree.commonHistoryNode.type === 'empty') {
+                throw new Error(
+                    'CrdtRegister.merge: winning node is undefined and common history empty.'
+                );
             }
-        } else {
-            return {
-                action: 'setValue',
-                value:
-                    CrdtRegister.compareFn(firstSetNode, secondSetNode) > 0
-                        ? tree.firstMergeNode.data
-                        : tree.secondMergeNode.data
-            };
+
+            return tree.commonHistoryNode.data;
         }
+
+        if (winningNode.data === undefined) {
+            throw new Error('CrdtRegister.merge: winning node has no data.');
+        }
+
+        return winningNode.data;
     }
 
     static compareFn(

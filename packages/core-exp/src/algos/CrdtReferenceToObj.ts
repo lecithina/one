@@ -1,33 +1,13 @@
-import type {OneObjectTypes} from '../recipes.js';
-import {arrayMax} from '../util/array.js';
+import type {ReferenceToObjectMergeResult} from '../util/iterate-objects-merge.js';
 import type {ChangeGraphNode, ChildVersionTree} from '../util/VersionTree.js';
-import {isObject} from '../util/type-checks-basic.js';
-import {isHash} from '../util/type-checks.js';
 import type {SHA256Hash} from '../util/type-checks.js';
-import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
+import {CrdtAlgorithmReferenceToObject} from './CrdtAlgorithm.js';
+import type {Transformation, HashAndObject} from './CrdtAlgorithm.js';
 
-interface HashAndObject {
-    hash: SHA256Hash;
-    obj: OneObjectTypes;
-}
-
-function isHashAndObject(hashAndObject: any): hashAndObject is HashAndObject {
-    return (
-        isObject(hashAndObject) &&
-        isHash(hashAndObject.hash) &&
-        isObject(hashAndObject.obj) &&
-        typeof hashAndObject.obj.$type$ === 'string'
-    );
-}
-
-export class CrdtReferenceToObj implements CrdtAlgorithm {
+export class CrdtReferenceToObj extends CrdtAlgorithmReferenceToObject {
     readonly id: string = 'ReferenceToObj';
 
-    initialDiff(hashAndObj: unknown): Transformation[] {
-        if (!isHashAndObject(hashAndObj)) {
-            throw new Error('Passed hashAndObj is not of type HashAndObject');
-        }
-
+    initialDiff(hashAndObj: HashAndObject): Transformation[] {
         return [
             {
                 op: 'set',
@@ -36,15 +16,7 @@ export class CrdtReferenceToObj implements CrdtAlgorithm {
         ];
     }
 
-    diff(hashAndObj1: unknown, hashAndObj2: unknown): Transformation[] {
-        if (!isHashAndObject(hashAndObj1)) {
-            throw new Error('Passed hashAndObj1 is not of type HashAndObject');
-        }
-
-        if (!isHashAndObject(hashAndObj2)) {
-            throw new Error('Passed hashAndObj2 is not of type HashAndObject');
-        }
-
+    diff(hashAndObj1: HashAndObject, hashAndObj2: HashAndObject): Transformation[] {
         return hashAndObj1.obj.$type$ === hashAndObj2.obj.$type$
             ? []
             : [
@@ -55,43 +27,42 @@ export class CrdtReferenceToObj implements CrdtAlgorithm {
               ];
     }
 
-    merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
-        console.log('REFOBJ MERGE', tree.firstMergeNode.data);
-
-        if (tree.firstMergeNode.dataType !== undefined) {
+    merge(tree: ChildVersionTree<SHA256Hash, Transformation[]>): ReferenceToObjectMergeResult {
+        if (tree.firstMergeNode.dataType === undefined) {
             throw new Error('Child has no dataType member');
         }
 
-        const typedTree = tree as ChildVersionTree<SHA256Hash, Transformation[]>;
-        const hasTransformation = (
+        const hasSetTransformation = (
             node: ChangeGraphNode<SHA256Hash, Transformation[]>
         ): boolean => {
-            return node.predecessorDiff.length > 0;
+            return node.predecessorDiff.filter(t => t.op === 'set').length > 0;
         };
 
-        // Follow all branches from the merge nodes, until a node with a transition was found that
-        // has no succeeding transformations
-        const firstSetNodes = typedTree
-            .findPredecessingNodesDepthFirst(typedTree.firstMergeNode, hasTransformation)
-            .filter((n): boolean => !typedTree.hasSucceedingNodesDepthFirst(n, hasTransformation));
-        const firstSetNode = arrayMax(firstSetNodes, CrdtReferenceToObj.compareFn);
+        const firstSetNode = tree.findMaximumPredecessingTopLevelNode(
+            tree.firstMergeNode,
+            hasSetTransformation,
+            CrdtReferenceToObj.compareFn
+        );
 
-        const secondSetNodes = typedTree
-            .findPredecessingNodesDepthFirst(typedTree.secondMergeNode, hasTransformation)
-            .filter((n): boolean => !typedTree.hasSucceedingNodesDepthFirst(n, hasTransformation));
-        const secondSetNode = arrayMax(secondSetNodes, CrdtReferenceToObj.compareFn);
+        const secondSetNode = tree.findMaximumPredecessingTopLevelNode(
+            tree.secondMergeNode,
+            hasSetTransformation,
+            CrdtReferenceToObj.compareFn
+        );
 
         if (firstSetNode === secondSetNode) {
             if (firstSetNode === undefined) {
-                // This means, that no type change happened ever
+                // This means, that no type change happened since common history
+                // => iterate into children to merge
                 return {
                     action: 'iterate',
                     tree: tree.parentVersionTree,
                     type: tree.firstMergeNode.dataType
                 };
             } else {
-                // This means, that no type change happened between merge nodes. Trimming tree
-                // for information of other types
+                // This means, that no type change happened since last node with 'set' operation.
+                // => Trimming tree of information of other types
+                // => iterate into children to merge
                 return {
                     action: 'iterate',
                     tree: tree.parentVersionTree.createNewTreeWithNewCommonHistory(
@@ -101,8 +72,10 @@ export class CrdtReferenceToObj implements CrdtAlgorithm {
                 };
             }
         } else {
+            // Type change happened => no merge of children, just pick one of the already
+            // calculated hashes based on priority.
             return {
-                action: 'setValue',
+                action: 'set',
                 value:
                     CrdtReferenceToObj.compareFn(firstSetNode, secondSetNode) > 0
                         ? tree.firstMergeNode.data

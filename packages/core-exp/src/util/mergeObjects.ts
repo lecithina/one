@@ -1,4 +1,9 @@
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
+import {
+    isOptionalValueCrdtAlgorithm,
+    isReferenceToObjectCrdtAlgorithm,
+    isStandardCrdtAlgorithm
+} from '../algos/CrdtAlgorithm.js';
 import type {
     BLOB,
     CLOB,
@@ -21,71 +26,109 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
         secondNodeHash
     );
 
-    return iterateObjectsMerge(type, tree, {
-        string(args): string {
+    console.log('MERGE', tree);
+
+    const v = await iterateObjectsMerge(type, tree, {
+        string(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as string;
         },
-        integer(args): number {
+        integer(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as number;
         },
-        number(args): number {
+        number(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as number;
         },
-        boolean(args): boolean {
+        boolean(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as boolean;
         },
-        referenceToObj(
-            args
-        ):
-            | {action: 'setValue'; value: SHA256Hash}
-            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            // console.log('referenceToObj CB', args, args.tree.firstMergeNode.data);
-            return args.crdtAlgorithm.merge(args.tree) as
-                | {action: 'setValue'; value: SHA256Hash}
-                | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
+        referenceToObj(args) {
+            if (!isReferenceToObjectCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
+            return args.crdtAlgorithm.merge(args.tree);
         },
-        referenceToId(args): SHA256IdHash {
+        referenceToId(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as SHA256IdHash;
         },
-        referenceToClob(args): SHA256Hash<CLOB> {
+        referenceToClob(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as SHA256Hash<CLOB>;
         },
-        referenceToBlob(args): SHA256Hash<BLOB> {
+        referenceToBlob(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as SHA256Hash<BLOB>;
         },
-        mapEntry(
-            args
-        ):
-            | {action: 'setValue'; value: unknown}
-            | {action: 'deleteValue'}
-            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            return args.crdtAlgorithm.merge(args.tree) as
-                | {action: 'setValue'; value: SHA256Hash}
-                | {action: 'deleteValue'}
-                | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
+        mapEntry(args) {
+            if (!isOptionalValueCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
+            return args.crdtAlgorithm.merge(args.tree);
         },
-        bag(args): unknown[] {
+        bag(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as unknown[];
         },
-        array(args): unknown[] {
+        array(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as unknown[];
         },
-        set(args): Set<unknown> {
+        set(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as Set<unknown>;
         },
-        objectProperty(
-            args
-        ):
-            | {action: 'setValue'; value: unknown}
-            | {action: 'deleteValue'}
-            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            return args.crdtAlgorithm.merge(args.tree) as
-                | {action: 'setValue'; value: SHA256Hash}
-                | {action: 'deleteValue'}
-                | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
+        objectProperty(args) {
+            if (!isOptionalValueCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
+            return args.crdtAlgorithm.merge(args.tree);
         },
-        stringifiable(args): string {
+        stringifiable(args) {
+            if (!isStandardCrdtAlgorithm(args.crdtAlgorithm)) {
+                throw new Error('Algorithm of incorrect type');
+            }
+
             return args.crdtAlgorithm.merge(args.tree) as string;
         }
     });
+
+    console.log('MERGE DONE', v);
+    return v;
 }

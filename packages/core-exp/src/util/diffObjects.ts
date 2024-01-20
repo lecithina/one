@@ -1,5 +1,18 @@
-import type {Transformation} from '../algos/CrdtAlgorithm.js';
+import {
+    isOptionalValueCrdtAlgorithm,
+    isReferenceToObjectCrdtAlgorithm,
+    isStandardCrdtAlgorithm
+} from '../algos/CrdtAlgorithm.js';
+import type {
+    Transformation,
+    CrdtAlgorithm,
+    CrdtAlgorithmStandard,
+    CrdtAlgorithmOptionalValue,
+    CrdtAlgorithmReferenceToObject
+} from '../algos/CrdtAlgorithm.js';
 import type {OneObjectTypes} from '../recipes.js';
+import {makeSparseArray, sparseMap} from './array.js';
+import type {IterationStrategy} from './iterate-objects.js';
 import {iterateObjects} from './iterate-objects.js';
 
 /**
@@ -29,185 +42,164 @@ export async function diffObjects<T extends OneObjectTypes>(
         }
     }
 
-    if (obj1 === null) {
-        await iterateObjects([obj2], {
-            string(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            integer(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            number(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            boolean(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            referenceToObj(args, objs: OneObjectTypes[]): boolean {
-                const transformations = args.crdtAlgorithm.initialDiff({
-                    hash: args.values[0],
-                    obj: objs[0]
-                });
-                appendDiff(args.path.concat('#', args.crdtAlgorithm.id), transformations);
-                return transformations.length === 0;
-            },
-            referenceToId(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            referenceToClob(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            referenceToBlob(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            mapEntry(args, key): boolean {
-                const transformations = args.crdtAlgorithm.initialDiff(args.values[0]);
-                transformations.forEach(t => (t.key = key));
-                appendDiff(args.path.concat('#', args.crdtAlgorithm.id), transformations);
-                return transformations.length === 0;
-            },
-            bag(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            array(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            set(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            },
-            objectProperty(args, key): boolean {
-                const transformations = args.crdtAlgorithm.initialDiff(args.values[0]);
-                transformations.forEach(t => (t.key = key));
-                appendDiff(args.path.concat('#', args.crdtAlgorithm.id), transformations);
-                return transformations.length === 0;
-            },
-            stringifiable(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.initialDiff(args.values[0])
-                );
-            }
-        });
-    } else {
-        await iterateObjects([obj1, obj2], {
-            string(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            integer(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            number(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            boolean(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            referenceToObj(args, objs: OneObjectTypes[]): boolean {
-                const transformations = args.crdtAlgorithm.diff(
-                    {hash: args.values[0], obj: objs[0]},
-                    {hash: args.values[1], obj: objs[1]}
-                );
-                appendDiff(args.path.concat('#', args.crdtAlgorithm.id), transformations);
-                return transformations.length === 0;
-            },
-            referenceToId(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            referenceToClob(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            referenceToBlob(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            mapEntry(args, key): boolean {
-                const transformations = args.crdtAlgorithm.diff(args.values[0], args.values[1]);
-                transformations.forEach(t => (t.key = key));
-                appendDiff(args.path.concat('#', args.crdtAlgorithm.id), transformations);
-                return transformations.length === 0;
-            },
-            bag(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            array(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            set(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            },
-            objectProperty(args, key): boolean {
-                const transformations = args.crdtAlgorithm.diff(args.values[0], args.values[1]);
-                transformations.forEach(t => (t.key = key));
-                appendDiff(args.path.concat('#', args.crdtAlgorithm.id), transformations);
-                return transformations.length === 0;
-            },
-            stringifiable(args): void {
-                appendDiff(
-                    args.path.concat('#', args.crdtAlgorithm.id),
-                    args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                );
-            }
-        });
+    function diffStandard(
+        crdtAlgorithm: CrdtAlgorithm,
+        values: Array<Parameters<CrdtAlgorithmStandard['diff']>[0]>,
+        path: string
+    ): IterationStrategy {
+        if (!isStandardCrdtAlgorithm(crdtAlgorithm)) {
+            throw new Error(`Expected standard crdt algorithm, got ${crdtAlgorithm.algoType}`);
+        }
+
+        appendDiff(
+            path.concat('#', crdtAlgorithm.id),
+            0 in values
+                ? crdtAlgorithm.diff(values[0], values[1])
+                : crdtAlgorithm.initialDiff(values[1])
+        );
+
+        return 'off';
     }
+
+    function diffOptionalValue(
+        crdtAlgorithm: CrdtAlgorithm,
+        values: Array<Parameters<CrdtAlgorithmOptionalValue['diff']>[1]>,
+        path: string,
+        key: string
+    ): IterationStrategy {
+        if (!isOptionalValueCrdtAlgorithm(crdtAlgorithm)) {
+            throw new Error(
+                `Expected optional value crdt algorithm, got ${crdtAlgorithm.algoType}`
+            );
+        }
+
+        appendDiff(
+            path.concat('#', crdtAlgorithm.id),
+            0 in values
+                ? crdtAlgorithm.diff(values[0], values[1], key)
+                : crdtAlgorithm.initialDiff(values[1], key)
+        );
+
+        if (values[1] === undefined) {
+            return 'off';
+        } else {
+            return 'parallel';
+        }
+    }
+
+    function diffReference(
+        crdtAlgorithm: CrdtAlgorithm,
+        values: Array<Parameters<CrdtAlgorithmReferenceToObject['diff']>[0]>,
+        path: string
+    ): void {
+        if (!isReferenceToObjectCrdtAlgorithm(crdtAlgorithm)) {
+            throw new Error(`Expected reference crdt algorithm, got ${crdtAlgorithm.algoType}`);
+        }
+
+        appendDiff(
+            path.concat('#', crdtAlgorithm.id),
+            0 in values
+                ? crdtAlgorithm.diff(values[0], values[1])
+                : crdtAlgorithm.initialDiff(values[1])
+        );
+    }
+
+    await iterateObjects(
+        obj1 === null ? makeSparseArray([[1, obj2]]) : [obj1, obj2],
+        {
+            string(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+            },
+            integer(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+            },
+            number(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+            },
+            boolean(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+            },
+            referenceToObj(args) {
+                if (args.crdtAlgorithm.algoType === 'Standard') {
+                    diffStandard(args.crdtAlgorithm, args.values, args.path);
+                } else if (args.crdtAlgorithm.algoType === 'ReferenceToObject') {
+                    if (args.objs === undefined) {
+                        throw new Error('Objs is undefined');
+                    }
+
+                    const o = args.objs;
+
+                    diffReference(
+                        args.crdtAlgorithm,
+                        sparseMap(args.values, (hash, i) => ({hash, obj: o[i]})),
+                        args.path
+                    );
+                } else {
+                    throw new Error(
+                        `Expected reference or standard crdt algorithm, got ${args.crdtAlgorithm.algoType}`
+                    );
+                }
+            },
+            referenceToId(args) {
+                if (args.crdtAlgorithm.algoType === 'Standard') {
+                    diffStandard(args.crdtAlgorithm, args.values, args.path);
+                } else if (args.crdtAlgorithm.algoType === 'ReferenceToObject') {
+                    if (args.objs === undefined) {
+                        throw new Error('Objs is undefined');
+                    }
+
+                    const o = args.objs;
+
+                    diffReference(
+                        args.crdtAlgorithm,
+                        sparseMap(args.values, (hash, i) => ({hash, obj: o[i]})),
+                        args.path
+                    );
+                } else {
+                    throw new Error(
+                        `Expected reference or standard crdt algorithm, got ${args.crdtAlgorithm.algoType}`
+                    );
+                }
+            },
+            referenceToClob(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+            },
+            referenceToBlob(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+            },
+            mapEntry(args) {
+                return diffOptionalValue(args.crdtAlgorithm, args.values, args.path, args.key);
+            },
+            bag(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+                return 'off';
+            },
+            array(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+                return 'off';
+            },
+            set(args) {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+                return 'off';
+            },
+            objectProperty(args) {
+                if (args.optional) {
+                    return diffOptionalValue(
+                        args.crdtAlgorithm,
+                        args.values,
+                        args.path,
+                        args.propertyName
+                    );
+                } else {
+                    return 'parallel';
+                }
+            },
+            stringifiable(args): void {
+                diffStandard(args.crdtAlgorithm, args.values, args.path);
+            }
+        },
+        {iterateChildObjects: true, iterateChildIdObjects: false}
+    );
 
     return diffMap;
 }

@@ -1,10 +1,11 @@
 import type {ChildVersionTree} from '../util/VersionTree.js';
-import type {CrdtAlgorithm, Transformation} from './CrdtAlgorithm.js';
+import {CrdtAlgorithmStandard} from './CrdtAlgorithm.js';
+import type {Transformation} from './CrdtAlgorithm.js';
 
-export class CrdtSet implements CrdtAlgorithm {
-    readonly id: string = 'Set';
+export class CrdtSet extends CrdtAlgorithmStandard<Set<unknown>> {
+    readonly id = 'Set';
 
-    initialDiff(set: unknown): Transformation[] {
+    initialDiff(set: Set<unknown>): Transformation[] {
         const transformations: Transformation[] = [];
 
         if (!(set instanceof Set)) {
@@ -18,7 +19,7 @@ export class CrdtSet implements CrdtAlgorithm {
         return transformations;
     }
 
-    diff(set1: unknown, set2: unknown): Transformation[] {
+    diff(set1: Set<unknown>, set2: Set<unknown>): Transformation[] {
         const transformations: Transformation[] = [];
 
         if (!(set1 instanceof Set)) {
@@ -44,7 +45,8 @@ export class CrdtSet implements CrdtAlgorithm {
         return transformations;
     }
 
-    merge(tree: ChildVersionTree<unknown, Transformation[]>): unknown {
+    merge(tree: ChildVersionTree<Set<unknown>, Transformation[]>): Set<unknown> {
+        // TODO implement me
         return tree.firstMergeNode.data;
     }
 }
