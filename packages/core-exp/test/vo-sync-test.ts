@@ -126,7 +126,7 @@ describe('CRDT sychronous test suite', () => {
         console.log('CHILD', await getChild(o1_v.obj, 'unversionedOptionalLvl1', true));
     });
 
-    it.skip('Person test', async () => {
+    it.only('Person test', async () => {
         async function dumpTree(): Promise<void> {
             const vhResult = await getCurrentVersionHead(r1.obj.idHash);
             const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
@@ -162,7 +162,30 @@ describe('CRDT sychronous test suite', () => {
             email: 'e@e',
             name: 'Erik Zhou'
         });
+
         await dumpTree();
+
+        const r2 = await storeNewVersion({
+            $type$: 'Person',
+            email: 'e@e',
+            name: 'Erik H'
+        });
+
+        await dumpTree();
+
+        await storeNewVersion({
+            $type$: 'Person',
+            $versionHash$: r2.obj.node,
+            email: 'e@e',
+            name: 'Erik Hohoho'
+        });
+        await dumpTree();
+
+        await storeNewVersion({
+            $type$: 'Person',
+            email: 'e@e',
+            name: 'Erik Zhou'
+        });
     });
 });
 

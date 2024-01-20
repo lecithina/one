@@ -10,6 +10,7 @@ import type {
 } from '../recipes.js';
 import type {VersionNode} from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
+import {arrayMax} from './array.js';
 import {diffObjects} from './diffObjects.js';
 import {isInteger, isNumber, isObject, isString} from './type-checks-basic.js';
 import {isHash} from './type-checks.js';
@@ -152,15 +153,18 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
     }
 
     /**
-     * From the specified nodes go back all branches until you find a matching node.
+     * From the specified node traverse all branches backwards, until you find a matching node.
      *
-     * Stops following a branch when a matching node was found.
+     * Stops following a branch when a matching node was found. Parallel branches will still
+     * be followed until no branch is left, so it might return multiple values.
      *
      * @param {GraphNode<T, DiffT>} node
-     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate
+     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate - only nodes that match the
+     * predicate are evaluated, those that do not match are traversed but not considered a
+     * predesessor.
      * @returns {Array<ChangeGraphNode<T, DiffT>>}
      */
-    findPredecessingNodesDepthFirst(
+    findPredecessingNodes(
         node: GraphNode<T, DiffT>,
         predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
     ): Array<ChangeGraphNode<T, DiffT>> {
@@ -170,9 +174,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
             const nodes = [];
 
             for (const predecessor of node.predecessors) {
-                nodes.push(
-                    ...this.findPredecessingNodesDepthFirst(this.node(predecessor), predicate)
-                );
+                nodes.push(...this.findPredecessingNodes(this.node(predecessor), predicate));
             }
 
             return nodes;
@@ -183,14 +185,24 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
             if (predicate(node)) {
                 return [node];
             } else if (node.predecessor) {
-                return this.findPredecessingNodesDepthFirst(this.node(node.predecessor), predicate);
+                return this.findPredecessingNodes(this.node(node.predecessor), predicate);
             }
         }
 
         return [];
     }
 
-    findSucceedingNodesDepthFirst(
+    /**
+     * From the specified node traverse all branches forward, until you find a matching node.
+     *
+     * Stops following a branch when a matching node was found. Parallel branches will still
+     * be followed until no branch is left, so it might return multiple values.
+     *
+     * @param {GraphNode<T, DiffT>} node
+     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate
+     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     */
+    findSucceedingNodes(
         node: GraphNode<T, DiffT>,
         predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
     ): Array<ChangeGraphNode<T, DiffT>> {
@@ -204,10 +216,53 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
         const nodes = [];
 
         for (const successor of node.successors) {
-            nodes.push(...this.findSucceedingNodesDepthFirst(this.node(successor), predicate));
+            nodes.push(...this.findSucceedingNodes(this.node(successor), predicate));
         }
 
         return nodes;
+    }
+
+    /**
+     * Find predecessing nodes that are exclusively reachable directly from the passed node.
+     *
+     * 'Directly' here means, that you do not need to visit another node that matches the
+     * predicate in order to get to this node.
+     *
+     * FindPredecessingTopLevelNodes is similar to findPredecessingNodes, except that it does
+     * not return nodes that can also be reached indirectly. In other words this function will
+     * return all directly reachable predecessors that themselves do not have a successor.
+     *
+     * @param {GraphNode<T, DiffT>} node
+     * @param {(n: ChangeGraphNode<T, DiffT>) => boolean} predicate
+     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     */
+    findPredecessingTopLevelNodes(
+        node: GraphNode<T, DiffT>,
+        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
+    ): Array<ChangeGraphNode<T, DiffT>> {
+        return this.findPredecessingNodes(node, predicate).filter(
+            (n): boolean => !this.hasSucceedingNodesDepthFirst(n, predicate)
+        );
+    }
+
+    /**
+     * Same as findPredecessingTopLevelNodes, but will only return the node with highest order.
+     *
+     * @param {GraphNode<T, DiffT>} node
+     * @param {(n: ChangeGraphNode<T, DiffT>) => boolean} predicate
+     * @param {(node1: (ChangeGraphNode<T, DiffT> | undefined), node2: (ChangeGraphNode<T, DiffT> | undefined)) => number} compareFn
+     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     */
+    findMaximumPredecessingTopLevelNode(
+        node: GraphNode<T, DiffT>,
+        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean,
+        compareFn: (
+            node1: ChangeGraphNode<T, DiffT> | undefined,
+            node2: ChangeGraphNode<T, DiffT> | undefined
+        ) => number
+    ): ChangeGraphNode<T, DiffT> | undefined {
+        const tlNodes = this.findPredecessingTopLevelNodes(node, predicate);
+        return arrayMax(tlNodes, compareFn);
     }
 
     hasSucceedingNodesDepthFirst(
