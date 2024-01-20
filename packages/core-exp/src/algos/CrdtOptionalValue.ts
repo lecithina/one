@@ -1,4 +1,3 @@
-import {arrayMax} from '../util/array.js';
 import type {OptionalValueMergeResult} from '../util/iterate-objects-merge.js';
 import type {ChangeGraphNode} from '../util/VersionTree.js';
 import type {ChildVersionTree} from '../util/VersionTree.js';

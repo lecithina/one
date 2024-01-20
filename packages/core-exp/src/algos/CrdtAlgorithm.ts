@@ -1,4 +1,4 @@
-import type {OneIdObjectTypes, OneObjectTypeNames, OneObjectTypes} from '../recipes.js';
+import type {OneIdObjectTypes, OneObjectTypes} from '../recipes.js';
 import type {
     OptionalValueMergeResult,
     ReferenceToObjectMergeResult
@@ -6,7 +6,6 @@ import type {
 import {isObject} from '../util/type-checks-basic.js';
 import {isHash} from '../util/type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
-import type {VersionTree} from '../util/VersionTree.js';
 import type {ChildVersionTree} from '../util/VersionTree.js';
 
 export type CrdtAlgorithm =
@@ -77,7 +76,7 @@ export function isReferenceToObjectCrdtAlgorithm(
 
 // #### Not available crdt algorithm interface ####
 
-export class CrdtAlgorithmNotAvailable<T = string | boolean | number | unknown[] | Set<unknown>> {
+export class CrdtAlgorithmNotAvailable {
     readonly id: string = 'NotAvailable';
     readonly algoType = 'NotAvailable';
 }
