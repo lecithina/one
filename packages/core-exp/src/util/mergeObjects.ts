@@ -4,13 +4,7 @@ import {
     isReferenceToObjectCrdtAlgorithm,
     isStandardCrdtAlgorithm
 } from '../algos/CrdtAlgorithm.js';
-import type {
-    BLOB,
-    CLOB,
-    OneObjectTypeNames,
-    OneVersionedObjectTypeNames,
-    VersionNode
-} from '../recipes.js';
+import type {BLOB, CLOB, OneVersionedObjectTypeNames, VersionNode} from '../recipes.js';
 import type {VersionedObjectResult} from '../storage-versioned-objects.js';
 import {iterateObjectsMerge} from './iterate-objects-merge.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
