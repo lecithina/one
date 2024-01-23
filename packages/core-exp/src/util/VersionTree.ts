@@ -1,5 +1,6 @@
 /* eslint-disable no-await-in-loop */
 import type {Transformation} from '../algos/CrdtAlgorithm.js';
+import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
 import type {OneObjectTypeNames, RecipeRule, ValueType} from '../recipes.js';
 import type {
@@ -15,6 +16,8 @@ import {diffObjects} from './diffObjects.js';
 import {isInteger, isNumber, isObject, isString} from './type-checks-basic.js';
 import {isHash} from './type-checks.js';
 import type {SHA256Hash} from './type-checks.js';
+
+const MessageBus = createMessageBus('VersionTree');
 
 export interface MergeGraphNode<T = OneVersionedObjectTypes> {
     type: 'merge';
@@ -454,12 +457,6 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                     : Number.MIN_SAFE_INTEGER
             );
 
-            console.log('## i ##', i);
-            console.log('newBranchesPos', newBranchPos);
-            console.log('oldBranchPos', oldBranchPos);
-            console.log('minBranchPos', minBranchPos);
-            console.log('maxBranchPos', maxBranchPos);
-
             const alternativePrint = true;
 
             let oldBranchesStr = '';
@@ -628,6 +625,10 @@ export class VersionTree extends ChildVersionTree {
                 break;
             }
 
+            if (visitedNodeIndexes.has(successor)) {
+                continue;
+            }
+
             visitedNodeIndexes.add(successor);
 
             const currentNode = this.node(successor);
@@ -703,6 +704,27 @@ export class VersionTree extends ChildVersionTree {
 
             unprocessedSuccessors.push(...currentNode.successors);
             unprocessedSuccessors.sort((a, b) => b - a);
+        }
+
+        // Nodes ar sorted in the wrong order, because we iterated from past to present
+        newNodes.reverse();
+
+        for (const node of newNodes) {
+            node.successors = node.successors.map(i => newNodes.length - 1 - i);
+
+            if (node.type === 'change') {
+                if (node.predecessor !== undefined) {
+                    node.predecessor = newNodes.length - 1 - node.predecessor;
+                }
+            }
+
+            if (node.type === 'merge') {
+                node.predecessors = node.predecessors.map(i => newNodes.length - 1 - i);
+            }
+        }
+
+        for (const [key, value] of hashToNodeIndex.entries()) {
+            hashToNodeIndex.set(key, newNodes.length - 1 - value);
         }
 
         const mergeNodes = [];
@@ -793,6 +815,14 @@ export class VersionTree extends ChildVersionTree {
         path: string,
         derefObjRef = true
     ): Promise<ChildVersionTree<ChildT, Transformation[]>> {
+        MessageBus.send('debug', `createTreeForSubPath path: ${path}, derefObj: ${derefObjRef}`);
+
+        const nodesForSubpath = await Promise.all(
+            this.nodes.map((_node, i) => {
+                return this.createNodeForSubPath<ChildT>(i, path, derefObjRef);
+            })
+        );
+
         return new ChildVersionTree<ChildT, Transformation[]>(
             await this.createNodeForSubPath<ChildT>(
                 this.nodeIndexByNode(this.firstMergeNode),
@@ -806,15 +836,7 @@ export class VersionTree extends ChildVersionTree {
             ),
             path,
             this,
-            await Promise.all(
-                this.nodes.map(node => {
-                    return this.createNodeForSubPath<ChildT>(
-                        this.nodeIndexByNode(node),
-                        path,
-                        derefObjRef
-                    );
-                })
-            ),
+            nodesForSubpath,
             new Map(this.hashToNodeIndex)
         );
     }
@@ -872,6 +894,11 @@ export class VersionTree extends ChildVersionTree {
         firstNodeHash: SHA256Hash<VersionNode>,
         secondNodeHash: SHA256Hash<VersionNode>
     ): Promise<VersionTree> {
+        MessageBus.send(
+            'debug',
+            `constructVersionTreeUntilCommonHistory firstNodeHash: ${firstNodeHash}, secondNodeHash: ${secondNodeHash}`
+        );
+
         const tree = new VersionTree(
             await nodeHashToGraphNode(firstNodeHash),
             await nodeHashToGraphNode(secondNodeHash)
@@ -903,7 +930,6 @@ export class VersionTree extends ChildVersionTree {
 
             await VersionTree.addNodes(tree2, true);
             await VersionTree.computeEdgesAndDiffs(tree2);
-
             return tree2;
         } else {
             return tree;
@@ -913,6 +939,8 @@ export class VersionTree extends ChildVersionTree {
     static async constructCompleteVersionTree(
         nodeHash: SHA256Hash<VersionNode>
     ): Promise<VersionTree> {
+        MessageBus.send('debug', `constructCompleteVersionTree nodeHash: ${nodeHash}`);
+
         const node = await nodeHashToGraphNode(nodeHash);
         const tree = new VersionTree(node, node);
 

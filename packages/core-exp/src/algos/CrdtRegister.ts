@@ -29,10 +29,6 @@ export class CrdtRegister extends CrdtAlgorithmStandard<PrimitiveTypes> {
     }
 
     merge(tree: ChildVersionTree<PrimitiveTypes, Transformation[]>): PrimitiveTypes {
-        // console.log('REGISTER - TREE', tree.path);
-        // console.log('firstMergeNode', tree.firstMergeNode);
-        // console.log('secondMergeNode', tree.secondMergeNode);
-
         if (tree.firstMergeNode.dataType !== undefined) {
             throw new Error('Child has no dataType member');
         }
@@ -40,7 +36,6 @@ export class CrdtRegister extends CrdtAlgorithmStandard<PrimitiveTypes> {
         const hasSetTransformation = (
             node: ChangeGraphNode<unknown, Transformation[]>
         ): boolean => {
-            // console.log('HAS TRANS', node);
             return node.predecessorDiff.filter(t => t.op === 'set').length > 0;
         };
 
@@ -62,9 +57,6 @@ export class CrdtRegister extends CrdtAlgorithmStandard<PrimitiveTypes> {
 
         // Just use the value of the node with the highest priority
         const winningNode = arrayMax([firstSetNode, secondSetNode], CrdtRegister.compareFn);
-
-        console.log(tree.getStringRepresentation());
-        console.log('winningNode', winningNode);
 
         // Not sure if this case can even happen, because if winningNode is undefined, no
         // value was set, so the only predecessor would be empty => no merge would happen

@@ -13,6 +13,7 @@ import {mergeObjects} from '../lib/util/mergeObjects.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
 import {getChild, VersionTree} from '../lib/util/VersionTree.js';
+import {getLatestVersion} from '../lib/newStorage.js';
 
 import * as StorageTestInit from './_helpers.js';
 
@@ -129,18 +130,12 @@ describe('CRDT sychronous test suite', () => {
     it.only('Person test', async () => {
         async function dumpTree(): Promise<void> {
             const vhResult = await getCurrentVersionHead(r1.obj.idHash);
+            const result = await getLatestVersion(r1.obj.idHash);
             const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
-            // const tree2 = await tree.createTreeForSubPath('name#Register');
 
             console.log('');
-            console.log('TREE');
-            /* console.log('first', tree.firstMergeNode.hash);
-            console.log('second', tree.secondMergeNode.hash);*/
             console.log(tree.getStringRepresentation());
-
-            for (const node of tree.allNodes) {
-                console.log(node.depth, node.type === 'empty' ? 'empty' : node.hash, node.type);
-            }
+            console.log(result);
         }
 
         const r1 = await storeNewVersion({
@@ -190,78 +185,3 @@ describe('CRDT sychronous test suite', () => {
         });
     });
 });
-
-/*
-const x = await iterateObjectsMerge(
-    'OneSyncTest$CRDTOptional',
-    {} as unknown as VersionTree,
-    {
-        string(args): string {
-            return args.tree.firstMergeNode.data;
-        },
-        integer(args): number {
-            return args.tree.firstMergeNode.data;
-        },
-        number(args): number {
-            return args.tree.firstMergeNode.data;
-        },
-        boolean(args): boolean {
-            return args.tree.firstMergeNode.data;
-        },
-        referenceToObj(
-            args
-        ):
-            | {action: 'setValue'; value: SHA256Hash}
-            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            return {
-                action: 'setValue',
-                value: args.tree.firstMergeNode.data
-            };
-        },
-        referenceToId(args): SHA256IdHash {
-            return args.tree.firstMergeNode.data;
-        },
-        referenceToClob(args): SHA256Hash<CLOB> {
-            return args.tree.firstMergeNode.data;
-        },
-        referenceToBlob(args): SHA256Hash<BLOB> {
-            return args.tree.firstMergeNode.data;
-        },
-        mapEntry(
-            args
-        ):
-            | {action: 'setValue'; value: unknown}
-            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            return {
-                action: 'setValue',
-                value: args.tree.firstMergeNode.data
-            };
-        },
-        bag(args): unknown[] {
-            return args.tree.firstMergeNode.data;
-        },
-        array(args): unknown[] {
-            return args.tree.firstMergeNode.data;
-        },
-        set(args): Set<unknown> {
-            return args.tree.firstMergeNode.data;
-        },
-        objectProperty(
-            args
-        ):
-            | {action: 'setValue'; value: unknown}
-            | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames} {
-            return {
-                action: 'setValue',
-                value: args.tree.firstMergeNode.data
-            };
-        },
-        stringifiable(args): string {
-            return args.tree.firstMergeNode.data;
-        }
-    }
-);
-
-console.log(x);
-
-*/

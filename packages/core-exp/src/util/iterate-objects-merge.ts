@@ -73,7 +73,7 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
         $type$: type
     } as OneVersionedObjectInterfaces[T];
 
-    console.log('MERGERESULT', newObj);
+    // console.log('MERGERESULT', newObj);
 
     // TODO: we should not write the version map.
     return storeVersionedObject(newObj);
@@ -92,10 +92,12 @@ async function iterateRecipeValueMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<unknown> {
+    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type);
+
     const cbArgs = {
         path,
-        tree: await params.tree.createTreeForSubPath(path),
-        crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type)
+        tree: await params.tree.createTreeForSubPath(`${path}#${crdtAlgorithm.id}`),
+        crdtAlgorithm
     };
 
     switch (recipeValue.type) {
@@ -177,7 +179,10 @@ async function iterateObjectMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<Record<string, unknown>> {
-    const childTree = await params.tree.createTreeForSubPath<Record<string, unknown>>(path);
+    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object');
+    const childTree = await params.tree.createTreeForSubPath<Record<string, unknown>>(
+        `${path}#${crdtAlgorithm.id}`
+    );
     const resultObj: Record<string, unknown> = {
         ...(childTree.commonHistoryNode.type === 'empty' ? {} : childTree.commonHistoryNode.data)
     };
@@ -195,7 +200,7 @@ async function iterateObjectMerge(
 
         const subPath = path === '' ? rule.itemprop : path.concat('.', rule.itemprop);
 
-        const crdtAlgorithm = getCrdtAlgorithmOrDefault(
+        const crdtAlgorithmProp = getCrdtAlgorithmOrDefault(
             params.crdtConfig.get(subPath),
             'objectProperty'
         );
@@ -204,10 +209,10 @@ async function iterateObjectMerge(
             ? cb.objectProperty({
                   path: subPath,
                   tree: await params.tree.createTreeForSubPath(
-                      `${subPath}#${crdtAlgorithm.id}`,
+                      `${subPath}#${crdtAlgorithmProp.id}`,
                       false
                   ),
-                  crdtAlgorithm
+                  crdtAlgorithm: crdtAlgorithmProp
               })
             : {
                   action: 'iterate',
@@ -240,7 +245,10 @@ async function iterateMapMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<Map<string, unknown>> {
-    const childTree = await params.tree.createTreeForSubPath<Map<string, unknown>>(path);
+    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map');
+    const childTree = await params.tree.createTreeForSubPath<Map<string, unknown>>(
+        `${path}#${crdtAlgorithm.id}`
+    );
     const resultMap =
         childTree.commonHistoryNode.type === 'empty'
             ? new Map<string, unknown>()
@@ -257,12 +265,15 @@ async function iterateMapMerge(
 
         const subPath = path === '' ? key : path.concat('.', key);
 
-        const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(subPath), 'mapEntry');
+        const crdtAlgorithmElem = getCrdtAlgorithmOrDefault(
+            params.crdtConfig.get(subPath),
+            'mapEntry'
+        );
 
         const result = cb.mapEntry({
             path: subPath,
-            tree: await params.tree.createTreeForSubPath(`${subPath}#${crdtAlgorithm.id}`),
-            crdtAlgorithm
+            tree: await params.tree.createTreeForSubPath(`${subPath}#${crdtAlgorithmElem.id}`),
+            crdtAlgorithm: crdtAlgorithmElem
         });
 
         if (result.action === 'set') {
