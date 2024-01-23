@@ -292,89 +292,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * @returns {string}
      */
     getStringRepresentation(): string {
-        class Branch {
-            id: number;
-            rightBranches: Set<Branch> = new Set();
-            indentation: number = 0;
-
-            static maxId: number = 0;
-
-            constructor() {
-                this.id = ++Branch.maxId;
-            }
-        }
-
-        class ActiveBranches {
-            branches: Branch[] = [];
-
-            insertNewBranchBefore(branch: Branch): Branch {
-                return this.insertNewBranchAt(this.index(branch));
-            }
-
-            insertNewBranchAfter(branch: Branch): Branch {
-                return this.insertNewBranchAt(this.index(branch) + 1);
-            }
-
-            insertNewBranchAtBeginning(): Branch {
-                return this.insertNewBranchAt(0);
-            }
-
-            insertNewBranchAtEnd(): Branch {
-                return this.insertNewBranchAt(this.branches.length);
-            }
-
-            insertNewBranchAt(i: number): Branch {
-                if (i === -1) {
-                    throw new Error('Index is negative');
-                }
-
-                if (i > this.branches.length) {
-                    throw new Error('Index is out of bounds');
-                }
-
-                const newBranch = new Branch();
-
-                // Update right branches
-                if (i < this.branches.length) {
-                    newBranch.rightBranches.add(this.branches[i]);
-                }
-
-                if (i > 0) {
-                    this.branches[i - 1].rightBranches.add(newBranch);
-                }
-
-                this.branches.splice(i, 0, newBranch);
-
-                return newBranch;
-            }
-
-            removeBranch(branch: Branch): void {
-                this.removeBranchAt(this.index(branch));
-            }
-
-            removeBranchAt(i: number): void {
-                this.branches.splice(i, 1);
-            }
-
-            index(branch: Branch): number {
-                const i = this.branches.findIndex(b => b === branch);
-
-                if (i === -1) {
-                    throw new Error('Branch not found');
-                }
-
-                return i;
-            }
-        }
-
         const activeBranches = new ActiveBranches();
-        interface NodeInfo {
-            branch?: Branch;
-            activeBranches: Branch[];
-            newBranches: Branch[];
-            oldBranches: Branch[];
-        }
-
         const nodeInfos = new Map<number, NodeInfo>();
 
         function getNodeInfo(i: number): NodeInfo {
@@ -411,16 +329,6 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
             nodeInfo.activeBranches = [...activeBranches.branches];
 
             if (i === this.nodes.length - 1) {
-                // eslint-disable-next-line no-console
-                console.log(
-                    '####',
-                    i,
-                    node.type,
-                    node.type === 'empty' ? '' : node.hash,
-                    myBranch,
-                    activeBranches,
-                    []
-                );
                 continue;
             }
 
@@ -488,17 +396,6 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                     getNodeInfo(predecessor).oldBranches.push(newBranch);
                 }
             }
-
-            // eslint-disable-next-line no-console
-            console.log(
-                '####',
-                i,
-                node.type,
-                node.type === 'empty' ? '' : node.hash,
-                myBranch,
-                activeBranches,
-                predecessors
-            );
         }
 
         // #### Calculate indentations ####
@@ -529,6 +426,8 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
 
         const lines: string[] = [];
 
+        lines.push(`Tree path: '${this.path}' nodes: ${this.nodes.length}`);
+
         for (let i = 0; i < this.nodes.length; ++i) {
             const node = this.nodes[i];
             const nodeInfo = getNodeInfo(i);
@@ -537,11 +436,31 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                 throw new Error('visualization: branch is undefined. Should not happen');
             }
 
-            const oldBranchPos = nodeInfo.oldBranches.map(b => b.indentation);
-            const activeBranchPos = nodeInfo.activeBranches.map(b => b.indentation);
-            const newBranchPos = nodeInfo.newBranches.map(b => b.indentation);
+            const oldBranchPos = nodeInfo.oldBranches.map(b => b.indentation).sort((a, b) => a - b);
+            const activeBranchPos = nodeInfo.activeBranches
+                .map(b => b.indentation)
+                .sort((a, b) => a - b);
+            const newBranchPos = nodeInfo.newBranches.map(b => b.indentation).sort((a, b) => a - b);
+            const minBranchPos = Math.min(
+                oldBranchPos.length > 0 ? oldBranchPos[0] : Number.MAX_SAFE_INTEGER,
+                newBranchPos.length > 0 ? newBranchPos[0] : Number.MAX_SAFE_INTEGER
+            );
+            const maxBranchPos = Math.max(
+                oldBranchPos.length > 0
+                    ? oldBranchPos[oldBranchPos.length - 1]
+                    : Number.MIN_SAFE_INTEGER,
+                newBranchPos.length > 0
+                    ? newBranchPos[newBranchPos.length - 1]
+                    : Number.MIN_SAFE_INTEGER
+            );
 
-            // Old branches
+            console.log('## i ##', i);
+            console.log('newBranchesPos', newBranchPos);
+            console.log('oldBranchPos', oldBranchPos);
+            console.log('minBranchPos', minBranchPos);
+            console.log('maxBranchPos', maxBranchPos);
+
+            const alternativePrint = true;
 
             let oldBranchesStr = '';
             let prefix = '';
@@ -549,30 +468,55 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
             let diffPrefix = '';
 
             for (let j = 0; j <= deepestIndentation; ++j) {
-                if (oldBranchPos.includes(j)) {
-                    oldBranchesStr += '- ';
-                } else if (activeBranchPos.includes(j)) {
-                    oldBranchesStr += '| ';
-                } else {
-                    oldBranchesStr += '  ';
-                }
+                if (alternativePrint) {
+                    if (oldBranchPos.includes(j)) {
+                        oldBranchesStr += nodeInfo.branch.indentation < j ? '/ ' : '\\ ';
+                    } else if (activeBranchPos.includes(j)) {
+                        oldBranchesStr += '| ';
+                    } else {
+                        oldBranchesStr += '  ';
+                    }
 
-                if (j === nodeInfo.branch.indentation) {
-                    prefix += `${
-                        node.type === 'change' ? 'C' : node.type === 'merge' ? 'M' : 'E'
-                    } `;
-                } else if (activeBranchPos.includes(j)) {
-                    prefix += '| ';
-                } else {
-                    prefix += '  ';
-                }
+                    if (j === nodeInfo.branch.indentation) {
+                        prefix += `${
+                            node.type === 'change' ? 'C' : node.type === 'merge' ? 'M' : 'E'
+                        } `;
+                        // prefix += '* ';
+                    } else if (j < nodeInfo.branch.indentation && j > minBranchPos) {
+                        prefix += '--';
+                    } else if (j > nodeInfo.branch.indentation && j < maxBranchPos) {
+                        prefix += '--';
+                    } else if (activeBranchPos.includes(j)) {
+                        prefix += '| ';
+                    } else {
+                        prefix += '  ';
+                    }
 
-                if (newBranchPos.includes(j)) {
-                    newBranchesStr += '+ ';
-                } else if (activeBranchPos.includes(j)) {
-                    newBranchesStr += '| ';
+                    if (newBranchPos.includes(j)) {
+                        newBranchesStr += nodeInfo.branch.indentation < j ? '\\ ' : '/ ';
+                    } else if (activeBranchPos.includes(j)) {
+                        newBranchesStr += '| ';
+                    } else {
+                        newBranchesStr += '  ';
+                    }
                 } else {
-                    newBranchesStr += '  ';
+                    // eslint-disable-next-line no-lonely-if
+                    if (j === nodeInfo.branch.indentation) {
+                        prefix += `${
+                            node.type === 'change' ? 'C' : node.type === 'merge' ? 'M' : 'E'
+                        } `;
+                        // prefix += '* ';
+                    } else if (activeBranchPos.includes(j)) {
+                        prefix += '| ';
+                    } else if (newBranchPos.includes(j) && oldBranchPos.includes(j)) {
+                        prefix += '± ';
+                    } else if (newBranchPos.includes(j)) {
+                        prefix += '- ';
+                    } else if (oldBranchPos.includes(j)) {
+                        prefix += '+ ';
+                    } else {
+                        prefix += '  ';
+                    }
                 }
 
                 if (activeBranchPos.includes(j) || newBranchPos.includes(j)) {
@@ -582,18 +526,42 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                 }
             }
 
-            if (oldBranchPos.length > 0) {
+            let specialNode = '';
+
+            if (node.type !== 'empty' && node.hash === this.firstMergeNode.hash) {
+                specialNode += 'first';
+            }
+
+            if (node.type !== 'empty' && node.hash === this.secondMergeNode.hash) {
+                if (specialNode.length > 0) {
+                    specialNode += ', ';
+                }
+                specialNode += 'second';
+            }
+
+            if (node === this.commonHistoryNode) {
+                if (specialNode.length > 0) {
+                    specialNode += ', ';
+                }
+                specialNode += 'common';
+            }
+
+            if (specialNode.length > 0) {
+                specialNode = ` (${specialNode})`;
+            }
+
+            if (oldBranchPos.length > 0 && oldBranchesStr.length > 0) {
                 lines.push(oldBranchesStr);
             }
 
             lines.push(
-                `${prefix} ${String(node.depth).padEnd(4, ' ')}${
-                    node.type === 'empty' ? '' : node.hash
-                }`
+                `${prefix} ${node.type.padEnd(7, ' ')}${
+                    node.type === 'empty' ? '' : `${node.hash}, `
+                }depth: ${node.depth}, index: ${i}${specialNode}`
             );
 
             if (node.type === 'change') {
-                let newBranchesPrinted = newBranchPos.length === 0;
+                let newBranchesPrinted = newBranchesStr.length === 0;
 
                 if (Array.isArray(node.predecessorDiff)) {
                     const diffs = node.predecessorDiff as Transformation[];
@@ -633,7 +601,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                         lines.push(newBranchesStr);
                     }
                 }
-            } else if (newBranchPos.length > 0) {
+            } else if (newBranchPos.length > 0 && newBranchesStr.length > 0) {
                 lines.push(newBranchesStr);
             }
         }
@@ -1364,4 +1332,86 @@ export async function getChild(
         valueType: currentValueType,
         value: currentValue
     };
+}
+
+class Branch {
+    id: number;
+    rightBranches: Set<Branch> = new Set();
+    indentation: number = 0;
+
+    static maxId: number = 0;
+
+    constructor() {
+        this.id = ++Branch.maxId;
+    }
+}
+
+class ActiveBranches {
+    branches: Branch[] = [];
+
+    insertNewBranchBefore(branch: Branch): Branch {
+        return this.insertNewBranchAt(this.index(branch));
+    }
+
+    insertNewBranchAfter(branch: Branch): Branch {
+        return this.insertNewBranchAt(this.index(branch) + 1);
+    }
+
+    insertNewBranchAtBeginning(): Branch {
+        return this.insertNewBranchAt(0);
+    }
+
+    insertNewBranchAtEnd(): Branch {
+        return this.insertNewBranchAt(this.branches.length);
+    }
+
+    insertNewBranchAt(i: number): Branch {
+        if (i === -1) {
+            throw new Error('Index is negative');
+        }
+
+        if (i > this.branches.length) {
+            throw new Error('Index is out of bounds');
+        }
+
+        const newBranch = new Branch();
+
+        // Update right branches
+        if (i < this.branches.length) {
+            newBranch.rightBranches.add(this.branches[i]);
+        }
+
+        if (i > 0) {
+            this.branches[i - 1].rightBranches.add(newBranch);
+        }
+
+        this.branches.splice(i, 0, newBranch);
+
+        return newBranch;
+    }
+
+    removeBranch(branch: Branch): void {
+        this.removeBranchAt(this.index(branch));
+    }
+
+    removeBranchAt(i: number): void {
+        this.branches.splice(i, 1);
+    }
+
+    index(branch: Branch): number {
+        const i = this.branches.findIndex(b => b === branch);
+
+        if (i === -1) {
+            throw new Error('Branch not found');
+        }
+
+        return i;
+    }
+}
+
+interface NodeInfo {
+    branch?: Branch;
+    activeBranches: Branch[];
+    newBranches: Branch[];
+    oldBranches: Branch[];
 }
