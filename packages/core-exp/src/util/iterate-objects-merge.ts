@@ -108,7 +108,7 @@ async function iterateRecipeValueMerge(
         case 'boolean':
             return cb.boolean(cbArgs as StdArgs<boolean>);
         case 'referenceToObj':
-            return await iterateReferenceToObjectMerge(recipeValue, path, cb, params);
+            return iterateReferenceToObjectMerge(recipeValue, path, cb, params);
         case 'referenceToId':
             return cb.referenceToId(cbArgs as StdArgs<SHA256IdHash>);
         case 'referenceToClob':
@@ -200,11 +200,19 @@ async function iterateObjectMerge(
             'objectProperty'
         );
 
-        const result = cb.objectProperty({
-            path: subPath,
-            tree: await params.tree.createTreeForSubPath(`${subPath}#${crdtAlgorithm.id}`, false),
-            crdtAlgorithm
-        });
+        const result: OptionalValueMergeResult = rule.optional
+            ? cb.objectProperty({
+                  path: subPath,
+                  tree: await params.tree.createTreeForSubPath(
+                      `${subPath}#${crdtAlgorithm.id}`,
+                      false
+                  ),
+                  crdtAlgorithm
+              })
+            : {
+                  action: 'iterate',
+                  tree: params.tree
+              };
 
         if (result.action === 'set') {
             resultObj[rule.itemprop] = result.value;
