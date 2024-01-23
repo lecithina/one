@@ -10,10 +10,13 @@ import type {
     CrdtAlgorithmOptionalValue,
     CrdtAlgorithmReferenceToObject
 } from '../algos/CrdtAlgorithm.js';
+import {createMessageBus} from '../message-bus.js';
 import type {OneObjectTypes} from '../recipes.js';
 import {makeSparseArray, sparseMap} from './array.js';
 import type {IterationStrategy} from './iterate-objects.js';
 import {iterateObjects} from './iterate-objects.js';
+
+const MessageBus = createMessageBus('diffObjects');
 
 /**
  * Calculates the difference of two objects expressed as transofrmations of children.
@@ -28,7 +31,14 @@ export async function diffObjects<T extends OneObjectTypes>(
 ): Promise<Map<string, Transformation[]>> {
     const diffMap = new Map<string, Transformation[]>();
 
+    MessageBus.send(
+        'log',
+        `diff objects of type ${obj2.$type$}${obj1 === null ? '. obj1 is null.' : ''}`
+    );
+
     function appendDiff(k: string, v: Transformation[]): void {
+        // console.log('APPEND DIFF', k, v);
+
         if (v.length === 0) {
             return;
         }
@@ -108,18 +118,43 @@ export async function diffObjects<T extends OneObjectTypes>(
         obj1 === null ? makeSparseArray([[1, obj2]]) : [obj1, obj2],
         {
             string(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [string] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
             },
             integer(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [integer] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
             },
             number(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [number] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
             },
             boolean(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [boolean] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
             },
             referenceToObj(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [referenceToObj] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 if (args.crdtAlgorithm.algoType === 'Standard') {
                     diffStandard(args.crdtAlgorithm, args.values, args.path);
                 } else if (args.crdtAlgorithm.algoType === 'ReferenceToObject') {
@@ -141,6 +176,11 @@ export async function diffObjects<T extends OneObjectTypes>(
                 }
             },
             referenceToId(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [referenceToId] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 if (args.crdtAlgorithm.algoType === 'Standard') {
                     diffStandard(args.crdtAlgorithm, args.values, args.path);
                 } else if (args.crdtAlgorithm.algoType === 'ReferenceToObject') {
@@ -162,27 +202,62 @@ export async function diffObjects<T extends OneObjectTypes>(
                 }
             },
             referenceToClob(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [referenceToClob] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
             },
             referenceToBlob(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [referenceToBlob] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
             },
             mapEntry(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [mapEntry] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 return diffOptionalValue(args.crdtAlgorithm, args.values, args.path, args.key);
             },
             bag(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [bag] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
                 return 'off';
             },
             array(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [array] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
                 return 'off';
             },
             set(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [set] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
                 return 'off';
             },
             objectProperty(args) {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [objectProperty] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 if (args.optional) {
                     return diffOptionalValue(
                         args.crdtAlgorithm,
@@ -195,11 +270,18 @@ export async function diffObjects<T extends OneObjectTypes>(
                 }
             },
             stringifiable(args): void {
+                MessageBus.send(
+                    'debug',
+                    `diff ${args.path} [stringifiable] with algorithm ${args.crdtAlgorithm.id}`
+                );
+
                 diffStandard(args.crdtAlgorithm, args.values, args.path);
             }
         },
         {iterateChildObjects: true, iterateChildIdObjects: false}
     );
+
+    MessageBus.send('log', `diff objects of type ${obj2.$type$} done`, [...diffMap]);
 
     return diffMap;
 }

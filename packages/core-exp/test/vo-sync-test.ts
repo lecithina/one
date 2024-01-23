@@ -16,7 +16,7 @@ import {getChild, VersionTree} from '../lib/util/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
 
-start({types: ['error']});
+start({types: ['log', 'debug', 'error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -130,11 +130,13 @@ describe('CRDT sychronous test suite', () => {
         async function dumpTree(): Promise<void> {
             const vhResult = await getCurrentVersionHead(r1.obj.idHash);
             const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
+            // const tree2 = await tree.createTreeForSubPath('name#Register');
 
             console.log('');
             console.log('TREE');
-            console.log('first', tree.firstMergeNode.hash);
-            console.log('second', tree.secondMergeNode.hash);
+            /* console.log('first', tree.firstMergeNode.hash);
+            console.log('second', tree.secondMergeNode.hash);*/
+            console.log(tree.getStringRepresentation());
 
             for (const node of tree.allNodes) {
                 console.log(node.depth, node.type === 'empty' ? 'empty' : node.hash, node.type);

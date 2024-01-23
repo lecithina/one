@@ -285,6 +285,361 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
 
         return false;
     }
+
+    /**
+     * Dump tree as string
+     *
+     * @returns {string}
+     */
+    getStringRepresentation(): string {
+        class Branch {
+            id: number;
+            rightBranches: Set<Branch> = new Set();
+            indentation: number = 0;
+
+            static maxId: number = 0;
+
+            constructor() {
+                this.id = ++Branch.maxId;
+            }
+        }
+
+        class ActiveBranches {
+            branches: Branch[] = [];
+
+            insertNewBranchBefore(branch: Branch): Branch {
+                return this.insertNewBranchAt(this.index(branch));
+            }
+
+            insertNewBranchAfter(branch: Branch): Branch {
+                return this.insertNewBranchAt(this.index(branch) + 1);
+            }
+
+            insertNewBranchAtBeginning(): Branch {
+                return this.insertNewBranchAt(0);
+            }
+
+            insertNewBranchAtEnd(): Branch {
+                return this.insertNewBranchAt(this.branches.length);
+            }
+
+            insertNewBranchAt(i: number): Branch {
+                if (i === -1) {
+                    throw new Error('Index is negative');
+                }
+
+                if (i > this.branches.length) {
+                    throw new Error('Index is out of bounds');
+                }
+
+                const newBranch = new Branch();
+
+                // Update right branches
+                if (i < this.branches.length) {
+                    newBranch.rightBranches.add(this.branches[i]);
+                }
+
+                if (i > 0) {
+                    this.branches[i - 1].rightBranches.add(newBranch);
+                }
+
+                this.branches.splice(i, 0, newBranch);
+
+                return newBranch;
+            }
+
+            removeBranch(branch: Branch): void {
+                this.removeBranchAt(this.index(branch));
+            }
+
+            removeBranchAt(i: number): void {
+                this.branches.splice(i, 1);
+            }
+
+            index(branch: Branch): number {
+                const i = this.branches.findIndex(b => b === branch);
+
+                if (i === -1) {
+                    throw new Error('Branch not found');
+                }
+
+                return i;
+            }
+        }
+
+        const activeBranches = new ActiveBranches();
+        interface NodeInfo {
+            branch?: Branch;
+            activeBranches: Branch[];
+            newBranches: Branch[];
+            oldBranches: Branch[];
+        }
+
+        const nodeInfos = new Map<number, NodeInfo>();
+
+        function getNodeInfo(i: number): NodeInfo {
+            const nodeInfo = nodeInfos.get(i);
+
+            if (nodeInfo === undefined) {
+                throw new Error('nodeInfo is undefined');
+            }
+
+            return nodeInfo;
+        }
+
+        for (let i = 0; i < this.nodes.length; ++i) {
+            nodeInfos.set(i, {activeBranches: [], newBranches: [], oldBranches: []});
+        }
+
+        for (let i = 0; i < this.nodes.length; ++i) {
+            const node = this.nodes[i];
+            const nodeInfo = getNodeInfo(i);
+            let myBranch = nodeInfo.branch;
+
+            nodeInfo.oldBranches.forEach(b => activeBranches.removeBranch(b));
+
+            // Create new branch for initial nodes (ones without successors)
+            if (myBranch === undefined) {
+                if (node.successors.length > 0) {
+                    throw new Error('Branches with sucessors should have a branch assigned');
+                }
+
+                myBranch = activeBranches.insertNewBranchAtEnd();
+                nodeInfo.branch = myBranch;
+            }
+
+            nodeInfo.activeBranches = [...activeBranches.branches];
+
+            if (i === this.nodes.length - 1) {
+                // eslint-disable-next-line no-console
+                console.log(
+                    '####',
+                    i,
+                    node.type,
+                    node.type === 'empty' ? '' : node.hash,
+                    myBranch,
+                    activeBranches,
+                    []
+                );
+                continue;
+            }
+
+            // Get predecessors - from all types
+            const predecessors =
+                node.type === 'merge'
+                    ? node.predecessors
+                    : node.type === 'change' && node.predecessor !== undefined
+                      ? [node.predecessor]
+                      : [];
+
+            if (predecessors.length === 0) {
+                throw new Error('Node has no predecessor which should be impossible');
+            }
+
+            // First predecessor pass: check if predecessor is already assigned a branch. In
+            // this case get the one with the lowest value in active map
+            const predecessorsWithBranch: Array<{
+                predecessor: number;
+                branch: Branch;
+            }> = [];
+            const predecessorsWithoutBranch: number[] = [];
+
+            for (const predecessor of predecessors) {
+                const branch = getNodeInfo(predecessor).branch;
+
+                if (branch === undefined) {
+                    predecessorsWithoutBranch.push(predecessor);
+                    continue;
+                }
+
+                predecessorsWithBranch.push({
+                    predecessor,
+                    branch
+                });
+            }
+
+            if (predecessorsWithoutBranch.length > 0) {
+                getNodeInfo(predecessorsWithoutBranch[0]).branch = myBranch;
+
+                for (const predecessor of predecessorsWithoutBranch.slice(1)) {
+                    const newBranch = activeBranches.insertNewBranchAfter(myBranch);
+                    getNodeInfo(predecessor).branch = newBranch;
+                    nodeInfo.newBranches.push(newBranch);
+                }
+            }
+
+            if (predecessorsWithBranch.length > 0) {
+                if (predecessorsWithoutBranch.length === 0) {
+                    getNodeInfo(predecessorsWithBranch[0].predecessor).oldBranches.push(myBranch);
+                }
+
+                for (const {predecessor, branch} of predecessorsWithBranch.slice(
+                    predecessorsWithoutBranch.length === 0 ? 1 : 0
+                )) {
+                    const otherBranchIndex = activeBranches.index(branch);
+                    const myBranchIndex = activeBranches.index(myBranch);
+
+                    const newBranch =
+                        otherBranchIndex < myBranchIndex
+                            ? activeBranches.insertNewBranchBefore(myBranch)
+                            : activeBranches.insertNewBranchAfter(myBranch);
+
+                    getNodeInfo(predecessor).branch = newBranch;
+                    getNodeInfo(predecessor).oldBranches.push(newBranch);
+                }
+            }
+
+            // eslint-disable-next-line no-console
+            console.log(
+                '####',
+                i,
+                node.type,
+                node.type === 'empty' ? '' : node.hash,
+                myBranch,
+                activeBranches,
+                predecessors
+            );
+        }
+
+        // #### Calculate indentations ####
+        const leftmostBranch = getNodeInfo(0).branch;
+        let deepestIndentation = 0;
+
+        if (leftmostBranch === undefined) {
+            throw new Error('No leftmost branch - should not happen');
+        }
+
+        function updateBranchValues(branch: Branch, currentDepth: number): void {
+            if (branch.indentation < currentDepth) {
+                branch.indentation = currentDepth;
+            }
+
+            if (deepestIndentation < currentDepth) {
+                deepestIndentation = currentDepth;
+            }
+
+            for (const rightBranch of [...branch.rightBranches]) {
+                updateBranchValues(rightBranch, currentDepth + 1);
+            }
+        }
+
+        updateBranchValues(leftmostBranch, 0);
+
+        // #### Calculate visualization ####
+
+        const lines: string[] = [];
+
+        for (let i = 0; i < this.nodes.length; ++i) {
+            const node = this.nodes[i];
+            const nodeInfo = getNodeInfo(i);
+
+            if (nodeInfo.branch === undefined) {
+                throw new Error('visualization: branch is undefined. Should not happen');
+            }
+
+            const oldBranchPos = nodeInfo.oldBranches.map(b => b.indentation);
+            const activeBranchPos = nodeInfo.activeBranches.map(b => b.indentation);
+            const newBranchPos = nodeInfo.newBranches.map(b => b.indentation);
+
+            // Old branches
+
+            let oldBranchesStr = '';
+            let prefix = '';
+            let newBranchesStr = '';
+            let diffPrefix = '';
+
+            for (let j = 0; j <= deepestIndentation; ++j) {
+                if (oldBranchPos.includes(j)) {
+                    oldBranchesStr += '- ';
+                } else if (activeBranchPos.includes(j)) {
+                    oldBranchesStr += '| ';
+                } else {
+                    oldBranchesStr += '  ';
+                }
+
+                if (j === nodeInfo.branch.indentation) {
+                    prefix += `${
+                        node.type === 'change' ? 'C' : node.type === 'merge' ? 'M' : 'E'
+                    } `;
+                } else if (activeBranchPos.includes(j)) {
+                    prefix += '| ';
+                } else {
+                    prefix += '  ';
+                }
+
+                if (newBranchPos.includes(j)) {
+                    newBranchesStr += '+ ';
+                } else if (activeBranchPos.includes(j)) {
+                    newBranchesStr += '| ';
+                } else {
+                    newBranchesStr += '  ';
+                }
+
+                if (activeBranchPos.includes(j) || newBranchPos.includes(j)) {
+                    diffPrefix += '| ';
+                } else {
+                    diffPrefix += '  ';
+                }
+            }
+
+            if (oldBranchPos.length > 0) {
+                lines.push(oldBranchesStr);
+            }
+
+            lines.push(
+                `${prefix} ${String(node.depth).padEnd(4, ' ')}${
+                    node.type === 'empty' ? '' : node.hash
+                }`
+            );
+
+            if (node.type === 'change') {
+                let newBranchesPrinted = newBranchPos.length === 0;
+
+                if (Array.isArray(node.predecessorDiff)) {
+                    const diffs = node.predecessorDiff as Transformation[];
+
+                    for (const diff of diffs) {
+                        lines.push(
+                            `${newBranchesPrinted ? diffPrefix : newBranchesStr}   ${diff.op}${
+                                diff.key ? ` ${String(diff.key)}` : ''
+                            }${diff.value ? ` ${String(diff.value)}` : ''}`
+                        );
+                        newBranchesPrinted = true;
+                    }
+
+                    if (!newBranchesPrinted) {
+                        lines.push(newBranchesStr);
+                    }
+                }
+
+                if (node.predecessorDiff instanceof Map) {
+                    const pathDiffMap = node.predecessorDiff as Map<string, Transformation[]>;
+
+                    for (const [path, diffs] of pathDiffMap) {
+                        lines.push(`${newBranchesPrinted ? diffPrefix : newBranchesStr}   ${path}`);
+
+                        for (const diff of diffs) {
+                            lines.push(
+                                `${diffPrefix}     ${diff.op}${
+                                    diff.key ? ` ${String(diff.key)}` : ''
+                                }${diff.value ? ` ${String(diff.value)}` : ''}`
+                            );
+                        }
+
+                        newBranchesPrinted = true;
+                    }
+
+                    if (!newBranchesPrinted) {
+                        lines.push(newBranchesStr);
+                    }
+                }
+            } else if (newBranchPos.length > 0) {
+                lines.push(newBranchesStr);
+            }
+        }
+
+        return lines.join('\n');
+    }
 }
 
 export class VersionTree extends ChildVersionTree {
@@ -557,6 +912,8 @@ export class VersionTree extends ChildVersionTree {
         await VersionTree.addNodes(tree, true);
         await VersionTree.computeEdgesAndDiffs(tree);
 
+        // If one of the merge nodes has a successor this means, that one merge node is the
+        // parent of the other => we need to build the tree with the parent node again
         if (
             tree.firstMergeNode.successors.length !== 0 ||
             tree.secondMergeNode.successors.length !== 0

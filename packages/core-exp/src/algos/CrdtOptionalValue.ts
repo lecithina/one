@@ -62,6 +62,19 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
                 ? false
                 : secondOpNode.predecessorDiff.some(t => t.op === 'delete');
 
+        console.log(
+            'MERGE OPTIONAL VALUE (first)',
+            firstOpNode,
+            firstOpNodeHasSet,
+            firstOpNodeHasDelete
+        );
+        console.log(
+            'MERGE OPTIONAL VALUE (second)',
+            secondOpNode,
+            secondOpNodeHasSet,
+            secondOpNodeHasDelete
+        );
+
         if (firstOpNode === secondOpNode) {
             if (firstOpNode === undefined) {
                 // This means, that no optional change happened since common history
