@@ -49,7 +49,7 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
                 : firstOpNode.predecessorDiff.some(t => t.op === 'delete');
 
         const secondOpNode = tree.findMaximumPredecessingTopLevelNode(
-            tree.firstMergeNode,
+            tree.secondMergeNode,
             hasTransformation,
             CrdtOptionalValue.compareFn
         );
