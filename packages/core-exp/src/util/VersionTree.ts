@@ -292,9 +292,10 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
     /**
      * Dump tree as string
      *
+     * @param {boolean} omitDiff
      * @returns {string}
      */
-    getStringRepresentation(): string {
+    getStringRepresentation(omitDiff = false): string {
         const activeBranches = new ActiveBranches();
         const nodeInfos = new Map<number, NodeInfo>();
 
@@ -557,7 +558,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                 }depth: ${node.depth}, index: ${i}${specialNode}`
             );
 
-            if (node.type === 'change') {
+            if (!omitDiff && node.type === 'change') {
                 let newBranchesPrinted = newBranchesStr.length === 0;
 
                 if (Array.isArray(node.predecessorDiff)) {
