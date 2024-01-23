@@ -183,5 +183,6 @@ describe('CRDT sychronous test suite', () => {
             email: 'e@e',
             name: 'Erik Zhou'
         });
+        await dumpTree();
     });
 });
