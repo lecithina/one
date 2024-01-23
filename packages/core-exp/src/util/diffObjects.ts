@@ -37,8 +37,6 @@ export async function diffObjects<T extends OneObjectTypes>(
     );
 
     function appendDiff(k: string, v: Transformation[]): void {
-        // console.log('APPEND DIFF', k, v);
-
         if (v.length === 0) {
             return;
         }
