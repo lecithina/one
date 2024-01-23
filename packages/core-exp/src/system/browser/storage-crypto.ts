@@ -151,7 +151,7 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
     const paddingLength = Math.floor(Math.random() * 256);
     const padding = randomBytes(paddingLength >>> 3);
 
-    // 1. Padding array length 1 byte [PADDING_MIN..PADDING_MAX]
+    // 1. Padding array length 1 byte [PADDING_MIN...PADDING_MAX]
     // 2. Padding array - random length, random bytes
     // 3. Flag 1 byte: string or ArrayBuffer?
     // 4. Content - the actual content, an ArrayBuffer (BLOB) or a string (CLOB or microdata)
