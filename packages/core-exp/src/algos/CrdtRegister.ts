@@ -63,6 +63,7 @@ export class CrdtRegister extends CrdtAlgorithmStandard<PrimitiveTypes> {
         // Just use the value of the node with the highest priority
         const winningNode = arrayMax([firstSetNode, secondSetNode], CrdtRegister.compareFn);
 
+        console.log(tree.getStringRepresentation());
         console.log('winningNode', winningNode);
 
         // Not sure if this case can even happen, because if winningNode is undefined, no
