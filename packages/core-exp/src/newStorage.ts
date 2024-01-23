@@ -18,6 +18,7 @@ import {
 import {exists} from './system/storage-base.js';
 import {mergeObjects} from './util/mergeObjects.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+import type {ChangeGraphNode} from './util/VersionTree.js';
 import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater.js';
 
 /**
@@ -84,6 +85,7 @@ export async function mergeNewVersion(
 ): Promise<void> {
     let currentHeadResult;
 
+    // If no latest version exists, just write the new version and return
     try {
         currentHeadResult = await getObjectByIdHash(mergeHeadResult.idHash);
     } catch (_e) {
@@ -100,6 +102,7 @@ export async function mergeNewVersion(
         return;
     }
 
+    // An old version existed => we need to merge
     const mergeHead = mergeHeadResult.obj;
     const mergeHeadHash = mergeHeadResult.hash;
     const currentHead = currentHeadResult.obj;
@@ -118,42 +121,63 @@ export async function mergeNewVersion(
     // Create the merge result
     const mergeResult = await mergeObjects(currentHead.node, mergeHead.node, type);
 
-    // Compute the new head node children
-    const nodes = new Set([
-        ...(currentHeadNode.$type$ === 'VersionNodeChange'
-            ? [currentHead.node as SHA256Hash<VersionNodeChange>]
-            : currentHeadNode.nodes),
-        ...(mergeHeadNode.$type$ === 'VersionNodeChange'
-            ? [mergeHead.node as SHA256Hash<VersionNodeChange>]
-            : mergeHeadNode.nodes)
-    ]);
+    if (mergeResult.alreadyMerged) {
+        if (mergeResult.newHeadNodeHash === currentHead.node) {
+            return;
+        }
 
-    const depth = Math.max(
-        currentHeadNode.depth + (currentHeadNode.$type$ === 'VersionNodeChange' ? 1 : 0),
-        mergeHeadNode.depth + (mergeHeadNode.$type$ === 'VersionNodeChange' ? 1 : 0)
-    );
-
-    // Write new merge node and advance the head
-    let newHeadNodeHash: SHA256Hash<VersionNode>;
-
-    if (nodes.size > 1) {
-        newHeadNodeHash = (
-            await storeUnversionedObject({
-                $type$: 'VersionNodeMerge',
-                data: mergeResult.hash,
-                depth,
-                nodes: new Set(nodes)
-            })
-        ).hash;
+        await storeVersionedObject({
+            $type$: 'VersionHead',
+            idHash: mergeHead.idHash,
+            node: mergeHead.node
+        });
     } else {
-        newHeadNodeHash = [...nodes][0];
-    }
+        // Compute the new head node children
+        const nodes = new Set([
+            ...(currentHeadNode.$type$ === 'VersionNodeChange'
+                ? [currentHead.node as SHA256Hash<VersionNodeChange>]
+                : currentHeadNode.nodes),
+            ...(mergeHeadNode.$type$ === 'VersionNodeChange'
+                ? [mergeHead.node as SHA256Hash<VersionNodeChange>]
+                : mergeHeadNode.nodes)
+        ]);
 
-    await storeVersionedObject({
-        $type$: 'VersionHead',
-        idHash: mergeHead.idHash,
-        node: newHeadNodeHash
-    });
+        const tree = mergeResult.tree;
+        const treeNodes = [...nodes].map(n => tree.nodeByHash(n) as ChangeGraphNode);
+        const remainingNodes = treeNodes.filter(
+            node =>
+                tree.findSucceedingNodes(node, n =>
+                    n.hash === node.hash ? false : nodes.has(n.hash)
+                ).length === 0
+        );
+
+        const depth = Math.max(...remainingNodes.map(n => n.depth));
+        const remainingNodeHashes = remainingNodes.map(n => n.hash);
+
+        remainingNodeHashes.sort();
+
+        // Write new merge node and advance the head
+        let newHeadNodeHash: SHA256Hash<VersionNode>;
+
+        if (remainingNodeHashes.length > 1) {
+            newHeadNodeHash = (
+                await storeUnversionedObject({
+                    $type$: 'VersionNodeMerge',
+                    data: mergeResult.result.hash,
+                    depth,
+                    nodes: new Set(remainingNodeHashes)
+                })
+            ).hash;
+        } else {
+            newHeadNodeHash = remainingNodeHashes[0];
+        }
+
+        await storeVersionedObject({
+            $type$: 'VersionHead',
+            idHash: mergeHead.idHash,
+            node: newHeadNodeHash
+        });
+    }
 }
 
 export async function getLatestVersion<T extends OneVersionedObjectTypes>(

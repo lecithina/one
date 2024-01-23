@@ -134,7 +134,7 @@ describe('CRDT sychronous test suite', () => {
             const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
 
             console.log('');
-            console.log(tree.getStringRepresentation());
+            console.log(tree.getStringRepresentation(true));
             console.log(result);
         }
 

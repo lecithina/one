@@ -8,27 +8,62 @@ import {createMessageBus} from '../message-bus.js';
 import type {BLOB, CLOB, OneVersionedObjectTypeNames, VersionNode} from '../recipes.js';
 import type {VersionedObjectResult} from '../storage-versioned-objects.js';
 import {iterateObjectsMerge} from './iterate-objects-merge.js';
+import {calculateIdHashOfObj} from './object.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import {VersionTree} from './VersionTree.js';
 
 const MessageBus = createMessageBus('mergeObjects');
 
+export type MergeResult<T extends OneVersionedObjectTypeNames> =
+    | {
+          alreadyMerged: false;
+          result: VersionedObjectResult<OneVersionedObjectInterfaces[T]>;
+          tree: VersionTree;
+      }
+    | {
+          alreadyMerged: true;
+          result: VersionedObjectResult<OneVersionedObjectInterfaces[T]>;
+          newHeadNodeHash: SHA256Hash<VersionNode>;
+          tree: VersionTree;
+      };
+
 export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
     firstNodeHash: SHA256Hash<VersionNode>,
     secondNodeHash: SHA256Hash<VersionNode>,
     type: T
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>> {
-    const tree = await VersionTree.constructVersionTreeUntilCommonHistory(
-        firstNodeHash,
-        secondNodeHash
-    );
-
+): Promise<MergeResult<T>> {
     MessageBus.send(
         'log',
         `merge version nodes ${firstNodeHash} and ${secondNodeHash} of type ${type}`
     );
 
-    const v = await iterateObjectsMerge(type, tree, {
+    const tree = await VersionTree.constructVersionTreeUntilCommonHistory(
+        firstNodeHash,
+        secondNodeHash
+    );
+
+    if (tree.firstMergeNode.hash === tree.secondMergeNode.hash) {
+        const obj = tree.firstMergeNode.data as OneVersionedObjectInterfaces[T];
+        const hash = tree.firstMergeNode.obj.data as SHA256Hash<OneVersionedObjectInterfaces[T]>;
+        const idHash = (await calculateIdHashOfObj(obj)) as SHA256IdHash<
+            OneVersionedObjectInterfaces[T]
+        >;
+
+        return {
+            alreadyMerged: true,
+            result: {
+                obj,
+                hash,
+                idHash,
+                status: 'exists',
+                timestamp: 0
+            },
+            newHeadNodeHash: tree.firstMergeNode.hash,
+            tree
+        };
+    }
+
+    const result = await iterateObjectsMerge(type, tree, {
         string(args) {
             MessageBus.send(
                 'debug',
@@ -203,5 +238,10 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
         'log',
         `merge version nodes ${firstNodeHash} and ${secondNodeHash} of type ${type} done`
     );
-    return v;
+
+    return {
+        alreadyMerged: false,
+        result,
+        tree
+    };
 }
