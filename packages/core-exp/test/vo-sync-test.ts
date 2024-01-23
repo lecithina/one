@@ -16,7 +16,7 @@ import {getChild, VersionTree} from '../lib/util/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
 
-start({types: ['log', 'debug', 'error']});
+start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
