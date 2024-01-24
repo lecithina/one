@@ -1,17 +1,13 @@
 #!/usr/bin/env node
 
-/*
-  eslint-disable
-  no-console,
-  @typescript-eslint/explicit-function-return-type
- */
+/* eslint-disable no-console  */
 
 import {dirname, join} from 'path';
 import {fileURLToPath} from 'url';
 
 import {buildIfNotBuilt} from './_build-common.js';
 
-async function run() {
+async function run(): Promise<void> {
     console.log('########## one.core: Install ##########');
     console.log(`CWD:  ${process.cwd()}`);
     console.log(`ARGS: ${JSON.stringify(process.argv)}`);
