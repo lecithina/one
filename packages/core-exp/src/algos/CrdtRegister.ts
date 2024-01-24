@@ -1,34 +1,45 @@
+import {convertValueByType} from '../object-to-microdata.js';
+import type {ValueType} from '../recipes.js';
 import {arrayMax} from '../util/array.js';
 import type {ChangeGraphNode, ChildVersionTree} from '../util/VersionTree.js';
 import {CrdtAlgorithmStandard} from './CrdtAlgorithm.js';
-import type {Transformation} from './CrdtAlgorithm.js';
+import type {Transformation, OneDataTypes} from './CrdtAlgorithm.js';
 
-export type PrimitiveTypes = boolean | number | string;
-
-export class CrdtRegister extends CrdtAlgorithmStandard<PrimitiveTypes> {
+export class CrdtRegister extends CrdtAlgorithmStandard {
     readonly id = 'Register';
 
-    initialDiff(obj: PrimitiveTypes): Transformation[] {
+    initialDiff(obj: OneDataTypes, valueType: ValueType): Transformation[] {
+        function toString(value: OneDataTypes): string {
+            return convertValueByType(value, 'INITIALDIFF.CrdtRegister', valueType, true);
+        }
+
         return [
             {
                 op: 'set',
-                value: obj
+                value: toString(obj)
             }
         ];
     }
 
-    diff(obj1: PrimitiveTypes, obj2: PrimitiveTypes): Transformation[] {
-        return obj1 === obj2
+    diff(obj1: OneDataTypes, obj2: OneDataTypes, valueType: ValueType): Transformation[] {
+        function toString(value: OneDataTypes): string {
+            return convertValueByType(value, 'DIFF.CrdtRegister', valueType, true);
+        }
+
+        const obj1Str = toString(obj1);
+        const obj2Str = toString(obj2);
+
+        return obj1Str === obj2Str
             ? []
             : [
                   {
                       op: 'set',
-                      value: obj2
+                      value: obj2Str
                   }
               ];
     }
 
-    merge(tree: ChildVersionTree<PrimitiveTypes, Transformation[]>): PrimitiveTypes {
+    merge(tree: ChildVersionTree<OneDataTypes, Transformation[]>): OneDataTypes {
         if (tree.firstMergeNode.dataType !== undefined) {
             throw new Error('Child has no dataType member');
         }
@@ -45,15 +56,11 @@ export class CrdtRegister extends CrdtAlgorithmStandard<PrimitiveTypes> {
             CrdtRegister.compareFn
         );
 
-        // console.log('firstSetNode', firstSetNode);
-
         const secondSetNode = tree.findMaximumPredecessingTopLevelNode(
             tree.secondMergeNode,
             hasSetTransformation,
             CrdtRegister.compareFn
         );
-
-        // console.log('secondSetNode', secondSetNode);
 
         // Just use the value of the node with the highest priority
         const winningNode = arrayMax([firstSetNode, secondSetNode], CrdtRegister.compareFn);

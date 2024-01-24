@@ -1,7 +1,9 @@
-import type {ReferenceToObjectMergeResult} from '../util/iterate-objects-merge.js';
 import type {ChangeGraphNode, ChildVersionTree} from '../util/VersionTree.js';
 import type {SHA256Hash} from '../util/type-checks.js';
-import {CrdtAlgorithmReferenceToObject} from './CrdtAlgorithm.js';
+import {
+    CrdtAlgorithmReferenceToObject,
+    type ReferenceToObjectMergeResult
+} from './CrdtAlgorithm.js';
 import type {Transformation, HashAndObject} from './CrdtAlgorithm.js';
 
 export class CrdtReferenceToObj extends CrdtAlgorithmReferenceToObject {
