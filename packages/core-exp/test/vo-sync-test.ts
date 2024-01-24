@@ -10,7 +10,7 @@ import {getCurrentVersionHead, storeNewVersion} from '../lib/newStorage.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {mergeObjects} from '../lib/util/mergeObjects.js';
-import type {SHA256Hash} from '../lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
 import {getChild, VersionTree} from '../lib/util/VersionTree.js';
 import {getLatestVersion} from '../lib/newStorage.js';
@@ -37,6 +37,7 @@ interface Test$Optional {
     $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     value?: string;
+    x: Set<{a: string}>;
 }
 
 const Test$OptionalRecipe: Recipe = {
@@ -50,6 +51,20 @@ const Test$OptionalRecipe: Recipe = {
         {
             itemprop: 'value',
             optional: true
+        },
+        {
+            itemprop: 'x',
+            itemtype: {
+                type: 'set',
+                item: {
+                    type: 'object',
+                    rules: [
+                        {
+                            itemprop: 'a'
+                        }
+                    ]
+                }
+            }
         }
     ]
 };
@@ -75,6 +90,16 @@ export function getOrCreate<M extends Map<any, any>>(
     }
 }
 
+async function dumpTree(idHash: SHA256IdHash): Promise<void> {
+    const vhResult = await getCurrentVersionHead(idHash);
+    const result = await getLatestVersion(idHash);
+    const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
+
+    console.log('');
+    console.log(tree.getStringRepresentation());
+    console.log(result);
+}
+
 describe('CRDT sychronous test suite', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
@@ -82,24 +107,61 @@ describe('CRDT sychronous test suite', () => {
 
     after(closeAndDeleteCurrentInstance);
 
-    it('Initial test', async () => {
+    it.skip('Initial test', async () => {
         const o1 = await storeNewVersion({
             $type$: 'Test$Optional',
             id: 'id',
-            value: 'abcd'
+            value: 'abcdefg',
+            x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}])
         });
+
+        await dumpTree(o1.obj.idHash);
 
         const o2 = await storeNewVersion({
             $type$: 'Test$Optional',
+            $versionHash$: o1.obj.node,
             id: 'id',
-            value: 'abcdefg'
+            value: 'abcdefg',
+            x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
         });
 
-        console.log('#### CALL MERGE ITERATOR ####');
+        await dumpTree(o1.obj.idHash);
+
+        const o3 = await storeNewVersion({
+            $type$: 'Test$Optional',
+            $versionHash$: o1.obj.node,
+            id: 'id',
+            value: 'abcdefg',
+            x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
+        });
+
+        await dumpTree(o1.obj.idHash);
+
+        const o4 = await storeNewVersion({
+            $type$: 'Test$Optional',
+            $versionHash$: o3.obj.node,
+            id: 'id',
+            value: 'abcdefg',
+            x: new Set([{a: 'hello1'}, {a: 'hello2'}])
+        });
+
+        await dumpTree(o1.obj.idHash);
+
+        const o5 = await storeNewVersion({
+            $type$: 'Test$Optional',
+            $versionHash$: o2.obj.node,
+            id: 'id',
+            value: 'abcdefg',
+            x: new Set([{a: 'hello1'}, {a: 'hello2'}])
+        });
+
+        await dumpTree(o1.obj.idHash);
+
+        /* console.log('#### CALL MERGE ITERATOR ####');
 
         const mergedObj = await mergeObjects(o1.obj.node, o2.obj.node, 'Test$Optional');
 
-        console.log('MERGED OBJECT', mergedObj);
+        console.log('MERGED OBJECT', mergedObj);*/
     });
 
     it.skip('Get Child Test', async () => {
@@ -127,24 +189,14 @@ describe('CRDT sychronous test suite', () => {
         console.log('CHILD', await getChild(o1_v.obj, 'unversionedOptionalLvl1', true));
     });
 
-    it.only('Person test', async () => {
-        async function dumpTree(): Promise<void> {
-            const vhResult = await getCurrentVersionHead(r1.obj.idHash);
-            const result = await getLatestVersion(r1.obj.idHash);
-            const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
-
-            console.log('');
-            console.log(tree.getStringRepresentation(true));
-            console.log(result);
-        }
-
+    it.skip('Person test', async () => {
         const r1 = await storeNewVersion({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik H'
         });
 
-        await dumpTree();
+        await dumpTree(r1.obj.idHash);
 
         await storeNewVersion({
             $type$: 'Person',
@@ -152,7 +204,7 @@ describe('CRDT sychronous test suite', () => {
             email: 'e@e',
             name: 'Erik Hohoho'
         });
-        await dumpTree();
+        await dumpTree(r1.obj.idHash);
 
         await storeNewVersion({
             $type$: 'Person',
@@ -160,7 +212,7 @@ describe('CRDT sychronous test suite', () => {
             name: 'Erik Zhou'
         });
 
-        await dumpTree();
+        await dumpTree(r1.obj.idHash);
 
         const r2 = await storeNewVersion({
             $type$: 'Person',
@@ -168,7 +220,7 @@ describe('CRDT sychronous test suite', () => {
             name: 'Erik H'
         });
 
-        await dumpTree();
+        await dumpTree(r1.obj.idHash);
 
         await storeNewVersion({
             $type$: 'Person',
@@ -176,13 +228,13 @@ describe('CRDT sychronous test suite', () => {
             email: 'e@e',
             name: 'Erik Hohoho'
         });
-        await dumpTree();
+        await dumpTree(r1.obj.idHash);
 
         await storeNewVersion({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik Zhou'
         });
-        await dumpTree();
+        await dumpTree(r1.obj.idHash);
     });
 });
