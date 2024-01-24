@@ -34,5 +34,9 @@
         "useUnknownInCatchVariables": false
     },
     "exclude": [],
-    "include": ["../@OneObjectInterfaces.d.ts", "./*.ts", "./**/*.ts"]
+    "include": [
+        "../@OneObjectInterfaces.d.ts",
+        "./*.ts",
+        "./**/*.ts"
+    ]
 }

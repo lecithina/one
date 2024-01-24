@@ -7,7 +7,6 @@
   require-jsdoc,
   no-sync,
   jsdoc/valid-types,
-  @typescript-eslint/explicit-function-return-type,
   @typescript-eslint/no-use-before-define,
   @typescript-eslint/no-var-requires,
   @typescript-eslint/no-unsafe-call
@@ -20,12 +19,7 @@ import {fileURLToPath} from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-/**
- * Generate documentation in doc/ folder.
- *
- * @returns {Promise<void>}
- */
-export async function generateDocumentation() {
+export async function generateDocumentation(): Promise<void> {
     console.log('=> Generating doc/API/ using "jsdoc"...');
 
     await rm(join('doc', 'API'), {recursive: true, force: true});
@@ -56,7 +50,7 @@ export async function generateDocumentation() {
     }
 }
 
-async function run() {
+async function run(): Promise<void> {
     await rm('lib', {recursive: true, force: true});
 
     console.log('########## one.core: Make docs (jsdoc) ##########');

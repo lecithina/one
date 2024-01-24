@@ -1,17 +1,13 @@
-/*
-  eslint-disable
-  no-console,
-  @typescript-eslint/explicit-function-return-type,
- */
+/* eslint-disable no-console */
 
 import {execSync} from 'child_process';
 import {access, constants, rm} from 'fs/promises';
 
 // /**
 //  * Copies all console.log output to a file for easier debugging of npm stuff.
-//  * @param {string} file
+//  * @param file
 //  */
-// export function redirectOutputToFile(file) {
+// export function redirectOutputToFile(file: string) {
 //     const reallog = console.log;
 //
 //     console.log = (...args) => {
@@ -25,24 +21,20 @@ import {access, constants, rm} from 'fs/promises';
 //     };
 // }
 
-/**
- * @param {string} file
- * @returns {Promise<boolean>}
- */
-export function fileExists(file) {
-    // Using chained then/catch because we got better stacktraces for errors than for async/await
-    return access(file, constants.F_OK)
-        .then(() => true)
-        .catch(err => {
-            if (err.code === 'ENOENT') {
-                return false;
-            }
+export async function fileExists(file: string): Promise<boolean> {
+    try {
+        await access(file, constants.F_OK);
+        return true;
+    } catch (err) {
+        if (err.code === 'ENOENT') {
+            return false;
+        }
 
-            throw err;
-        });
+        throw err;
+    }
 }
 
-export async function build() {
+export async function build(): Promise<void> {
     console.log('=> Run tsc --build --clean');
     execSync('npx --no-install tsc --build --clean', {stdio: 'inherit'});
 
@@ -60,7 +52,7 @@ export async function build() {
     execSync('npx --no-install tsc --build --force --verbose', {stdio: 'inherit'});
 }
 
-export async function buildIfNotBuilt() {
+export async function buildIfNotBuilt(): Promise<void> {
     if (!(await fileExists('lib'))) {
         // Require it only on-demand, because this line requires dev-dependencies (TypeScript). If
         // dev-dependencies are missing this will fail.
