@@ -26,7 +26,8 @@ import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
  * Arguments that all callbacks receive.
  */
 export interface CbArgs<T> {
-    values: T;
+    values: T[];
+    valueType: ValueType;
     path: string;
     crdtAlgorithm: CrdtAlgorithm;
 }
@@ -54,10 +55,10 @@ export type IterationStrategy = 'off' | 'parallel' | 'separate';
  * Interface that must be implemented by the caller of iterateObjects.
  */
 export interface Callbacks {
-    string?(args: CbArgs<string[]>): void;
-    integer?(args: CbArgs<number[]>): void;
-    number?(args: CbArgs<number[]>): void;
-    boolean?(args: CbArgs<boolean[]>): void;
+    string?(args: CbArgs<string>): void;
+    integer?(args: CbArgs<number>): void;
+    number?(args: CbArgs<number>): void;
+    boolean?(args: CbArgs<boolean>): void;
 
     /**
      * Iterate a map entry
@@ -68,15 +69,13 @@ export interface Callbacks {
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
      */
-    referenceToObj?(
-        args: CbArgs<SHA256Hash[]> & {objs?: OneObjectTypes[]}
-    ): IterationStrategy | void;
+    referenceToObj?(args: CbArgs<SHA256Hash> & {objs?: OneObjectTypes[]}): IterationStrategy | void;
     referenceToId?(
-        args: CbArgs<SHA256IdHash[]> & {objs?: OneIdObjectTypes[]}
+        args: CbArgs<SHA256IdHash> & {objs?: OneIdObjectTypes[]}
     ): IterationStrategy | void;
-    referenceToClob?(args: CbArgs<Array<SHA256Hash<CLOB>>>): void;
-    referenceToBlob?(args: CbArgs<Array<SHA256Hash<BLOB>>>): void;
-    map?(args: CbArgs<Array<Map<string, unknown>>>): void;
+    referenceToClob?(args: CbArgs<SHA256Hash<CLOB>>): void;
+    referenceToBlob?(args: CbArgs<SHA256Hash<BLOB>>): void;
+    map?(args: CbArgs<Map<string, unknown>>): void;
 
     /**
      * Iterate a map entry
@@ -87,11 +86,11 @@ export interface Callbacks {
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
      */
-    mapEntry?(args: CbArgs<unknown[]> & {key: string}): IterationStrategy | void;
-    bag?(args: CbArgs<unknown[][]>): IterationStrategy | void;
-    array?(args: CbArgs<unknown[][]>): IterationStrategy | void;
-    set?(args: CbArgs<Array<Set<unknown>>>): IterationStrategy | void;
-    object?(args: CbArgs<Array<Record<string, unknown>>>): void;
+    mapEntry?(args: CbArgs<unknown> & {key: string}): IterationStrategy | void;
+    bag?(args: CbArgs<unknown[]>): IterationStrategy | void;
+    array?(args: CbArgs<unknown[]>): IterationStrategy | void;
+    set?(args: CbArgs<Set<unknown>>): IterationStrategy | void;
+    object?(args: CbArgs<Record<string, unknown>>): void;
 
     /**
      * Iterate an object property
@@ -103,9 +102,9 @@ export interface Callbacks {
      *                             other value including undefined will continue the iteration.
      */
     objectProperty?(
-        args: CbArgs<unknown[]> & {propertyName: string; optional: boolean}
+        args: CbArgs<unknown> & {propertyName: string; optional: boolean}
     ): IterationStrategy | void;
-    stringifiable?(args: CbArgs<string[]>): void;
+    stringifiable?(args: CbArgs<string>): void;
 }
 
 /**
@@ -209,24 +208,25 @@ async function iterateRecipeValue(
         return;
     }
 
-    const cbArgs = {
+    const cbArgs: CbArgs<unknown> = {
         values: values,
+        valueType: recipeValue,
         path,
         crdtAlgorithm: getCrdtAlgorithmOrDefault(p.crdtConfig.get(path), recipeValue.type)
     };
 
     switch (recipeValue.type) {
         case 'string':
-            cb.string && cb.string(cbArgs as CbArgs<string[]>);
+            cb.string && cb.string(cbArgs as CbArgs<string>);
             break;
         case 'integer':
-            cb.integer && cb.integer(cbArgs as CbArgs<number[]>);
+            cb.integer && cb.integer(cbArgs as CbArgs<number>);
             break;
         case 'number':
-            cb.number && cb.number(cbArgs as CbArgs<number[]>);
+            cb.number && cb.number(cbArgs as CbArgs<number>);
             break;
         case 'boolean':
-            cb.boolean && cb.boolean(cbArgs as CbArgs<boolean[]>);
+            cb.boolean && cb.boolean(cbArgs as CbArgs<boolean>);
             break;
         case 'referenceToObj':
             await iterateReferenceToObjectValue(recipeValue, values as SHA256Hash[], path, cb, p);
@@ -235,10 +235,10 @@ async function iterateRecipeValue(
             await iterateReferenceToIdValue(recipeValue, values as SHA256IdHash[], path, cb, p);
             break;
         case 'referenceToClob':
-            cb.referenceToClob && cb.referenceToClob(cbArgs as CbArgs<Array<SHA256Hash<CLOB>>>);
+            cb.referenceToClob && cb.referenceToClob(cbArgs as CbArgs<SHA256Hash<CLOB>>);
             break;
         case 'referenceToBlob':
-            cb.referenceToBlob && cb.referenceToBlob(cbArgs as CbArgs<Array<SHA256Hash<BLOB>>>);
+            cb.referenceToBlob && cb.referenceToBlob(cbArgs as CbArgs<SHA256Hash<BLOB>>);
             break;
         case 'map':
             await iterateMapValue(recipeValue, values as Array<Map<string, unknown>>, path, cb, p);
@@ -263,13 +263,13 @@ async function iterateRecipeValue(
             );
             break;
         case 'stringifiable':
-            cb.stringifiable && cb.stringifiable(cbArgs as CbArgs<string[]>);
+            cb.stringifiable && cb.stringifiable(cbArgs as CbArgs<string>);
             break;
     }
 }
 
 async function iterateReferenceToObjectValue(
-    _recipeValue: ReferenceToObjValue,
+    recipeValue: ReferenceToObjValue,
     hashes: SHA256Hash[],
     path: string,
     cb: Callbacks,
@@ -279,6 +279,7 @@ async function iterateReferenceToObjectValue(
         cb.referenceToObj &&
             cb.referenceToObj({
                 values: hashes,
+                valueType: recipeValue,
                 path,
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(
                     params.crdtConfig.get(path),
@@ -294,6 +295,7 @@ async function iterateReferenceToObjectValue(
         cb.referenceToObj &&
         cb.referenceToObj({
             values: hashes,
+            valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj'),
             objs
@@ -310,7 +312,7 @@ async function iterateReferenceToObjectValue(
 }
 
 async function iterateReferenceToIdValue(
-    _recipeValue: ReferenceToIdValue,
+    recipeValue: ReferenceToIdValue,
     hashes: SHA256IdHash[],
     path: string,
     cb: Callbacks,
@@ -320,6 +322,7 @@ async function iterateReferenceToIdValue(
         cb.referenceToId &&
             cb.referenceToId({
                 values: hashes,
+                valueType: recipeValue,
                 path,
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(
                     params.crdtConfig.get(path),
@@ -335,6 +338,7 @@ async function iterateReferenceToIdValue(
         cb.referenceToId &&
         cb.referenceToId({
             values: hashes,
+            valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToId'),
             objs
@@ -361,6 +365,7 @@ async function iterateObjectValue(
     cb.object &&
         cb.object({
             values: objs,
+            valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
         });
@@ -369,6 +374,7 @@ async function iterateObjectValue(
         const rule = resolveRuleInheritance(rawRule);
         const values = sparseMap(objs, obj => obj[rule.itemprop]);
         const propPath = path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop);
+        const itemtype = rule.itemtype || {type: 'string'};
 
         if (idObject && rule.isId !== true) {
             continue;
@@ -378,6 +384,7 @@ async function iterateObjectValue(
             cb.objectProperty &&
             cb.objectProperty({
                 values: values,
+                valueType: itemtype,
                 path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(
                     params.crdtConfig.get(path),
@@ -402,7 +409,7 @@ async function iterateObjectValue(
         if (hasValuesLeft) {
             await iterateValues(
                 getIterationStrategyFromCB(iterate, 'parallel'),
-                rule.itemtype || {type: 'string'},
+                itemtype,
                 values,
                 propPath,
                 cb,
@@ -422,6 +429,7 @@ async function iterateMapValue(
     cb.map &&
         cb.map({
             values: maps,
+            valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
         });
@@ -445,6 +453,7 @@ async function iterateMapValue(
             cb.mapEntry &&
             cb.mapEntry({
                 values,
+                valueType: recipeValue.value,
                 path: keyPath,
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'mapEntry'),
                 key
@@ -496,6 +505,7 @@ async function iterateBagValue(
         cb.bag &&
         cb.bag({
             values: bags,
+            valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'bag')
         });
@@ -531,6 +541,7 @@ async function iterateArrayValue(
         cb.array &&
         cb.array({
             values: arrays,
+            valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'array')
         });
@@ -566,6 +577,7 @@ async function iterateSetValue(
         cb.set &&
         cb.set({
             values: sets,
+            valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'set')
         });

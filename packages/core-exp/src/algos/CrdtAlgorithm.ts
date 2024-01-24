@@ -1,11 +1,9 @@
+import type {BLOB, CLOB, OneObjectTypeNames, ValueType} from '../recipes.js';
 import type {OneIdObjectTypes, OneObjectTypes} from '../recipes.js';
-import type {
-    OptionalValueMergeResult,
-    ReferenceToObjectMergeResult
-} from '../util/iterate-objects-merge.js';
 import {isObject} from '../util/type-checks-basic.js';
 import {isHash} from '../util/type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import type {VersionTree} from '../util/VersionTree.js';
 import type {ChildVersionTree} from '../util/VersionTree.js';
 
 export type CrdtAlgorithm =
@@ -16,36 +14,45 @@ export type CrdtAlgorithm =
 
 // #### Standard crdt algorithm interface ####
 
-export abstract class CrdtAlgorithmStandard<
-    T = string | boolean | number | unknown[] | Set<unknown>
-> {
+export type OneDataTypes =
+    | string
+    | boolean
+    | number
+    | unknown[]
+    | Set<unknown>
+    | Map<string, unknown>
+    | Record<string, unknown>
+    | SHA256Hash<BLOB | CLOB | OneObjectTypes>
+    | SHA256IdHash;
+
+export abstract class CrdtAlgorithmStandard<T extends OneDataTypes = OneDataTypes> {
     abstract readonly id: string;
     readonly algoType = 'Standard';
 
-    abstract initialDiff(obj: T): Transformation[];
-    abstract diff(obj1: T, obj2: T): Transformation[];
-    abstract merge(tree: ChildVersionTree<T, Transformation[]>): T;
+    abstract initialDiff(obj: T, valueType: ValueType): Transformation[];
+    abstract diff(obj1: T, obj2: T, valueType: ValueType): Transformation[];
+    abstract merge(tree: ChildVersionTree<T, Transformation[]>, valueType: ValueType): T;
 }
 
-export function isStandardCrdtAlgorithm<
-    T extends string | boolean | number | unknown[] | Set<unknown> =
-        | string
-        | boolean
-        | number
-        | unknown[]
-        | Set<unknown>
->(algo: CrdtAlgorithm): algo is CrdtAlgorithmStandard<T> {
+export function isStandardCrdtAlgorithm<T extends OneDataTypes = OneDataTypes>(
+    algo: CrdtAlgorithm
+): algo is CrdtAlgorithmStandard<T> {
     return algo.algoType === 'Standard';
 }
 
 // #### Object crdt algorithm interface ####
 
+export type OptionalValueMergeResult =
+    | {action: 'set'; value: unknown}
+    | {action: 'delete'}
+    | {action: 'iterate'; tree: VersionTree};
+
 export abstract class CrdtAlgorithmOptionalValue {
     abstract readonly id: string;
     readonly algoType = 'OptionalValue';
 
-    abstract initialDiff(obj: unknown, key?: string): Transformation[];
-    abstract diff(obj1: unknown, obj2: unknown, key?: string): Transformation[];
+    abstract initialDiff(obj: unknown): Transformation[];
+    abstract diff(obj1: unknown, obj2: unknown): Transformation[];
     abstract merge(tree: ChildVersionTree<unknown, Transformation[]>): OptionalValueMergeResult;
 }
 
@@ -56,6 +63,10 @@ export function isOptionalValueCrdtAlgorithm(
 }
 
 // #### ReferenceToObject crdt algorithm interface ####
+
+export type ReferenceToObjectMergeResult =
+    | {action: 'set'; value: SHA256Hash}
+    | {action: 'iterate'; tree: VersionTree; type: OneObjectTypeNames};
 
 export abstract class CrdtAlgorithmReferenceToObject {
     abstract readonly id: string;
@@ -91,8 +102,8 @@ export function isNotAvailableCrdtAlgorithm(
 
 export interface Transformation {
     op: 'add' | 'remove' | 'set' | 'delete';
-    key?: unknown;
-    value?: unknown;
+    key?: string;
+    value?: string;
 }
 
 export type HashAndObject =

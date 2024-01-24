@@ -482,7 +482,7 @@ export function getHashLinkTypeFromRule(type: ValueType['type']): HashLinkTypeNa
  * @param {boolean} isNestedCall
  * @returns {undefined}
  */
-function convertValueByType(
+export function convertValueByType(
     newVal: unknown,
     itemProp: RecipeRule['itemprop'],
     valueType: ValueType = {type: 'string'},

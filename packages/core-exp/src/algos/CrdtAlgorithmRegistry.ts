@@ -1,7 +1,6 @@
 import type {ValueType} from '../recipes.js';
 import {CrdtAlgorithmNotAvailable} from './CrdtAlgorithm.js';
 import type {CrdtAlgorithm} from './CrdtAlgorithm.js';
-import {CrdtBag} from './CrdtBag.js';
 import {CrdtOptionalValue} from './CrdtOptionalValue.js';
 import {CrdtReferenceToObj} from './CrdtReferenceToObj.js';
 import {CrdtRegister} from './CrdtRegister.js';
@@ -20,8 +19,8 @@ const defaultCrdtAlgorithms = new Map<CrdtTypes, string>([
     ['referenceToBlob', 'Register'],
     ['map', 'NotAvailable'],
     ['mapEntry', 'OptionalValue'],
-    ['bag', 'Bag'],
-    ['array', 'Bag'],
+    ['bag', 'Set'],
+    ['array', 'Set'],
     ['set', 'Set'],
     ['object', 'NotAvailable'],
     ['objectProperty', 'OptionalValue'],
@@ -29,7 +28,6 @@ const defaultCrdtAlgorithms = new Map<CrdtTypes, string>([
 ]);
 
 const crdtAlgorithms: CrdtAlgorithm[] = [
-    new CrdtBag(),
     new CrdtOptionalValue(),
     new CrdtReferenceToObj(),
     new CrdtRegister(),

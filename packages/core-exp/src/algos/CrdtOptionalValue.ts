@@ -1,27 +1,26 @@
-import type {OptionalValueMergeResult} from '../util/iterate-objects-merge.js';
 import type {ChangeGraphNode} from '../util/VersionTree.js';
 import type {ChildVersionTree} from '../util/VersionTree.js';
 import {CrdtAlgorithmOptionalValue} from './CrdtAlgorithm.js';
-import type {Transformation} from './CrdtAlgorithm.js';
+import type {Transformation, OptionalValueMergeResult} from './CrdtAlgorithm.js';
 
 export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
     readonly id = 'OptionalValue';
 
-    initialDiff(value: unknown, key?: string): Transformation[] {
+    initialDiff(value: unknown): Transformation[] {
         if (value !== undefined) {
-            return [{op: 'set', key}];
+            return [{op: 'set'}];
         }
 
         return [];
     }
 
-    diff(value1: unknown, value2: unknown, key?: string): Transformation[] {
+    diff(value1: unknown, value2: unknown): Transformation[] {
         if (value1 === undefined && value2 !== undefined) {
-            return [{op: 'set', key}];
+            return [{op: 'set'}];
         }
 
         if (value1 !== undefined && value2 === undefined) {
-            return [{op: 'delete', key}];
+            return [{op: 'delete'}];
         }
 
         return [];

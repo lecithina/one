@@ -3,18 +3,14 @@ import {
     isReferenceToObjectCrdtAlgorithm,
     isStandardCrdtAlgorithm
 } from '../algos/CrdtAlgorithm.js';
-import type {
-    Transformation,
-    CrdtAlgorithm,
-    CrdtAlgorithmStandard,
-    CrdtAlgorithmOptionalValue,
-    CrdtAlgorithmReferenceToObject
-} from '../algos/CrdtAlgorithm.js';
+import type {Transformation, OneDataTypes} from '../algos/CrdtAlgorithm.js';
 import {createMessageBus} from '../message-bus.js';
+import {convertValueByType} from '../object-to-microdata.js';
 import type {OneObjectTypes} from '../recipes.js';
 import {makeSparseArray, sparseMap} from './array.js';
-import type {IterationStrategy} from './iterate-objects.js';
+import type {CbArgs, IterationStrategy} from './iterate-objects.js';
 import {iterateObjects} from './iterate-objects.js';
+import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 const MessageBus = createMessageBus('diffObjects');
 
@@ -50,231 +46,117 @@ export async function diffObjects<T extends OneObjectTypes>(
         }
     }
 
-    function diffStandard(
-        crdtAlgorithm: CrdtAlgorithm,
-        values: Array<Parameters<CrdtAlgorithmStandard['diff']>[0]>,
-        path: string
-    ): IterationStrategy {
-        if (!isStandardCrdtAlgorithm(crdtAlgorithm)) {
-            throw new Error(`Expected standard crdt algorithm, got ${crdtAlgorithm.algoType}`);
+    function standardDiff<A extends OneDataTypes>(args: CbArgs<A>): IterationStrategy {
+        MessageBus.send(
+            'debug',
+            `diff ${args.path} [${args.valueType.type}] with algorithm ${args.crdtAlgorithm.id}`
+        );
+
+        if (!isStandardCrdtAlgorithm<A>(args.crdtAlgorithm)) {
+            throw new Error(
+                `Algorithm ${args.crdtAlgorithm.id} is of incorrect type. Expected "Standard" type, found ${args.crdtAlgorithm.algoType}`
+            );
         }
 
         appendDiff(
-            path.concat('#', crdtAlgorithm.id),
-            0 in values
-                ? crdtAlgorithm.diff(values[0], values[1])
-                : crdtAlgorithm.initialDiff(values[1])
+            args.path.concat('#', args.crdtAlgorithm.id),
+            0 in args.values
+                ? args.crdtAlgorithm.diff(args.values[0], args.values[1], args.valueType)
+                : args.crdtAlgorithm.initialDiff(args.values[1], args.valueType)
         );
 
         return 'off';
     }
 
-    function diffOptionalValue(
-        crdtAlgorithm: CrdtAlgorithm,
-        values: Array<Parameters<CrdtAlgorithmOptionalValue['diff']>[1]>,
-        path: string,
-        key: string
-    ): IterationStrategy {
-        if (!isOptionalValueCrdtAlgorithm(crdtAlgorithm)) {
+    function optionalValueDiff(args: CbArgs<unknown> & {optional?: boolean}): IterationStrategy {
+        const optional = args.optional === undefined ? true : args.optional;
+
+        MessageBus.send(
+            'debug',
+            `diff ${args.path} [${args.valueType.type}] with algorithm ${args.crdtAlgorithm.id}`
+        );
+
+        if (!isOptionalValueCrdtAlgorithm(args.crdtAlgorithm)) {
             throw new Error(
-                `Expected optional value crdt algorithm, got ${crdtAlgorithm.algoType}`
+                `Algorithm ${args.crdtAlgorithm.id} is of incorrect type. Expected "OptionalValue" type, found ${args.crdtAlgorithm.algoType}`
             );
         }
 
-        appendDiff(
-            path.concat('#', crdtAlgorithm.id),
-            0 in values
-                ? crdtAlgorithm.diff(values[0], values[1], key)
-                : crdtAlgorithm.initialDiff(values[1], key)
-        );
+        if (optional) {
+            appendDiff(
+                args.path.concat('#', args.crdtAlgorithm.id),
+                0 in args.values
+                    ? args.crdtAlgorithm.diff(args.values[0], args.values[1])
+                    : args.crdtAlgorithm.initialDiff(args.values[1])
+            );
 
-        if (values[1] === undefined) {
-            return 'off';
+            if (args.values[1] === undefined) {
+                return 'off';
+            } else {
+                return 'parallel';
+            }
         } else {
             return 'parallel';
         }
     }
 
-    function diffReference(
-        crdtAlgorithm: CrdtAlgorithm,
-        values: Array<Parameters<CrdtAlgorithmReferenceToObject['diff']>[0]>,
-        path: string
-    ): void {
-        if (!isReferenceToObjectCrdtAlgorithm(crdtAlgorithm)) {
-            throw new Error(`Expected reference crdt algorithm, got ${crdtAlgorithm.algoType}`);
-        }
-
-        appendDiff(
-            path.concat('#', crdtAlgorithm.id),
-            0 in values
-                ? crdtAlgorithm.diff(values[0], values[1])
-                : crdtAlgorithm.initialDiff(values[1])
-        );
-    }
-
     await iterateObjects(
         obj1 === null ? makeSparseArray([[1, obj2]]) : [obj1, obj2],
         {
-            string(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [string] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-            },
-            integer(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [integer] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-            },
-            number(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [number] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-            },
-            boolean(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [boolean] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-            },
-            referenceToObj(args) {
+            string: standardDiff,
+            integer: standardDiff,
+            number: standardDiff,
+            boolean: standardDiff,
+            referenceToObj(args): IterationStrategy {
                 MessageBus.send(
                     'debug',
                     `diff ${args.path} [referenceToObj] with algorithm ${args.crdtAlgorithm.id}`
                 );
 
-                if (args.crdtAlgorithm.algoType === 'Standard') {
-                    diffStandard(args.crdtAlgorithm, args.values, args.path);
-                } else if (args.crdtAlgorithm.algoType === 'ReferenceToObject') {
+                if (isReferenceToObjectCrdtAlgorithm(args.crdtAlgorithm)) {
                     if (args.objs === undefined) {
                         throw new Error('Objs is undefined');
                     }
 
                     const o = args.objs;
+                    const values = sparseMap(args.values, (hash, i) => ({hash, obj: o[i]}));
 
-                    diffReference(
-                        args.crdtAlgorithm,
-                        sparseMap(args.values, (hash, i) => ({hash, obj: o[i]})),
-                        args.path
+                    appendDiff(
+                        args.path.concat('#', args.crdtAlgorithm.id),
+                        0 in values
+                            ? args.crdtAlgorithm.diff(values[0], values[1])
+                            : args.crdtAlgorithm.initialDiff(values[1])
                     );
-                } else {
-                    throw new Error(
-                        `Expected reference or standard crdt algorithm, got ${args.crdtAlgorithm.algoType}`
-                    );
-                }
-            },
-            referenceToId(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [referenceToId] with algorithm ${args.crdtAlgorithm.id}`
-                );
 
-                if (args.crdtAlgorithm.algoType === 'Standard') {
-                    diffStandard(args.crdtAlgorithm, args.values, args.path);
-                } else if (args.crdtAlgorithm.algoType === 'ReferenceToObject') {
-                    if (args.objs === undefined) {
-                        throw new Error('Objs is undefined');
-                    }
-
-                    const o = args.objs;
-
-                    diffReference(
-                        args.crdtAlgorithm,
-                        sparseMap(args.values, (hash, i) => ({hash, obj: o[i]})),
-                        args.path
-                    );
-                } else {
-                    throw new Error(
-                        `Expected reference or standard crdt algorithm, got ${args.crdtAlgorithm.algoType}`
-                    );
-                }
-            },
-            referenceToClob(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [referenceToClob] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-            },
-            referenceToBlob(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [referenceToBlob] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-            },
-            mapEntry(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [mapEntry] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                return diffOptionalValue(args.crdtAlgorithm, args.values, args.path, args.key);
-            },
-            bag(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [bag] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-                return 'off';
-            },
-            array(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [array] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-                return 'off';
-            },
-            set(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [set] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-                return 'off';
-            },
-            objectProperty(args) {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [objectProperty] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                if (args.optional) {
-                    return diffOptionalValue(
-                        args.crdtAlgorithm,
-                        args.values,
-                        args.path,
-                        args.propertyName
-                    );
-                } else {
                     return 'parallel';
+                } else if (isStandardCrdtAlgorithm<SHA256Hash | SHA256IdHash>(args.crdtAlgorithm)) {
+                    appendDiff(
+                        args.path.concat('#', args.crdtAlgorithm.id),
+                        0 in args.values
+                            ? args.crdtAlgorithm.diff(
+                                  args.values[0],
+                                  args.values[1],
+                                  args.valueType
+                              )
+                            : args.crdtAlgorithm.initialDiff(args.values[1], args.valueType)
+                    );
+
+                    return 'off';
+                } else {
+                    throw new Error(
+                        `Algorithm ${args.crdtAlgorithm.id} is of incorrect type. Expected "ReferenceToObject" ot "Standard" type, found ${args.crdtAlgorithm.algoType}`
+                    );
                 }
             },
-            stringifiable(args): void {
-                MessageBus.send(
-                    'debug',
-                    `diff ${args.path} [stringifiable] with algorithm ${args.crdtAlgorithm.id}`
-                );
-
-                diffStandard(args.crdtAlgorithm, args.values, args.path);
-            }
+            referenceToId: standardDiff,
+            referenceToClob: standardDiff,
+            referenceToBlob: standardDiff,
+            mapEntry: optionalValueDiff,
+            bag: standardDiff,
+            array: standardDiff,
+            set: standardDiff,
+            objectProperty: optionalValueDiff,
+            stringifiable: standardDiff
         },
         {iterateChildObjects: true, iterateChildIdObjects: false}
     );
