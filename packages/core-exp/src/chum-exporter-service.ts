@@ -12,7 +12,7 @@ import {
     isAccessibleBy,
     isIdAccessibleBy
 } from './accessManager.js';
-import {MESSAGE_TYPES} from './chum-base.js';
+import {MESSAGE_TYPES, PROTOCOL_VERSION} from './chum-base.js';
 import {isCrdtTypeName} from './crdt-recipes.js';
 import {getCrdtMetaObjectAsMicrodata} from './crdt.js';
 import {createError} from './errors.js';
@@ -61,6 +61,7 @@ export class ExporterService {
         this.ws = ws;
         this.remotePersonId = remotePersonId;
         this.services = [
+            [MESSAGE_TYPES.GET_PROTOCOL_VERSION, this.getProtocolVersion],
             [MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, this.getAccessibleRoots],
             [MESSAGE_TYPES.GET_OBJECT_CHILDREN, this.getObjectChildren],
             [MESSAGE_TYPES.GET_ID_OBJECT_CHILDREN, this.getIdObjectChildren],
@@ -97,6 +98,22 @@ export class ExporterService {
     }
 
     // #### Implementation of the services ####
+
+    /**
+     * Implementation of the GET_PROTOCOL_VERSION service
+     *
+     * @returns {Promise<string>}
+     * @private
+     */
+    private async getProtocolVersion(): Promise<number> {
+        MessageBus.send('debug', `[${this.ws.connId}] GET_PROTOCOL_VERSION`);
+
+        const result = PROTOCOL_VERSION;
+
+        MessageBus.send('debug', `[${this.ws.connId}] GET_PROTOCOL_VERSION DONE: ${result}`);
+
+        return result;
+    }
 
     /**
      * Implementation of the GET_ACCESSIBLE_ROOTS service

@@ -328,8 +328,11 @@ export function createResponseHandler(
         }
 
         if (msg.type === 'error') {
-            const err = new Error(msg.error);
-            err.name = 'RemoteError';
+            const err = createError('WSRQ-JRMH1', {name: 'WebsocketRequestError'});
+            const cause = new Error(msg.error.message) as Error & {code?: string};
+            cause.name = msg.error.name || cause.name;
+            cause.code = msg.error.code;
+            err.cause = cause;
             reject(err);
         } else {
             // Resolve the pending request promise with the response we got - the type is unknown
@@ -353,7 +356,7 @@ export function createResponseHandler(
     function cancelWriteStreams(): void {
         streams.forEach((stream, requestId) => {
             if (stream !== null) {
-                stream.cancel().catch(ignore => undefined);
+                stream.cancel().catch(_ => undefined);
                 // Not needed if the websocket was closed, but let's do it anyway because it's the
                 // clean thing to do and after some now unforeseen code changes elsewhere later
                 // this may be needed

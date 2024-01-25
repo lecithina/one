@@ -11,7 +11,7 @@
  * @module
  */
 
-import {MESSAGE_TYPES} from './chum-base.js';
+import {PROTOCOL_VERSION} from './chum-base.js';
 import {ExporterClient} from './chum-importer-exporterclient.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
@@ -33,12 +33,12 @@ import type {
     AccessibleVersionedObject,
     AccessibleVersionHead
 } from './util/determine-accessible-hashes.js';
-import {parseAccessibleObjects} from './util/determine-accessible-hashes.js';
 import {determineChildren, determineChildrenForIdObject} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
-import {wait} from './util/promise.js';
+import {retry, wait} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
+import {UNKNOWN_SERVICE} from './websocket-request-handler.js';
 
 /**
  * Options for the chum importer.
@@ -46,8 +46,9 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
  * @private
  * @typedef {object} ChumImporterOptions
  * @property {WebsocketPromisifierAPI} ws - Websocket-promisifier API-object
- * @property {boolean} [keepRunning=false] - if true, then the importer will wait for new data
- *                                           after the initial sync
+ * @property {boolean} [keepRunning=false] - If true, then the importer will wait for new data
+ * after the initial sync
+ * @property {number} [pollInterval=5000] - KeepRunning interval between polls (in ms)
  * @property {function(SHA256Hash):void} onBlobSaved - Emitted after a blob was imported
  * @property {function(SHA256Hash):void} onClobSaved - Emitted after a clob was imported
  * @property {function(SHA256IdHash):void} onIdObjectSaved - Emitted after an id-object was imported
@@ -58,6 +59,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 export interface ChumImporterOptions {
     ws: WebsocketPromisifierAPI;
     keepRunning?: boolean;
+    pollInterval?: number;
     onFirstSync?: () => void;
     onObjectSaved: (hash: SHA256Hash) => void;
     onIdObjectSaved: (hash: SHA256IdHash) => void;
@@ -84,13 +86,27 @@ const MessageBus = createMessageBus('chum-importer');
  * 1/1/1970 timestamp before which we have all top level accessible objects
  */
 export async function createChumImporter(options: ChumImporterOptions): Promise<void> {
-    const {ws} = options;
+    const {keepRunning, pollInterval, ws} = options;
     let onFirstSyncDone = false;
+
+    // #### a few local helpers ####
 
     const newAccessibleRoot = (): void => {
         // eslint-disable-next-line no-console
         console.log('IMPORTER: NEW DATA AVAILABLE');
     };
+
+    function logError(err: Error): void {
+        MessageBus.send('log', `[${exporterClient.connId}] BAD REQUEST`, err);
+    }
+
+    let connected = true;
+
+    function handleDisconnect(): void {
+        connected = false;
+    }
+
+    // #### Exporter client ####
 
     const exporterClient = new ExporterClient(ws);
     exporterClient.onBlobStored = options.onBlobSaved;
@@ -98,16 +114,17 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     exporterClient.onIdObjectStored = options.onIdObjectSaved;
     exporterClient.onObjectStored = options.onObjectSaved;
     exporterClient.onNewAccessibleRoot = newAccessibleRoot;
+    exporterClient.onError = logError;
+    exporterClient.onDisconnect = handleDisconnect;
     exporterClient.start();
 
-    MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
+    MessageBus.send('log', `[${exporterClient.connId}] EXPORTER STARTED`);
 
-    // This tracking promise lets us wait for one of the end conditions
     try {
-        while (true) {
-            const accessibleRootObjects = parseAccessibleObjects(
-                await ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS)
-            );
+        await waitForRemoteExporterAndCheckProtocolVersions(exporterClient);
+
+        while (connected) {
+            const accessibleRootObjects = await exporterClient.getAccessibleRoots();
 
             MessageBus.send(
                 'log',
@@ -132,15 +149,15 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                     }
                 } catch (e) {
                     // Do not stop the importer because the remote sent wrong hashes
-                    if (
+                    /* if (
                         e.code !== undefined &&
                         (e.code === 'CIEC-FIDO4' || e.code === 'CIEC-FO4')
-                    ) {
-                        options.onError(e);
-                    } else {
+                    ) {*/
+                    options.onError(e);
+                    /* } else {
                         // noinspection ExceptionCaughtLocallyJS
                         throw e;
-                    }
+                    }*/
                 }
             }
 
@@ -149,8 +166,8 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 onFirstSyncDone = true;
             }
 
-            if (options.keepRunning) {
-                await wait(5000);
+            if (keepRunning) {
+                await wait(pollInterval);
             } else {
                 await exporterClient.sendFin();
                 break;
@@ -414,4 +431,36 @@ async function assertChildrenOfIdObjInList(
             }
         })
     );
+}
+
+// #### Private other stuff ####
+
+/**
+ * Waits for the remote exporter to start and compares protocol versions.
+ *
+ * @param {ExporterClient} client
+ * @returns {Promise<void>}
+ */
+async function waitForRemoteExporterAndCheckProtocolVersions(
+    client: ExporterClient
+): Promise<void> {
+    // Retries until the remote exporter registered its services
+    const remoteVersion = await retry(() => client.getProtocolVersion(), {
+        delay: 300,
+        retries: 15,
+        shouldRetry: err => err.code === UNKNOWN_SERVICE
+    });
+
+    if (remoteVersion !== PROTOCOL_VERSION) {
+        MessageBus.send(
+            'alert',
+            `[${client.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
+        );
+
+        throw createError('CS-MISMATCH', {
+            connId: client.connId,
+            local: PROTOCOL_VERSION,
+            remote: remoteVersion
+        });
+    }
 }

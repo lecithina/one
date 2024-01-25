@@ -10,14 +10,17 @@
 import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+// import {start} from '../lib/logger.js';
+import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
 import type {SimpleReadStream} from '../lib/storage-base-common.js';
 import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
 import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {isBrowser} from '../lib/system/platform.js';
+import {readUTF8TextFile} from '../lib/system/storage-base.js';
 import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams.js';
 import * as PromiseUtils from '../lib/util/promise.js';
+import {isObject} from '../lib/util/type-checks-basic.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 import {createWebsocketPromisifier} from '../lib/websocket-promisifier.js';
@@ -28,15 +31,12 @@ import {createTestConnection} from './_websocket-connection.js';
 
 type CommServerExports = typeof import('./_communication-server.js');
 
-// eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
-declare var WorkerGlobalScope: any;
-
 // The SHA-256 of a zero-length file is this constant
 const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
 let CommunicationServer: undefined | CommServerExports;
 
-start({types: ['error']});
+// start({types: ['error']});
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + new Date().getTime().toString(36);
@@ -45,7 +45,12 @@ const MESSAGE_TYPES = {
     GET_OBJECT: 2,
     DO_MATH: 3,
     DO_NOTHING: 4,
-    WAIT: 5
+    WAIT: 5,
+    ERROR1: 6,
+    ERROR2: 7,
+    ERROR3: 8,
+    ERROR4: 9,
+    ERROR5: 10
 } as const;
 
 async function createObjects() {
@@ -139,6 +144,30 @@ async function wait(t: number) {
     await PromiseUtils.wait(t);
 }
 
+function error1(): never {
+    throw new Error('Something is very wrong');
+}
+
+async function error2(): Promise<void> {
+    // Non-existing file read attempt
+    await readUTF8TextFile('ö'.repeat(24));
+}
+
+function error3(): void {
+    convertMicrodataToObject('NOT AN OBJECT');
+}
+
+async function error4(): Promise<void> {
+    const err = new Error('Custom error creation') as Error & {code: string};
+    err.name = 'CustomError';
+    err.code = 'CE-CODE-TEST';
+    throw err;
+}
+
+async function error5(id: number): Promise<void> {
+    throw new TypeError(`Unrecognized id: ${id}`);
+}
+
 describe('WebSocket promisifier and Streams tests', () => {
     let WS1: WebsocketPromisifierAPI;
     let WS2: WebsocketPromisifierAPI;
@@ -181,6 +210,11 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS2.addService(MESSAGE_TYPES.DO_MATH, doMath);
         WS2.addService(MESSAGE_TYPES.DO_NOTHING, doNothing);
         WS2.addService(MESSAGE_TYPES.WAIT, wait);
+        WS2.addService(MESSAGE_TYPES.ERROR1, error1);
+        WS2.addService(MESSAGE_TYPES.ERROR2, error2);
+        WS2.addService(MESSAGE_TYPES.ERROR3, error3);
+        WS2.addService(MESSAGE_TYPES.ERROR4, error4);
+        WS2.addService(MESSAGE_TYPES.ERROR5, error5);
 
         WS1.promise.catch(err => {
             console.log('Client #1 close event:', err.code, '"' + err.message + '"');
@@ -270,6 +304,95 @@ describe('WebSocket promisifier and Streams tests', () => {
     it('should work with a server function that returns nothing', async () => {
         const result = await WS1.send(MESSAGE_TYPES.DO_NOTHING);
         expect(result).to.equal(undefined);
+    });
+
+    it('should return error from the remote server function (1)', async () => {
+        try {
+            await WS1.send(MESSAGE_TYPES.ERROR1);
+            expect(true).to.be.false;
+        } catch (err) {
+            expect(isObject(err)).to.be.true;
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('Error');
+            expect(err.cause.message).to.equal('Something is very wrong');
+            expect(err.cause.code).to.be.undefined;
+        }
+    });
+
+    it('should return error from the remote server function (2)', async () => {
+        try {
+            await WS1.send(MESSAGE_TYPES.ERROR2);
+            expect(true).to.be.false;
+        } catch (err) {
+            expect(isObject(err)).to.be.true;
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('FileNotFoundError');
+            expect(err.cause.message).to.equal(
+                'SB-READ2: File not found: öööööööööööööööööööööööö [objects]'
+            );
+            expect(err.cause.code).to.equal('SB-READ2');
+        }
+    });
+
+    it('should return error from the remote server function (3)', async () => {
+        try {
+            await WS1.send(MESSAGE_TYPES.ERROR3);
+            expect(true).to.be.false;
+        } catch (err) {
+            expect(isObject(err)).to.be.true;
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('Error');
+            expect(err.cause.message).to.equal(
+                'M2O-PH1: This does not look like valid ONE microdata (isIdObj is false): NOT AN OBJECT'
+            );
+            expect(err.cause.code).to.equal('M2O-PH1');
+        }
+    });
+
+    it('should return error from the remote server function (4)', async () => {
+        try {
+            await WS1.send(MESSAGE_TYPES.ERROR4);
+            expect(true).to.be.false;
+        } catch (err) {
+            expect(isObject(err)).to.be.true;
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('CustomError');
+            expect(err.cause.message).to.equal('Custom error creation');
+            expect(err.cause.code).to.equal('CE-CODE-TEST');
+        }
+    });
+
+    it('should return error from the remote server function (5)', async () => {
+        try {
+            await WS1.send(MESSAGE_TYPES.ERROR5, 42);
+            expect(true).to.be.false;
+        } catch (err) {
+            expect(isObject(err)).to.be.true;
+            expect(err.name).to.equal('WebsocketRequestError');
+            expect(err.message).to.equal(
+                'WSRQ-JRMH1: Remote websocket function returned an error (see "cause" property)'
+            );
+            expect(err.code).to.equal('WSRQ-JRMH1');
+            expect(err.cause.name).to.equal('TypeError');
+            expect(err.cause.message).to.equal('Unrecognized id: 42');
+            expect(err.cause.code).to.be.undefined;
+        }
     });
 
     it('should pass a load test with lots of parallel requests and streams', async function test1() {
