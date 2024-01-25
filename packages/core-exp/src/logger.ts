@@ -8,7 +8,7 @@
 /**
  * This module attaches to the global MessageBus and after start attaches to all events of the types
  * "debug", "log", "alert" and "error". It uses regular `console.log()` statements but adds
- * colorization for each message type. It was made for nodejs and browser console environments.
+ * colorization for each message type. It was made for Node.js and browser console environments.
  *
  * Defines a static namespace object. By using this object the destination of the log can easily
  * be changed. It also supports severity levels, and for production COLOR lower level calls to
@@ -261,7 +261,7 @@ export function start({
 }
 
 /**
- * Disconnect all log callbacks on the message busses.
+ * Disconnect all log callbacks on the message buses.
  */
 export function stop(): void {
     MessageBus.send('log', 'Logger stopped.');
