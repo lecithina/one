@@ -267,7 +267,7 @@ export async function mergeCRDTData<T extends OneCrdtObjectTypes>(
 
         try {
             latestVersion = await getCrdtAndMetaObjectByIdHash(versionIdHash);
-        } catch (ignore) {
+        } catch (_) {
             latestVersion = {
                 data: undefined,
                 metadata: {

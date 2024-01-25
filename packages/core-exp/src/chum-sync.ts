@@ -59,7 +59,6 @@
  * @module
  */
 
-import {MESSAGE_TYPES} from './chum-base.js';
 import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
 import {createError} from './errors.js';
@@ -71,10 +70,8 @@ import {storeVersionedObject} from './storage-versioned-objects.js';
 import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
-import {createTrackingPromise, retry, timeout} from './util/promise.js';
 import type {SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
-import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
 
 /**
  * @typedef {object} ChumSyncOptions
@@ -88,15 +85,7 @@ import {UNKNOWN_SERVICE_MSG_START} from './websocket-request-handler.js';
  * @property {string} localInstanceName - Name of local instance
  * @property {string} remoteInstanceName - Name of remote instance
  * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
- * @property {number} maxNotificationDelay - When `keepRunning` is true and the full
- * synchronization is over, what should be the maximum delay between new accessible objects
- * being created and notification events sent to us? The remote instance is going to collect all
- * new accessible hashes and only sends them after waiting for this many milliseconds. If there
- * are a lot of new hashes, exceeding a hard-coded threshold, it sends them right away though.
- * If you require fast notifications about rare new-accessible-object events you can set the
- * delay low (*1 ms is the minimum*), if it is not urgent you can set the delay higher and let
- * the remote exporter accumulate more hashes. The delay does not have to be higher than a few
- * seconds, because it will make less and less of a difference very quickly with increasing values.
+ * @property {number} [pollInterval=5000] - KeepRunning interval between polls (in ms)
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -106,7 +95,7 @@ export interface ChumSyncOptions {
     localInstanceName: string;
     remoteInstanceName: string;
     keepRunning?: boolean;
-    maxNotificationDelay?: number;
+    pollInterval?: number;
     disableImporter?: boolean;
     disableExporter?: boolean;
 }
@@ -122,13 +111,6 @@ export interface ChumApi {
 }
 
 const MessageBus = createMessageBus('chum-sync');
-
-/**
- * Exchanged at the beginning of the Chum protocol. If versions of im- and exporter of both
- * nodes donÄt match the chum exchange will be aborted with an error.
- * @type {number}
- */
-export const PROTOCOL_VERSION = 6;
 
 // FOR TESTS ONLY
 // export function setProtocolVersion(v: number): void {
@@ -156,50 +138,6 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
     );
 }
 
-async function checkProtocolVersions(connection: WebsocketPromisifierAPI): Promise<void> {
-    // Tracks if our own exported version check service function was called by the remote chum-sync.
-    const remotePerformedVersionCheck = createTrackingPromise<void>();
-
-    connection.addService(MESSAGE_TYPES.VERSION_CHECK, (): number => {
-        remotePerformedVersionCheck.resolve();
-        return PROTOCOL_VERSION;
-    });
-
-    // This requires the other side's chum-sync to be started at around the same time, the
-    // retry() is to work around any differences in timing and is a kind of polling mechanism.
-    const remoteVersion = await retry(() => connection.send(MESSAGE_TYPES.VERSION_CHECK), {
-        delay: 300,
-        retries: 15,
-        shouldRetry: (err: Error) => err.message.startsWith(UNKNOWN_SERVICE_MSG_START)
-    });
-
-    // A full second AFTER our version check request either timed out or was successful, meaning
-    // the other side is at about the same point (i.e. right here in the code), should be more
-    // than enough to give the other side's chum-sync time to make its own version check request
-    // and to have it answered.
-    // The timeout is for when we connect to clients that don't send a version check request, in
-    // that case our own service function (just above) would never get called, and the promise
-    // would never resolve.
-    await timeout(1000, remotePerformedVersionCheck.promise);
-
-    connection.removeService(MESSAGE_TYPES.VERSION_CHECK);
-
-    if (remoteVersion !== PROTOCOL_VERSION) {
-        MessageBus.send(
-            'alert',
-            `[${connection.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
-        );
-
-        // Caught by one.models, which also closes the connection when the chum ends with a
-        // rejected promise.
-        throw createError('CS-MISMATCH', {
-            connId: connection.connId,
-            local: PROTOCOL_VERSION,
-            remote: remoteVersion
-        });
-    }
-}
-
 /**
  * @private
  * @param {ChumSyncOptions} options - An object with options
@@ -216,6 +154,7 @@ async function init(
         localInstanceName,
         remoteInstanceName,
         keepRunning = false,
+        pollInterval = 5000,
         disableImporter = false,
         disableExporter = false
     }: ChumSyncOptions,
@@ -235,8 +174,6 @@ async function init(
     connection.promise
         .then(() => MessageBus.send('log', `[${connection.connId}] CONECTION CLOSED`))
         .catch(err => MessageBus.send('alert', `[${connection.connId}] CONECTION CLOSED ERR`, err));
-
-    await checkProtocolVersions(connection);
 
     // Tp get the exact same Chum ID on both sides we order ID properties "instance" (name) and
     // "person" in the same way on both sides. Of course, this means the position in the tuple
@@ -291,6 +228,7 @@ async function init(
         : createChumImporter({
               ws: connection,
               keepRunning,
+              pollInterval,
               onFirstSync: events.onFullSync.dispatch,
               onBlobSaved: hash => chumObj.BtoABlob.push(hash),
               onClobSaved: hash => chumObj.BtoAClob.push(hash),
@@ -302,7 +240,21 @@ async function init(
     try {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE`);
         await Promise.all([exporterPromise, importerPromise]);
+
+        connection.close(
+            `Chum ended [${connection.connId}] normally. Error count ${chumObj.errors.length}`
+        );
+
+        MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
     } catch (err) {
+        connection.close(`Chum ended [${connection.connId}] with error: ${err}`);
+
+        MessageBus.send(
+            'log',
+            `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE WITH ERRORS`,
+            err
+        );
+
         // POLICY DECISION
         // If nothing was transferred, yet we don't bother writing a Chum object. As soon as
         // something was transferred we have to log it though, i.e. we write a Chum object and
@@ -312,17 +264,6 @@ async function init(
             throw err;
         }
     } finally {
-        MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE - DONE`);
-
-        // If it is not closed yet, close it. We expect to need this for the case when
-        // keepRunning is false, and we complete a full synchronization on both sides, i.e. both
-        // exporter and importer are done (their promises resolved but the websocket connection
-        // still is there). This function is synchronous, its possibly asynchronous effect is
-        // reflected by the websocket connection's tracking promise.
-        connection.close(
-            `Chum ended - connId [${connection.connId}], errors: [${chumObj.errors.length}]`
-        );
-
         try {
             chumObj.statistics = await connection.promise;
         } catch (err) {

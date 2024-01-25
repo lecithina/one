@@ -12,7 +12,6 @@
 
 import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 
-import type {GetAccessibleRootsOptions} from './chum-base.js';
 import {MESSAGE_TYPES} from './chum-base.js';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
 import {mergeCRDTData} from './crdt.js';
@@ -32,6 +31,7 @@ import type {
     OneVersionedObjectTypes
 } from './recipes.js';
 import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
+import {CREATION_STATUS} from './storage-base-common.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
 import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
@@ -48,7 +48,7 @@ import {parseChildren} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
-import {isIdObjMicrodata} from './util/object.js';
+import {calculateIdHashOfObj, isIdObjMicrodata} from './util/object.js';
 import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isFileCreationResult} from './util/type-checks.js';
@@ -66,6 +66,7 @@ export class ExporterClient {
     private readonly services: Array<[number, AnyFunction]>;
 
     onError?: (err: Error) => void;
+    onDisconnect?: (err?: unknown) => void;
     onBlobStored?: (hash: SHA256Hash<BLOB>) => void;
     onClobStored?: (hash: SHA256Hash<CLOB>) => void;
     onObjectStored?: (hash: SHA256Hash) => void;
@@ -87,6 +88,15 @@ export class ExporterClient {
             this.onError && this.onError(error);
         });
 
+        this.ws.promise.then(
+            () => {
+                this.onDisconnect && this.onDisconnect();
+            },
+            err => {
+                this.onDisconnect && this.onDisconnect(err);
+            }
+        );
+
         for (const [serviceId, serviceFn] of this.services) {
             this.ws.addService(serviceId, serviceFnErrorWrapper(serviceFn.bind(this)));
         }
@@ -98,14 +108,12 @@ export class ExporterClient {
         }
     }
 
-    async sendFin(): Promise<void> {
-        await this.ws.send(MESSAGE_TYPES.FIN);
+    async getProtocolVersion(): Promise<unknown> {
+        return this.ws.send(MESSAGE_TYPES.GET_PROTOCOL_VERSION);
     }
 
-    async getAccessibleRoots(options?: GetAccessibleRootsOptions): Promise<AccessibleObject[]> {
-        return parseAccessibleObjects(
-            await this.ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, options)
-        );
+    async getAccessibleRoots(): Promise<AccessibleObject[]> {
+        return parseAccessibleObjects(await this.ws.send(MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS));
     }
 
     async getObjectChildren(hash: SHA256Hash): Promise<ChildObject[]> {
@@ -200,10 +208,16 @@ export class ExporterClient {
         // CRDT Case
         if (isCrdtObject(obj)) {
             // Request the CRDT metaobject and write the merged result in the version map
-            const metaObj = await this.fetchCrdtMetaObject(
-                hash as SHA256Hash<typeof obj>,
-                obj.$type$
-            );
+            let metaObj;
+
+            try {
+                metaObj = await this.fetchCrdtMetaObject(
+                    hash as SHA256Hash<typeof obj>,
+                    obj.$type$
+                );
+            } catch (e) {
+                this.onError && this.onError(e);
+            }
 
             // We need to do this without any chum interaction in between, because it is
             // imperative, that either both writes happen, or none. This is not completely
@@ -214,20 +228,31 @@ export class ExporterClient {
                 microdata,
                 hash as SHA256Hash<OneVersionedObjectTypes>
             );
-            const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
 
-            // Create a fake object creation result
-            // The object was written with the specified hash, but it was not added to the
-            // version map with the specified id hash. Instead, the new version was written with
-            // a different hash (merge result). But we have to return it like this, so that
-            // the AtoB and BtoA lists are equal on both sides.
-            result = {
-                obj: obj,
-                hash: objHash,
-                idHash: metaObjResult.idHash,
-                status: metaObjResult.status,
-                timestamp: metaObjResult.timestamp
-            };
+            if (metaObj) {
+                const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
+
+                // Create a fake object creation result
+                // The object was written with the specified hash, but it was not added to the
+                // version map with the specified id hash. Instead, the new version was written with
+                // a different hash (merge result). But we have to return it like this, so that
+                // the AtoB and BtoA lists are equal on both sides.
+                result = {
+                    obj: obj,
+                    hash: objHash,
+                    idHash: metaObjResult.idHash,
+                    status: metaObjResult.status,
+                    timestamp: metaObjResult.timestamp
+                };
+            } else {
+                result = {
+                    obj: obj,
+                    hash: objHash,
+                    idHash: await calculateIdHashOfObj(obj),
+                    status: CREATION_STATUS.NEW,
+                    timestamp: 0
+                };
+            }
         } else if (isVersionedObject(obj)) {
             result = await storeVersionedObjectWithMicrodata(
                 obj,
@@ -366,6 +391,15 @@ export class ExporterClient {
         const result = await this.fetchBLOBorCLOB(hash, true);
         this.onClobStored && this.onClobStored(result.hash);
         return result;
+    }
+
+    /**
+     * Signals the exporter, that it is no longer needed.
+     *
+     * @returns {Promise<void>}
+     */
+    async sendFin(): Promise<void> {
+        await this.ws.send(MESSAGE_TYPES.FIN);
     }
 
     private async fetchCrdtMetaObject<T extends OneCrdtObjectTypes>(

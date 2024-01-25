@@ -113,7 +113,8 @@ async function emptyChum(opts: BobChumOptions = {}): Promise<VersionedObjectResu
             bobInstanceName === undefined ? CONFIGURATION.bob.instance.name : bobInstanceName,
         remoteInstanceName:
             aliceInstanceName === undefined ? CONFIGURATION.alice.instance.name : aliceInstanceName,
-        keepRunning: keepRunning === undefined ? false : keepRunning
+        keepRunning: keepRunning === undefined ? false : keepRunning,
+        pollInterval: 200
     } as ChumSyncOptions;
 
     return startTestChum(initialChumObj).promise;
@@ -130,7 +131,7 @@ async function onGoingChum(): Promise<VersionedObjectResult<Chum>> {
         localInstanceName: CONFIGURATION.bob.instance.name,
         remoteInstanceName: CONFIGURATION.alice.instance.name,
         keepRunning: true,
-        maxNotificationDelay: 20
+        pollInterval: 200
     }).promise;
 }
 
