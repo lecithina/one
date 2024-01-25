@@ -38,9 +38,6 @@ import type {ElementType} from './util/type-checks.js';
 
 const MessageBus = createMessageBus('logger');
 
-// eslint-disable-next-line no-var,@typescript-eslint/no-unused-vars
-declare var WorkerGlobalScope: any;
-
 /**
  * A selection of colors and text effects for console output.
  *
@@ -255,7 +252,7 @@ export function start({
     printTimestamp = includeTimestamp;
 
     for (const type of types) {
-        const fn: MessageHandlerCb = (src, ...messages): void => log(type, src, messages);
+        const fn: MessageHandlerCb = (src, ...messages) => log(type, src, messages);
         MessageBus.on(type, fn);
         disconnectLogCallbacks.push(MessageBus.remove.bind(null, type, fn));
     }
