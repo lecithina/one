@@ -151,7 +151,7 @@ export async function mergeNewVersion(
                 ).length === 0
         );
 
-        const depth = Math.max(...remainingNodes.map(n => n.depth));
+        const depth = Math.max(...remainingNodes.map(n => n.depth)) + 1;
         const remainingNodeHashes = remainingNodes.map(n => n.hash);
 
         remainingNodeHashes.sort();
