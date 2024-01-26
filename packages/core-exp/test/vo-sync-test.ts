@@ -136,7 +136,7 @@ describe('CRDT sychronous test suite', () => {
 
         await dumpTree(o1.obj.idHash);
 
-        const o4 = await storeNewVersion({
+        const _o4 = await storeNewVersion({
             $type$: 'Test$Optional',
             $versionHash$: o3.obj.node,
             id: 'id',
@@ -146,7 +146,7 @@ describe('CRDT sychronous test suite', () => {
 
         await dumpTree(o1.obj.idHash);
 
-        const o5 = await storeNewVersion({
+        const _o5 = await storeNewVersion({
             $type$: 'Test$Optional',
             $versionHash$: o2.obj.node,
             id: 'id',
