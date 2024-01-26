@@ -23,7 +23,7 @@ import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries} from '../lib/version-map-query.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 
-import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common.js';
+import {CONFIGURATION, SERVICE, startTestChum, waitForObject} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
 import * as StorageHelpers from './_helpers.js';
 
@@ -160,6 +160,7 @@ async function startBob(): Promise<void> {
         SERVICE.checkExistence,
         reportErrorAndRethrow((data: unknown) => exists(ensureHash(data)))
     );
+    aliceConnection.addService(SERVICE.waitForObject, reportErrorAndRethrow(waitForObject));
     aliceConnection.addService(SERVICE.createObj, reportErrorAndRethrow(StorageHelpers.createObj));
     aliceConnection.addService(
         SERVICE.getAllVersionMapEntries,
