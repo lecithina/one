@@ -9,7 +9,6 @@ import {start} from '../lib/logger.js';
 import {getCurrentVersionHead, storeNewVersion} from '../lib/newStorage.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-import {mergeObjects} from '../lib/util/mergeObjects.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
 import {getChild, VersionTree} from '../lib/util/VersionTree.js';
