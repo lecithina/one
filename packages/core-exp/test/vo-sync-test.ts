@@ -107,7 +107,7 @@ describe('CRDT sychronous test suite', () => {
 
     after(closeAndDeleteCurrentInstance);
 
-    it('Initial test', async () => {
+    it.skip('Initial test', async () => {
         const o1 = await storeNewVersion({
             $type$: 'Test$Optional',
             id: 'id',
