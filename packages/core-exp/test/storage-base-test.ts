@@ -14,7 +14,7 @@ import {
     initInstance
 } from '../lib/instance.js';
 import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import * as ObjectRecipes from '../lib/object-recipes.js';
 import type {BLOB, PersonId, Recipe} from '../lib/recipes.js';
 import {
@@ -61,8 +61,6 @@ import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
 import {RECIPES as TEST_RECIPES} from './_register-types.js';
 
-start({types: ['error']});
-
 function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
     if (buf1.byteLength !== buf2.byteLength) {
         return false;
@@ -81,8 +79,15 @@ function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
 }
 
 describe('Storage base test', () => {
-    before(async () => await StorageTestInit.init());
-    after(() => StorageTestInit.remove());
+    before(async () => {
+        startLogger({types: ['error']});
+        await StorageTestInit.init();
+    });
+
+    after(async () => {
+        await StorageTestInit.remove();
+        stopLogger();
+    });
 
     it('should create FIRST-RUN bootstrap files', async () => {
         const ownerId: PersonId = {

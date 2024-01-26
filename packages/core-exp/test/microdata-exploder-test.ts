@@ -3,7 +3,7 @@
 import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {explode} from '../lib/microdata-exploder.js';
 import {escapeForHtml} from '../lib/object-to-microdata.js';
 import type {BLOB, Person, Recipe} from '../lib/recipes.js';
@@ -19,8 +19,6 @@ import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$Matryoschka} from './_register-types.js';
-
-start({includeInstanceName: true, types: ['error']});
 
 /**
  * Reads a binary file in its entirety and returns it as Base64 encoded string.
@@ -229,6 +227,8 @@ describe('Microdata Exploder tests', () => {
     // to storage. Replace the replacement with the original in after().
     // eslint-disable-next-line no-console
     before(async () => {
+        startLogger({includeInstanceName: true, types: ['error']});
+
         await StorageTestInit.init({initialRecipes: [MiniProfileRecipe]});
 
         [_person1, _person2, _person3, email] = await createTestObjects();
@@ -342,7 +342,10 @@ describe('Microdata Exploder tests', () => {
         );
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
         const planResults = await explode(emailImploded);

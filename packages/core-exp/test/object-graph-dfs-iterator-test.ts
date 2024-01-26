@@ -3,7 +3,7 @@
 import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {ID_LINK_ITERATION} from '../lib/object-graph-bottom-up-iterator.js';
 import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
 import type {BLOB, CLOB, HashTypes} from '../lib/recipes.js';
@@ -18,8 +18,6 @@ import {getNthVersionMapHash} from '../lib/version-map-query.js';
 
 import {init} from './_helpers.js';
 import type {OneTest$VersionedReferenceTest} from './_register-types.js';
-
-start({types: ['error']});
 
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
@@ -338,6 +336,8 @@ describe('Object graph DFS iterator test', () => {
     }
 
     before(async () => {
+        startLogger({types: ['error']});
+
         await init();
 
         const {blobs, clobs, objs} = await createTestObjects();
@@ -388,7 +388,10 @@ describe('Object graph DFS iterator test', () => {
         });
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it('Should ignore duplicates and not iterate ID links', async () => {
         const rootIdHash = await calculateIdHashOfObj({

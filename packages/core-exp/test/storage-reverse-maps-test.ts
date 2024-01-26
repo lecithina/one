@@ -3,7 +3,7 @@
 import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {extractIdObject} from '../lib/microdata-to-id-hash.js';
 import {ensureValidTypeName} from '../lib/object-recipes.js';
 import type {BLOB} from '../lib/recipes.js';
@@ -33,8 +33,6 @@ import {getAllVersionMapEntries} from '../lib/version-map-query.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
-
-start({types: ['error']});
 
 async function createTestObjects(): Promise<
     [
@@ -138,8 +136,15 @@ receptive fields are required.</p>
 }
 
 describe('Storage reverse map test', () => {
-    before(() => StorageTestInit.init());
-    after(closeAndDeleteCurrentInstance);
+    before(async () => {
+        startLogger({types: ['error']});
+        await StorageTestInit.init();
+    });
+
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it('should create cross-referencing versioned and unversioned objects and reverse maps"', async () => {
         const filesBefore = new Set(await listAllObjectHashes());

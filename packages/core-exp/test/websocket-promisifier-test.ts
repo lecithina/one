@@ -10,7 +10,6 @@
 import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-// import {start} from '../lib/logger.js';
 import {convertMicrodataToObject} from '../lib/microdata-to-object.js';
 import type {SimpleReadStream} from '../lib/storage-base-common.js';
 import {storeArrayBufferAsBlob, storeUTF8Clob} from '../lib/storage-blob.js';
@@ -35,8 +34,6 @@ type CommServerExports = typeof import('./_communication-server.js');
 const ZERO_LENGTH_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
 let CommunicationServer: undefined | CommServerExports;
-
-// start({types: ['error']});
 
 // Unique ID for the comm.server group in case the comm.server is used by more than one instance
 const UUID = Math.random().toString(36).substring(2) + new Date().getTime().toString(36);
@@ -178,6 +175,8 @@ describe('WebSocket promisifier and Streams tests', () => {
     const connectionPartner = 'tests-' + UUID;
 
     before(async () => {
+        // startLogger({types: ['error']});
+
         // THIS IS WRITTEN IN THIS CONVOLUTED WAY to prevent SystemJS (browser) from trying to load
         // those modules when it looks for imported modules with static parsing. The comm.server has to
         // be started manually on localhost:8000 when running this test on the browser.
@@ -185,8 +184,8 @@ describe('WebSocket promisifier and Streams tests', () => {
         CommunicationServer = isBrowser ? undefined : await import(commServerModule);
 
         if (CommunicationServer !== undefined) {
-            CommunicationServer.stop();
-            CommunicationServer.start({silent: true});
+            CommunicationServer.stopCommServer();
+            CommunicationServer.startCommServer({silent: true});
         }
 
         await StorageTestInit.init();
@@ -230,12 +229,13 @@ describe('WebSocket promisifier and Streams tests', () => {
         WS2.close();
     });
 
-    after(() => {
+    after(async () => {
         if (CommunicationServer !== undefined) {
-            CommunicationServer.stop();
+            CommunicationServer.stopCommServer();
         }
 
-        return closeAndDeleteCurrentInstance();
+        await closeAndDeleteCurrentInstance();
+        // stopLogger();
     });
 
     it('should have created a WS object for clients 1 and 2', () => {

@@ -8,7 +8,7 @@
 import {createAccess} from '../lib/access.js';
 import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import type {Chum, Instance, Person} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
@@ -28,10 +28,6 @@ import {createWsPromiObj} from './_chum-test-create-ws.js';
 import * as StorageHelpers from './_helpers.js';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
-
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
-start({includeInstanceName: true, types: ['error']});
 
 // setProtocolVersion(3);
 
@@ -193,6 +189,12 @@ process.on('exit', () => {
     if (aliceConnection !== undefined) {
         aliceConnection.close();
     }
+
+    stopLogger();
 });
+
+// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
+// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
+startLogger({includeInstanceName: true, types: ['error']});
 
 startBob().catch(err => console.error(err));

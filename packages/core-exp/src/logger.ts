@@ -239,7 +239,7 @@ const disconnectLogCallbacks: Array<() => void> = [];
  * subscribe to for logging? If none are provided subscribe to the four default log message types.
  * @returns {undefined} Returns nothing
  */
-export function start({
+export function startLogger({
     includeInstanceName = false,
     includeTimestamp = false,
     types = LOG_LEVELS
@@ -263,7 +263,7 @@ export function start({
 /**
  * Disconnect all log callbacks on the message buses.
  */
-export function stop(): void {
+export function stopLogger(): void {
     MessageBus.send('log', 'Logger stopped.');
 
     for (const disconnectLogCallback of disconnectLogCallbacks) {

@@ -3,7 +3,7 @@
 import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import * as MicrodataImploder from '../lib/microdata-imploder.js';
 import {convertObjToMicrodata, escapeForHtml} from '../lib/object-to-microdata.js';
 import type {Group, Person} from '../lib/recipes.js';
@@ -24,8 +24,6 @@ import type {
     OneTest$NestedReferenceTest,
     OneTest$UnversionedReferenceTest
 } from './_register-types.js';
-
-start({includeInstanceName: true, types: ['error']});
 
 async function createTestObjects(): Promise<
     [
@@ -197,6 +195,8 @@ describe('Microdata Imploder tests', () => {
     // to storage. Replace the replacement with the original in after().
     // eslint-disable-next-line no-console
     before(async () => {
+        startLogger({includeInstanceName: true, types: ['error']});
+
         await init();
 
         [person1, person2, person3, email, imploder, group, ref] = await createTestObjects();
@@ -250,7 +250,10 @@ describe('Microdata Imploder tests', () => {
         });
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it('should find all Reference objects in a nested ONE object', async () => {
         const microdata1 = await readUTF8TextFile(email.hash);

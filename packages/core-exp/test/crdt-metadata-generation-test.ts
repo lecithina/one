@@ -9,7 +9,7 @@ import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes.js';
 import {storeVersionedObjectCRDT} from '../lib/crdt.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes.js';
 import type {Recipe} from '../lib/recipes.js';
 import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
@@ -18,8 +18,6 @@ import type {SHA256Hash} from '../lib/util/type-checks.js';
 
 import {checkLWWSetRecipeRules, checkORSetRecipeRules} from './_helpers-crdt.js';
 import * as StorageTestInit from './_helpers.js';
-
-start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -147,10 +145,14 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 
 describe('CRDT check if the metadata generation works.', () => {
     before(async () => {
+        startLogger({types: ['error']});
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it('should generate and register the right meta recipes', async () => {
         const generatedCrdtMetaRecipe: Recipe = generateCrdtMetaRecipe(
