@@ -30,6 +30,7 @@ export interface CbArgs<T> {
     valueType: ValueType;
     path: string;
     crdtAlgorithm: CrdtAlgorithm;
+    setValue: (i: number, value: T) => void;
 }
 
 /**
@@ -80,8 +81,7 @@ export interface Callbacks {
     /**
      * Iterate a map entry
      *
-     * @param {CbArgs<unknown[]>} args - You are allowed to change top level of the value array
-     *                                    in order to continue the iteration with different values.
+     * @param {CbArgs<unknown[]>} args
      * @param {string} args.key - key of map entry
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
@@ -95,8 +95,7 @@ export interface Callbacks {
     /**
      * Iterate an object property
      *
-     * @param {CbArgs<unknown[]>} args - You are allowed to change top level of the value array
-     *                                    in order to continue the iteration with different values.
+     * @param {CbArgs<unknown[]>} args
      * @param {string} args.propertyName - name of property
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
@@ -143,6 +142,9 @@ export async function iterateObjects<T extends OneObjectTypes>(
             iterateChildObjects: options ? options.iterateChildObjects : true,
             iterateChildIdObjects: options ? options.iterateChildIdObjects : true
         },
+        (i: number, value: unknown): void => {
+            objs[i] = value as T;
+        },
         false
     );
 }
@@ -183,6 +185,9 @@ export async function iterateIdObjects<T extends OneIdObjectTypes>(
             iterateChildObjects: options ? options.iterateChildObjects : true,
             iterateChildIdObjects: options ? options.iterateChildIdObjects : true
         },
+        (i: number, value: unknown): void => {
+            objs[i] = value as T;
+        },
         true
     );
 }
@@ -202,7 +207,8 @@ async function iterateRecipeValue(
     values: unknown[],
     path: string,
     cb: Callbacks,
-    p: Params
+    p: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     if (values.length === 0) {
         return;
@@ -212,7 +218,8 @@ async function iterateRecipeValue(
         values: values,
         valueType: recipeValue,
         path,
-        crdtAlgorithm: getCrdtAlgorithmOrDefault(p.crdtConfig.get(path), recipeValue.type)
+        crdtAlgorithm: getCrdtAlgorithmOrDefault(p.crdtConfig.get(path), recipeValue.type),
+        setValue
     };
 
     switch (recipeValue.type) {
@@ -229,10 +236,24 @@ async function iterateRecipeValue(
             cb.boolean && cb.boolean(cbArgs as CbArgs<boolean>);
             break;
         case 'referenceToObj':
-            await iterateReferenceToObjectValue(recipeValue, values as SHA256Hash[], path, cb, p);
+            await iterateReferenceToObjectValue(
+                recipeValue,
+                values as SHA256Hash[],
+                path,
+                cb,
+                p,
+                setValue
+            );
             break;
         case 'referenceToId':
-            await iterateReferenceToIdValue(recipeValue, values as SHA256IdHash[], path, cb, p);
+            await iterateReferenceToIdValue(
+                recipeValue,
+                values as SHA256IdHash[],
+                path,
+                cb,
+                p,
+                setValue
+            );
             break;
         case 'referenceToClob':
             cb.referenceToClob && cb.referenceToClob(cbArgs as CbArgs<SHA256Hash<CLOB>>);
@@ -241,16 +262,30 @@ async function iterateRecipeValue(
             cb.referenceToBlob && cb.referenceToBlob(cbArgs as CbArgs<SHA256Hash<BLOB>>);
             break;
         case 'map':
-            await iterateMapValue(recipeValue, values as Array<Map<string, unknown>>, path, cb, p);
+            await iterateMapValue(
+                recipeValue,
+                values as Array<Map<string, unknown>>,
+                path,
+                cb,
+                p,
+                setValue
+            );
             break;
         case 'bag':
-            await iterateBagValue(recipeValue, values as unknown[][], path, cb, p);
+            await iterateBagValue(recipeValue, values as unknown[][], path, cb, p, setValue);
             break;
         case 'array':
-            await iterateArrayValue(recipeValue, values as unknown[][], path, cb, p);
+            await iterateArrayValue(recipeValue, values as unknown[][], path, cb, p, setValue);
             break;
         case 'set':
-            await iterateSetValue(recipeValue, values as Array<Set<unknown>>, path, cb, p);
+            await iterateSetValue(
+                recipeValue,
+                values as Array<Set<unknown>>,
+                path,
+                cb,
+                p,
+                setValue
+            );
             break;
         case 'object':
             await iterateObjectValue(
@@ -259,6 +294,7 @@ async function iterateRecipeValue(
                 path,
                 cb,
                 p,
+                setValue,
                 false
             );
             break;
@@ -273,7 +309,8 @@ async function iterateReferenceToObjectValue(
     hashes: SHA256Hash[],
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     if (!params.iterateChildObjects) {
         cb.referenceToObj &&
@@ -284,7 +321,8 @@ async function iterateReferenceToObjectValue(
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(
                     params.crdtConfig.get(path),
                     'referenceToObj'
-                )
+                ),
+                setValue
             });
         return;
     }
@@ -298,6 +336,7 @@ async function iterateReferenceToObjectValue(
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj'),
+            setValue,
             objs
         });
 
@@ -316,7 +355,8 @@ async function iterateReferenceToIdValue(
     hashes: SHA256IdHash[],
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     if (!params.iterateChildIdObjects) {
         cb.referenceToId &&
@@ -327,7 +367,8 @@ async function iterateReferenceToIdValue(
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(
                     params.crdtConfig.get(path),
                     'referenceToId'
-                )
+                ),
+                setValue
             });
         return;
     }
@@ -341,6 +382,7 @@ async function iterateReferenceToIdValue(
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToId'),
+            setValue,
             objs
         });
 
@@ -360,6 +402,7 @@ async function iterateObjectValue(
     path: string,
     cb: Callbacks,
     params: Params,
+    setValue: (i: number, value: unknown) => void,
     idObject: boolean
 ): Promise<void> {
     cb.object &&
@@ -367,7 +410,8 @@ async function iterateObjectValue(
             values: objs,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object')
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object'),
+            setValue
         });
 
     for (const rawRule of recipeValue.rules) {
@@ -391,7 +435,14 @@ async function iterateObjectValue(
                     'objectProperty'
                 ),
                 propertyName: rule.itemprop,
-                optional: rule.optional === undefined ? false : rule.optional
+                optional: rule.optional === undefined ? false : rule.optional,
+                setValue: (i: number, value: unknown) => {
+                    if (value === undefined) {
+                        delete objs[i][rule.itemprop];
+                    } else {
+                        objs[i][rule.itemprop] = value;
+                    }
+                }
             });
 
         let hasValuesLeft = false;
@@ -413,7 +464,14 @@ async function iterateObjectValue(
                 values,
                 propPath,
                 cb,
-                params
+                params,
+                (i: number, value: unknown) => {
+                    if (value === undefined) {
+                        delete objs[i][rule.itemprop];
+                    } else {
+                        objs[i][rule.itemprop] = value;
+                    }
+                }
             );
         }
     }
@@ -424,14 +482,16 @@ async function iterateMapValue(
     maps: Array<Map<string, unknown>>,
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     cb.map &&
         cb.map({
             values: maps,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map')
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map'),
+            setValue
         });
 
     const keys = new Set<string>();
@@ -456,6 +516,13 @@ async function iterateMapValue(
                 valueType: recipeValue.value,
                 path: keyPath,
                 crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'mapEntry'),
+                setValue: (i: number, value: unknown) => {
+                    if (value === undefined) {
+                        maps[i].delete(key);
+                    } else {
+                        maps[i].set(key, value);
+                    }
+                },
                 key
             });
 
@@ -478,7 +545,14 @@ async function iterateMapValue(
                 values,
                 keyPath,
                 cb,
-                params
+                params,
+                (i: number, value: unknown) => {
+                    if (value === undefined) {
+                        maps[i].delete(key);
+                    } else {
+                        maps[i].set(key, value);
+                    }
+                }
             );
         }
     }
@@ -492,6 +566,7 @@ async function iterateMapValue(
  * @param {string} path
  * @param {Callbacks} cb
  * @param {Params} params
+ * @param {Function} setValue
  * @returns {Promise<void>}
  */
 async function iterateBagValue(
@@ -499,7 +574,8 @@ async function iterateBagValue(
     bags: unknown[][],
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     const iterate =
         cb.bag &&
@@ -507,7 +583,8 @@ async function iterateBagValue(
             values: bags,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'bag')
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'bag'),
+            setValue
         });
 
     await iterateValueArrays(
@@ -528,6 +605,7 @@ async function iterateBagValue(
  * @param {string} path
  * @param {Callbacks} cb
  * @param {Params} params
+ * @param {Function} setValue
  * @returns {Promise<void>}
  */
 async function iterateArrayValue(
@@ -535,7 +613,8 @@ async function iterateArrayValue(
     arrays: unknown[][],
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     const iterate =
         cb.array &&
@@ -543,7 +622,8 @@ async function iterateArrayValue(
             values: arrays,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'array')
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'array'),
+            setValue
         });
 
     await iterateValueArrays(
@@ -564,6 +644,7 @@ async function iterateArrayValue(
  * @param {string} path
  * @param {Callbacks} cb
  * @param {Params} params
+ * @param {Function} setValue
  * @returns {Promise<void>}
  */
 async function iterateSetValue(
@@ -571,7 +652,8 @@ async function iterateSetValue(
     sets: Array<Set<unknown>>,
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     const iterate =
         cb.set &&
@@ -579,7 +661,8 @@ async function iterateSetValue(
             values: sets,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'set')
+            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'set'),
+            setValue
         });
 
     await iterateValueArrays(
@@ -588,7 +671,15 @@ async function iterateSetValue(
         sparseMap(sets, v => [...v]),
         path,
         cb,
-        params
+        params,
+        (i, elementIndex, value) => {
+            // We do this weird thing, because we do not want to create a new set.
+            // Otherwise, the set that we passed to the cb.set callback would be a different one.
+            [...sets].forEach((v, j) => {
+                sets[i].delete(v);
+                sets[i].add(j === elementIndex ? value : v);
+            });
+        }
     );
 }
 
@@ -623,6 +714,9 @@ async function iterateReferenceValue(
             path,
             cb,
             params,
+            (i: number, value: unknown) => {
+                objs[i] = value as OneObjectTypes | OneIdObjectTypes;
+            },
             idObject
         );
     } else if (iterate === 'separate') {
@@ -636,6 +730,9 @@ async function iterateReferenceValue(
                 path,
                 cb,
                 params,
+                (index: number, value: unknown) => {
+                    objs[index] = value as OneObjectTypes | OneIdObjectTypes;
+                },
                 idObject
             );
         }
@@ -648,16 +745,17 @@ async function iterateValues(
     values: unknown[],
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     if (iterate === 'parallel') {
-        await iterateRecipeValue(valueType, values, path, cb, params);
+        await iterateRecipeValue(valueType, values, path, cb, params, setValue);
     } else if (iterate === 'separate') {
         // eslint-disable-next-line @typescript-eslint/no-for-in-array
         for (const i in values) {
             const newValues: unknown[] = [];
             newValues[i] = values[i];
-            await iterateRecipeValue(valueType, newValues, path, cb, params);
+            await iterateRecipeValue(valueType, newValues, path, cb, params, setValue);
         }
     }
 }
@@ -668,30 +766,47 @@ async function iterateValueArrays(
     arrays: unknown[][],
     path: string,
     cb: Callbacks,
-    params: Params
+    params: Params,
+    setValue?: (i: number, elementIndex: number, value: unknown) => void
 ): Promise<void> {
     if (iterate === 'parallel') {
         const lengths = sparseMap(arrays, v => v.length);
         const maxLength = Math.max(...lengths.filter(v => v !== undefined));
 
         for (let i = 0; i < maxLength; ++i) {
-            const valuePath = path + `.[${i}]`;
+            const valuePath = path + `.${i}`;
             await iterateRecipeValue(
                 valueType,
                 sparseMap(arrays, v => v[i]),
                 valuePath,
                 cb,
-                params
+                params,
+                (index, value) => {
+                    if (setValue) {
+                        setValue(index, i, value);
+                    } else {
+                        arrays[index][i] = value;
+                    }
+                }
             );
         }
     } else if (iterate === 'separate') {
         // eslint-disable-next-line @typescript-eslint/no-for-in-array
         for (const sparseIndex in arrays) {
             for (let i = 0; i < arrays[sparseIndex].length; ++i) {
-                const valuePath = path + `.[${i}]`;
+                const valuePath = path + `.${i}`;
                 const newValues: unknown[] = [];
                 newValues[sparseIndex] = arrays[sparseIndex][i];
-                await iterateRecipeValue(valueType, newValues, valuePath, cb, params);
+                await iterateRecipeValue(
+                    valueType,
+                    newValues,
+                    valuePath,
+                    cb,
+                    params,
+                    (index, value) => {
+                        arrays[index][i] = value;
+                    }
+                );
             }
         }
     }
