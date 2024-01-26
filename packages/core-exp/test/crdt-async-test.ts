@@ -14,13 +14,11 @@ import {expect} from 'chai';
 import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {storeVersionedObjectCRDT} from '../lib/crdt.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import type {Recipe} from '../lib/recipes.js';
 import {getObjectByIdObj} from '../lib/storage-versioned-objects.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -149,10 +147,14 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 
 describe('CRDT async test suite', () => {
     before(async () => {
+        startLogger({types: ['error']});
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it(
         'Should store 3rd version of CRDT with base hash of first version and check data has not' +

@@ -12,7 +12,7 @@ import type {SetAccessParam} from '../lib/access.js';
 import {createAccess} from '../lib/access.js';
 import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
 import {HashLinkType} from '../lib/object-to-microdata.js';
@@ -52,9 +52,7 @@ import type {
 } from './_register-types.js';
 import type {BobChumOptions} from './chum-sync-bob.js';
 
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
-start({includeInstanceName: true, types: ['error']});
+import type * as CommmServer from './_communication-server.js';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -62,7 +60,9 @@ const MessageBus = createMessageBus('test:chum-sync-alice');
 // those modules when it looks for imported modules with static parsing. The comm.server has to
 // be started manually on localhost:8000 when running this test on the browser.
 const commServerModule = './_communication-server.js';
-const CommunicationServer = isBrowser ? undefined : await import(commServerModule);
+const CommunicationServer: typeof CommmServer = isBrowser
+    ? undefined
+    : await import(commServerModule);
 
 /**
  * INCOMPLETE PICTURE: The actual graph below has several cross-links, it is NOT A TREE.
@@ -354,6 +354,10 @@ describe('ChumSync Alice tests', () => {
     // let instance;
 
     before(async () => {
+        // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
+        // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
+        startLogger({includeInstanceName: true, types: ['error']});
+
         MessageBus.send(
             'log',
             'TEST SETUP "BEFORE" (start and conect to comm-server, and tell it to spawn Bob)'
@@ -362,8 +366,8 @@ describe('ChumSync Alice tests', () => {
         await import(`../lib/system/load-${SYSTEM}.js`);
 
         if (CommunicationServer !== undefined) {
-            CommunicationServer.stop();
-            CommunicationServer.start({silent: true});
+            CommunicationServer.stopCommServer();
+            CommunicationServer.startCommServer({silent: true});
         }
 
         await wait(100);
@@ -376,17 +380,13 @@ describe('ChumSync Alice tests', () => {
     beforeEach(async () => {
         MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
 
-        try {
-            await Promise.all([
-                bobInit(),
-                init({
-                    email: CONFIGURATION.alice.initialDataObj.email,
-                    name: CONFIGURATION.alice.initialDataObj.instanceName
-                })
-            ]);
-        } catch (err) {
-            return MessageBus.send('error', err);
-        }
+        await Promise.all([
+            bobInit(),
+            init({
+                email: CONFIGURATION.alice.initialDataObj.email,
+                name: CONFIGURATION.alice.initialDataObj.instanceName
+            })
+        ]);
 
         const [alice, bob] = await Promise.all([
             storeVersionedObject(CONFIGURATION.alice.person),
@@ -1333,10 +1333,12 @@ describe('ChumSync Alice tests', () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
 
         if (CommunicationServer !== undefined) {
-            CommunicationServer.stop();
+            CommunicationServer.stopCommServer();
         }
 
         bobConnection.clearServices();
         bobConnection.close();
+
+        stopLogger();
     });
 });

@@ -6,7 +6,7 @@
  */
 
 import {closeInstance} from '../lib/instance.js';
-import {start as startLogger} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {
     ID_LINK_ITERATION,
     iterateGraphFromObjectBottomUp
@@ -20,9 +20,6 @@ import {humanReadablyByteCount, init, objWithNumberValuesToReadableStr} from './
 
 // const MessageBus = createMessageBus('test:chum-sync-alice');
 // const MessageBus = createMessageBus('test:chum-sync-alice');
-
-// startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
-startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 let reportInterval: undefined | NodeJS.Timeout;
 
@@ -130,6 +127,9 @@ async function run(): Promise<void> {
     // await iteratorTest('-large-shallow');
 }
 
+// startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
+startLogger({includeInstanceName: true, types: ['alert', 'error']});
+
 run()
     .then(console.log)
     .catch(err => {
@@ -138,4 +138,7 @@ run()
         }
 
         console.error(err);
+    })
+    .finally(() => {
+        stopLogger();
     });
