@@ -37,9 +37,9 @@ import {exists} from '../lib/system/storage-base.js';
 import {clone} from '../lib/util/clone-object.js';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
 import {wait} from '../lib/util/promise.js';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import {type SHA256Hash, type SHA256IdHash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
-import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common.js';
+import {CONFIGURATION, SERVICE, startTestChum, waitForObject} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
 import {createBlobsAndClobs} from './_create_blobs.js';
 import {createObj, errObjConverter, init} from './_helpers.js';
@@ -334,6 +334,13 @@ describe('ChumSync Alice tests', () => {
 
     async function bobCheckExistence(hash: SHA256Hash<HashTypes> | SHA256IdHash): Promise<boolean> {
         return (await bobConnection.send(SERVICE.checkExistence, hash)) as boolean;
+    }
+
+    async function bobWaitForObject(
+        hash: SHA256Hash<HashTypes> | SHA256IdHash,
+        maxWait: number = 5000
+    ): Promise<boolean> {
+        return (await bobConnection.send(SERVICE.waitForObject, hash, maxWait)) as boolean;
     }
 
     async function bobCreateObj<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
@@ -649,9 +656,7 @@ describe('ChumSync Alice tests', () => {
         // Give the chum sync some time to find and transfer the testObj
         // ##################################################################################
 
-        await wait(500);
-
-        const result1 = await bobCheckExistence(testPersonObjResult.hash);
+        const result1 = await bobWaitForObject(testPersonObjResult.hash);
 
         expect(result1).to.equal(true);
 
@@ -696,11 +701,9 @@ describe('ChumSync Alice tests', () => {
         // Give the chum sync some time to find and transfer the new objects
         // ##################################################################################
 
-        await wait(500);
-
         // CHECK ON BOB
 
-        const result2 = await bobCheckExistence(altVersionObjRes.hash);
+        const result2 = await bobWaitForObject(altVersionObjRes.hash);
 
         expect(result2).to.equal(true);
 
@@ -730,17 +733,15 @@ describe('ChumSync Alice tests', () => {
         // Give the chum sync some time to find and transfer the new objects
         // ##################################################################################
 
-        await wait(500);
-
         // CHECK ON ALICE
 
-        const result5_1 = await exists(person1Result.idHash as SHA256IdHash);
+        const result5_1 = await waitForObject(person1Result.idHash as SHA256IdHash);
         expect(result5_1).to.equal(true);
 
-        const result5 = await exists(person2Result.idHash as SHA256IdHash);
+        const result5 = await waitForObject(person2Result.idHash as SHA256IdHash);
         expect(result5).to.equal(true);
 
-        const result6 = await exists(email2Result.hash);
+        const result6 = await waitForObject(email2Result.hash);
         expect(result6).to.equal(true);
 
         // ##################################################################################
@@ -759,7 +760,7 @@ describe('ChumSync Alice tests', () => {
         // expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length
         // + 1);
 
-        await wait(500);
+        await wait(600);
 
         // ##################################################################################
         // THE END - Stop the synchronization
@@ -858,9 +859,8 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj
         // ##################################################################################
-        await wait(750);
 
-        expect(await bobCheckExistence(testPersonObjResult.hash)).to.equal(true);
+        expect(await bobWaitForObject(testPersonObjResult.hash)).to.equal(true);
 
         // ##################################################################################
         // CREATE CLOBs and BLOBs
@@ -888,15 +888,6 @@ describe('ChumSync Alice tests', () => {
             data: refs.blobs[0].hash
         } as OneTest$BlobAttachment);
 
-        await createAccess([
-            {
-                object: blobAttachmentRes.hash,
-                person: [bobIdRef],
-                group: [],
-                mode: SET_ACCESS_MODE.REPLACE
-            }
-        ]);
-
         const clobAttachmentRes = await createObj({
             $type$: 'OneTest$ClobAttachment',
             dataType: 'html',
@@ -904,6 +895,12 @@ describe('ChumSync Alice tests', () => {
         } as OneTest$ClobAttachment);
 
         await createAccess([
+            {
+                object: blobAttachmentRes.hash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            },
             {
                 object: clobAttachmentRes.hash,
                 person: [bobIdRef],
@@ -915,10 +912,11 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
         // Give the chum sync some time to find and transfer the altVersionObjRes
         // ##################################################################################
-        await wait(1500);
 
-        expect(await bobCheckExistence(clobAttachmentRes.hash)).to.equal(true);
-        expect(await bobCheckExistence(blobAttachmentRes.hash)).to.equal(true);
+        expect(await bobWaitForObject(clobAttachmentRes.hash)).to.equal(true);
+        expect(await bobWaitForObject(blobAttachmentRes.hash)).to.equal(true);
+
+        await wait(250);
 
         // ##################################################################################
         // THE END - Stop the synchronization
@@ -991,9 +989,8 @@ describe('ChumSync Alice tests', () => {
         // ##################################################################################
         // Give the chum sync some time to find and transfer the testObj which it shouldn't.
         // ##################################################################################
-        await wait(1000);
 
-        const result1 = await bobCheckExistence(testObjResult.hash);
+        const result1 = await waitForObject(testObjResult.hash, 1000);
 
         expect(result1).to.equal(false);
 
@@ -1199,10 +1196,8 @@ describe('ChumSync Alice tests', () => {
             })
         ).promise;
 
-        await wait(500);
-
         for (let i = 1; i < 1; i++) {
-            expect(await bobCheckExistence(testResInitial.hash)).to.equal(true);
+            expect(await waitForObject(testResInitial.hash)).to.equal(true);
         }
 
         const alice = await alicePromise;
