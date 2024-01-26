@@ -1,7 +1,7 @@
 /* eslint-disable no-await-in-loop,jsdoc/require-param-type,jsdoc/require-returns */
 import {createError} from '../errors.js';
 import {getIdObject} from '../storage-versioned-objects.js';
-import {iterateIdObject, iterateObject} from './iterate-object.js';
+import {iterateIdObjects, iterateObjects} from './iterate-objects.js';
 import {isHash} from './type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes} from '../recipes.js';
@@ -50,27 +50,27 @@ export async function determineChildren(
 
     const obj = typeof hashOrObj === 'string' ? await getObject(hashOrObj) : hashOrObj;
 
-    await iterateObject(
-        obj,
+    await iterateObjects(
+        [obj],
         {
             referenceToBlob(arg) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'blob', hash: arg.value});
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'blob', hash: arg.values[0]});
             },
             referenceToClob(arg) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'clob', hash: arg.value});
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
             },
             referenceToId(arg) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'id', hash: arg.value});
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
             },
-            referenceToObj(arg, _obj) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'object', hash: arg.value});
+            referenceToObj(arg) {
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
             }
         },
-        {iterateChildObjects}
+        {iterateChildObjects, iterateChildIdObjects: iterateChildObjects}
     );
 
     return [...childObjects.values()];
@@ -93,27 +93,27 @@ export async function determineChildrenForIdObject(
 
     const idObj = typeof idHashOrObj === 'string' ? await getIdObject(idHashOrObj) : idHashOrObj;
 
-    await iterateIdObject(
-        idObj,
+    await iterateIdObjects(
+        [idObj],
         {
             referenceToBlob(arg) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'blob', hash: arg.value});
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'blob', hash: arg.values[0]});
             },
             referenceToClob(arg) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'clob', hash: arg.value});
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
             },
             referenceToId(arg) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'id', hash: arg.value});
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
             },
-            referenceToObj(arg, _obj) {
-                childObjects.delete(arg.value);
-                childObjects.set(arg.value, {type: 'object', hash: arg.value});
+            referenceToObj(arg) {
+                childObjects.delete(arg.values[0]);
+                childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
             }
         },
-        {iterateChildObjects}
+        {iterateChildObjects, iterateChildIdObjects: iterateChildObjects}
     );
 
     return [...childObjects.values()];

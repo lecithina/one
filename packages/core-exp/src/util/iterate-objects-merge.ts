@@ -28,7 +28,7 @@ import type {VersionTree} from './VersionTree.js';
 /**
  * Arguments that all callbacks receive.
  */
-export interface StdArgs<T> {
+export interface CbArgs<T> {
     path: string;
     tree: ChildVersionTree<T, Transformation[]>;
     valueType: ValueType;
@@ -39,22 +39,22 @@ export interface StdArgs<T> {
  * Interface that must be implemented by the caller of iterateObjectsMerge.
  */
 export interface MergeCallbacks {
-    string(args: StdArgs<string>): string;
-    integer(args: StdArgs<number>): number;
-    number(args: StdArgs<number>): number;
-    boolean(args: StdArgs<boolean>): boolean;
-    referenceToObj(args: StdArgs<SHA256Hash>): ReferenceToObjectMergeResult;
-    referenceToId(args: StdArgs<SHA256IdHash>): SHA256IdHash;
-    referenceToClob(args: StdArgs<SHA256Hash<CLOB>>): SHA256Hash<CLOB>;
-    referenceToBlob(args: StdArgs<SHA256Hash<BLOB>>): SHA256Hash<BLOB>;
-    map(args: StdArgs<Map<string, unknown>>): Map<string, unknown>;
-    mapEntry(args: StdArgs<unknown>): OptionalValueMergeResult;
-    bag(args: StdArgs<unknown[]>): unknown[];
-    array(args: StdArgs<unknown[]>): unknown[];
-    set(args: StdArgs<Set<unknown>>): Set<unknown>;
-    object(args: StdArgs<Record<string, unknown>>): Record<string, unknown>;
-    objectProperty(args: StdArgs<unknown>): OptionalValueMergeResult;
-    stringifiable(args: StdArgs<string>): string;
+    string(args: CbArgs<string>): string;
+    integer(args: CbArgs<number>): number;
+    number(args: CbArgs<number>): number;
+    boolean(args: CbArgs<boolean>): boolean;
+    referenceToObj(args: CbArgs<SHA256Hash>): ReferenceToObjectMergeResult;
+    referenceToId(args: CbArgs<SHA256IdHash>): SHA256IdHash;
+    referenceToClob(args: CbArgs<SHA256Hash<CLOB>>): SHA256Hash<CLOB>;
+    referenceToBlob(args: CbArgs<SHA256Hash<BLOB>>): SHA256Hash<BLOB>;
+    map(args: CbArgs<Map<string, unknown>>): Map<string, unknown>;
+    mapEntry(args: CbArgs<unknown>): OptionalValueMergeResult;
+    bag(args: CbArgs<unknown[]>): unknown[];
+    array(args: CbArgs<unknown[]>): unknown[];
+    set(args: CbArgs<Set<unknown>>): Set<unknown>;
+    object(args: CbArgs<Record<string, unknown>>): Record<string, unknown>;
+    objectProperty(args: CbArgs<unknown>): OptionalValueMergeResult;
+    stringifiable(args: CbArgs<string>): string;
 }
 
 export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>(
@@ -90,7 +90,7 @@ async function iterateRecipeValueMerge(
 ): Promise<unknown> {
     const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type);
 
-    const cbArgs: StdArgs<unknown> = {
+    const cbArgs: CbArgs<unknown> = {
         path,
         valueType: recipeValue,
         tree: await params.tree.createTreeForSubPath(`${path}#${crdtAlgorithm.id}`),
@@ -99,41 +99,41 @@ async function iterateRecipeValueMerge(
 
     switch (recipeValue.type) {
         case 'string':
-            return cb.string(cbArgs as StdArgs<string>);
+            return cb.string(cbArgs as CbArgs<string>);
         case 'integer':
-            return cb.integer(cbArgs as StdArgs<number>);
+            return cb.integer(cbArgs as CbArgs<number>);
         case 'number':
-            return cb.number(cbArgs as StdArgs<number>);
+            return cb.number(cbArgs as CbArgs<number>);
         case 'boolean':
-            return cb.boolean(cbArgs as StdArgs<boolean>);
+            return cb.boolean(cbArgs as CbArgs<boolean>);
         case 'referenceToObj':
             return iterateReferenceToObjectMerge(recipeValue, path, cb, params);
         case 'referenceToId':
-            return cb.referenceToId(cbArgs as StdArgs<SHA256IdHash>);
+            return cb.referenceToId(cbArgs as CbArgs<SHA256IdHash>);
         case 'referenceToClob':
-            return cb.referenceToClob(cbArgs as StdArgs<SHA256Hash<CLOB>>);
+            return cb.referenceToClob(cbArgs as CbArgs<SHA256Hash<CLOB>>);
         case 'referenceToBlob':
-            return cb.referenceToBlob(cbArgs as StdArgs<SHA256Hash<BLOB>>);
+            return cb.referenceToBlob(cbArgs as CbArgs<SHA256Hash<BLOB>>);
         case 'map':
             if (crdtAlgorithm.algoType === 'OptionalValue') {
                 return iterateMapMerge(recipeValue, path, cb, params);
             } else {
-                return cb.map(cbArgs as StdArgs<Map<string, unknown>>);
+                return cb.map(cbArgs as CbArgs<Map<string, unknown>>);
             }
         case 'bag':
-            return cb.bag(cbArgs as StdArgs<unknown[]>);
+            return cb.bag(cbArgs as CbArgs<unknown[]>);
         case 'array':
-            return cb.array(cbArgs as StdArgs<unknown[]>);
+            return cb.array(cbArgs as CbArgs<unknown[]>);
         case 'set':
-            return cb.set(cbArgs as StdArgs<Set<unknown>>);
+            return cb.set(cbArgs as CbArgs<Set<unknown>>);
         case 'object':
             if (crdtAlgorithm.algoType === 'OptionalValue') {
                 return iterateObjectMerge(recipeValue, path, cb, params);
             } else {
-                return cb.object(cbArgs as StdArgs<Record<string, unknown>>);
+                return cb.object(cbArgs as CbArgs<Record<string, unknown>>);
             }
         case 'stringifiable':
-            return cb.stringifiable(cbArgs as StdArgs<string>);
+            return cb.stringifiable(cbArgs as CbArgs<string>);
         default:
             throw new Error('Found unexpected ValueType!');
     }

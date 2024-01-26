@@ -8,7 +8,7 @@ import {
 import {createMessageBus} from '../message-bus.js';
 import type {OneVersionedObjectTypeNames, VersionNode} from '../recipes.js';
 import type {VersionedObjectResult} from '../storage-versioned-objects.js';
-import type {StdArgs} from './iterate-objects-merge.js';
+import type {CbArgs} from './iterate-objects-merge.js';
 import {iterateObjectsMerge} from './iterate-objects-merge.js';
 import {calculateIdHashOfObj} from './object.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
@@ -113,7 +113,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
     };
 }
 
-function standardMerge<T extends OneDataTypes>(args: StdArgs<T>): T {
+function standardMerge<T extends OneDataTypes>(args: CbArgs<T>): T {
     MessageBus.send(
         'debug',
         `merge ${args.path} [${args.valueType.type}] with algorithm ${args.crdtAlgorithm.id}`
@@ -128,7 +128,7 @@ function standardMerge<T extends OneDataTypes>(args: StdArgs<T>): T {
     return args.crdtAlgorithm.merge(args.tree, args.valueType);
 }
 
-function optionalValueMerge(args: StdArgs<unknown>): OptionalValueMergeResult {
+function optionalValueMerge(args: CbArgs<unknown>): OptionalValueMergeResult {
     MessageBus.send(
         'debug',
         `merge ${args.path} [${args.valueType.type}] with algorithm ${args.crdtAlgorithm.id}`
