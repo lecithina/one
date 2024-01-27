@@ -684,6 +684,7 @@ async function iterateSetValue(
                 sets[i].delete(v);
                 sets[i].add(j === elementIndex ? value : v);
             });
+            params.onValueChange(path, i, value);
         }
     );
 }
@@ -794,6 +795,7 @@ async function iterateValueArrays(
                     } else {
                         arrays[index][i] = value;
                     }
+                    params.onValueChange(path, index, value);
                 }
             );
         }
@@ -812,6 +814,7 @@ async function iterateValueArrays(
                     params,
                     (index, value) => {
                         arrays[index][i] = value;
+                        params.onValueChange(path, index, value);
                     }
                 );
             }
