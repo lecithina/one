@@ -43,8 +43,11 @@ export interface IterateOptions {
      * then synchronous, but I do not know how to make functions sync/async based on a boolean
      * flag, so for now everything is async.
      */
-    iterateChildObjects: boolean;
-    iterateChildIdObjects: boolean;
+    iterateChildObjects?: boolean;
+    iterateChildIdObjects?: boolean;
+
+    // Called when a value was changed via the setValue callbacks
+    onValueChange?: (path: string, i: number, value: unknown) => void;
 }
 
 /**
@@ -119,34 +122,7 @@ export async function iterateObjects<T extends OneObjectTypes>(
     cb: Callbacks,
     options?: IterateOptions
 ): Promise<void> {
-    const types = new Set<OneObjectTypeNames>();
-
-    for (const obj of objs) {
-        if (obj !== undefined) {
-            types.add(obj.$type$);
-        }
-    }
-
-    if (types.size !== 1) {
-        throw new Error('All objects passed to iterateObjects need to be of same type');
-    }
-
-    const recipe = getRecipe([...types][0]);
-    await iterateObjectValue(
-        {type: 'object', rules: recipe.rule},
-        objs as unknown as Array<Record<string, unknown>>,
-        '',
-        cb,
-        {
-            crdtConfig: recipe.crdtConfig || new Map<string, string>(),
-            iterateChildObjects: options ? options.iterateChildObjects : true,
-            iterateChildIdObjects: options ? options.iterateChildIdObjects : true
-        },
-        (i: number, value: unknown): void => {
-            objs[i] = value as T;
-        },
-        false
-    );
+    await iterateAnyObjects(objs, cb, options || {}, false);
 }
 
 /**
@@ -162,6 +138,33 @@ export async function iterateIdObjects<T extends OneIdObjectTypes>(
     cb: Callbacks,
     options?: IterateOptions
 ): Promise<void> {
+    await iterateAnyObjects(objs, cb, options || {}, true);
+}
+
+// ######## Private API ########
+
+interface Params {
+    crdtConfig: Map<string, string>;
+    iterateChildObjects: boolean;
+    iterateChildIdObjects: boolean;
+    onValueChange: (path: string, i: number, value: unknown) => void;
+}
+
+/**
+ * Iterate over a single (id-)object and call the specified callbacks
+ *
+ * @param {T} objs
+ * @param {Callbacks} cb
+ * @param {IterateOptions} options
+ * @param {boolean} idObject
+ * @returns {Promise<void>}
+ */
+export async function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTypes>(
+    objs: T[],
+    cb: Callbacks,
+    options: IterateOptions,
+    idObject: boolean
+): Promise<void> {
     const types = new Set<OneObjectTypeNames>();
 
     for (const obj of objs) {
@@ -175,29 +178,27 @@ export async function iterateIdObjects<T extends OneIdObjectTypes>(
     }
 
     const recipe = getRecipe([...types][0]);
+    const params: Params = {
+        crdtConfig: recipe.crdtConfig || new Map<string, string>(),
+        iterateChildObjects:
+            options.iterateChildObjects === undefined ? true : options.iterateChildObjects,
+        iterateChildIdObjects:
+            options.iterateChildIdObjects === undefined ? true : options.iterateChildIdObjects,
+        onValueChange: options.onValueChange === undefined ? () => {} : options.onValueChange
+    };
+
     await iterateObjectValue(
         {type: 'object', rules: recipe.rule},
         objs as unknown as Array<Record<string, unknown>>,
         '',
         cb,
-        {
-            crdtConfig: recipe.crdtConfig || new Map<string, string>(),
-            iterateChildObjects: options ? options.iterateChildObjects : true,
-            iterateChildIdObjects: options ? options.iterateChildIdObjects : true
-        },
+        params,
         (i: number, value: unknown): void => {
             objs[i] = value as T;
+            params.onValueChange('', i, value);
         },
-        true
+        idObject
     );
-}
-
-// ######## Private API ########
-
-interface Params {
-    crdtConfig: Map<string, string>;
-    iterateChildObjects: boolean;
-    iterateChildIdObjects: boolean;
 }
 
 // ######## Iterate various ValueTypes ########
@@ -442,6 +443,7 @@ async function iterateObjectValue(
                     } else {
                         objs[i][rule.itemprop] = value;
                     }
+                    params.onValueChange(propPath, i, value);
                 }
             });
 
@@ -471,6 +473,7 @@ async function iterateObjectValue(
                     } else {
                         objs[i][rule.itemprop] = value;
                     }
+                    params.onValueChange(propPath, i, value);
                 }
             );
         }
@@ -522,6 +525,7 @@ async function iterateMapValue(
                     } else {
                         maps[i].set(key, value);
                     }
+                    params.onValueChange(keyPath, i, value);
                 },
                 key
             });
@@ -552,6 +556,7 @@ async function iterateMapValue(
                     } else {
                         maps[i].set(key, value);
                     }
+                    params.onValueChange(keyPath, i, value);
                 }
             );
         }
@@ -716,6 +721,7 @@ async function iterateReferenceValue(
             params,
             (i: number, value: unknown) => {
                 objs[i] = value as OneObjectTypes | OneIdObjectTypes;
+                params.onValueChange(path, i, value);
             },
             idObject
         );
@@ -732,6 +738,7 @@ async function iterateReferenceValue(
                 params,
                 (index: number, value: unknown) => {
                     objs[index] = value as OneObjectTypes | OneIdObjectTypes;
+                    params.onValueChange(path, index, value);
                 },
                 idObject
             );
