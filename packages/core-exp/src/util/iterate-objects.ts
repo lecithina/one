@@ -12,6 +12,7 @@ import type {
     OneIdObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
+    RecipeRule,
     ReferenceToIdValue,
     ReferenceToObjValue,
     SetValue,
@@ -103,9 +104,7 @@ export interface Callbacks {
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
      */
-    objectProperty?(
-        args: CbArgs<unknown> & {propertyName: string; optional: boolean}
-    ): IterationStrategy | void;
+    objectProperty?(args: CbArgs<unknown> & {rule: RecipeRule}): IterationStrategy | void;
     stringifiable?(args: CbArgs<string>): void;
 }
 
@@ -435,8 +434,7 @@ async function iterateObjectValue(
                     params.crdtConfig.get(path),
                     'objectProperty'
                 ),
-                propertyName: rule.itemprop,
-                optional: rule.optional === undefined ? false : rule.optional,
+                rule: rule,
                 setValue: (i: number, value: unknown) => {
                     if (value === undefined) {
                         delete objs[i][rule.itemprop];
