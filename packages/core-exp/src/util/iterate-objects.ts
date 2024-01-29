@@ -1,4 +1,4 @@
-/* eslint-disable no-await-in-loop */
+/* eslint-disable no-await-in-loop,@typescript-eslint/no-for-in-array */
 import type {CrdtAlgorithm} from '../algos/CrdtAlgorithm.js';
 import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
@@ -805,32 +805,39 @@ async function iterateValueArrays(
 
         for (let i = 0; i < maxLength; ++i) {
             const valuePath = path + `.${i}`;
-            await iterateRecipeValue(
-                valueType,
-                sparseMap(arrays, v => v[i]),
-                valuePath,
-                cb,
-                params,
-                (index, value) => {
-                    if (setValue) {
-                        setValue(index, i, value);
-                    } else {
-                        arrays[index][i] = value;
-                    }
-                    params.onValueChange(path, index, value);
+            const values = new Array(arrays.length);
+
+            for (const idx in arrays) {
+                if (i < arrays[idx].length) {
+                    values[idx] = arrays[idx][i];
                 }
-            );
+            }
+
+            await iterateRecipeValue(valueType, values, valuePath, cb, params, (index, value) => {
+                if (setValue) {
+                    setValue(index, i, value);
+                } else {
+                    arrays[index][i] = value;
+                }
+                params.onValueChange(path, index, value);
+            });
         }
     } else if (iterate === 'separate') {
         // eslint-disable-next-line @typescript-eslint/no-for-in-array
         for (const sparseIndex in arrays) {
             for (let i = 0; i < arrays[sparseIndex].length; ++i) {
                 const valuePath = path + `.${i}`;
-                const newValues: unknown[] = [];
-                newValues[sparseIndex] = arrays[sparseIndex][i];
+                const values = new Array(arrays.length);
+
+                if (sparseIndex in arrays && i < arrays[sparseIndex].length) {
+                    values[sparseIndex] = arrays[sparseIndex][i];
+                } else {
+                    continue;
+                }
+
                 await iterateRecipeValue(
                     valueType,
-                    newValues,
+                    values,
                     valuePath,
                     cb,
                     params,
