@@ -46,6 +46,7 @@ export interface IterateOptions {
      */
     iterateChildObjects?: boolean;
     iterateChildIdObjects?: boolean;
+    continueOnReadErrors?: boolean;
 
     // Called when a value was changed via the setValue callbacks
     onValueChange?: (path: string, i: number, value: unknown) => void;
@@ -147,6 +148,7 @@ interface Params {
     iterateChildObjects: boolean;
     iterateChildIdObjects: boolean;
     onValueChange: (path: string, i: number, value: unknown) => void;
+    continueOnReadErrors: boolean;
 }
 
 /**
@@ -183,6 +185,8 @@ export async function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTy
             options.iterateChildObjects === undefined ? true : options.iterateChildObjects,
         iterateChildIdObjects:
             options.iterateChildIdObjects === undefined ? true : options.iterateChildIdObjects,
+        continueOnReadErrors:
+            options.continueOnReadErrors === undefined ? false : options.continueOnReadErrors,
         onValueChange: options.onValueChange === undefined ? () => {} : options.onValueChange
     };
 
@@ -327,7 +331,15 @@ async function iterateReferenceToObjectValue(
         return;
     }
 
-    const objs = await sparsePromiseAll(sparseMap(hashes, getObject));
+    let objs: OneObjectTypes[] | undefined = undefined;
+
+    try {
+        objs = await sparsePromiseAll(sparseMap(hashes, getObject));
+    } catch (e) {
+        if (!params.continueOnReadErrors) {
+            throw e;
+        }
+    }
 
     const iterate =
         cb.referenceToObj &&
@@ -340,14 +352,16 @@ async function iterateReferenceToObjectValue(
             objs
         });
 
-    await iterateReferenceValue(
-        getIterationStrategyFromCB(iterate, 'parallel'),
-        objs,
-        path,
-        cb,
-        params,
-        false
-    );
+    if (objs) {
+        await iterateReferenceValue(
+            getIterationStrategyFromCB(iterate, 'parallel'),
+            objs,
+            path,
+            cb,
+            params,
+            false
+        );
+    }
 }
 
 async function iterateReferenceToIdValue(
@@ -373,7 +387,15 @@ async function iterateReferenceToIdValue(
         return;
     }
 
-    const objs = await sparsePromiseAll(sparseMap(hashes, getIdObject));
+    let objs: OneIdObjectTypes[] | undefined = undefined;
+
+    try {
+        objs = await sparsePromiseAll(sparseMap(hashes, getIdObject));
+    } catch (e) {
+        if (!params.continueOnReadErrors) {
+            throw e;
+        }
+    }
 
     const iterate =
         cb.referenceToId &&
@@ -386,14 +408,16 @@ async function iterateReferenceToIdValue(
             objs
         });
 
-    await iterateReferenceValue(
-        getIterationStrategyFromCB(iterate, 'parallel'),
-        objs,
-        path,
-        cb,
-        params,
-        true
-    );
+    if (objs) {
+        await iterateReferenceValue(
+            getIterationStrategyFromCB(iterate, 'parallel'),
+            objs,
+            path,
+            cb,
+            params,
+            true
+        );
+    }
 }
 
 async function iterateObjectValue(
