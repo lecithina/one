@@ -57,7 +57,7 @@ export class CrdtSet extends CrdtAlgorithmStandard {
     merge(
         tree: ChildVersionTree<Set<unknown> | unknown[], Transformation[]>,
         origValueType: ValueType
-    ): Set<unknown> {
+    ): Set<unknown> | unknown[] {
         const {
             data1: firstData,
             data2: secondData,
@@ -166,7 +166,11 @@ export class CrdtSet extends CrdtAlgorithmStandard {
             }
         }
 
-        return result;
+        if (valueType.type === 'set') {
+            return result;
+        } else {
+            return [...result];
+        }
     }
 
     private diffWithData(
