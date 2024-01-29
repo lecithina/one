@@ -54,7 +54,7 @@ export function cloneOneIdObject<T extends OneIdObjectTypes>(obj: T): T {
     } as T;
 }
 
-function cloneOneObjectFragment(recipeValue: ValueType, value: unknown): unknown {
+export function cloneOneObjectFragment(recipeValue: ValueType, value: unknown): unknown {
     switch (recipeValue.type) {
         case 'string':
         case 'integer':
