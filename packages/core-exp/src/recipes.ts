@@ -41,7 +41,7 @@
  * name as the value
  */
 declare module '@OneObjectInterfaces' {
-    export interface OneUnversionedObjectInterfaces extends OneCrdtMetaObjectInterfaces {
+    export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
         VersionNodeChange: VersionNodeChange;
         VersionNodeMerge: VersionNodeMerge;
@@ -338,7 +338,7 @@ export type ReferenceValueTypes =
  */
 declare module '@OneObjectInterfaces' {
     // eslint-disable-next-line no-undef -- OneCrdtIdObjectInterfaces *is* defined
-    export interface OneIdObjectInterfaces extends OneCrdtIdObjectInterfaces {
+    export interface OneIdObjectInterfaces {
         Access: Pick<Access, '$type$' | 'object'>;
         Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
         Group: Pick<Group, '$type$' | 'name'>;
@@ -373,7 +373,7 @@ declare module '@OneObjectInterfaces' {
  * name as the value
  */
 declare module '@OneObjectInterfaces' {
-    export interface OneVersionedObjectInterfaces extends OneCrdtObjectInterfaces {
+    export interface OneVersionedObjectInterfaces {
         Access: Access;
         Chum: Chum;
         Group: Group;
@@ -878,7 +878,7 @@ export interface Recipe {
     $versionHash$?: SHA256Hash<VersionNode>;
     name: OneObjectTypeNames;
     rule: RecipeRule[];
-    crdtConfig?: Map<string, CRDTImplementationNames>;
+    crdtConfig?: Map<string, string>;
 }
 
 /**
@@ -999,102 +999,11 @@ export type VersionNode = VersionNodeChange | VersionNodeMerge;
  * that this interface collects the one types that use CRDTs for synchronization. All types
  * that appear here are automatically inherited by OneVersionedObjectInterfaces.
  */
-declare module '@OneObjectInterfaces' {
-    export interface OneCrdtObjectInterfaces {
-        CrdtDummy: CrdtDummy;
-        CrdtDummy2: CrdtDummy2;
-    }
-}
-
-/**
- * The id types for the OneCrdtObjectInterfaces.
- */
-declare module '@OneObjectInterfaces' {
-    export interface OneCrdtIdObjectInterfaces {
-        CrdtDummy: Pick<CrdtDummy, 'id' | '$type$'>;
-        CrdtDummy2: Pick<CrdtDummy2, 'id' | '$type$'>;
-    }
-}
-
-/**
- * The types of all crdt capable versioned objects.
- */
-export type OneCrdtObjectTypes = OneCrdtObjectInterfaces[keyof OneCrdtObjectInterfaces];
-
-/**
- * The type names of all crdt capable versioned objects.
- */
-export type OneCrdtObjectTypeNames = keyof OneCrdtObjectInterfaces;
-
-/**
- * This type only exists, so that the OneCrdtObjectInterfaces is initially not empty.
- *
- * The empty interface poses sometimes a problem. If you have a useful crdt capable object
- * in one.core, you can remove this. We don't register the recipe of this object, so that
- * nobody attempts to use it.
- */
-export interface CrdtDummy {
-    $type$: 'CrdtDummy';
-    $versionHash$?: SHA256Hash<VersionNode>;
-    id: string;
-}
-
-export interface CrdtDummy2 {
-    $type$: 'CrdtDummy2';
-    $versionHash$?: SHA256Hash<VersionNode>;
-    id: string;
-}
-
-// ######## CRDT Metadata Types ########
-
-/**
- * The typescript interface for crdt metadata objects.
- */
-export interface CRDTMetaData<T extends OneCrdtObjectTypes> {
-    $type$: `${T['$type$']}CrdtMeta`;
-    data: SHA256Hash<T>; // Pointer to the data
-    crdt: Record<string, any>; // The crdt metadata.
-    source?: 'local' | 'remote'; // A source string that lets us distinguish between remote and
-    // local merges. It is mostly for debugging purposes.
-}
-
-/**
- * This interface defines the metadata types for the crdt types.
- *
- * These types are the types that store the crdt metadata for the object that are specified
- * in OneCrdtObjectInterfaces. So there is a 1:1 relationship between them.
- */
-declare module '@OneObjectInterfaces' {
-    export type OneCrdtMetaObjectInterfaces = {
-        [k in keyof OneCrdtObjectInterfaces as `${k}CrdtMeta`]: CRDTMetaData<
-            OneCrdtObjectInterfaces[k]
-        >;
-    };
-
-    export type OneCrdtToMetaObjectInterfaces = {
-        [k in keyof OneCrdtObjectInterfaces]: CRDTMetaData<OneCrdtObjectInterfaces[k]>;
-    };
-}
-
-/**
- * The types of all crdt metadata objects.
- */
-export type OneCrdtMetaObjectTypes = OneCrdtMetaObjectInterfaces[keyof OneCrdtMetaObjectInterfaces];
-
-/**
- * The type names of all crdt metadata objects.
- */
-export type OneCrdtMetaObjectTypeNames = keyof OneCrdtMetaObjectInterfaces;
-
 import type {
-    OneCrdtMetaObjectInterfaces,
-    OneCrdtObjectInterfaces,
     OneIdObjectInterfaces,
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
-
-import type {CRDTImplementationNames} from './crdt/CRDTRegistry.js';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 

@@ -129,7 +129,7 @@
  */
 export interface CreateVersionMapEntryResult {
     status: FileCreationStatus;
-    timestamp: number;
+    timestamp?: number;
 }
 
 /**
@@ -166,7 +166,7 @@ import {appendUTF8SystemMapFile} from './system/storage-base.js';
 import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {looksLikeHash} from './util/type-checks.js';
-import {getNthVersionMapEntry, getTimestampForHash} from './version-map-query.js';
+import {getNthVersionMapEntry} from './version-map-query.js';
 
 /**
  * This structure provides meaningful names for a set of internal constants used to determine
@@ -190,12 +190,10 @@ import {getNthVersionMapEntry, getTimestampForHash} from './version-map-query.js
  * @static
  * @type {object}
  * @property {1} ALWAYS
- * @property {2} NONE
  * @property {3} NONE_IF_LATEST
  */
 export const VERSION_UPDATES = {
     ALWAYS: 1,
-    NONE: 2,
     NONE_IF_LATEST: 3
 } as const;
 
@@ -237,8 +235,8 @@ function checkHashParameters(idHash: SHA256IdHash, objectHash: SHA256Hash): void
  * @param {SHA256IdHash} idHash - The filename of the version map to append to, which should be an
  * ID hash
  * @param {SHA256Hash} objectHash - The hash of the object itself
- * @param {FileCreationStatus} status
- * @param {VersionUpdatePolicyValues} [versionMapUpdatePolicy=VERSION_UPDATES.ALWAYS]
+ * @param timestamp
+ * @param {VersionUpdatePolicyValues} [policy=VERSION_UPDATES.ALWAYS]
  * @returns {Promise<CreateVersionMapEntryResult>} Returns a {@link CreateVersionMapEntryResult}
  * object.
  * @throws {Error} Throws an `Error` if any of the three required parameters are missing
@@ -246,74 +244,39 @@ function checkHashParameters(idHash: SHA256IdHash, objectHash: SHA256Hash): void
 export function createVersionMapOrAppendEntry(
     idHash: SHA256IdHash,
     objectHash: SHA256Hash<OneVersionedObjectTypes>,
-    status: FileCreationStatus,
-    versionMapUpdatePolicy: VersionUpdatePolicyValues = VERSION_UPDATES.ALWAYS
+    timestamp: number,
+    policy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
 ): Promise<CreateVersionMapEntryResult> {
     async function addEntry(): Promise<CreateVersionMapEntryResult> {
-        // To ensure every object has at least one entry for its creation in the version map
-        // (otherwise we would not be able to find it using the ID object): Overwrite the
-        // version map policy and set to ALWAYS if the object is new
-        const policy =
-            status === CREATION_STATUS.NEW ? VERSION_UPDATES.ALWAYS : versionMapUpdatePolicy;
-
-        if (policy === VERSION_UPDATES.NONE) {
-            const timestamp = await getTimestampForHash(idHash, objectHash, false);
-
-            // If we get here we know that the object already existed when it was attempted to
-            // be written, and therefore there is at least the entry of its first creation in
-            // the map, because when the object is new the policy is set to "ALWAYS", so at least
-            // one entry is created for all hashes under the ID.
-            if (timestamp === undefined) {
-                throw createError('VMU-CAVM1', {idHash, objectHash, status});
-            }
-
-            return {status: CREATION_STATUS.EXISTS, timestamp};
-        }
-
         checkHashParameters(idHash, objectHash);
 
-        const timestampNumeric = Date.now();
-        const timestampString = timestampNumeric.toString().padStart(TIMESTAMP_LENGTH, '0');
+        const timestampString = timestamp.toString().padStart(TIMESTAMP_LENGTH, '0');
 
         // Every character counts including the final newline. When we query this file we use
         // the fixed hash string lengths and the knowledge that the last character of the file
         // is a newline.
         const newEntry = timestampString + ',' + objectHash + '\n';
 
-        // The fast path and an early exit: No reading of the file, and we append instead of
-        // writing the whole file. This also creates the file if it does not exist yet.
-        // "Always" is the default policy when none is set, or when a new object is created.
-        if (policy === VERSION_UPDATES.ALWAYS) {
-            const vmapStatus = await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
-            return {status: vmapStatus, timestamp: timestampNumeric};
-        }
-
-        // ==============================================
-        // VERSION MAP DEFINITELY EXISTS BELOW THIS POINT
-        // ==============================================
-
-        // We only get here when the version map already exists! That's because if after writing
-        // the object we have a status of "new" for the object file the version map policy is
-        // set to ALWAYS. (If on the other hand the object's creation status was "exists" then
-        // the version map already exists too.)
-        // TODO: this assumption is not correct for crdt objects (version already exists, but
-        //  version does not exist) - so the crdt code uses a workaround by tweaking the status
-        //  parameter
-
+        // If policy is NONE_IF_LATEST, then we need to compare the topmost entry with the new hash.
         if (policy === VERSION_UPDATES.NONE_IF_LATEST) {
-            const lastEntry = await getNthVersionMapEntry(idHash, -1, false);
+            try {
+                const lastEntry = await getNthVersionMapEntry(idHash, -1, false);
 
-            if (lastEntry.hash === objectHash) {
-                return {status: CREATION_STATUS.EXISTS, timestamp: lastEntry.timestamp};
-            } else {
-                await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
-                return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
+                if (lastEntry.hash === objectHash) {
+                    return {status: CREATION_STATUS.EXISTS, timestamp: lastEntry.timestamp};
+                }
+            } catch (err) {
+                // FileNotFound just means no version map exists => create one as if policy
+                // would be ALWAYS
+                if (err.name !== 'FileNotFoundError') {
+                    throw err;
+                }
             }
         }
 
-        await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
+        const status = await appendUTF8SystemMapFile(newEntry, idHash, STORAGE.VMAPS);
 
-        return {status: CREATION_STATUS.EXISTS, timestamp: timestampNumeric};
+        return {status, timestamp};
     }
 
     return serializeWithType(

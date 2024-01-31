@@ -24,14 +24,16 @@ export interface InstanceCreatorOptions {
     initiallyEnabledReverseMapTypesForIdObjects: InstanceOptions['initiallyEnabledReverseMapTypesForIdObjects'];
 }
 
-import {addRecipesToRuntimeAndStorage} from './crdt-recipes.js';
 import type {KeyPair} from './crypto/encryption.js';
 import type {SignKeyPair} from './crypto/sign.js';
 import type {InstanceOptions} from './instance.js';
 import {createDefaultKeysIfNotExist} from './keychain/keychain.js';
-import type {Instance} from './recipes.js';
+import {addRecipeToRuntime} from './object-recipes.js';
+import type {Instance, Recipe} from './recipes.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {storeVersionedObject} from './storage-versioned-objects.js';
+import {ensureRecipeObj} from './util/recipe-checks.js';
+import type {SHA256Hash} from './util/type-checks.js';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -78,20 +80,23 @@ export async function createInstance({
         personSignKeyPair
     );
 
+    initialRecipes.map(addRecipeToRuntime);
+
     // ----------------------------------------------------
     // INSTANCE
     // ----------------------------------------------------
-    const recipeResults = await addRecipesToRuntimeAndStorage(initialRecipes);
-
     const instance = await storeVersionedObject({
         $type$: 'Instance',
         name,
         owner: owner.idHash,
-        recipe: new Set(recipeResults.results.map(r => r.hash)),
-        enabledReverseMapTypes: new Map([
-            ...initiallyEnabledReverseMapTypes,
-            ...recipeResults.crdtReverseMaps
-        ]),
+        recipe: new Set<SHA256Hash<Recipe>>(
+            await Promise.all(
+                initialRecipes.map(async r => {
+                    return (await storeVersionedObject(ensureRecipeObj(r))).hash;
+                })
+            )
+        ),
+        enabledReverseMapTypes: initiallyEnabledReverseMapTypes,
         enabledReverseMapTypesForIdObjects: initiallyEnabledReverseMapTypesForIdObjects
     } as Instance);
 

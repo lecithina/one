@@ -19,13 +19,14 @@ export interface InstanceUpdaterOptions {
     recipes?: InstanceOptions['initialRecipes'];
 }
 
-import {addRecipesToRuntimeAndStorage} from './crdt-recipes.js';
 import {createError} from './errors.js';
 import type {InstanceOptions} from './instance.js';
 import {getInstanceIdHash} from './instance.js';
+import {addRecipeToRuntime} from './object-recipes.js';
 import type {Instance} from './recipes.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {getObjectByIdHash, storeVersionedObject} from './storage-versioned-objects.js';
+import {ensureRecipeObj} from './util/recipe-checks.js';
 
 /**
  * Use this module through {@link instance.module:ts.registerRecipes|instance.registerRecipes} for
@@ -54,9 +55,15 @@ export async function updateInstance({
 
     const {obj: instanceObj} = await getObjectByIdHash(instanceIdHash, 'Instance');
 
-    const recipeResults = await addRecipesToRuntimeAndStorage(recipes);
+    recipes.map(addRecipeToRuntime);
 
-    for (const recipeResult of recipeResults.results) {
+    const recipeResults = await Promise.all(
+        recipes.map(async r => {
+            return storeVersionedObject(ensureRecipeObj(r));
+        })
+    );
+
+    for (const recipeResult of recipeResults) {
         instanceObj.recipe.add(recipeResult.hash);
     }
 

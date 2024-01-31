@@ -651,6 +651,8 @@ function convertObject(
     const objProperties = makeIdObject ? new Set() : new Set(Reflect.ownKeys(obj));
     // This ONE object meta property will always be there but never be part of the rules
     objProperties.delete('$type$');
+    // This ONE object meta property will sometimes be there but never be part of the rules
+    objProperties.delete('$versionHash$');
 
     const microdata = [
         '<div' +
