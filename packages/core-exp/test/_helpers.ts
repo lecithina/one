@@ -226,12 +226,11 @@ export function errObjConverter(...args: any[]): AnyObject {
  * @returns {Promise<AnyObjectCreation>}
  */
 export async function createObj<T extends OneObjectTypes>(
-    object: T,
-    policy: VersionUpdatePolicyValues = VERSION_UPDATES.NONE_IF_LATEST
+    object: T
 ): Promise<AnyObjectCreation<T>> {
     return (
         isVersionedObject(object)
-            ? await storeVersionedObject(object, policy)
+            ? await storeVersionedObject(object)
             : await storeUnversionedObject(object)
     ) as AnyObjectCreation<T>;
 }

@@ -20,7 +20,7 @@ import type {
 } from '../recipes.js';
 import {storeUnversionedObject} from '../storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../storage-versioned-objects.js';
-import {storeVersionedObject} from '../storage-versioned-objects.js';
+import {storeVersionedObject, storeVersionedObjectNoMerge} from '../storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {ChildVersionTree} from './VersionTree.js';
 import type {VersionTree} from './VersionTree.js';
@@ -61,7 +61,7 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
     type: T,
     tree: VersionTree,
     cb: MergeCallbacks
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]>> {
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]> & {timestamp: number}> {
     const recipe = getRecipe(type);
     const newObj = {
         ...(await iterateObjectMerge({type: 'object', rules: recipe.rule}, '', cb, {
@@ -71,8 +71,7 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
         $type$: type
     } as OneVersionedObjectInterfaces[T];
 
-    // TODO: we should not write the version map.
-    return storeVersionedObject(newObj);
+    return storeVersionedObjectNoMerge(newObj);
 }
 
 // ######## Private API ########

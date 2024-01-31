@@ -15,7 +15,6 @@ import {PROTOCOL_VERSION} from './chum-base.js';
 import {ExporterClient} from './chum-importer-exporterclient.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
-import {mergeNewVersion} from './newStorage.js';
 import type {
     BLOB,
     CLOB,
@@ -24,7 +23,7 @@ import type {
     OneVersionedObjectTypes
 } from './recipes.js';
 import type {AnyObjectCreation} from './storage-base-common.js';
-import {getIdObject} from './storage-versioned-objects.js';
+import {getIdObject, mergeVersionHeadWithCurrent} from './storage-versioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
 import {exists} from './system/storage-base.js';
 import type {
@@ -242,7 +241,7 @@ async function processVersionHead(
         }
     );
 
-    await mergeNewVersion(headResult);
+    await mergeVersionHeadWithCurrent(headResult);
 }
 
 async function processIdObject(

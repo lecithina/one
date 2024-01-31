@@ -10,11 +10,7 @@
  * @module
  */
 
-import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
-
 import {MESSAGE_TYPES} from './chum-base.js';
-import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
-import {mergeCRDTData} from './crdt.js';
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
@@ -22,8 +18,6 @@ import {isVersionedObject} from './object-recipes.js';
 import type {
     BLOB,
     CLOB,
-    CRDTMetaData,
-    OneCrdtObjectTypes,
     OneIdObjectTypes,
     OneObjectTypeNames,
     OneObjectTypes,
@@ -31,15 +25,10 @@ import type {
     OneVersionedObjectTypes
 } from './recipes.js';
 import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
-import {CREATION_STATUS} from './storage-base-common.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
 import {storeUnversionedObjectWithMicrodata} from './storage-unversioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
-import {
-    idObjEvent,
-    storeVersionedObjectOmitVersionMap,
-    storeVersionedObjectWithMicrodata
-} from './storage-versioned-objects.js';
+import {idObjEvent, storeVersionedObjectWithMicrodataNoMerge} from './storage-versioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {parseAccessibleObjects} from './util/determine-accessible-hashes.js';
@@ -48,7 +37,6 @@ import {parseChildren} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
-import {calculateIdHashOfObj, isIdObjMicrodata} from './util/object.js';
 import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isFileCreationResult} from './util/type-checks.js';
@@ -205,56 +193,8 @@ export class ExporterClient {
 
         let result;
 
-        // CRDT Case
-        if (isCrdtObject(obj)) {
-            // Request the CRDT metaobject and write the merged result in the version map
-            let metaObj;
-
-            try {
-                metaObj = await this.fetchCrdtMetaObject(
-                    hash as SHA256Hash<typeof obj>,
-                    obj.$type$
-                );
-            } catch (e) {
-                this.onError && this.onError(e);
-            }
-
-            // We need to do this without any chum interaction in between, because it is
-            // imperative, that either both writes happen, or none. This is not completely
-            // foolproof, but it is better than the version before, that first wrote the object
-            // and then requested the metaobject
-            const objHash = await storeVersionedObjectOmitVersionMap(
-                obj,
-                microdata,
-                hash as SHA256Hash<OneVersionedObjectTypes>
-            );
-
-            if (metaObj) {
-                const metaObjResult = await mergeCRDTData(obj, metaObj, 'remote');
-
-                // Create a fake object creation result
-                // The object was written with the specified hash, but it was not added to the
-                // version map with the specified id hash. Instead, the new version was written with
-                // a different hash (merge result). But we have to return it like this, so that
-                // the AtoB and BtoA lists are equal on both sides.
-                result = {
-                    obj: obj,
-                    hash: objHash,
-                    idHash: metaObjResult.idHash,
-                    status: metaObjResult.status,
-                    timestamp: metaObjResult.timestamp
-                };
-            } else {
-                result = {
-                    obj: obj,
-                    hash: objHash,
-                    idHash: await calculateIdHashOfObj(obj),
-                    status: CREATION_STATUS.NEW,
-                    timestamp: 0
-                };
-            }
-        } else if (isVersionedObject(obj)) {
-            result = await storeVersionedObjectWithMicrodata(
+        if (isVersionedObject(obj)) {
+            result = await storeVersionedObjectWithMicrodataNoMerge(
                 obj,
                 microdata,
                 hash as SHA256Hash<OneVersionedObjectTypes>
@@ -400,41 +340,6 @@ export class ExporterClient {
      */
     async sendFin(): Promise<void> {
         await this.ws.send(MESSAGE_TYPES.FIN);
-    }
-
-    private async fetchCrdtMetaObject<T extends OneCrdtObjectTypes>(
-        hash: SHA256Hash<T>,
-        crdtTypeName: OneCrdtObjectInterfaces[T['$type$']]['$type$']
-    ): Promise<CRDTMetaData<T>> {
-        MessageBus.send('debug', `[${this.ws.connId}] fetchCrdtMetaObject for ${hash}`);
-
-        const microdataMetaObj = await this.ws.send(MESSAGE_TYPES.GET_CRDT_META_OBJECT, hash);
-
-        if (!isString(microdataMetaObj)) {
-            throw createError('CIEC-FMD1', {type: typeof microdataMetaObj});
-        }
-
-        // Instead of storing the string directly we convert the microdata to Javascript object
-        // form. This step ensures that the microdata really is a syntactically correct ONE
-        // object.
-        // This operation throws an Error (object) if it cannot completely parse the
-        // microdata to the last character, which leads to a rejected promise - so we don't
-        // need to add any additional "if"-checks.
-
-        const metaObj = (
-            isIdObjMicrodata(microdataMetaObj)
-                ? convertIdMicrodataToObject(microdataMetaObj)
-                : convertMicrodataToObject(microdataMetaObj)
-        ) as T;
-
-        if (!isCrdtMetaObjectForCrdtObjectTypeName(metaObj, crdtTypeName)) {
-            throw createError('CIEC-FMD2');
-        }
-
-        // This 'as' cast is weird. It should in theory work to directly cast to
-        // CRDTMetaData<T> without the unknown bridge - actually a cast shouldn't be
-        // necessary altogether ...
-        return metaObj as unknown as CRDTMetaData<T>;
     }
 
     private async fetchBLOBorCLOB<T extends boolean>(

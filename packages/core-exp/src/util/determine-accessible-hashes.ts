@@ -1,6 +1,5 @@
 /* eslint-disable no-await-in-loop */
 import {createError} from '../errors.js';
-import {getCurrentVersionHead} from '../newStorage.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {
     Access,
@@ -13,7 +12,7 @@ import type {
     VersionHead
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
-import {getIdObject} from '../storage-versioned-objects.js';
+import {getCurrentVersionHead, getIdObject} from '../storage-versioned-objects.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
 import {getOrCreate} from './map.js';

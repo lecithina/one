@@ -96,7 +96,6 @@ export interface InstanceOptions {
 // folder. This line tells tsc to include this file so that there are no problems.
 // import './@OneObjectInterfaces';
 
-import {clearCrdtRuntimeSets, isCrdtObjectRecipe, registerCrdtRecipeName} from './crdt-recipes.js';
 import type {KeyPair} from './crypto/encryption.js';
 import type {SignKeyPair} from './crypto/sign.js';
 import {createError} from './errors.js';
@@ -112,7 +111,6 @@ import {
 } from './object-recipes.js';
 import type {
     Instance,
-    OneCrdtObjectTypeNames,
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
     Person,
@@ -273,12 +271,6 @@ export async function initInstance({
     ).filter(recipe => !hasRecipe(recipe.name));
 
     recipes.map(recipe => {
-        // TODO It is a bit of a hack, Reason: REFINIO-675 "CRDT Meta recipes not internally
-        //  registered when loaded from Instance"
-        if (isCrdtObjectRecipe(recipe)) {
-            registerCrdtRecipeName(recipe.name as OneCrdtObjectTypeNames);
-        }
-
         return addRecipeToRuntime(recipe);
     });
 
@@ -380,7 +372,6 @@ export function closeInstance(): void {
     lockKeyChain();
     clearRuntimeRecipes();
     clearRvMapTypes();
-    clearCrdtRuntimeSets();
 
     InstanceName = undefined;
     InstanceIdHash = undefined;
