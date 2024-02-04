@@ -6,13 +6,11 @@
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {start} from '../lib/logger.js';
-import {getCurrentVersionHead, storeNewVersion} from '../lib/newStorage.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
-import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject, getCurrentVersionAndHead} from '../lib/storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
 import {getChild, VersionTree} from '../lib/util/VersionTree.js';
-import {getLatestVersion} from '../lib/newStorage.js';
 
 import * as StorageTestInit from './_helpers.js';
 
@@ -20,14 +18,19 @@ start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
-    export interface OneUnversionedObjectInterfaces {}
+    export interface OneUnversionedObjectInterfaces {
+        OneSyncTest$OptionalUnversionedLvl1: OneSyncTest$OptionalUnversionedLvl1;
+        OneSyncTest$OptionalUnversionedLvl2: OneSyncTest$OptionalUnversionedLvl2;
+    }
 
     export interface OneVersionedObjectInterfaces {
         Test$Optional: Test$Optional;
+        OneSyncTest$CRDTOptional: OneSyncTest$CRDTOptional;
     }
 
     export interface OneIdObjectInterfaces {
         Test$Optional: Pick<Test$Optional, '$type$' | 'id'>;
+        OneSyncTest$CRDTOptional: Pick<OneSyncTest$CRDTOptional, '$type$' | 'id'>;
     }
 }
 
@@ -37,6 +40,23 @@ interface Test$Optional {
     id: string;
     value?: string;
     x: Set<{a: string}>;
+}
+
+interface OneSyncTest$CRDTOptional {
+    $type$: 'OneSyncTest$CRDTOptional';
+    id: string;
+    unversionedOptionalLvl1?: SHA256Hash<OneSyncTest$OptionalUnversionedLvl1>;
+}
+
+interface OneSyncTest$OptionalUnversionedLvl1 {
+    $type$: 'OneSyncTest$OptionalUnversionedLvl1';
+    listNumApp: number[];
+    unversionedOptionalLvl2: SHA256Hash<OneSyncTest$OptionalUnversionedLvl2>;
+}
+
+interface OneSyncTest$OptionalUnversionedLvl2 {
+    $type$: 'OneSyncTest$OptionalUnversionedLvl2';
+    listNumApp: number[];
 }
 
 const Test$OptionalRecipe: Recipe = {
@@ -68,7 +88,62 @@ const Test$OptionalRecipe: Recipe = {
     ]
 };
 
-const CRDT_TEST_RECIPES: Recipe[] = [Test$OptionalRecipe];
+const OneSyncTest$CRDTOptionalRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneSyncTest$CRDTOptional',
+    crdtConfig: new Map(),
+    rule: [
+        {
+            itemprop: 'id',
+            itemtype: {type: 'string'},
+            isId: true
+        },
+        {
+            itemprop: 'unversionedOptionalLvl1',
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['OneSyncTest$OptionalUnversionedLvl1'])
+            },
+            optional: true
+        }
+    ]
+};
+
+const OneSyncTest$OptionalUnversionedLvl1Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneSyncTest$OptionalUnversionedLvl1',
+    rule: [
+        {
+            itemprop: 'unversionedOptionalLvl2',
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['OneSyncTest$OptionalUnversionedLvl2'])
+            }
+        },
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+
+const OneSyncTest$OptionalUnversionedLvl2Recipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'OneSyncTest$OptionalUnversionedLvl2',
+    rule: [
+        {
+            itemprop: 'listNumApp',
+            itemtype: {type: 'bag', item: {type: 'number'}}
+        }
+    ]
+};
+
+const CRDT_TEST_RECIPES: Recipe[] = [
+    Test$OptionalRecipe,
+    OneSyncTest$CRDTOptionalRecipe,
+    OneSyncTest$OptionalUnversionedLvl1Recipe,
+    OneSyncTest$OptionalUnversionedLvl2Recipe
+];
 
 export type MapKeyType<M extends Map<any, any>> = M extends Map<infer K, any> ? K : never;
 export type MapValueType<M extends Map<any, any>> = M extends Map<any, infer V> ? V : never;
@@ -90,9 +165,8 @@ export function getOrCreate<M extends Map<any, any>>(
 }
 
 async function dumpTree(idHash: SHA256IdHash): Promise<void> {
-    const vhResult = await getCurrentVersionHead(idHash);
-    const result = await getLatestVersion(idHash);
-    const tree = await VersionTree.constructCompleteVersionTree(vhResult.obj.node);
+    const result = await getCurrentVersionAndHead(idHash);
+    const tree = await VersionTree.constructCompleteVersionTree(result.head.obj.node);
 
     console.log('');
     console.log(tree.getStringRepresentation());
@@ -107,58 +181,58 @@ describe('CRDT sychronous test suite', () => {
     after(closeAndDeleteCurrentInstance);
 
     it.skip('Initial test', async () => {
-        const o1 = await storeNewVersion({
+        const o1 = await storeVersionedObject({
             $type$: 'Test$Optional',
             id: 'id',
             value: 'abcdefg',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}])
         });
 
-        await dumpTree(o1.obj.idHash);
+        await dumpTree(o1.idHash);
 
-        const o2 = await storeNewVersion({
+        const o2 = await storeVersionedObject({
             $type$: 'Test$Optional',
-            $versionHash$: o1.obj.node,
+            $versionHash$: o1.obj.$versionHash$,
             id: 'id',
             value: 'abcdefg',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
         });
 
-        await dumpTree(o1.obj.idHash);
+        await dumpTree(o1.idHash);
 
-        const o3 = await storeNewVersion({
+        const o3 = await storeVersionedObject({
             $type$: 'Test$Optional',
-            $versionHash$: o1.obj.node,
+            $versionHash$: o1.obj.$versionHash$,
             id: 'id',
             value: 'abcdefg',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
         });
 
-        await dumpTree(o1.obj.idHash);
+        await dumpTree(o1.idHash);
 
-        const _o4 = await storeNewVersion({
+        const _o4 = await storeVersionedObject({
             $type$: 'Test$Optional',
-            $versionHash$: o3.obj.node,
+            $versionHash$: o3.obj.$versionHash$,
             id: 'id',
             value: 'abcdefg',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}])
         });
 
-        await dumpTree(o1.obj.idHash);
+        await dumpTree(o1.idHash);
 
-        const _o5 = await storeNewVersion({
+        const _o5 = await storeVersionedObject({
             $type$: 'Test$Optional',
-            $versionHash$: o2.obj.node,
+            $versionHash$: o2.obj.$versionHash$,
             id: 'id',
             value: 'abcdefg',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}])
         });
 
-        await dumpTree(o1.obj.idHash);
+        await dumpTree(o1.idHash);
 
         /* console.log('#### CALL MERGE ITERATOR ####');
 
-        const mergedObj = await mergeObjects(o1.obj.node, o2.obj.node, 'Test$Optional');
+        const mergedObj = await mergeObjects(o1.obj.$versionHash$, o2.obj.$versionHash$, 'Test$Optional');
 
         console.log('MERGED OBJECT', mergedObj);*/
     });
@@ -181,7 +255,7 @@ describe('CRDT sychronous test suite', () => {
             unversionedOptionalLvl1: o1_l1.hash
         });
 
-        const o1_vh = await storeNewVersion(o1_v.obj);
+        const o1_vh = await storeVersionedObject(o1_v.obj);
 
         console.log(o1_vh);
 
@@ -189,51 +263,51 @@ describe('CRDT sychronous test suite', () => {
     });
 
     it.skip('Person test', async () => {
-        const r1 = await storeNewVersion({
+        const r1 = await storeVersionedObject({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik H'
         });
 
-        await dumpTree(r1.obj.idHash);
+        await dumpTree(r1.idHash);
 
-        await storeNewVersion({
+        await storeVersionedObject({
             $type$: 'Person',
-            $versionHash$: r1.obj.node,
+            $versionHash$: r1.obj.$versionHash$,
             email: 'e@e',
             name: 'Erik Hohoho'
         });
-        await dumpTree(r1.obj.idHash);
+        await dumpTree(r1.idHash);
 
-        await storeNewVersion({
+        await storeVersionedObject({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik Zhou'
         });
 
-        await dumpTree(r1.obj.idHash);
+        await dumpTree(r1.idHash);
 
-        const r2 = await storeNewVersion({
+        const r2 = await storeVersionedObject({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik H'
         });
 
-        await dumpTree(r1.obj.idHash);
+        await dumpTree(r1.idHash);
 
-        await storeNewVersion({
+        await storeVersionedObject({
             $type$: 'Person',
-            $versionHash$: r2.obj.node,
+            $versionHash$: r2.obj.$versionHash$,
             email: 'e@e',
             name: 'Erik Hohoho'
         });
-        await dumpTree(r1.obj.idHash);
+        await dumpTree(r1.idHash);
 
-        await storeNewVersion({
+        await storeVersionedObject({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik Zhou'
         });
-        await dumpTree(r1.obj.idHash);
+        await dumpTree(r1.idHash);
     });
 });

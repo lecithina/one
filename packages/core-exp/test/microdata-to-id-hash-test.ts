@@ -13,7 +13,6 @@ import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {readUTF8TextFile} from '../lib/system/storage-base.js';
 import * as ObjectUtils from '../lib/util/object.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
-import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {
@@ -46,126 +45,93 @@ async function createTestObjects(): Promise<
         UnversionedObjectResult<OneTest$TestUnversioned>
     ]
 > {
-    const p1 = await storeVersionedObject(
-        {
-            $type$: 'Person',
-            email: 'Asomeone@somewhere.org'
-        },
-        VERSION_UPDATES.NONE
-    );
-    const p2 = await storeVersionedObject(
-        {
-            $type$: 'Person',
-            email: 'Bsomeother@someother.com'
-        },
-        VERSION_UPDATES.NONE
-    );
-    const p3 = await storeVersionedObject(
-        {
-            $type$: 'Person',
-            email: 'Cyetanother@somewhereelse.com'
-        },
-        VERSION_UPDATES.NONE
-    );
+    const p1 = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'Asomeone@somewhere.org'
+    });
+    const p2 = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'Bsomeother@someother.com'
+    });
+    const p3 = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'Cyetanother@somewhereelse.com'
+    });
 
-    const v1 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$Email',
-            messageID: 'dummy-123.123@dummy.com',
-            from: [p1.idHash],
-            to: [p2.idHash, p3.idHash],
-            subject: 'Dummy email',
-            date: 1438418318011
-        },
-        VERSION_UPDATES.NONE
-    );
+    const v1 = await storeVersionedObject({
+        $type$: 'OneTest$Email',
+        messageID: 'dummy-123.123@dummy.com',
+        from: [p1.idHash],
+        to: [p2.idHash, p3.idHash],
+        subject: 'Dummy email',
+        date: 1438418318011
+    });
 
     // This object has an ID property that is a reference
-    const v2 = await storeVersionedObject(
-        {
-            $type$: 'Instance',
-            name: 'Instance Name',
-            owner: p1.idHash,
-            recipe: new Set(),
-            enabledReverseMapTypes: new Map(),
-            enabledReverseMapTypesForIdObjects: new Map()
-        },
-        VERSION_UPDATES.NONE
-    );
+    const v2 = await storeVersionedObject({
+        $type$: 'Instance',
+        name: 'Instance Name',
+        owner: p1.idHash,
+        recipe: new Set(),
+        enabledReverseMapTypes: new Map(),
+        enabledReverseMapTypesForIdObjects: new Map()
+    });
 
     // Tests an id property that is an array
-    const v3 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$TestMapId',
-            id: new Map([
-                ['id item 1', 'value 1'],
-                ['id item 2', 'value 2'],
-                ['id item 3', 'value 3']
-            ]),
-            data: ['item 1', 'item 2', 'item 3']
-        },
-        VERSION_UPDATES.NONE
-    );
+    const v3 = await storeVersionedObject({
+        $type$: 'OneTest$TestMapId',
+        id: new Map([
+            ['id item 1', 'value 1'],
+            ['id item 2', 'value 2'],
+            ['id item 3', 'value 3']
+        ]),
+        data: ['item 1', 'item 2', 'item 3']
+    });
 
     // Tests an id property that is an array (bag of values actually)
-    const v4 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$TestVersioned',
-            id: ['id item 1', 'id item 2', 'id item 3'],
-            data: ['item 1', 'item 2', 'item 3']
-        },
-        VERSION_UPDATES.NONE
-    );
+    const v4 = await storeVersionedObject({
+        $type$: 'OneTest$TestVersioned',
+        id: ['id item 1', 'id item 2', 'id item 3'],
+        data: ['item 1', 'item 2', 'item 3']
+    });
 
     // Tests an id property that is missing (recipe says it's optional)
-    const v5 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$TestVersioned',
-            data: ['item 1', 'item 2', 'item 3']
-        },
-        VERSION_UPDATES.NONE
-    );
+    const v5 = await storeVersionedObject({
+        $type$: 'OneTest$TestVersioned',
+        data: ['item 1', 'item 2', 'item 3']
+    });
 
-    const r1 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'Test',
-            versionedRef: [p1.hash, p2.hash, p3.hash]
-        },
-        VERSION_UPDATES.NONE
-    );
+    const r1 = await storeVersionedObject({
+        $type$: 'OneTest$VersionedReferenceTest',
+        name: 'Test',
+        versionedRef: [p1.hash, p2.hash, p3.hash]
+    });
 
-    const nestedIdPropName1 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$IdPropNestedNames',
-            propertyName: ['something', 'something two'],
-            otherName: 'something else',
-            nested: [
-                {
-                    nestedItem: 'foo',
-                    propertyName: 'name1'
-                }
-            ],
-            thirdIdProp: ['nothing', 'more nothing']
-        },
-        VERSION_UPDATES.NONE
-    );
+    const nestedIdPropName1 = await storeVersionedObject({
+        $type$: 'OneTest$IdPropNestedNames',
+        propertyName: ['something', 'something two'],
+        otherName: 'something else',
+        nested: [
+            {
+                nestedItem: 'foo',
+                propertyName: 'name1'
+            }
+        ],
+        thirdIdProp: ['nothing', 'more nothing']
+    });
 
-    const nestedIdPropName2 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$IdPropNestedNames',
-            propertyName: ['something'], // Only one item!
-            otherName: 'something else',
-            nested: [
-                {
-                    nestedItem: 'foo',
-                    propertyName: 'name1'
-                }
-            ],
-            thirdIdProp: ['nothing']
-        },
-        VERSION_UPDATES.NONE
-    );
+    const nestedIdPropName2 = await storeVersionedObject({
+        $type$: 'OneTest$IdPropNestedNames',
+        propertyName: ['something'], // Only one item!
+        otherName: 'something else',
+        nested: [
+            {
+                nestedItem: 'foo',
+                propertyName: 'name1'
+            }
+        ],
+        thirdIdProp: ['nothing']
+    });
 
     // THE LAST OBJECT is an unversioned object (causes error, the test relies on this position)
     const u1 = await storeUnversionedObject({
@@ -173,37 +139,25 @@ async function createTestObjects(): Promise<
         data: ['Lorem ipsum...']
     });
 
-    const optVersioned1 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$TestVersionedOptional',
-            id1: 'dummy'
-        },
-        VERSION_UPDATES.NONE
-    );
+    const optVersioned1 = await storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id1: 'dummy'
+    });
 
-    const optVersioned2 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$TestVersionedOptional',
-            id2: 'dummy'
-        },
-        VERSION_UPDATES.NONE
-    );
+    const optVersioned2 = await storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id2: 'dummy'
+    });
 
-    const optVersioned3 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$TestVersionedOptional',
-            id1: 'dummy1',
-            id2: 'dummy2'
-        },
-        VERSION_UPDATES.NONE
-    );
+    const optVersioned3 = await storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional',
+        id1: 'dummy1',
+        id2: 'dummy2'
+    });
 
-    const optVersioned4 = await storeVersionedObject(
-        {
-            $type$: 'OneTest$TestVersionedOptional'
-        },
-        VERSION_UPDATES.NONE
-    );
+    const optVersioned4 = await storeVersionedObject({
+        $type$: 'OneTest$TestVersionedOptional'
+    });
 
     return [
         p1,
