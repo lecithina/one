@@ -50,6 +50,8 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
             OneVersionedObjectInterfaces[T]
         >;
 
+        obj.$versionHash$ = tree.firstMergeNode.hash;
+
         return {
             alreadyMerged: true,
             result: {

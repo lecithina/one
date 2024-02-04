@@ -54,7 +54,6 @@ import type {SHA256Hash} from '../lib/util/type-checks.js';
 import {isHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries, listVersionsByIdObj} from '../lib/version-map-query.js';
 import type {VersionMapEntry} from '../lib/version-map-updater.js';
-import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 
 import type {StorageHelpersInitOpts} from './_helpers.js';
 import * as StorageTestInit from './_helpers.js';
@@ -433,10 +432,10 @@ describe('Storage base test', () => {
             subject: 'Subject line for test'
         };
 
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
+        await storeVersionedObject(obj);
+        await storeVersionedObject(obj);
+        await storeVersionedObject(obj);
+        await storeVersionedObject(obj);
 
         const versions: VersionMapEntry[] = await listVersionsByIdObj(obj);
 
@@ -456,7 +455,7 @@ describe('Storage base test', () => {
             subject: 'Subject line for test'
         };
 
-        const obj1Result = await storeVersionedObject(obj1, VERSION_UPDATES.NONE);
+        const obj1Result = await storeVersionedObject(obj1);
 
         // TEST 2: a new object for an existing ID object
         const obj2: OneTest$Email = {
@@ -466,7 +465,7 @@ describe('Storage base test', () => {
             subject: 'Subject line for the test'
         };
 
-        const obj2Result = await storeVersionedObject(obj2, VERSION_UPDATES.NONE);
+        const obj2Result = await storeVersionedObject(obj2);
         const versions = await listVersionsByIdObj(obj1);
 
         expect(versions.length).to.equal(2);
@@ -504,7 +503,7 @@ describe('Storage base test', () => {
         expect(versions[1].hash).to.equal(obj2Result.hash);
 
         // Should NOT create a new entry
-        await storeVersionedObject(obj1, VERSION_UPDATES.NONE);
+        await storeVersionedObject(obj1);
         versions = await listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(2);
         expect(versions[0].hash).to.equal(obj1Result.hash);

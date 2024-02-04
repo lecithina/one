@@ -74,8 +74,7 @@ import type {
 } from './recipes.js';
 import {reverseMapUpdater, reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
 import type {FileCreationStatus} from './storage-base-common.js';
-import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
-import {storeUTF8Clob} from './storage-blob.js';
+import {CREATION_STATUS} from './storage-base-common.js';
 import {setIdHash} from './storage-id-hash-cache.js';
 import {
     getObject,
@@ -83,19 +82,17 @@ import {
     storeUnversionedObject
 } from './storage-unversioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
-import {exists, readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
+import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
 import {mergeObjects} from './util/mergeObjects.js';
 import {logCall} from './util/object-io-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
-import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {ChangeGraphNode} from './util/VersionTree.js';
 import {getNthVersionMapEntry} from './version-map-query.js';
-import type {VersionUpdatePolicyValues} from './version-map-updater.js';
-import {createVersionMapOrAppendEntry, VERSION_UPDATES} from './version-map-updater.js';
+import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -314,18 +311,21 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
- * if this particular object is new, CREATION_STATUS.EXISTS if it already exists.
+ * if this particular object is new, CREATION_STATUS.EXISTS if it already exists. We don't
+ * return VersionedObjectResult<T> because oddly, if T has optional values
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T
-): Promise<VersionedObjectResult<T>> {
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
     }
 
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
-    return storeVersionedObjectWithMicrodata(obj, microdata, hash);
+    return storeVersionedObjectWithMicrodata(obj, microdata, hash) as unknown as Promise<
+        VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>
+    >;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options
@@ -459,7 +459,7 @@ export async function mergeVersionHeadWithCurrent<T extends OneVersionedObjectTy
 async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     mergeHeadResult: VersionedObjectResult<VersionHead>,
     mergeDataResult: VersionedObjectResult<T>
-): Promise<void> {
+): Promise<VersionedObjectResult<T>> {
     let currentHeadResult;
 
     try {
@@ -467,12 +467,13 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     } catch (_e) {
         // EXIT CONDITION 1: If no current version exists => Set the current version to the
         // to-merge version (catch)
-        return setCurrentVersion(mergeHeadResult, mergeDataResult);
+        await setCurrentVersion(mergeHeadResult, mergeDataResult);
+        return mergeDataResult;
     }
 
     if (mergeHeadResult.hash === currentHeadResult.hash) {
         // EXIT CONDITION 2: to-merge and current version are the same => just return
-        return;
+        return mergeDataResult;
     }
 
     const mergeHead = mergeHeadResult.obj;
@@ -488,11 +489,12 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     if (mergeResult.alreadyMerged) {
         if (mergeResult.newHeadNodeHash === currentHead.node) {
             // EXIT CONDITION 3: The current version already contained the to-merge version => do nothing
-            return;
+            return mergeResult.result as VersionedObjectResult<T>;
         } else {
             // EXIT CONDITION 4: The to-merge version already contained the current version =>
             // set the to-merge version as current version
-            return setCurrentVersion(mergeHeadResult, mergeDataResult);
+            await setCurrentVersion(mergeHeadResult, mergeDataResult);
+            return mergeDataResult;
         }
     }
 
@@ -554,8 +556,12 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
         node: newHeadNodeHash
     });
 
-    // EXIT CONDITION 4: A proper merge was done
-    return setCurrentVersion(newHeadresult, mergeResult.result);
+    // EXIT CONDITION 5: A proper merge was done
+    await setCurrentVersion(newHeadresult, mergeResult.result);
+
+    mergeResult.result.obj.$versionHash$ = newHeadNodeHash;
+
+    return mergeResult.result as VersionedObjectResult<T>;
 }
 
 async function setCurrentVersion<T extends OneVersionedObjectTypes>(

@@ -24,8 +24,6 @@ import * as StorageBase from '../lib/system/storage-base.js';
 import type {AnyObject} from '../lib/util/object.js';
 import {isNumber, isString} from '../lib/util/type-checks-basic.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
-import type {VersionUpdatePolicyValues} from '../lib/version-map-updater.js';
-import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 import * as TestTypes from './_register-types.js';
 
 // eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
@@ -222,7 +220,6 @@ export function errObjConverter(...args: any[]): AnyObject {
 
 /**
  * @param {OneObject} object
- * @param {VersionMapUpdatePolicy} [policy=VERSION_UPDATES.NONE_IF_LATEST]
  * @returns {Promise<AnyObjectCreation>}
  */
 export async function createObj<T extends OneObjectTypes>(
