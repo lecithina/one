@@ -26,18 +26,17 @@
         "comm-server": "node ./test/_communication-server.js -b"
     },
     "files": [
+        "@OneObjectInterfaces.d.ts",
         "doc/**",
+        "lib/**/*.d.ts",
         "lib/**/*.js",
         "lib/**/*.js.map",
-        "lib/**/*.d.ts",
-        "@OneObjectInterfaces.d.ts",
+        "package.json",
         "scripts/_build-common.js",
         "scripts/build.js",
         "scripts/install.js",
         "scripts/prepare.js",
-        "scripts/prepublishOnly.js",
-        "package.json",
-        "tsconfig.json"
+        "scripts/prepublishOnly.js"
     ],
     "mocha": {
         "require": [
@@ -70,6 +69,7 @@
         "mocha": "*",
         "prettier": "*",
         "source-map-support": "*",
+        "typedoc": "*",
         "typescript": "*",
         "ws": "*"
     }
