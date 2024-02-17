@@ -8,7 +8,6 @@
 import {createAccess} from '../lib/access.js';
 import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import type {Chum, Instance, Person} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
@@ -136,7 +135,7 @@ function reportErrorAndRethrow(fn: AnyFunction): (...args: any[]) => Promise<any
         try {
             return await fn(...args);
         } catch (err) {
-            await aliceConnection.send(SERVICE.error, err);
+            MessageBus.send('error', err);
         }
     };
 }
@@ -145,6 +144,12 @@ let aliceConnection: WebsocketPromisifierAPI;
 
 async function startBob(): Promise<void> {
     await import(`../lib/system/load-${SYSTEM}.js`);
+
+    for (const lvl of ['error', 'alert', 'debug', 'log']) {
+        MessageBus.on(lvl, (src, ...messages) =>
+            aliceConnection.send(SERVICE.log, '[MainBob]', lvl, src, messages)
+        );
+    }
 
     aliceConnection = await createWsPromiObj('AliceControl', 'BobControl');
 
@@ -190,12 +195,6 @@ process.on('exit', () => {
     if (aliceConnection !== undefined) {
         aliceConnection.close();
     }
-
-    stopLogger();
 });
-
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
-startLogger({includeInstanceName: true, types: ['error']});
 
 startBob().catch(err => console.error(err));

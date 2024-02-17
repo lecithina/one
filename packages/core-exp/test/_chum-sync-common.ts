@@ -8,7 +8,7 @@ import {retry} from '../lib/util/promise.js';
 import {ensureHash} from '../lib/util/type-checks.js';
 
 export const SERVICE = {
-    error: 100, // Reverse: Bob => Alice
+    log: 100, // Reverse: Bob => Alice
     init: 1,
     deleteTestDB: 2,
     emptyChum: 3,

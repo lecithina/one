@@ -103,7 +103,7 @@ describe.skip('ChumSync Real-Data tests', () => {
 
         bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
 
-        bobConnection.addService(SERVICE.error, console.error);
+        bobConnection.addService(SERVICE.log, console.log);
     });
 
     beforeEach(async () => {

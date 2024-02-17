@@ -23,6 +23,7 @@ import {isObject} from '../lib/util/type-checks-basic.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 import {createWebsocketPromisifier} from '../lib/websocket-promisifier.js';
+import type {ErrorWithCode} from '../lib/errors.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$ReferenceTest} from './_register-types.js';
@@ -155,7 +156,7 @@ function error3(): void {
 }
 
 async function error4(): Promise<void> {
-    const err = new Error('Custom error creation') as Error & {code: string};
+    const err = new Error('Custom error creation') as ErrorWithCode;
     err.name = 'CustomError';
     err.code = 'CE-CODE-TEST';
     throw err;
