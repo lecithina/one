@@ -10,11 +10,13 @@ import {
     initInstance,
     instanceExists
 } from '../lib/instance.js';
+import {SYSTEM} from '../lib/system/platform.js';
 import {setBaseDirOrName} from '../lib/system/storage-base.js';
 import {wait} from '../lib/util/promise.js';
 
 import * as StorageTestInit from './_helpers.js';
 import {RECIPES} from './_register-types.js';
+import {isObject} from '../lib/util/type-checks-basic.js';
 
 const instanceOptions: InstanceOptions = {
     name: 'instance-function-tests',
@@ -28,9 +30,11 @@ const instanceOptions: InstanceOptions = {
 
 describe('Instance tests', async () => {
     before(async () => {
+        await import(`../lib/system/load-${SYSTEM}.js`);
         setBaseDirOrName(instanceOptions.directory);
         await StorageTestInit.remove();
     });
+
     after(() => StorageTestInit.remove());
 
     it('should fail to find the instance', async () => {
@@ -42,10 +46,7 @@ describe('Instance tests', async () => {
         try {
             await deleteInstance(instanceOptions.name, instanceOptions.email);
         } catch (err) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-            const expectedError = err.toString().includes('IN-DI1');
-
-            if (!expectedError) {
+            if (!isObject(err) || err.code !== 'IN-DI1') {
                 throw err;
             }
         }
@@ -59,10 +60,7 @@ describe('Instance tests', async () => {
             const directory = 'instance-test-folder';
             await initInstance({...instanceOptions, directory});
         } catch (err) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-            const expectedError = err.toString().includes('SB-SETDIR');
-
-            if (!expectedError) {
+            if (!isObject(err) || err.code !== 'SB-SETDIR') {
                 throw err;
             }
         }
