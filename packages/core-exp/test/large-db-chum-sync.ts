@@ -77,7 +77,7 @@ async function startCommServerAndBob(): Promise<void> {
 
     bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
 
-    bobConnection.addService(SERVICE.error, console.error);
+    bobConnection.addService(SERVICE.log, console.log);
 }
 
 async function chumTest(name: string): Promise<void> {
