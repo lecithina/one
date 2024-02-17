@@ -61,7 +61,7 @@
 
 import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
-import {createError} from './errors.js';
+import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, Chum, CLOB, Person} from './recipes.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
@@ -162,9 +162,7 @@ async function init(
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
-        `[${
-            connection.connId
-        }] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!disableImporter}, export: ${!disableExporter}`
+        `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!disableImporter}, export: ${!disableExporter}`
     );
 
     if (localPersonId === undefined || remotePersonId === undefined) {
@@ -206,7 +204,7 @@ async function init(
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
-    function logError(err: Error): void {
+    function logError(err: ErrorWithCode): void {
         MessageBus.send('log', `[${connection.connId}] Failure during chum service execution`, err);
         chumObj.errors.push(err);
     }
@@ -298,21 +296,17 @@ async function init(
 
     const storedChumResult = await storeVersionedObject(chumObj);
 
-    if (chumObj.errors.length > 0) {
-        MessageBus.send(
-            'error',
-            `[${connection.connId}] END of chum-sync, ERRORS: ` +
-                `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
-        );
-        chumObj.errors.forEach(err =>
-            MessageBus.send('error', `[${connection.connId}] Chum Error:`, err)
-        );
-    }
-
     MessageBus.send(
         'log',
-        `[${connection.connId}] END of chum-sync, ` +
-            `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
+        `[${connection.connId}] END of chum-sync, Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
+    );
+
+    chumObj.errors.forEach((err, idx) =>
+        MessageBus.send(
+            'log',
+            `[${connection.connId}] Chum Error: ${idx + 1} of ${chumObj.errors.length}`,
+            err
+        )
     );
 
     return storedChumResult;

@@ -11,6 +11,7 @@
  */
 
 import {ExporterService} from './chum-exporter-service.js';
+import type {ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB, Person} from './recipes.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
@@ -37,7 +38,7 @@ export interface ChumExporterOptions {
     onClobSent: (hash: SHA256Hash<CLOB>) => void;
     onIdObjectSent: (hash: SHA256IdHash) => void;
     onObjectSent: (hash: SHA256Hash) => void;
-    onError: (error: Error) => void;
+    onError: (error: ErrorWithCode) => void;
 }
 
 const MessageBus = createMessageBus('chum-exporter');

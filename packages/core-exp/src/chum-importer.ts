@@ -13,7 +13,7 @@
 
 import {PROTOCOL_VERSION} from './chum-base.js';
 import {ExporterClient} from './chum-importer-exporterclient.js';
-import {createError} from './errors.js';
+import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, CLOB, OneObjectTypes} from './recipes.js';
 import {exists} from './system/storage-base.js';
@@ -48,7 +48,7 @@ export interface ChumImporterOptions {
     onIdObjectSaved: (hash: SHA256IdHash) => void;
     onBlobSaved: (hash: SHA256Hash<BLOB>) => void;
     onClobSaved: (hash: SHA256Hash<CLOB>) => void;
-    onError: (err: Error) => void;
+    onError: (err: ErrorWithCode) => void;
 }
 
 const MessageBus = createMessageBus('chum-importer');
@@ -79,7 +79,7 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
         console.log('IMPORTER: NEW DATA AVAILABLE');
     };
 
-    function logError(err: Error): void {
+    function logError(err: ErrorWithCode): void {
         MessageBus.send('log', `[${exporterClient.connId}] BAD REQUEST`, err);
     }
 
