@@ -33,11 +33,6 @@
         "tsBuildInfoFile": "../tsconfig.scripts.tsbuildinfo",
         "useUnknownInCatchVariables": false
     },
-    "exclude": [
-        "../src/**/*",
-        "../lib/**/*"
-    ],
-    "include": [
-        "./*.ts"
-    ]
+    "exclude": ["../src/**/*", "../lib/**/*"],
+    "include": ["./*.ts"]
 }
