@@ -57,7 +57,7 @@ export const COLOR = isBrowser
           FG_BLACK: 'color: black;',
           FG_RED: 'color: red;',
           FG_GREEN: 'color: green;',
-          FG_YELLOW: 'color: yellow;',
+          FG_YELLOW: 'color: gray;', // yellow, but that is hard to read on white browser background
           FG_BLUE: 'color: blue;',
           FG_MAGENTA: 'color: magenta;',
           FG_CYAN: 'color: cyan;',
@@ -96,16 +96,16 @@ export const COLOR = isBrowser
 // Assign ANSI effect codes to log levels
 const LEVEL_COLOR = isBrowser
     ? ({
-          debug: COLOR.FG_YELLOW + COLOR.BG_BLACK,
+          debug: COLOR.FG_YELLOW,
           log: COLOR.FG_GREEN,
           alert: COLOR.BG_WHITE + COLOR.FG_BLUE,
-          error: COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+          error: COLOR.BOLD_ON + COLOR.FG_RED
       } as const)
     : ({
           debug: COLOR.FG_YELLOW,
           log: COLOR.FG_GREEN,
           alert: COLOR.BG_WHITE + COLOR.FG_BLUE,
-          error: COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+          error: COLOR.BOLD_ON + COLOR.FG_RED
       } as const);
 
 const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
@@ -199,16 +199,20 @@ function log(type: string, src: string, messages: readonly unknown[]): void {
                     // function.
                     const seenObjects: Set<AnyObject> = new Set();
 
-                    return JSON.stringify(msg, (_key, value) => {
-                        if (isObject(value)) {
-                            if (seenObjects.has(value)) {
-                                return '[~CIRCLE-OR-DUPLICATE]';
+                    return JSON.stringify(
+                        msg,
+                        (_key, value) => {
+                            if (isObject(value)) {
+                                if (seenObjects.has(value)) {
+                                    return '[~CIRCLE-OR-DUPLICATE]';
+                                }
+                                seenObjects.add(value);
                             }
-                            seenObjects.add(value);
-                        }
 
-                        return value;
-                    });
+                            return value;
+                        },
+                        4
+                    );
                 }
 
                 return msg;
