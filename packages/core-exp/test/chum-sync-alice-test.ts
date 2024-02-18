@@ -1335,12 +1335,13 @@ describe('ChumSync Alice tests', () => {
         }
 
         expect(
-            alice.obj.errors.length,
+            alice.obj?.errors.length || 0,
             JSON.stringify(alice.obj.errors, errObjConverter, 4)
         ).to.equal(0);
-        expect(bob.obj.errors.length, JSON.stringify(bob.obj.errors, errObjConverter, 4)).to.equal(
-            0
-        );
+        expect(
+            bob.obj?.errors.length || 0,
+            JSON.stringify(bob.obj.errors, errObjConverter, 4)
+        ).to.equal(0);
 
         // ##################################################################################
         // Bob should not have received the object yet
