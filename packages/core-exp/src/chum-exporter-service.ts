@@ -90,6 +90,8 @@ export class ExporterService {
      * Stops the exporter by de-registereing all services at the web socket object.
      */
     stop(): void {
+        // TODO Is this necessary? We get "-1" as connection ID in chum log output now, even though
+        //  the chum still belongs to the same connection, even if it is closed now.
         this.ws.connId = -1;
 
         for (const [serviceId] of this.services) {
