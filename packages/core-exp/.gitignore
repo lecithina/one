@@ -11,8 +11,6 @@ test/Alice/**
 test/Alice-large*/**
 test/Bob/**
 
-scripts/*.js
-scripts/**/*.js
 scripts/**/*.js.map
 scripts/*.d.ts
 scripts/**/*.d.ts
