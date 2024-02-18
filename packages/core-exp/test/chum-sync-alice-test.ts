@@ -967,18 +967,18 @@ describe('ChumSync Alice tests', () => {
 
         connection.close();
 
-        let bob, alice;
+        let _bob, _alice;
 
         try {
-            [bob, alice] = await Promise.all([bobPromise, alicePromise]);
+            [_bob, _alice] = await Promise.all([bobPromise, alicePromise]);
 
             // TODO Connection Closed errors
             // expect(
-            //     alice.obj.errors.length,
+            //     _alice.obj?.errors.length || 0,
             //     'Alice: ' + alice.obj.errors.map((o: any) => o.message).join('\n')
             // ).to.equal(0);
             // expect(
-            //     bob.obj.errors.length,
+            //     _bob.obj?.errors.length || 0,
             //     'Bob: ' + bob.obj.errors.map((o: any) => o.message).join('\n')
             // ).to.equal(0);
         } catch (err) {
@@ -989,8 +989,8 @@ describe('ChumSync Alice tests', () => {
             }
         }
 
-        // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+        // console.log('BOB', JSON.stringify(_bob, ChumSyncCommon.errObjConverter, 4));
+        // console.log('ALICE', JSON.stringify(_alice, ChumSyncCommon.errObjConverter, 4));
     });
 
     it('should not transfer data without access', async function test31() {
