@@ -8,6 +8,7 @@
 import {createAccess} from '../lib/access.js';
 import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import type {Chum, Instance, Person} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
@@ -22,7 +23,13 @@ import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries} from '../lib/version-map-query.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 
-import {CONFIGURATION, SERVICE, startTestChum, waitForObject} from './_chum-sync-common.js';
+import {
+    CONFIGURATION,
+    ENABLED_LOG_LVLS,
+    SERVICE,
+    startTestChum,
+    waitForObject
+} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
 import * as StorageHelpers from './_helpers.js';
 
@@ -145,11 +152,8 @@ let aliceConnection: WebsocketPromisifierAPI;
 async function startBob(): Promise<void> {
     await import(`../lib/system/load-${SYSTEM}.js`);
 
-    for (const lvl of ['error', 'alert', 'debug', 'log']) {
-        MessageBus.on(lvl, (src, ...messages) =>
-            aliceConnection.send(SERVICE.log, '[MainBob]', lvl, src, messages)
-        );
-    }
+    console.log = (...data: any[]) => aliceConnection.send(SERVICE.log, data);
+    console.error = (...data: any[]) => aliceConnection.send(SERVICE.error, data);
 
     aliceConnection = await createWsPromiObj('AliceControl', 'BobControl');
 
@@ -195,6 +199,10 @@ process.on('exit', () => {
     if (aliceConnection !== undefined) {
         aliceConnection.close();
     }
+
+    stopLogger();
 });
+
+startLogger({includeInstanceName: true, types: ENABLED_LOG_LVLS});
 
 startBob().catch(err => console.error(err));

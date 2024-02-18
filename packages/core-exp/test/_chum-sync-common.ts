@@ -7,8 +7,14 @@ import {exists} from '../lib/system/storage-base.js';
 import {retry} from '../lib/util/promise.js';
 import {ensureHash} from '../lib/util/type-checks.js';
 
+// WARNING: In BROWSER tests logging too much causes significant slowdown due to many added
+// HTML elements,which also leads to test failures.
+export const ENABLED_LOG_LVLS = ['alert', 'error'] as const;
+// const ENABLED_LOG_LVLS = ['log', 'alert', 'error', 'debug'] as const;
+
 export const SERVICE = {
     log: 100, // Reverse: Bob => Alice
+    error: 101, // Reverse: Bob => Alice
     init: 1,
     deleteTestDB: 2,
     emptyChum: 3,
