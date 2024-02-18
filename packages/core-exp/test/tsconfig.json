@@ -33,11 +33,7 @@
         "tsBuildInfoFile": "../tsconfig.test.tsbuildinfo",
         "useUnknownInCatchVariables": false
     },
-    "exclude": [
-        "../src/*",
-        "../src/**/*",
-        "../src/**/**/*"
-    ],
+    "exclude": ["../src/*", "../src/**/*", "../src/**/**/*"],
     "include": [
         "../@OneObjectInterfaces.d.ts",
         "./*.ts",

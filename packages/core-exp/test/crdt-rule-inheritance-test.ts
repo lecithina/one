@@ -7,14 +7,12 @@ import {expect} from 'chai';
 
 import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {resolveRuleInheritance} from '../lib/object-recipes.js';
 import type {Recipe, RecipeRule} from '../lib/recipes.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -93,10 +91,14 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 
 describe('CRDTs check recipe rule inheritance', () => {
     before(async () => {
+        startLogger({types: ['error']});
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it('resolveRuleInheritance should extract a collectionItemType if configured to do so', async () => {
         const objWithoutExtract: RecipeRule = {

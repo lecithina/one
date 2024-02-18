@@ -8,13 +8,11 @@ import {expect} from 'chai';
 
 import {changePassword} from '../lib/instance-change-password.js';
 import {closeInstance, getInstanceIdHash} from '../lib/instance.js';
-import * as Logger from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {isBrowser, isNode} from '../lib/system/platform.js';
 import {wait} from '../lib/util/promise.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-Logger.start({includeInstanceName: true, types: ['error']});
 
 const email = 'test@test.com';
 const name = 'test'; // Instance name
@@ -22,6 +20,9 @@ const dbKey = 'testDb'; // node.js directory "test/testDb", browser DB name "tes
 const initialSecret = 'password ORIG';
 
 describe('Change password of existing instance', function changePwTests() {
+    before(() => {
+        startLogger({includeInstanceName: true, types: ['error']});
+    });
     beforeEach(() =>
         StorageTestInit.init({
             email,
@@ -33,6 +34,9 @@ describe('Change password of existing instance', function changePwTests() {
         })
     );
     afterEach(() => StorageTestInit.remove());
+    after(() => {
+        stopLogger();
+    });
 
     it('should change the password of existing INACTIVE instance', async function test1() {
         const instanceId = getInstanceIdHash();

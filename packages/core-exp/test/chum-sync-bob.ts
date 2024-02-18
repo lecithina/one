@@ -8,7 +8,7 @@
 import {createAccess} from '../lib/access.js';
 import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import type {Chum, Instance, Person} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
@@ -23,15 +23,17 @@ import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries} from '../lib/version-map-query.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 
-import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common.js';
+import {
+    CONFIGURATION,
+    ENABLED_LOG_LVLS,
+    SERVICE,
+    startTestChum,
+    waitForObject
+} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
 import * as StorageHelpers from './_helpers.js';
 
 const MessageBus = createMessageBus('test:chum-sync-bob');
-
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
-start({includeInstanceName: true, types: ['error']});
 
 // setProtocolVersion(3);
 
@@ -140,7 +142,7 @@ function reportErrorAndRethrow(fn: AnyFunction): (...args: any[]) => Promise<any
         try {
             return await fn(...args);
         } catch (err) {
-            await aliceConnection.send(SERVICE.error, err);
+            MessageBus.send('error', err);
         }
     };
 }
@@ -149,6 +151,9 @@ let aliceConnection: WebsocketPromisifierAPI;
 
 async function startBob(): Promise<void> {
     await import(`../lib/system/load-${SYSTEM}.js`);
+
+    console.log = (...data: any[]) => aliceConnection.send(SERVICE.log, data);
+    console.error = (...data: any[]) => aliceConnection.send(SERVICE.error, data);
 
     aliceConnection = await createWsPromiObj('AliceControl', 'BobControl');
 
@@ -164,6 +169,7 @@ async function startBob(): Promise<void> {
         SERVICE.checkExistence,
         reportErrorAndRethrow((data: unknown) => exists(ensureHash(data)))
     );
+    aliceConnection.addService(SERVICE.waitForObject, reportErrorAndRethrow(waitForObject));
     aliceConnection.addService(SERVICE.createObj, reportErrorAndRethrow(StorageHelpers.createObj));
     aliceConnection.addService(
         SERVICE.getAllVersionMapEntries,
@@ -193,6 +199,10 @@ process.on('exit', () => {
     if (aliceConnection !== undefined) {
         aliceConnection.close();
     }
+
+    stopLogger();
 });
+
+startLogger({includeInstanceName: true, types: ENABLED_LOG_LVLS});
 
 startBob().catch(err => console.error(err));

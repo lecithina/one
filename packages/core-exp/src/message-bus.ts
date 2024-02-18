@@ -204,42 +204,39 @@ function send(src: string, type: string, ...messages: readonly unknown[]): void 
     }
 }
 
-/*
- * Ask for a response ONE TIME. For example, ask for the contents of an object with hash XYZ.
- * The request is broadcast to all module who registered for the type of request, and when a
- * module answers (first), the value is returned to the requester. This function supports the
- * loose coupling of ONE modules, the alternative are hard-coded dependencies where one module
- * holds a reference to specific modules that can handle the particular request.
- * Event handlers who register for this event type must return a Promise, because one, requests
- * usually are served by asynchronous functions, and two, the function making the request wants
- * a response specifically for that request, so a response should be attached to the request
- * which Promises do very well and automatically.
- * @instance
- * @param {string} type type of request - by convention ends with "-request"
- * @param {...*} [args] Arguments to add to the request
- * @returns {Promise<*>}
- */
-
-/*
- function request (type: string): Promise<any> {
- // Request types should end in "-request", but I won't add code to check it. Handlers
- // registered with on(...) should return a Promise - but I don't check that either.
- if (handlers.has(type)) {
- // Idea: if msg.flagAll then Promise.all(...), or arbitrary number, or "majority"
- // Interesting dilemma: Promise.race or Promise.any? Good arguments for either.
- // Depends on how consistent the responders are, is it _possible_ for one to succeed and
- // another one to fail? In that case "any" would be better.
- return Promise.race(
- Array.from(handlers.get(type).values())
- .map(([fn, fnArgs]) => fn(...fnArgs))
- );
- } else {
- return Promise.reject(
-   createError('MB-REQ1 No handler found to respond to request of type $type'), {type}
- );
- }
- }
- */
+// /*
+//  * Ask for a response ONE TIME. For example, ask for the contents of an object with hash XYZ.
+//  * The request is broadcast to all module who registered for the type of request, and when a
+//  * module answers (first), the value is returned to the requester. This function supports the
+//  * loose coupling of ONE modules, the alternative are hard-coded dependencies where one module
+//  * holds a reference to specific modules that can handle the particular request.
+//  * Event handlers who register for this event type must return a Promise, because one, requests
+//  * usually are served by asynchronous functions, and two, the function making the request wants
+//  * a response specifically for that request, so a response should be attached to the request
+//  * which Promises do very well and automatically.
+//  * @instance
+//  * @param {string} type - Type of request - by convention ends with "-request"
+//  * @param {...*} [args] - Arguments to add to the request
+//  * @returns {Promise<*>}
+//  */
+// function request(type: string): Promise<any> {
+//     // Request types should end in "-request", but I won't add code to check it. Handlers
+//     // registered with on(...) should return a Promise - but I don't check that either.
+//     const handler = handlers.get(type);
+//
+//     if (handler === undefined) {
+//         return Promise.reject(
+//             // No handler found to respond to request of type $type
+//             createError('MB-REQ1', {type})
+//         );
+//     }
+//
+//     // Idea: if msg.flagAll then Promise.all(...), or arbitrary number, or "majority"
+//     // Interesting dilemma: Promise.race or Promise.any? Good arguments for either.
+//     // Depends on how consistent the responders are, is it _possible_ for one to succeed and
+//     // another one to fail? In that case "any" would be better.
+//     return Promise.race(Array.from(handler.values()).map(fn => fn(...fnArgs)));
+// }
 
 /**
  * Creates a MessageBus object associated with the given ID string.

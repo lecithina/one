@@ -2,11 +2,19 @@
   "arrowParens": "avoid",
   "bracketSpacing": false,
   "endOfLine": "lf",
-  "trailingComma": "none",
+  "overrides": [
+    {
+      "files": ["tsconfig.json", "jsconfig.json"],
+      "options": {
+        "parser": "jsonc"
+      }
+    }
+  ],
   "printWidth": 100,
-  "tabWidth": 4,
-  "useTabs": false,
+  "quoteProps": "as-needed",
   "semi": true,
   "singleQuote": true,
-  "quoteProps": "as-needed"
+  "tabWidth": 4,
+  "trailingComma": "none",
+  "useTabs": false
 }

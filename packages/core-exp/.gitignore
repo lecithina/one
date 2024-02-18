@@ -11,6 +11,12 @@ test/Alice/**
 test/Alice-large*/**
 test/Bob/**
 
+scripts/**/*.js.map
+scripts/*.d.ts
+scripts/**/*.d.ts
+scripts/*.d.ts.map
+scripts/**/*.d.ts.map
+
 test/*.js
 test/**/*.js
 test/**/*.js.map

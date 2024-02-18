@@ -8,12 +8,10 @@ import {expect} from 'chai';
 import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {storeVersionedObjectCRDT} from '../lib/crdt.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import type {Recipe} from '../lib/recipes.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -53,10 +51,14 @@ const CRDT_TEST_RECIPES: Recipe[] = [OneTest$CRDTOrRegisterRecipe];
 
 describe('CRDT ORRegister test.', () => {
     before(async () => {
+        startLogger({types: ['error']});
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it('Should store boolean values', async () => {
         const valueFalse: OneTest$CRDTOrRegister = {

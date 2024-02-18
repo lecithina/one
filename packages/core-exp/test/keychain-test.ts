@@ -18,10 +18,8 @@ import {
     lockKeyChain,
     unlockOrCreateKeyChain
 } from '../lib/keychain/keychain.js';
-import * as Logger from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
-
-Logger.start({includeInstanceName: true, types: ['error']});
 
 describe('Default keys keychain unlock test', function cryptoTests() {
     const instanceAOptions = {
@@ -32,11 +30,13 @@ describe('Default keys keychain unlock test', function cryptoTests() {
     };
 
     before(async () => {
+        startLogger({includeInstanceName: true, types: ['error']});
         await initInstance(instanceAOptions);
     });
 
     after(async () => {
         await closeAndDeleteCurrentInstance();
+        stopLogger();
     });
 
     it('check owner keys', async () => {

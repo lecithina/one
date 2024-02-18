@@ -15,7 +15,7 @@ import {
 import {MESSAGE_TYPES, PROTOCOL_VERSION} from './chum-base.js';
 import {isCrdtTypeName} from './crdt-recipes.js';
 import {getCrdtMetaObjectAsMicrodata} from './crdt.js';
-import {createError} from './errors.js';
+import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import {parseHeader} from './microdata-to-object.js';
 import type {
@@ -46,7 +46,7 @@ export class ExporterService {
     private readonly remotePersonId: SHA256IdHash<Person>;
     private readonly services: Array<[number, AnyFunction]>;
 
-    onError?: (err: Error) => void;
+    onError?: (err: ErrorWithCode) => void;
     onBlobSent?: (hash: SHA256Hash<BLOB>) => void;
     onClobSent?: (hash: SHA256Hash<CLOB>) => void;
     onObjectSent?: (hash: SHA256Hash) => void;
@@ -77,7 +77,7 @@ export class ExporterService {
      * Starts the exporter by registereing all services at the web socket object.
      */
     start(): void {
-        const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper((error: Error) => {
+        const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper(error => {
             this.onError && this.onError(error);
         });
 
@@ -90,6 +90,8 @@ export class ExporterService {
      * Stops the exporter by de-registereing all services at the web socket object.
      */
     stop(): void {
+        // TODO Is this necessary? We get "-1" as connection ID in chum log output now, even though
+        //  the chum still belongs to the same connection, even if it is closed now.
         this.ws.connId = -1;
 
         for (const [serviceId] of this.services) {
