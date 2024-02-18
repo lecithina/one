@@ -39,7 +39,14 @@ import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
 import {wait} from '../lib/util/promise.js';
 import {type SHA256Hash, type SHA256IdHash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
-import {CONFIGURATION, SERVICE, startTestChum, waitForObject} from './_chum-sync-common.js';
+
+import {
+    CONFIGURATION,
+    ENABLED_LOG_LVLS,
+    SERVICE,
+    startTestChum,
+    waitForObject
+} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
 import {createBlobsAndClobs} from './_create_blobs.js';
 import {createObj, errObjConverter, init} from './_helpers.js';
@@ -51,7 +58,6 @@ import type {
     OneTest$VersionedReferenceTest
 } from './_register-types.js';
 import type {BobChumOptions} from './chum-sync-bob.js';
-
 import type * as CommmServer from './_communication-server.js';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
@@ -291,6 +297,43 @@ async function createTestRoot(
     return await storeVersionedObject(o);
 }
 
+// const COLOR_CODES = new Map([
+//     ['1', 'font-weight: bold;'],
+//     ['22', 'font-weight: normal;'],
+//     ['30', 'color: black;'],
+//     ['31', 'color: red;'],
+//     ['32', 'color: green;'],
+//     ['33', 'color: gray;'], // yellow, but that is hard to read on white browser background
+//     ['34', 'color: blue;'],
+//     ['35', 'color: magenta;'],
+//     ['36', 'color: cyan;'],
+//     ['37', 'color: white;'],
+//     ['41', 'background-color: red;'],
+//     ['42', 'background-color: green;'],
+//     ['43', 'background-color: yellow;'],
+//     ['44', 'background-color: blue;'],
+//     ['45', 'background-color: magenta;'],
+//     ['46', 'background-color: cyan;'],
+//     ['47', 'background-color: white;']
+// ]);
+
+function translateAsciiColorCodeToCss(message: string): string {
+    return message.replace(
+        // eslint-disable-next-line no-control-regex
+        /\x1B\[([0-9]{1,2})m/g,
+        (_match, _p1, _offset, _string, _groups) => {
+            // const css = COLOR_CODES.get(p1);
+
+            // if (css === undefined) {
+            //     return '';
+            // }
+
+            // return '%c';
+            return '';
+        }
+    );
+}
+
 // setProtocolVersion(4);
 
 describe('ChumSync Alice tests', () => {
@@ -360,11 +403,6 @@ describe('ChumSync Alice tests', () => {
 
     // let instance;
 
-    // WARNING: In BROWSER tests logging too much causes significant slowdown due to many added
-    // HTML elements,which also leads to test failures.
-    const ENABLED_LOG_LVLS = ['alert', 'error'] as const;
-    // const ENABLED_LOG_LVLS = ['log', 'alert', 'error', 'debug'] as const;
-
     before(async () => {
         startLogger({includeInstanceName: true, types: ENABLED_LOG_LVLS});
 
@@ -384,16 +422,16 @@ describe('ChumSync Alice tests', () => {
 
         bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
 
-        bobConnection.addService(SERVICE.log, (id, lvl, src, messages) => {
-            if (!ENABLED_LOG_LVLS.includes(lvl)) {
+        bobConnection.addService(SERVICE.log, (messages: string[]) => {
+            // The log level of the message is in the 2nd position
+            if (!ENABLED_LOG_LVLS.includes(messages[1] as any)) {
                 return;
             }
 
-            if (lvl === 'error') {
-                console.error(id, src, ...messages);
-            } else {
-                console.log(id, src, ...messages);
-            }
+            console.log(...messages.map(m => translateAsciiColorCodeToCss(m)));
+        });
+        bobConnection.addService(SERVICE.error, (messages: string[]) => {
+            console.error(...messages.map(m => translateAsciiColorCodeToCss(m)));
         });
     });
 
