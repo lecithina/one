@@ -16,6 +16,7 @@ import {createError} from '../../errors.js';
 
 /**
  * Read file from remote location via `http(s).request` (GET)
+ * @internal
  * @param {string} url - A URL to a remote location.
  * @returns {Promise<string>}
  */

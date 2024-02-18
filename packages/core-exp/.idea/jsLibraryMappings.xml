@@ -4,5 +4,6 @@
     <file url="file://$PROJECT_DIR$/test" libraries="{one.core.lib}" />
     <file url="file://$PROJECT_DIR$/test/index.html" libraries="{HTML}" />
     <file url="file://$PROJECT_DIR$/test/indexedbTest.html" libraries="{HTML}" />
+    <includedPredefinedLibrary name="Node.js Core" />
   </component>
 </project>

@@ -454,7 +454,7 @@ export function createWebsocketPromisifier(
                 handleJsonMsg(data);
             }
         } catch (err) {
-            MessageBus.send('error', err);
+            MessageBus.send('error', `Connection [${connection.id}] error from the remote`, err);
 
             // TRANSPARENCY: Added error reason
             connection.close(`onMsgHandler error: ${String(err)}`);
@@ -495,7 +495,7 @@ export function createWebsocketPromisifier(
             });
 
             wsTracker.reject(
-                createError('WSP-ONCL', {
+                createError('WSP-ONCL1', {
                     nr: requests.size,
                     serviceIds
                 })

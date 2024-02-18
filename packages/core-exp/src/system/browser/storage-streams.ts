@@ -180,6 +180,7 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
 ): SimpleReadStream<E>;
 
 /**
+ * @internal
  * @static
  * @param {SHA256Hash} hash - Hash (and filename) of a ONE object, CLOB or BLOB
  * @param {('base64'|'utf8')} [encoding] - Use 'utf8' for streams of UTF-8 text files if you want
@@ -278,6 +279,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
 /**
  * Have a look at the description of the {@link SimpleWriteStream} object returned by the method
  * for coding style information (purpose of "promise" property, for example).
+ * @internal
  * @static
  * @param {('base64'|'utf8')} [encoding] - 'utf8' for text file streams or 'base64' for base64
  * encoded string streams, `undefined` for binary streams

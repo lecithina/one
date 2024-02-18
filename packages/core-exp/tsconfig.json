@@ -1,34 +1,9 @@
 {
-    "compilerOptions": {
-        "noEmit": true,
-        "isolatedModules": true,
-        "moduleResolution": "NodeNext",
-        "sourceMap": false,
-        "declaration": true,
-        "declarationMap": false,
-        "downlevelIteration": false,
-        "importHelpers": false,
-        "esModuleInterop": true,
-        "verbatimModuleSyntax": true,
-        "composite": true,
-        "tsBuildInfoFile": "./tsconfig.tsbuildinfo",
-        "lib": ["esnext", "dom"],
-        "module": "NodeNext",
-        "target": "ESNext",
-        "alwaysStrict": true,
-        "noImplicitAny": true,
-        "noImplicitThis": true,
-        "noImplicitReturns": true,
-        "strict": true,
-        "newLine": "LF",
-        "allowJs": true,
-        "checkJs": true,
-        "removeComments": false,
-        "forceConsistentCasingInFileNames": true,
-        "useUnknownInCatchVariables": false,
-        "baseUrl": "./"
-    },
+    "files": [],
     "references": [
+        {
+            "path": "./scripts"
+        },
         {
             "path": "./src"
         },
@@ -36,16 +11,9 @@
             "path": "./test"
         }
     ],
-    "include": [
-        "scripts/*.js",
-        "scripts/*.mjs",
-        "./@OneObjectInterfaces.d.ts"
-    ],
-    "exclude": [
-        ".*.js",
-        "EXTERNAL",
-        "src",
-        "test",
-        "doc"
-    ]
+    "typedocOptions": {
+        "entryPoints": ["src/"],
+        "entryPointStrategy": "expand",
+        "out": "doc/typedoc"
+    }
 }

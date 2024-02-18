@@ -14,7 +14,12 @@ module.exports = {
     parserOptions: {
         ecmaVersion: 2022,
         ecmaFeatures: {impliedStrict: true},
-        project: ['./tsconfig.json', './src/tsconfig.json', './test/tsconfig.json']
+        project: [
+            './tsconfig.json',
+            './scripts/tsconfig.json',
+            './src/tsconfig.json',
+            './test/tsconfig.json'
+        ]
     },
     env: {
         es6: true,

@@ -8,15 +8,13 @@ import {expect} from 'chai';
 
 import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import type {Recipe} from '../lib/recipes.js';
 import {getObject} from '../lib/storage-unversioned-objects.js';
 import {ensureRecipeObj} from '../lib/util/recipe-checks.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-start({types: ['error', 'alert']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -216,6 +214,14 @@ const TEST_RECIPES: Recipe[] = [
 ];
 
 describe('CRDT instances up down test suite', () => {
+    before(async () => {
+        startLogger({types: ['error']});
+    });
+
+    after(async () => {
+        stopLogger();
+    });
+
     it('Should initialise instance a second time after closing the first', async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         await closeAndDeleteCurrentInstance();

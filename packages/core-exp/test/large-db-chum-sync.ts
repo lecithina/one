@@ -7,7 +7,7 @@
 
 import {createChum} from '../lib/chum-sync.js';
 import {closeInstance} from '../lib/instance.js';
-import {start as startLogger} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import type {Chum, Instance} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
@@ -16,14 +16,11 @@ import {wait} from '../lib/util/promise.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 import {CONFIGURATION, SERVICE} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
-import * as CommunicationServer from './_communication-server.js';
+import {startCommServer, stopCommServer} from './_communication-server.js';
 import {init, objWithNumberValuesToReadableStr} from './_helpers.js';
 import type {BobChumOptions} from './chum-sync-bob.js';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
-
-// startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
-startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 let reportInterval: undefined | NodeJS.Timeout;
 
@@ -73,14 +70,14 @@ async function bobReportMemoryUsage(): Promise<NodeJS.MemoryUsageFn> {
 async function startCommServerAndBob(): Promise<void> {
     MessageBus.send('log', 'TEST SETUP "BEFORE" (start comm-server and Bob)');
 
-    CommunicationServer.stop();
-    CommunicationServer.start({silent: true});
+    stopCommServer();
+    startCommServer({silent: true});
 
     await wait(100);
 
     bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
 
-    bobConnection.addService(SERVICE.error, console.error);
+    bobConnection.addService(SERVICE.log, console.log);
 }
 
 async function chumTest(name: string): Promise<void> {
@@ -175,7 +172,7 @@ async function chumTest(name: string): Promise<void> {
 
     closeInstance();
 
-    CommunicationServer.stop();
+    stopCommServer();
 }
 
 async function run(): Promise<void> {
@@ -184,11 +181,14 @@ async function run(): Promise<void> {
     // await chumTest('-large-deep');
     await chumTest('-large-shallow');
 
-    CommunicationServer.stop();
+    stopCommServer();
 
     bobConnection.clearServices();
     bobConnection.close();
 }
+
+// startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
+startLogger({includeInstanceName: true, types: ['alert', 'error']});
 
 run()
     .then(console.log)
@@ -198,4 +198,7 @@ run()
         }
 
         console.error(err);
+    })
+    .finally(() => {
+        stopLogger();
     });

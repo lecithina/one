@@ -28,9 +28,6 @@ import type {VersionUpdatePolicyValues} from '../lib/version-map-updater.js';
 import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 import * as TestTypes from './_register-types.js';
 
-// eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
-declare var WorkerGlobalScope: any;
-
 export interface StorageHelpersInitOpts {
     email?: string;
     secret?: string;

@@ -15,7 +15,7 @@ import type {OneCrdtObjectInterfaces} from '@OneObjectInterfaces';
 import {MESSAGE_TYPES} from './chum-base.js';
 import {isCrdtMetaObjectForCrdtObjectTypeName, isCrdtObject} from './crdt-recipes.js';
 import {mergeCRDTData} from './crdt.js';
-import {createError} from './errors.js';
+import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
 import {isVersionedObject} from './object-recipes.js';
@@ -68,7 +68,7 @@ export class ExporterClient {
     private readonly ws: WebsocketPromisifierAPI;
     private readonly services: Array<[number, AnyFunction]>;
 
-    onError?: (err: Error) => void;
+    onError?: (err: ErrorWithCode) => void;
     onDisconnect?: (err?: unknown) => void;
     onBlobStored?: (hash: SHA256Hash<BLOB>) => void;
     onClobStored?: (hash: SHA256Hash<CLOB>) => void;

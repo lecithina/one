@@ -15,15 +15,13 @@ import {expect} from 'chai';
 import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {storeVersionedObjectCRDT} from '../lib/crdt.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import type {Recipe} from '../lib/recipes.js';
 import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {getObjectByIdObj} from '../lib/storage-versioned-objects.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-start({types: ['error']});
 
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
@@ -156,10 +154,14 @@ describe(
         ' implementation works recursively in the desired use-cases.',
     () => {
         before(async () => {
+            startLogger({types: ['error']});
             await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
         });
 
-        after(closeAndDeleteCurrentInstance);
+        after(async () => {
+            await closeAndDeleteCurrentInstance();
+            stopLogger();
+        });
 
         it(
             'Synchronous test: Should store 2 versions of crdt and check unversioned children are' +

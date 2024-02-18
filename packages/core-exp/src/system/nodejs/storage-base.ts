@@ -221,6 +221,7 @@ export function normalizeFilename(
  * which platform specific version is in `lib/system/` so we need to keep the APIs of the
  * different platform files synchronized. That means no static typing, but there is a runtime
  * check anyway.
+ * @internal
  * @static
  * @async
  * @param {object} options
@@ -291,6 +292,7 @@ export async function initStorage({
 }
 
 /**
+ * @internal
  * @static
  * @returns {undefined}
  */
@@ -302,6 +304,7 @@ export function closeStorage(): void {
 
 /**
  * Deletes the storage folder by the given instanceIdHash if it exists.
+ * @internal
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
@@ -341,6 +344,9 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
 
 /**
  * Checks if the instance exists or not.
+ * @internal
+ * @static
+ * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
  * @returns {Promise<boolean>}
  */
@@ -361,6 +367,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 /**
  * Promisified version of node.js method fs.readFile(). `ENOENT` errors are normalized to
  * `FileNotFound`.
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -398,6 +405,7 @@ export async function readUTF8TextFile(
  * off. That is why unless you calculate the byte offset yourself the byte offset only matches the
  * character offset in the Javascript string representation of the file contents if the file
  * only contains characters from the ASCII-compatible section of UTF-8 codes.
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -466,6 +474,7 @@ export async function readTextFileSection(
  * **Note that existing files will NOT be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
+ * @internal
  * @static
  * @async
  * @param {string} contents
@@ -503,6 +512,7 @@ export async function writeUTF8TextFile(
 
 /**
  * **Note that existing files will be overwritten!**
+ * @internal
  * @static
  * @async
  * @param {string} contents
@@ -543,6 +553,7 @@ export async function writeUTF8SystemMapFile(
  * **This function is reserved for system internal version-map and reverse-map files.**
  * @see {@link
  *     system/storage-base.module:ts.writeUTF8TextFile|system/storage-base.writeUTF8TextFile}
+ * @internal
  * @static
  * @async
  * @param {string} contents
@@ -602,6 +613,7 @@ export async function appendUTF8SystemMapFile(
  *
  * On node.js the file's contents always is returned as `ArrayBuffer`, even if it is a UTF-8 text
  * file.
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -632,6 +644,9 @@ export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffe
 /**
  * Write a binary file from storage space "private". Storage encryption is ignored, the raw
  * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
+ * @internal
+ * @static
+ * @async
  * @param {string} filename
  * @param {ArrayBuffer} contents
  * @returns {Promise<void>}
@@ -729,6 +744,7 @@ function getNCharacters(
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -749,6 +765,7 @@ export async function exists(
 
 /**
  * Uses node.js "fs.promises.stat" and the "size" property on the Stat object to get the file size.
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -778,6 +795,7 @@ export async function fileSize(
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @returns {Promise<SHA256Hash[]>}
@@ -807,6 +825,7 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @returns {Promise<SHA256IdHash[]>}
@@ -819,6 +838,7 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @param {string} [prefix]
@@ -836,6 +856,7 @@ export async function listAllReverseMapNames(prefix?: string): Promise<string[]>
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BLOB".
+ * @internal
  * @static
  * @async
  * @param {(SHA256Hash|SHA256IdHash)} hash - Hash identifying a ONE object in storage
@@ -859,6 +880,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes> | SHA256IdHash): P
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @param {string} _oldSecret

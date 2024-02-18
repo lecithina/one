@@ -10,7 +10,7 @@ import type {CrdtRecipe} from '../lib/crdt-recipes.js';
 import {generateCrdtMetaRecipe} from '../lib/crdt-recipes.js';
 import {mergeCRDTData, storeVersionedObjectCRDT} from '../lib/crdt.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import type {CRDTMetaData, Recipe} from '../lib/recipes.js';
 import {getObjectWithType, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {
@@ -20,8 +20,6 @@ import {
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-start({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -237,10 +235,14 @@ const CRDT_TEST_RECIPES: Recipe[] = [
 
 describe('CRDT sychronous test suite', () => {
     before(async () => {
+        startLogger({types: ['error']});
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+        stopLogger();
+    });
 
     it(
         'Should throw when generating meta-recipe for optional list fields. The optional list' +

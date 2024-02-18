@@ -9,7 +9,7 @@ import {expect} from 'chai';
 
 import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
 import type {Chum, Instance, Person} from '../lib/recipes.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
@@ -20,13 +20,9 @@ import type {SHA256IdHash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 import {CONFIGURATION, SERVICE, startTestChum} from './_chum-sync-common.js';
 import {createWsPromiObj} from './_chum-test-create-ws.js';
-import * as CommunicationServer from './_communication-server.js';
+import {startCommServer, stopCommServer} from './_communication-server.js';
 import {init} from './_helpers.js';
 import type {BobChumOptions} from './chum-sync-bob.js';
-
-// start({includeInstanceName: true, types: ['log', 'alert', 'error']});
-// start({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
-start({includeInstanceName: true, types: ['error']});
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -91,21 +87,23 @@ describe.skip('ChumSync Real-Data tests', () => {
     // let instance;
 
     before(async () => {
+        // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
+        // startLogger({includeInstanceName: true, types: ['log', 'alert', 'error', 'debug']});
+        startLogger({includeInstanceName: true, types: ['error']});
+
         MessageBus.send(
             'log',
             'TEST SETUP "BEFORE" (start and conect to comm-server, and tell it to spawn Bob)'
         );
 
-        if (CommunicationServer !== undefined) {
-            CommunicationServer.stop();
-            CommunicationServer.start({silent: true});
-        }
+        stopCommServer();
+        startCommServer({silent: true});
 
         await wait(100);
 
         bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
 
-        bobConnection.addService(SERVICE.error, console.error);
+        bobConnection.addService(SERVICE.log, console.log);
     });
 
     beforeEach(async () => {
@@ -182,12 +180,9 @@ describe.skip('ChumSync Real-Data tests', () => {
 
     after(async () => {
         MessageBus.send('log', 'END OF CHUM TESTS - Cleaning up');
-
-        if (CommunicationServer !== undefined) {
-            CommunicationServer.stop();
-        }
-
+        stopCommServer();
         bobConnection.clearServices();
         bobConnection.close();
+        stopLogger();
     });
 });

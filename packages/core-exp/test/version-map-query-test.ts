@@ -4,7 +4,7 @@
 
 import {expect} from 'chai';
 
-import {start} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {
@@ -17,9 +17,10 @@ import {
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$TestVersioned} from './_register-types.js';
 
-start({types: ['error']});
-
 describe('Version map query test', () => {
+    before(() => {
+        startLogger({types: ['error']});
+    });
     beforeEach(async () => {
         await StorageTestInit.init({
             email: 'test@test.com',
@@ -30,6 +31,9 @@ describe('Version map query test', () => {
         });
     });
     afterEach(() => StorageTestInit.remove());
+    after(() => {
+        stopLogger();
+    });
 
     async function createVersionMaptestObjects(): Promise<
         [

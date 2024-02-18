@@ -250,7 +250,9 @@ describe('Microdata to ID-hash tests', () => {
         testObjs = await createTestObjects();
     });
 
-    after(closeAndDeleteCurrentInstance);
+    after(async () => {
+        await closeAndDeleteCurrentInstance();
+    });
 
     it('should extract ID object', async () => {
         for (let i = 0; i < testObjs.length - 1; i++) {

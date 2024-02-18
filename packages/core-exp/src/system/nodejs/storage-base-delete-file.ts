@@ -37,6 +37,7 @@ import {getStorageDirForFileType} from './storage-base.js';
 /**
  * This method removes a file from storage. If the file does not exist, nothing happens, no error
  * is thrown.
+ * @internal
  * @static
  * @param {string} filename - The name of the file to be deleted
  * @param {StorageDirTypes} [type='objects']

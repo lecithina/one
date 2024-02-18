@@ -68,21 +68,22 @@ export type SHA256IdHash<
  * @template T
  * @typedef {*} ElementType<T>
  */
-export type ElementType<T> = T extends Array<infer U>
-    ? U
-    : T extends Readonly<Array<infer U>>
-      ? U
-      : T extends Set<infer U>
+export type ElementType<T> =
+    T extends Array<infer U>
         ? U
-        : T extends Readonly<Set<infer U>>
+        : T extends Readonly<Array<infer U>>
           ? U
-          : T extends Map<any, infer U>
+          : T extends Set<infer U>
             ? U
-            : T extends Readonly<Map<any, infer U>>
+            : T extends Readonly<Set<infer U>>
               ? U
-              : T extends Promise<infer U>
+              : T extends Map<any, infer U>
                 ? U
-                : T;
+                : T extends Readonly<Map<any, infer U>>
+                  ? U
+                  : T extends Promise<infer U>
+                    ? U
+                    : T;
 
 import {createError} from '../errors.js';
 import type {

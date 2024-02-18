@@ -32,7 +32,6 @@ const SETTINGS_FILE = 'SettingsStore';
  * missing an actually existing SettingsStore file.
  *
  * it is **not** an error if that file does not exist.
- * @private
  * @returns {Promise<AnyObject>}
  */
 async function readSettings(): Promise<AnyObject> {
@@ -132,7 +131,7 @@ async function clear(): Promise<void> {
 
 /**
  * Settings storage for {@link PLATFORMS.NODE_JS}
- * @type {SettingStoreApi}
+ * @internal
  */
 export const SettingsStore: SettingStoreApi = {
     getItem,

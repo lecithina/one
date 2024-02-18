@@ -18,6 +18,7 @@ import {createError} from '../../errors.js';
 /**
  * On node.js this is the promisified version of that platforms crypto module's asynchronous
  * "scrypt" key derivation function (KDF).
+ * @internal
  * @static
  * @param {Uint8Array} password
  * @param {Uint8Array} salt
@@ -56,6 +57,7 @@ export function scrypt(
 }
 
 /**
+ * @internal
  * @static
  * @param {string} secret - The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
