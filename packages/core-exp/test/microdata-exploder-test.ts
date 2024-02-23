@@ -355,42 +355,48 @@ describe('Microdata Exploder tests', () => {
                         '<span itemprop="email">Asomeone@somewhere.org</span>' +
                     '</div>' +
                 '</span>' +
-                '<span itemprop="head" data-hash="6cd0594aacdae30f2ebcd038808123c4b45ce967bc208010d4d6f819f03fb629">' +
+                '<span itemprop="head" data-hash="48465fa87fb79d35052f9f5660e0cb6b231111e167abd326f51c298efb570172">' +
                     '<div itemscope itemtype="//refin.io/OneTest$ChannelEntry">' +
-                        '<span itemprop="data" data-hash="cefb935f7dcec87182842ceb09bef47765f2ae0369f333810c83c3b997ffe62b">' +
+                        '<span itemprop="data" data-hash="af91a38e78d7bffdc1f44e75cd95c406b44a983d26fec1b96f99d95da33b96be">' +
                             '<div itemscope itemtype="//refin.io/OneTest$CreationTime">' +
-                                '<span itemprop="timestamp">1708613871224</span>' +
-                                '<span itemprop="data" data-hash="5a3f1dfec98008e3b89ad2de40ab261325e9cbaa9410bd203562cd82af739d7c">' +
+                                '<span itemprop="timestamp">1</span>' +
+                                '<span itemprop="data" data-hash="15edde9d0975bd4d7ad8f451ddcbed16932ce90522e26a2259d1103504d2aee7">' +
                                     '<div itemscope itemtype="//refin.io/OneTest$WbcObservation">' +
-                                        '<span itemprop="acquisitionTime">Thu Feb 22 2024</span>' +
-                                        '<div itemprop="Leukocytes"><span itemprop="value">1</span><span itemprop="unit"></span></div>' +
+                                        '<span itemprop="acquisitionTime">2020-09-04T12:10:01+01:00</span>' +
+                                        '<div itemprop="Leukocytes">' +
+                                            '<span itemprop="value">1</span>' +
+                                            '<span itemprop="unit"></span>' +
+                                        '</div>' +
                                     '</div>' +
                                 '</span>' +
                             '</div>' +
                         '</span>' +
                         '<ul itemprop="metadata">' +
                             '<li>' +
-                                '<span itemprop="metadata" data-hash="443c13798cf117585315024975de60a3bff582a05aebf60c0fa2cc27eff157a0">' +
+                                '<span itemprop="metadata" data-hash="a4bf8b66c274718192452ad34ec037b9d9b05de6a53c3e29aca46e2d1acd8e3f">' +
                                     '<div itemscope itemtype="//refin.io/OneTest$Signature">' +
                                         '<span itemprop="issuer" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
                                             '<div itemscope itemtype="//refin.io/Person">' +
                                                 '<span itemprop="email">Asomeone@somewhere.org</span>' +
                                             '</div>' +
                                         '</span>' +
-                                        '<span itemprop="data" data-hash="2a9a78f0853f584538f3ff0f05226a4fe216e5b9981682df0fde1ab67e62c1c2">' +
+                                        '<span itemprop="data" data-hash="4a611538a994156f18deb8df52b45211d78a994159970ebdaf137cbd44913b57">' +
                                             '<div itemscope itemtype="//refin.io/OneTest$AffirmationCertificate">' +
-                                                '<span itemprop="data" data-hash="cefb935f7dcec87182842ceb09bef47765f2ae0369f333810c83c3b997ffe62b">' +
+                                                '<span itemprop="data" data-hash="af91a38e78d7bffdc1f44e75cd95c406b44a983d26fec1b96f99d95da33b96be">' +
                                                     '<div itemscope itemtype="//refin.io/OneTest$CreationTime">' +
-                                                        '<span itemprop="timestamp">1708613871224</span>' +
-                                                        '<span itemprop="data" data-hash="5a3f1dfec98008e3b89ad2de40ab261325e9cbaa9410bd203562cd82af739d7c">' +
+                                                        '<span itemprop="timestamp">1</span>' +
+                                                        '<span itemprop="data" data-hash="15edde9d0975bd4d7ad8f451ddcbed16932ce90522e26a2259d1103504d2aee7">' +
                                                             '<div itemscope itemtype="//refin.io/OneTest$WbcObservation">' +
-                                                                '<span itemprop="acquisitionTime">Thu Feb 22 2024</span>' +
-                                                                '<div itemprop="Leukocytes"><span itemprop="value">1</span><span itemprop="unit"></span></div>' +
+                                                                '<span itemprop="acquisitionTime">2020-09-04T12:10:01+01:00</span>' +
+                                                                '<div itemprop="Leukocytes">' +
+                                                                    '<span itemprop="value">1</span>' +
+                                                                    '<span itemprop="unit"></span>' +
+                                                                '</div>' +
                                                             '</div>' +
                                                         '</span>' +
                                                     '</div>' +
                                                 '</span>' +
-                                                '<span itemprop="license" data-hash="9a8405ef0c0fb9877c9a6bd25af5e3861549c5ec2a2bde041edeb9ad3559467a">' +
+                                                '<span itemprop="license" data-hash="719665b14d53d1732dc45351d505d7e94d49dddb9aeb87954a68ce076f3fd4bb">' +
                                                     '<div itemscope itemtype="//refin.io/OneTest$License">' +
                                                         '<span itemprop="name">Affirmation</span>' +
                                                         '<span itemprop="description">[signature.issuer] affirms that content of [data] is correct.</span>' +
