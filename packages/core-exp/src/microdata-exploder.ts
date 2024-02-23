@@ -47,10 +47,6 @@
 
 /* eslint-disable no-await-in-loop */
 
-/**
- * @private
- * @typedef {Array<OneObjectTypeNames|SHA256IdHash>} TypeAndHashAndIdHash
- */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256IdHash];
 
 import {createError} from './errors.js';
