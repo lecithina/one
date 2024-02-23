@@ -18,7 +18,8 @@ import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 
 import * as StorageTestInit from './_helpers.js';
-import type {OneTest$Email, OneTest$Matryoschka} from './_register-types.js';
+import type {OneTest$Email, OneTest$Matryoschka, OneTest$ChannelInfo} from './_register-types.js';
+import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string.js';
 
 /**
  * Reads a binary file in its entirety and returns it as Base64 encoded string.
@@ -45,7 +46,8 @@ async function createTestObjects(): Promise<
         VersionedObjectResult<Person>,
         VersionedObjectResult<Person>,
         VersionedObjectResult<Person>,
-        VersionedObjectResult<OneTest$Email>
+        VersionedObjectResult<OneTest$Email>,
+        VersionedObjectResult<OneTest$ChannelInfo>
     ]
 > {
     const clobResult = await storeUTF8Clob(
@@ -131,7 +133,55 @@ receptive fields are required.</p>
         VERSION_UPDATES.NONE
     );
 
-    return [person1, person2, person3, email];
+    const wbcObservation = await storeUnversionedObject({
+        $type$: 'OneTest$WbcObservation',
+        acquisitionTime: '2020-09-04T12:10:01+01:00',
+        Leukocytes: {
+            value: '1',
+            unit: ''
+        }
+    });
+
+    const wbcObservationCreationTime = await storeUnversionedObject({
+        $type$: 'OneTest$CreationTime',
+        timestamp: 1,
+        data: wbcObservation.hash
+    });
+
+    const wbcObservationLicense = await storeUnversionedObject({
+        $type$: 'OneTest$License',
+        description: '[signature.issuer] affirms that content of [data] is correct.',
+        name: 'Affirmation'
+    });
+
+    const wbcObservationAffirmationCertificate = await storeUnversionedObject({
+        $type$: 'OneTest$AffirmationCertificate',
+        data: wbcObservationCreationTime.hash,
+        license: wbcObservationLicense.hash
+    });
+
+    const wbcObservationSignature = await storeUnversionedObject({
+        $type$: 'OneTest$Signature',
+        data: wbcObservationAffirmationCertificate.hash,
+        issuer: person1.idHash,
+        signature:
+            '011441140bd296f5bf8213252cfc6f027e76dc84bd14fc7bff691ece359bd5f908cb472bae7fb050fb38d1eb66beb1ae63d3f25f26114e554fb646eba732af0a' as HexString
+    });
+
+    const wbcObservationChannelEntry = await storeUnversionedObject({
+        $type$: 'OneTest$ChannelEntry',
+        data: wbcObservationCreationTime.hash,
+        metadata: [wbcObservationSignature.hash]
+    });
+
+    const wbcObservationChannelInfo = await storeVersionedObject({
+        $type$: 'OneTest$ChannelInfo',
+        id: 'wbc',
+        owner: person1.idHash,
+        head: wbcObservationChannelEntry.hash
+    });
+
+    return [person1, person2, person3, email, wbcObservationChannelInfo];
 }
 
 function createNaschaImploded(
@@ -217,6 +267,8 @@ describe('Microdata Exploder tests', () => {
         _person3,
         email: VersionedObjectResult<OneTest$Email>,
         emailImploded: string,
+        wbcObservationChannelInfo: VersionedObjectResult<OneTest$ChannelInfo>,
+        wbcObservationChannelInfoImploded: string,
         nascha: UnversionedObjectResult<OneTest$Matryoschka>,
         mascha: UnversionedObjectResult<OneTest$Matryoschka>,
         wascha: UnversionedObjectResult<OneTest$Matryoschka>,
@@ -231,7 +283,8 @@ describe('Microdata Exploder tests', () => {
 
         await StorageTestInit.init({initialRecipes: [MiniProfileRecipe]});
 
-        [_person1, _person2, _person3, email] = await createTestObjects();
+        [_person1, _person2, _person3, email, wbcObservationChannelInfo] =
+            await createTestObjects();
 
         if (email.obj.attachment === undefined) {
             throw new Error('no attachment');
@@ -293,6 +346,73 @@ describe('Microdata Exploder tests', () => {
                 '</ul>' +
             '</div>';
 
+        wbcObservationChannelInfoImploded =
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/OneTest$ChannelInfo">' +
+                '<span itemprop="id">wbc</span>' +
+                '<span itemprop="owner" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                    '<div itemscope itemtype="//refin.io/Person">' +
+                        '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                    '</div>' +
+                '</span>' +
+                '<span itemprop="head" data-hash="48465fa87fb79d35052f9f5660e0cb6b231111e167abd326f51c298efb570172">' +
+                    '<div itemscope itemtype="//refin.io/OneTest$ChannelEntry">' +
+                        '<span itemprop="data" data-hash="af91a38e78d7bffdc1f44e75cd95c406b44a983d26fec1b96f99d95da33b96be">' +
+                            '<div itemscope itemtype="//refin.io/OneTest$CreationTime">' +
+                                '<span itemprop="timestamp">1</span>' +
+                                '<span itemprop="data" data-hash="15edde9d0975bd4d7ad8f451ddcbed16932ce90522e26a2259d1103504d2aee7">' +
+                                    '<div itemscope itemtype="//refin.io/OneTest$WbcObservation">' +
+                                        '<span itemprop="acquisitionTime">2020-09-04T12:10:01+01:00</span>' +
+                                        '<div itemprop="Leukocytes">' +
+                                            '<span itemprop="value">1</span>' +
+                                            '<span itemprop="unit"></span>' +
+                                        '</div>' +
+                                    '</div>' +
+                                '</span>' +
+                            '</div>' +
+                        '</span>' +
+                        '<ul itemprop="metadata">' +
+                            '<li>' +
+                                '<span itemprop="metadata" data-hash="a4bf8b66c274718192452ad34ec037b9d9b05de6a53c3e29aca46e2d1acd8e3f">' +
+                                    '<div itemscope itemtype="//refin.io/OneTest$Signature">' +
+                                        '<span itemprop="issuer" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                                            '<div itemscope itemtype="//refin.io/Person">' +
+                                                '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                                            '</div>' +
+                                        '</span>' +
+                                        '<span itemprop="data" data-hash="4a611538a994156f18deb8df52b45211d78a994159970ebdaf137cbd44913b57">' +
+                                            '<div itemscope itemtype="//refin.io/OneTest$AffirmationCertificate">' +
+                                                '<span itemprop="data" data-hash="af91a38e78d7bffdc1f44e75cd95c406b44a983d26fec1b96f99d95da33b96be">' +
+                                                    '<div itemscope itemtype="//refin.io/OneTest$CreationTime">' +
+                                                        '<span itemprop="timestamp">1</span>' +
+                                                        '<span itemprop="data" data-hash="15edde9d0975bd4d7ad8f451ddcbed16932ce90522e26a2259d1103504d2aee7">' +
+                                                            '<div itemscope itemtype="//refin.io/OneTest$WbcObservation">' +
+                                                                '<span itemprop="acquisitionTime">2020-09-04T12:10:01+01:00</span>' +
+                                                                '<div itemprop="Leukocytes">' +
+                                                                    '<span itemprop="value">1</span>' +
+                                                                    '<span itemprop="unit"></span>' +
+                                                                '</div>' +
+                                                            '</div>' +
+                                                        '</span>' +
+                                                    '</div>' +
+                                                '</span>' +
+                                                '<span itemprop="license" data-hash="719665b14d53d1732dc45351d505d7e94d49dddb9aeb87954a68ce076f3fd4bb">' +
+                                                    '<div itemscope itemtype="//refin.io/OneTest$License">' +
+                                                        '<span itemprop="name">Affirmation</span>' +
+                                                        '<span itemprop="description">[signature.issuer] affirms that content of [data] is correct.</span>' +
+                                                    '</div>' +
+                                                '</span>' +
+                                            '</div>' +
+                                        '</span>' +
+                                        '<span itemprop="signature">011441140bd296f5bf8213252cfc6f027e76dc84bd14fc7bff691ece359bd5f908cb472bae7fb050fb38d1eb66beb1ae63d3f25f26114e554fb646eba732af0a</span>' +
+                                    '</div>' +
+                                '</span>' +
+                            '</li>' +
+                        '</ul>' +
+                    '</div>' +
+                '</span>' +
+            '</div>';
+
         mascha = await storeUnversionedObject({
             $type$: 'OneTest$Matryoschka',
             name: 'Mascha',
@@ -350,6 +470,11 @@ describe('Microdata Exploder tests', () => {
     it('should explode a OneTest$Email microdata ONE object', async () => {
         const planResults = await explode(emailImploded);
         expect(planResults.obj).to.deep.equal(email.obj);
+    });
+
+    it('should explode a OneTest$WbcObservation OneTest$ChannelInfo microdata ONE object', async () => {
+        const planResults = await explode(wbcObservationChannelInfoImploded);
+        expect(planResults.obj).to.deep.equal(wbcObservationChannelInfo.obj);
     });
 
     it('should explode an object AND recurse to to save included objects', async () => {

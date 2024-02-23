@@ -695,12 +695,10 @@ function extractObjectTypeFromMicrodata(
         newStartPos = newPositions.end;
     }
 
-    const objectPropsMap = new Map<unknown, unknown>();
+    const mandatoryPropsMap = new Map<string, boolean>();
     valueType.rules.forEach(objectRule => {
-        if (objectRule.optional === undefined) {
-            objectPropsMap.set(objectRule.itemprop, false);
-        } else if (!objectRule.optional) {
-            objectPropsMap.set(objectRule.itemprop, false);
+        if (objectRule.optional === undefined || !objectRule.optional) {
+            mandatoryPropsMap.set(objectRule.itemprop, false);
         }
     });
 
@@ -725,18 +723,20 @@ function extractObjectTypeFromMicrodata(
                     },
                     false
                 );
-                objectPropsMap.set(objectRule.itemprop, true);
+                mandatoryPropsMap.set(objectRule.itemprop, true);
                 break;
             }
         }
     });
 
-    objectPropsMap.forEach((value, key) => {
+    mandatoryPropsMap.forEach((value, key) => {
         if (!value) {
             throw createError('M2O-PD1', {itemprop: key, html: CONTEXT.html});
         }
     });
+
     CONTEXT.position = endTagPosition + endStr.length;
+
     return obj;
 }
 

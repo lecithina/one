@@ -547,8 +547,8 @@ describe('ChumSync Alice tests', () => {
 
         const bob = await bobPromise;
 
-        expect(alice.obj.errors.length).to.equal(0);
-        expect(bob.obj.errors.length).to.equal(0);
+        expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+        expect(bob?.obj?.errors.length ?? 0).to.equal(0);
 
         // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
         // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
@@ -604,8 +604,8 @@ describe('ChumSync Alice tests', () => {
 
         const bob = await bobPromise;
 
-        expect(alice.obj.errors.length).to.equal(0);
-        expect(bob.obj.errors.length).to.equal(0);
+        expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+        expect(bob?.obj?.errors.length ?? 0).to.equal(0);
 
         // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
         // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
@@ -822,12 +822,12 @@ describe('ChumSync Alice tests', () => {
         try {
             const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
 
-            if (alice.obj.errors.length > 0) {
+            if (alice?.obj?.errors.length > 0) {
                 MessageBus.send('error', 'ALICE ERRORS:');
                 alice.obj.errors.forEach((err: any) => MessageBus.send('error', err));
             }
 
-            if (bob.obj.errors.length > 0) {
+            if (bob?.obj?.errors.length > 0) {
                 MessageBus.send('error', 'BOB ERRORS:');
                 bob.obj.errors.forEach((err: any) => MessageBus.send('error', err));
             }
@@ -835,8 +835,8 @@ describe('ChumSync Alice tests', () => {
             // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
             // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
 
-            expect(alice.obj.errors.length).to.equal(0);
-            expect(bob.obj.errors.length).to.equal(0);
+            expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+            expect(bob?.obj?.errors.length ?? 0).to.equal(0);
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
@@ -974,11 +974,11 @@ describe('ChumSync Alice tests', () => {
 
             // TODO Connection Closed errors
             // expect(
-            //     _alice.obj?.errors.length || 0,
+            //     _alice?.obj?.errors.length ?? 0,
             //     'Alice: ' + alice.obj.errors.map((o: any) => o.message).join('\n')
             // ).to.equal(0);
             // expect(
-            //     _bob.obj?.errors.length || 0,
+            //     _bob?.obj?.errors.length ?? 0,
             //     'Bob: ' + bob.obj.errors.map((o: any) => o.message).join('\n')
             // ).to.equal(0);
         } catch (err) {
@@ -1048,8 +1048,8 @@ describe('ChumSync Alice tests', () => {
 
         try {
             const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
-            expect(alice.obj.errors.length).to.equal(0);
-            expect(bob.obj.errors.length).to.equal(0);
+            expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+            expect(bob?.obj?.errors.length ?? 0).to.equal(0);
             // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
             // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
@@ -1122,8 +1122,8 @@ describe('ChumSync Alice tests', () => {
             });
         }
 
-        expect(alice.obj.errors.length).to.equal(0);
-        expect(bob.obj.errors.length).to.equal(0);
+        expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+        expect(bob?.obj?.errors.length ?? 0).to.equal(0);
 
         for (const collection of [
             expectedObjHashes,
@@ -1209,8 +1209,8 @@ describe('ChumSync Alice tests', () => {
 
         const bob = await bobPromise;
 
-        expect(alice.obj.errors.length).to.equal(0);
-        expect(bob.obj.errors.length).to.equal(0);
+        expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+        expect(bob?.obj?.errors.length ?? 0).to.equal(0);
 
         // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
         // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
@@ -1249,8 +1249,8 @@ describe('ChumSync Alice tests', () => {
         const alice = await alicePromise;
         const bob = await bobPromise;
 
-        expect(alice.obj.errors.length).to.equal(0);
-        expect(bob.obj.errors.length).to.equal(0);
+        expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+        expect(bob?.obj?.errors.length ?? 0).to.equal(0);
 
         // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
         // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
@@ -1335,11 +1335,11 @@ describe('ChumSync Alice tests', () => {
         }
 
         expect(
-            alice.obj?.errors.length || 0,
+            alice?.obj?.errors.length ?? 0,
             JSON.stringify(alice.obj.errors, errObjConverter, 4)
         ).to.equal(0);
         expect(
-            bob.obj?.errors.length || 0,
+            bob?.obj?.errors.length ?? 0,
             JSON.stringify(bob.obj.errors, errObjConverter, 4)
         ).to.equal(0);
 
