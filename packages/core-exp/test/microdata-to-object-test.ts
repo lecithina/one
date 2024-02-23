@@ -3,12 +3,14 @@ import {expect} from 'chai';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from '../lib/microdata-to-object.js';
 import {addCoreRecipesToRuntime, clearRuntimeRecipes} from '../lib/object-recipes.js';
 import type {OneObjectTypes} from '../lib/recipes.js';
+import {SYSTEM} from '../lib/system/platform.js';
 import {calculateIdHashOfObj, ID_OBJECT_ATTR} from '../lib/util/object.js';
 
 import {addTestTypes} from './_register-types.js';
 
 describe('Microdata to Object conversion tests', () => {
-    before(() => {
+    before(async () => {
+        await import(`../lib/system/load-${SYSTEM}.js`);
         addCoreRecipesToRuntime();
         addTestTypes();
     });
