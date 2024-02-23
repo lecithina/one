@@ -18,12 +18,19 @@ import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 
 import {init} from './_helpers.js';
 import type {
+    OneTest$AffirmationCertificate,
+    OneTest$ChannelEntry,
+    OneTest$ChannelInfo,
+    OneTest$CreationTime,
     OneTest$Email,
     OneTest$ImploderRecipe,
     OneTest$Matryoschka,
     OneTest$NestedReferenceTest,
-    OneTest$UnversionedReferenceTest
+    OneTest$Signature,
+    OneTest$UnversionedReferenceTest,
+    OneTest$WbcObservation
 } from './_register-types.js';
+import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string.js';
 
 async function createTestObjects(): Promise<
     [
@@ -33,7 +40,13 @@ async function createTestObjects(): Promise<
         VersionedObjectResult<OneTest$Email>,
         UnversionedObjectResult<OneTest$ImploderRecipe>,
         VersionedObjectResult<Group>,
-        UnversionedObjectResult<OneTest$UnversionedReferenceTest>
+        UnversionedObjectResult<OneTest$UnversionedReferenceTest>,
+        UnversionedObjectResult<OneTest$WbcObservation>,
+        UnversionedObjectResult<OneTest$Signature>,
+        UnversionedObjectResult<OneTest$AffirmationCertificate>,
+        UnversionedObjectResult<OneTest$CreationTime>,
+        UnversionedObjectResult<OneTest$ChannelEntry>,
+        VersionedObjectResult<OneTest$ChannelInfo>
     ]
 > {
     const clobResult = await storeUTF8Clob(
@@ -103,6 +116,54 @@ receptive fields are required.</p>
         email: 'Cyetanother@somewhereelse.com'
     });
 
+    const wbcObservation = await storeUnversionedObject({
+        $type$: 'OneTest$WbcObservation',
+        acquisitionTime: '2020-09-04T12:10:01+01:00',
+        Leukocytes: {
+            value: '1',
+            unit: ''
+        }
+    });
+
+    const wbcObservationCreationTime = await storeUnversionedObject({
+        $type$: 'OneTest$CreationTime',
+        timestamp: 1,
+        data: wbcObservation.hash
+    });
+
+    const wbcObservationLicense = await storeUnversionedObject({
+        $type$: 'OneTest$License',
+        description: '[signature.issuer] affirms that content of [data] is correct.',
+        name: 'Affirmation'
+    });
+
+    const wbcObservationAffirmationCertificate = await storeUnversionedObject({
+        $type$: 'OneTest$AffirmationCertificate',
+        data: wbcObservationCreationTime.hash,
+        license: wbcObservationLicense.hash
+    });
+
+    const wbcObservationSignature = await storeUnversionedObject({
+        $type$: 'OneTest$Signature',
+        data: wbcObservationAffirmationCertificate.hash,
+        issuer: person1.idHash,
+        signature:
+            '011441140bd296f5bf8213252cfc6f027e76dc84bd14fc7bff691ece359bd5f908cb472bae7fb050fb38d1eb66beb1ae63d3f25f26114e554fb646eba732af0a' as HexString
+    });
+
+    const wbcObservationChannelEntry = await storeUnversionedObject({
+        $type$: 'OneTest$ChannelEntry',
+        data: wbcObservationCreationTime.hash,
+        metadata: [wbcObservationSignature.hash]
+    });
+
+    const wbcObservationChannelInfo = await storeVersionedObject({
+        $type$: 'OneTest$ChannelInfo',
+        id: 'wbc',
+        owner: person1.idHash,
+        head: wbcObservationChannelEntry.hash
+    });
+
     return [
         person1,
         person2,
@@ -136,7 +197,13 @@ receptive fields are required.</p>
             $type$: 'OneTest$UnversionedReferenceTest',
             ref: person1.hash,
             str: 'Some String'
-        })
+        }),
+        wbcObservation,
+        wbcObservationSignature,
+        wbcObservationAffirmationCertificate,
+        wbcObservationCreationTime,
+        wbcObservationChannelEntry,
+        wbcObservationChannelInfo
     ];
 }
 
@@ -189,7 +256,14 @@ describe('Microdata Imploder tests', () => {
         wascha: UnversionedObjectResult<OneTest$Matryoschka>,
         sascha: UnversionedObjectResult<OneTest$Matryoschka>,
         tascha: UnversionedObjectResult<OneTest$Matryoschka>,
-        nestedTestObj: UnversionedObjectResult<OneTest$NestedReferenceTest>;
+        nestedTestObj: UnversionedObjectResult<OneTest$NestedReferenceTest>,
+        wbcObservationChannelInfoImploded: string,
+        wbcObservation: UnversionedObjectResult<OneTest$WbcObservation>,
+        wbcObservationCreationTime: UnversionedObjectResult<OneTest$CreationTime>,
+        wbcObservationChannelInfo: VersionedObjectResult<OneTest$ChannelInfo>,
+        wbcObservationChannelEntry: UnversionedObjectResult<OneTest$ChannelEntry>,
+        wbcObservationSignature: UnversionedObjectResult<OneTest$Signature>,
+        wbcObservationAffirmationCertificate: UnversionedObjectResult<OneTest$AffirmationCertificate>;
 
     // For this test replace these storage functions so that we don't actually go
     // to storage. Replace the replacement with the original in after().
@@ -199,7 +273,21 @@ describe('Microdata Imploder tests', () => {
 
         await init();
 
-        [person1, person2, person3, email, imploder, group, ref] = await createTestObjects();
+        [
+            person1,
+            person2,
+            person3,
+            email,
+            imploder,
+            group,
+            ref,
+            wbcObservation,
+            wbcObservationSignature,
+            wbcObservationAffirmationCertificate,
+            wbcObservationCreationTime,
+            wbcObservationChannelEntry,
+            wbcObservationChannelInfo
+        ] = await createTestObjects();
 
         mascha = await storeUnversionedObject(maschaObj);
         wascha = await storeUnversionedObject(waschaObj);
@@ -248,6 +336,68 @@ describe('Microdata Imploder tests', () => {
                 }
             ]
         });
+
+        const metaData = wbcObservationChannelEntry.obj.metadata;
+        wbcObservationChannelInfoImploded =
+            // prettier-ignore
+            '<div itemscope itemtype="//refin.io/OneTest$ChannelInfo">' +
+                '<span itemprop="id">' + wbcObservationChannelInfo.obj.id + '</span>' +
+                '<span itemprop="owner" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                    '<div itemscope itemtype="//refin.io/Person">' +
+                        '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                    '</div>' +
+                '</span>' +
+                '<span itemprop="head" data-hash="' + wbcObservationChannelInfo.obj.head + '">' +
+                    '<div itemscope itemtype="//refin.io/OneTest$ChannelEntry">' +
+                        '<span itemprop="data" data-hash="' + wbcObservationChannelEntry.obj.data + '">' +
+                            '<div itemscope itemtype="//refin.io/OneTest$CreationTime">' +
+                                '<span itemprop="timestamp">' + String(wbcObservationCreationTime.obj.timestamp) + '</span>' +
+                                '<span itemprop="data" data-hash="' + wbcObservationCreationTime.obj.data + '">' +
+                                    '<div itemscope itemtype="//refin.io/OneTest$WbcObservation">' +
+                                        '<span itemprop="acquisitionTime">' + wbcObservation.obj.acquisitionTime + '</span>' +
+                                        '<div itemprop="Leukocytes"><span itemprop="value">' + wbcObservation.obj.Leukocytes.value + '</span><span itemprop="unit">' + wbcObservation.obj.Leukocytes.unit + '</span></div>' +
+                                    '</div>' +
+                                '</span>' +
+                            '</div>' +
+                        '</span>' +
+                        '<ul itemprop="metadata">' +
+                            '<li>' +
+                                '<span itemprop="metadata" data-hash="' + (metaData && metaData.length > 0 ? metaData[0] : '') + '">' +
+                                    '<div itemscope itemtype="//refin.io/OneTest$Signature">' +
+                                            '<span itemprop="issuer" data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                                            '<div itemscope itemtype="//refin.io/Person">' +
+                                                '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                                            '</div>' +
+                                        '</span>' +
+                                        '<span itemprop="data" data-hash="' + wbcObservationSignature.obj.data + '">' +
+                                            '<div itemscope itemtype="//refin.io/OneTest$AffirmationCertificate">' +
+                                                '<span itemprop="data" data-hash="' + wbcObservationAffirmationCertificate.obj.data + '">' +
+                                                    '<div itemscope itemtype="//refin.io/OneTest$CreationTime">' +
+                                                        '<span itemprop="timestamp">' + String(wbcObservationCreationTime.obj.timestamp) + '</span>' +
+                                                        '<span itemprop="data" data-hash="' + wbcObservationCreationTime.obj.data + '">' +
+                                                            '<div itemscope itemtype="//refin.io/OneTest$WbcObservation">' +
+                                                                '<span itemprop="acquisitionTime">' + wbcObservation.obj.acquisitionTime + '</span>' +
+                                                                '<div itemprop="Leukocytes"><span itemprop="value">' + wbcObservation.obj.Leukocytes.value + '</span><span itemprop="unit">' + wbcObservation.obj.Leukocytes.unit + '</span></div>' +
+                                                            '</div>' +
+                                                        '</span>' +
+                                                    '</div>' +
+                                                '</span>' +
+                                                '<span itemprop="license" data-hash="' + wbcObservationAffirmationCertificate.obj.license + '">' +
+                                                    '<div itemscope itemtype="//refin.io/OneTest$License">' +
+                                                        '<span itemprop="name">Affirmation</span>' +
+                                                        '<span itemprop="description">[signature.issuer] affirms that content of [data] is correct.</span>' +
+                                                    '</div>' +
+                                                '</span>' +
+                                            '</div>' +
+                                        '</span>' +
+                                        '<span itemprop="signature">011441140bd296f5bf8213252cfc6f027e76dc84bd14fc7bff691ece359bd5f908cb472bae7fb050fb38d1eb66beb1ae63d3f25f26114e554fb646eba732af0a</span>' +
+                                    '</div>' +
+                                '</span>' +
+                            '</li>' +
+                        '</ul>' +
+                    '</div>' +
+                '</span>' +
+            '</div>';
     });
 
     after(async () => {
@@ -517,6 +667,11 @@ describe('Microdata Imploder tests', () => {
                 '</ul>' +
             '</div>'
         );
+    });
+
+    it('should implode a OneTest$WbcObservation OneTest$ChannelInfo microdata ONE object', async () => {
+        const planResults = await MicrodataImploder.implode(wbcObservationChannelInfo.hash);
+        expect(planResults).to.equal(wbcObservationChannelInfoImploded);
     });
 
     it('should implode a Group microdata ONE object', async () => {
