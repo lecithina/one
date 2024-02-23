@@ -466,7 +466,7 @@ describe('Microdata Exploder tests', () => {
         expect(planResults.obj).to.deep.equal(email.obj);
     });
 
-    it('should explode a OneTest$WbcObservation microdata ONE object', async () => {
+    it('should explode a OneTest$WbcObservation OneTest$ChannelInfo microdata ONE object', async () => {
         const planResults = await explode(wbcObservationChannelInfoImploded);
         expect(planResults.obj).to.deep.equal(wbcObservationChannelInfo.obj);
     });
