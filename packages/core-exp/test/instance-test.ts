@@ -37,12 +37,12 @@ describe('Instance tests', async () => {
 
     after(() => StorageTestInit.remove());
 
-    it('should fail to find the instance', async () => {
+    it('should FAIL to find the instance', async () => {
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.false;
     });
 
-    it('should fail to delete the instance', async () => {
+    it('should FAIL to delete the instance', async () => {
         try {
             await deleteInstance(instanceOptions.name, instanceOptions.email);
         } catch (err) {
