@@ -977,6 +977,80 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
+    it('should FAIL to convert microdata of type "OneTest$Inherit1Recipe"', () => {
+        expect(() =>
+            convertMicrodataToObject(
+                // prettier-ignore
+                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    // '<div itemprop="namedRuleProp1">' +
+                    //     '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                    // '</div>' +
+                    '<div itemprop="inheritRuleProp1">' +
+                        '<div itemprop="override1">' +
+                            '<span itemprop="namedRuleItem1">value1</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp2">' +
+                        '<div itemprop="override2">' +
+                            '<span itemprop="namedRuleItem2">value2</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            )
+        ).to.throw(
+            Error,
+            'M2O-PD1: Value for property "namedRuleProp1" is missing but there is no "optional" flag'
+        );
+
+        expect(() =>
+            convertMicrodataToObject(
+                // prettier-ignore
+                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    '<div itemprop="namedRuleProp1">' +
+                        // '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp1">' +
+                        '<div itemprop="override1">' +
+                            '<span itemprop="namedRuleItem1">value1</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp2">' +
+                        '<div itemprop="override2">' +
+                            '<span itemprop="namedRuleItem2">value2</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            )
+        ).to.throw(
+            Error,
+            'M2O-EOTFM1: Value for property "namedRuleItem1" is missing but there is no "optional" flag'
+        );
+
+        expect(() =>
+            convertMicrodataToObject(
+                // prettier-ignore
+                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    '<div itemprop="namedRuleProp1">' +
+                        '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp1">' +
+                        '<div itemprop="override1">' +
+                            '<span itemprop="namedRuleItem1">value1</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp2">' +
+                        '<div itemprop="override2">' +
+                            // '<span itemprop="namedRuleItem2">value2</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            )
+        ).to.throw(
+            Error,
+            'M2O-EOTFM1: Value for property "namedRuleItem2" is missing but there is no "optional" flag'
+        );
+    });
+
     it('should convert ID microdata of type "Person" to a JS object', () => {
         const obj = convertIdMicrodataToObject(
             // prettier-ignore
