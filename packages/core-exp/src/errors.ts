@@ -151,6 +151,9 @@ const ERRORS = {
     'M2O-PV3': 'Value "$value" does not match RegExp $regexp',
     'M2O-PND1': 'Value for property "$itemprop" is missing, but there is no "optional" flag',
     'M2O-PND2': 'Expected end-tag $endStr not found (position: $position); Microdata: $html',
+    'M2O-EOTFM1':
+        'Value for property "$itemprop" is missing but there is no "optional" flag;\n' +
+        'Microdata: $html',
     'M2O-PD1':
         'Value for property "$itemprop" is missing but there is no "optional" flag;\n' +
         'Microdata: $html',
