@@ -619,7 +619,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(objFn).to.throw(
             Error,
-            'M2O-PD1: Value for property "key" is missing but there is no "optional" flag'
+            'M2O-EOTFM1: Value for property "key" is missing but there is no "optional" flag'
         );
     });
 
