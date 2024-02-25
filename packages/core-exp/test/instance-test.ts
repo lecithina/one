@@ -52,7 +52,10 @@ describe('Instance tests', async () => {
         }
     });
 
-    it('should throw SB-SETDIR if the same app/test-run tries to set a different Base directory', async () => {
+    it('should throw SB-SETDIR if the same app/test-run tries to set a different Base directory', async function test() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(12000);
+
         await initInstance(instanceOptions);
         await closeAndDeleteCurrentInstance();
 

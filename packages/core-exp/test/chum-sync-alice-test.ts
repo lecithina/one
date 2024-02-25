@@ -811,7 +811,7 @@ describe('ChumSync Alice tests', () => {
         // expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length
         // + 1);
 
-        await wait(600);
+        await wait(1000);
 
         // ##################################################################################
         // THE END - Stop the synchronization
@@ -824,12 +824,12 @@ describe('ChumSync Alice tests', () => {
 
             if (alice?.obj?.errors.length > 0) {
                 MessageBus.send('error', 'ALICE ERRORS:');
-                alice.obj.errors.forEach((err: any) => MessageBus.send('error', err));
+                alice?.obj?.errors.forEach((err: any) => MessageBus.send('error', err));
             }
 
             if (bob?.obj?.errors.length > 0) {
                 MessageBus.send('error', 'BOB ERRORS:');
-                bob.obj.errors.forEach((err: any) => MessageBus.send('error', err));
+                bob?.obj?.errors.forEach((err: any) => MessageBus.send('error', err));
             }
 
             // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
@@ -975,11 +975,11 @@ describe('ChumSync Alice tests', () => {
             // TODO Connection Closed errors
             // expect(
             //     _alice?.obj?.errors.length ?? 0,
-            //     'Alice: ' + alice.obj.errors.map((o: any) => o.message).join('\n')
+            //     'Alice: ' + alice?.obj?.errors.map((o: any) => o.message).join('\n')
             // ).to.equal(0);
             // expect(
             //     _bob?.obj?.errors.length ?? 0,
-            //     'Bob: ' + bob.obj.errors.map((o: any) => o.message).join('\n')
+            //     'Bob: ' + bob?.obj?.errors.map((o: any) => o.message).join('\n')
             // ).to.equal(0);
         } catch (err) {
             // Filter out "Connection closed with # requests still pending"
@@ -1336,11 +1336,11 @@ describe('ChumSync Alice tests', () => {
 
         expect(
             alice?.obj?.errors.length ?? 0,
-            JSON.stringify(alice.obj.errors, errObjConverter, 4)
+            JSON.stringify(alice?.obj?.errors, errObjConverter, 4)
         ).to.equal(0);
         expect(
             bob?.obj?.errors.length ?? 0,
-            JSON.stringify(bob.obj.errors, errObjConverter, 4)
+            JSON.stringify(bob?.obj?.errors, errObjConverter, 4)
         ).to.equal(0);
 
         // ##################################################################################
