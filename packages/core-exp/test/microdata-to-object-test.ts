@@ -112,7 +112,8 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    it('should NOT convert imploded microdata', () => {
+    // TODO The microdata used does not represent current exploded microdata format
+    it('should FAIL to convert imploded microdata', () => {
         // prettier-ignore
         const microdata = [
             '<div itemscope itemtype="//refin.io/Access">',
@@ -178,12 +179,15 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
+    // TODO The microdata used does not represent current exploded microdata format
     it('should FAIL to convert imploded microdata with incorrect reference type', () => {
         // prettier-ignore
         const microdata = [
             '<div itemscope itemtype="//refin.io/Access">',
                 '<span itemprop="object" itemscope itemtype="//refin.io/OneTest$Email">',
-                '<a itemprop="id" data-type="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+                    '<a itemprop="id" data-type="id">' +
+                        '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                    '</a>',
                 '</span>',
             '</div>'
         ].join('');
@@ -873,7 +877,7 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    it('should NOT convert object with irregular RegExp-checked string value', () => {
+    it('should FAIL to convert object with irregular RegExp-checked string value', () => {
         const improperValue = '1$äöü&%§$&%%&';
 
         function convertFn(): OneObjectTypes {
@@ -991,13 +995,14 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert empty mandatory collection properties to their type', () => {
         const obj = convertMicrodataToObject(
+            // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$MandatoryCollectionsTest">' +
                 '<ol itemprop="array"></ol>' +
                 '<ul itemprop="bag"></ul>' +
                 '<dl itemprop="map"></dl>' +
                 '<ul itemprop="set"></ul>' +
                 '<span itemprop="stringifiable">""</span>' +
-                '</div>'
+            '</div>'
         );
 
         expect(obj).to.deep.equal({
@@ -1013,13 +1018,14 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert empty optional collection properties to their type', () => {
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ol itemprop="array"></ol>' +
                     '<ul itemprop="bag"></ul>' +
                     '<dl itemprop="map"></dl>' +
                     '<ul itemprop="set"></ul>' +
                     '<span itemprop="stringifiable">""</span>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1032,9 +1038,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ol itemprop="array"></ol>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1043,9 +1050,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ul itemprop="bag"></ul>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1054,9 +1062,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<dl itemprop="map"></dl>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1065,9 +1074,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ul itemprop="set"></ul>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1076,9 +1086,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<span itemprop="stringifiable">""</span>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
