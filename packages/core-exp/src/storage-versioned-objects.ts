@@ -91,7 +91,7 @@ import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {ChangeGraphNode} from './util/VersionTree.js';
-import {getNthVersionMapEntry} from './version-map-query.js';
+import {getNthVersionMapEntry, getNthVersionMapHash} from './version-map-query.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 /**
@@ -618,11 +618,31 @@ export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
     return data;
 }
 
+/**
+ * Get the current head pointer for a versioned object.
+ *
+ * Note: We should not use the version map (old construct) but use a simple string in a file
+ * like the git references (e.g. master)
+ * We keep the version maps for now, because some code still relies on them.
+ *
+ * @param {SHA256IdHash<T>} idHash
+ * @returns {Promise<VersionedObjectResult<VersionHead>>}
+ */
 export async function getCurrentVersionHead<
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 >(idHash: SHA256IdHash<T>): Promise<VersionedObjectResult<VersionHead>> {
-    return getObjectByIdObj({
+    const headIdHash = await calculateIdHashOfObj({
         $type$: 'VersionHead',
         idHash
     });
+
+    const headHash = await getNthVersionMapHash(headIdHash);
+
+    return {
+        obj: await getObject(headHash),
+        hash: headHash,
+        idHash: headIdHash,
+        status: 'exists',
+        timestamp: 0
+    };
 }
