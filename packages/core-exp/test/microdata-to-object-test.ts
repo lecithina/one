@@ -112,7 +112,8 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    it('should NOT convert imploded microdata', () => {
+    // TODO The microdata used does not represent current exploded microdata format
+    it('should FAIL to convert imploded microdata', () => {
         // prettier-ignore
         const microdata = [
             '<div itemscope itemtype="//refin.io/Access">',
@@ -178,12 +179,15 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
+    // TODO The microdata used does not represent current exploded microdata format
     it('should FAIL to convert imploded microdata with incorrect reference type', () => {
         // prettier-ignore
         const microdata = [
             '<div itemscope itemtype="//refin.io/Access">',
                 '<span itemprop="object" itemscope itemtype="//refin.io/OneTest$Email">',
-                '<a itemprop="id" data-type="id">3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a</a>',
+                    '<a itemprop="id" data-type="id">' +
+                        '3116d9bfc4a8bdb1f6b7e744b3ba3acaa9e18882ae08096a41ebe9c7356f325a' +
+                    '</a>',
                 '</span>',
             '</div>'
         ].join('');
@@ -615,7 +619,7 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(objFn).to.throw(
             Error,
-            'M2O-PD1: Value for property "key" is missing but there is no "optional" flag'
+            'M2O-EOTFM1: Value for property "key" is missing but there is no "optional" flag'
         );
     });
 
@@ -873,7 +877,7 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
-    it('should NOT convert object with irregular RegExp-checked string value', () => {
+    it('should FAIL to convert object with irregular RegExp-checked string value', () => {
         const improperValue = '1$äöü&%§$&%%&';
 
         function convertFn(): OneObjectTypes {
@@ -973,6 +977,80 @@ describe('Microdata to Object conversion tests', () => {
         });
     });
 
+    it('should FAIL to convert microdata of type "OneTest$Inherit1Recipe"', () => {
+        expect(() =>
+            convertMicrodataToObject(
+                // prettier-ignore
+                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    // '<div itemprop="namedRuleProp1">' +
+                    //     '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                    // '</div>' +
+                    '<div itemprop="inheritRuleProp1">' +
+                        '<div itemprop="override1">' +
+                            '<span itemprop="namedRuleItem1">value1</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp2">' +
+                        '<div itemprop="override2">' +
+                            '<span itemprop="namedRuleItem2">value2</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            )
+        ).to.throw(
+            Error,
+            'M2O-PD1: Value for property "namedRuleProp1" is missing but there is no "optional" flag'
+        );
+
+        expect(() =>
+            convertMicrodataToObject(
+                // prettier-ignore
+                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    '<div itemprop="namedRuleProp1">' +
+                        // '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp1">' +
+                        '<div itemprop="override1">' +
+                            '<span itemprop="namedRuleItem1">value1</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp2">' +
+                        '<div itemprop="override2">' +
+                            '<span itemprop="namedRuleItem2">value2</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            )
+        ).to.throw(
+            Error,
+            'M2O-EOTFM1: Value for property "namedRuleItem1" is missing but there is no "optional" flag'
+        );
+
+        expect(() =>
+            convertMicrodataToObject(
+                // prettier-ignore
+                '<div itemscope itemtype="//refin.io/OneTest$Inherit1Recipe">' +
+                    '<div itemprop="namedRuleProp1">' +
+                        '<span itemprop="namedRuleItem1">ruleItemValue1</span>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp1">' +
+                        '<div itemprop="override1">' +
+                            '<span itemprop="namedRuleItem1">value1</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div itemprop="inheritRuleProp2">' +
+                        '<div itemprop="override2">' +
+                            // '<span itemprop="namedRuleItem2">value2</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            )
+        ).to.throw(
+            Error,
+            'M2O-EOTFM1: Value for property "namedRuleItem2" is missing but there is no "optional" flag'
+        );
+    });
+
     it('should convert ID microdata of type "Person" to a JS object', () => {
         const obj = convertIdMicrodataToObject(
             // prettier-ignore
@@ -991,13 +1069,14 @@ describe('Microdata to Object conversion tests', () => {
 
     it('should convert empty mandatory collection properties to their type', () => {
         const obj = convertMicrodataToObject(
+            // prettier-ignore
             '<div itemscope itemtype="//refin.io/OneTest$MandatoryCollectionsTest">' +
                 '<ol itemprop="array"></ol>' +
                 '<ul itemprop="bag"></ul>' +
                 '<dl itemprop="map"></dl>' +
                 '<ul itemprop="set"></ul>' +
                 '<span itemprop="stringifiable">""</span>' +
-                '</div>'
+            '</div>'
         );
 
         expect(obj).to.deep.equal({
@@ -1013,13 +1092,14 @@ describe('Microdata to Object conversion tests', () => {
     it('should convert empty optional collection properties to their type', () => {
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ol itemprop="array"></ol>' +
                     '<ul itemprop="bag"></ul>' +
                     '<dl itemprop="map"></dl>' +
                     '<ul itemprop="set"></ul>' +
                     '<span itemprop="stringifiable">""</span>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1032,9 +1112,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ol itemprop="array"></ol>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1043,9 +1124,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ul itemprop="bag"></ul>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1054,9 +1136,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<dl itemprop="map"></dl>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1065,9 +1148,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<ul itemprop="set"></ul>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',
@@ -1076,9 +1160,10 @@ describe('Microdata to Object conversion tests', () => {
 
         expect(
             convertMicrodataToObject(
+                // prettier-ignore
                 '<div itemscope itemtype="//refin.io/OneTest$OptionalCollectionsTest">' +
                     '<span itemprop="stringifiable">""</span>' +
-                    '</div>'
+                '</div>'
             )
         ).to.deep.equal({
             $type$: 'OneTest$OptionalCollectionsTest',

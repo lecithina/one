@@ -395,7 +395,8 @@ function resolveSimpleRuleInheritance(source: RecipeRule): RecipeRule {
         {},
         // Allow recursion, the target rule could also have "inheritFrom"
         resolveSimpleRuleInheritance(getRuleWithPath(targetRule)),
-        source
+        source,
+        {inheritFrom: undefined} // Cosmetic, leaving it in would not have an effect
     );
 
     if (

@@ -672,9 +672,25 @@ function extractObjectTypeFromMicrodata(
         endStr = '</div>';
     }
 
+    const mandatoryProps: string[] = [];
+    valueType.rules.forEach(vRule => {
+        const actualRule = resolveRuleInheritance(vRule);
+
+        if (actualRule.optional === undefined || !actualRule.optional) {
+            mandatoryProps.push(actualRule.itemprop);
+        }
+    });
+
     const startStrLen = startStr.length;
 
     if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
+        if (mandatoryProps.length > 0) {
+            throw createError('M2O-EOTFM1', {
+                itemprop: mandatoryProps.join(', '),
+                html: CONTEXT.html
+            });
+        }
+
         return {};
     }
 
@@ -695,26 +711,21 @@ function extractObjectTypeFromMicrodata(
         newStartPos = newPositions.end;
     }
 
-    const mandatoryPropsMap = new Map<string, boolean>();
-    valueType.rules.forEach(objectRule => {
-        if (objectRule.optional === undefined || !objectRule.optional) {
-            mandatoryPropsMap.set(objectRule.itemprop, false);
-        }
-    });
-
     const obj: {[key: string]: unknown} = {};
 
     extractedValues.forEach(microdata => {
         for (const objectRule of valueType.rules) {
+            const actualRule = resolveRuleInheritance(objectRule);
+
             if (
                 microdata.startsWith(
-                    `itemprop="${objectRule.itemprop}"`,
+                    `itemprop="${actualRule.itemprop}"`,
                     microdata.indexOf('itemprop')
                 )
             ) {
-                obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
-                    objectRule.itemtype,
-                    objectRule,
+                obj[actualRule.itemprop] = parseMicrodataByTheExpectedType(
+                    actualRule.itemtype,
+                    actualRule,
                     // isolated CONTEXT
                     {
                         ...CONTEXT,
@@ -723,17 +734,21 @@ function extractObjectTypeFromMicrodata(
                     },
                     false
                 );
-                mandatoryPropsMap.set(objectRule.itemprop, true);
                 break;
             }
         }
     });
 
-    mandatoryPropsMap.forEach((value, key) => {
-        if (!value) {
-            throw createError('M2O-PD1', {itemprop: key, html: CONTEXT.html});
-        }
-    });
+    const missingMandatoryProps = mandatoryProps.filter(
+        itemprop => !Object.prototype.hasOwnProperty.call(obj, itemprop)
+    );
+
+    if (missingMandatoryProps.length > 0) {
+        throw createError('M2O-EOTFM1', {
+            itemprop: missingMandatoryProps.join(', '),
+            html: CONTEXT.html
+        });
+    }
 
     CONTEXT.position = endTagPosition + endStr.length;
 
