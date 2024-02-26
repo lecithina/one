@@ -5,7 +5,7 @@
  * @file
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger} from '../lib/logger.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject, getCurrentVersionAndHead} from '../lib/storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
@@ -14,7 +14,7 @@ import {getChild, VersionTree} from '../lib/util/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
 
-start({types: ['error']});
+startLogger({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {

@@ -265,9 +265,10 @@ function createRequestMsgHandler(
             rawResult = Promise.reject(err);
         }
 
-        const promiseResult = isFunction(rawResult.then)
-            ? (rawResult as Promise<unknown>)
-            : Promise.resolve<unknown>(rawResult);
+        const promiseResult =
+            isObject(rawResult) && isFunction(rawResult.then)
+                ? (rawResult as Promise<unknown>)
+                : Promise.resolve<unknown>(rawResult);
 
         // This is an event handler: Errors must be handled right here, completely.
         promiseResult

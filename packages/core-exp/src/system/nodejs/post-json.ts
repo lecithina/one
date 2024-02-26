@@ -16,6 +16,7 @@ import {createError} from '../../errors.js';
 
 /**
  * Post json to a remote location via `http(s).request` (POST)
+ * @internal
  * @param {string} url - A URL to a remote location.
  * @param {string} jsonContent - Already stringified JSON
  * @returns {Promise<void>}

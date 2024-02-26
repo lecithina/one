@@ -8,7 +8,7 @@
 /**
  * This module attaches to the global MessageBus and after start attaches to all events of the types
  * "debug", "log", "alert" and "error". It uses regular `console.log()` statements but adds
- * colorization for each message type. It was made for nodejs and browser console environments.
+ * colorization for each message type. It was made for Node.js and browser console environments.
  *
  * Defines a static namespace object. By using this object the destination of the log can easily
  * be changed. It also supports severity levels, and for production COLOR lower level calls to
@@ -38,9 +38,6 @@ import type {ElementType} from './util/type-checks.js';
 
 const MessageBus = createMessageBus('logger');
 
-// eslint-disable-next-line no-var,@typescript-eslint/no-unused-vars
-declare var WorkerGlobalScope: any;
-
 /**
  * A selection of colors and text effects for console output.
  *
@@ -57,11 +54,10 @@ export const COLOR = isBrowser
           OFF: '',
           BOLD_ON: 'font-weight: bold;',
           BOLD_OFF: 'font-weight: normal;',
-          INVERSE_ON: '',
           FG_BLACK: 'color: black;',
           FG_RED: 'color: red;',
           FG_GREEN: 'color: green;',
-          FG_YELLOW: 'color: yellow;',
+          FG_YELLOW: 'color: gray;', // yellow, but that is hard to read on white browser background
           FG_BLUE: 'color: blue;',
           FG_MAGENTA: 'color: magenta;',
           FG_CYAN: 'color: cyan;',
@@ -79,7 +75,6 @@ export const COLOR = isBrowser
           OFF: '\x1b[0m',
           BOLD_ON: '\x1b[1m',
           BOLD_OFF: '\x1b[22m',
-          INVERSE_ON: '\x1b[7m',
           FG_BLACK: '\x1b[30m',
           FG_RED: '\x1b[31m',
           FG_GREEN: '\x1b[32m',
@@ -101,16 +96,16 @@ export const COLOR = isBrowser
 // Assign ANSI effect codes to log levels
 const LEVEL_COLOR = isBrowser
     ? ({
-          debug: COLOR.FG_YELLOW + COLOR.BG_BLACK,
+          debug: COLOR.FG_YELLOW,
           log: COLOR.FG_GREEN,
           alert: COLOR.BG_WHITE + COLOR.FG_BLUE,
-          error: COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+          error: COLOR.BOLD_ON + COLOR.FG_RED
       } as const)
     : ({
           debug: COLOR.FG_YELLOW,
           log: COLOR.FG_GREEN,
           alert: COLOR.BG_WHITE + COLOR.FG_BLUE,
-          error: COLOR.BOLD_ON + COLOR.BG_RED + COLOR.FG_BLACK
+          error: COLOR.BOLD_ON + COLOR.FG_RED
       } as const);
 
 const LOG_LEVELS = ['debug', 'log', 'alert', 'error'] as const;
@@ -204,16 +199,20 @@ function log(type: string, src: string, messages: readonly unknown[]): void {
                     // function.
                     const seenObjects: Set<AnyObject> = new Set();
 
-                    return JSON.stringify(msg, (_key, value) => {
-                        if (isObject(value)) {
-                            if (seenObjects.has(value)) {
-                                return '[~CIRCLE-OR-DUPLICATE]';
+                    return JSON.stringify(
+                        msg,
+                        (_key, value) => {
+                            if (isObject(value)) {
+                                if (seenObjects.has(value)) {
+                                    return '[~CIRCLE-OR-DUPLICATE]';
+                                }
+                                seenObjects.add(value);
                             }
-                            seenObjects.add(value);
-                        }
 
-                        return value;
-                    });
+                            return value;
+                        },
+                        4
+                    );
                 }
 
                 return msg;
@@ -242,7 +241,7 @@ const disconnectLogCallbacks: Array<() => void> = [];
  * subscribe to for logging? If none are provided subscribe to the four default log message types.
  * @returns {undefined} Returns nothing
  */
-export function start({
+export function startLogger({
     includeInstanceName = false,
     includeTimestamp = false,
     types = LOG_LEVELS
@@ -255,7 +254,7 @@ export function start({
     printTimestamp = includeTimestamp;
 
     for (const type of types) {
-        const fn: MessageHandlerCb = (src, ...messages): void => log(type, src, messages);
+        const fn: MessageHandlerCb = (src, ...messages) => log(type, src, messages);
         MessageBus.on(type, fn);
         disconnectLogCallbacks.push(MessageBus.remove.bind(null, type, fn));
     }
@@ -264,9 +263,9 @@ export function start({
 }
 
 /**
- * Disconnect all log callbacks on the message busses.
+ * Disconnect all log callbacks on the message buses.
  */
-export function stop(): void {
+export function stopLogger(): void {
     MessageBus.send('log', 'Logger stopped.');
 
     for (const disconnectLogCallback of disconnectLogCallbacks) {

@@ -16,7 +16,10 @@
 import {stringifyWithCircles} from './util/sorted-stringify.js';
 import {isObject, isString} from './util/type-checks-basic.js';
 
-const ERROR_CODE_REGEXP = /^[A-Z2]+(-[A-Z][A-Z0-9]*)+$/;
+export type ErrorWithCode = Error & {code?: string};
+
+// This is just a suggestion
+// const ERROR_CODE_REGEXP = /^[A-Z2]+(-[A-Z][A-Z0-9]*)+$/;
 
 const ERRORS = {
     'DUMMY-ERROR':
@@ -125,10 +128,7 @@ const ERRORS = {
     'IC-CPW2': '3rd parameter "newSecret" must be a string',
     'IC-CPW3': 'Instance could not be started (instance ID hash still is undefined)',
 
-    'IN-DI1':
-        'Tried to delete a non existing instance with:\n' +
-        'instanceName: $instanceName\n' +
-        'email: $email',
+    'IN-DI1': 'Tried to delete a non existing instance with name $instanceName and email $email',
     'IN-INIT1': 'Instance "$iName" is already active',
     'IN-INIT2':
         'Instance "$iName" initialization aborted: "secret" is not a string but storage ' +
@@ -193,7 +193,7 @@ const ERRORS = {
     'MEX-PIO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PIO2': 'Hash mismatch, expected hash/idHash $hash/$idHash, got $rHash/$rIdHash',
     'MEX-PIO3': 'Expected a versioned object, got $type',
-    'MEX-PIO4': 'Expected end-tag </span> for imploded pbject at position $position in $html',
+    'MEX-PIO4': 'Expected HTML span end-tag for imploded pbject at position $position in $html',
     'MEX-PO1': 'Expected end-tag $endStr not found (position: $dataEnd), Microdata: $html',
     'MEX-PO2': 'Failed to parse $nr characters',
     'MEX-PEXPL1': 'Mandatory string parameter (HTML) missing',
@@ -439,7 +439,7 @@ const ERRORS = {
     'WSP-SN4': 'Error on sending message over an encrypted connection',
     'WSP-CL': 'Websocket has not been created yet (undefined)',
     'WSP-ONCL0': 'Aborted: Connection closed',
-    'WSP-ONCL': 'Connection closed with $nr requests still pending ($serviceIds)',
+    'WSP-ONCL1': 'Connection closed with $nr requests still pending ($serviceIds)',
     'WSP-ERR': 'Unspecified error',
 
     'WSRQ-CRSTH1': 'Read stream already exists for #$id',
@@ -480,7 +480,7 @@ const ERRORS = {
 
     'UTC-EHASH': 'Value "$thing" is not a SHA-256 hash',
     'UTC-EIDHASH': 'Value "$thing" is not a SHA-256 hash (ID)',
-    'UTC-AHASH': 'Expected Array<SHA256Hash>, got $thing',
+    'UTC-AHASH': 'Expected Array of SHA256Hash, got $thing',
 
     'URC-EREF': 'Value "$thing" is not a ONE Reference object',
     'URC-RRP1': 'No "Recipe" recipe',
@@ -506,11 +506,9 @@ const ERRORS = {
         'Rule #$index: "referenceToId" must be a Set of ONE object type strings or "*",\n' +
         'but it is currently set to $ref ($refName)',
     'URC-ERECI16':
-        'Rule #$index: "referenceToBlob" must be boolean,\n' +
-        'but it is currently set to  $ref ($refName)',
+        'Rule #$index: "referenceToBlob" must be boolean, but it is currently set to $ref ($refName)',
     'URC-ERECI17':
-        'Rule #$index: "referenceToClob" must be boolean,\n' +
-        'but it is currently set to  $ref ($refName)',
+        'Rule #$index: "referenceToClob" must be boolean, but it is currently set to $ref ($refName)',
     'URC-ERECI18':
         'Rule #$index: Only one of "referenceToObj", "referenceToBlob", "referenceToClob", ' +
         '"referenceToId" can be used',
@@ -569,11 +567,7 @@ const ERRORS = {
     'SET-CLR': 'Could not remove/clear SettingsStore: $err'
 } as const;
 
-/**
- * @private
- * @typedef {string[]} ERROR_CODES
- */
-export type ERROR_CODES = keyof typeof ERRORS;
+const NO_TXT = '(No text found)';
 
 /**
  * Creates the final error message from the error message template string and the parameters of
@@ -630,13 +624,11 @@ function txtReplace(msg: string, additionalProps: Readonly<Record<string, any>>)
 export function createError(
     code: string,
     additionalProps?: Readonly<Record<string, any>> | null
-): Error & {code: ERROR_CODES} {
-    const err = new Error() as Error & {code: ERROR_CODES};
-    const txt = ERRORS[code as ERROR_CODES] ?? code;
+): ErrorWithCode {
+    const err = new Error() as ErrorWithCode;
+    const txt = code in ERRORS ? ERRORS[code as keyof typeof ERRORS] : NO_TXT;
 
-    if (Object.prototype.hasOwnProperty.call(ERRORS, code)) {
-        err.code = code as ERROR_CODES;
-    }
+    err.code = code;
 
     if (isObject(additionalProps)) {
         if (isString(additionalProps.stack)) {
@@ -647,7 +639,7 @@ export function createError(
             Object.assign(err, additionalProps);
         }
 
-        if (txt === code && isString(additionalProps.message)) {
+        if (txt === NO_TXT && isString(additionalProps.message)) {
             err.message = `${code}: ${additionalProps.message}`;
         } else {
             err.message = `${code}: ${txtReplace(txt, additionalProps)}`;
@@ -669,12 +661,6 @@ export function createError(
     } else {
         err.message = `${code}: ${txt}`;
     }
-
-    if (!ERROR_CODE_REGEXP.test(code)) {
-        err.message += `WARNING: Error code "${code}" does not match RegExp ${ERROR_CODE_REGEXP}\n`;
-    }
-
-    // TODO Add the tracking service option
 
     return err;
 }

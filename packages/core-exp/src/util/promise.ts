@@ -57,7 +57,7 @@ export interface TrackingPromiseObj<T> {
  */
 export type AllSettled<T> = {value: T; status: 'fulfilled'} | {reason: Error; status: 'rejected'};
 
-import {createError} from '../errors.js';
+import {createError, type ErrorWithCode} from '../errors.js';
 import {createMessageBus} from '../message-bus.js';
 import {wrapFunctionsWithDeadlockDetection} from './promise-deadlock-detection.js';
 import {isFunction, isObject} from './type-checks-basic.js';
@@ -479,7 +479,7 @@ export async function retry<T>(
         delay?: number;
         retries?: number;
         delayMultiplier?: number;
-        shouldRetry?: (err: Error & {code?: string}) => boolean;
+        shouldRetry?: (err: ErrorWithCode) => boolean;
     } = {
         // Defaults when no object is provided at all
         delay: 600,

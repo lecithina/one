@@ -130,7 +130,7 @@ export interface ThrottledFunction {
     throttled: () => void;
 }
 
-import {createError} from '../errors.js';
+import {createError, type ErrorWithCode} from '../errors.js';
 import {isFunction} from './type-checks-basic.js';
 
 /**
@@ -276,7 +276,7 @@ export function createNeverFailAsyncErrorWrapper(
  * the function it wraps **or `undefined`** in case of an error, unless `rethrow` is `true`.
  */
 export function createRethrowingAsyncErrorWrapper(
-    onError: (err: Error) => void
+    onError: (err: ErrorWithCode) => void
 ): RethrowingAsyncErrorWrapper {
     return function rethrowingAsyncErrorWrapper<F extends AnyFunction>(
         fn: F

@@ -125,6 +125,7 @@ const indexedDbEvent: OneEventSource<IndexedDBEvent> = createEventSource();
 
 /**
  * Emits events of type {@link IndexedDBEvent}
+ * @internal
  * @static
  * @type {OneEventSourceConsumer<IndexedDBEvent>}
  */
@@ -249,6 +250,7 @@ function isInstanceIdHashInStore(instanceIdHash: SHA256IdHash<Instance>): boolea
 }
 
 /**
+ * @internal
  * @static
  * @param {object} options
  * @param {SHA256IdHash} options.instanceIdHash
@@ -453,6 +455,7 @@ export function initStorage({
  * Closes the IndexedDB once all running transactions have finished. Closing is done in a
  * separate thread, so when this function returns the IndexedDB may still be open.
  * If there is no open database the function does nothing.
+ * @internal
  * @static
  * @returns {undefined}
  */
@@ -472,6 +475,7 @@ export function closeStorage(): void {
 /**
  * Deletes the storage by the given instanceIdHash if it exists. If there is no such database
  * nothing happens.
+ * @internal
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
@@ -510,6 +514,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
 
 /**
  * Checks if the instance exists or not.
+ * @internal
  * @static
  * @async
  * @param {SHA256IdHash<Instance>} instanceIdHash
@@ -541,6 +546,7 @@ export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): 
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -604,6 +610,7 @@ export function readUTF8TextFile(
 
 /**
  * Read *a section* of the given UTF-8 encoded file as string.
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -652,6 +659,7 @@ export async function readTextFileSection(
  * **Note that existing files will not be overwritten!** That is because this function is
  * made for our special context, where all files are stored under their SHA-256 hash as name, so
  * overwriting a file would make no sense.
+ * @internal
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
@@ -714,6 +722,7 @@ export function writeUTF8TextFile(
 
 /**
  * **Note that existing files will be overwritten!**
+ * @internal
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
@@ -775,6 +784,7 @@ export function writeUTF8SystemMapFile(
 
 /**
  * **This function is reserved for system internal version-map and reverse-map files.**
+ * @internal
  * @static
  * @param {string} contents - The string to append
  * @param {string} filename - Plain filename
@@ -871,6 +881,7 @@ export function appendUTF8SystemMapFile(
  * and get exactly that back. To ensure the function always returns only `ArrayBuffer`,
  * on that platform the function includes a check of the type of the returned object and reject
  * with an Error if it is not `ArrayBuffer`.
+ * @internal
  * @static
  * @async
  * @param {string} filename
@@ -907,6 +918,9 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
 /**
  * Write a binary file from storage space "private". Storage encryption is ignored, the raw
  * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
+ * @internal
+ * @static
+ * @async
  * @param {string} filename
  * @param {ArrayBuffer} contents
  * @returns {Promise<void>}
@@ -974,7 +988,9 @@ async function getNCharacters(
 }
 
 /**
+ * @internal
  * @static
+ * @async
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<boolean>}
@@ -1004,7 +1020,9 @@ export function exists(
 }
 
 /**
+ * @internal
  * @static
+ * @async
  * @param {string} filename
  * @param {StorageDirTypes} [type='objects']
  * @returns {Promise<number>}
@@ -1060,7 +1078,9 @@ export function fileSize(
 }
 
 /**
+ * @internal
  * @static
+ * @async
  * @returns {Promise<SHA256Hash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
@@ -1092,7 +1112,9 @@ export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA
 }
 
 /**
+ * @internal
  * @static
+ * @async
  * @returns {Promise<SHA256IdHash[]>} Returns an array of all SHA-256 hashes representing objects
  * in storage.
  */
@@ -1124,6 +1146,7 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @param {string} [prefix]
@@ -1165,6 +1188,7 @@ export function listAllReverseMapNames(prefix?: string): Promise<string[]> {
 /**
  * Reads the first 100 characters of the given object and returns its type. If it is not a ONE
  * object it simply returns "BLOB".
+ * @internal
  * @static
  * @async
  * @param {(SHA256Hash|SHA256IdHash)} hash - Hash identifying a ONE object in storage
@@ -1188,6 +1212,7 @@ export async function getFileType(hash: SHA256Hash<HashTypes> | SHA256IdHash): P
 }
 
 /**
+ * @internal
  * @static
  * @async
  * @param {string} oldSecret
