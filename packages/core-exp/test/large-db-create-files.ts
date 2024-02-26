@@ -8,7 +8,7 @@
 
 import {createAccess} from '../lib/access.js';
 import {closeInstance} from '../lib/instance.js';
-import {start as startLogger} from '../lib/logger.js';
+import {startLogger, stopLogger} from '../lib/logger.js';
 import type {BLOB, CLOB} from '../lib/recipes.js';
 import type {FileCreation} from '../lib/storage-base-common.js';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
@@ -123,9 +123,6 @@ async function createTestFiles(
 
 // const MessageBus = createMessageBus('test:large-db-create-files');
 
-// startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
-startLogger({includeInstanceName: true, types: ['alert', 'error']});
-
 let reportInterval: undefined | NodeJS.Timeout;
 
 async function setupStorage(name: string, nrOfTrees: number, depthOfTrees: number): Promise<void> {
@@ -212,6 +209,9 @@ async function run(): Promise<void> {
     await setupStorage('-large-shallow', 2500, 10);
 }
 
+// startLogger({includeInstanceName: true, types: ['log', 'alert', 'error']});
+startLogger({includeInstanceName: true, types: ['alert', 'error']});
+
 run()
     .then(console.log)
     .catch(err => {
@@ -220,4 +220,7 @@ run()
         }
 
         console.error(err);
+    })
+    .finally(() => {
+        stopLogger();
     });

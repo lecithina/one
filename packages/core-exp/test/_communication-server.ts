@@ -328,7 +328,7 @@ function onConnection(ws: WebSocket): void {
  * @param {boolean} [options.logMsgs=false]
  * @returns {undefined}
  */
-export function start({
+export function startCommServer({
     port = 8000,
     silent = false,
     logMsgs = false
@@ -354,7 +354,7 @@ export function start({
  * @static
  * @returns {undefined}
  */
-export function stop(): void {
+export function stopCommServer(): void {
     if (wss !== undefined) {
         log('Closed WebSocket server');
         wss.close();
@@ -541,5 +541,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
         resetAutoExitTimer();
     }
 
-    start({port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
+    startCommServer({port: parseInt(port, 10), silent: !verbose, logMsgs: logMessages});
 }

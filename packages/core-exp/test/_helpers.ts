@@ -26,9 +26,6 @@ import {isNumber, isString} from '../lib/util/type-checks-basic.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import * as TestTypes from './_register-types.js';
 
-// eslint-disable-next-line no-var, @typescript-eslint/no-unused-vars
-declare var WorkerGlobalScope: any;
-
 export interface StorageHelpersInitOpts {
     email?: string;
     secret?: string;

@@ -18,6 +18,10 @@ import type {AnyObject} from '../../util/object.js';
 import {wait} from '../../util/promise.js';
 import {stringify} from '../../util/sorted-stringify.js';
 
+/**
+ * Settings storage for {@link PLATFORMS.BROWSER}
+ * @internal
+ */
 export const SettingsStore: SettingStoreApi = {
     // This is async because the node.js API is asynchronous
     getItem: async (key: string) => {

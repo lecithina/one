@@ -3,18 +3,28 @@
 import type {ChumApi, ChumSyncOptions} from '../lib/chum-sync.js';
 import {createChum} from '../lib/chum-sync.js';
 import type {Instance, Person} from '../lib/recipes.js';
+import {exists} from '../lib/system/storage-base.js';
+import {retry} from '../lib/util/promise.js';
+import {ensureHash} from '../lib/util/type-checks.js';
+
+// WARNING: In BROWSER tests logging too much causes significant slowdown due to many added
+// HTML elements,which also leads to test failures.
+export const ENABLED_LOG_LVLS = ['alert', 'error'] as const;
+// const ENABLED_LOG_LVLS = ['log', 'alert', 'error', 'debug'] as const;
 
 export const SERVICE = {
-    error: 0, // Reverse: Bob => Alice
+    log: 100, // Reverse: Bob => Alice
+    error: 101, // Reverse: Bob => Alice
     init: 1,
     deleteTestDB: 2,
     emptyChum: 3,
     onGoingChum: 4,
     grantAccess: 5,
     checkExistence: 6,
-    createObj: 7,
-    getAllVersionMapEntries: 8,
-    reportMemoryUsage: 9
+    waitForObject: 7,
+    createObj: 8,
+    getAllVersionMapEntries: 9,
+    reportMemoryUsage: 10
 } as const;
 
 export const CONFIGURATION = {
@@ -64,4 +74,41 @@ export function startTestChum(options: ChumSyncOptions): ChumApi {
     });
 
     return chum;
+}
+
+export const RETRY_DELAY = 200;
+
+export function ensureInteger(data: unknown): number {
+    if (!Number.isInteger(data)) {
+        throw new TypeError(`Not an integer but ${typeof data}: ${data}`);
+    }
+
+    return data as number;
+}
+
+const NOT_FOUND_ERROR = new Error('Not yet');
+
+export async function waitForObject(hash: unknown, maxWait: unknown = 5000): Promise<boolean> {
+    try {
+        return await retry(
+            async () => {
+                if (await exists(ensureHash(hash))) {
+                    return true;
+                }
+
+                throw NOT_FOUND_ERROR;
+            },
+            {
+                delay: RETRY_DELAY,
+                retries: ensureInteger(maxWait) / RETRY_DELAY
+            }
+        );
+    } catch (err) {
+        // Convert a final "Not FoUnd" error to the expected boolean result
+        if (err === NOT_FOUND_ERROR) {
+            return false;
+        }
+
+        throw err;
+    }
 }

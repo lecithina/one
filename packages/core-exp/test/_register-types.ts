@@ -11,6 +11,8 @@ import type {
 } from '../lib/recipes.js';
 import type {AnyObject} from '../lib/util/object.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import type {HexString} from '../lib/util/arraybuffer-to-and-from-hex-string.js';
+import {HexStringRegex} from '../lib/util/arraybuffer-to-and-from-hex-string.js';
 
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
@@ -29,6 +31,11 @@ declare module '@OneObjectInterfaces' {
         OneTest$ImploderRecipe: OneTest$ImploderRecipe;
         OneTest$Inherit1Recipe: OneTest$Inherit1Recipe;
         OneTest$Inherit2Recipe: OneTest$Inherit2Recipe;
+        OneTest$WbcObservation: OneTest$WbcObservation;
+        OneTest$ChannelEntry: OneTest$ChannelEntry;
+        OneTest$CreationTime: OneTest$CreationTime;
+        OneTest$Signature: OneTest$Signature;
+        OneTest$License: OneTest$License;
     }
 
     export interface OneIdObjectInterfaces {
@@ -52,6 +59,7 @@ declare module '@OneObjectInterfaces' {
             OneTest$VersionedReferenceListTest,
             '$type$' | 'identifier'
         >;
+        OneTest$ChannelInfo: Pick<OneTest$ChannelInfo, 'id' | 'owner' | '$type$'>;
     }
 
     export interface OneVersionedObjectInterfaces {
@@ -66,6 +74,15 @@ declare module '@OneObjectInterfaces' {
         OneTest$TestVersionedOptional: OneTest$TestVersionedOptional;
         OneTest$IdPropNestedNames: OneTest$IdPropNestedNames;
         OneTest$VersionedReferenceListTest: OneTest$VersionedReferenceListTest;
+        OneTest$ChannelInfo: OneTest$ChannelInfo;
+    }
+
+    export interface OneCertificateInterfaces {
+        OneTest$AffirmationCertificate: OneTest$AffirmationCertificate;
+    }
+
+    export interface OneLicenseInterfaces {
+        OneTest$Affirmation: OneTest$AffirmationCertificate;
     }
 }
 
@@ -309,6 +326,65 @@ export interface OneTest$Inherit2Recipe {
     };
 }
 
+export interface OneTest$WbcMeasurement {
+    value: string;
+    unit: string;
+    unsafe?: boolean;
+}
+
+export interface OneTest$CreationTime {
+    $type$: 'OneTest$CreationTime';
+    timestamp: number;
+    data: SHA256Hash<OneUnversionedObjectTypes>;
+}
+
+export interface OneTest$ChannelEntry {
+    $type$: 'OneTest$ChannelEntry';
+    data: SHA256Hash<OneTest$CreationTime>;
+    metadata?: SHA256Hash[];
+    previous?: SHA256Hash<OneTest$ChannelEntry>;
+}
+
+export interface OneTest$ChannelInfo {
+    $type$: 'OneTest$ChannelInfo';
+    id: string;
+    owner?: SHA256IdHash<Person>;
+    head?: SHA256Hash<OneTest$ChannelEntry>;
+}
+
+export interface OneTest$WbcObservation {
+    $type$: 'OneTest$WbcObservation';
+    acquisitionTime: string; // time the measurement took place e.g. '2020-09-04T12:10:01+01:00';
+    Leukocytes: OneTest$WbcMeasurement;
+    Neutrophils?: OneTest$WbcMeasurement;
+    Lymphocytes?: OneTest$WbcMeasurement;
+    Monocytes?: OneTest$WbcMeasurement;
+    Eosinophils?: OneTest$WbcMeasurement;
+    Basophils?: OneTest$WbcMeasurement;
+}
+
+/**
+ * TS interface for SignatureRecipe.
+ */
+export interface OneTest$Signature {
+    $type$: 'OneTest$Signature';
+    issuer: SHA256IdHash<Person>;
+    data: SHA256Hash;
+    signature: HexString;
+}
+
+export interface OneTest$License {
+    $type$: 'OneTest$License';
+    name: string;
+    description: string;
+}
+
+export interface OneTest$AffirmationCertificate {
+    $type$: 'OneTest$AffirmationCertificate';
+    data: SHA256Hash;
+    license: SHA256Hash<OneTest$License>;
+}
+
 const SharedNamedRuleRef1: RecipeRule = {
     itemprop: 'inheritRuleProp1',
     itemtype: {
@@ -334,6 +410,22 @@ const SharedNamedRuleRef2: RecipeRule = {
         ]
     }
 };
+
+const OneTest$WbcMeasurementRules: RecipeRule[] = [
+    {
+        itemprop: 'value',
+        itemtype: {type: 'string'}
+    },
+    {
+        itemprop: 'unit',
+        itemtype: {type: 'string'}
+    },
+    {
+        itemprop: 'unsafe',
+        itemtype: {type: 'boolean'},
+        optional: true
+    }
+];
 
 export const RECIPES: Recipe[] = [
     {
@@ -663,6 +755,150 @@ export const RECIPES: Recipe[] = [
                 itemprop: 'stringifiable',
                 itemtype: {type: 'stringifiable'},
                 optional: true
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$WbcObservation',
+        rule: [
+            {
+                itemprop: 'acquisitionTime',
+                itemtype: {type: 'string'}
+            },
+            {
+                itemprop: 'Leukocytes',
+                itemtype: {type: 'object', rules: OneTest$WbcMeasurementRules}
+            },
+            {
+                itemprop: 'Neutrophils',
+                itemtype: {type: 'object', rules: OneTest$WbcMeasurementRules},
+                optional: true
+            },
+            {
+                itemprop: 'Lymphocytes',
+                itemtype: {type: 'object', rules: OneTest$WbcMeasurementRules},
+                optional: true
+            },
+            {
+                itemprop: 'Monocytes',
+                itemtype: {type: 'object', rules: OneTest$WbcMeasurementRules},
+                optional: true
+            },
+            {
+                itemprop: 'Eosinophils',
+                itemtype: {type: 'object', rules: OneTest$WbcMeasurementRules},
+                optional: true
+            },
+            {
+                itemprop: 'Basophils',
+                itemtype: {type: 'object', rules: OneTest$WbcMeasurementRules},
+                optional: true
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$CreationTime',
+        rule: [
+            {
+                itemprop: 'timestamp',
+                itemtype: {type: 'number'}
+            },
+            {
+                itemprop: 'data',
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['*'])}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$ChannelEntry',
+        rule: [
+            {
+                itemprop: 'data',
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['OneTest$CreationTime'])}
+            },
+            {
+                itemprop: 'metadata',
+                itemtype: {
+                    type: 'bag',
+                    item: {type: 'referenceToObj', allowedTypes: new Set(['*'])}
+                },
+                optional: true
+            },
+            {
+                itemprop: 'previous',
+                optional: true,
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['OneTest$ChannelEntry'])}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$ChannelInfo',
+        rule: [
+            {
+                itemprop: 'id',
+                itemtype: {type: 'string'},
+                isId: true
+            },
+            {
+                itemprop: 'owner',
+                itemtype: {type: 'referenceToId', allowedTypes: new Set(['Person'])},
+                isId: true,
+                optional: true
+            },
+            {
+                itemprop: 'head',
+                optional: true,
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['OneTest$ChannelEntry'])}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$Signature',
+        rule: [
+            {
+                itemprop: 'issuer',
+                itemtype: {type: 'referenceToId', allowedTypes: new Set(['Person'])}
+            },
+            {
+                itemprop: 'data',
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['*'])}
+            },
+            {
+                itemprop: 'signature',
+                itemtype: {type: 'string', regexp: HexStringRegex}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$AffirmationCertificate',
+        rule: [
+            {
+                itemprop: 'data',
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['*'])}
+            },
+            {
+                itemprop: 'license',
+                itemtype: {type: 'referenceToObj', allowedTypes: new Set(['OneTest$License'])}
+            }
+        ]
+    },
+    {
+        $type$: 'Recipe',
+        name: 'OneTest$License',
+        rule: [
+            {
+                itemprop: 'name',
+                itemtype: {type: 'string'}
+            },
+            {
+                itemprop: 'description',
+                itemtype: {type: 'string'}
             }
         ]
     },

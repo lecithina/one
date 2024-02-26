@@ -2,9 +2,7 @@ import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance, initInstance} from '../lib/instance.js';
 import {MasterKeyManager} from '../lib/keychain/master-key-manager.js';
-import * as Logger from '../lib/logger.js';
-
-Logger.start({includeInstanceName: true, types: ['error']});
+import {startLogger, stopLogger} from '../lib/logger.js';
 
 describe('Test the master key manager', function cryptoTests() {
     const instanceOptions = {
@@ -16,11 +14,13 @@ describe('Test the master key manager', function cryptoTests() {
     let err;
 
     before(async () => {
+        startLogger({includeInstanceName: true, types: ['error']});
         await initInstance(instanceOptions);
     });
 
     after(async () => {
         await closeAndDeleteCurrentInstance();
+        stopLogger();
     });
 
     it('change password and try decryption afterwards', async () => {
@@ -36,7 +36,7 @@ describe('Test the master key manager', function cryptoTests() {
 
         m.unloadMasterKey();
 
-        // Test a passwort change with wrong secret
+        // Test a password change with wrong secret
         err = undefined;
         await m.changeSecret('def', 'xyz').catch(e => {
             err = e;
@@ -46,7 +46,7 @@ describe('Test the master key manager', function cryptoTests() {
         // Test a password change with the correct password
         await m.changeSecret('abc', 'xyz');
 
-        // Try to login with old password
+        // Try to log in with old password
         err = undefined;
         await m.loadOrCreateMasterKey('abc').catch(e => {
             err = e;

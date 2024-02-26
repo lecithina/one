@@ -5,14 +5,14 @@
  * @file
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {start} from '../lib/logger.js';
+import {startLogger} from '../lib/logger.js';
 import {diffObjects} from '../lib/util/diffObjects.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
 
 import * as StorageTestInit from './_helpers.js';
 
-start({types: ['error']});
+startLogger({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {

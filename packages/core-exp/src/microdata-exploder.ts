@@ -47,10 +47,6 @@
 
 /* eslint-disable no-await-in-loop */
 
-/**
- * @private
- * @typedef {Array<OneObjectTypeNames|SHA256IdHash>} TypeAndHashAndIdHash
- */
 type TypeAndHashAndIdHash = [OneObjectTypeNames, SHA256Hash, undefined | SHA256IdHash];
 
 import {createError} from './errors.js';
@@ -93,7 +89,7 @@ const EXTRACT_FUNCTIONS = {
     unorderedCollection: extractUnorderedListTypeFromMicrodata,
     orderedCollection: extractOrderedListTypeFromMicrodata,
     map: extractMapTypeFromMicrodata,
-    obj: extracObjectTypeFromMicrodata
+    obj: extractObjectTypeFromMicrodata
 } as const;
 
 const SPAN_END = '</span>';
@@ -348,7 +344,7 @@ async function extractUnorderedListTypeFromMicrodata(
  * @param {ObjectValue} valueType
  * @returns {unknown}
  */
-async function extracObjectTypeFromMicrodata(
+async function extractObjectTypeFromMicrodata(
     CONTEXT: ParseContext,
     rule: RecipeRule,
     valueType: ObjectValue
@@ -356,24 +352,18 @@ async function extracObjectTypeFromMicrodata(
     let startStr;
     let endStr;
 
-    if (CONTEXT.html.startsWith(`<span itemprop="${rule.itemprop}">`, CONTEXT.position)) {
+    if (CONTEXT.html.startsWith(`<div itemprop="${rule.itemprop}">`, CONTEXT.position)) {
         // if its standalone object, it has itemprop
-        startStr = `<span itemprop="${rule.itemprop}"><ul>`;
-        endStr = '</ul></span>';
+        startStr = `<div itemprop="${rule.itemprop}">`;
+        endStr = '</div>';
     } else {
-        startStr = '<ul>';
-        endStr = '</ul>';
+        startStr = '<div>';
+        endStr = '</div>';
     }
 
     const startStrLen = startStr.length;
 
-    if (
-        CONTEXT.html.startsWith(
-            // TODO Didn't I ask not to use ul for nested objects?
-            `<span itemprop="${rule.itemprop}"><ul></ul></span>`,
-            CONTEXT.position
-        )
-    ) {
+    if (CONTEXT.html.startsWith(startStr + endStr, CONTEXT.position)) {
         return {};
     }
 
@@ -383,7 +373,7 @@ async function extracObjectTypeFromMicrodata(
 
     const endTagPosition = findClosingTag(CONTEXT.html, CONTEXT.position + startStrLen);
 
-    const unWrappedMicrodata = CONTEXT.html.slice(startStr.length, endTagPosition);
+    const unWrappedMicrodata = CONTEXT.html.slice(CONTEXT.position + startStrLen, endTagPosition);
 
     const extractedValues = [];
     let newStartPos = 0;
@@ -394,17 +384,25 @@ async function extracObjectTypeFromMicrodata(
         newStartPos = newEndPosition.end;
     }
 
+    const mandatoryPropsMap = new Map<string, boolean>();
+    valueType.rules.forEach(objectRule => {
+        if (objectRule.optional === undefined || !objectRule.optional) {
+            mandatoryPropsMap.set(objectRule.itemprop, false);
+        }
+    });
+
     const obj: {[key: string]: unknown} = {};
+
     await Promise.all(
         extractedValues.map(async microdata => {
             for (const objectRule of valueType.rules) {
                 if (
                     microdata.startsWith(
-                        `itemprop="${objectRule.itemprop}">`,
+                        `itemprop="${objectRule.itemprop}"`,
                         microdata.indexOf('itemprop')
                     )
                 ) {
-                    obj[objectRule.itemprop] = parseMicrodataByTheExpectedType(
+                    obj[objectRule.itemprop] = await parseMicrodataByTheExpectedType(
                         objectRule.itemtype,
                         objectRule,
                         // isolated CONTEXT
@@ -412,14 +410,24 @@ async function extracObjectTypeFromMicrodata(
                             ...CONTEXT,
                             position: 0,
                             html: microdata
-                        }
+                        },
+                        false
                     );
+                    mandatoryPropsMap.set(objectRule.itemprop, true);
                     break;
                 }
             }
         })
     );
+
+    mandatoryPropsMap.forEach((value, key) => {
+        if (!value) {
+            throw createError('M2O-PD1', {itemprop: key, html: CONTEXT.html});
+        }
+    });
+
     CONTEXT.position = endTagPosition + endStr.length;
+
     return obj;
 }
 

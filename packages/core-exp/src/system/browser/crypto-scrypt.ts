@@ -14,6 +14,7 @@ import {scrypt as scryptJs} from 'scrypt-js';
 
 /**
  * Uses https://github.com/ricmoo/scrypt-js
+ * @internal
  * @static
  * @param {Uint8Array} password
  * @param {Uint8Array} salt
@@ -40,6 +41,7 @@ export async function scrypt(
 }
 
 /**
+ * @internal
  * @static
  * @param {string} secret - The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.

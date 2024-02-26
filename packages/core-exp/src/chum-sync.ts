@@ -61,7 +61,7 @@
 
 import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
-import {createError} from './errors.js';
+import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB, Chum, CLOB, Person} from './recipes.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
@@ -162,9 +162,7 @@ async function init(
 ): Promise<VersionedObjectResult<Chum>> {
     MessageBus.send(
         'log',
-        `[${
-            connection.connId
-        }] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!disableImporter}, export: ${!disableExporter}`
+        `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!disableImporter}, export: ${!disableExporter}`
     );
 
     if (localPersonId === undefined || remotePersonId === undefined) {
@@ -206,9 +204,18 @@ async function init(
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
-    function logError(err: Error): void {
+    function logError(err: ErrorWithCode): void {
         MessageBus.send('log', `[${connection.connId}] Failure during chum service execution`, err);
-        chumObj.errors.push(err);
+
+        // Exclude errors from websocket-promisifier remote requests that failed due to the
+        // connection having been closed. Since connection failures are not rare and not
+        // (usually, if the code is correct) a code issue, and we cannot do anything about it,
+        // this is an issue of an incomplete chum exchange, which is not an exception but an
+        // expected problem, that needs to be detected and handled on a higher level, not on one
+        // failed function and a lower level error.
+        if (err.code !== 'WSP-ONCL0') {
+            chumObj.errors.push(err);
+        }
     }
 
     const exporterPromise = disableExporter
@@ -286,33 +293,22 @@ async function init(
 
     MessageBus.send(
         'debug',
-        `[${connection.connId}] FINAL new Chum object: ${JSON.stringify(
-            chumObj,
-            (key, value) =>
-                ['AtoBObjects', 'BtoAObjects', 'AtoBOther', 'BtoAOther'].includes(key)
-                    ? `[${value.length} hashes]`
-                    : value,
-            4
-        )}`
+        `[${connection.connId}] FINAL new Chum object: ${JSON.stringify(chumObj, null, 4)}`
     );
 
     const storedChumResult = await storeVersionedObject(chumObj);
 
-    if (chumObj.errors.length > 0) {
-        MessageBus.send(
-            'error',
-            `[${connection.connId}] END of chum-sync, ERRORS: ` +
-                `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
-        );
-        chumObj.errors.forEach(err =>
-            MessageBus.send('error', `[${connection.connId}] Chum Error:`, err)
-        );
-    }
-
     MessageBus.send(
         'log',
-        `[${connection.connId}] END of chum-sync, ` +
-            `Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
+        `[${connection.connId}] END of chum-sync, Chum object HASH ${storedChumResult.hash} ID-HASH ${storedChumResult.idHash}`
+    );
+
+    chumObj.errors.forEach((err, idx) =>
+        MessageBus.send(
+            'log',
+            `[${connection.connId}] Chum Error: ${idx + 1} of ${chumObj.errors.length}`,
+            err
+        )
     );
 
     return storedChumResult;
