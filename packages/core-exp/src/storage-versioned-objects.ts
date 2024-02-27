@@ -463,7 +463,7 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     let currentHeadResult;
 
     try {
-        currentHeadResult = await getObjectByIdHash(mergeHeadResult.idHash);
+        currentHeadResult = await getCurrentVersionHead(mergeHeadResult.idHash);
     } catch (_e) {
         // EXIT CONDITION 1: If no current version exists => Set the current version to the
         // to-merge version (catch)
@@ -550,7 +550,7 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     }
 
     // Store the new head
-    const newHeadresult = await storeVersionedObject({
+    const newHeadresult = await storeVersionedObjectNoMerge({
         $type$: 'VersionHead',
         idHash: mergeHead.idHash,
         node: newHeadNodeHash
