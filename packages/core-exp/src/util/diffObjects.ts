@@ -5,7 +5,6 @@ import {
 } from '../algos/CrdtAlgorithm.js';
 import type {Transformation, OneDataTypes} from '../algos/CrdtAlgorithm.js';
 import {createMessageBus} from '../message-bus.js';
-import {convertValueByType} from '../object-to-microdata.js';
 import type {OneObjectTypes} from '../recipes.js';
 import {makeSparseArray, sparseMap} from './array.js';
 import type {CbArgs, IterationStrategy} from './iterate-objects.js';
@@ -69,6 +68,7 @@ export async function diffObjects<T extends OneObjectTypes>(
     }
 
     function optionalValueDiff(args: CbArgs<unknown> & {optional?: boolean}): IterationStrategy {
+        // Optional is only set for objectProperties, mapEntries are always optional
         const optional = args.optional === undefined ? true : args.optional;
 
         MessageBus.send(
@@ -83,6 +83,7 @@ export async function diffObjects<T extends OneObjectTypes>(
         }
 
         if (optional) {
+            console.log('DIFF', args);
             appendDiff(
                 args.path.concat('#', args.crdtAlgorithm.id),
                 0 in args.values

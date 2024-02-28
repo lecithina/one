@@ -62,6 +62,7 @@ export interface IdFileCreation<
 
 import type {OneIdObjectInterfaces, OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import {createError} from './errors.js';
+import {createMessageBus} from './message-bus.js';
 import {extractIdObject} from './microdata-to-id-hash.js';
 import {convertIdMicrodataToObject} from './microdata-to-object.js';
 import {isVersionedObject} from './object-recipes.js';
@@ -93,6 +94,8 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {ChangeGraphNode} from './util/VersionTree.js';
 import {getNthVersionMapEntry, getNthVersionMapHash} from './version-map-query.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
+
+const MessageBus = createMessageBus('storage-versioned-object');
 
 /**
  * Exported for plan-existing-result.js to be able to send events about previously created
@@ -257,6 +260,7 @@ export async function storeVersionedObjectNoMerge<T extends OneVersionedObjectTy
 
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
+    await storeIdObject(obj);
     return storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
 }
 
@@ -281,9 +285,7 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
         node: nodeResult.hash
     });
 
-    await mergeVersionWithCurrent(versionHeadResult, dataResult);
-
-    return dataResult;
+    return mergeVersionWithCurrent(versionHeadResult, dataResult);
 }
 
 /**
@@ -306,6 +308,10 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
  *   4 Create a new version map.
  * END
  *
+ * TODO: Update this documentation. Especially point out, that the result.obj is not always the
+ *       same as the passed in obj, because it will be the merged version. Also the
+ *       $versionHash$ wil be updated or set.
+ *
  * @static
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
@@ -319,6 +325,15 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
+    }
+
+    // Should be removed when VersionHead becomes an unversioned object
+    // This is just to avoid weird errors when e.g. the exploder finds a VersionHead object
+    if (obj.$type$ === 'VersionHead') {
+        MessageBus.send('alert', 'Some code saves a VersionHead via the storeVersionedObject');
+        return storeVersionedObjectNoMerge(obj) as unknown as Promise<
+            VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>
+        >;
     }
 
     const microdata = convertObjToMicrodata(obj);
@@ -460,11 +475,19 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     mergeHeadResult: VersionedObjectResult<VersionHead>,
     mergeDataResult: VersionedObjectResult<T>
 ): Promise<VersionedObjectResult<T>> {
+    const debug = mergeDataResult.idHash.startsWith('9f782222');
+
     let currentHeadResult;
 
     try {
-        currentHeadResult = await getCurrentVersionHead(mergeHeadResult.idHash);
+        if (debug) {
+            console.log('CURRENTVERSION', mergeHeadResult, mergeDataResult);
+        }
+        currentHeadResult = await getCurrentVersionHead(mergeDataResult.idHash);
     } catch (_e) {
+        if (debug) {
+            console.log('EXIT1', _e);
+        }
         // EXIT CONDITION 1: If no current version exists => Set the current version to the
         // to-merge version (catch)
         await setCurrentVersion(mergeHeadResult, mergeDataResult);
@@ -473,6 +496,10 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
 
     if (mergeHeadResult.hash === currentHeadResult.hash) {
         // EXIT CONDITION 2: to-merge and current version are the same => just return
+        if (debug) {
+            console.log('EXIT2');
+        }
+
         return mergeDataResult;
     }
 
@@ -489,10 +516,17 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     if (mergeResult.alreadyMerged) {
         if (mergeResult.newHeadNodeHash === currentHead.node) {
             // EXIT CONDITION 3: The current version already contained the to-merge version => do nothing
+            if (debug) {
+                console.log('EXIT3');
+            }
+
             return mergeResult.result as VersionedObjectResult<T>;
         } else {
             // EXIT CONDITION 4: The to-merge version already contained the current version =>
             // set the to-merge version as current version
+            if (debug) {
+                console.log('EXIT4');
+            }
             await setCurrentVersion(mergeHeadResult, mergeDataResult);
             return mergeDataResult;
         }
@@ -557,13 +591,24 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     });
 
     // EXIT CONDITION 5: A proper merge was done
+    if (debug) {
+        console.log('EXIT5');
+    }
     await setCurrentVersion(newHeadresult, mergeResult.result);
-
-    mergeResult.result.obj.$versionHash$ = newHeadNodeHash;
 
     return mergeResult.result as VersionedObjectResult<T>;
 }
 
+/**
+ * Set the passed head and data as current version by updating the version maps.
+ *
+ * Attention: this will also update the $versionHash$ field of dataResult.obj, so that subsequent
+ * writes will have the new hash available.
+ *
+ * @param {VersionedObjectResult<VersionHead>} headResult
+ * @param {VersionedObjectResult<T>} dataResult
+ * @returns {Promise<void>}
+ */
 async function setCurrentVersion<T extends OneVersionedObjectTypes>(
     headResult: VersionedObjectResult<VersionHead>,
     dataResult: VersionedObjectResult<T>
@@ -581,6 +626,8 @@ async function setCurrentVersion<T extends OneVersionedObjectTypes>(
         dataResult.hash,
         headResult.timestamp || now
     );
+
+    dataResult.obj.$versionHash$ = headResult.obj.node;
 
     versionedObjEvent.dispatch(headResult);
     versionedObjEvent.dispatch(dataResult);
@@ -636,7 +683,11 @@ export async function getCurrentVersionHead<
         idHash
     });
 
+    console.log('getCurrentVersionHead1', idHash, headIdHash);
+
     const headHash = await getNthVersionMapHash(headIdHash);
+
+    console.log('getCurrentVersionHead2', headHash);
 
     return {
         obj: await getObject(headHash),
