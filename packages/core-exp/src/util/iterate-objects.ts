@@ -105,7 +105,9 @@ export interface Callbacks {
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
      */
-    objectProperty?(args: CbArgs<unknown> & {rule: RecipeRule}): IterationStrategy | void;
+    objectProperty?(
+        args: CbArgs<unknown> & {rule: RecipeRule; optional: boolean}
+    ): IterationStrategy | void;
     stringifiable?(args: CbArgs<string>): void;
 }
 
@@ -466,7 +468,8 @@ async function iterateObjectValue(
                         objs[i][rule.itemprop] = value;
                     }
                     params.onValueChange(propPath, i, value);
-                }
+                },
+                optional: rule.optional === undefined ? false : rule.optional
             });
 
         let hasValuesLeft = false;
@@ -531,7 +534,7 @@ async function iterateMapValue(
     }
 
     for (const key of keys) {
-        const values = [sparseMap(maps, m => m.get(key))];
+        const values = sparseMap(maps, m => m.get(key));
         const keyPath = path.length === 0 ? key : path.concat('.', key);
 
         const iterate =

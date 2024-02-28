@@ -25,11 +25,13 @@ declare module '@OneObjectInterfaces' {
 
     export interface OneVersionedObjectInterfaces {
         Test$Optional: Test$Optional;
+        Test$Map: Test$Map;
         OneSyncTest$CRDTOptional: OneSyncTest$CRDTOptional;
     }
 
     export interface OneIdObjectInterfaces {
         Test$Optional: Pick<Test$Optional, '$type$' | 'id'>;
+        Test$Map: Pick<Test$Map, '$type$' | 'id'>;
         OneSyncTest$CRDTOptional: Pick<OneSyncTest$CRDTOptional, '$type$' | 'id'>;
     }
 }
@@ -40,6 +42,13 @@ interface Test$Optional {
     id: string;
     value?: string;
     x: Set<{a: string}>;
+}
+
+interface Test$Map {
+    $type$: 'Test$Map';
+    $versionHash$?: SHA256Hash<VersionNode>;
+    id: string;
+    x: Map<string, string>;
 }
 
 interface OneSyncTest$CRDTOptional {
@@ -82,6 +91,29 @@ const Test$OptionalRecipe: Recipe = {
                             itemprop: 'a'
                         }
                     ]
+                }
+            }
+        }
+    ]
+};
+
+const Test$MapRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'Test$Map',
+    rule: [
+        {
+            itemprop: 'id',
+            isId: true
+        },
+        {
+            itemprop: 'x',
+            itemtype: {
+                type: 'map',
+                key: {
+                    type: 'string'
+                },
+                value: {
+                    type: 'string'
                 }
             }
         }
@@ -140,6 +172,7 @@ const OneSyncTest$OptionalUnversionedLvl2Recipe: Recipe = {
 
 const CRDT_TEST_RECIPES: Recipe[] = [
     Test$OptionalRecipe,
+    Test$MapRecipe,
     OneSyncTest$CRDTOptionalRecipe,
     OneSyncTest$OptionalUnversionedLvl1Recipe,
     OneSyncTest$OptionalUnversionedLvl2Recipe
@@ -309,5 +342,21 @@ describe('CRDT sychronous test suite', () => {
             name: 'Erik Zhou'
         });
         await dumpTree(r1.idHash);
+    });
+
+    it.only('Map test', async () => {
+        const r1 = await storeVersionedObject({
+            $type$: 'Test$Map',
+            id: '1',
+            x: new Map([['a', '1']])
+        });
+
+        await dumpTree(r1.idHash);
+
+        console.log(r1.obj);
+        r1.obj.x.set('a', '2');
+
+        const r2 = await storeVersionedObject(r1.obj);
+        await dumpTree(r2.idHash);
     });
 });

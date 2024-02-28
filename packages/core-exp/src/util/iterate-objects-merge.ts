@@ -114,7 +114,7 @@ async function iterateRecipeValueMerge(
         case 'referenceToBlob':
             return cb.referenceToBlob(cbArgs as CbArgs<SHA256Hash<BLOB>>);
         case 'map':
-            if (crdtAlgorithm.algoType === 'OptionalValue') {
+            if (crdtAlgorithm.algoType === 'NotAvailable') {
                 return iterateMapMerge(recipeValue, path, cb, params);
             } else {
                 return cb.map(cbArgs as CbArgs<Map<string, unknown>>);
@@ -126,7 +126,7 @@ async function iterateRecipeValueMerge(
         case 'set':
             return cb.set(cbArgs as CbArgs<Set<unknown>>);
         case 'object':
-            if (crdtAlgorithm.algoType === 'OptionalValue') {
+            if (crdtAlgorithm.algoType === 'NotAvailable') {
                 return iterateObjectMerge(recipeValue, path, cb, params);
             } else {
                 return cb.object(cbArgs as CbArgs<Record<string, unknown>>);
