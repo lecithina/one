@@ -786,27 +786,36 @@ export class VersionTree extends ChildVersionTree {
     ): Promise<GraphNode<ChildT, Transformation[]>> {
         const node = this.node(i);
 
-        if (node.type === 'merge') {
-            const child = await getChild(node.data, path.split('#')[0], derefObjRef);
-            return {
-                ...node,
-                data: child.value as ChildT,
-                dataType:
+        if (node.type === 'merge' || node.type === 'change') {
+            let data: ChildT;
+            let dataType: OneObjectTypeNames | undefined;
+
+            try {
+                const child = await getChild(node.data, path.split('#')[0], derefObjRef);
+                data = child.value as ChildT;
+                dataType =
                     child.valueType.type === 'referenceToObj'
                         ? (await getObject(child.value as SHA256Hash)).$type$
-                        : undefined
-            };
-        } else if (node.type === 'change') {
-            const child = await getChild(node.data, path.split('#')[0], derefObjRef);
-            return {
-                ...node,
-                data: child.value as ChildT,
-                dataType:
-                    child.valueType.type === 'referenceToObj'
-                        ? (await getObject(child.value as SHA256Hash)).$type$
-                        : undefined,
-                predecessorDiff: node.predecessorDiff.get(path) || []
-            };
+                        : undefined;
+            } catch (_e) {
+                data = undefined as ChildT;
+                dataType = undefined;
+            }
+
+            if (node.type === 'merge') {
+                return {
+                    ...node,
+                    data,
+                    dataType
+                };
+            } else {
+                return {
+                    ...node,
+                    data,
+                    dataType,
+                    predecessorDiff: node.predecessorDiff.get(path) || []
+                };
+            }
         } else {
             return node;
         }
@@ -1168,7 +1177,8 @@ class GraphNodeDepthPriorityQueue {
 export async function getChild(
     obj: OneObjectTypes,
     path: string,
-    derefObjRef: boolean = true
+    derefObjRef = true,
+    failOnMissingMapEntry = true
 ): Promise<{valueType: ValueType; value: unknown}> {
     const recipe = getRecipe(obj.$type$);
     const paths = path.split('.');

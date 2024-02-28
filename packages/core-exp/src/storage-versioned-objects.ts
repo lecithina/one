@@ -475,19 +475,11 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     mergeHeadResult: VersionedObjectResult<VersionHead>,
     mergeDataResult: VersionedObjectResult<T>
 ): Promise<VersionedObjectResult<T>> {
-    const debug = mergeDataResult.idHash.startsWith('9f782222');
-
     let currentHeadResult;
 
     try {
-        if (debug) {
-            console.log('CURRENTVERSION', mergeHeadResult, mergeDataResult);
-        }
         currentHeadResult = await getCurrentVersionHead(mergeDataResult.idHash);
     } catch (_e) {
-        if (debug) {
-            console.log('EXIT1', _e);
-        }
         // EXIT CONDITION 1: If no current version exists => Set the current version to the
         // to-merge version (catch)
         await setCurrentVersion(mergeHeadResult, mergeDataResult);
@@ -496,10 +488,6 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
 
     if (mergeHeadResult.hash === currentHeadResult.hash) {
         // EXIT CONDITION 2: to-merge and current version are the same => just return
-        if (debug) {
-            console.log('EXIT2');
-        }
-
         return mergeDataResult;
     }
 
@@ -516,17 +504,10 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     if (mergeResult.alreadyMerged) {
         if (mergeResult.newHeadNodeHash === currentHead.node) {
             // EXIT CONDITION 3: The current version already contained the to-merge version => do nothing
-            if (debug) {
-                console.log('EXIT3');
-            }
-
             return mergeResult.result as VersionedObjectResult<T>;
         } else {
             // EXIT CONDITION 4: The to-merge version already contained the current version =>
             // set the to-merge version as current version
-            if (debug) {
-                console.log('EXIT4');
-            }
             await setCurrentVersion(mergeHeadResult, mergeDataResult);
             return mergeDataResult;
         }
@@ -591,9 +572,6 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     });
 
     // EXIT CONDITION 5: A proper merge was done
-    if (debug) {
-        console.log('EXIT5');
-    }
     await setCurrentVersion(newHeadresult, mergeResult.result);
 
     return mergeResult.result as VersionedObjectResult<T>;
@@ -683,11 +661,7 @@ export async function getCurrentVersionHead<
         idHash
     });
 
-    console.log('getCurrentVersionHead1', idHash, headIdHash);
-
     const headHash = await getNthVersionMapHash(headIdHash);
-
-    console.log('getCurrentVersionHead2', headHash);
 
     return {
         obj: await getObject(headHash),
