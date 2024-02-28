@@ -1177,8 +1177,7 @@ class GraphNodeDepthPriorityQueue {
 export async function getChild(
     obj: OneObjectTypes,
     path: string,
-    derefObjRef = true,
-    failOnMissingMapEntry = true
+    derefObjRef = true
 ): Promise<{valueType: ValueType; value: unknown}> {
     const recipe = getRecipe(obj.$type$);
     const paths = path.split('.');
