@@ -345,6 +345,14 @@ describe('CRDT sychronous test suite', () => {
     });
 
     it.only('Map test', async () => {
+        const r0 = await storeVersionedObject({
+            $type$: 'Test$Map',
+            id: '1',
+            x: new Map()
+        });
+
+        await dumpTree(r0.idHash);
+
         const r1 = await storeVersionedObject({
             $type$: 'Test$Map',
             id: '1',
@@ -358,5 +366,9 @@ describe('CRDT sychronous test suite', () => {
 
         const r2 = await storeVersionedObject(r1.obj);
         await dumpTree(r2.idHash);
+        r2.obj.x.delete('a');
+
+        const r3 = await storeVersionedObject(r1.obj);
+        await dumpTree(r3.idHash);
     });
 });
