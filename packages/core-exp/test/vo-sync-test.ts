@@ -26,12 +26,14 @@ declare module '@OneObjectInterfaces' {
     export interface OneVersionedObjectInterfaces {
         Test$Optional: Test$Optional;
         Test$Map: Test$Map;
+        Test$Bag: Test$Bag;
         OneSyncTest$CRDTOptional: OneSyncTest$CRDTOptional;
     }
 
     export interface OneIdObjectInterfaces {
         Test$Optional: Pick<Test$Optional, '$type$' | 'id'>;
         Test$Map: Pick<Test$Map, '$type$' | 'id'>;
+        Test$Bag: Pick<Test$Bag, '$type$' | 'id'>;
         OneSyncTest$CRDTOptional: Pick<OneSyncTest$CRDTOptional, '$type$' | 'id'>;
     }
 }
@@ -49,6 +51,13 @@ interface Test$Map {
     $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     x: Map<string, string>;
+}
+
+interface Test$Bag {
+    $type$: 'Test$Bag';
+    $versionHash$?: SHA256Hash<VersionNode>;
+    id: string;
+    x: [];
 }
 
 interface OneSyncTest$CRDTOptional {
@@ -120,6 +129,26 @@ const Test$MapRecipe: Recipe = {
     ]
 };
 
+const Test$BagRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'Test$Bag',
+    rule: [
+        {
+            itemprop: 'id',
+            isId: true
+        },
+        {
+            itemprop: 'x',
+            itemtype: {
+                type: 'bag',
+                item: {
+                    type: 'string'
+                }
+            }
+        }
+    ]
+};
+
 const OneSyncTest$CRDTOptionalRecipe: Recipe = {
     $type$: 'Recipe',
     name: 'OneSyncTest$CRDTOptional',
@@ -173,6 +202,7 @@ const OneSyncTest$OptionalUnversionedLvl2Recipe: Recipe = {
 const CRDT_TEST_RECIPES: Recipe[] = [
     Test$OptionalRecipe,
     Test$MapRecipe,
+    Test$BagRecipe,
     OneSyncTest$CRDTOptionalRecipe,
     OneSyncTest$OptionalUnversionedLvl1Recipe,
     OneSyncTest$OptionalUnversionedLvl2Recipe
@@ -344,7 +374,7 @@ describe('CRDT sychronous test suite', () => {
         await dumpTree(r1.idHash);
     });
 
-    it.only('Map test', async () => {
+    it.skip('Map test', async () => {
         const r0 = await storeVersionedObject({
             $type$: 'Test$Map',
             id: '1',
@@ -370,5 +400,24 @@ describe('CRDT sychronous test suite', () => {
 
         const r3 = await storeVersionedObject(r1.obj);
         await dumpTree(r3.idHash);
+    });
+
+    it.skip('Bag test', async () => {
+        const r0 = await storeVersionedObject({
+            $type$: 'Test$Bag',
+            id: '1',
+            x: []
+        });
+
+        await dumpTree(r0.idHash);
+
+        const r1 = await storeVersionedObject({
+            $type$: 'Test$Bag',
+            id: '1',
+            x: []
+        });
+
+        await dumpTree(r1.idHash);
+        console.log(r1.obj);
     });
 });

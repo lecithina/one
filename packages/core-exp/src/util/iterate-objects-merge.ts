@@ -199,7 +199,9 @@ async function iterateObjectMerge(
     }
 
     const resultObj: Record<string, unknown> = {
-        ...(childTree.commonHistoryNode.type === 'empty' ? {} : childTree.commonHistoryNode.data)
+        ...(childTree.commonHistoryNode.type === 'empty'
+            ? childTree.firstMergeNode.data
+            : childTree.commonHistoryNode.data)
     };
     const changedProps = new Set<string>(
         params.tree.getChangedSubPaths(path, true).map(p => p.split('.')[0])
@@ -273,7 +275,7 @@ async function iterateMapMerge(
 
     const resultMap =
         childTree.commonHistoryNode.type === 'empty'
-            ? new Map<string, unknown>()
+            ? new Map<string, unknown>(childTree.firstMergeNode.data)
             : new Map(childTree.commonHistoryNode.data);
     const changedKeys = new Set<string>(
         params.tree.getChangedSubPaths(path, true).map(p => p.split('.')[0])
