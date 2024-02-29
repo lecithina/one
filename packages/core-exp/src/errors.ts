@@ -417,6 +417,7 @@ const ERRORS = {
         'Object type is versioned. This function only stores unversioned objects.' +
         ' Versioned objects require updating their version map. Object: $obj',
 
+    'SVO-MVHWC1': 'The given version head $headHash points to another version head',
     'SVO-SO2': 'The given object is not a versioned object type. Object $obj',
     'SVO-GET1': 'Object $hash of type $type is not a versioned object',
 
