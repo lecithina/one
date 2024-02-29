@@ -12,7 +12,7 @@ import type {
     VersionHead
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
-import {getCurrentVersionHead, getIdObject} from '../storage-versioned-objects.js';
+import {getCurrentVersionHeadByDataId, getIdObject} from '../storage-versioned-objects.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
 import {getOrCreate} from './map.js';
@@ -186,8 +186,14 @@ async function addVersionedObjToAccessibleObjectsMap(
     idAccessObjHash: SHA256Hash<IdAccess>,
     accessReason: AccessReason
 ): Promise<void> {
-    const idHash = (await getObject(idAccessObjHash)).id;
-    const idObj = await getIdObject(idHash);
+    const idHashUnchecked = (await getObject(idAccessObjHash)).id;
+    const idObj = await getIdObject(idHashUnchecked);
+
+    if (idObj.$type$ === 'VersionHead') {
+        return;
+    }
+
+    const idHash = idHashUnchecked as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>;
 
     // Add the id object to list of accessible hashes
     // We need to share it, because if no versions exist, then at least we need to share the id
@@ -201,7 +207,7 @@ async function addVersionedObjToAccessibleObjectsMap(
 
     // Add latest version to the list of accessible hashes
     try {
-        const currentVersionHead = await getCurrentVersionHead(idHash);
+        const currentVersionHead = await getCurrentVersionHeadByDataId(idHash);
         const dataIdObject = await getIdObject(currentVersionHead.idHash);
 
         const accessibleVersionHead = getOrCreate(accessibleObjects, currentVersionHead.idHash, {

@@ -260,7 +260,6 @@ export async function storeVersionedObjectNoMerge<T extends OneVersionedObjectTy
 
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
-    await storeIdObject(obj);
     return storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
 }
 
@@ -270,6 +269,13 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
     hash: SHA256Hash<T>
 ): Promise<VersionedObjectResult<T>> {
     const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
+
+    // Should be removed when VersionHead becomes an unversioned object
+    // This is just to avoid weird errors when e.g. the exploder finds a VersionHead object
+    if (dataResult.obj.$type$ === 'VersionHead') {
+        MessageBus.send('alert', 'Some code saves a VersionHead via the storeVersionedObject');
+        return dataResult;
+    }
 
     const nodeResult = await storeUnversionedObject({
         $type$: 'VersionNodeChange',
@@ -285,7 +291,10 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
         node: nodeResult.hash
     });
 
-    return mergeVersionWithCurrent(versionHeadResult, dataResult);
+    return mergeVersionWithCurrent(
+        versionHeadResult,
+        dataResult as VersionedObjectResult<Exclude<OneVersionedObjectTypes, VersionHead>>
+    ) as Promise<VersionedObjectResult<T>>;
 }
 
 /**
@@ -325,15 +334,6 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
-    }
-
-    // Should be removed when VersionHead becomes an unversioned object
-    // This is just to avoid weird errors when e.g. the exploder finds a VersionHead object
-    if (obj.$type$ === 'VersionHead') {
-        MessageBus.send('alert', 'Some code saves a VersionHead via the storeVersionedObject');
-        return storeVersionedObjectNoMerge(obj) as unknown as Promise<
-            VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>
-        >;
     }
 
     const microdata = convertObjToMicrodata(obj);
@@ -390,8 +390,7 @@ export async function getObjectByIdHash(
 ): Promise<VersionedObjectResult> {
     if (index === -1) {
         // We use this for the most current element, so that the $versionHash$ property is set
-        const result = await getCurrentVersionAndHead(idHash);
-        return result.data;
+        return getCurrentVersion(idHash);
     } else {
         // This is just there, so that the indexed access works for channels.
         // This data will not have the $versionHash$ property set!
@@ -448,17 +447,31 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneId
     >;
 }
 
-export async function mergeVersionHeadWithCurrent<T extends OneVersionedObjectTypes>(
+// ######## Merge algorithm - exported because used by chum ########
+
+/**
+ * Merge the passed version head into the current version.
+ *
+ * This is used by the chum that just receives version heads.
+ *
+ * @param {VersionedObjectResult<VersionHead>} mergeHeadResult
+ * @returns {Promise<void>}
+ */
+export async function mergeVersionHeadWithCurrent(
     mergeHeadResult: VersionedObjectResult<VersionHead>
 ): Promise<void> {
     const mergeHead = mergeHeadResult.obj;
     const mergeHeadNode = await getObject(mergeHead.node);
     const data = await getObject(mergeHeadNode.data);
 
+    if (data.$type$ === 'VersionHead') {
+        throw createError('SVO-MVHWC1', {$headHash: mergeHeadResult.hash});
+    }
+
     await mergeVersionWithCurrent(mergeHeadResult, {
         obj: data,
-        idHash: mergeHead.idHash as SHA256IdHash<T>,
-        hash: mergeHeadNode.data as SHA256Hash<T>,
+        idHash: mergeHead.idHash as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>,
+        hash: mergeHeadNode.data as SHA256Hash<Exclude<OneVersionedObjectTypes, VersionHead>>,
         status: CREATION_STATUS.EXISTS,
         timestamp: mergeHeadResult.timestamp
     });
@@ -467,18 +480,21 @@ export async function mergeVersionHeadWithCurrent<T extends OneVersionedObjectTy
 /**
  * Merge a new version into the current storage
  *
- * @param {VersionedObjectResult<VersionHead>} mergeHeadResult
- * @param {VersionedObjectResult<T>} mergeDataResult
+ * This is used if you already have the head and the data loaded. If not use the
+ * mergeVersionHeadWithCurrent function.
+ *
+ * @param {VersionedObjectResult<VersionHead>} mergeHeadResult - Head to merge
+ * @param {VersionedObjectResult<T>} mergeDataResult - Data to merge
  * @returns {Promise<void>}
  */
-async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
+async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes, VersionHead>>(
     mergeHeadResult: VersionedObjectResult<VersionHead>,
     mergeDataResult: VersionedObjectResult<T>
 ): Promise<VersionedObjectResult<T>> {
     let currentHeadResult;
 
     try {
-        currentHeadResult = await getCurrentVersionHead(mergeDataResult.idHash);
+        currentHeadResult = await getCurrentVersionHeadByDataId(mergeDataResult.idHash);
     } catch (_e) {
         // EXIT CONDITION 1: If no current version exists => Set the current version to the
         // to-merge version (catch)
@@ -577,6 +593,8 @@ async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
     return mergeResult.result as VersionedObjectResult<T>;
 }
 
+// ######## Low Level Version Management - exported, because the chum needs this ########
+
 /**
  * Set the passed head and data as current version by updating the version maps.
  *
@@ -611,10 +629,44 @@ async function setCurrentVersion<T extends OneVersionedObjectTypes>(
     versionedObjEvent.dispatch(dataResult);
 }
 
-export async function getCurrentVersionAndHead<T extends OneVersionedObjectTypes>(
+/**
+ * Get the current version of an object.
+ *
+ * This can also be used to query the current VersionHead as long as it is a versioned object.
+ *
+ * @param {SHA256IdHash<T>} idHash
+ * @returns {Promise<VersionedObjectResult<T>>}
+ */
+export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>
+): Promise<VersionedObjectResult<T>> {
+    const idObj = await getIdObject(idHash);
+
+    if (idObj.$type$ === 'VersionHead') {
+        return getCurrentVersionHeadByHeadId(idHash as SHA256IdHash<VersionHead>) as Promise<
+            VersionedObjectResult<T>
+        >;
+    } else {
+        const versionAndHead = await getCurrentVersionAndHead(
+            idHash as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>
+        );
+
+        return versionAndHead.data as VersionedObjectResult<T>;
+    }
+}
+
+/**
+ * Get the current version head and the current version of the data.
+ *
+ * @param {SHA256IdHash<T>} idHash
+ * @returns {Promise<{data: VersionedObjectResult<T>, head: VersionedObjectResult<VersionHead>}>}
+ */
+export async function getCurrentVersionAndHead<
+    T extends Exclude<OneVersionedObjectTypes, VersionHead>
+>(
     idHash: SHA256IdHash<T>
 ): Promise<{data: VersionedObjectResult<T>; head: VersionedObjectResult<VersionHead>}> {
-    const versionHead = await getCurrentVersionHead(idHash);
+    const versionHead = await getCurrentVersionHeadByDataId(idHash);
     const versionNode = await getObject(versionHead.obj.node);
     const data = await getObject(versionNode.data as SHA256Hash<T>);
     data.$versionHash$ = versionHead.obj.node;
@@ -631,36 +683,39 @@ export async function getCurrentVersionAndHead<T extends OneVersionedObjectTypes
     };
 }
 
-export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
-    idHash: SHA256IdHash<T>
-): Promise<T> {
-    const versionHead = await getCurrentVersionHead(idHash);
-
-    const versionNode = await getObject(versionHead.obj.node);
-    const data = await getObject(versionNode.data as SHA256Hash<T>);
-
-    data.$versionHash$ = versionHead.obj.node;
-    return data;
-}
-
 /**
  * Get the current head pointer for a versioned object.
- *
- * Note: We should not use the version map (old construct) but use a simple string in a file
- * like the git references (e.g. master)
- * We keep the version maps for now, because some code still relies on them.
  *
  * @param {SHA256IdHash<T>} idHash
  * @returns {Promise<VersionedObjectResult<VersionHead>>}
  */
-export async function getCurrentVersionHead<
-    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+export async function getCurrentVersionHeadByDataId<
+    T extends Exclude<OneVersionedObjectTypes, VersionHead> = Exclude<
+        OneVersionedObjectTypes,
+        VersionHead
+    >
 >(idHash: SHA256IdHash<T>): Promise<VersionedObjectResult<VersionHead>> {
     const headIdHash = await calculateIdHashOfObj({
         $type$: 'VersionHead',
         idHash
     });
 
+    return getCurrentVersionHeadByHeadId(headIdHash);
+}
+
+/**
+ * Get the current head pointer for a versioned object by the version head id.
+ *
+ * Note: We should not use the version map (old construct) but use a simple string in a file
+ * like the git references (e.g. master)
+ * We keep the version maps for now, because some code still relies on them.
+ *
+ * @param {SHA256IdHash<VersionHead>} headIdHash
+ * @returns {Promise<VersionedObjectResult<VersionHead>>}
+ */
+export async function getCurrentVersionHeadByHeadId(
+    headIdHash: SHA256IdHash<VersionHead>
+): Promise<VersionedObjectResult<VersionHead>> {
     const headHash = await getNthVersionMapHash(headIdHash);
 
     return {
