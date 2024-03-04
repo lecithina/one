@@ -208,7 +208,7 @@ async function addVersionedObjToAccessibleObjectsMap(
     // Add latest version to the list of accessible hashes
     try {
         const currentVersionHead = await getCurrentVersionHeadByDataId(idHash);
-        const dataIdObject = await getIdObject(currentVersionHead.idHash);
+        const dataIdObject = await getIdObject(currentVersionHead.obj.idHash);
 
         const accessibleVersionHead = getOrCreate(accessibleObjects, currentVersionHead.idHash, {
             type: 'version_head',

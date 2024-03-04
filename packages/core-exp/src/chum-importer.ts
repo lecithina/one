@@ -224,7 +224,7 @@ async function processVersionHead(
         'VersionHead',
         async obj => {
             if (root.dataIdHash !== obj.idHash) {
-                throw createError('CI_CCI1', {
+                throw createError('CI-CCI1', {
                     dataIdHash: root.dataIdHash,
                     idHash: obj.idHash
                 });
@@ -233,7 +233,7 @@ async function processVersionHead(
             dataIdObject = await getIdObject(root.dataIdHash);
 
             if (root.dataType !== dataIdObject.$type$) {
-                throw createError('CI_CCI2', {
+                throw createError('CI-CCI2', {
                     dataType: root.dataType,
                     type: dataIdObject.$type$
                 });
@@ -410,7 +410,7 @@ async function assertChildrenOfObjInList(list: ChildObject[], obj: OneObjectType
 
     await Promise.all(
         children.map(async child => {
-            if (!list.findIndex(elem => child.hash === elem.hash)) {
+            if (!list.find(elem => child.hash === elem.hash)) {
                 throw createError('CI-ACO', {dep: child.hash, obj});
             }
         })
@@ -425,7 +425,7 @@ async function assertChildrenOfIdObjInList(
 
     await Promise.all(
         children.map(async child => {
-            if (!list.findIndex(elem => child.hash === elem.hash)) {
+            if (!list.find(elem => child.hash === elem.hash)) {
                 throw createError('CI-ACIDO', {dep: child.hash, obj});
             }
         })
