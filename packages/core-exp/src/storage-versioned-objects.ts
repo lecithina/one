@@ -524,6 +524,7 @@ async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes
         } else {
             // EXIT CONDITION 4: The to-merge version already contained the current version =>
             // set the to-merge version as current version
+            mergeDataResult.status = 'new';
             await setCurrentVersion(mergeHeadResult, mergeDataResult);
             return mergeDataResult;
         }
