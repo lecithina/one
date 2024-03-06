@@ -212,7 +212,7 @@ function encodeUnstringifiableValues<T extends unknown>(
         isFunction(value) ||
         value === Infinity ||
         value === -Infinity ||
-        Number.isNaN(value as any)
+        Number.isNaN(value)
     ) {
         throw createError('WSP-ESV', {
             key,

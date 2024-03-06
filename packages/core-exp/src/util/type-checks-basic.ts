@@ -46,7 +46,7 @@ export function isSymbol(thing: unknown): thing is symbol {
  * @returns {boolean}
  */
 export function isNumber(thing: unknown): thing is number {
-    return typeof thing === 'number' && !isNaN(thing);
+    return typeof thing === 'number' && !Number.isNaN(thing);
 }
 
 /**
