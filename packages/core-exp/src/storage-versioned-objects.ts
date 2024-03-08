@@ -84,6 +84,7 @@ import {
 } from './storage-unversioned-objects.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
+import {cloneOneObject} from './util/clone-one-object.js';
 import {mergeObjects} from './util/mergeObjects.js';
 import {logCall} from './util/object-io-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
@@ -239,8 +240,10 @@ export async function storeVersionedObjectWithMicrodataNoMerge<T extends OneVers
         // The reverse and version map updates are independent and can be run in parallel.
         await reverseMapUpdater(obj, {hash, status});
 
+        // We need to copy the object in order to prevent that modifications on the
+        // returned value will modifiy the original
         return {
-            obj,
+            obj: cloneOneObject(obj),
             hash,
             idHash: objId,
             status,
