@@ -23,7 +23,7 @@ import {readBlobAsArrayBuffer} from '../storage-blob.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import {getIdObject} from '../storage-versioned-objects.js';
 import {getFileType, listAllObjectHashes, readUTF8TextFile} from '../system/storage-base.js';
-import type {LinkedObjectsHashAndItempropList} from './object-find-links.js';
+import type {LinkedObjectsHashAndValueTypeList} from './object-find-links.js';
 import {findLinkedHashesAndItempropsInObject} from './object-find-links.js';
 import {createReadonlyTrackingObj} from './object.js';
 import {isFunction} from './type-checks-basic.js';
@@ -115,7 +115,7 @@ export async function checkAllObjectHashes(
     async function checkObjectRefs(
         fileHash: SHA256Hash | SHA256IdHash,
         type: string,
-        refs: LinkedObjectsHashAndItempropList['references']
+        refs: LinkedObjectsHashAndValueTypeList['references']
     ): Promise<void> {
         for (const {hash, rule} of refs) {
             const depObj = await getObject(hash);
@@ -134,7 +134,7 @@ export async function checkAllObjectHashes(
     async function checkIdObjectRefs(
         fileHash: SHA256Hash | SHA256IdHash,
         type: string,
-        refs: LinkedObjectsHashAndItempropList['idReferences']
+        refs: LinkedObjectsHashAndValueTypeList['idReferences']
     ): Promise<void> {
         for (const {hash, rule} of refs) {
             const depObj = await getIdObject(hash);
