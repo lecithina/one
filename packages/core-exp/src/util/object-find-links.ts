@@ -58,21 +58,22 @@ export interface LinkedObjectsHashList {
  * for its type more than once. We decided not to filter duplicates because that would mean
  * hiding information (how many links to the same hash there are).
  * @global
- * @typedef {object} LinkedObjectsHashAndItempropList
- * @property {Array<{itemprop:string,hash:SHA256Hash,rule:RecipeRule}>} references
- * @property {Array<{itemprop:string,hash:SHA256IdHash,rule:RecipeRule}>} idReferences
- * @property {Array<{itemprop:string,hash:SHA256Hash<'BLOB'>,rule:RecipeRule}>} blobs
- * @property {Array<{itemprop:string,hash:SHA256Hash<'CLOB'>,rule:RecipeRule}>} clobs
+ * @typedef {object} LinkedObjectsHashAndValueTypeList
+ * @property {Array<{hash:SHA256Hash,rule:RecipeRule}>} references
+ * @property {Array<{hash:SHA256IdHash,rule:RecipeRule}>} idReferences
+ * @property {Array<{hash:SHA256Hash<'BLOB'>,rule:RecipeRule}>} blobs
+ * @property {Array<{hash:SHA256Hash<'CLOB'>,rule:RecipeRule}>} clobs
  */
-export interface LinkedObjectsHashAndItempropList {
-    references: Array<{itemprop: string; hash: SHA256Hash; rule: RecipeRule}>;
-    idReferences: Array<{itemprop: string; hash: SHA256IdHash; rule: RecipeRule}>;
-    blobs: Array<{itemprop: string; hash: SHA256Hash<BLOB>; rule: RecipeRule}>;
-    clobs: Array<{itemprop: string; hash: SHA256Hash<CLOB>; rule: RecipeRule}>;
+export interface LinkedObjectsHashAndValueTypeList {
+    references: Array<{hash: SHA256Hash; rule: RecipeRule}>;
+    idReferences: Array<{hash: SHA256IdHash; rule: RecipeRule}>;
+    blobs: Array<{hash: SHA256Hash<BLOB>; rule: RecipeRule}>;
+    clobs: Array<{hash: SHA256Hash<CLOB>; rule: RecipeRule}>;
 }
 
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
 import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes.js';
+import {iterateObjects} from './iterate-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 /**
@@ -298,12 +299,14 @@ function getListNameFromRule(
  * flexible.
  * @private
  * @param {(OneObjectTypes|OneIdObjectTypes)} obj
+ * @param isIdObject
  * @param {Function} listEntryCreatorFn
  * @returns {{references:Array,idReferences:Array,blobs:Array,clobs:Array}}
  */
 function findInObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    listEntryCreatorFn: (itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => any
+    listEntryCreatorFn: (hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => any,
+    isIdObject: boolean
 ): {
     references: any[];
     idReferences: any[];
@@ -318,6 +321,16 @@ function findInObject(
         blobs: [] as any[],
         clobs: [] as any[]
     };
+
+    if (isIdObject) {
+    } else {
+        iterateObjects([obj as OneObjectTypes], {
+            referenceToObj(args) {},
+            referenceToId(args) {},
+            referenceToClob(args) {},
+            referenceToBlob(args) {}
+        });
+    }
 
     function collector(itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule): void {
         const listName = getListNameFromRule(rule.itemtype);
@@ -345,10 +358,25 @@ function findInObject(
  * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
  * references, ID references, and all CLOB and BLOB links found in the object
  */
-export function findLinkedHashesInObject(
+export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedObjectsHashList {
+    return findInObject(obj, (_, hash) => hash, false);
+}
+
+/**
+ * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files. The
+ * object is traversed using the order of the array of rules of the {@link Recipe|Recipe},
+ * i.e. it is deterministic and independent of things like insertion order of the properties,
+ * which is usually used when iterating over a Javascript object.
+ * @static
+ * @param {(OneObjectTypes|OneIdObjectTypes)} obj - A ONE object
+ * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
+ * references, ID references, and all CLOB and BLOB links found in the object
+ */
+export function findLinkedHashesInIdObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>
 ): LinkedObjectsHashList {
-    return findInObject(obj, (_, hash) => hash);
+    return findInObject(obj, (_, hash) => hash, true);
 }
 
 /**
@@ -363,11 +391,38 @@ export function findLinkedHashesInObject(
  * references, ID references, and all CLOB and BLOB links found in the object
  */
 export function findLinkedHashesAndItempropsInObject(
+    obj: Readonly<OneObjectTypes>
+): LinkedObjectsHashAndValueTypeList {
+    return findInObject(
+        obj,
+        (hash, rule) => ({
+            hash,
+            rule
+        }),
+        false
+    );
+}
+
+/**
+ * Given a ONE object find all ONE Reference objects pointing to versioned or unversioned
+ * ONE objects, to ID objects (all versions of a versioned object), or to CLOB/BLOB files. The
+ * object is traversed using the order of the array of rules of the {@link Recipe|Recipe},
+ * i.e. it is deterministic and independent of things like insertion order of the properties,
+ * which is usually used when iterating over a Javascript object.
+ * @static
+ * @param {(OneObjectTypes|OneIdObjectTypes)} obj - A ONE object
+ * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
+ * references, ID references, and all CLOB and BLOB links found in the object
+ */
+export function findLinkedHashesAndItempropsInIdObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>
-): LinkedObjectsHashAndItempropList {
-    return findInObject(obj, (itemprop, hash, rule) => ({
-        itemprop,
-        hash,
-        rule
-    }));
+): LinkedObjectsHashAndValueTypeList {
+    return findInObject(
+        obj,
+        (hash, rule) => ({
+            hash,
+            rule
+        }),
+        true
+    );
 }

@@ -21,6 +21,7 @@ import type {
 import {getObject} from '../storage-unversioned-objects.js';
 import {getIdObject} from '../storage-versioned-objects.js';
 import {makeSparseArray, sparseMap, sparsePromiseAll} from './array.js';
+import {isObject} from './type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
 /**
@@ -32,6 +33,25 @@ export interface CbArgs<T> {
     path: string;
     crdtAlgorithm: CrdtAlgorithm;
     setValue: (i: number, value: T) => void;
+}
+
+export type IterationStrategy = 'off' | 'parallel' | 'separate';
+
+export function isIterationStrategy(arg: any): arg is IterationStrategy {
+    return arg === 'off' || arg === 'parallel' || arg === 'separate';
+}
+
+export interface MapIterationStrategy {
+    keyIterationStrategy: IterationStrategy;
+    valueIterationStrategy: IterationStrategy;
+}
+
+export function isMapIterationStrategy(arg: any): arg is MapIterationStrategy {
+    return (
+        isObject(arg) &&
+        isIterationStrategy(arg.valueIterationStrategy) &&
+        isIterationStrategy(arg.keyIterationStrategy)
+    );
 }
 
 /**
@@ -46,16 +66,12 @@ export interface IterateOptions {
      */
     iterateChildObjects?: boolean;
     iterateChildIdObjects?: boolean;
+    defaultMapKeyIterationStrategy?: IterationStrategy;
     continueOnReadErrors?: boolean;
 
     // Called when a value was changed via the setValue callbacks
     onValueChange?: (path: string, i: number, value: unknown) => void;
 }
-
-/**
- *
- */
-export type IterationStrategy = 'off' | 'parallel' | 'separate';
 
 /**
  * Interface that must be implemented by the caller of iterateObjects.
@@ -91,7 +107,9 @@ export interface Callbacks {
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
      */
-    mapEntry?(args: CbArgs<unknown> & {key: string}): IterationStrategy | void;
+    mapEntry?(
+        args: CbArgs<unknown> & {key: string; keyType: ValueType}
+    ): MapIterationStrategy | IterationStrategy | void;
     bag?(args: CbArgs<unknown[]>): IterationStrategy | void;
     array?(args: CbArgs<unknown[]>): IterationStrategy | void;
     set?(args: CbArgs<Set<unknown>>): IterationStrategy | void;
@@ -149,6 +167,7 @@ interface Params {
     crdtConfig: Map<string, string>;
     iterateChildObjects: boolean;
     iterateChildIdObjects: boolean;
+    defaultMapKeyIterationStrategy: IterationStrategy;
     onValueChange: (path: string, i: number, value: unknown) => void;
     continueOnReadErrors: boolean;
 }
@@ -187,6 +206,10 @@ export async function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTy
             options.iterateChildObjects === undefined ? true : options.iterateChildObjects,
         iterateChildIdObjects:
             options.iterateChildIdObjects === undefined ? true : options.iterateChildIdObjects,
+        defaultMapKeyIterationStrategy:
+            options.defaultMapKeyIterationStrategy === undefined
+                ? 'off'
+                : options.defaultMapKeyIterationStrategy,
         continueOnReadErrors:
             options.continueOnReadErrors === undefined ? false : options.continueOnReadErrors,
         onValueChange: options.onValueChange === undefined ? () => {} : options.onValueChange
@@ -535,7 +558,9 @@ async function iterateMapValue(
 
     for (const key of keys) {
         const values = sparseMap(maps, m => m.get(key));
+        const keysForIter = sparseMap(maps, m => key);
         const keyPath = path.length === 0 ? key : path.concat('.', key);
+        const keyPathForIteration = path.length === 0 ? key : path.concat('.!key!', key);
 
         const iterate =
             cb.mapEntry &&
@@ -552,7 +577,8 @@ async function iterateMapValue(
                     }
                     params.onValueChange(keyPath, i, value);
                 },
-                key
+                key,
+                keyType: recipeValue.key
             });
 
         let hasValuesLeft = false;
@@ -562,12 +588,38 @@ async function iterateMapValue(
         for (const i in values) {
             if (values[i] === undefined) {
                 delete values[i];
+                delete keysForIter[i];
             } else {
                 hasValuesLeft = true;
             }
         }
 
+        let keyIterationStrategy;
+        let valueIterationStrategy;
+
+        if (isMapIterationStrategy(iterate)) {
+            keyIterationStrategy = iterate.keyIterationStrategy;
+            valueIterationStrategy = iterate.valueIterationStrategy;
+        } else if (isIterationStrategy(iterate)) {
+            valueIterationStrategy = iterate;
+        }
+
         if (hasValuesLeft) {
+            await iterateValues(
+                getIterationStrategyFromCB(
+                    keyIterationStrategy,
+                    params.defaultMapKeyIterationStrategy
+                ),
+                recipeValue.key,
+                keysForIter,
+                keyPathForIteration,
+                cb,
+                params,
+                () => {
+                    throw new Error('Changing keys is not supported');
+                }
+            );
+
             await iterateValues(
                 getIterationStrategyFromCB(iterate, 'parallel'),
                 recipeValue.value,
