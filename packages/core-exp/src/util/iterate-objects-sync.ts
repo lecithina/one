@@ -463,7 +463,7 @@ function iterateMapValue(
 
     for (const key of keys) {
         const values = sparseMap(maps, m => m.get(key));
-        const keysForIter = sparseMap(maps, m => key);
+        const keysForIter = sparseMap(maps, m_ => key);
         const keyPath = path.length === 0 ? key : path.concat('.', key);
         const keyPathForIteration = path.length === 0 ? key : path.concat('.!key!', key);
 
@@ -672,62 +672,6 @@ function iterateSetValue(
 }
 
 // ######## Common iterations of the ValueType iterators ########
-
-function iterateReferenceValue(
-    iterate: IterationStrategy,
-    objs: Array<OneObjectTypes | OneIdObjectTypes>,
-    path: string,
-    cb: Callbacks,
-    params: Params,
-    idObject: boolean
-): void {
-    const types = new Set<OneObjectTypeNames>();
-
-    for (const obj of objs) {
-        if (obj !== undefined) {
-            types.add(obj.$type$);
-        }
-    }
-
-    if (iterate === 'parallel') {
-        if (types.size !== 1) {
-            return;
-        }
-
-        const recipe = getRecipe([...types][0]);
-
-        iterateObjectValue(
-            {type: 'object', rules: recipe.rule},
-            objs as unknown as Array<Record<string, unknown>>,
-            path,
-            cb,
-            params,
-            (i: number, value: unknown) => {
-                objs[i] = value as OneObjectTypes | OneIdObjectTypes;
-                params.onValueChange(path, i, value);
-            },
-            idObject
-        );
-    } else if (iterate === 'separate') {
-        const recipes = sparseMap(objs, obj => obj && getRecipe(obj.$type$));
-
-        // eslint-disable-next-line @typescript-eslint/no-for-in-array
-        for (const i in objs) {
-            iterateObjectValue(
-                {type: 'object', rules: recipes[i].rule},
-                makeSparseArray([[i, objs[i]]]) as unknown as Array<Record<string, unknown>>,
-                path,
-                cb,
-                params,
-                (index: number, value: unknown) => {
-                    objs[index] = value as OneObjectTypes | OneIdObjectTypes;
-                    params.onValueChange(path, index, value);
-                },
-                idObject
-            );
-        }
-    }
-}
 
 function iterateValues(
     iterate: IterationStrategy,

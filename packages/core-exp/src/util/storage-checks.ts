@@ -11,14 +11,7 @@
  */
 
 import {createError} from '../errors.js';
-import type {
-    BLOB,
-    CLOB,
-    HashTypes,
-    OneObjectTypeNames,
-    OneVersionedObjectTypeNames
-} from '../recipes.js';
-import {type RecipeRule} from '../recipes.js';
+import type {BLOB, CLOB, HashTypes} from '../recipes.js';
 import {readBlobAsArrayBuffer} from '../storage-blob.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import {getIdObject} from '../storage-versioned-objects.js';

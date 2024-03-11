@@ -584,7 +584,7 @@ async function iterateMapValue(
 
     for (const key of keys) {
         const values = sparseMap(maps, m => m.get(key));
-        const keysForIter = sparseMap(maps, m => key);
+        const keysForIter = sparseMap(maps, m_ => key);
         const keyPath = path.length === 0 ? key : path.concat('.', key);
         const keyPathForIteration = path.length === 0 ? key : path.concat('.!key!', key);
 
