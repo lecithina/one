@@ -129,12 +129,12 @@ export interface Callbacks {
  * @param {Callbacks} cb
  * @param {IterateOptions} options
  */
-export function iterateObjects<T extends OneObjectTypes>(
+export function iterateObjectsSync<T extends OneObjectTypes>(
     objs: T[],
     cb: Callbacks,
     options?: IterateOptions
 ): void {
-    iterateAnyObjects(objs, cb, options || {}, false);
+    iterateAnyObjectsSync(objs, cb, options || {}, false);
 }
 
 /**
@@ -144,28 +144,12 @@ export function iterateObjects<T extends OneObjectTypes>(
  * @param {Callbacks} cb
  * @param {IterateOptions} options
  */
-export function iterateIdObjects<T extends OneIdObjectTypes>(
+export function iterateIdObjectsSync<T extends OneIdObjectTypes>(
     objs: T[],
     cb: Callbacks,
     options?: IterateOptions
 ): void {
-    iterateAnyObjects(objs, cb, options || {}, true);
-}
-
-// ######## Private API ########
-
-interface Params {
-    crdtConfig: Map<string, string>;
-    defaultIterationStrategies: {
-        mapKeys: IterationStrategy;
-        mapValues: IterationStrategy;
-        bagValues: IterationStrategy;
-        arrayValues: IterationStrategy;
-        setValues: IterationStrategy;
-        objectValues: IterationStrategy;
-    };
-    onValueChange: (path: string, i: number, value: unknown) => void;
-    continueOnReadErrors: boolean;
+    iterateAnyObjectsSync(objs, cb, options || {}, true);
 }
 
 /**
@@ -176,7 +160,7 @@ interface Params {
  * @param {IterateOptions} options
  * @param {boolean} idObject
  */
-export function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTypes>(
+export function iterateAnyObjectsSync<T extends OneIdObjectTypes | OneObjectTypes>(
     objs: T[],
     cb: Callbacks,
     options: IterateOptions,
@@ -222,6 +206,22 @@ export function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTypes>(
         },
         idObject
     );
+}
+
+// ######## Private API ########
+
+interface Params {
+    crdtConfig: Map<string, string>;
+    defaultIterationStrategies: {
+        mapKeys: IterationStrategy;
+        mapValues: IterationStrategy;
+        bagValues: IterationStrategy;
+        arrayValues: IterationStrategy;
+        setValues: IterationStrategy;
+        objectValues: IterationStrategy;
+    };
+    onValueChange: (path: string, i: number, value: unknown) => void;
+    continueOnReadErrors: boolean;
 }
 
 // ######## Iterate various ValueTypes ########

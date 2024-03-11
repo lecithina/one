@@ -68,6 +68,8 @@ export interface IterateOptions {
     iterateChildIdObjects?: boolean;
 
     defaultIterationStrategies?: {
+        referenceToObj?: IterationStrategy;
+        referenceToId?: IterationStrategy;
         mapKeys?: IterationStrategy;
         mapValues?: IterationStrategy;
         bagValues?: IterationStrategy;
@@ -170,24 +172,6 @@ export async function iterateIdObjects<T extends OneIdObjectTypes>(
     await iterateAnyObjects(objs, cb, options || {}, true);
 }
 
-// ######## Private API ########
-
-interface Params {
-    crdtConfig: Map<string, string>;
-    iterateChildObjects: boolean;
-    iterateChildIdObjects: boolean;
-    defaultIterationStrategies: {
-        mapKeys: IterationStrategy;
-        mapValues: IterationStrategy;
-        bagValues: IterationStrategy;
-        arrayValues: IterationStrategy;
-        setValues: IterationStrategy;
-        objectValues: IterationStrategy;
-    };
-    onValueChange: (path: string, i: number, value: unknown) => void;
-    continueOnReadErrors: boolean;
-}
-
 /**
  * Iterate over a single (id-)object and call the specified callbacks
  *
@@ -223,6 +207,8 @@ export async function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTy
         iterateChildIdObjects:
             options.iterateChildIdObjects === undefined ? true : options.iterateChildIdObjects,
         defaultIterationStrategies: {
+            referenceToObj: options.defaultIterationStrategies?.referenceToObj || 'parallel',
+            referenceToId: options.defaultIterationStrategies?.referenceToId || 'parallel',
             mapKeys: options.defaultIterationStrategies?.mapKeys || 'off',
             mapValues: options.defaultIterationStrategies?.mapValues || 'parallel',
             arrayValues: options.defaultIterationStrategies?.arrayValues || 'separate',
@@ -247,6 +233,26 @@ export async function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTy
         },
         idObject
     );
+}
+
+// ######## Private API ########
+
+interface Params {
+    crdtConfig: Map<string, string>;
+    iterateChildObjects: boolean;
+    iterateChildIdObjects: boolean;
+    defaultIterationStrategies: {
+        referenceToObj: IterationStrategy;
+        referenceToId: IterationStrategy;
+        mapKeys: IterationStrategy;
+        mapValues: IterationStrategy;
+        bagValues: IterationStrategy;
+        arrayValues: IterationStrategy;
+        setValues: IterationStrategy;
+        objectValues: IterationStrategy;
+    };
+    onValueChange: (path: string, i: number, value: unknown) => void;
+    continueOnReadErrors: boolean;
 }
 
 // ######## Iterate various ValueTypes ########
@@ -399,7 +405,7 @@ async function iterateReferenceToObjectValue(
 
     if (objs) {
         await iterateReferenceValue(
-            getIterationStrategyFromCB(iterate, 'parallel'),
+            getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.referenceToObj),
             objs,
             path,
             cb,
@@ -455,7 +461,7 @@ async function iterateReferenceToIdValue(
 
     if (objs) {
         await iterateReferenceValue(
-            getIterationStrategyFromCB(iterate, 'parallel'),
+            getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.referenceToId),
             objs,
             path,
             cb,

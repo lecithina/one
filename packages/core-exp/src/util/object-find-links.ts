@@ -65,286 +65,101 @@ export interface LinkedObjectsHashList {
  * @property {Array<{hash:SHA256Hash<'CLOB'>,rule:RecipeRule}>} clobs
  */
 export interface LinkedObjectsHashAndValueTypeList {
-    references: Array<{hash: SHA256Hash; rule: RecipeRule}>;
-    idReferences: Array<{hash: SHA256IdHash; rule: RecipeRule}>;
-    blobs: Array<{hash: SHA256Hash<BLOB>; rule: RecipeRule}>;
-    clobs: Array<{hash: SHA256Hash<CLOB>; rule: RecipeRule}>;
+    references: Array<{hash: SHA256Hash; valueType: ReferenceToObjValue}>;
+    idReferences: Array<{hash: SHA256IdHash; valueType: ReferenceToIdValue}>;
+    blobs: Array<{hash: SHA256Hash<BLOB>; valueType: ReferenceToBlobValue}>;
+    clobs: Array<{hash: SHA256Hash<CLOB>; valueType: ReferenceToClobValue}>;
 }
 
-import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
-import type {BLOB, CLOB, OneIdObjectTypes, OneObjectTypes, RecipeRule} from '../recipes.js';
-import {iterateObjects} from './iterate-objects.js';
+import type {
+    BLOB,
+    CLOB,
+    OneIdObjectTypes,
+    OneObjectTypes,
+    ReferenceToBlobValue,
+    ReferenceToClobValue,
+    ReferenceToIdValue,
+    ReferenceToObjValue
+} from '../recipes.js';
+import {
+    determineChildrenForIdObjectWithMetadataSync,
+    determineChildrenWithMetadataSync
+} from './determine-children-with-metadata.js';
+import type {ChildObjectWithMetaData} from './determine-children-with-metadata.js';
+import type {ChildObject} from './determine-children.js';
+import {determineChildrenForIdObjectSync, determineChildrenSync} from './determine-children.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
-/**
- * The type of the callback function called by `iterateObjectUsingRecipe` for each itemprop of
- * the ONE object it iterates over.
- * @private
- * @callback CollectorFn
- * @param {string} itemprop
- * @param {(SHA256Hash|SHA256IdHash)} hash
- * @param {RecipeRule} rule
- * @returns {undefined} Returns `undefined`
- */
-type CollectorFn = (itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => void;
-
-/**
- * When encountering nested objects this function concatenates "itemprop" names using "." as
- * separator and omits the separator if the given prop is the first one in the sequence. For
- * properties found in non-nested objects "parent" will always be the empty string.
- * @private
- * @param {string} parent
- * @param {string} prop
- * @returns {string}
- */
-function concatPropString(parent: string, prop: string): string {
-    return parent === '' ? prop : parent + '.' + prop;
-}
-
-/**
- * @private
- * @param {OneObjectTypes} obj - A valid ONE object
- * @param {RecipeRule[]} rules - An array of {@link RecipeRule} objects
- * @param {Function} collectorFn - The collector function is given all the information available
- * when a link (hash) is found. Its return value is added to the result list. This allows
- * customizing which information should be collected, be it only hashes (resulting in flat lists
- * of hashes) or complex objects (e.g. to collect both hash and itemprop names together).
- * @param {string} [parent=''] - In nested objects itemprop names may not be unique, because the
- * same itemprop can exist on different nesting levels. On each level the parent itemprop is
- * provided - an empty string for the top level - so that object nesting can be expressed in a
- * dot-connected string of itemprop names all the way to the top.
- * @returns {undefined}
- */
-function iterateObjectUsingRecipe(
-    obj: Readonly<Record<string, any>>,
-    rules: readonly RecipeRule[],
-    collectorFn: CollectorFn,
-    parent: string = ''
-): void {
-    for (const rule of rules) {
-        const actualRule = resolveRuleInheritance(rule);
-
-        // Optional property can be missing. No check if the rule says this is optional - we
-        // presume a valid ONE object.
-        if (obj[actualRule.itemprop] === undefined) {
-            continue;
-        }
-
-        // A map object
-        if (actualRule.itemtype && actualRule.itemtype.type === 'map') {
-            const mapObject = obj[actualRule.itemprop] as Map<
-                SHA256Hash | SHA256IdHash,
-                SHA256Hash | SHA256IdHash
-            >;
-            const keys = Array.from(mapObject.keys());
-
-            for (const key of keys) {
-                // find links in the key
-                collectorFn(concatPropString(parent, actualRule.itemprop), key, actualRule);
-
-                const value = mapObject.get(key);
-
-                if (!value) {
-                    continue;
-                }
-
-                // if the value is an object, go recursive and find links inside the object
-                if (Array.isArray(value) && actualRule.itemtype.value.type === 'object') {
-                    for (const o of value) {
-                        iterateObjectUsingRecipe(
-                            o,
-                            actualRule.itemtype.value.rules,
-                            collectorFn,
-                            concatPropString(parent, actualRule.itemprop)
-                        );
-                    }
-
-                    continue;
-                }
-
-                // if it's just an array of values
-                if (Array.isArray(value)) {
-                    for (const val of value) {
-                        collectorFn(concatPropString(parent, actualRule.itemprop), val, actualRule);
-                    }
-                } else {
-                    collectorFn(concatPropString(parent, actualRule.itemprop), value, actualRule);
-                }
-            }
-            continue;
-        }
-
-        if (actualRule.itemtype && actualRule.itemtype.type === 'set') {
-            if (actualRule.itemtype.item.type === 'object') {
-                for (const o of obj[actualRule.itemprop]) {
-                    iterateObjectUsingRecipe(
-                        o,
-                        actualRule.itemtype.item.rules,
-                        collectorFn,
-                        concatPropString(parent, actualRule.itemprop)
-                    );
-                }
-
-                continue;
-            }
-
-            const hashes = Array.from(
-                (obj[actualRule.itemprop] as Set<SHA256Hash | SHA256IdHash>).values()
-            );
-
-            for (const hash of hashes) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
-            }
-
-            continue;
-        }
-
-        if (actualRule.itemtype && actualRule.itemtype.type === 'array') {
-            if (actualRule.itemtype.item.type === 'object') {
-                for (const o of obj[actualRule.itemprop]) {
-                    iterateObjectUsingRecipe(
-                        o,
-                        actualRule.itemtype.item.rules,
-                        collectorFn,
-                        concatPropString(parent, actualRule.itemprop)
-                    );
-                }
-
-                continue;
-            }
-
-            for (const hash of obj[actualRule.itemprop]) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
-            }
-
-            continue;
-        }
-
-        if (actualRule.itemtype && actualRule.itemtype.type === 'bag') {
-            if (actualRule.itemtype.item.type === 'object') {
-                for (const o of obj[actualRule.itemprop]) {
-                    iterateObjectUsingRecipe(
-                        o,
-                        actualRule.itemtype.item.rules,
-                        collectorFn,
-                        concatPropString(parent, actualRule.itemprop)
-                    );
-                }
-
-                continue;
-            }
-
-            for (const hash of obj[actualRule.itemprop]) {
-                collectorFn(concatPropString(parent, actualRule.itemprop), hash, actualRule);
-            }
-
-            continue;
-        }
-
-        collectorFn(
-            concatPropString(parent, actualRule.itemprop),
-            obj[actualRule.itemprop],
-            actualRule
-        );
-    }
-}
-
-/**
- * @private
- * @param {RecipeRule} valueType
- * @returns {string|null} Returns `null` if there is no hash to collect in the property
- * described by the given rule, the name of the list to push the hash onto otherwise
- */
-function getListNameFromRule(
-    valueType: RecipeRule['itemtype']
-): keyof LinkedObjectsHashList | null {
-    if (!valueType) {
-        return null;
-    }
-
-    if (valueType.type === 'array') {
-        return getListNameFromRule(valueType.item);
-    }
-
-    if (valueType.type === 'bag') {
-        return getListNameFromRule(valueType.item);
-    }
-
-    if (valueType.type === 'set') {
-        return getListNameFromRule(valueType.item);
-    }
-
-    return valueType.type === 'referenceToObj'
-        ? 'references'
-        : valueType.type === 'referenceToId'
-          ? 'idReferences'
-          : valueType.type === 'referenceToBlob'
-            ? 'blobs'
-            : valueType.type === 'referenceToClob'
-              ? 'clobs'
-              : null;
-}
-
-/**
- * This function can create a structure
- * ```
- * {
- *      references: [],
- *      idReferences: [],
- *      blobs: [],
- *      clobs: []
- * }
- * ```
- * where the actual array elements are determined by the callback function and are therefore
- * flexible.
- * @private
- * @param {(OneObjectTypes|OneIdObjectTypes)} obj
- * @param isIdObject
- * @param {Function} listEntryCreatorFn
- * @returns {{references:Array,idReferences:Array,blobs:Array,clobs:Array}}
- */
-function findInObject(
-    obj: Readonly<OneObjectTypes | OneIdObjectTypes>,
-    listEntryCreatorFn: (hash: SHA256Hash | SHA256IdHash, rule: RecipeRule) => any,
-    isIdObject: boolean
-): {
-    references: any[];
-    idReferences: any[];
-    blobs: any[];
-    clobs: any[];
-} {
-    const recipe = getRecipe(obj.$type$);
-
-    const linkLists = {
-        references: [] as any[],
-        idReferences: [] as any[],
-        blobs: [] as any[],
-        clobs: [] as any[]
+function convertHashesWithMetadata(
+    childObjects: ChildObjectWithMetaData[]
+): LinkedObjectsHashAndValueTypeList {
+    const links: LinkedObjectsHashAndValueTypeList = {
+        references: [],
+        idReferences: [],
+        blobs: [],
+        clobs: []
     };
 
-    if (isIdObject) {
-    } else {
-        iterateObjects([obj as OneObjectTypes], {
-            referenceToObj(args) {},
-            referenceToId(args) {},
-            referenceToClob(args) {},
-            referenceToBlob(args) {}
-        });
-    }
-
-    function collector(itemprop: string, hash: SHA256Hash | SHA256IdHash, rule: RecipeRule): void {
-        const listName = getListNameFromRule(rule.itemtype);
-
-        if (listName === null) {
-            return;
+    childObjects.forEach(obj => {
+        if (obj.type === 'object') {
+            links.references.push({
+                hash: obj.hash,
+                valueType: obj.valueType
+            });
         }
 
-        linkLists[listName].push(listEntryCreatorFn(itemprop, hash, rule));
-    }
+        if (obj.type === 'id') {
+            links.idReferences.push({
+                hash: obj.hash,
+                valueType: obj.valueType
+            });
+        }
 
-    iterateObjectUsingRecipe(obj, recipe.rule, collector);
+        if (obj.type === 'blob') {
+            links.blobs.push({
+                hash: obj.hash,
+                valueType: obj.valueType
+            });
+        }
 
-    return linkLists;
+        if (obj.type === 'clob') {
+            links.clobs.push({
+                hash: obj.hash,
+                valueType: obj.valueType
+            });
+        }
+    });
+
+    return links;
+}
+
+function convertHashes(childObjects: ChildObject[]): LinkedObjectsHashList {
+    const links: LinkedObjectsHashList = {
+        references: [],
+        idReferences: [],
+        blobs: [],
+        clobs: []
+    };
+
+    childObjects.forEach(obj => {
+        if (obj.type === 'object') {
+            links.references.push(obj.hash);
+        }
+
+        if (obj.type === 'id') {
+            links.idReferences.push(obj.hash);
+        }
+
+        if (obj.type === 'blob') {
+            links.blobs.push(obj.hash);
+        }
+
+        if (obj.type === 'clob') {
+            links.clobs.push(obj.hash);
+        }
+    });
+
+    return links;
 }
 
 /**
@@ -359,7 +174,7 @@ function findInObject(
  * references, ID references, and all CLOB and BLOB links found in the object
  */
 export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedObjectsHashList {
-    return findInObject(obj, (_, hash) => hash, false);
+    return convertHashes(determineChildrenSync(obj));
 }
 
 /**
@@ -376,7 +191,7 @@ export function findLinkedHashesInObject(obj: Readonly<OneObjectTypes>): LinkedO
 export function findLinkedHashesInIdObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>
 ): LinkedObjectsHashList {
-    return findInObject(obj, (_, hash) => hash, true);
+    return convertHashes(determineChildrenForIdObjectSync(obj as OneIdObjectTypes));
 }
 
 /**
@@ -390,17 +205,10 @@ export function findLinkedHashesInIdObject(
  * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
  * references, ID references, and all CLOB and BLOB links found in the object
  */
-export function findLinkedHashesAndItempropsInObject(
+export function findLinkedHashesWithValueTypeInObject(
     obj: Readonly<OneObjectTypes>
 ): LinkedObjectsHashAndValueTypeList {
-    return findInObject(
-        obj,
-        (hash, rule) => ({
-            hash,
-            rule
-        }),
-        false
-    );
+    return convertHashesWithMetadata(determineChildrenWithMetadataSync(obj));
 }
 
 /**
@@ -414,15 +222,10 @@ export function findLinkedHashesAndItempropsInObject(
  * @returns {LinkedObjectsHashList} An object pointing to arrays of SHA-256 hashes for all
  * references, ID references, and all CLOB and BLOB links found in the object
  */
-export function findLinkedHashesAndItempropsInIdObject(
+export function findLinkedHashesWithValueTypeInIdObject(
     obj: Readonly<OneObjectTypes | OneIdObjectTypes>
 ): LinkedObjectsHashAndValueTypeList {
-    return findInObject(
-        obj,
-        (hash, rule) => ({
-            hash,
-            rule
-        }),
-        true
+    return convertHashesWithMetadata(
+        determineChildrenForIdObjectWithMetadataSync(obj as OneIdObjectTypes)
     );
 }

@@ -1,6 +1,8 @@
-/* eslint-disable no-await-in-loop,jsdoc/require-param-type,jsdoc/require-returns */
+/* eslint-disable no-await-in-loop,jsdoc/require-returns */
 import {createError} from '../errors.js';
 import {getIdObject} from '../storage-versioned-objects.js';
+import type {CbArgs} from './iterate-objects-sync.js';
+import {iterateIdObjectsSync, iterateObjectsSync} from './iterate-objects-sync.js';
 import {iterateIdObjects, iterateObjects} from './iterate-objects.js';
 import {isHash} from './type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
@@ -34,90 +36,90 @@ export type ChildObject = Blob | Clob | IdObject | PlainObject;
  *
  * The list is sorted in such a way that all the dependencies of a child are behind the child.
  *
- * @param {SHA256Hash} hashOrObj - Hash or object to iterate. This object will not be part of
- *                                 the output list.
+ * @param {SHA256Hash | OneObjectTypes} hashOrObj - Hash or object to iterate. This object will
+ *                                                  not be part of the output list.
  * @param {boolean} iterateChildObjects - If true also descend into child ONE objects
  *                                        (referenceToObj, referenceToId)
  */
 export async function determineChildren(
     hashOrObj: SHA256Hash | OneObjectTypes,
-    iterateChildObjects = true
+    iterateChildObjects: boolean = true
 ): Promise<ChildObject[]> {
-    const childObjects = new Map<
-        SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash,
-        ChildObject
-    >();
-
     const obj = typeof hashOrObj === 'string' ? await getObject(hashOrObj) : hashOrObj;
 
-    await iterateObjects(
-        [obj],
-        {
-            referenceToBlob(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'blob', hash: arg.values[0]});
-            },
-            referenceToClob(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
-            },
-            referenceToId(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
-            },
-            referenceToObj(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
-            }
-        },
-        {iterateChildObjects, iterateChildIdObjects: iterateChildObjects}
-    );
+    const cbs = new ChildObjectCollector();
+    await iterateObjects([obj], cbs, {
+        iterateChildObjects,
+        iterateChildIdObjects: iterateChildObjects,
+        defaultIterationStrategies: {
+            mapKeys: 'separate'
+        }
+    });
 
-    return [...childObjects.values()];
+    return cbs.results;
+}
+
+/**
+ * Compute a list of children of the passed object.
+ *
+ * @param {OneObjectTypes} obj - Object to iterate.
+ */
+export function determineChildrenSync(obj: OneObjectTypes): ChildObject[] {
+    const cbs = new ChildObjectCollector();
+    iterateObjectsSync([obj], cbs, {
+        defaultIterationStrategies: {
+            mapKeys: 'separate'
+        }
+    });
+
+    return cbs.results;
 }
 
 /**
  * Compute a list of children of the passed id-object / id-hash.
  *
- * @param {SHA256IdHash | OneIdObjectTypes} idHashOrObj
- * @param {boolean} iterateChildObjects
+ * The list is sorted in such a way that all the dependencies of a child are behind the child.
+ *
+ * @param {SHA256IdHash | OneIdObjectTypes} idHashOrObj - Hash or object to iterate. This object
+ *                                                        will not be part of the output list.
+ * @param {boolean} iterateChildObjects - If true also descend into child ONE objects
+ *                                        (referenceToObj, referenceToId)
  */
 export async function determineChildrenForIdObject(
     idHashOrObj: SHA256IdHash | OneIdObjectTypes,
-    iterateChildObjects = true
+    iterateChildObjects: boolean = true
 ): Promise<ChildObject[]> {
-    const childObjects = new Map<
-        SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash,
-        ChildObject
-    >();
-
     const idObj = typeof idHashOrObj === 'string' ? await getIdObject(idHashOrObj) : idHashOrObj;
 
-    await iterateIdObjects(
-        [idObj],
-        {
-            referenceToBlob(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'blob', hash: arg.values[0]});
-            },
-            referenceToClob(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
-            },
-            referenceToId(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
-            },
-            referenceToObj(arg) {
-                childObjects.delete(arg.values[0]);
-                childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
-            }
-        },
-        {iterateChildObjects, iterateChildIdObjects: iterateChildObjects}
-    );
+    const cbs = new ChildObjectCollector();
+    await iterateIdObjects([idObj], cbs, {
+        iterateChildObjects,
+        iterateChildIdObjects: iterateChildObjects,
+        defaultIterationStrategies: {
+            mapKeys: 'separate'
+        }
+    });
 
-    return [...childObjects.values()];
+    return cbs.results;
 }
+
+/**
+ * Compute a list of children of the passed id-object.
+ *
+ * @param {OneIdObjectTypes} idObj - ID-Object to iterate.
+ */
+export function determineChildrenForIdObjectSync(idObj: OneIdObjectTypes): ChildObject[] {
+    const cbs = new ChildObjectCollector();
+    iterateIdObjectsSync([idObj], cbs, {
+        defaultIterationStrategies: {
+            mapKeys: 'separate'
+        }
+    });
+
+    return cbs.results;
+}
+
+// ######## Parser for ChildObject ########
 
 /**
  * Parse and validate a JSON serialized ChildObject array.
@@ -152,4 +154,41 @@ export function parseChildren(data: unknown): ChildObject[] {
     }
 
     return childObjects as ChildObject[];
+}
+
+// ######## Private ########
+
+class ChildObjectCollector {
+    childObjects = new Map<SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash, ChildObject>();
+
+    constructor() {
+        this.referenceToBlob = this.referenceToBlob.bind(this);
+        this.referenceToClob = this.referenceToClob.bind(this);
+        this.referenceToId = this.referenceToId.bind(this);
+        this.referenceToObj = this.referenceToObj.bind(this);
+    }
+
+    get results(): ChildObject[] {
+        return [...this.childObjects.values()];
+    }
+
+    referenceToBlob(arg: CbArgs<SHA256Hash<BLOB>>): void {
+        this.childObjects.delete(arg.values[0]);
+        this.childObjects.set(arg.values[0], {type: 'blob', hash: arg.values[0]});
+    }
+
+    referenceToClob(arg: CbArgs<SHA256Hash<CLOB>>): void {
+        this.childObjects.delete(arg.values[0]);
+        this.childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
+    }
+
+    referenceToId(arg: CbArgs<SHA256IdHash>): void {
+        this.childObjects.delete(arg.values[0]);
+        this.childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
+    }
+
+    referenceToObj(arg: CbArgs<SHA256Hash>): void {
+        this.childObjects.delete(arg.values[0]);
+        this.childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
+    }
 }
