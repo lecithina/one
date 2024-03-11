@@ -18,7 +18,7 @@ import type {
     SetValue,
     ValueType
 } from '../recipes.js';
-import {makeSparseArray, sparseMap} from './array.js';
+import {sparseMap} from './array.js';
 import {isObject} from './type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 
@@ -463,7 +463,7 @@ function iterateMapValue(
 
     for (const key of keys) {
         const values = sparseMap(maps, m => m.get(key));
-        const keysForIter = sparseMap(maps, m_ => key);
+        const keysForIter = sparseMap(maps, _m => key);
         const keyPath = path.length === 0 ? key : path.concat('.', key);
         const keyPathForIteration = path.length === 0 ? key : path.concat('.!key!', key);
 
