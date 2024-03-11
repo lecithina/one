@@ -66,7 +66,16 @@ export interface IterateOptions {
      */
     iterateChildObjects?: boolean;
     iterateChildIdObjects?: boolean;
-    defaultMapKeyIterationStrategy?: IterationStrategy;
+
+    defaultIterationStrategies?: {
+        mapKeys?: IterationStrategy;
+        mapValues?: IterationStrategy;
+        bagValues?: IterationStrategy;
+        arrayValues?: IterationStrategy;
+        setValues?: IterationStrategy;
+        objectValues?: IterationStrategy;
+    };
+
     continueOnReadErrors?: boolean;
 
     // Called when a value was changed via the setValue callbacks
@@ -167,7 +176,14 @@ interface Params {
     crdtConfig: Map<string, string>;
     iterateChildObjects: boolean;
     iterateChildIdObjects: boolean;
-    defaultMapKeyIterationStrategy: IterationStrategy;
+    defaultIterationStrategies: {
+        mapKeys: IterationStrategy;
+        mapValues: IterationStrategy;
+        bagValues: IterationStrategy;
+        arrayValues: IterationStrategy;
+        setValues: IterationStrategy;
+        objectValues: IterationStrategy;
+    };
     onValueChange: (path: string, i: number, value: unknown) => void;
     continueOnReadErrors: boolean;
 }
@@ -206,10 +222,14 @@ export async function iterateAnyObjects<T extends OneIdObjectTypes | OneObjectTy
             options.iterateChildObjects === undefined ? true : options.iterateChildObjects,
         iterateChildIdObjects:
             options.iterateChildIdObjects === undefined ? true : options.iterateChildIdObjects,
-        defaultMapKeyIterationStrategy:
-            options.defaultMapKeyIterationStrategy === undefined
-                ? 'off'
-                : options.defaultMapKeyIterationStrategy,
+        defaultIterationStrategies: {
+            mapKeys: options.defaultIterationStrategies?.mapKeys || 'off',
+            mapValues: options.defaultIterationStrategies?.mapValues || 'parallel',
+            arrayValues: options.defaultIterationStrategies?.arrayValues || 'separate',
+            bagValues: options.defaultIterationStrategies?.bagValues || 'separate',
+            setValues: options.defaultIterationStrategies?.setValues || 'separate',
+            objectValues: options.defaultIterationStrategies?.objectValues || 'parallel'
+        },
         continueOnReadErrors:
             options.continueOnReadErrors === undefined ? false : options.continueOnReadErrors,
         onValueChange: options.onValueChange === undefined ? () => {} : options.onValueChange
@@ -509,7 +529,7 @@ async function iterateObjectValue(
 
         if (hasValuesLeft) {
             await iterateValues(
-                getIterationStrategyFromCB(iterate, 'parallel'),
+                getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.objectValues),
                 itemtype,
                 values,
                 propPath,
@@ -608,7 +628,7 @@ async function iterateMapValue(
             await iterateValues(
                 getIterationStrategyFromCB(
                     keyIterationStrategy,
-                    params.defaultMapKeyIterationStrategy
+                    params.defaultIterationStrategies.mapKeys
                 ),
                 recipeValue.key,
                 keysForIter,
@@ -621,7 +641,10 @@ async function iterateMapValue(
             );
 
             await iterateValues(
-                getIterationStrategyFromCB(iterate, 'parallel'),
+                getIterationStrategyFromCB(
+                    valueIterationStrategy,
+                    params.defaultIterationStrategies.mapValues
+                ),
                 recipeValue.value,
                 values,
                 keyPath,
@@ -670,7 +693,7 @@ async function iterateBagValue(
         });
 
     await iterateValueArrays(
-        getIterationStrategyFromCB(iterate, 'separate'),
+        getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.bagValues),
         recipeValue.item,
         bags,
         path,
@@ -709,7 +732,7 @@ async function iterateArrayValue(
         });
 
     await iterateValueArrays(
-        getIterationStrategyFromCB(iterate, 'separate'),
+        getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.arrayValues),
         recipeValue.item,
         arrays,
         path,
@@ -748,7 +771,7 @@ async function iterateSetValue(
         });
 
     await iterateValueArrays(
-        getIterationStrategyFromCB(iterate, 'separate'),
+        getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.setValues),
         recipeValue.item,
         sparseMap(sets, v => [...v]),
         path,
