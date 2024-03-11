@@ -231,7 +231,7 @@ export async function reverseMapUpdater(
                 }
 
                 const pathElems = path.split('.');
-                return [...rvMapEnabledProps].some(pathElems.includes);
+                return [...rvMapEnabledProps].some(p => pathElems.includes(p));
             })
             .map(async ({hash}) => {
                 const mapName = hash + '.Object.' + obj.$type$;
@@ -306,7 +306,7 @@ export async function reverseMapUpdaterForIdObject(
                 }
 
                 const pathElems = path.split('.');
-                return [...rvMapEnabledProps].some(pathElems.includes);
+                return [...rvMapEnabledProps].some(p => pathElems.includes(p));
             })
             .map(async ({hash}) => {
                 const mapName = hash + '.IdObject.' + obj.$type$;
