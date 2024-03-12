@@ -2,6 +2,7 @@ import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes.js';
 import type {
     BLOB,
     CLOB,
+    OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     Person,
@@ -192,6 +193,7 @@ export interface OneTest$ReferenceTest {
     idRef?: SHA256IdHash[];
     clob?: Array<SHA256Hash<CLOB>>;
     blob?: Array<SHA256Hash<BLOB>>;
+    mapRef?: Map<SHA256IdHash<OneVersionedObjectTypes>, SHA256Hash<OneObjectTypes>>;
 }
 
 export interface OneTest$VersionedReferenceTest {
@@ -1157,6 +1159,21 @@ export const RECIPES: Recipe[] = [
                     type: 'bag',
                     item: {
                         type: 'referenceToBlob'
+                    }
+                },
+                optional: true
+            },
+            {
+                itemprop: 'mapRef',
+                itemtype: {
+                    type: 'map',
+                    key: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['*'])
+                    },
+                    value: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['*'])
                     }
                 },
                 optional: true

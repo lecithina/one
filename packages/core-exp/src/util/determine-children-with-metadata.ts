@@ -62,7 +62,10 @@ export async function determineChildrenWithMetadata(
     const cbs = new ChildObjectCollector();
     await iterateObjects([obj], cbs, {
         iterateChildObjects,
-        iterateChildIdObjects: iterateChildObjects
+        iterateChildIdObjects: iterateChildObjects,
+        defaultIterationStrategies: {
+            mapKeys: 'parallel'
+        }
     });
 
     return cbs.results;
@@ -75,7 +78,11 @@ export async function determineChildrenWithMetadata(
  */
 export function determineChildrenWithMetadataSync(obj: OneObjectTypes): ChildObjectWithMetaData[] {
     const cbs = new ChildObjectCollector();
-    iterateObjectsSync([obj], cbs);
+    iterateObjectsSync([obj], cbs, {
+        defaultIterationStrategies: {
+            mapKeys: 'parallel'
+        }
+    });
 
     return cbs.results;
 }
@@ -99,7 +106,10 @@ export async function determineChildrenForIdObjectWithMetadata(
     const cbs = new ChildObjectCollector();
     await iterateIdObjects([idObj], cbs, {
         iterateChildObjects,
-        iterateChildIdObjects: iterateChildObjects
+        iterateChildIdObjects: iterateChildObjects,
+        defaultIterationStrategies: {
+            mapKeys: 'parallel'
+        }
     });
 
     return cbs.results;
@@ -114,7 +124,11 @@ export function determineChildrenForIdObjectWithMetadataSync(
     idObj: OneIdObjectTypes
 ): ChildObjectWithMetaData[] {
     const cbs = new ChildObjectCollector();
-    iterateIdObjectsSync([idObj], cbs);
+    iterateIdObjectsSync([idObj], cbs, {
+        defaultIterationStrategies: {
+            mapKeys: 'parallel'
+        }
+    });
 
     return cbs.results;
 }
