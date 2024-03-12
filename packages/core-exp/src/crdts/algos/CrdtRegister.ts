@@ -1,9 +1,9 @@
-import {convertValueByType} from '../object-to-microdata.js';
-import type {ValueType} from '../recipes.js';
-import {arrayMax} from '../util/array.js';
-import type {ChangeGraphNode, ChildVersionTree} from '../util/VersionTree.js';
-import {CrdtAlgorithmStandard} from './CrdtAlgorithm.js';
-import type {Transformation, OneDataTypes} from './CrdtAlgorithm.js';
+import {convertValueByType} from '../../object-to-microdata.js';
+import type {ValueType} from '../../recipes.js';
+import {arrayMax} from '../../util/array.js';
+import type {ChangeGraphNode, ChildVersionTree} from '../../util/VersionTree.js';
+import {CrdtAlgorithmStandard, type OneDataTypes} from '../interfaces/CrdtAlgorithmStandard.js';
+import type {Transformation} from '../interfaces/Transformation.js';
 
 export class CrdtRegister extends CrdtAlgorithmStandard {
     readonly id = 'Register';

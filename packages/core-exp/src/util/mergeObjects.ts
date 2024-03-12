@@ -1,10 +1,12 @@
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
-import type {OneDataTypes, OptionalValueMergeResult} from '../algos/CrdtAlgorithm.js';
+import {isOptionalValueCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
+import type {OptionalValueMergeResult} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
+import {isReferenceToObjectCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
+import type {ReferenceToObjectMergeResult} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
 import {
-    isOptionalValueCrdtAlgorithm,
-    isReferenceToObjectCrdtAlgorithm,
-    isStandardCrdtAlgorithm
-} from '../algos/CrdtAlgorithm.js';
+    isStandardCrdtAlgorithm,
+    type OneDataTypes
+} from '../crdts/interfaces/CrdtAlgorithmStandard.js';
 import {createMessageBus} from '../message-bus.js';
 import type {OneVersionedObjectTypeNames, VersionNode} from '../recipes.js';
 import type {VersionedObjectResult} from '../storage-versioned-objects.js';
@@ -71,7 +73,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
         integer: standardMerge,
         number: standardMerge,
         boolean: standardMerge,
-        referenceToObj(args) {
+        async referenceToObj(args): Promise<ReferenceToObjectMergeResult> {
             MessageBus.send(
                 'debug',
                 `merge ${args.path} [referenceToObj] with algorithm ${args.crdtAlgorithm.id}`
@@ -82,7 +84,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
             } else if (isStandardCrdtAlgorithm<SHA256Hash>(args.crdtAlgorithm)) {
                 return {
                     action: 'set',
-                    value: args.crdtAlgorithm.merge(args.tree, args.valueType)
+                    value: await args.crdtAlgorithm.merge(args.tree, args.valueType)
                 };
             } else {
                 throw new Error(
@@ -115,7 +117,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
     };
 }
 
-function standardMerge<T extends OneDataTypes>(args: CbArgs<T>): T {
+async function standardMerge<T extends OneDataTypes>(args: CbArgs<T>): Promise<T> {
     MessageBus.send(
         'debug',
         `merge ${args.path} [${args.valueType.type}] with algorithm ${args.crdtAlgorithm.id}`
@@ -130,7 +132,7 @@ function standardMerge<T extends OneDataTypes>(args: CbArgs<T>): T {
     return args.crdtAlgorithm.merge(args.tree, args.valueType);
 }
 
-function optionalValueMerge(args: CbArgs<unknown>): OptionalValueMergeResult {
+async function optionalValueMerge(args: CbArgs<unknown>): Promise<OptionalValueMergeResult> {
     MessageBus.send(
         'debug',
         `merge ${args.path} [${args.valueType.type}] with algorithm ${args.crdtAlgorithm.id}`

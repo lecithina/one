@@ -1,10 +1,10 @@
 import type {ValueType} from '../recipes.js';
-import {CrdtAlgorithmNotAvailable} from './CrdtAlgorithm.js';
-import type {CrdtAlgorithm} from './CrdtAlgorithm.js';
-import {CrdtOptionalValue} from './CrdtOptionalValue.js';
-import {CrdtReferenceToObj} from './CrdtReferenceToObj.js';
-import {CrdtRegister} from './CrdtRegister.js';
-import {CrdtSet} from './CrdtSet.js';
+import type {CrdtAlgorithm} from './interfaces/CrdtAlgorithm.js';
+import {CrdtOptionalValue} from './algos/CrdtOptionalValue.js';
+import {CrdtReferenceToObj} from './algos/CrdtReferenceToObj.js';
+import {CrdtRegister} from './algos/CrdtRegister.js';
+import {CrdtSet} from './algos/CrdtSet.js';
+import {CrdtAlgorithmNotAvailable} from './interfaces/CrdtAlgorithmNotAvailable.js';
 
 export type CrdtTypes = ValueType['type'] | 'mapEntry' | 'objectProperty';
 

@@ -1,6 +1,6 @@
 /* eslint-disable no-await-in-loop,@typescript-eslint/no-for-in-array */
-import type {CrdtAlgorithm} from '../algos/CrdtAlgorithm.js';
-import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
+import type {CrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithm.js';
+import {getCrdtAlgorithmOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
 import type {
     ArrayValue,

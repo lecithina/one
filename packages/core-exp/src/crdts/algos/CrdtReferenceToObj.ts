@@ -1,10 +1,11 @@
-import type {ChangeGraphNode, ChildVersionTree} from '../util/VersionTree.js';
-import type {SHA256Hash} from '../util/type-checks.js';
+import type {ChangeGraphNode, ChildVersionTree} from '../../util/VersionTree.js';
+import type {SHA256Hash} from '../../util/type-checks.js';
 import {
     CrdtAlgorithmReferenceToObject,
     type ReferenceToObjectMergeResult
-} from './CrdtAlgorithm.js';
-import type {Transformation, HashAndObject} from './CrdtAlgorithm.js';
+} from '../interfaces/CrdtAlgorithmReferenceToObject.js';
+import type {HashAndObject} from '../interfaces/HashAndObj.js';
+import type {Transformation} from '../interfaces/Transformation.js';
 
 export class CrdtReferenceToObj extends CrdtAlgorithmReferenceToObject {
     readonly id: string = 'ReferenceToObj';

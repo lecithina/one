@@ -1,12 +1,10 @@
 /* eslint-disable no-console,no-await-in-loop */
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
-import type {
-    CrdtAlgorithm,
-    OptionalValueMergeResult,
-    ReferenceToObjectMergeResult,
-    Transformation
-} from '../algos/CrdtAlgorithm.js';
-import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
+import type {CrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithm.js';
+import {getCrdtAlgorithmOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
+import type {OptionalValueMergeResult} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
+import type {ReferenceToObjectMergeResult} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
+import type {Transformation} from '../crdts/interfaces/Transformation.js';
 import {getRecipe, isVersionedObject, resolveRuleInheritance} from '../object-recipes.js';
 import type {
     BLOB,
@@ -25,6 +23,8 @@ import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {ChildVersionTree} from './VersionTree.js';
 import type {VersionTree} from './VersionTree.js';
 
+type PromiseOrNot<T> = T | Promise<T>;
+
 /**
  * Arguments that all callbacks receive.
  */
@@ -39,22 +39,22 @@ export interface CbArgs<T> {
  * Interface that must be implemented by the caller of iterateObjectsMerge.
  */
 export interface MergeCallbacks {
-    string(args: CbArgs<string>): string;
-    integer(args: CbArgs<number>): number;
-    number(args: CbArgs<number>): number;
-    boolean(args: CbArgs<boolean>): boolean;
-    referenceToObj(args: CbArgs<SHA256Hash>): ReferenceToObjectMergeResult;
-    referenceToId(args: CbArgs<SHA256IdHash>): SHA256IdHash;
-    referenceToClob(args: CbArgs<SHA256Hash<CLOB>>): SHA256Hash<CLOB>;
-    referenceToBlob(args: CbArgs<SHA256Hash<BLOB>>): SHA256Hash<BLOB>;
-    map(args: CbArgs<Map<string, unknown>>): Map<string, unknown>;
-    mapEntry(args: CbArgs<unknown>): OptionalValueMergeResult;
-    bag(args: CbArgs<unknown[]>): unknown[];
-    array(args: CbArgs<unknown[]>): unknown[];
-    set(args: CbArgs<Set<unknown>>): Set<unknown>;
-    object(args: CbArgs<Record<string, unknown>>): Record<string, unknown>;
-    objectProperty(args: CbArgs<unknown>): OptionalValueMergeResult;
-    stringifiable(args: CbArgs<string>): string;
+    string(args: CbArgs<string>): PromiseOrNot<string>;
+    integer(args: CbArgs<number>): PromiseOrNot<number>;
+    number(args: CbArgs<number>): PromiseOrNot<number>;
+    boolean(args: CbArgs<boolean>): PromiseOrNot<boolean>;
+    referenceToObj(args: CbArgs<SHA256Hash>): PromiseOrNot<ReferenceToObjectMergeResult>;
+    referenceToId(args: CbArgs<SHA256IdHash>): PromiseOrNot<SHA256IdHash>;
+    referenceToClob(args: CbArgs<SHA256Hash<CLOB>>): PromiseOrNot<SHA256Hash<CLOB>>;
+    referenceToBlob(args: CbArgs<SHA256Hash<BLOB>>): PromiseOrNot<SHA256Hash<BLOB>>;
+    map(args: CbArgs<Map<string, unknown>>): PromiseOrNot<Map<string, unknown>>;
+    mapEntry(args: CbArgs<unknown>): PromiseOrNot<OptionalValueMergeResult>;
+    bag(args: CbArgs<unknown[]>): PromiseOrNot<unknown[]>;
+    array(args: CbArgs<unknown[]>): PromiseOrNot<unknown[]>;
+    set(args: CbArgs<Set<unknown>>): PromiseOrNot<Set<unknown>>;
+    object(args: CbArgs<Record<string, unknown>>): PromiseOrNot<Record<string, unknown>>;
+    objectProperty(args: CbArgs<unknown>): PromiseOrNot<OptionalValueMergeResult>;
+    stringifiable(args: CbArgs<string>): PromiseOrNot<string>;
 }
 
 export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>(
@@ -146,7 +146,7 @@ async function iterateReferenceToObjectMerge(
 ): Promise<SHA256Hash> {
     const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj');
 
-    const result = cb.referenceToObj({
+    const result = await cb.referenceToObj({
         path,
         tree: await params.tree.createTreeForSubPath(`${path}#${crdtAlgorithm.id}`, false),
         valueType: recipeValue,
@@ -224,7 +224,7 @@ async function iterateObjectMerge(
         );
 
         const result: OptionalValueMergeResult = rule.optional
-            ? cb.objectProperty({
+            ? await cb.objectProperty({
                   path: subPath,
                   tree: await params.tree.createTreeForSubPath(
                       `${subPath}#${crdtAlgorithmProp.id}`,
@@ -289,7 +289,7 @@ async function iterateMapMerge(
             'mapEntry'
         );
 
-        const result = cb.mapEntry({
+        const result = await cb.mapEntry({
             path: subPath,
             tree: await params.tree.createTreeForSubPath(`${subPath}#${crdtAlgorithmElem.id}`),
             valueType: recipeValue,

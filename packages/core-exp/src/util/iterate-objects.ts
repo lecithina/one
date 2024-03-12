@@ -1,6 +1,6 @@
 /* eslint-disable no-await-in-loop,@typescript-eslint/no-for-in-array */
-import type {CrdtAlgorithm} from '../algos/CrdtAlgorithm.js';
-import {getCrdtAlgorithmOrDefault} from '../algos/CrdtAlgorithmRegistry.js';
+import type {CrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithm.js';
+import {getCrdtAlgorithmOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
 import type {
     ArrayValue,
@@ -23,6 +23,8 @@ import {getIdObject} from '../storage-versioned-objects.js';
 import {makeSparseArray, sparseMap, sparsePromiseAll} from './array.js';
 import {isObject} from './type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+
+type PromiseOrNot<T> = T | Promise<T>;
 
 /**
  * Arguments that all callbacks receive.
@@ -88,10 +90,10 @@ export interface IterateOptions {
  * Interface that must be implemented by the caller of iterateObjects.
  */
 export interface Callbacks {
-    string?(args: CbArgs<string>): void;
-    integer?(args: CbArgs<number>): void;
-    number?(args: CbArgs<number>): void;
-    boolean?(args: CbArgs<boolean>): void;
+    string?(args: CbArgs<string>): PromiseOrNot<void>;
+    integer?(args: CbArgs<number>): PromiseOrNot<void>;
+    number?(args: CbArgs<number>): PromiseOrNot<void>;
+    boolean?(args: CbArgs<boolean>): PromiseOrNot<void>;
 
     /**
      * Iterate a map entry
@@ -102,13 +104,15 @@ export interface Callbacks {
      * @returns {boolean | void} - If exactly false is returned the iteration will stop. every
      *                             other value including undefined will continue the iteration.
      */
-    referenceToObj?(args: CbArgs<SHA256Hash> & {objs?: OneObjectTypes[]}): IterationStrategy | void;
+    referenceToObj?(
+        args: CbArgs<SHA256Hash> & {objs?: OneObjectTypes[]}
+    ): PromiseOrNot<IterationStrategy | void>;
     referenceToId?(
         args: CbArgs<SHA256IdHash> & {objs?: OneIdObjectTypes[]}
-    ): IterationStrategy | void;
-    referenceToClob?(args: CbArgs<SHA256Hash<CLOB>>): void;
-    referenceToBlob?(args: CbArgs<SHA256Hash<BLOB>>): void;
-    map?(args: CbArgs<Map<string, unknown>>): void;
+    ): PromiseOrNot<IterationStrategy | void>;
+    referenceToClob?(args: CbArgs<SHA256Hash<CLOB>>): PromiseOrNot<void>;
+    referenceToBlob?(args: CbArgs<SHA256Hash<BLOB>>): PromiseOrNot<void>;
+    map?(args: CbArgs<Map<string, unknown>>): PromiseOrNot<void>;
 
     /**
      * Iterate a map entry
@@ -120,11 +124,11 @@ export interface Callbacks {
      */
     mapEntry?(
         args: CbArgs<unknown> & {key: string; keyType: ValueType}
-    ): MapIterationStrategy | IterationStrategy | void;
-    bag?(args: CbArgs<unknown[]>): IterationStrategy | void;
-    array?(args: CbArgs<unknown[]>): IterationStrategy | void;
-    set?(args: CbArgs<Set<unknown>>): IterationStrategy | void;
-    object?(args: CbArgs<Record<string, unknown>>): void;
+    ): PromiseOrNot<MapIterationStrategy | IterationStrategy | void>;
+    bag?(args: CbArgs<unknown[]>): PromiseOrNot<IterationStrategy | void>;
+    array?(args: CbArgs<unknown[]>): PromiseOrNot<IterationStrategy | void>;
+    set?(args: CbArgs<Set<unknown>>): PromiseOrNot<IterationStrategy | void>;
+    object?(args: CbArgs<Record<string, unknown>>): PromiseOrNot<void>;
 
     /**
      * Iterate an object property
@@ -136,8 +140,8 @@ export interface Callbacks {
      */
     objectProperty?(
         args: CbArgs<unknown> & {rule: RecipeRule; optional: boolean}
-    ): IterationStrategy | void;
-    stringifiable?(args: CbArgs<string>): void;
+    ): PromiseOrNot<IterationStrategy | void>;
+    stringifiable?(args: CbArgs<string>): PromiseOrNot<void>;
 }
 
 /**
@@ -279,16 +283,16 @@ async function iterateRecipeValue(
 
     switch (recipeValue.type) {
         case 'string':
-            cb.string && cb.string(cbArgs as CbArgs<string>);
+            cb.string && (await cb.string(cbArgs as CbArgs<string>));
             break;
         case 'integer':
-            cb.integer && cb.integer(cbArgs as CbArgs<number>);
+            cb.integer && (await cb.integer(cbArgs as CbArgs<number>));
             break;
         case 'number':
-            cb.number && cb.number(cbArgs as CbArgs<number>);
+            cb.number && (await cb.number(cbArgs as CbArgs<number>));
             break;
         case 'boolean':
-            cb.boolean && cb.boolean(cbArgs as CbArgs<boolean>);
+            cb.boolean && (await cb.boolean(cbArgs as CbArgs<boolean>));
             break;
         case 'referenceToObj':
             await iterateReferenceToObjectValue(
@@ -311,10 +315,10 @@ async function iterateRecipeValue(
             );
             break;
         case 'referenceToClob':
-            cb.referenceToClob && cb.referenceToClob(cbArgs as CbArgs<SHA256Hash<CLOB>>);
+            cb.referenceToClob && (await cb.referenceToClob(cbArgs as CbArgs<SHA256Hash<CLOB>>));
             break;
         case 'referenceToBlob':
-            cb.referenceToBlob && cb.referenceToBlob(cbArgs as CbArgs<SHA256Hash<BLOB>>);
+            cb.referenceToBlob && (await cb.referenceToBlob(cbArgs as CbArgs<SHA256Hash<BLOB>>));
             break;
         case 'map':
             await iterateMapValue(
@@ -354,7 +358,7 @@ async function iterateRecipeValue(
             );
             break;
         case 'stringifiable':
-            cb.stringifiable && cb.stringifiable(cbArgs as CbArgs<string>);
+            cb.stringifiable && (await cb.stringifiable(cbArgs as CbArgs<string>));
             break;
     }
 }
@@ -369,7 +373,7 @@ async function iterateReferenceToObjectValue(
 ): Promise<void> {
     if (!params.iterateChildObjects) {
         cb.referenceToObj &&
-            cb.referenceToObj({
+            (await cb.referenceToObj({
                 values: hashes,
                 valueType: recipeValue,
                 path,
@@ -378,7 +382,7 @@ async function iterateReferenceToObjectValue(
                     'referenceToObj'
                 ),
                 setValue
-            });
+            }));
         return;
     }
 
@@ -394,14 +398,14 @@ async function iterateReferenceToObjectValue(
 
     const iterate =
         cb.referenceToObj &&
-        cb.referenceToObj({
+        (await cb.referenceToObj({
             values: hashes,
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj'),
             setValue,
             objs
-        });
+        }));
 
     if (objs) {
         await iterateReferenceValue(
@@ -425,7 +429,7 @@ async function iterateReferenceToIdValue(
 ): Promise<void> {
     if (!params.iterateChildIdObjects) {
         cb.referenceToId &&
-            cb.referenceToId({
+            (await cb.referenceToId({
                 values: hashes,
                 valueType: recipeValue,
                 path,
@@ -434,7 +438,7 @@ async function iterateReferenceToIdValue(
                     'referenceToId'
                 ),
                 setValue
-            });
+            }));
         return;
     }
 
@@ -450,14 +454,14 @@ async function iterateReferenceToIdValue(
 
     const iterate =
         cb.referenceToId &&
-        cb.referenceToId({
+        (await cb.referenceToId({
             values: hashes,
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToId'),
             setValue,
             objs
-        });
+        }));
 
     if (objs) {
         await iterateReferenceValue(
@@ -481,13 +485,13 @@ async function iterateObjectValue(
     idObject: boolean
 ): Promise<void> {
     cb.object &&
-        cb.object({
+        (await cb.object({
             values: objs,
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object'),
             setValue
-        });
+        }));
 
     for (const rawRule of recipeValue.rules) {
         const rule = resolveRuleInheritance(rawRule);
@@ -501,7 +505,7 @@ async function iterateObjectValue(
 
         const iterate =
             cb.objectProperty &&
-            cb.objectProperty({
+            (await cb.objectProperty({
                 values: values,
                 valueType: itemtype,
                 path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
@@ -519,7 +523,7 @@ async function iterateObjectValue(
                     params.onValueChange(propPath, i, value);
                 },
                 optional: rule.optional === undefined ? false : rule.optional
-            });
+            }));
 
         let hasValuesLeft = false;
 
@@ -563,13 +567,13 @@ async function iterateMapValue(
     setValue: (i: number, value: unknown) => void
 ): Promise<void> {
     cb.map &&
-        cb.map({
+        (await cb.map({
             values: maps,
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map'),
             setValue
-        });
+        }));
 
     const keys = new Set<string>();
 
@@ -590,7 +594,7 @@ async function iterateMapValue(
 
         const iterate =
             cb.mapEntry &&
-            cb.mapEntry({
+            (await cb.mapEntry({
                 values,
                 valueType: recipeValue.value,
                 path: keyPath,
@@ -605,7 +609,7 @@ async function iterateMapValue(
                 },
                 key,
                 keyType: recipeValue.key
-            });
+            }));
 
         let hasValuesLeft = false;
 
@@ -690,13 +694,13 @@ async function iterateBagValue(
 ): Promise<void> {
     const iterate =
         cb.bag &&
-        cb.bag({
+        (await cb.bag({
             values: bags,
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'bag'),
             setValue
-        });
+        }));
 
     await iterateValueArrays(
         getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.bagValues),
@@ -729,13 +733,13 @@ async function iterateArrayValue(
 ): Promise<void> {
     const iterate =
         cb.array &&
-        cb.array({
+        (await cb.array({
             values: arrays,
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'array'),
             setValue
-        });
+        }));
 
     await iterateValueArrays(
         getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.arrayValues),
@@ -768,13 +772,13 @@ async function iterateSetValue(
 ): Promise<void> {
     const iterate =
         cb.set &&
-        cb.set({
+        (await cb.set({
             values: sets,
             valueType: recipeValue,
             path,
             crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'set'),
             setValue
-        });
+        }));
 
     await iterateValueArrays(
         getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.setValues),
