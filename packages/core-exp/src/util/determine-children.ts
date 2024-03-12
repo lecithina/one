@@ -52,7 +52,7 @@ export async function determineChildren(
         iterateChildObjects,
         iterateChildIdObjects: iterateChildObjects,
         defaultIterationStrategies: {
-            mapKeys: 'separate'
+            mapKeys: 'parallel'
         }
     });
 
@@ -68,7 +68,7 @@ export function determineChildrenSync(obj: OneObjectTypes): ChildObject[] {
     const cbs = new ChildObjectCollector();
     iterateObjectsSync([obj], cbs, {
         defaultIterationStrategies: {
-            mapKeys: 'separate'
+            mapKeys: 'parallel'
         }
     });
 
@@ -96,7 +96,7 @@ export async function determineChildrenForIdObject(
         iterateChildObjects,
         iterateChildIdObjects: iterateChildObjects,
         defaultIterationStrategies: {
-            mapKeys: 'separate'
+            mapKeys: 'parallel'
         }
     });
 
@@ -112,7 +112,7 @@ export function determineChildrenForIdObjectSync(idObj: OneIdObjectTypes): Child
     const cbs = new ChildObjectCollector();
     iterateIdObjectsSync([idObj], cbs, {
         defaultIterationStrategies: {
-            mapKeys: 'separate'
+            mapKeys: 'parallel'
         }
     });
 

@@ -94,7 +94,17 @@ const refTestObj: OneTest$ReferenceTest = {
         ensureHash<BLOB>('4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803'),
         ensureHash<BLOB>('7bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'),
         ensureHash<BLOB>('d621eab176d9e1d3a0b8f2e594d28a17d00eb9f5bfad8d6cb366915dea215965')
-    ]
+    ],
+    mapRef: new Map([
+        [
+            ensureIdHash('8a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803'),
+            ensureHash('8bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71')
+        ],
+        [
+            ensureIdHash('9a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803'),
+            ensureHash('9bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71')
+        ]
+    ])
 };
 
 // TODO implement more complex tests for this. ESPECIALLY deeper nested ones. Right now all
@@ -121,11 +131,15 @@ describe('Object find references tests', () => {
                 '96b88fae53f592899aa81b1f406ef05cd20630e6119b2589a034996562e63544',
                 '63458d0ffd052c2dae1283a86f443be67ffc55544382d4c5cc28946c5725d0d1',
                 'b434d5c0b11d867a54a14d50e3ec476e3e806d4b133f1a96deed518af853b784',
-                '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e'
+                '5662e0e416171d7702f8e1832c2376393f45e8ab0af4024c7fbeaf01658da35e',
+                '8bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+                '9bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71'
             ],
             idReferences: [
                 '7097aa8204cd91f066331795ec33fc0d837ab72ff75e5f9b949927f12e34b1e3',
-                '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45'
+                '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45',
+                '8a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
+                '9a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803'
             ],
             blobs: [
                 '4a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
@@ -171,6 +185,20 @@ describe('Object find references tests', () => {
                             allowedTypes: new Set('*'),
                             type: 'referenceToObj'
                         }
+                    },
+                    {
+                        hash: '8bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+                        valueType: {
+                            allowedTypes: new Set('*'),
+                            type: 'referenceToObj'
+                        }
+                    },
+                    {
+                        hash: '9bfd3c8f5fc52dc7a7845cfb648bb1ab8350cfe05d84361a67bd7c704a403f71',
+                        valueType: {
+                            allowedTypes: new Set('*'),
+                            type: 'referenceToObj'
+                        }
                     }
                 ],
                 idReferences: [
@@ -183,6 +211,20 @@ describe('Object find references tests', () => {
                     },
                     {
                         hash: '51bb2ec3a48532dbf8922cc73b10638c2698783eee4ee9cb081328093b09fb45',
+                        valueType: {
+                            allowedTypes: new Set('*'),
+                            type: 'referenceToId'
+                        }
+                    },
+                    {
+                        hash: '8a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
+                        valueType: {
+                            allowedTypes: new Set('*'),
+                            type: 'referenceToId'
+                        }
+                    },
+                    {
+                        hash: '9a2094ab1418294f1856e63f77e63d867b1f938e8c5e25129dc50b15f3807803',
                         valueType: {
                             allowedTypes: new Set('*'),
                             type: 'referenceToId'
