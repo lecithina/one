@@ -1,5 +1,4 @@
-import type {VersionTree} from '../VersionTree.js';
-import type {ChildVersionTree} from '../VersionTree.js';
+import type {VersionTree, ChildVersionTree} from '../VersionTree.js';
 import type {CrdtAlgorithm} from './CrdtAlgorithm.js';
 import type {Transformation} from './Transformation.js';
 
