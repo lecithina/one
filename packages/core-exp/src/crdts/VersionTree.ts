@@ -1,5 +1,5 @@
 /* eslint-disable no-await-in-loop */
-import type {Transformation} from '../crdts/interfaces/Transformation.js';
+import type {Transformation} from './interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
 import type {OneObjectTypeNames, RecipeRule, ValueType} from '../recipes.js';
@@ -11,11 +11,11 @@ import type {
 } from '../recipes.js';
 import type {VersionNode} from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
-import {arrayMax} from './array.js';
-import {diffObjects} from './diffObjects.js';
-import {isInteger, isNumber, isObject, isString} from './type-checks-basic.js';
-import {isHash} from './type-checks.js';
-import type {SHA256Hash} from './type-checks.js';
+import {arrayMax} from '../util/array.js';
+import {diffObjects} from './diff-objects.js';
+import {isInteger, isNumber, isObject, isString} from '../util/type-checks-basic.js';
+import {isHash} from '../util/type-checks.js';
+import type {SHA256Hash} from '../util/type-checks.js';
 
 const MessageBus = createMessageBus('VersionTree');
 

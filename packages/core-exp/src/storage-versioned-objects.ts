@@ -85,14 +85,14 @@ import {
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
 import {cloneOneObject} from './util/clone-one-object.js';
-import {mergeObjects} from './util/mergeObjects.js';
+import {mergeObjects} from './crdts/merge-objects.js';
 import {logCall} from './util/object-io-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
 import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
-import type {ChangeGraphNode} from './util/VersionTree.js';
+import type {ChangeGraphNode} from './crdts/VersionTree.js';
 import {getNthVersionMapEntry, getNthVersionMapHash} from './version-map-query.js';
 import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 

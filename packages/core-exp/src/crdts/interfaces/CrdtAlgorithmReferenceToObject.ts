@@ -1,7 +1,7 @@
 import type {OneObjectTypeNames} from '../../recipes.js';
 import type {SHA256Hash} from '../../util/type-checks.js';
-import type {VersionTree} from '../../util/VersionTree.js';
-import type {ChildVersionTree} from '../../util/VersionTree.js';
+import type {VersionTree} from '../VersionTree.js';
+import type {ChildVersionTree} from '../VersionTree.js';
 import type {CrdtAlgorithm} from './CrdtAlgorithm.js';
 import type {HashAndObject} from './HashAndObj.js';
 import type {Transformation} from './Transformation.js';

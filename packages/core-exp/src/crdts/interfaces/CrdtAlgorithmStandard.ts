@@ -1,7 +1,7 @@
 import type {BLOB, CLOB, ValueType} from '../../recipes.js';
 import type {OneObjectTypes} from '../../recipes.js';
 import type {SHA256Hash, SHA256IdHash} from '../../util/type-checks.js';
-import type {ChildVersionTree} from '../../util/VersionTree.js';
+import type {ChildVersionTree} from '../VersionTree.js';
 import type {CrdtAlgorithm} from './CrdtAlgorithm.js';
 import type {Transformation} from './Transformation.js';
 

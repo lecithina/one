@@ -20,8 +20,8 @@ import {storeUnversionedObject} from '../storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../storage-versioned-objects.js';
 import {storeVersionedObject, storeVersionedObjectNoMerge} from '../storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
-import type {ChildVersionTree} from './VersionTree.js';
-import type {VersionTree} from './VersionTree.js';
+import type {ChildVersionTree} from '../crdts/VersionTree.js';
+import type {VersionTree} from '../crdts/VersionTree.js';
 
 type PromiseOrNot<T> = T | Promise<T>;
 

@@ -1,5 +1,5 @@
-import type {ChangeGraphNode} from '../../util/VersionTree.js';
-import type {ChildVersionTree} from '../../util/VersionTree.js';
+import type {ChangeGraphNode} from '../VersionTree.js';
+import type {ChildVersionTree} from '../VersionTree.js';
 import {
     CrdtAlgorithmOptionalValue,
     type OptionalValueMergeResult

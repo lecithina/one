@@ -1,14 +1,14 @@
-import {isOptionalValueCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
-import {isReferenceToObjectCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
-import {isStandardCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmStandard.js';
-import type {OneDataTypes} from '../crdts/interfaces/CrdtAlgorithmStandard.js';
-import type {Transformation} from '../crdts/interfaces/Transformation.js';
+import {isOptionalValueCrdtAlgorithm} from './interfaces/CrdtAlgorithmOptionalValue.js';
+import {isReferenceToObjectCrdtAlgorithm} from './interfaces/CrdtAlgorithmReferenceToObject.js';
+import {isStandardCrdtAlgorithm} from './interfaces/CrdtAlgorithmStandard.js';
+import type {OneDataTypes} from './interfaces/CrdtAlgorithmStandard.js';
+import type {Transformation} from './interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import type {OneObjectTypes} from '../recipes.js';
-import {makeSparseArray, sparseMap} from './array.js';
-import type {CbArgs, IterationStrategy} from './iterate-objects.js';
-import {iterateObjects} from './iterate-objects.js';
-import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+import {makeSparseArray, sparseMap} from '../util/array.js';
+import type {CbArgs, IterationStrategy} from '../util/iterate-objects.js';
+import {iterateObjects} from '../util/iterate-objects.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
 
 const MessageBus = createMessageBus('diffObjects');
 
