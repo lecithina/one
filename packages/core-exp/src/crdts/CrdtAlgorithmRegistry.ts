@@ -27,20 +27,20 @@ const defaultCrdtAlgorithms = new Map<CrdtTypes, string>([
     ['stringifiable', 'Register']
 ]);
 
-const crdtAlgorithms: CrdtAlgorithm[] = [
-    new CrdtOptionalValue(),
-    new CrdtReferenceToObj(),
-    new CrdtRegister(),
-    new CrdtSet(),
-    new CrdtAlgorithmNotAvailable()
-];
+const crdtAlgorithms = new Map<string, CrdtAlgorithm>();
+
+registerCrdtAlgorithm(new CrdtOptionalValue());
+registerCrdtAlgorithm(new CrdtReferenceToObj());
+registerCrdtAlgorithm(new CrdtRegister());
+registerCrdtAlgorithm(new CrdtSet());
+registerCrdtAlgorithm(new CrdtAlgorithmNotAvailable());
 
 export function registerCrdtAlgorithm(algorithm: CrdtAlgorithm): void {
-    crdtAlgorithms.push(algorithm);
+    crdtAlgorithms.set(algorithm.id, algorithm);
 }
 
 export function getCrdtAlgorithm(id: string): CrdtAlgorithm {
-    const algo = crdtAlgorithms.find(a => a.id === id);
+    const algo = crdtAlgorithms.get(id);
 
     if (algo === undefined) {
         throw new Error(`Crdt algorithm with id '${id}' does not exist.`);
