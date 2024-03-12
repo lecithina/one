@@ -10,7 +10,7 @@ import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject, getCurrentVersionAndHead} from '../lib/storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import type {OneVersionedObjectTypes, Recipe, VersionHead, VersionNode} from '../lib/recipes.js';
-import {getChild, VersionTree} from '../lib/util/VersionTree.js';
+import {getChild, VersionTree} from '../lib/crdts/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
 
@@ -238,7 +238,7 @@ async function dumpTree(
     console.log(result);
 }
 
-describe('CRDT sychronous test suite', () => {
+describe('Versioned object test suite', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
