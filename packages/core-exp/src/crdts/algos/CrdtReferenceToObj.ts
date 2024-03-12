@@ -1,4 +1,4 @@
-import type {ChangeGraphNode, ChildVersionTree} from '../../util/VersionTree.js';
+import type {ChangeGraphNode, ChildVersionTree} from '../VersionTree.js';
 import type {SHA256Hash} from '../../util/type-checks.js';
 import {
     CrdtAlgorithmReferenceToObject,

@@ -1,19 +1,16 @@
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
-import {isOptionalValueCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
-import type {OptionalValueMergeResult} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
-import {isReferenceToObjectCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
-import type {ReferenceToObjectMergeResult} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
-import {
-    isStandardCrdtAlgorithm,
-    type OneDataTypes
-} from '../crdts/interfaces/CrdtAlgorithmStandard.js';
+import {isOptionalValueCrdtAlgorithm} from './interfaces/CrdtAlgorithmOptionalValue.js';
+import type {OptionalValueMergeResult} from './interfaces/CrdtAlgorithmOptionalValue.js';
+import {isReferenceToObjectCrdtAlgorithm} from './interfaces/CrdtAlgorithmReferenceToObject.js';
+import type {ReferenceToObjectMergeResult} from './interfaces/CrdtAlgorithmReferenceToObject.js';
+import {isStandardCrdtAlgorithm, type OneDataTypes} from './interfaces/CrdtAlgorithmStandard.js';
 import {createMessageBus} from '../message-bus.js';
 import type {OneVersionedObjectTypeNames, VersionNode} from '../recipes.js';
 import type {VersionedObjectResult} from '../storage-versioned-objects.js';
-import type {CbArgs} from './iterate-objects-merge.js';
-import {iterateObjectsMerge} from './iterate-objects-merge.js';
-import {calculateIdHashOfObj} from './object.js';
-import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
+import type {CbArgs} from '../util/iterate-objects-merge.js';
+import {iterateObjectsMerge} from '../util/iterate-objects-merge.js';
+import {calculateIdHashOfObj} from '../util/object.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
 import {VersionTree} from './VersionTree.js';
 
 const MessageBus = createMessageBus('mergeObjects');

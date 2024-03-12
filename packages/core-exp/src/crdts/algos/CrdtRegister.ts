@@ -1,7 +1,7 @@
 import {convertValueByType} from '../../object-to-microdata.js';
 import type {ValueType} from '../../recipes.js';
 import {arrayMax} from '../../util/array.js';
-import type {ChangeGraphNode, ChildVersionTree} from '../../util/VersionTree.js';
+import type {ChangeGraphNode, ChildVersionTree} from '../VersionTree.js';
 import {CrdtAlgorithmStandard, type OneDataTypes} from '../interfaces/CrdtAlgorithmStandard.js';
 import type {Transformation} from '../interfaces/Transformation.js';
 
