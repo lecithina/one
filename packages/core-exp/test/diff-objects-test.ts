@@ -6,7 +6,7 @@
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {startLogger} from '../lib/logger.js';
-import {diffObjects} from '../lib/util/diffObjects.js';
+import {diffObjects} from '../lib/crdts/diff-objects.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import type {Recipe, VersionNode} from '../lib/recipes.js';
 
@@ -74,7 +74,7 @@ const TestDiff$OptionalRecipe: Recipe = {
 
 const CRDT_TEST_RECIPES: Recipe[] = [TestDiff$OptionalRecipe];
 
-describe('CRDT sychronous test suite', () => {
+describe('Diff object test suite', () => {
     before(async () => {
         await StorageTestInit.init({initialRecipes: CRDT_TEST_RECIPES});
     });
