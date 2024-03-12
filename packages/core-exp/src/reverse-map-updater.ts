@@ -203,25 +203,19 @@ export async function reverseMapUpdater(
     obj: Readonly<OneObjectTypes>,
     writeResult: FileCreation<OneObjectTypes>
 ): Promise<void> {
-    console.log('RevMap', obj);
-
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // If the object already exists then so do the reverse map entries
-        console.log('RevMap - E1');
         return;
     }
 
     const rvMapEnabledProps = enabledRvMapTypes.get(obj.$type$);
 
     if (rvMapEnabledProps === undefined) {
-        console.log('RevMap - E2');
         // Reverse maps are not enabled for this ONE object type
         return;
     }
 
     const allLinks = determineChildrenWithMetadataSync(obj);
-
-    console.log('RevMap links', rvMapEnabledProps, allLinks);
 
     await Promise.all(
         allLinks
@@ -235,7 +229,6 @@ export async function reverseMapUpdater(
             })
             .map(async ({hash}) => {
                 const mapName = hash + '.Object.' + obj.$type$;
-                console.log('RevMap map', mapName);
 
                 // Yes - the return value is not used.
                 await serializeWithType(
@@ -249,7 +242,6 @@ export async function reverseMapUpdater(
                 );
             })
     );
-    console.log('RevMap - E3');
 }
 
 /**
@@ -278,25 +270,19 @@ export async function reverseMapUpdaterForIdObject(
     obj: Readonly<OneIdObjectTypes>,
     writeResult: IdFileCreation<OneVersionedObjectTypes | OneIdObjectTypes>
 ): Promise<void> {
-    console.log('RevMapForId', obj.$type$);
-
     if (writeResult.status === CREATION_STATUS.EXISTS) {
         // If the object already exists then so do the reverse map entries
-        console.log('RevMapForId - E1');
         return;
     }
 
     const rvMapEnabledProps = enabledRvMapTypesForIdObjects.get(obj.$type$);
 
     if (rvMapEnabledProps === undefined) {
-        console.log('RevMapForId - E2');
         // Reverse maps are not enabled for this ONE object type
         return;
     }
 
     const allLinks = determineChildrenForIdObjectWithMetadataSync(obj);
-
-    console.log('RevMapForId links', rvMapEnabledProps, allLinks);
 
     await Promise.all(
         allLinks
@@ -310,7 +296,6 @@ export async function reverseMapUpdaterForIdObject(
             })
             .map(async ({hash}) => {
                 const mapName = hash + '.IdObject.' + obj.$type$;
-                console.log('RevMapForId map', mapName);
 
                 // Yes - the return value is not used.
                 await serializeWithType(
@@ -324,6 +309,4 @@ export async function reverseMapUpdaterForIdObject(
                 );
             })
     );
-
-    console.log('RevMapForId - E3');
 }
