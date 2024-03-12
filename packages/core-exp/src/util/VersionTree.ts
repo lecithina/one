@@ -1,5 +1,5 @@
 /* eslint-disable no-await-in-loop */
-import type {Transformation} from '../algos/CrdtAlgorithm.js';
+import type {Transformation} from '../crdts/interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
 import type {OneObjectTypeNames, RecipeRule, ValueType} from '../recipes.js';

@@ -1,9 +1,8 @@
-import {
-    isOptionalValueCrdtAlgorithm,
-    isReferenceToObjectCrdtAlgorithm,
-    isStandardCrdtAlgorithm
-} from '../algos/CrdtAlgorithm.js';
-import type {Transformation, OneDataTypes} from '../algos/CrdtAlgorithm.js';
+import {isOptionalValueCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
+import {isReferenceToObjectCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
+import {isStandardCrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithmStandard.js';
+import type {OneDataTypes} from '../crdts/interfaces/CrdtAlgorithmStandard.js';
+import type {Transformation} from '../crdts/interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import type {OneObjectTypes} from '../recipes.js';
 import {makeSparseArray, sparseMap} from './array.js';
@@ -45,7 +44,7 @@ export async function diffObjects<T extends OneObjectTypes>(
         }
     }
 
-    function standardDiff<A extends OneDataTypes>(args: CbArgs<A>): IterationStrategy {
+    async function standardDiff<A extends OneDataTypes>(args: CbArgs<A>): Promise<void> {
         MessageBus.send(
             'debug',
             `diff ${args.path} [${args.valueType.type}] with algorithm ${args.crdtAlgorithm.id}`
@@ -60,14 +59,14 @@ export async function diffObjects<T extends OneObjectTypes>(
         appendDiff(
             args.path.concat('#', args.crdtAlgorithm.id),
             0 in args.values
-                ? args.crdtAlgorithm.diff(args.values[0], args.values[1], args.valueType)
-                : args.crdtAlgorithm.initialDiff(args.values[1], args.valueType)
+                ? await args.crdtAlgorithm.diff(args.values[0], args.values[1], args.valueType)
+                : await args.crdtAlgorithm.initialDiff(args.values[1], args.valueType)
         );
-
-        return 'off';
     }
 
-    function optionalValueDiff(args: CbArgs<unknown> & {optional?: boolean}): IterationStrategy {
+    async function optionalValueDiff(
+        args: CbArgs<unknown> & {optional?: boolean}
+    ): Promise<IterationStrategy> {
         // Optional is only set for objectProperties, mapEntries are always optional
         const optional = args.optional === undefined ? true : args.optional;
 
@@ -86,8 +85,8 @@ export async function diffObjects<T extends OneObjectTypes>(
             appendDiff(
                 args.path.concat('#', args.crdtAlgorithm.id),
                 0 in args.values
-                    ? args.crdtAlgorithm.diff(args.values[0], args.values[1])
-                    : args.crdtAlgorithm.initialDiff(args.values[1])
+                    ? await args.crdtAlgorithm.diff(args.values[0], args.values[1])
+                    : await args.crdtAlgorithm.initialDiff(args.values[1])
             );
 
             if (args.values[1] === undefined) {
@@ -107,7 +106,7 @@ export async function diffObjects<T extends OneObjectTypes>(
             integer: standardDiff,
             number: standardDiff,
             boolean: standardDiff,
-            referenceToObj(args): IterationStrategy {
+            async referenceToObj(args): Promise<IterationStrategy> {
                 MessageBus.send(
                     'debug',
                     `diff ${args.path} [referenceToObj] with algorithm ${args.crdtAlgorithm.id}`
@@ -124,8 +123,8 @@ export async function diffObjects<T extends OneObjectTypes>(
                     appendDiff(
                         args.path.concat('#', args.crdtAlgorithm.id),
                         0 in values
-                            ? args.crdtAlgorithm.diff(values[0], values[1])
-                            : args.crdtAlgorithm.initialDiff(values[1])
+                            ? await args.crdtAlgorithm.diff(values[0], values[1])
+                            : await args.crdtAlgorithm.initialDiff(values[1])
                     );
 
                     return 'parallel';
@@ -133,12 +132,12 @@ export async function diffObjects<T extends OneObjectTypes>(
                     appendDiff(
                         args.path.concat('#', args.crdtAlgorithm.id),
                         0 in args.values
-                            ? args.crdtAlgorithm.diff(
+                            ? await args.crdtAlgorithm.diff(
                                   args.values[0],
                                   args.values[1],
                                   args.valueType
                               )
-                            : args.crdtAlgorithm.initialDiff(args.values[1], args.valueType)
+                            : await args.crdtAlgorithm.initialDiff(args.values[1], args.valueType)
                     );
 
                     return 'off';
@@ -158,7 +157,15 @@ export async function diffObjects<T extends OneObjectTypes>(
             objectProperty: optionalValueDiff,
             stringifiable: standardDiff
         },
-        {iterateChildObjects: true, iterateChildIdObjects: false}
+        {
+            iterateChildObjects: true,
+            iterateChildIdObjects: false,
+            defaultIterationStrategies: {
+                bagValues: 'off',
+                arrayValues: 'off',
+                setValues: 'off'
+            }
+        }
     );
 
     MessageBus.send('log', `diff objects of type ${obj2.$type$} done`, [...diffMap]);

@@ -1,7 +1,10 @@
-import type {ChangeGraphNode} from '../util/VersionTree.js';
-import type {ChildVersionTree} from '../util/VersionTree.js';
-import {CrdtAlgorithmOptionalValue} from './CrdtAlgorithm.js';
-import type {Transformation, OptionalValueMergeResult} from './CrdtAlgorithm.js';
+import type {ChangeGraphNode} from '../../util/VersionTree.js';
+import type {ChildVersionTree} from '../../util/VersionTree.js';
+import {
+    CrdtAlgorithmOptionalValue,
+    type OptionalValueMergeResult
+} from '../interfaces/CrdtAlgorithmOptionalValue.js';
+import type {Transformation} from '../interfaces/Transformation.js';
 
 export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
     readonly id = 'OptionalValue';

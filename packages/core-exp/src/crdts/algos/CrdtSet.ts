@@ -1,9 +1,9 @@
-import {convertValueByType} from '../object-to-microdata.js';
-import type {ArrayValue, BagValue, SetValue, ValueType} from '../recipes.js';
-import type {ChangeGraphNode} from '../util/VersionTree.js';
-import type {ChildVersionTree} from '../util/VersionTree.js';
-import {CrdtAlgorithmStandard} from './CrdtAlgorithm.js';
-import type {Transformation, OneDataTypes} from './CrdtAlgorithm.js';
+import {convertValueByType} from '../../object-to-microdata.js';
+import type {ArrayValue, BagValue, SetValue, ValueType} from '../../recipes.js';
+import type {ChangeGraphNode} from '../../util/VersionTree.js';
+import type {ChildVersionTree} from '../../util/VersionTree.js';
+import {CrdtAlgorithmStandard, type OneDataTypes} from '../interfaces/CrdtAlgorithmStandard.js';
+import type {Transformation} from '../interfaces/Transformation.js';
 
 interface SetTransformation {
     op: 'add' | 'remove' | 'keep';
