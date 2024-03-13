@@ -1,6 +1,6 @@
 /* eslint-disable no-await-in-loop,@typescript-eslint/no-for-in-array */
 import type {CrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithm.js';
-import {getCrdtAlgorithmOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
+import {getCrdtAlgorithmFromConfigOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
 import {getRecipe, resolveRuleInheritance} from '../object-recipes.js';
 import type {
     ArrayValue,
@@ -242,7 +242,7 @@ function iterateRecipeValue(
         values: values,
         valueType: recipeValue,
         path,
-        crdtAlgorithm: getCrdtAlgorithmOrDefault(p.crdtConfig.get(path), recipeValue.type),
+        crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(p.crdtConfig, path, recipeValue.type),
         setValue
     };
 
@@ -327,7 +327,11 @@ function iterateReferenceToObjectValue(
             values: hashes,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj'),
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                params.crdtConfig,
+                path,
+                'referenceToObj'
+            ),
             setValue
         });
 }
@@ -345,7 +349,11 @@ function iterateReferenceToIdValue(
             values: hashes,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToId'),
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                params.crdtConfig,
+                path,
+                'referenceToId'
+            ),
             setValue
         });
 }
@@ -364,7 +372,7 @@ function iterateObjectValue(
             values: objs,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object'),
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'object'),
             setValue
         });
 
@@ -384,8 +392,9 @@ function iterateObjectValue(
                 values: values,
                 valueType: itemtype,
                 path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
-                crdtAlgorithm: getCrdtAlgorithmOrDefault(
-                    params.crdtConfig.get(path),
+                crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                    params.crdtConfig,
+                    path,
                     'objectProperty'
                 ),
                 rule: rule,
@@ -446,7 +455,7 @@ function iterateMapValue(
             values: maps,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map'),
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'map'),
             setValue
         });
 
@@ -473,7 +482,11 @@ function iterateMapValue(
                 values,
                 valueType: recipeValue.value,
                 path: keyPath,
-                crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'mapEntry'),
+                crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                    params.crdtConfig,
+                    path,
+                    'mapEntry'
+                ),
                 setValue: (i: number, value: unknown) => {
                     if (value === undefined) {
                         maps[i].delete(key);
@@ -572,7 +585,7 @@ function iterateBagValue(
             values: bags,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'bag'),
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'bag'),
             setValue
         });
 
@@ -610,7 +623,7 @@ function iterateArrayValue(
             values: arrays,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'array'),
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'array'),
             setValue
         });
 
@@ -648,7 +661,7 @@ function iterateSetValue(
             values: sets,
             valueType: recipeValue,
             path,
-            crdtAlgorithm: getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'set'),
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'set'),
             setValue
         });
 

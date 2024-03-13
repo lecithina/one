@@ -8,6 +8,8 @@ import {CrdtAlgorithmNotAvailable} from './interfaces/CrdtAlgorithmNotAvailable.
 
 export type CrdtTypes = ValueType['type'] | 'mapEntry' | 'objectProperty';
 
+// #### Default crdt algorithm ids ####
+
 const defaultCrdtAlgorithms = new Map<CrdtTypes, string>([
     ['string', 'Register'],
     ['integer', 'Register'],
@@ -26,6 +28,18 @@ const defaultCrdtAlgorithms = new Map<CrdtTypes, string>([
     ['objectProperty', 'OptionalValue'],
     ['stringifiable', 'Register']
 ]);
+
+export function getDefaultCrdtAlgorithmId(type: CrdtTypes): string {
+    const algoId = defaultCrdtAlgorithms.get(type);
+
+    if (algoId === undefined) {
+        throw new Error(`Default algorithm for type ${type} does not exist.`);
+    }
+
+    return algoId;
+}
+
+// #### Algorithm management ####
 
 const crdtAlgorithms = new Map<string, CrdtAlgorithm>();
 
@@ -49,20 +63,91 @@ export function getCrdtAlgorithm(id: string): CrdtAlgorithm {
     return algo;
 }
 
-export function getDefaultCrdtAlgorithmId(type: CrdtTypes): string {
-    const algoId = defaultCrdtAlgorithms.get(type);
-
-    if (algoId === undefined) {
-        throw new Error(`Default algorithm for type ${type} does not exist.`);
-    }
-
-    return algoId;
-}
-
 export function getDefaultCrdtAlgorithm(type: CrdtTypes): CrdtAlgorithm {
     return getCrdtAlgorithm(getDefaultCrdtAlgorithmId(type));
 }
 
-export function getCrdtAlgorithmOrDefault(id: string | undefined, type: CrdtTypes): CrdtAlgorithm {
-    return getCrdtAlgorithm(id || getDefaultCrdtAlgorithmId(type));
+// #### Algorithm configuration management (part of recipes) ####
+
+export function getCrdtAlgorithmFromConfigOrDefault(
+    crdtConfig: Map<string, string>,
+    path: string,
+    type: CrdtTypes
+): CrdtAlgorithm {
+    return getCrdtAlgorithm(getCrdtAlgorithmIdFromConfigOrDefault(crdtConfig, path, type));
+}
+
+export function getCrdtAlgorithmIdFromConfigOrDefault(
+    crdtConfig: Map<string, string>,
+    path: string,
+    type: CrdtTypes
+): string {
+    // Check for algorithm for exact path and a specific type
+    let algoId = crdtConfig.get(`${path}#${type}`);
+
+    if (algoId !== undefined) {
+        return algoId;
+    }
+
+    // Check for algorithm for exact path
+    algoId = crdtConfig.get(path);
+
+    if (algoId !== undefined) {
+        return algoId;
+    }
+
+    // Find paths with placeholders
+    const pathElems = path.split('.');
+
+    let maxMatchingKey: string = '';
+    let maxMatchingPrio: number = 0;
+
+    for (const keyPath of crdtConfig.keys()) {
+        const keyPathElems = keyPath.split('.');
+
+        // Path does not match if the size is different
+        if (keyPathElems.length !== pathElems.length) {
+            continue;
+        }
+
+        // Compare all elements
+        for (let i = 0; i < keyPathElems.length; ++i) {
+            // Last level needs special check
+            if (i === keyPathElems.length - 1) {
+                let currPrio = 0;
+
+                if (keyPathElems[i] === `${pathElems[i]}#${type}`) {
+                    currPrio = 4;
+                } else if (keyPathElems[i] === `*#${type}`) {
+                    currPrio = 3;
+                } else if (keyPathElems[i] === pathElems[i]) {
+                    currPrio = 2;
+                } else if (keyPathElems[i] === '*') {
+                    currPrio = 1;
+                }
+
+                if (maxMatchingPrio < currPrio) {
+                    maxMatchingPrio = currPrio;
+                    maxMatchingKey = keyPath;
+                }
+            }
+
+            // Test of this level matched - continue to next level
+            else if (keyPathElems[i] === '*' || keyPathElems[i] === pathElems[i]) {
+                continue;
+            }
+
+            break;
+        }
+    }
+
+    if (maxMatchingPrio > 0) {
+        algoId = crdtConfig.get(maxMatchingKey);
+
+        if (algoId !== undefined) {
+            return algoId;
+        }
+    }
+
+    return getDefaultCrdtAlgorithmId(type);
 }

@@ -1,7 +1,7 @@
 /* eslint-disable no-console,no-await-in-loop */
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import type {CrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithm.js';
-import {getCrdtAlgorithmOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
+import {getCrdtAlgorithmFromConfigOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
 import type {OptionalValueMergeResult} from '../crdts/interfaces/CrdtAlgorithmOptionalValue.js';
 import type {ReferenceToObjectMergeResult} from '../crdts/interfaces/CrdtAlgorithmReferenceToObject.js';
 import type {Transformation} from '../crdts/interfaces/Transformation.js';
@@ -87,7 +87,11 @@ async function iterateRecipeValueMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<unknown> {
-    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), recipeValue.type);
+    const crdtAlgorithm = getCrdtAlgorithmFromConfigOrDefault(
+        params.crdtConfig,
+        path,
+        recipeValue.type
+    );
 
     const cbArgs: CbArgs<unknown> = {
         path,
@@ -144,7 +148,11 @@ async function iterateReferenceToObjectMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<SHA256Hash> {
-    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'referenceToObj');
+    const crdtAlgorithm = getCrdtAlgorithmFromConfigOrDefault(
+        params.crdtConfig,
+        path,
+        'referenceToObj'
+    );
 
     const result = await cb.referenceToObj({
         path,
@@ -184,7 +192,8 @@ async function iterateObjectMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<Record<string, unknown>> {
-    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'object');
+    const crdtAlgorithm = getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'object');
+
     const childTree = await params.tree.createTreeForSubPath<Record<string, unknown>>(
         `${path}#${crdtAlgorithm.id}`
     );
@@ -218,8 +227,9 @@ async function iterateObjectMerge(
 
         const subPath = path === '' ? rule.itemprop : path.concat('.', rule.itemprop);
 
-        const crdtAlgorithmProp = getCrdtAlgorithmOrDefault(
-            params.crdtConfig.get(subPath),
+        const crdtAlgorithmProp = getCrdtAlgorithmFromConfigOrDefault(
+            params.crdtConfig,
+            path,
             'objectProperty'
         );
 
@@ -259,7 +269,7 @@ async function iterateMapMerge(
     cb: MergeCallbacks,
     params: Params
 ): Promise<Map<string, unknown>> {
-    const crdtAlgorithm = getCrdtAlgorithmOrDefault(params.crdtConfig.get(path), 'map');
+    const crdtAlgorithm = getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'map');
     const childTree = await params.tree.createTreeForSubPath<Map<string, unknown>>(
         `${path}#${crdtAlgorithm.id}`
     );
@@ -284,8 +294,9 @@ async function iterateMapMerge(
     for (const key of changedKeys) {
         const subPath = path === '' ? key : path.concat('.', key);
 
-        const crdtAlgorithmElem = getCrdtAlgorithmOrDefault(
-            params.crdtConfig.get(subPath),
+        const crdtAlgorithmElem = getCrdtAlgorithmFromConfigOrDefault(
+            params.crdtConfig,
+            path,
             'mapEntry'
         );
 
