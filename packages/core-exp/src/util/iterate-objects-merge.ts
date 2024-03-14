@@ -229,7 +229,7 @@ async function iterateObjectMerge(
 
         const crdtAlgorithmProp = getCrdtAlgorithmFromConfigOrDefault(
             params.crdtConfig,
-            path,
+            subPath,
             'objectProperty'
         );
 
@@ -296,7 +296,7 @@ async function iterateMapMerge(
 
         const crdtAlgorithmElem = getCrdtAlgorithmFromConfigOrDefault(
             params.crdtConfig,
-            path,
+            subPath,
             'mapEntry'
         );
 

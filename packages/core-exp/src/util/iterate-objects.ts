@@ -521,7 +521,7 @@ async function iterateObjectValue(
                 path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
                 crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
                     params.crdtConfig,
-                    path,
+                    propPath,
                     'objectProperty'
                 ),
                 rule: rule,
@@ -611,7 +611,7 @@ async function iterateMapValue(
                 path: keyPath,
                 crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
                     params.crdtConfig,
-                    path,
+                    keyPath,
                     'mapEntry'
                 ),
                 setValue: (i: number, value: unknown) => {

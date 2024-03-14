@@ -65,6 +65,8 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
     protected secondMergeNodeP: GraphNodeNoEmpty<T, DiffT>;
     readonly path: string;
     readonly parentVersionTree: VersionTree;
+
+    // Nodes are sorted by depth in tree (descending order)
     protected nodes: Array<GraphNode<T, DiffT>>;
     protected hashToNodeIndex: Map<SHA256Hash | 'empty', number>;
 
@@ -613,11 +615,31 @@ export class VersionTree extends ChildVersionTree {
         super(firstMergeNode, secondMergeNode, '');
     }
 
-    createNewTreeWithNewCommonHistory(newCommonHistoryNode: GraphNode): VersionTree {
+    createNewTreeWithNewCommonHistory<T, DiffT>(
+        newCommonHistoryNode: GraphNode<T, DiffT>
+    ): VersionTree {
+        return this.createNewTreeWithNewCommonHistoryNodes([newCommonHistoryNode]);
+    }
+
+    createNewTreeWithNewCommonHistoryNodes<T, DiffT>(
+        newCommonHistoryNodes: Array<GraphNode<T, DiffT>>
+    ): VersionTree {
         const newNodes: GraphNode[] = [];
         const hashToNodeIndex: Map<SHA256Hash | 'empty', number> = new Map();
         const visitedNodeIndexes = new Set();
-        const unprocessedSuccessors = [this.nodeIndexByNode(newCommonHistoryNode)];
+        const unprocessedSuccessors = newCommonHistoryNodes.map(newCommonHistoryNode => {
+            const i = this.nodeIndexByHash(
+                newCommonHistoryNode.type === 'empty' ? 'empty' : newCommonHistoryNode.hash
+            );
+
+            if (i === undefined) {
+                throw new Error('Supplied node is not part of this version tree.');
+            }
+
+            return i;
+        });
+
+        unprocessedSuccessors.sort((a, b) => b - a);
 
         while (unprocessedSuccessors.length > 0) {
             const successor = unprocessedSuccessors.shift();
@@ -656,6 +678,10 @@ export class VersionTree extends ChildVersionTree {
                 };
                 const newNodeIndex = newNodes.length;
 
+                // Iterate over old predecessors and check if they have been visited
+                // If visited add the predecessor to the new merge node.
+                // If not they are not on a path to the common history => ignore
+                // Also add the node as successor to the found predecessor
                 for (const predecessor of currentNode.predecessors) {
                     const predecessorNode = this.node(predecessor);
 
@@ -707,9 +733,12 @@ export class VersionTree extends ChildVersionTree {
             unprocessedSuccessors.sort((a, b) => b - a);
         }
 
-        // Nodes ar sorted in the wrong order, because we iterated from past to present
+        //  #### Nodes are sorted in the wrong order (ascending according to depth) ####
+
+        // Step 1: Reverse the nodes array
         newNodes.reverse();
 
+        // Step 2: Reverse the predecessor and successor indices
         for (const node of newNodes) {
             node.successors = node.successors.map(i => newNodes.length - 1 - i);
 
@@ -724,9 +753,12 @@ export class VersionTree extends ChildVersionTree {
             }
         }
 
+        // Step 2: Reverse the hash to index map
         for (const [key, value] of hashToNodeIndex.entries()) {
             hashToNodeIndex.set(key, newNodes.length - 1 - value);
         }
+
+        // #### Find the new first and second merge nodes ####
 
         const mergeNodes = [];
 
@@ -771,6 +803,65 @@ export class VersionTree extends ChildVersionTree {
             firstMergeNode = mergeNodes[0];
             secondMergeNode = mergeNodes[0];
         }
+
+        // #### Check if a single common history exists ####
+
+        const commonHistoryNodes = [];
+
+        for (let i = 0; i < newNodes.length; ++i) {
+            const node = newNodes[i];
+
+            if (
+                (node.type === 'change' && node.predecessor === undefined) ||
+                (node.type === 'merge' && node.predecessors.length === 0)
+            ) {
+                commonHistoryNodes.push({node, index: i});
+            }
+        }
+
+        if (commonHistoryNodes.length === 0) {
+            throw new Error('Every tree must have at least one common history element');
+        } else if (commonHistoryNodes.length === 1) {
+            if (hashToNodeIndex.get(commonHistoryNodes[0].node.hash) !== newNodes.length - 1) {
+                throw new Error(
+                    'The common history of a version tree needs to be the last element'
+                );
+            }
+        } else {
+            let emptyNode: EmptyGraphNode;
+            const lastNode = newNodes[newNodes.length - 1];
+
+            if (lastNode.type === 'empty') {
+                // This case should never happen, but just in case it does ... we handle it
+                MessageBus.send(
+                    'altert',
+                    'A case happened that was unexpected: empty node found as common history'
+                );
+                emptyNode = lastNode;
+                emptyNode.successors = [
+                    ...new Set(emptyNode.successors.concat(commonHistoryNodes.map(n => n.index)))
+                ];
+            } else {
+                emptyNode = {
+                    type: 'empty',
+                    successors: commonHistoryNodes.map(n => n.index),
+                    depth: -1
+                };
+                newNodes.push(emptyNode);
+            }
+
+            const emptyNodeIndex = newNodes.length - 1;
+
+            for (const commonHistoryNode of commonHistoryNodes) {
+                if (commonHistoryNode.node.type === 'merge') {
+                    commonHistoryNode.node.predecessors = [emptyNodeIndex];
+                } else {
+                    commonHistoryNode.node.predecessor = emptyNodeIndex;
+                }
+            }
+        }
+
+        // #### Create the new tree ####
 
         const newTree = new VersionTree(firstMergeNode, secondMergeNode);
         newTree.nodes = newNodes;
@@ -1149,6 +1240,11 @@ class GraphNodeDepthPriorityQueue {
         }
     }
 
+    /**
+     * Get the node with the highes depth.
+     *
+     * @returns {GraphNode}
+     */
     pop(): GraphNode {
         let maxDepth = Number.MIN_SAFE_INTEGER;
         let maxDepthNode: GraphNode | undefined = undefined;
