@@ -1,3 +1,4 @@
+import {createMessageBus} from '../../message-bus.js';
 import type {ChangeGraphNode} from '../VersionTree.js';
 import type {ChildVersionTree} from '../VersionTree.js';
 import {
@@ -5,6 +6,8 @@ import {
     type OptionalValueMergeResult
 } from '../interfaces/CrdtAlgorithmOptionalValue.js';
 import type {Transformation} from '../interfaces/Transformation.js';
+
+const MessageBus = createMessageBus('CrdtOptionalValue');
 
 export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
     readonly id = 'OptionalValue';
@@ -31,103 +34,42 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
 
     merge(tree: ChildVersionTree<unknown, Transformation[]>): OptionalValueMergeResult {
         const hasTransformation = (node: ChangeGraphNode<unknown, Transformation[]>): boolean => {
-            return node.predecessorDiff.filter(t => t.op === 'set' || t.op === 'delete').length > 0;
+            return node.predecessorDiff.some(t => t.op === 'set' || t.op === 'delete');
         };
 
-        // Follow all branches from the merge nodes, until a node with a transition was found that
-        // has no succeeding transformations
-        const firstOpNode = tree.findMaximumPredecessingTopLevelNode(
+        const firstTopLevelNodes = tree.findPredecessingTopLevelNodes(
             tree.firstMergeNode,
-            hasTransformation,
-            CrdtOptionalValue.compareFn
+            hasTransformation
         );
-        const firstOpNodeHasSet =
-            firstOpNode === undefined
-                ? false
-                : firstOpNode.predecessorDiff.some(t => t.op === 'set');
-        const firstOpNodeHasDelete =
-            firstOpNode === undefined
-                ? false
-                : firstOpNode.predecessorDiff.some(t => t.op === 'delete');
 
-        const secondOpNode = tree.findMaximumPredecessingTopLevelNode(
+        const secondTopLevelNodes = tree.findPredecessingTopLevelNodes(
             tree.secondMergeNode,
-            hasTransformation,
-            CrdtOptionalValue.compareFn
+            hasTransformation
         );
-        const secondOpNodeHasSet =
-            secondOpNode === undefined
-                ? false
-                : secondOpNode.predecessorDiff.some(t => t.op === 'set');
-        const secondOpNodeHasDelete =
-            secondOpNode === undefined
-                ? false
-                : secondOpNode.predecessorDiff.some(t => t.op === 'delete');
 
-        if (firstOpNode === secondOpNode) {
-            if (firstOpNode === undefined) {
-                // This means, that no optional change happened since common history
-                if (
-                    tree.commonHistoryNode.type === 'empty' ||
-                    tree.commonHistoryNode.data === undefined
-                ) {
-                    // This means, that common history had property deleted => delete it
-                    return {
-                        action: 'delete'
-                    };
-                } else {
-                    // This means, that common history had a property value
-                    // => iterate into children to merge
-                    return {
-                        action: 'iterate',
-                        tree: tree.parentVersionTree
-                    };
-                }
-            } else if (firstOpNodeHasSet) {
-                // This means, that no optional change happened since last node with 'set'
-                // operation.
-                // => Trimming tree of information of other optional states
-                // => iterate into children to merge
-                return {
-                    action: 'iterate',
-                    tree: tree.parentVersionTree.createNewTreeWithNewCommonHistory(
-                        tree.parentVersionTree.nodeByHash(firstOpNode.hash)
-                    )
-                };
-            } else if (firstOpNodeHasDelete) {
-                // This means, that no optional change happened since last node with 'delete'
-                // operation.
-                // => delete property
-                return {
-                    action: 'delete'
-                };
-            } else {
-                throw new Error('firstOpNode has no set and no delete');
-            }
-        } else {
-            // Type optional change happened => no merge of children, just pick one of the already
-            // calculated hashes based on priority.
-            const firstWins = CrdtOptionalValue.compareFn(firstOpNode, secondOpNode) > 0;
+        // Just keep the nodes that have a 'set' operation
+        const firstTopLevelSetNodes = firstTopLevelNodes.filter(n =>
+            n.predecessorDiff.some(t => t.op === 'set')
+        );
 
-            const hasSet = firstWins ? firstOpNodeHasSet : secondOpNodeHasSet;
-            const hasDelete = firstWins ? firstOpNodeHasDelete : secondOpNodeHasDelete;
-            const data = firstWins ? tree.firstMergeNode.data : tree.secondMergeNode.data;
+        const secondTopLevelSetNodes = secondTopLevelNodes.filter(n =>
+            n.predecessorDiff.some(t => t.op === 'set')
+        );
 
-            if (hasSet) {
-                return {
-                    action: 'set',
-                    value: data
-                };
-            } else if (hasDelete) {
-                return {
-                    action: 'delete'
-                };
-            } else {
-                throw new Error(
-                    `${firstWins ? 'firstOpNode' : 'secondOpNode'} has no set and no delete`
-                );
-            }
+        const topLevelSetNodes = firstTopLevelSetNodes.concat(secondTopLevelSetNodes);
+
+        // If there are no top level set nodes , then there are only delete nodes left or none
+        // (default => undefined)
+        if (topLevelSetNodes.length === 0) {
+            return {
+                action: 'delete'
+            };
         }
+
+        return {
+            action: 'iterate',
+            tree: tree.parentVersionTree.createNewTreeWithNewCommonHistoryNodes(topLevelSetNodes)
+        };
     }
 
     static compareFn(

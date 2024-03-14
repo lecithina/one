@@ -1,4 +1,5 @@
 /* eslint-disable no-console */
+import {expect} from 'chai';
 /**
  * These CRDT tests are intended to test the synchronous use cases.
  * e.g. Some UI client fetches a CRDT object from the db and the performs multiple update calls.
@@ -43,7 +44,7 @@ interface Test$Optional {
     $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     value?: string;
-    x: Set<{a: string}>;
+    x?: Set<{a: string}>;
 }
 
 interface Test$Map {
@@ -101,7 +102,8 @@ const Test$OptionalRecipe: Recipe = {
                         }
                     ]
                 }
-            }
+            },
+            optional: true
         }
     ]
 };
@@ -245,7 +247,7 @@ describe('Versioned object test suite', () => {
 
     after(closeAndDeleteCurrentInstance);
 
-    it.skip('Initial test', async () => {
+    it('Optional test', async () => {
         const o1 = await storeVersionedObject({
             $type$: 'Test$Optional',
             id: 'id',
@@ -255,51 +257,61 @@ describe('Versioned object test suite', () => {
 
         await dumpTree(o1.idHash);
 
+        expect(o1.obj.x).not.to.be.undefined;
+        expect([...o1.obj.x!]).to.be.eql([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}]);
+
         const o2 = await storeVersionedObject({
             $type$: 'Test$Optional',
-            $versionHash$: o1.obj.$versionHash$,
             id: 'id',
             value: 'abcdefg',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
         });
 
         await dumpTree(o1.idHash);
+
+        expect(o2.obj.x).not.to.be.undefined;
+        expect([...o2.obj.x!]).to.be.eql([
+            {a: 'hello1'},
+            {a: 'hello2'},
+            {a: 'hello3'},
+            {a: 'hello4'}
+        ]);
 
         const o3 = await storeVersionedObject({
             $type$: 'Test$Optional',
-            $versionHash$: o1.obj.$versionHash$,
+            $versionHash$: o2.obj.$versionHash$,
             id: 'id',
-            value: 'abcdefg',
-            x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
+            value: 'abcdefg'
         });
 
         await dumpTree(o1.idHash);
+        expect(o3.obj.x).to.be.undefined;
 
-        const _o4 = await storeVersionedObject({
+        const o4 = await storeVersionedObject({
             $type$: 'Test$Optional',
             $versionHash$: o3.obj.$versionHash$,
             id: 'id',
             value: 'abcdefg',
-            x: new Set([{a: 'hello1'}, {a: 'hello2'}])
+            x: new Set([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}])
         });
 
         await dumpTree(o1.idHash);
 
-        const _o5 = await storeVersionedObject({
+        expect(o4.obj.x).not.to.be.undefined;
+        expect([...o4.obj.x!]).to.be.eql([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}]);
+
+        const o5 = await storeVersionedObject({
             $type$: 'Test$Optional',
-            $versionHash$: o2.obj.$versionHash$,
+            $versionHash$: o3.obj.$versionHash$,
             id: 'id',
             value: 'abcdefg',
-            x: new Set([{a: 'hello1'}, {a: 'hello2'}])
+            x: new Set([{a: 'x1'}, {a: 'x2'}, {a: 'x4'}])
         });
 
         await dumpTree(o1.idHash);
 
-        /* console.log('#### CALL MERGE ITERATOR ####');
-
-        const mergedObj = await mergeObjects(o1.obj.$versionHash$, o2.obj.$versionHash$, 'Test$Optional');
-
-        console.log('MERGED OBJECT', mergedObj);*/
+        expect(o5.obj.x).not.to.be.undefined;
+        expect([...o5.obj.x!]).to.be.eql([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}, {a: 'x4'}]);
     });
 
     it.skip('Get Child Test', async () => {
