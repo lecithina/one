@@ -1,4 +1,3 @@
-import {createMessageBus} from '../../message-bus.js';
 import type {ChangeGraphNode} from '../VersionTree.js';
 import type {ChildVersionTree} from '../VersionTree.js';
 import {
@@ -6,8 +5,6 @@ import {
     type OptionalValueMergeResult
 } from '../interfaces/CrdtAlgorithmOptionalValue.js';
 import type {Transformation} from '../interfaces/Transformation.js';
-
-const MessageBus = createMessageBus('CrdtOptionalValue');
 
 export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
     readonly id = 'OptionalValue';
