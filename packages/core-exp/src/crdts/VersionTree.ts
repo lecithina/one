@@ -1,8 +1,9 @@
 /* eslint-disable no-await-in-loop */
+import {getCurrentVersionAndHead} from '../storage-versioned-objects.js';
 import type {Transformation} from './interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
-import type {OneObjectTypeNames, RecipeRule, ValueType} from '../recipes.js';
+import type {OneObjectTypeNames, RecipeRule, ValueType, VersionHead} from '../recipes.js';
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
@@ -15,7 +16,7 @@ import {arrayMax} from '../util/array.js';
 import {diffObjects} from './diff-objects.js';
 import {isInteger, isNumber, isObject, isString} from '../util/type-checks-basic.js';
 import {isHash} from '../util/type-checks.js';
-import type {SHA256Hash} from '../util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
 
 const MessageBus = createMessageBus('VersionTree');
 
@@ -610,19 +611,21 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
     }
 }
 
-export class VersionTree extends ChildVersionTree {
-    protected constructor(firstMergeNode: GraphNode, secondMergeNode: GraphNode) {
+export class VersionTree<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> extends ChildVersionTree<T> {
+    protected constructor(firstMergeNode: GraphNode<T>, secondMergeNode: GraphNode<T>) {
         super(firstMergeNode, secondMergeNode, '');
     }
 
-    createNewTreeWithNewCommonHistory<T, DiffT>(
-        newCommonHistoryNode: GraphNode<T, DiffT>
+    createNewTreeWithNewCommonHistory<T2, DiffT>(
+        newCommonHistoryNode: GraphNode<T2, DiffT>
     ): VersionTree {
         return this.createNewTreeWithNewCommonHistoryNodes([newCommonHistoryNode]);
     }
 
-    createNewTreeWithNewCommonHistoryNodes<T, DiffT>(
-        newCommonHistoryNodes: Array<GraphNode<T, DiffT>>
+    createNewTreeWithNewCommonHistoryNodes<T2, DiffT>(
+        newCommonHistoryNodes: Array<GraphNode<T2, DiffT>>
     ): VersionTree {
         const newNodes: GraphNode[] = [];
         const hashToNodeIndex: Map<SHA256Hash | 'empty', number> = new Map();
@@ -1037,18 +1040,33 @@ export class VersionTree extends ChildVersionTree {
         }
     }
 
-    static async constructCompleteVersionTree(
-        nodeHash: SHA256Hash<VersionNode>
-    ): Promise<VersionTree> {
+    static async constructCompleteVersionTree<
+        T2 extends OneVersionedObjectTypes = OneVersionedObjectTypes
+    >(nodeHash: SHA256Hash<VersionNode>): Promise<VersionTree<T2>> {
         MessageBus.send('debug', `constructCompleteVersionTree nodeHash: ${nodeHash}`);
 
-        const node = await nodeHashToGraphNode(nodeHash);
-        const tree = new VersionTree(node, node);
+        const node = (await nodeHashToGraphNode(nodeHash)) as GraphNode<T2>;
+        const tree = new VersionTree<T2>(node, node);
 
         await VersionTree.addNodes(tree, false);
         await VersionTree.computeEdgesAndDiffs(tree);
 
         return tree;
+    }
+
+    static async constructCurrentVersionTree<
+        T2 extends Exclude<OneVersionedObjectTypes, VersionHead>
+    >(idHash: SHA256IdHash<T2>): Promise<VersionTree<T2>> {
+        const result = await getCurrentVersionAndHead(idHash);
+        return VersionTree.constructCompleteVersionTree<T2>(result.head.obj.node);
+    }
+
+    static async getCurrentVersionTreeAsString<
+        T2 extends Exclude<OneVersionedObjectTypes, VersionHead>
+    >(idHash: SHA256IdHash<T2>, omitDiff = false): Promise<string> {
+        return (await VersionTree.constructCurrentVersionTree(idHash)).getStringRepresentation(
+            omitDiff
+        );
     }
 
     static async addNodes(tree: VersionTree, stopAtCommonHistory: boolean): Promise<void> {
