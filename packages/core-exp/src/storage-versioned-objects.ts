@@ -496,105 +496,136 @@ async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes
 ): Promise<VersionedObjectResult<T>> {
     let currentHeadResult;
 
-    try {
-        currentHeadResult = await getCurrentVersionHeadByDataId(mergeDataResult.idHash);
-    } catch (_e) {
-        // EXIT CONDITION 1: If no current version exists => Set the current version to the
-        // to-merge version (catch)
-        await setCurrentVersion(mergeHeadResult, mergeDataResult);
-        return mergeDataResult;
-    }
+    const results = await serializeWithType(
+        `VersionMerge${mergeHeadResult.obj.idHash}`,
+        async (): Promise<{
+            headResult?: VersionedObjectResult<VersionHead>;
+            dataResult: VersionedObjectResult<T>;
+        }> => {
+            try {
+                currentHeadResult = await getCurrentVersionHeadByDataId(mergeDataResult.idHash);
+            } catch (_e) {
+                // EXIT CONDITION 1: If no current version exists => Set the current version to the
+                // to-merge version (catch)
+                await setCurrentVersion(mergeHeadResult, mergeDataResult);
 
-    if (mergeHeadResult.hash === currentHeadResult.hash) {
-        // EXIT CONDITION 2: to-merge and current version are the same => just return
-        return mergeDataResult;
-    }
+                return {
+                    headResult: mergeHeadResult,
+                    dataResult: mergeDataResult
+                };
+            }
 
-    const mergeHead = mergeHeadResult.obj;
-    const currentHead = currentHeadResult.obj;
+            if (mergeHeadResult.hash === currentHeadResult.hash) {
+                // EXIT CONDITION 2: to-merge and current version are the same => just return
+                return {
+                    dataResult: mergeDataResult
+                };
+            }
 
-    // Merge the head into current
-    const mergeResult = await mergeObjects(
-        currentHead.node,
-        mergeHead.node,
-        mergeDataResult.obj.$type$
+            const mergeHead = mergeHeadResult.obj;
+            const currentHead = currentHeadResult.obj;
+
+            // Merge the head into current
+            const mergeResult = await mergeObjects(
+                currentHead.node,
+                mergeHead.node,
+                mergeDataResult.obj.$type$
+            );
+
+            if (mergeResult.alreadyMerged) {
+                if (mergeResult.newHeadNodeHash === currentHead.node) {
+                    // EXIT CONDITION 3: The current version already contained the to-merge version => do nothing
+                    return {
+                        dataResult: mergeResult.result as VersionedObjectResult<T>
+                    };
+                } else {
+                    // EXIT CONDITION 4: The to-merge version already contained the current version =>
+                    // set the to-merge version as current version
+                    mergeResult.result.status = 'new';
+                    await setCurrentVersion(mergeHeadResult, mergeResult.result);
+
+                    return {
+                        headResult: mergeHeadResult,
+                        dataResult: mergeResult.result as VersionedObjectResult<T>
+                    };
+                }
+            }
+
+            // If we are here, a real merge happened and we need to calculate the new node. This can
+            // either be a new merge node, or probably one of the existing change nodes
+            const mergeHeadNode = await getObject(mergeHead.node);
+            const currentHeadNode = await getObject(currentHead.node);
+
+            // Compute the new head node children
+            const nodes = new Set([
+                ...(currentHeadNode.$type$ === 'VersionNodeChange'
+                    ? [currentHead.node as SHA256Hash<VersionNodeChange>]
+                    : currentHeadNode.nodes),
+                ...(mergeHeadNode.$type$ === 'VersionNodeChange'
+                    ? [mergeHead.node as SHA256Hash<VersionNodeChange>]
+                    : mergeHeadNode.nodes)
+            ]);
+
+            // Filter the new head node children that are also covered by another node children be being
+            // a predecessor to another one. This prevents redundant edges in the graph.
+            // Sort them, so that all instances will get the same result.
+            let remainingNodeHashes;
+            let depth;
+
+            {
+                const tree = mergeResult.tree;
+                const treeNodes = [...nodes].map(n => tree.nodeByHash(n) as ChangeGraphNode);
+                const remainingNodes = treeNodes.filter(
+                    node =>
+                        tree.findSucceedingNodes(node, n =>
+                            n.hash === node.hash ? false : nodes.has(n.hash)
+                        ).length === 0
+                );
+                remainingNodeHashes = remainingNodes.map(n => n.hash);
+                depth = Math.max(...remainingNodes.map(n => n.depth)) + 1;
+                remainingNodeHashes.sort();
+            }
+
+            // Write / compute new head node
+            let newHeadNodeHash: SHA256Hash<VersionNode>;
+
+            if (remainingNodeHashes.length > 1) {
+                newHeadNodeHash = (
+                    await storeUnversionedObject({
+                        $type$: 'VersionNodeMerge',
+                        data: mergeResult.result.hash,
+                        depth,
+                        nodes: new Set(remainingNodeHashes)
+                    })
+                ).hash;
+            } else {
+                newHeadNodeHash = remainingNodeHashes[0];
+            }
+
+            // Store the new head
+            const newHeadresult = await storeVersionedObjectNoMerge({
+                $type$: 'VersionHead',
+                idHash: mergeHead.idHash,
+                node: newHeadNodeHash
+            });
+
+            // EXIT CONDITION 5: A proper merge was done
+            await setCurrentVersion(newHeadresult, mergeResult.result);
+
+            return {
+                headResult: mergeHeadResult,
+                dataResult: mergeResult.result as VersionedObjectResult<T>
+            };
+        }
     );
 
-    if (mergeResult.alreadyMerged) {
-        if (mergeResult.newHeadNodeHash === currentHead.node) {
-            // EXIT CONDITION 3: The current version already contained the to-merge version => do nothing
-            return mergeResult.result as VersionedObjectResult<T>;
-        } else {
-            // EXIT CONDITION 4: The to-merge version already contained the current version =>
-            // set the to-merge version as current version
-            mergeDataResult.status = 'new';
-            await setCurrentVersion(mergeHeadResult, mergeDataResult);
-            return mergeDataResult;
-        }
+    // We need to do this outside of the serializeWithType!
+    if (results.headResult) {
+        versionedObjEvent.dispatch(results.headResult);
+        versionedObjEvent.dispatch(results.dataResult);
     }
 
-    // If we are here, a real merge happened and we need to calculate the new node. This can
-    // either be a new merge node, or probably one of the existing change nodes
-    const mergeHeadNode = await getObject(mergeHead.node);
-    const currentHeadNode = await getObject(currentHead.node);
-
-    // Compute the new head node children
-    const nodes = new Set([
-        ...(currentHeadNode.$type$ === 'VersionNodeChange'
-            ? [currentHead.node as SHA256Hash<VersionNodeChange>]
-            : currentHeadNode.nodes),
-        ...(mergeHeadNode.$type$ === 'VersionNodeChange'
-            ? [mergeHead.node as SHA256Hash<VersionNodeChange>]
-            : mergeHeadNode.nodes)
-    ]);
-
-    // Filter the new head node children that are also covered by another node children be being
-    // a predecessor to another one. This prevents redundant edges in the graph.
-    // Sort them, so that all instances will get the same result.
-    let remainingNodeHashes;
-    let depth;
-
-    {
-        const tree = mergeResult.tree;
-        const treeNodes = [...nodes].map(n => tree.nodeByHash(n) as ChangeGraphNode);
-        const remainingNodes = treeNodes.filter(
-            node =>
-                tree.findSucceedingNodes(node, n =>
-                    n.hash === node.hash ? false : nodes.has(n.hash)
-                ).length === 0
-        );
-        remainingNodeHashes = remainingNodes.map(n => n.hash);
-        depth = Math.max(...remainingNodes.map(n => n.depth)) + 1;
-        remainingNodeHashes.sort();
-    }
-
-    // Write / compute new head node
-    let newHeadNodeHash: SHA256Hash<VersionNode>;
-
-    if (remainingNodeHashes.length > 1) {
-        newHeadNodeHash = (
-            await storeUnversionedObject({
-                $type$: 'VersionNodeMerge',
-                data: mergeResult.result.hash,
-                depth,
-                nodes: new Set(remainingNodeHashes)
-            })
-        ).hash;
-    } else {
-        newHeadNodeHash = remainingNodeHashes[0];
-    }
-
-    // Store the new head
-    const newHeadresult = await storeVersionedObjectNoMerge({
-        $type$: 'VersionHead',
-        idHash: mergeHead.idHash,
-        node: newHeadNodeHash
-    });
-
-    // EXIT CONDITION 5: A proper merge was done
-    await setCurrentVersion(newHeadresult, mergeResult.result);
-
-    return mergeResult.result as VersionedObjectResult<T>;
+    return results.dataResult;
 }
 
 // ######## Low Level Version Management - exported, because the chum needs this ########
@@ -628,9 +659,6 @@ async function setCurrentVersion<T extends OneVersionedObjectTypes>(
     );
 
     dataResult.obj.$versionHash$ = headResult.obj.node;
-
-    versionedObjEvent.dispatch(headResult);
-    versionedObjEvent.dispatch(dataResult);
 }
 
 /**
