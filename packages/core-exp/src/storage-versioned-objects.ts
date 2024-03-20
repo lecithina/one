@@ -621,6 +621,14 @@ async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes
 
     // We need to do this outside of the serializeWithType!
     if (results.headResult) {
+        // We overwrite the flag with new, so that the app (especially older code and the object
+        // event dispatcher) does not discard this event. Later we should have another look in
+        // what 'exists' means with the new versions and if it still has any value with new
+        // versions.
+        // note that even if the data result was seen before, the app still needs to react to
+        // this data (imagine a toggling boolean value)
+        results.headResult.status = 'new';
+        results.dataResult.status = 'new';
         versionedObjEvent.dispatch(results.headResult);
         versionedObjEvent.dispatch(results.dataResult);
     }
