@@ -292,7 +292,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
         return false;
     }
 
-    getStringRepresentationSimple(omitDiff = false): string {
+    getStringRepresentationSimple(omitDiff = false, omitData = false): string {
         const lines: string[] = [];
 
         for (let i = 0; i < this.nodes.length; ++i) {
@@ -375,6 +375,11 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                         }
                     }
                 }
+            }
+
+            if (!omitData && node.type !== 'empty') {
+                lines.push('  data:');
+                lines.push(`    ${JSON.stringify(node.data)}`);
             }
         }
 
