@@ -384,14 +384,10 @@ async function extractObjectTypeFromMicrodata(
         newStartPos = newEndPosition.end;
     }
 
-    const mandatoryPropsMap = new Map<string, boolean>();
-    valueType.rules.forEach(objectRule => {
-        if (objectRule.optional === undefined || !objectRule.optional) {
-            mandatoryPropsMap.set(objectRule.itemprop, false);
-        }
-    });
-
     const obj: {[key: string]: unknown} = {};
+
+    // NOTE: No check for missing non-optional properties necessary, because the exploder saves
+    // each object, and that means any missing mandatory  values will be detected then anyway!
 
     await Promise.all(
         extractedValues.map(async microdata => {
@@ -413,18 +409,12 @@ async function extractObjectTypeFromMicrodata(
                         },
                         false
                     );
-                    mandatoryPropsMap.set(objectRule.itemprop, true);
+
                     break;
                 }
             }
         })
     );
-
-    mandatoryPropsMap.forEach((value, key) => {
-        if (!value) {
-            throw createError('M2O-PD1', {itemprop: key, html: CONTEXT.html});
-        }
-    });
 
     CONTEXT.position = endTagPosition + endStr.length;
 

@@ -301,11 +301,7 @@ function convertNestedObjectType(
         const val = (newVal as {[key: string]: any})[foundTypeForKey as string];
 
         if (!foundTypeForKey && !rule.optional) {
-            throw createError('O2M-RTYC2', {
-                itemprop: rule.itemprop,
-                rule,
-                val: rule.itemprop
-            });
+            throw createError('O2M-RTYC2', {itemprop: rule.itemprop, rule});
         }
 
         if (val === undefined && rule.optional) {
@@ -565,7 +561,7 @@ export function convertValue(rule: Readonly<RecipeRule>, val: unknown): string {
     if (val === undefined || val === null) {
         // Using an explicit check for clarity, the variable is "boolean | undefined".
         if (rule.optional !== true) {
-            throw createError('O2M-RTYC2', {itemprop: rule.itemprop, rule, val});
+            throw createError('O2M-RTYC2', {itemprop: rule.itemprop, rule});
         }
 
         return '';

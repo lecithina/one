@@ -166,6 +166,9 @@ const ERRORS = {
     'M2O-PV3': 'Value "$value" does not match RegExp $regexp',
     'M2O-PND1': 'Value for property "$itemprop" is missing, but there is no "optional" flag',
     'M2O-PND2': 'Expected end-tag $endStr not found (position: $position); Microdata: $html',
+    'M2O-EOTFM1':
+        'Value for property "$itemprop" is missing but there is no "optional" flag;\n' +
+        'Microdata: $html',
     'M2O-PD1':
         'Value for property "$itemprop" is missing but there is no "optional" flag;\n' +
         'Microdata: $html',
@@ -221,7 +224,7 @@ const ERRORS = {
         'Expected "$refType", got "$type": $objects\n' +
         'If this is an IMPLODED OBJECT explode it first',
     'O2M-RTYC1': 'Value for itemprop "$itemprop" should be of type "$type", Value: $val',
-    'O2M-RTYC2': 'Mandatory property "$itemprop" missing; Rule: $rule;\nValue: $val',
+    'O2M-RTYC2': 'Mandatory property "$itemprop" missing; Rule: $rule',
     'O2M-RTYC3': 'Property "$itemprop" value "$val" does not match RegExp $regexp',
     'O2M-RTYC4':
         'Value for hash-link itemprop "$itemprop" should be SHA-256 hash (lower case hex 64 ' +
@@ -262,9 +265,9 @@ const ERRORS = {
     'PL-SPL1': 'Detected platform "$SYSTEM" does not match the loaded platform "$pl"',
     'PL-CPL1':
         'Platform modules have not been loaded yet. There must be a static or a dynamic ' +
-        'import of "@refinio/one.core/system/load-(browser|nodejs).js" before calling any ' +
-        'one.core function that uses platform-specific code, such as any storage, crypto, ' +
-        'SettingsStore, or websocket functions.',
+        'import of "@refinio/one.core/lib/system/load-(browser|nodejs).js" before calling ' +
+        'any one.core function that uses platform-specific code, such as any storage, ' +
+        'crypto, SettingsStore, or websocket functions.',
 
     'RMQ-AE1':
         'The given mapName "$mapName" is invalid:\n' +

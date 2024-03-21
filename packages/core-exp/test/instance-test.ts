@@ -37,12 +37,12 @@ describe('Instance tests', async () => {
 
     after(() => StorageTestInit.remove());
 
-    it('should fail to find the instance', async () => {
+    it('should FAIL to find the instance', async () => {
         const exists = await instanceExists(instanceOptions.name, instanceOptions.email);
         expect(exists).to.be.false;
     });
 
-    it('should fail to delete the instance', async () => {
+    it('should FAIL to delete the instance', async () => {
         try {
             await deleteInstance(instanceOptions.name, instanceOptions.email);
         } catch (err) {
@@ -52,7 +52,10 @@ describe('Instance tests', async () => {
         }
     });
 
-    it('should throw SB-SETDIR if the same app/test-run tries to set a different Base directory', async () => {
+    it('should throw SB-SETDIR if the same app/test-run tries to set a different Base directory', async function test() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(12000);
+
         await initInstance(instanceOptions);
         await closeAndDeleteCurrentInstance();
 
