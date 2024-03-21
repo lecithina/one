@@ -292,6 +292,95 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
         return false;
     }
 
+    getStringRepresentationSimple(omitDiff = false): string {
+        const lines: string[] = [];
+
+        for (let i = 0; i < this.nodes.length; ++i) {
+            const node = this.nodes[i];
+
+            let specialNode = '';
+
+            if (node.type !== 'empty' && node.hash === this.firstMergeNode.hash) {
+                specialNode += 'first';
+            }
+
+            if (node.type !== 'empty' && node.hash === this.secondMergeNode.hash) {
+                if (specialNode.length > 0) {
+                    specialNode += ', ';
+                }
+                specialNode += 'second';
+            }
+
+            if (node === this.commonHistoryNode) {
+                if (specialNode.length > 0) {
+                    specialNode += ', ';
+                }
+                specialNode += 'common';
+            }
+
+            if (specialNode.length > 0) {
+                specialNode = ` (${specialNode})`;
+            }
+
+            lines.push(
+                `${node.type.padEnd(7, ' ')}${
+                    node.type === 'empty' ? '' : `${node.hash}, `
+                }depth: ${node.depth}, index: ${i}${specialNode}`
+            );
+
+            const predecessors = [];
+
+            if (node.type === 'change' && node.predecessor) {
+                predecessors.push(node.predecessor);
+            } else if (node.type === 'merge') {
+                predecessors.push(...node.predecessors);
+            }
+
+            for (const pred of predecessors) {
+                const p = this.node(pred);
+                lines.push(`  pred ${pred} ${p.type === 'empty' ? 'empty' : p.hash}`);
+            }
+
+            for (const succ of node.successors) {
+                const s = this.node(succ);
+                lines.push(`  succ ${succ} ${s.type === 'empty' ? 'empty' : s.hash}`);
+            }
+
+            if (!omitDiff && node.type === 'change') {
+                if (Array.isArray(node.predecessorDiff)) {
+                    const diffs = node.predecessorDiff as Transformation[];
+                    lines.push('  diff:');
+
+                    for (const diff of diffs) {
+                        lines.push(
+                            `    ${diff.op}${
+                                diff.key ? ` ${String(diff.key)}` : ''
+                            }${diff.value ? ` ${String(diff.value)}` : ''}`
+                        );
+                    }
+                }
+
+                if (node.predecessorDiff instanceof Map) {
+                    const pathDiffMap = node.predecessorDiff as Map<string, Transformation[]>;
+
+                    for (const [path, diffs] of pathDiffMap) {
+                        lines.push(`  diff ${path}:`);
+
+                        for (const diff of diffs) {
+                            lines.push(
+                                `    ${diff.op}${
+                                    diff.key ? ` ${String(diff.key)}` : ''
+                                }${diff.value ? ` ${String(diff.value)}` : ''}`
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        return lines.join('\n');
+    }
+
     /**
      * Dump tree as string
      *
