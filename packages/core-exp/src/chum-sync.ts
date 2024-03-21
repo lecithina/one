@@ -213,7 +213,7 @@ async function init(
         // this is an issue of an incomplete chum exchange, which is not an exception but an
         // expected problem, that needs to be detected and handled on a higher level, not on one
         // failed function and a lower level error.
-        if (err.code !== 'WSP-ONCL0') {
+        if (!err.code?.startsWith('WSP-ONCL')) {
             chumObj.errors.push(err);
         }
     }
