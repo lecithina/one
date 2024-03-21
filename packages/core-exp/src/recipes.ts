@@ -525,7 +525,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * <div itemscope itemtype="//refin.io/Access">
  *   <a itemprop="object" href="${hash}">${hash}</a>
  *   <a itemprop="person" href="${personIdHash}">${personIdHash}</a>
- * </span>
+ * </div>
  * ```
  * @global
  * @typedef {object} Access

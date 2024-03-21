@@ -211,7 +211,7 @@ module.exports = {
         // Disallow using an async function as a Promise executor
         'no-async-promise-executor': 'error',
         // Disallow await inside of loops
-        'no-await-in-loop': 'error',
+        'no-await-in-loop': 'off',
         // disallow use of the Buffer() constructor
         'no-buffer-constructor': 'error',
         // Disallow Use of caller/callee
