@@ -39,7 +39,11 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
             hasTransformation
         );
 
-        console.log('OptionalValueMerge 1', firstTopLevelNodes);
+        console.log(
+            'OptionalValueMerge 1',
+            firstTopLevelNodes,
+            tree.getStringRepresentationSimple()
+        );
 
         const secondTopLevelNodes = tree.findPredecessingTopLevelNodes(
             tree.secondMergeNode,
