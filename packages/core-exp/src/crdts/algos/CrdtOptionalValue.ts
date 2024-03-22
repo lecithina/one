@@ -65,6 +65,11 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
                     action: 'delete'
                 };
             }
+
+            return {
+                action: 'iterate',
+                tree: tree.parentVersionTree
+            };
         }
 
         return {
