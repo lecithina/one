@@ -1371,9 +1371,9 @@ async function nodeHashToGraphNode(
 
     const node = await getObject(nodeHash);
 
-    if (node.$type$ === 'VersionNodeMerge') {
-        const data = await getObject(node.data);
+    const data = await getObject(node.data);
 
+    if (node.$type$ === 'VersionNodeMerge') {
         return {
             type: 'merge',
             hash: nodeHash as SHA256Hash<VersionNodeMerge>,
@@ -1385,8 +1385,6 @@ async function nodeHashToGraphNode(
             successors: []
         };
     } else {
-        const data = await getObject(node.data);
-
         return {
             type: 'change',
             hash: nodeHash as SHA256Hash<VersionNodeChange>,
