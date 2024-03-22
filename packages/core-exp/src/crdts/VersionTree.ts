@@ -170,32 +170,80 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * predesessor.
      * @returns {Array<ChangeGraphNode<T, DiffT>>}
      */
-    findPredecessingNodes(
+    findPredecessingNodesChangeOnly(
         node: GraphNode<T, DiffT>,
         predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
     ): Array<ChangeGraphNode<T, DiffT>> {
+        return this.findPredecessingNodes(node, n => {
+            if (n.type === 'change') {
+                return predicate(n);
+            } else {
+                return false;
+            }
+        }) as Array<ChangeGraphNode<T, DiffT>>;
+    }
+
+    /**
+     * From the specified node traverse all branches forward, until you find a matching node.
+     *
+     * Stops following a branch when a matching node was found. Parallel branches will still
+     * be followed until no branch is left, so it might return multiple values.
+     *
+     * @param {GraphNode<T, DiffT>} node
+     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate
+     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     */
+    findSucceedingNodesChangeOnly(
+        node: GraphNode<T, DiffT>,
+        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
+    ): Array<ChangeGraphNode<T, DiffT>> {
+        return this.findSucceedingNodes(node, n => {
+            if (n.type === 'change') {
+                return predicate(n);
+            } else {
+                return false;
+            }
+        }) as Array<ChangeGraphNode<T, DiffT>>;
+    }
+
+    /**
+     * From the specified node traverse all branches backwards, until you find a matching node.
+     *
+     * Stops following a branch when a matching node was found. Parallel branches will still
+     * be followed until no branch is left, so it might return multiple values.
+     *
+     * @param {GraphNode<T, DiffT>} node
+     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate - only nodes that match the
+     * predicate are evaluated, those that do not match are traversed but not considered a
+     * predesessor.
+     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     */
+    findPredecessingNodes(
+        node: GraphNode<T, DiffT>,
+        predicate: (n: GraphNode<T, DiffT>) => boolean
+    ): Array<GraphNode<T, DiffT>> {
+        if (predicate(node)) {
+            return [node];
+        }
+
+        const nodes = [];
+
         // Find the node of all the parallel branches, that has the set with the most value
         // (most recent)
         if (node.type === 'merge') {
-            const nodes = [];
-
             for (const predecessor of node.predecessors) {
                 nodes.push(...this.findPredecessingNodes(this.node(predecessor), predicate));
             }
-
-            return nodes;
         }
 
         // Continue iterating if no operation was found. If operation was found stop iterating.
         if (node.type === 'change') {
-            if (predicate(node)) {
-                return [node];
-            } else if (node.predecessor) {
-                return this.findPredecessingNodes(this.node(node.predecessor), predicate);
+            if (node.predecessor !== undefined) {
+                nodes.push(...this.findPredecessingNodes(this.node(node.predecessor), predicate));
             }
         }
 
-        return [];
+        return nodes;
     }
 
     /**
@@ -210,13 +258,10 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      */
     findSucceedingNodes(
         node: GraphNode<T, DiffT>,
-        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
-    ): Array<ChangeGraphNode<T, DiffT>> {
-        // Continue iterating if no operation was found. If operation was found stop iterating.
-        if (node.type === 'change') {
-            if (predicate(node)) {
-                return [node];
-            }
+        predicate: (n: GraphNode<T, DiffT>) => boolean
+    ): Array<GraphNode<T, DiffT>> {
+        if (predicate(node)) {
+            return [node];
         }
 
         const nodes = [];
@@ -246,7 +291,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
         node: GraphNode<T, DiffT>,
         predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
     ): Array<ChangeGraphNode<T, DiffT>> {
-        return this.findPredecessingNodes(node, predicate).filter(
+        return this.findPredecessingNodesChangeOnly(node, predicate).filter(
             (n): boolean => !this.hasSucceedingNodesDepthFirst(n, predicate)
         );
     }
