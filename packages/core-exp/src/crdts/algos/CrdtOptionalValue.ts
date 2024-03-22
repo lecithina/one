@@ -39,46 +39,33 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
             hasTransformation
         );
 
-        console.log(
-            'OptionalValueMerge 1',
-            firstTopLevelNodes,
-            tree.getStringRepresentationSimple()
-        );
-
         const secondTopLevelNodes = tree.findPredecessingTopLevelNodes(
             tree.secondMergeNode,
             hasTransformation
         );
-
-        console.log('OptionalValueMerge 2', secondTopLevelNodes);
 
         // Just keep the nodes that have a 'set' operation
         const firstTopLevelSetNodes = firstTopLevelNodes.filter(n =>
             n.predecessorDiff.some(t => t.op === 'set')
         );
 
-        console.log('OptionalValueMerge 3', firstTopLevelSetNodes);
-
         const secondTopLevelSetNodes = secondTopLevelNodes.filter(n =>
             n.predecessorDiff.some(t => t.op === 'set')
         );
 
-        console.log('OptionalValueMerge 4', secondTopLevelSetNodes);
-
         const topLevelSetNodes = firstTopLevelSetNodes.concat(secondTopLevelSetNodes);
-
-        console.log('OptionalValueMerge 5', topLevelSetNodes);
 
         // If there are no top level set nodes , then there are only delete nodes left or none
         // (default => undefined)
         if (topLevelSetNodes.length === 0) {
-            console.log('OptionalValueMerge 6 - RETURN DELETE');
-            return {
-                action: 'delete'
-            };
-        }
+            const commonHistory = tree.commonHistoryNode;
 
-        console.log('OptionalValueMerge 7 - RETURN ITERATOR');
+            if (commonHistory.type === 'empty' || commonHistory.data === undefined) {
+                return {
+                    action: 'delete'
+                };
+            }
+        }
 
         return {
             action: 'iterate',
