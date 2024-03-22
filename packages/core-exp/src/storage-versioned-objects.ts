@@ -577,7 +577,7 @@ async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes
                 const treeNodes = [...nodes].map(n => tree.nodeByHash(n) as ChangeGraphNode);
                 const remainingNodes = treeNodes.filter(
                     node =>
-                        tree.findSucceedingNodes(node, n =>
+                        tree.findSucceedingNodesChangeOnly(node, n =>
                             n.hash === node.hash ? false : nodes.has(n.hash)
                         ).length === 0
                 );
