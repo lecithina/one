@@ -58,8 +58,17 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
         // If there are no top level set nodes , then there are only delete nodes left or none
         // (default => undefined)
         if (topLevelSetNodes.length === 0) {
+            const commonHistory = tree.commonHistoryNode;
+
+            if (commonHistory.type === 'empty' || commonHistory.data === undefined) {
+                return {
+                    action: 'delete'
+                };
+            }
+
             return {
-                action: 'delete'
+                action: 'iterate',
+                tree: tree.parentVersionTree
             };
         }
 

@@ -269,7 +269,8 @@ export async function storeVersionedObjectNoMerge<T extends OneVersionedObjectTy
 export async function storeVersionedObjectWithMicrodata<T extends OneVersionedObjectTypes>(
     obj: T,
     microdata: string,
-    hash: SHA256Hash<T>
+    hash: SHA256Hash<T>,
+    zeroTimestamp = false
 ): Promise<VersionedObjectResult<T>> {
     const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
 
@@ -284,7 +285,7 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
         $type$: 'VersionNodeChange',
         node: obj.$versionHash$,
         data: dataResult.hash,
-        creationTime: dataResult.timestamp || Date.now(),
+        creationTime: zeroTimestamp ? 0 : dataResult.timestamp || Date.now(),
         depth: obj.$versionHash$ ? (await getObject(obj.$versionHash$)).depth + 1 : 0
     });
 
@@ -327,13 +328,16 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
  * @static
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
+ * @param {boolean} zeroTimestamp - Set to true if your write is automatic and happens
+ * independendly on all/multiple instances. This will reduce the clutter in the version tree
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
  * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
  * if this particular object is new, CREATION_STATUS.EXISTS if it already exists. We don't
  * return VersionedObjectResult<T> because oddly, if T has optional values
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
-    obj: T
+    obj: T,
+    zeroTimestamp = false
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
@@ -341,9 +345,12 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
-    return storeVersionedObjectWithMicrodata(obj, microdata, hash) as unknown as Promise<
-        VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>
-    >;
+    return storeVersionedObjectWithMicrodata(
+        obj,
+        microdata,
+        hash,
+        zeroTimestamp
+    ) as unknown as Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>>;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options
