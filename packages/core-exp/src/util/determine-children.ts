@@ -236,7 +236,7 @@ class ChildObjectCollectorSync {
         this.childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
     }
 
-    referenceToId(arg: CbArgs<SHA256IdHash>): IterationStrategy {
+    referenceToId(arg: CbArgs<SHA256IdHash>): void {
         if (this.childObjects.has(arg.values[0])) {
             return;
         }
@@ -244,7 +244,7 @@ class ChildObjectCollectorSync {
         this.childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
     }
 
-    referenceToObj(arg: CbArgs<SHA256Hash>): IterationStrategy {
+    referenceToObj(arg: CbArgs<SHA256Hash>): void {
         if (this.childObjects.has(arg.values[0])) {
             return;
         }
