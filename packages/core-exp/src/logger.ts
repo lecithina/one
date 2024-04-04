@@ -145,7 +145,7 @@ LOG_LEVELS.forEach(level => {
         isBrowser
             ? console.log(`${name}${ts}%c ${id} ${level} ${messages.join(' ')}`, LEVEL_COLOR[level])
             : // Use "+" to add the ANSI codes because console.log turns commas into spaces
-              console.log(...[name + LEVEL_COLOR[level] + id, level + COLOR.OFF], ...messages);
+              console.log(...[name + LEVEL_COLOR[level] + id, level, COLOR.OFF], ...messages);
     };
 });
 
