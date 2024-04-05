@@ -142,6 +142,24 @@ export interface Callbacks {
         args: CbArgs<unknown> & {rule: RecipeRule; optional: boolean}
     ): PromiseOrNot<IterationStrategy | void>;
     stringifiable?(args: CbArgs<string>): PromiseOrNot<void>;
+
+    // Callbacks that are called after the iteration of children was done - needed for some
+    // algorithms
+    referenceToObjAfterIter?(
+        args: CbArgs<SHA256Hash> & {objs?: OneObjectTypes[]}
+    ): PromiseOrNot<void>;
+    referenceToIdAfterIter?(
+        args: CbArgs<SHA256IdHash> & {objs?: OneIdObjectTypes[]}
+    ): PromiseOrNot<void>;
+    mapEntryAfterIter?(
+        args: CbArgs<unknown> & {key: string; keyType: ValueType}
+    ): PromiseOrNot<void>;
+    bagAfterIter?(args: CbArgs<unknown[]>): PromiseOrNot<void>;
+    arrayAfterIter?(args: CbArgs<unknown[]>): PromiseOrNot<void>;
+    setAfterIter?(args: CbArgs<Set<unknown>>): PromiseOrNot<void>;
+    objectPropertyAfterIter?(
+        args: CbArgs<unknown> & {rule: RecipeRule; optional: boolean}
+    ): PromiseOrNot<void>;
 }
 
 /**
@@ -412,16 +430,32 @@ async function iterateReferenceToObjectValue(
             objs
         }));
 
-    if (objs) {
-        await iterateReferenceValue(
-            getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.referenceToObj),
-            objs,
-            path,
-            cb,
-            params,
-            false
-        );
+    const iterStrat = getIterationStrategyFromCB(
+        iterate,
+        params.defaultIterationStrategies.referenceToObj
+    );
+
+    if (iterStrat === 'off') {
+        return;
     }
+
+    if (objs) {
+        await iterateReferenceValue(iterStrat, objs, path, cb, params, false);
+    }
+
+    cb.referenceToObjAfterIter &&
+        (await cb.referenceToObjAfterIter({
+            values: hashes,
+            valueType: recipeValue,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                params.crdtConfig,
+                path,
+                'referenceToObj'
+            ),
+            setValue,
+            objs
+        }));
 }
 
 async function iterateReferenceToIdValue(
@@ -473,16 +507,32 @@ async function iterateReferenceToIdValue(
             objs
         }));
 
-    if (objs) {
-        await iterateReferenceValue(
-            getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.referenceToId),
-            objs,
-            path,
-            cb,
-            params,
-            true
-        );
+    const iterStrat = getIterationStrategyFromCB(
+        iterate,
+        params.defaultIterationStrategies.referenceToId
+    );
+
+    if (iterStrat === 'off') {
+        return;
     }
+
+    if (objs) {
+        await iterateReferenceValue(iterStrat, objs, path, cb, params, true);
+    }
+
+    cb.referenceToIdAfterIter &&
+        (await cb.referenceToIdAfterIter({
+            values: hashes,
+            valueType: recipeValue,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                params.crdtConfig,
+                path,
+                'referenceToId'
+            ),
+            setValue,
+            objs
+        }));
 }
 
 async function iterateObjectValue(
@@ -548,9 +598,18 @@ async function iterateObjectValue(
             }
         }
 
+        const iterStrat = getIterationStrategyFromCB(
+            iterate,
+            params.defaultIterationStrategies.objectValues
+        );
+
+        if (iterStrat === 'off') {
+            return;
+        }
+
         if (hasValuesLeft) {
             await iterateValues(
-                getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.objectValues),
+                iterStrat,
                 itemtype,
                 values,
                 propPath,
@@ -566,6 +625,28 @@ async function iterateObjectValue(
                 }
             );
         }
+
+        cb.objectPropertyAfterIter &&
+            (await cb.objectPropertyAfterIter({
+                values: values,
+                valueType: itemtype,
+                path: path.length === 0 ? rule.itemprop : path.concat('.', rule.itemprop),
+                crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                    params.crdtConfig,
+                    propPath,
+                    'objectProperty'
+                ),
+                rule: rule,
+                setValue: (i: number, value: unknown) => {
+                    if (value === undefined) {
+                        delete objs[i][rule.itemprop];
+                    } else {
+                        objs[i][rule.itemprop] = value;
+                    }
+                    params.onValueChange(propPath, i, value);
+                },
+                optional: rule.optional === undefined ? false : rule.optional
+            }));
     }
 }
 
@@ -649,12 +730,23 @@ async function iterateMapValue(
             valueIterationStrategy = iterate;
         }
 
+        const iterStratKeys = getIterationStrategyFromCB(
+            keyIterationStrategy,
+            params.defaultIterationStrategies.mapKeys
+        );
+
+        const iterStratValues = getIterationStrategyFromCB(
+            valueIterationStrategy,
+            params.defaultIterationStrategies.mapValues
+        );
+
+        if (iterStratKeys === 'off' && iterStratValues === 'off') {
+            return;
+        }
+
         if (hasValuesLeft) {
             await iterateValues(
-                getIterationStrategyFromCB(
-                    keyIterationStrategy,
-                    params.defaultIterationStrategies.mapKeys
-                ),
+                iterStratKeys,
                 recipeValue.key,
                 keysForIter,
                 keyPathForIteration,
@@ -666,10 +758,7 @@ async function iterateMapValue(
             );
 
             await iterateValues(
-                getIterationStrategyFromCB(
-                    valueIterationStrategy,
-                    params.defaultIterationStrategies.mapValues
-                ),
+                iterStratValues,
                 recipeValue.value,
                 values,
                 keyPath,
@@ -685,6 +774,28 @@ async function iterateMapValue(
                 }
             );
         }
+
+        cb.mapEntryAfterIter &&
+            (await cb.mapEntryAfterIter({
+                values,
+                valueType: recipeValue.value,
+                path: keyPath,
+                crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(
+                    params.crdtConfig,
+                    keyPath,
+                    'mapEntry'
+                ),
+                setValue: (i: number, value: unknown) => {
+                    if (value === undefined) {
+                        maps[i].delete(key);
+                    } else {
+                        maps[i].set(key, value);
+                    }
+                    params.onValueChange(keyPath, i, value);
+                },
+                key,
+                keyType: recipeValue.key
+            }));
     }
 }
 
@@ -717,14 +828,25 @@ async function iterateBagValue(
             setValue
         }));
 
-    await iterateValueArrays(
-        getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.bagValues),
-        recipeValue.item,
-        bags,
-        path,
-        cb,
-        params
+    const iterStrat = getIterationStrategyFromCB(
+        iterate,
+        params.defaultIterationStrategies.bagValues
     );
+
+    if (iterStrat === 'off') {
+        return;
+    }
+
+    await iterateValueArrays(iterStrat, recipeValue.item, bags, path, cb, params);
+
+    cb.bagAfterIter &&
+        (await cb.bagAfterIter({
+            values: bags,
+            valueType: recipeValue,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'bag'),
+            setValue
+        }));
 }
 
 /**
@@ -756,14 +878,25 @@ async function iterateArrayValue(
             setValue
         }));
 
-    await iterateValueArrays(
-        getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.arrayValues),
-        recipeValue.item,
-        arrays,
-        path,
-        cb,
-        params
+    const iterStrat = getIterationStrategyFromCB(
+        iterate,
+        params.defaultIterationStrategies.arrayValues
     );
+
+    if (iterStrat === 'off') {
+        return;
+    }
+
+    await iterateValueArrays(iterStrat, recipeValue.item, arrays, path, cb, params);
+
+    cb.arrayAfterIter &&
+        (await cb.arrayAfterIter({
+            values: arrays,
+            valueType: recipeValue,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'array'),
+            setValue
+        }));
 }
 
 /**
@@ -795,8 +928,17 @@ async function iterateSetValue(
             setValue
         }));
 
+    const iterStrat = getIterationStrategyFromCB(
+        iterate,
+        params.defaultIterationStrategies.setValues
+    );
+
+    if (iterStrat === 'off') {
+        return;
+    }
+
     await iterateValueArrays(
-        getIterationStrategyFromCB(iterate, params.defaultIterationStrategies.setValues),
+        iterStrat,
         recipeValue.item,
         sparseMap(sets, v => [...v]),
         path,
@@ -812,6 +954,15 @@ async function iterateSetValue(
             params.onValueChange(path, i, value);
         }
     );
+
+    cb.setAfterIter &&
+        (await cb.setAfterIter({
+            values: sets,
+            valueType: recipeValue,
+            path,
+            crdtAlgorithm: getCrdtAlgorithmFromConfigOrDefault(params.crdtConfig, path, 'set'),
+            setValue
+        }));
 }
 
 // ######## Common iterations of the ValueType iterators ########

@@ -3,6 +3,7 @@ import {createError} from '../errors.js';
 import {getIdObject} from '../storage-versioned-objects.js';
 import type {CbArgs} from './iterate-objects-sync.js';
 import {iterateIdObjectsSync, iterateObjectsSync} from './iterate-objects-sync.js';
+import type {IterationStrategy} from './iterate-objects.js';
 import {iterateIdObjects, iterateObjects} from './iterate-objects.js';
 import {isHash} from './type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
@@ -65,7 +66,7 @@ export async function determineChildren(
  * @param {OneObjectTypes} obj - Object to iterate.
  */
 export function determineChildrenSync(obj: OneObjectTypes): ChildObject[] {
-    const cbs = new ChildObjectCollector();
+    const cbs = new ChildObjectCollectorSync();
     iterateObjectsSync([obj], cbs, {
         defaultIterationStrategies: {
             mapKeys: 'parallel'
@@ -109,7 +110,7 @@ export async function determineChildrenForIdObject(
  * @param {OneIdObjectTypes} idObj - ID-Object to iterate.
  */
 export function determineChildrenForIdObjectSync(idObj: OneIdObjectTypes): ChildObject[] {
-    const cbs = new ChildObjectCollector();
+    const cbs = new ChildObjectCollectorSync();
     iterateIdObjectsSync([idObj], cbs, {
         defaultIterationStrategies: {
             mapKeys: 'parallel'
@@ -169,26 +170,85 @@ class ChildObjectCollector {
     }
 
     get results(): ChildObject[] {
-        return [...this.childObjects.values()];
+        return [...this.childObjects.values()].reverse();
     }
 
     referenceToBlob(arg: CbArgs<SHA256Hash<BLOB>>): void {
-        this.childObjects.delete(arg.values[0]);
+        if (this.childObjects.has(arg.values[0])) {
+            return;
+        }
+
         this.childObjects.set(arg.values[0], {type: 'blob', hash: arg.values[0]});
     }
 
     referenceToClob(arg: CbArgs<SHA256Hash<CLOB>>): void {
-        this.childObjects.delete(arg.values[0]);
+        if (this.childObjects.has(arg.values[0])) {
+            return;
+        }
+
+        this.childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
+    }
+
+    referenceToId(arg: CbArgs<SHA256IdHash>): IterationStrategy {
+        return this.childObjects.has(arg.values[0]) ? 'off' : 'parallel';
+    }
+
+    referenceToIdAfterIter(arg: CbArgs<SHA256IdHash>): void {
+        this.childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
+    }
+
+    referenceToObj(arg: CbArgs<SHA256Hash>): IterationStrategy {
+        return this.childObjects.has(arg.values[0]) ? 'off' : 'parallel';
+    }
+
+    referenceToObjAfterIter(arg: CbArgs<SHA256Hash>): void {
+        this.childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
+    }
+}
+
+class ChildObjectCollectorSync {
+    childObjects = new Map<SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash, ChildObject>();
+
+    constructor() {
+        this.referenceToBlob = this.referenceToBlob.bind(this);
+        this.referenceToClob = this.referenceToClob.bind(this);
+        this.referenceToId = this.referenceToId.bind(this);
+        this.referenceToObj = this.referenceToObj.bind(this);
+    }
+
+    get results(): ChildObject[] {
+        return [...this.childObjects.values()];
+    }
+
+    referenceToBlob(arg: CbArgs<SHA256Hash<BLOB>>): void {
+        if (this.childObjects.has(arg.values[0])) {
+            return;
+        }
+
+        this.childObjects.set(arg.values[0], {type: 'blob', hash: arg.values[0]});
+    }
+
+    referenceToClob(arg: CbArgs<SHA256Hash<CLOB>>): void {
+        if (this.childObjects.has(arg.values[0])) {
+            return;
+        }
+
         this.childObjects.set(arg.values[0], {type: 'clob', hash: arg.values[0]});
     }
 
     referenceToId(arg: CbArgs<SHA256IdHash>): void {
-        this.childObjects.delete(arg.values[0]);
+        if (this.childObjects.has(arg.values[0])) {
+            return;
+        }
+
         this.childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
     }
 
     referenceToObj(arg: CbArgs<SHA256Hash>): void {
-        this.childObjects.delete(arg.values[0]);
+        if (this.childObjects.has(arg.values[0])) {
+            return;
+        }
+
         this.childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
     }
 }
