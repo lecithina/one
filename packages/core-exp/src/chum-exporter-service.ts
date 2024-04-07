@@ -134,7 +134,7 @@ export class ExporterService {
             throw createError('CES-GOC1');
         }
 
-        const result = JSON.stringify(await getChildren(hash));
+        const result = JSON.stringify(await getChildren(this.remotePersonId, hash));
 
         MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN DONE: ${result}`);
 
@@ -157,7 +157,7 @@ export class ExporterService {
             throw createError('CES-GIDOC1');
         }
 
-        const result = JSON.stringify(await getChildrenForIdObject(idHash));
+        const result = JSON.stringify(await getChildrenForIdObject(this.remotePersonId, idHash));
 
         MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN DONE: ${result}`);
 
