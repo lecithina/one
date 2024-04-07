@@ -401,20 +401,20 @@ export async function getObjectByIdHash(
     if (index === -1) {
         // We use this for the most current element, so that the $versionHash$ property is set
         return getCurrentVersion(idHash);
-    } else {
-        // This is just there, so that the indexed access works for channels.
-        // This data will not have the $versionHash$ property set!
-        const {timestamp, hash} = await getNthVersionMapEntry(idHash, index);
-        const obj = (await getObjectWithType(hash, type)) as OneVersionedObjectTypes;
-
-        return {
-            obj,
-            hash,
-            idHash,
-            status: CREATION_STATUS.EXISTS,
-            timestamp
-        };
     }
+
+    // This is just there, so that the indexed access works for channels.
+    // This data will not have the $versionHash$ property set!
+    const {timestamp, hash} = await getNthVersionMapEntry(idHash, index);
+    const obj = (await getObjectWithType(hash, type)) as OneVersionedObjectTypes;
+
+    return {
+        obj,
+        hash,
+        idHash,
+        status: CREATION_STATUS.EXISTS,
+        timestamp
+    };
 }
 
 // // OVERLOADED DEFINITIONS for this function's different parameter options
@@ -501,7 +501,7 @@ async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes
     mergeHeadResult: VersionedObjectResult<VersionHead>,
     mergeDataResult: VersionedObjectResult<T>
 ): Promise<VersionedObjectResult<T>> {
-    let currentHeadResult;
+    let currentHeadResult: VersionedObjectResult<VersionHead>;
 
     const results = await serializeWithType(
         `VersionMerge${mergeHeadResult.obj.idHash}`,
@@ -541,13 +541,14 @@ async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes
 
             if (mergeResult.alreadyMerged) {
                 if (mergeResult.newHeadNodeHash === currentHead.node) {
-                    // EXIT CONDITION 3: The current version already contained the to-merge version => do nothing
+                    // EXIT CONDITION 3: The current version already contained the to-merge
+                    // version => do nothing
                     return {
                         dataResult: mergeResult.result as VersionedObjectResult<T>
                     };
                 } else {
-                    // EXIT CONDITION 4: The to-merge version already contained the current version =>
-                    // set the to-merge version as current version
+                    // EXIT CONDITION 4: The to-merge version already contained the current
+                    // version => set the to-merge version as current version
                     mergeResult.result.status = 'new';
                     await setCurrentVersion(mergeHeadResult, mergeResult.result);
 
@@ -573,8 +574,8 @@ async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes
                     : mergeHeadNode.nodes)
             ]);
 
-            // Filter the new head node children that are also covered by another node children be being
-            // a predecessor to another one. This prevents redundant edges in the graph.
+            // Filter the new head node children that are also covered by another node children
+            // be being a predecessor to another one. This prevents redundant edges in the graph.
             // Sort them, so that all instances will get the same result.
             let remainingNodeHashes;
             let depth;
