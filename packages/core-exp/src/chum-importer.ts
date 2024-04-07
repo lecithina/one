@@ -212,6 +212,8 @@ async function processVersionHead(
     exporterClient: ExporterClient,
     root: AccessibleVersionHead
 ): Promise<void> {
+    MessageBus.send('debug', `Process version-head ${JSON.stringify(root)}`);
+
     if (await exists(root.head)) {
         return;
     }
