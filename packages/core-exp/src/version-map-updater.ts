@@ -235,7 +235,7 @@ function checkHashParameters(idHash: SHA256IdHash, objectHash: SHA256Hash): void
  * @param {SHA256IdHash} idHash - The filename of the version map to append to, which should be an
  * ID hash
  * @param {SHA256Hash} objectHash - The hash of the object itself
- * @param timestamp
+ * @param {number} timestamp
  * @param {VersionUpdatePolicyValues} [policy=VERSION_UPDATES.ALWAYS]
  * @returns {Promise<CreateVersionMapEntryResult>} Returns a {@link CreateVersionMapEntryResult}
  * object.
