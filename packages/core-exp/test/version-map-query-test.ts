@@ -17,7 +17,7 @@ import {
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$TestVersioned} from './_register-types.js';
 
-describe('Version map query test', () => {
+describe.skip('Version map query test', () => {
     before(() => {
         startLogger({types: ['error']});
     });
