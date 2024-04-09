@@ -28,7 +28,7 @@ import type {KeyPair} from './crypto/encryption.js';
 import type {SignKeyPair} from './crypto/sign.js';
 import type {InstanceOptions} from './instance.js';
 import {createDefaultKeysIfNotExist} from './keychain/keychain.js';
-import {addRecipeToRuntime} from './object-recipes.js';
+import {addRecipeToRuntime, hasRecipe} from './object-recipes.js';
 import type {Instance, Recipe} from './recipes.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {storeVersionedObject} from './storage-versioned-objects.js';
@@ -80,7 +80,7 @@ export async function createInstance({
         personSignKeyPair
     );
 
-    initialRecipes.map(addRecipeToRuntime);
+    initialRecipes.filter(r => !hasRecipe(r.$type$)).map(r => addRecipeToRuntime(r));
 
     // ----------------------------------------------------
     // INSTANCE
