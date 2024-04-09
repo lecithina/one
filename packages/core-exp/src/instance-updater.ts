@@ -25,7 +25,11 @@ import {getInstanceIdHash} from './instance.js';
 import {addRecipeToRuntime} from './object-recipes.js';
 import type {Instance} from './recipes.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
-import {getObjectByIdHash, storeVersionedObject} from './storage-versioned-objects.js';
+import {
+    getObjectByIdHash,
+    getObjectByIdObj,
+    storeVersionedObject
+} from './storage-versioned-objects.js';
 import {ensureRecipeObj} from './util/recipe-checks.js';
 
 /**
@@ -59,6 +63,12 @@ export async function updateInstance({
 
     const recipeResults = await Promise.all(
         recipes.map(async r => {
+            try {
+                r.$versionHash$ = (await getObjectByIdObj(r)).obj.$versionHash$;
+            } catch (_) {
+                // No previous version exists
+            }
+
             return storeVersionedObject(ensureRecipeObj(r));
         })
     );
