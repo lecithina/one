@@ -130,10 +130,8 @@ export function getCrdtAlgorithmIdFromConfigOrDefault(
                     maxMatchingPrio = currPrio;
                     maxMatchingKey = keyPath;
                 }
-            }
-
-            // Test of this level matched - continue to next level
-            else if (keyPathElems[i] === '*' || keyPathElems[i] === pathElems[i]) {
+            } else if (keyPathElems[i] === '*' || keyPathElems[i] === pathElems[i]) {
+                // Test of this level matched - continue to next level
                 continue;
             }
 
