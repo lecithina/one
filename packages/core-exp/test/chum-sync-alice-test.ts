@@ -31,7 +31,7 @@ import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
-import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {getObjectByIdHash, storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {isBrowser, SYSTEM} from '../lib/system/platform.js';
 import {exists} from '../lib/system/storage-base.js';
 import {clone} from '../lib/util/clone-object.js';
@@ -601,6 +601,98 @@ describe('ChumSync Alice tests', () => {
         ]);
 
         expect(result).to.deep.equal([true, true, true]);
+
+        const bob = await bobPromise;
+
+        expect(alice?.obj?.errors.length ?? 0).to.equal(0);
+        expect(bob?.obj?.errors.length ?? 0).to.equal(0);
+
+        // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
+        // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
+    });
+
+    it.skip('should run a full sync and merge versioned object history', async function test14() {
+        // eslint-disable-next-line no-invalid-this
+        this.timeout(10000);
+
+        const email = 'testperson@mail.com';
+
+        const testRes1 = await createObj({
+            $type$: 'Person',
+            email,
+            name: 'Franz the First'
+        } as Person);
+
+        console.log(
+            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
+        );
+
+        const testRes2 = await createObj({
+            $type$: 'Person',
+            $versionHash$: testRes1.obj.$versionHash$,
+            email,
+            name: 'Franz the Second'
+        } as Person);
+
+        console.log(
+            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
+        );
+        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+
+        const testRes3 = await createObj({
+            $type$: 'Person',
+            $versionHash$: testRes2.obj.$versionHash$,
+            email,
+            name: 'Franz the Third'
+        } as Person);
+
+        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+
+        const testRes4 = await createObj({
+            $type$: 'Person',
+            $versionHash$: testRes1.obj.$versionHash$,
+            email,
+            name: 'Franz the Fourth'
+        } as Person);
+
+        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+
+        const testRes5 = await createObj({
+            $type$: 'Person',
+            email,
+            name: 'Franz the Fifth'
+        } as Person);
+
+        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+
+        await createAccess([
+            {
+                id: testRes1.idHash,
+                person: [bobIdRef],
+                group: [],
+                mode: SET_ACCESS_MODE.REPLACE
+            }
+        ]);
+
+        const bobPromise = bobEmptyChum();
+
+        bobPromise.catch(e => MessageBus.send('error', 'BOB ERROR:', e));
+
+        const alice = await startTestChum(
+            Object.assign(defaultInitialChumObj, {
+                connection: await createWsPromiObj()
+            })
+        ).promise;
+
+        const result = await Promise.all([
+            bobCheckExistence(testRes1.hash),
+            bobCheckExistence(testRes2.hash),
+            bobCheckExistence(testRes3.hash),
+            bobCheckExistence(testRes4.hash),
+            bobCheckExistence(testRes5.hash)
+        ]);
+
+        expect(result).to.deep.equal([true, true, true, true, true]);
 
         const bob = await bobPromise;
 

@@ -2,11 +2,13 @@ import {addRecipeToRuntime, hasRecipe} from '../lib/object-recipes.js';
 import type {
     BLOB,
     CLOB,
+    OneObjectTypes,
     OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     Person,
     Recipe,
-    RecipeRule
+    RecipeRule,
+    VersionNode
 } from '../lib/recipes.js';
 import type {AnyObject} from '../lib/util/object.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
@@ -76,16 +78,6 @@ declare module '@OneObjectInterfaces' {
         OneTest$ChannelInfo: OneTest$ChannelInfo;
     }
 
-    export interface OneCrdtObjectInterfaces {
-        OneTest$CRDT: OneTest$CRDT;
-        OneTest$NESTED_CRDT: OneTest$NESTED_CRDT;
-    }
-
-    export interface OneCrdtIdObjectInterfaces {
-        OneTest$CRDT: Pick<OneTest$CRDT, '$type$' | 'id'>;
-        OneTest$NESTED_CRDT: Pick<OneTest$NESTED_CRDT, '$type$' | 'id'>;
-    }
-
     export interface OneCertificateInterfaces {
         OneTest$AffirmationCertificate: OneTest$AffirmationCertificate;
     }
@@ -93,32 +85,6 @@ declare module '@OneObjectInterfaces' {
     export interface OneLicenseInterfaces {
         OneTest$Affirmation: OneTest$AffirmationCertificate;
     }
-}
-
-export interface OneTest$CRDT {
-    $type$: 'OneTest$CRDT';
-    id: string;
-    ref: SHA256Hash<OneTest$UnversionedReferenceTest>;
-    str: string;
-    num: number;
-    listStrOne: string[];
-    listStrApp: string[];
-    listNumOne: number[];
-    rule: {
-        rstr: string;
-        rlistStrOne: string[];
-    };
-}
-
-export interface OneTest$NESTED_CRDT {
-    $type$: 'OneTest$NESTED_CRDT';
-    id: string;
-    hashListStrOne: SHA256Hash[];
-    idHashListStrOne: SHA256IdHash[];
-    rule: {
-        rstr: string;
-        hashrlistStrOne: SHA256Hash[];
-    };
 }
 
 export interface OneTest$KeyValueMap {
@@ -155,6 +121,7 @@ export interface OneTest$UnversionedReferenceTest {
 
 export interface OneTest$VersionedReferenceListTest {
     $type$: 'OneTest$VersionedReferenceListTest';
+    $versionHash$?: SHA256Hash<VersionNode>;
     identifier: string;
     name: string;
     reference: Array<SHA256IdHash<OneTest$VersionedReferenceListTest>>;
@@ -191,6 +158,7 @@ export interface OneTest$OptionalCollectionsTest {
 
 export interface OneTest$Email {
     $type$: 'OneTest$Email';
+    $versionHash$?: SHA256Hash<VersionNode>;
     messageID: string;
     subject?: string;
     from?: Array<SHA256IdHash<Person>>;
@@ -205,6 +173,7 @@ export interface OneTest$Email {
 
 export interface OneTest$ImapAccount extends AnyObject {
     $type$: 'OneTest$ImapAccount';
+    $versionHash$?: SHA256Hash<VersionNode>;
     host: string;
     user: string;
     email?: string;
@@ -212,6 +181,7 @@ export interface OneTest$ImapAccount extends AnyObject {
 
 export interface OneTest$Mailbox extends AnyObject {
     $type$: 'OneTest$Mailbox';
+    $versionHash$?: SHA256Hash<VersionNode>;
     account: string;
     name: string;
 }
@@ -223,10 +193,12 @@ export interface OneTest$ReferenceTest {
     idRef?: SHA256IdHash[];
     clob?: Array<SHA256Hash<CLOB>>;
     blob?: Array<SHA256Hash<BLOB>>;
+    mapRef?: Map<SHA256IdHash<OneVersionedObjectTypes>, SHA256Hash<OneObjectTypes>>;
 }
 
 export interface OneTest$VersionedReferenceTest {
     $type$: 'OneTest$VersionedReferenceTest';
+    $versionHash$?: SHA256Hash<VersionNode>;
     name: string;
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
@@ -237,6 +209,7 @@ export interface OneTest$VersionedReferenceTest {
 
 export interface OneTest$VersionedReferenceTestAllId {
     $type$: 'OneTest$VersionedReferenceTestAllId';
+    $versionHash$?: SHA256Hash<VersionNode>;
     name: string;
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
@@ -253,6 +226,7 @@ export interface OneTest$Matryoschka {
 
 export interface OneTest$IdPropIsReference {
     $type$: 'OneTest$IdPropIsReference';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id1: Array<SHA256IdHash<any> | {$type$: 'Person'; email: string}>;
     /*
     id2: Array<{inner: SHA256Hash | {$type$: 'Person', email: string}}>;
@@ -262,18 +236,21 @@ export interface OneTest$IdPropIsReference {
 
 export interface OneTest$TestMapId {
     $type$: 'OneTest$TestMapId';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id: Map<string, string>;
     data: string[];
 }
 
 export interface OneTest$TestVersioned {
     $type$: 'OneTest$TestVersioned';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id?: string[];
     data: string[];
 }
 
 export interface OneTest$TestVersionedOptional {
     $type$: 'OneTest$TestVersionedOptional';
+    $versionHash$?: SHA256Hash<VersionNode>;
     id1?: string;
     id2?: string;
 }
@@ -298,6 +275,7 @@ export interface OneTest$BlobAttachment {
 
 export interface OneTest$IdPropNestedNames {
     $type$: 'OneTest$IdPropNestedNames';
+    $versionHash$?: SHA256Hash<VersionNode>;
     propertyName: string[];
     otherName: string;
     nested: Array<{
@@ -433,60 +411,6 @@ const SharedNamedRuleRef2: RecipeRule = {
             }
         ]
     }
-};
-
-export const OneTest$NESTED_CRDTRecipe: Recipe = {
-    $type$: 'Recipe',
-    name: 'OneTest$NESTED_CRDT',
-    rule: [
-        {
-            itemprop: 'id',
-            itemtype: {type: 'string'},
-            isId: true
-        },
-        {
-            itemprop: 'hashListStrOne',
-            itemtype: {
-                type: 'bag',
-                item: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['OneTest$UnversionedReferenceListTest'])
-                }
-            }
-        },
-        {
-            itemprop: 'idHashListStrOne',
-            itemtype: {
-                type: 'bag',
-                item: {
-                    type: 'referenceToId',
-                    allowedTypes: new Set(['OneTest$VersionedReferenceListTest'])
-                }
-            }
-        },
-        {
-            itemprop: 'rule',
-            itemtype: {
-                type: 'object',
-                rules: [
-                    {
-                        itemprop: 'rstr',
-                        itemtype: {type: 'string'}
-                    },
-                    {
-                        itemprop: 'hashrlistStrOne',
-                        itemtype: {
-                            type: 'bag',
-                            item: {
-                                type: 'referenceToObj',
-                                allowedTypes: new Set(['OneTest$UnversionedReferenceListTest'])
-                            }
-                        }
-                    }
-                ]
-            }
-        }
-    ]
 };
 
 const OneTest$WbcMeasurementRules: RecipeRule[] = [
@@ -1238,6 +1162,21 @@ export const RECIPES: Recipe[] = [
                     }
                 },
                 optional: true
+            },
+            {
+                itemprop: 'mapRef',
+                itemtype: {
+                    type: 'map',
+                    key: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['*'])
+                    },
+                    value: {
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['*'])
+                    }
+                },
+                optional: true
             }
         ]
     },
@@ -1624,8 +1563,7 @@ export const RECIPES: Recipe[] = [
             SharedNamedRuleRef1,
             SharedNamedRuleRef2
         ]
-    },
-    OneTest$NESTED_CRDTRecipe
+    }
 ];
 
 export const VERSIONED_OBJECTS: string[] = RECIPES.reduce((arr: string[], recipe: Recipe) => {

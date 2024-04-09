@@ -31,7 +31,7 @@ import {getObject} from './storage-unversioned-objects.js';
 import {getIdObject} from './storage-versioned-objects.js';
 import {fileSize} from './system/storage-base.js';
 import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {findLinkedHashesInIdObject, findLinkedHashesInObject} from './util/object-find-links.js';
 import {createSimpleQueue} from './util/queue.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
@@ -113,8 +113,18 @@ async function iterate(
 
         // Form here: type is one of "obj" or "id"
 
-        const obj = type === HashLinkType.OBJ ? await getObject(hash) : await getIdObject(hash);
-        const links = findLinkedHashesInObject(obj);
+        let obj;
+        let links;
+
+        if (type === HashLinkType.OBJ) {
+            const o = await getObject(hash);
+            links = findLinkedHashesInObject(o);
+            obj = o;
+        } else {
+            const o = await getIdObject(hash);
+            links = findLinkedHashesInIdObject(o);
+            obj = o;
+        }
 
         await cb({
             type,

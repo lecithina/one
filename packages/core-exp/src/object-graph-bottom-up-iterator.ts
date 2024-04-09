@@ -174,7 +174,7 @@ import {getIdObject} from './storage-versioned-objects.js';
 import {fileSize} from './system/storage-base.js';
 import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id.js';
 import type {LinkedObjectsHashList} from './util/object-find-links.js';
-import {findLinkedHashesInObject} from './util/object-find-links.js';
+import {findLinkedHashesInIdObject, findLinkedHashesInObject} from './util/object-find-links.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 /**
@@ -261,12 +261,18 @@ async function iterate(
         return;
     }
 
-    const obj =
-        type === HashLinkType.ID
-            ? await getIdObject(hash as SHA256IdHash)
-            : await getObject(hash as SHA256Hash);
+    let obj;
+    let links;
 
-    const links = findLinkedHashesInObject(obj);
+    if (type === HashLinkType.ID) {
+        const o = await getIdObject(hash as SHA256IdHash);
+        links = findLinkedHashesInIdObject(o);
+        obj = o;
+    } else {
+        const o = await getObject(hash as SHA256Hash);
+        links = findLinkedHashesInObject(o);
+        obj = o;
+    }
 
     const options = {
         cb,

@@ -11,20 +11,16 @@
  */
 
 import {createError} from '../errors.js';
-import type {
-    BLOB,
-    CLOB,
-    HashTypes,
-    OneObjectTypeNames,
-    OneVersionedObjectTypeNames
-} from '../recipes.js';
-import {type RecipeRule} from '../recipes.js';
+import type {BLOB, CLOB, HashTypes} from '../recipes.js';
 import {readBlobAsArrayBuffer} from '../storage-blob.js';
 import {getObject} from '../storage-unversioned-objects.js';
 import {getIdObject} from '../storage-versioned-objects.js';
 import {getFileType, listAllObjectHashes, readUTF8TextFile} from '../system/storage-base.js';
-import type {LinkedObjectsHashAndItempropList} from './object-find-links.js';
-import {findLinkedHashesAndItempropsInObject} from './object-find-links.js';
+import type {LinkedObjectsHashAndValueTypeList} from './object-find-links.js';
+import {
+    findLinkedHashesWithValueTypeInIdObject,
+    findLinkedHashesWithValueTypeInObject
+} from './object-find-links.js';
 import {createReadonlyTrackingObj} from './object.js';
 import {isFunction} from './type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
@@ -40,35 +36,6 @@ export interface StorageCheckStatistics {
 }
 
 let checkIsRunning = false;
-
-function getAllowedTypesFromRule(
-    itemtype: RecipeRule['itemtype']
-): Set<OneObjectTypeNames | OneVersionedObjectTypeNames | '*'> {
-    // The Error conditions should never happen, since this function should only be called for
-    // already found references to objects or to ID objects.
-
-    if (!itemtype) {
-        throw createError('USC-GATFR1');
-    }
-
-    if (itemtype.type === 'array') {
-        return getAllowedTypesFromRule(itemtype.item);
-    }
-
-    if (itemtype.type === 'bag') {
-        return getAllowedTypesFromRule(itemtype.item);
-    }
-
-    if (itemtype.type === 'set') {
-        return getAllowedTypesFromRule(itemtype.item);
-    }
-
-    if (itemtype.type === 'referenceToObj' || itemtype.type === 'referenceToId') {
-        return itemtype.allowedTypes;
-    }
-
-    throw createError('USC-GATFR2');
-}
 
 /**
  * Function to check storage integrity of storage space "objects". It iterates over all files
@@ -115,11 +82,11 @@ export async function checkAllObjectHashes(
     async function checkObjectRefs(
         fileHash: SHA256Hash | SHA256IdHash,
         type: string,
-        refs: LinkedObjectsHashAndItempropList['references']
+        refs: LinkedObjectsHashAndValueTypeList['references']
     ): Promise<void> {
-        for (const {hash, rule} of refs) {
+        for (const {hash, valueType} of refs) {
             const depObj = await getObject(hash);
-            const allowedTypes = getAllowedTypesFromRule(rule.itemtype);
+            const allowedTypes = valueType.allowedTypes;
 
             if (!allowedTypes.has('*') && !allowedTypes.has(depObj.$type$)) {
                 addProblem(
@@ -134,11 +101,11 @@ export async function checkAllObjectHashes(
     async function checkIdObjectRefs(
         fileHash: SHA256Hash | SHA256IdHash,
         type: string,
-        refs: LinkedObjectsHashAndItempropList['idReferences']
+        refs: LinkedObjectsHashAndValueTypeList['idReferences']
     ): Promise<void> {
-        for (const {hash, rule} of refs) {
+        for (const {hash, valueType} of refs) {
             const depObj = await getIdObject(hash);
-            const allowedTypes = getAllowedTypesFromRule(rule.itemtype);
+            const allowedTypes = valueType.allowedTypes;
 
             if (!allowedTypes.has('*') && !allowedTypes.has(depObj.$type$)) {
                 addProblem(
@@ -157,7 +124,7 @@ export async function checkAllObjectHashes(
 
         try {
             const obj = await getIdObject(fileHash);
-            const deps = findLinkedHashesAndItempropsInObject(obj);
+            const deps = findLinkedHashesWithValueTypeInIdObject(obj);
 
             await checkObjectRefs(fileHash, type, deps.references);
             await checkIdObjectRefs(fileHash, type, deps.idReferences);
@@ -179,7 +146,7 @@ export async function checkAllObjectHashes(
 
         try {
             const obj = await getObject(fileHash);
-            const deps = findLinkedHashesAndItempropsInObject(obj);
+            const deps = findLinkedHashesWithValueTypeInObject(obj);
 
             await checkObjectRefs(fileHash, type, deps.references);
             await checkIdObjectRefs(fileHash, type, deps.idReferences);

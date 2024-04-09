@@ -14,7 +14,7 @@ import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {readUTF8TextFile} from '../lib/system/storage-base.js';
 import {createFileWriteStream} from '../lib/system/storage-streams.js';
-import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import type {SHA256Hash} from '../lib/util/type-checks.js';
 
 import {init} from './_helpers.js';
 import type {
@@ -191,7 +191,7 @@ receptive fields are required.</p>
         await storeVersionedObject({
             $type$: 'Group',
             name: 'TestGroup',
-            person: [person1.idHash as SHA256IdHash<Person>]
+            person: [person1.idHash]
         }),
         await storeUnversionedObject({
             $type$: 'OneTest$UnversionedReferenceTest',

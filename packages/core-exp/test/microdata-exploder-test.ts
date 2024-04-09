@@ -15,7 +15,6 @@ import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {readUTF8TextFile} from '../lib/system/storage-base.js';
 import {createFileReadStream, createFileWriteStream} from '../lib/system/storage-streams.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
-import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$Matryoschka, OneTest$ChannelInfo} from './_register-types.js';
@@ -102,36 +101,30 @@ receptive fields are required.</p>
 
     const blob2Result = await blob2Stream.end();
 
-    const person1 = await storeVersionedObject(
-        {$type$: 'Person', email: 'Asomeone@somewhere.org'},
-        VERSION_UPDATES.NONE
-    );
-    const person2 = await storeVersionedObject(
-        {$type$: 'Person', email: 'Bsomeother@someother.com'},
-        VERSION_UPDATES.NONE
-    );
-    const person3 = await storeVersionedObject(
-        {$type$: 'Person', email: 'Cyetanother@somewhereelse.com'},
-        VERSION_UPDATES.NONE
-    );
+    const person1 = await storeVersionedObject({$type$: 'Person', email: 'Asomeone@somewhere.org'});
+    const person2 = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'Bsomeother@someother.com'
+    });
+    const person3 = await storeVersionedObject({
+        $type$: 'Person',
+        email: 'Cyetanother@somewhereelse.com'
+    });
 
     const [idx1, idx2] = blob1Result.hash < blob2Result.hash ? [0, 1] : [1, 0];
 
     const attachments = [blob1Result.hash, blob2Result.hash];
 
-    const email = await storeVersionedObject(
-        {
-            $type$: 'OneTest$Email',
-            messageID: 'dummy-123.123@dummy.com',
-            subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
-            from: [person1.idHash],
-            to: [person2.idHash, person3.idHash],
-            date: 1438418318011,
-            html: clobResult.hash,
-            attachment: [attachments[idx1], attachments[idx2]]
-        },
-        VERSION_UPDATES.NONE
-    );
+    const email = await storeVersionedObject({
+        $type$: 'OneTest$Email',
+        messageID: 'dummy-123.123@dummy.com',
+        subject: 'UNIQUE SUBJECT MAKES THIS FILE UNIQUE 455a95dae395c5ac4350c587197774fa77046f',
+        from: [person1.idHash],
+        to: [person2.idHash, person3.idHash],
+        date: 1438418318011,
+        html: clobResult.hash,
+        attachment: [attachments[idx1], attachments[idx2]]
+    });
 
     const wbcObservation = await storeUnversionedObject({
         $type$: 'OneTest$WbcObservation',
@@ -470,12 +463,19 @@ describe('Microdata Exploder tests', () => {
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
         const result = await explode(emailImploded);
-        expect(result.obj).to.deep.equal(email.obj);
+        expect({...result.obj, $versionHash$: undefined}).to.deep.equal({
+            ...email.obj,
+            to: email.obj.to?.sort(),
+            $versionHash$: undefined
+        });
     });
 
     it('should explode a OneTest$ChannelInfo microdata ONE object', async () => {
         const result = await explode(wbcObservationChannelInfoImploded);
-        expect(result.obj).to.deep.equal(wbcObservationChannelInfo.obj);
+        expect({...result.obj, $versionHash$: undefined}).to.deep.equal({
+            ...wbcObservationChannelInfo.obj,
+            $versionHash$: undefined
+        });
     });
 
     it('should FAIL to explode a OneTest$ChannelInfo microdata ONE object', async () => {
@@ -553,9 +553,16 @@ describe('Microdata Exploder tests', () => {
 
         const explodedMiniProfile = await explode(implodedMiniProfileMicrodata);
 
-        expect(explodedMiniProfile).to.deep.equal({
+        expect({
+            hash: explodedMiniProfile.hash,
+            idHash: explodedMiniProfile.idHash,
+            status: explodedMiniProfile.status,
+            timestamp: explodedMiniProfile.timestamp,
+            obj: {...explodedMiniProfile.obj, $versionHash$: undefined}
+        }).to.deep.equal({
             obj: {
                 $type$: 'MiniProfile',
+                $versionHash$: undefined,
                 owner: '69b02c4d915a5902f39fb5584168bfdc0b9b0f5d7a2cb3e0269556d1ed708fcd'
             },
             hash: '0c5a14d1db83ff863c0f3379062b94f6adfa06aca60c8d63a39a8bd894c1932d',
