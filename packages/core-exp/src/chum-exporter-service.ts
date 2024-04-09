@@ -13,19 +13,9 @@ import {
     isIdAccessibleBy
 } from './accessManager.js';
 import {MESSAGE_TYPES, PROTOCOL_VERSION} from './chum-base.js';
-import {isCrdtTypeName} from './crdt-recipes.js';
-import {getCrdtMetaObjectAsMicrodata} from './crdt.js';
 import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
-import {parseHeader} from './microdata-to-object.js';
-import type {
-    BLOB,
-    CLOB,
-    OneCrdtObjectTypes,
-    OneObjectTypes,
-    OneVersionedObjectTypes,
-    Person
-} from './recipes.js';
+import type {BLOB, CLOB, OneObjectTypes, OneVersionedObjectTypes, Person} from './recipes.js';
 import type {SimpleReadStream} from './storage-base-common.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream} from './system/storage-streams.js';
@@ -68,7 +58,6 @@ export class ExporterService {
             [MESSAGE_TYPES.GET_OBJECT, this.getObject],
             [MESSAGE_TYPES.GET_ID_OBJECT, this.getIdObject],
             [MESSAGE_TYPES.GET_BLOB, this.getBlob],
-            [MESSAGE_TYPES.GET_CRDT_META_OBJECT, this.getCrtdMetaObject],
             [MESSAGE_TYPES.FIN, this.handleFin]
         ];
     }
@@ -90,10 +79,6 @@ export class ExporterService {
      * Stops the exporter by de-registereing all services at the web socket object.
      */
     stop(): void {
-        // TODO Is this necessary? We get "-1" as connection ID in chum log output now, even though
-        //  the chum still belongs to the same connection, even if it is closed now.
-        this.ws.connId = -1;
-
         for (const [serviceId] of this.services) {
             this.ws.removeService(serviceId);
         }
@@ -149,7 +134,7 @@ export class ExporterService {
             throw createError('CES-GOC1');
         }
 
-        const result = JSON.stringify(await getChildren(hash));
+        const result = JSON.stringify(await getChildren(this.remotePersonId, hash));
 
         MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN DONE: ${result}`);
 
@@ -172,7 +157,7 @@ export class ExporterService {
             throw createError('CES-GIDOC1');
         }
 
-        const result = JSON.stringify(await getChildrenForIdObject(idHash));
+        const result = JSON.stringify(await getChildrenForIdObject(this.remotePersonId, idHash));
 
         MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN DONE: ${result}`);
 
@@ -278,53 +263,6 @@ export class ExporterService {
             .catch((_ignore: any) => undefined);
 
         return stream;
-    }
-
-    /**
-     * Implementation of the GET_CRDT_META_OBJECT service
-     *
-     * @param {unknown} data - The hash of the object for which to fetch teh metadata. This
-     *                         means that you don't pass the hash of the metadata object, but
-     *                         the hash of the objection to which the metadata points to.
-     * @returns {Promise<string>}
-     * @private
-     */
-    private async getCrtdMetaObject(data: unknown): Promise<string> {
-        MessageBus.send('debug', `[${this.ws.connId}] GET_CRDT_META_OBJECT ${data}`);
-
-        // RECEIVES NETWORK DATA (type enforced below)
-        const hash = ensureHash<OneObjectTypes>(data);
-
-        if (!(await isAccessibleBy(this.remotePersonId, hash))) {
-            throw createError('CES-GMD1', {hash});
-        }
-
-        // Get the type from the file of the crdt object and check that the object is a crdt object.
-        const microdata = await readUTF8TextFile(hash);
-
-        if (!microdata.startsWith(MICRODATA_START)) {
-            throw createError('CES-GMD2', {hash});
-        }
-
-        const type = parseHeader(undefined, {
-            html: microdata,
-            isIdObj: false,
-            position: 0
-        });
-
-        if (!isCrdtTypeName(type)) {
-            throw createError('CES-GMD3', {hash, type});
-        }
-
-        // Get the metadata end send it over
-        const metadata = await getCrdtMetaObjectAsMicrodata(
-            hash as SHA256Hash<OneCrdtObjectTypes>,
-            type
-        );
-
-        this.onObjectSent && this.onObjectSent(metadata.hash);
-
-        return metadata.microdata;
     }
 
     /**

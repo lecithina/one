@@ -40,8 +40,10 @@ import type {FileCreation, FileCreationStatus} from './storage-base-common.js';
 import {CREATION_STATUS, STORAGE} from './storage-base-common.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
 import {appendUTF8SystemMapFile, readUTF8TextFile} from './system/storage-base.js';
-import {concatArrays} from './util/function.js';
-import {findLinkedHashesAndItempropsInObject} from './util/object-find-links.js';
+import {
+    determineChildrenForIdObjectWithMetadataSync,
+    determineChildrenWithMetadataSync
+} from './util/determine-children-with-metadata.js';
 import {serializeWithType} from './util/promise.js';
 
 /**
@@ -213,11 +215,18 @@ export async function reverseMapUpdater(
         return;
     }
 
-    const allLinks = findLinkedHashesAndItempropsInObject(obj);
+    const allLinks = determineChildrenWithMetadataSync(obj);
 
     await Promise.all(
-        concatArrays(allLinks.references, allLinks.idReferences, allLinks.blobs, allLinks.clobs)
-            .filter(({itemprop}) => rvMapEnabledProps.has('*') || rvMapEnabledProps.has(itemprop))
+        allLinks
+            .filter(({path}) => {
+                if (rvMapEnabledProps.has('*')) {
+                    return true;
+                }
+
+                const pathElems = path.split('.');
+                return [...rvMapEnabledProps].some(p => pathElems.includes(p));
+            })
             .map(async ({hash}) => {
                 const mapName = hash + '.Object.' + obj.$type$;
 
@@ -273,11 +282,18 @@ export async function reverseMapUpdaterForIdObject(
         return;
     }
 
-    const allLinks = findLinkedHashesAndItempropsInObject(obj);
+    const allLinks = determineChildrenForIdObjectWithMetadataSync(obj);
 
     await Promise.all(
-        concatArrays(allLinks.references, allLinks.idReferences, allLinks.blobs, allLinks.clobs)
-            .filter(({itemprop}) => rvMapEnabledProps.has('*') || rvMapEnabledProps.has(itemprop))
+        allLinks
+            .filter(({path}) => {
+                if (rvMapEnabledProps.has('*')) {
+                    return true;
+                }
+
+                const pathElems = path.split('.');
+                return [...rvMapEnabledProps].some(p => pathElems.includes(p));
+            })
             .map(async ({hash}) => {
                 const mapName = hash + '.IdObject.' + obj.$type$;
 

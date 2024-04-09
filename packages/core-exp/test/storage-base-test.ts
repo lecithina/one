@@ -54,7 +54,6 @@ import type {SHA256Hash} from '../lib/util/type-checks.js';
 import {isHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries, listVersionsByIdObj} from '../lib/version-map-query.js';
 import type {VersionMapEntry} from '../lib/version-map-updater.js';
-import {VERSION_UPDATES} from '../lib/version-map-updater.js';
 
 import type {StorageHelpersInitOpts} from './_helpers.js';
 import * as StorageTestInit from './_helpers.js';
@@ -152,14 +151,37 @@ describe('Storage base test', () => {
             })
         );
 
-        expect(ownerResult.obj).to.deep.equal({
+        expect({...ownerResult.obj, $versionHash$: undefined}).to.deep.equal({
             $type$: 'Person',
+            $versionHash$: undefined,
             email: 'test@test.com'
         });
 
-        expect((await listAllIdHashes()).sort()).to.deep.equal(
-            [instanceIdHash, ownerResult.idHash].sort()
+        let idCount = 0;
+        let vHeadCount = 0;
+
+        await Promise.all(
+            (await listAllIdHashes()).map(async id => {
+                idCount += 1;
+
+                const result = await getObjectByIdHash(id);
+
+                switch (result.obj.$type$) {
+                    case 'VersionHead':
+                        vHeadCount += 1;
+                        break;
+                    case 'Instance':
+                        expect(result.idHash).to.equal(instanceIdHash);
+                        break;
+                    case 'Person':
+                        expect(result.idHash).to.equal(ownerResult.idHash);
+                        break;
+                }
+            })
         );
+
+        expect(idCount).to.equal(4);
+        expect(vHeadCount).to.equal(2);
     });
 
     // ======================================================================================
@@ -170,7 +192,20 @@ describe('Storage base test', () => {
         const files = await listAllObjectHashes();
         const types = await Promise.all(files.map(getFileType));
         expect(types.sort()).to.deep.equal(
-            ['Instance [ID]', 'Person [ID]', 'Instance', 'Keys', 'Keys', 'Person'].sort()
+            [
+                'Instance [ID]',
+                'Person [ID]',
+                'Instance',
+                'Keys',
+                'Keys',
+                'Person',
+                'VersionHead',
+                'VersionHead',
+                'VersionHead [ID]',
+                'VersionHead [ID]',
+                'VersionNodeChange',
+                'VersionNodeChange'
+            ].sort()
         );
     });
 
@@ -438,10 +473,10 @@ describe('Storage base test', () => {
             subject: 'Subject line for test'
         };
 
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
-        await storeVersionedObject(obj, VERSION_UPDATES.ALWAYS);
+        await storeVersionedObject(obj);
+        await storeVersionedObject(obj);
+        await storeVersionedObject(obj);
+        await storeVersionedObject(obj);
 
         const versions: VersionMapEntry[] = await listVersionsByIdObj(obj);
 
@@ -461,7 +496,7 @@ describe('Storage base test', () => {
             subject: 'Subject line for test'
         };
 
-        const obj1Result = await storeVersionedObject(obj1, VERSION_UPDATES.NONE);
+        const obj1Result = await storeVersionedObject(obj1);
 
         // TEST 2: a new object for an existing ID object
         const obj2: OneTest$Email = {
@@ -471,7 +506,7 @@ describe('Storage base test', () => {
             subject: 'Subject line for the test'
         };
 
-        const obj2Result = await storeVersionedObject(obj2, VERSION_UPDATES.NONE);
+        const obj2Result = await storeVersionedObject(obj2);
         const versions = await listVersionsByIdObj(obj1);
 
         expect(versions.length).to.equal(2);
@@ -509,7 +544,7 @@ describe('Storage base test', () => {
         expect(versions[1].hash).to.equal(obj2Result.hash);
 
         // Should NOT create a new entry
-        await storeVersionedObject(obj1, VERSION_UPDATES.NONE);
+        await storeVersionedObject(obj1);
         versions = await listVersionsByIdObj(obj1);
         expect(versions.length).to.equal(2);
         expect(versions[0].hash).to.equal(obj1Result.hash);

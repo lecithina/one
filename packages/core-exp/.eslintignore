@@ -1,3 +1,4 @@
+EXTERNAL/**
 lib/**
 doc/**
 test/*.js
