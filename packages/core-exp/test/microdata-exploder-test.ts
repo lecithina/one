@@ -463,12 +463,19 @@ describe('Microdata Exploder tests', () => {
 
     it('should explode a OneTest$Email microdata ONE object', async () => {
         const result = await explode(emailImploded);
-        expect(result.obj).to.deep.equal(email.obj);
+        expect({...result.obj, $versionHash$: undefined}).to.deep.equal({
+            ...email.obj,
+            to: email.obj.to?.sort(),
+            $versionHash$: undefined
+        });
     });
 
     it('should explode a OneTest$ChannelInfo microdata ONE object', async () => {
         const result = await explode(wbcObservationChannelInfoImploded);
-        expect(result.obj).to.deep.equal(wbcObservationChannelInfo.obj);
+        expect({...result.obj, $versionHash$: undefined}).to.deep.equal({
+            ...wbcObservationChannelInfo.obj,
+            $versionHash$: undefined
+        });
     });
 
     it('should FAIL to explode a OneTest$ChannelInfo microdata ONE object', async () => {
@@ -546,9 +553,16 @@ describe('Microdata Exploder tests', () => {
 
         const explodedMiniProfile = await explode(implodedMiniProfileMicrodata);
 
-        expect(explodedMiniProfile).to.deep.equal({
+        expect({
+            hash: explodedMiniProfile.hash,
+            idHash: explodedMiniProfile.idHash,
+            status: explodedMiniProfile.status,
+            timestamp: explodedMiniProfile.timestamp,
+            obj: {...explodedMiniProfile.obj, $versionHash$: undefined}
+        }).to.deep.equal({
             obj: {
                 $type$: 'MiniProfile',
+                $versionHash$: undefined,
                 owner: '69b02c4d915a5902f39fb5584168bfdc0b9b0f5d7a2cb3e0269556d1ed708fcd'
             },
             hash: '0c5a14d1db83ff863c0f3379062b94f6adfa06aca60c8d63a39a8bd894c1932d',

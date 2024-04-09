@@ -151,14 +151,37 @@ describe('Storage base test', () => {
             })
         );
 
-        expect(ownerResult.obj).to.deep.equal({
+        expect({...ownerResult.obj, $versionHash$: undefined}).to.deep.equal({
             $type$: 'Person',
+            $versionHash$: undefined,
             email: 'test@test.com'
         });
 
-        expect((await listAllIdHashes()).sort()).to.deep.equal(
-            [instanceIdHash, ownerResult.idHash].sort()
+        let idCount = 0;
+        let vHeadCount = 0;
+
+        await Promise.all(
+            (await listAllIdHashes()).map(async id => {
+                idCount += 1;
+
+                const result = await getObjectByIdHash(id);
+
+                switch (result.obj.$type$) {
+                    case 'VersionHead':
+                        vHeadCount += 1;
+                        break;
+                    case 'Instance':
+                        expect(result.idHash).to.equal(instanceIdHash);
+                        break;
+                    case 'Person':
+                        expect(result.idHash).to.equal(ownerResult.idHash);
+                        break;
+                }
+            })
         );
+
+        expect(idCount).to.equal(4);
+        expect(vHeadCount).to.equal(2);
     });
 
     // ======================================================================================
@@ -169,7 +192,20 @@ describe('Storage base test', () => {
         const files = await listAllObjectHashes();
         const types = await Promise.all(files.map(getFileType));
         expect(types.sort()).to.deep.equal(
-            ['Instance [ID]', 'Person [ID]', 'Instance', 'Keys', 'Keys', 'Person'].sort()
+            [
+                'Instance [ID]',
+                'Person [ID]',
+                'Instance',
+                'Keys',
+                'Keys',
+                'Person',
+                'VersionHead',
+                'VersionHead',
+                'VersionHead [ID]',
+                'VersionHead [ID]',
+                'VersionNodeChange',
+                'VersionNodeChange'
+            ].sort()
         );
     });
 
