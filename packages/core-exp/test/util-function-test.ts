@@ -7,11 +7,8 @@ import {
     createNeverFailAsyncErrorWrapper,
     createRethrowingAsyncErrorWrapper,
     flat,
-    iterateArrayFromEnd,
-    memoize,
-    throttleWithFixedDelay
+    memoize
 } from '../lib/util/function.js';
-import {wait} from '../lib/util/promise.js';
 
 // Overwrite the storage method so that the test does not actually store anything.
 describe('Function helpers tests', () => {
@@ -95,39 +92,6 @@ describe('Function helpers tests', () => {
             undefined
         ]);
         expect(concatArrays([1, 2, 88], 42, 42, [3])).to.deep.equal([1, 2, 88, 42, 42, 3]);
-    });
-
-    it('Should iterate an array from the end (simple)', () => {
-        const array = [1, 2, 3, 4, 5];
-        const result = [];
-
-        for (const item of iterateArrayFromEnd(array)) {
-            result.push(item);
-        }
-
-        expect(result).to.deep.equal([5, 4, 3, 2, 1]);
-
-        const lastElement = iterateArrayFromEnd(array).next().value;
-        expect(lastElement).to.equal(5);
-    });
-
-    it('Should iterate an array from the end (detailed)', () => {
-        const iterable = iterateArrayFromEnd([5, 6, 7, 8, 9, 10, 111, 1234]);
-
-        expect(iterable.next).to.be.a('function');
-        expect(iterable.return).to.be.a('function');
-        expect(iterable.throw).to.be.a('function');
-
-        expect(iterable.next()).to.deep.equal({value: 1234, done: false});
-        expect(iterable.next()).to.deep.equal({value: 111, done: false});
-        expect(iterable.next()).to.deep.equal({value: 10, done: false});
-        expect(iterable.next()).to.deep.equal({value: 9, done: false});
-        expect(iterable.next()).to.deep.equal({value: 8, done: false});
-        expect(iterable.next()).to.deep.equal({value: 7, done: false});
-        expect(iterable.next()).to.deep.equal({value: 6, done: false});
-        expect(iterable.next()).to.deep.equal({value: 5, done: false});
-        expect(iterable.next()).to.deep.equal({value: undefined, done: true});
-        expect(iterable.next()).to.deep.equal({value: undefined, done: true});
     });
 
     /**
@@ -228,108 +192,108 @@ describe('Function helpers tests', () => {
         expect(memoizedRandomFunc(2)).to.not.equal(firstRunVal);
     });
 
-    it('Should throttle a function', async function test24() {
-        // eslint-disable-next-line no-invalid-this
-        this.timeout(12000);
+    // it('Should throttle a function', async function test24() {
+    //     // eslint-disable-next-line no-invalid-this
+    //     this.timeout(12000);
+    //
+    //     const executionTimes: number[] = [];
+    //     let timeOfLastExecution = Date.now();
+    //
+    //     function testFn(): void {
+    //         const previousExecutionTime = timeOfLastExecution;
+    //         timeOfLastExecution = Date.now();
+    //         executionTimes.push(timeOfLastExecution - previousExecutionTime);
+    //     }
+    //
+    //     const DELAY = 50;
+    //
+    //     const {throttled} = throttleWithFixedDelay(testFn, DELAY);
+    //
+    //     for (let i = 0; i < 200; i++) {
+    //         await wait(1);
+    //         throttled();
+    //     }
+    //
+    //     // There is one more delayed function execution after the for loop ends
+    //     await wait(2 * DELAY);
+    //
+    //     // It can take significantly longer, timeouts are not very reliable. I've seen actual
+    //     // delays of 90ms with a setTimeout delay of 50ms.
+    //     executionTimes.forEach(time => expect(time).to.be.within(DELAY - 5, DELAY + 1000));
+    // });
 
-        const executionTimes: number[] = [];
-        let timeOfLastExecution = Date.now();
+    // it('Should cancel a scheduled but not yet run throttled function', async () => {
+    //     let testFnRan = false;
+    //
+    //     function testFn(): void {
+    //         testFnRan = true;
+    //     }
+    //
+    //     const DELAY = 50;
+    //
+    //     const {cancel, throttled} = throttleWithFixedDelay(testFn, DELAY);
+    //
+    //     throttled();
+    //
+    //     await wait(DELAY / 10);
+    //
+    //     cancel();
+    //
+    //     await wait(2 * DELAY);
+    //
+    //     expect(testFnRan).to.be.false;
+    // });
 
-        function testFn(): void {
-            const previousExecutionTime = timeOfLastExecution;
-            timeOfLastExecution = Date.now();
-            executionTimes.push(timeOfLastExecution - previousExecutionTime);
-        }
+    // it('Should throttle a function that throws', async () => {
+    //     const DELAY = 5;
+    //
+    //     function testFn(): void {
+    //         throw new Error('An error');
+    //     }
+    //
+    //     let error: any = null;
+    //
+    //     function onError(err: any): void {
+    //         error = err;
+    //     }
+    //
+    //     const {throttled} = throttleWithFixedDelay(testFn, DELAY, onError);
+    //
+    //     throttled();
+    //
+    //     // There is one more delayed function execution after the for loop ends
+    //     await wait(2 * DELAY);
+    //
+    //     expect(typeof error).to.equal('object');
+    //     expect(typeof error.message).to.equal('string');
+    //     expect(error.message).to.equal('An error');
+    // });
 
-        const DELAY = 50;
-
-        const {throttled} = throttleWithFixedDelay(testFn, DELAY);
-
-        for (let i = 0; i < 200; i++) {
-            await wait(1);
-            throttled();
-        }
-
-        // There is one more delayed function execution after the for loop ends
-        await wait(2 * DELAY);
-
-        // It can take significantly longer, timeouts are not very reliable. I've seen actual
-        // delays of 90ms with a setTimeout delay of 50ms.
-        executionTimes.forEach(time => expect(time).to.be.within(DELAY - 5, DELAY + 1000));
-    });
-
-    it('Should cancel a scheduled but not yet run throttled function', async () => {
-        let testFnRan = false;
-
-        function testFn(): void {
-            testFnRan = true;
-        }
-
-        const DELAY = 50;
-
-        const {cancel, throttled} = throttleWithFixedDelay(testFn, DELAY);
-
-        throttled();
-
-        await wait(DELAY / 10);
-
-        cancel();
-
-        await wait(2 * DELAY);
-
-        expect(testFnRan).to.be.false;
-    });
-
-    it('Should throttle a function that throws', async () => {
-        const DELAY = 5;
-
-        function testFn(): void {
-            throw new Error('An error');
-        }
-
-        let error: any = null;
-
-        function onError(err: any): void {
-            error = err;
-        }
-
-        const {throttled} = throttleWithFixedDelay(testFn, DELAY, onError);
-
-        throttled();
-
-        // There is one more delayed function execution after the for loop ends
-        await wait(2 * DELAY);
-
-        expect(typeof error).to.equal('object');
-        expect(typeof error.message).to.equal('string');
-        expect(error.message).to.equal('An error');
-    });
-
-    it('Should throttle an asynchronous function whose promise is rejected', async () => {
-        const DELAY = 5;
-
-        async function testFn(): Promise<void> {
-            throw new Error('An asynchronous error');
-        }
-
-        let error: any = null;
-
-        function onError(err: any): void {
-            error = err;
-        }
-
-        /**
-         * @type {ThrottledFunction}
-         */
-        const {throttled} = throttleWithFixedDelay(testFn, DELAY, onError);
-
-        throttled();
-
-        // There is one more delayed function execution after the for loop ends
-        await wait(2 * DELAY);
-
-        expect(typeof error).to.equal('object');
-        expect(typeof error.message).to.equal('string');
-        expect(error.message).to.equal('An asynchronous error');
-    });
+    // it('Should throttle an asynchronous function whose promise is rejected', async () => {
+    //     const DELAY = 5;
+    //
+    //     async function testFn(): Promise<void> {
+    //         throw new Error('An asynchronous error');
+    //     }
+    //
+    //     let error: any = null;
+    //
+    //     function onError(err: any): void {
+    //         error = err;
+    //     }
+    //
+    //     /**
+    //      * @type {ThrottledFunction}
+    //      */
+    //     const {throttled} = throttleWithFixedDelay(testFn, DELAY, onError);
+    //
+    //     throttled();
+    //
+    //     // There is one more delayed function execution after the for loop ends
+    //     await wait(2 * DELAY);
+    //
+    //     expect(typeof error).to.equal('object');
+    //     expect(typeof error.message).to.equal('string');
+    //     expect(error.message).to.equal('An asynchronous error');
+    // });
 });

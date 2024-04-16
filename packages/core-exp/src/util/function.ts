@@ -130,7 +130,7 @@ export interface ThrottledFunction {
     throttled: () => void;
 }
 
-import {createError, type ErrorWithCode} from '../errors.js';
+import type {ErrorWithCode} from '../errors.js';
 import {isFunction} from './type-checks-basic.js';
 
 /**
@@ -207,7 +207,7 @@ import {isFunction} from './type-checks-basic.js';
  *    const wrappedFunction2 = errorWrapper(myFunction2);
  *    ```
  *
- * 3. MANY MANY(!) TIMES: The respective wrapped function is called many times (in our
+ * 3. MANY, MANY(!) TIMES: The respective wrapped function is called many times (in our
  *    chum-exporter service function example, to respond to requests by the remote instance,
  *    e.g. to send a file). Only if there is an error does the presence of the wrapper around the
  *    original function have any impact.
@@ -485,32 +485,6 @@ export function concatArrays<T>(...arrays: Array<T[] | T | undefined | void | nu
 }
 
 /**
- * Creates an Iterator object that lets one iterate over an **array** starting from the last element
- * towards the first one.
- *
- * Example:
- * ```
- * const myArray = [1, 2, 3, 4, 5];
- *
- * for (const item of iterateArrayFromEnd(myArray)) {
- *     // "item" is 5, then 4, 3, 2, 1
- * }
- *
- * // 5
- * const lastElement = iterateArrayFromEnd(myArray).next().value;
- * ```
- * @static
- * @template {T} Array item type
- * @param {T[]} arr - The array to iterate over
- * @returns {IterableIterator} Returns an `Iterator` object
- */
-export function* iterateArrayFromEnd<T>(arr: T[]): IterableIterator<T> {
-    for (let i = arr.length - 1; i >= 0; i--) {
-        yield arr[i];
-    }
-}
-
-/**
  * Takes a function and returns a wrapped function that caches the results of the given function.
  * @static
  * @param {Function} fn - The function whose results are to be cached
@@ -542,80 +516,80 @@ export function memoize<T extends AnyFunction>(
     } as T;
 }
 
-/**
- * This is a throttle function with a "guaranteed and fixed delay since call" guarantee:
- * Whenever the function gets called, its execution always takes place exactly `delay`
- * milliseconds later. Any calls to the function between the first call and the execution are
- * ignored. Any calls to the function after it executed again start the delayed execution. This
- * means that there will *always* be an execution of the given function after any call to the
- * throttled function, be it through the active timer or through setting up a new timer.
- *
- * **Unless you provide an `onError` callback the function should not throw any errors or return
- * a promise that could be rejected.** It is executed through `setTimeout`, i.e. it has no
- * parent to catch the error.
- *
- * **Arguments:** The throttled function does not take any arguments. The reason is that since
- * calls to the function other than the ones that start the timer are discarded. Since it is
- * unforeseeable which ones are discarded allowing the function to take arguments might lead to
- * hard-to-debug errors in your code unless you design for that fact. Whatever the function
- * needs should be provided from its environment, e.g. an array that accumulates data and is
- * processed and emptied by the throttled function. The reference to the data should be bound or
- * provided in the function's lexical scope before the throttled wrapper is created.
- *
- * @static
- * @param {AnyFunction} fn - The function whose calls are to be throttled but with fixed delay
- * execution guarantee. Its return values, if there are any, are lost.
- * **NOTE:** If there is no `onError` function make sure the function does not throw or returns
- * a rejected promise. The function must completely handle all its errors in that case.
- * @param {number} delay - The fixed "best effort" delay in milliseconds. It is only as accurate
- * as a Javascript timer can be, so slight deviations are to be expected (also depends on how
- * full the Javascript event loop is at the time).
- * @param {function(Error):void} [onError] - Since the function will be run through `setTimeout` it
- * should not throw any errors or return a rejected promise. If an `onError` callback function
- * is provided errors will be caught and reported through this callback.
- * @returns {ThrottledFunction} Returns an object with the throttled function and a function to
- * cancel the timer if it is running.
- */
-export function throttleWithFixedDelay(
-    fn: AnyFunction,
-    delay: number,
-    onError?: (err: Error) => void
-): ThrottledFunction {
-    let timeoutId: any;
-
-    function cancel(): void {
-        clearTimeout(timeoutId);
-        timeoutId = undefined;
-    }
-
-    function throttled(): void {
-        // The timer is already active and will execute the function. The function being called
-        // at this time neither delays nor hastens the calling of the function - any calls
-        // during this time are ignored.
-        if (timeoutId !== undefined) {
-            return;
-        }
-
-        // MAY CAUSE "UNHANDLED PROMISE REJECTION" ERROR - DELIBERATELY
-        timeoutId = setTimeout(async function throttledFunc() {
-            timeoutId = undefined;
-
-            try {
-                // Works for both synchronous or asynchronous functions
-                await fn();
-            } catch (err) {
-                if (isFunction(onError)) {
-                    onError(err);
-                } else {
-                    // Leads to "Unhandled promise rejection" error, no good other option
-                    throw createError('UFU-THROTT1', err);
-                }
-            }
-        }, delay);
-    }
-
-    return {
-        cancel,
-        throttled
-    };
-}
+// /**
+//  * This is a throttle function with a "guaranteed and fixed delay since call" guarantee:
+//  * Whenever the function gets called, its execution always takes place exactly `delay`
+//  * milliseconds later. Any calls to the function between the first call and the execution are
+//  * ignored. Any calls to the function after it executed again start the delayed execution. This
+//  * means that there will *always* be an execution of the given function after any call to the
+//  * throttled function, be it through the active timer or through setting up a new timer.
+//  *
+//  * **Unless you provide an `onError` callback the function should not throw any errors or return
+//  * a promise that could be rejected.** It is executed through `setTimeout`, i.e. it has no
+//  * parent to catch the error.
+//  *
+//  * **Arguments:** The throttled function does not take any arguments. The reason is that since
+//  * calls to the function other than the ones that start the timer are discarded. Since it is
+//  * unforeseeable which ones are discarded allowing the function to take arguments might lead to
+//  * hard-to-debug errors in your code unless you design for that fact. Whatever the function
+//  * needs should be provided from its environment, e.g. an array that accumulates data and is
+//  * processed and emptied by the throttled function. The reference to the data should be bound or
+//  * provided in the function's lexical scope before the throttled wrapper is created.
+//  *
+//  * @static
+//  * @param {AnyFunction} fn - The function whose calls are to be throttled but with fixed delay
+//  * execution guarantee. Its return values, if there are any, are lost.
+//  * **NOTE:** If there is no `onError` function make sure the function does not throw or returns
+//  * a rejected promise. The function must completely handle all its errors in that case.
+//  * @param {number} delay - The fixed "best effort" delay in milliseconds. It is only as accurate
+//  * as a Javascript timer can be, so slight deviations are to be expected (also depends on how
+//  * full the Javascript event loop is at the time).
+//  * @param {function(Error):void} [onError] - Since the function will be run through `setTimeout` it
+//  * should not throw any errors or return a rejected promise. If an `onError` callback function
+//  * is provided errors will be caught and reported through this callback.
+//  * @returns {ThrottledFunction} Returns an object with the throttled function and a function to
+//  * cancel the timer if it is running.
+//  */
+// export function throttleWithFixedDelay(
+//     fn: AnyFunction,
+//     delay: number,
+//     onError?: (err: Error) => void
+// ): ThrottledFunction {
+//     let timeoutId: any;
+//
+//     function cancel(): void {
+//         clearTimeout(timeoutId);
+//         timeoutId = undefined;
+//     }
+//
+//     function throttled(): void {
+//         // The timer is already active and will execute the function. The function being called
+//         // at this time neither delays nor hastens the calling of the function - any calls
+//         // during this time are ignored.
+//         if (timeoutId !== undefined) {
+//             return;
+//         }
+//
+//         // MAY CAUSE "UNHANDLED PROMISE REJECTION" ERROR - DELIBERATELY
+//         timeoutId = setTimeout(async function throttledFunc() {
+//             timeoutId = undefined;
+//
+//             try {
+//                 // Works for both synchronous or asynchronous functions
+//                 await fn();
+//             } catch (err) {
+//                 if (isFunction(onError)) {
+//                     onError(err);
+//                 } else {
+//                     // Leads to "Unhandled promise rejection" error, no good other option
+//                     throw createError('UFU-THROTT1', err);
+//                 }
+//             }
+//         }, delay);
+//     }
+//
+//     return {
+//         cancel,
+//         throttled
+//     };
+// }
