@@ -14,6 +14,7 @@
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "importHelpers": false,
+        "inlineSources": true,
         "isolatedModules": true,
         "verbatimModuleSyntax": true,
         "lib": ["esnext", "dom"],
