@@ -199,6 +199,7 @@ async function processVersionedObject(
     exporterClient: ExporterClient,
     root: AccessibleVersionedObject
 ): Promise<void> {
+    // TODO Superfluous? ID object should be created by storeVersionedObject?
     if (!(await exists(root.idHash))) {
         await fetchIdObjectWithChildren(exporterClient, root.idHash, root.oneType);
     }
