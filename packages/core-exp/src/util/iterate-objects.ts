@@ -604,7 +604,7 @@ async function iterateObjectValue(
         );
 
         if (iterStrat === 'off') {
-            return;
+            continue;
         }
 
         if (hasValuesLeft) {
