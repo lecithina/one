@@ -46,7 +46,7 @@ export interface WebsocketResponseHandler {
     cancelWriteStreams: () => void;
 }
 
-import {createError} from './errors.js';
+import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {BLOB} from './recipes.js';
 import type {FileCreation, SimpleWriteStream} from './storage-base-common.js';
@@ -329,7 +329,7 @@ export function createResponseHandler(
 
         if (msg.type === 'error') {
             const err = createError('WSRQ-JRMH1', {name: 'WebsocketRequestError'});
-            const cause = new Error(msg.error.message) as Error & {code?: string};
+            const cause = new Error(msg.error.message) as ErrorWithCode;
             cause.name = msg.error.name || cause.name;
             cause.code = msg.error.code;
             err.cause = cause;

@@ -450,7 +450,7 @@ async function waitForRemoteExporterAndCheckProtocolVersions(
     const remoteVersion = await retry(() => client.getProtocolVersion(), {
         delay: 300,
         retries: 15,
-        shouldRetry: err => err.code === UNKNOWN_SERVICE
+        shouldRetry: (err: ErrorWithCode) => err.cause?.code === UNKNOWN_SERVICE
     });
 
     if (remoteVersion !== PROTOCOL_VERSION) {
