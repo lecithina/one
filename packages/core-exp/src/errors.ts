@@ -16,7 +16,7 @@
 import {stringifyWithCircles} from './util/sorted-stringify.js';
 import {isObject, isString} from './util/type-checks-basic.js';
 
-export type ErrorWithCode = Error & {code?: string};
+export type ErrorWithCode = Error & {code?: string; cause?: Error & {name?: string; code?: string}};
 
 // This is just a suggestion
 // const ERROR_CODE_REGEXP = /^[A-Z2]+(-[A-Z][A-Z0-9]*)+$/;
