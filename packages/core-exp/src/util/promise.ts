@@ -431,7 +431,7 @@ async function retryFn<T>(
     delay: number,
     delayMultiplier: number,
     retries: number,
-    shouldRetry: (err: Error) => boolean
+    shouldRetry: (err: ErrorWithCode) => boolean
 ): Promise<T> {
     try {
         return await fn();

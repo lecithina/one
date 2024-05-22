@@ -72,7 +72,7 @@ export class ExporterClient {
     }
 
     start(): void {
-        const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper((error: Error) => {
+        const serviceFnErrorWrapper = createRethrowingAsyncErrorWrapper((error: ErrorWithCode) => {
             this.onError && this.onError(error);
         });
 
