@@ -38,6 +38,8 @@ const ERRORS = {
 
     'ACC-CP1': 'Invalid Set-Access request parameters: $accessRequest',
 
+    'AM-GARH1': 'No Set of accessible hashes found for person $personId',
+
     'AMC-COLL1':
         'Unexpectedly found hash $hash in path $path, after $lineNr hashes collected, ' +
         'which we did not see previously, despite top-dopwn iteration.',
