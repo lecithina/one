@@ -92,7 +92,6 @@ import type {
 } from '../../storage-base-common.js';
 import {CREATION_STATUS, STORAGE} from '../../storage-base-common.js';
 import {getTypeFromMicrodata} from '../../util/object.js';
-import type {OneEventSource, OneEventSourceConsumer} from '../../util/one-event-source.js';
 import {createEventSource} from '../../util/one-event-source.js';
 import {wait} from '../../util/promise.js';
 import {stringify} from '../../util/sorted-stringify.js';
@@ -116,20 +115,9 @@ let DB: undefined | IDBDatabase;
 // "private" is always encrypted
 let encryptAllStorage = false;
 
-/**
- * @private
- * @internal
- * @type {OneEventSource<IndexedDBEvent>}
- */
-const indexedDbEvent: OneEventSource<IndexedDBEvent> = createEventSource();
+const indexedDbEvent = createEventSource<IndexedDBEvent>();
 
-/**
- * Emits events of type {@link IndexedDBEvent}
- * @internal
- * @static
- * @type {OneEventSourceConsumer<IndexedDBEvent>}
- */
-export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = indexedDbEvent.consumer;
+export const onIndexedDB = indexedDbEvent.consumer;
 
 /**
  * Internal function used by other browser storage modules (delete-file, streams) to know if
