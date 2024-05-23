@@ -59,6 +59,7 @@
  * @module
  */
 
+import {initAccessManager} from './accessManager.js';
 import {createChumExporter} from './chum-exporter.js';
 import {createChumImporter} from './chum-importer.js';
 import {createError, type ErrorWithCode} from './errors.js';
@@ -112,6 +113,18 @@ export interface ChumApi {
 
 const MessageBus = createMessageBus('chum-sync');
 
+const chumStartEvent = createEventSource<ChumSyncOptions>();
+
+export const onChumStart = chumStartEvent.consumer;
+
+const chumEndEvent = createEventSource<ChumSyncOptions>();
+
+export const onChumEnd = chumEndEvent.consumer;
+
+// Uses the above two events. This has to come AFTER their initialization above so that they are
+// available when the AM tries to subscribe to the events.
+initAccessManager();
+
 // FOR TESTS ONLY
 // export function setProtocolVersion(v: number): void {
 //     PROTOCOL_VERSION = v;
@@ -146,7 +159,10 @@ function nrOfTotalLoggedTransfers(chumObj: Readonly<Chum>): number {
  * @returns {Promise<VersionedObjectResult<Chum>>}
  */
 async function init(
-    {
+    options: ChumSyncOptions,
+    events: Omit<ChumApi, 'promise'>
+): Promise<VersionedObjectResult<Chum>> {
+    const {
         connection,
         localPersonId,
         remotePersonId,
@@ -157,9 +173,8 @@ async function init(
         pollInterval = 5000,
         disableImporter = false,
         disableExporter = false
-    }: ChumSyncOptions,
-    events: Omit<ChumApi, 'promise'>
-): Promise<VersionedObjectResult<Chum>> {
+    } = options;
+
     MessageBus.send(
         'log',
         `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!disableImporter}, export: ${!disableExporter}`
@@ -217,6 +232,8 @@ async function init(
             chumObj.errors.push(err);
         }
     }
+
+    chumStartEvent.dispatch(options);
 
     const exporterPromise = disableExporter
         ? Promise.resolve()
@@ -289,6 +306,8 @@ async function init(
             // begin with.
             chumObj.errors.push(err);
         }
+
+        chumEndEvent.dispatch(options);
     }
 
     MessageBus.send(
