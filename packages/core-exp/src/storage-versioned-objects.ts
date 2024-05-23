@@ -88,7 +88,6 @@ import {cloneOneObject} from './util/clone-one-object.js';
 import {mergeObjects} from './crdts/merge-objects.js';
 import {logCall} from './util/object-io-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
-import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
@@ -107,26 +106,17 @@ const MessageBus = createMessageBus('storage-versioned-object');
  * @private
  * @type {EventSource<VersionedObjectResult>}
  */
-export const versionedObjEvent: OneEventSource<VersionedObjectResult> = createEventSource();
+export const versionedObjEvent = createEventSource<VersionedObjectResult>();
 
-/**
- * @static
- * @type {EventSourceConsumer<VersionedObjectResult>}
- */
-export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
-    versionedObjEvent.consumer;
+export const onVersionedObj = versionedObjEvent.consumer;
 
 /**
  * This event triggers on newly stored id-objects.
  * @type {OneEventSource<VersionedObjectResult<OneVersionedObjectTypes>>}
  */
-export const idObjEvent: OneEventSource<IdFileCreation> = createEventSource();
+export const idObjEvent = createEventSource<IdFileCreation>();
 
-/**
- * @static
- * @type {OneEventSourceConsumer<VersionedObjectResult>}
- */
-export const onIdObj: OneEventSourceConsumer<IdFileCreation> = idObjEvent.consumer;
+export const onIdObj = idObjEvent.consumer;
 
 /**
  * @static
