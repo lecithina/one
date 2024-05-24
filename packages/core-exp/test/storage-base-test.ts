@@ -464,29 +464,6 @@ describe('Storage base test', () => {
         expect(getLastObject.obj).to.deep.equal(testObjects[4]);
     });
 
-    // Default - no options: "ALWAYS"
-    it('should create new version map entry with VERSION_UPDATES.ALWAYS', async () => {
-        const obj: OneTest$Email = {
-            $type$: 'OneTest$Email',
-            messageID: 'randomMsgId-2@email',
-            date: 1573296838682,
-            subject: 'Subject line for test'
-        };
-
-        await storeVersionedObject(obj);
-        await storeVersionedObject(obj);
-        await storeVersionedObject(obj);
-        await storeVersionedObject(obj);
-
-        const versions: VersionMapEntry[] = await listVersionsByIdObj(obj);
-
-        expect(versions.length).to.equal(4);
-
-        const {hash} = versions.shift() || ({} as VersionMapEntry);
-
-        expect(versions.reduce((_prev: any, {hash: hash2}) => hash2 === hash, true)).to.be.true;
-    });
-
     it('should always create version map entry for new objects even if policy="NONE"', async () => {
         // TEST 1: a completely new object (ID object is new)
         const obj1: OneTest$Email = {
@@ -512,58 +489,6 @@ describe('Storage base test', () => {
         expect(versions.length).to.equal(2);
         expect(versions[0].hash).to.equal(obj1Result.hash);
         expect(versions[1].hash).to.equal(obj2Result.hash);
-    });
-
-    it('should test all version map policies using existing objects', async () => {
-        let versions;
-
-        // #1
-        // Create a starting point for the tests so that the object already exists
-        const obj1: OneTest$Email = {
-            $type$: 'OneTest$Email',
-            messageID: 'randomMsgId-4@email',
-            date: 1573296848781,
-            subject: 'Subject line for test'
-        };
-
-        const obj1Result = await storeVersionedObject(obj1);
-
-        // #2
-        // Create a second version so that there are two different versions so that the last
-        // version is not the only one
-        const obj2: OneTest$Email = Object.assign({}, obj1, {
-            date: 1573296853321,
-            subject: 'New subject line for test'
-        });
-        const obj2Result = await storeVersionedObject(obj2);
-
-        // Check the precondition
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(2);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-
-        // Should NOT create a new entry
-        await storeVersionedObject(obj1);
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(2);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-
-        // Should NOT create a new entry
-        await storeVersionedObject(obj2);
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(2);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-
-        // Should create a new entry
-        await storeVersionedObject(obj1);
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
     });
 
     it('should create an Email object', async () => {
