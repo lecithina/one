@@ -53,7 +53,6 @@ import {serializeWithType} from '../lib/util/promise.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import {isHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries, listVersionsByIdObj} from '../lib/version-map-query.js';
-import type {VersionMapEntry} from '../lib/version-map-updater.js';
 
 import type {StorageHelpersInitOpts} from './_helpers.js';
 import * as StorageTestInit from './_helpers.js';
@@ -855,7 +854,24 @@ describe('Storage base test', () => {
             return;
         }
 
-        if (performance.navigation.type === 0) {
+        if (!PerformanceObserver.supportedEntryTypes.includes('navigation')) {
+            throw new Error('Cannot determine navigation type (not a browser?)');
+        }
+
+        // Type cast to "any": The lib.dom for OerformanceEntry is wrong, for type
+        // "navigation" there DOES exist the "type" property!
+        // TS issue: https://github.com/microsoft/TypeScript/issues/58644
+        function pageWasRealoaded(): boolean {
+            return performance
+                .getEntriesByType('navigation')
+                .some(entry => (entry as any).type === 'reload');
+        }
+
+        if (!isBrowser) {
+            return;
+        }
+
+        if (!pageWasRealoaded()) {
             await initInstance({
                 name: instanceOptions.name,
                 email: instanceOptions.email,
@@ -870,7 +886,7 @@ describe('Storage base test', () => {
             window.location.reload();
         }
 
-        if (performance.navigation.type === 1) {
+        if (pageWasRealoaded()) {
             const instanceIdHash = await calculateIdHashOfObj({
                 $type$: 'Instance',
                 name: instanceOptions.name,
