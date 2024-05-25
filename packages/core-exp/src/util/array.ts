@@ -2,7 +2,7 @@
  * Calculate maximum element of array
  *
  * @param {T[]} arr
- * @param {(a: T, b: T) => number} compareFn
+ * @param {function(*,*):number} compareFn
  * @returns {T | undefined} - The maximum element, or undefined if empty
  */
 export function arrayMax<T>(arr: T[], compareFn: (a: T, b: T) => number): T | undefined {
@@ -15,7 +15,7 @@ export function arrayMax<T>(arr: T[], compareFn: (a: T, b: T) => number): T | un
  * Calculate minimum element of array
  *
  * @param {T[]} arr
- * @param {(a: T, b: T) => number} compareFn
+ * @param {function(*,*):number} compareFn
  * @returns {T | undefined} - The minimum element, or undefined if empty
  */
 export function arrayMin<T>(arr: T[], compareFn: (a: T, b: T) => number): T | undefined {
@@ -25,10 +25,12 @@ export function arrayMin<T>(arr: T[], compareFn: (a: T, b: T) => number): T | un
 }
 
 /**
- * Like array.map only that it preserves holes in arrays (sparse arrays)
+ * Like array. map only that it preserves holes in arrays (sparse arrays)
  *
+ * @template T
+ * @template U
  * @param {T[]} arr
- * @param {(value: T, index: number, array: T[]) => U} callbackfn
+ * @param {function(T,number,T[]):U} callbackfn
  * @returns {U[]}
  */
 export function sparseMap<T, U>(
@@ -46,7 +48,7 @@ export function sparseMap<T, U>(
 }
 
 /**
- * Like Promise.all only that it preserves holes in input array (sparse arrays)
+ * Like Promise. all only that it preserves holes in input array (sparse arrays)
  *
  * @param {Array<PromiseLike<T> | T>} sparseValues
  * @returns {Promise<Array<Awaited<T>>>}
@@ -77,7 +79,8 @@ export async function sparsePromiseAll<T>(
 /**
  * Makes a sparse array with the passed values as elements.
  *
- * @param {Array<[number, T]>} values - Array of index, value pairs.
+ * @template T
+ * @param {Array<Array<number|T>>} values - Array of index, value pairs.
  * @param {number} minLength - minimum length of array. If an index in values is >= than
  * this, it will be resized
  * @returns {T[]}
