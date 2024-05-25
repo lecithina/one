@@ -164,12 +164,11 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * Stops following a branch when a matching node was found. Parallel branches will still
      * be followed until no branch is left, so it might return multiple values.
      *
-     * @param {GraphNode<T, DiffT>} node
-     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate - only nodes that match the
-     * predicate are evaluated, those that do not match are traversed but not considered a
-     * predesessor.
+     * @param {GraphNode} node
+     * @param {function(GraphNode):boolean} predicate - only nodes that match the predicate are
+     * evaluated, those that do not match are traversed but not considered a predesessor.
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     * @returns {ChangeGraphNode[]}
      */
     findPredecessingNodesChangeOnly(
         node: GraphNode<T, DiffT>,
@@ -195,10 +194,10 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * Stops following a branch when a matching node was found. Parallel branches will still
      * be followed until no branch is left, so it might return multiple values.
      *
-     * @param {GraphNode<T, DiffT>} node
-     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate
+     * @param {GraphNode} node
+     * @param {function(GraphNode):boolean} predicate
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     * @returns {Array<ChangeGraphNode>}
      */
     findSucceedingNodesChangeOnly(
         node: GraphNode<T, DiffT>,
@@ -224,12 +223,11 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * Stops following a branch when a matching node was found. Parallel branches will still
      * be followed until no branch is left, so it might return multiple values.
      *
-     * @param {GraphNode<T, DiffT>} node
-     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate - only nodes that match the
-     * predicate are evaluated, those that do not match are traversed but not considered a
-     * predesessor.
+     * @param {GraphNode} node
+     * @param {function(GraphNode):boolean} predicate - only nodes that match the predicate are
+     * evaluated, those that do not match are traversed but not considered a predesessor.
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     * @returns {Array<ChangeGraphNode>}
      */
     findPredecessingNodes(
         node: GraphNode<T, DiffT>,
@@ -268,10 +266,10 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * Stops following a branch when a matching node was found. Parallel branches will still
      * be followed until no branch is left, so it might return multiple values.
      *
-     * @param {GraphNode<T, DiffT>} node
-     * @param {(n: GraphNode<T, DiffT>) => boolean} predicate
+     * @param {GraphNode} node
+     * @param {function(GraphNode):boolean} predicate
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     * @returns {Array<ChangeGraphNode>}
      */
     findSucceedingNodes(
         node: GraphNode<T, DiffT>,
@@ -301,10 +299,10 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * not return nodes that can also be reached indirectly. In other words this function will
      * return all directly reachable predecessors that themselves do not have a successor.
      *
-     * @param {GraphNode<T, DiffT>} node
-     * @param {(n: ChangeGraphNode<T, DiffT>) => boolean} predicate
+     * @param {GraphNode} node
+     * @param {function(ChangeGraphNode):boolean} predicate
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     * @returns {Array<ChangeGraphNode>}
      */
     findPredecessingTopLevelNodes(
         node: GraphNode<T, DiffT>,
@@ -317,12 +315,12 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
     }
 
     /**
-     * Same as findPredecessingTopLevelNodes, but will only return the node with highest order.
+     * Same as findPredecessingTopLevelNodes, but will only return the node with the highest order.
      *
-     * @param {GraphNode<T, DiffT>} node
-     * @param {(n: ChangeGraphNode<T, DiffT>) => boolean} predicate
-     * @param {(node1: (ChangeGraphNode<T, DiffT> | undefined), node2: (ChangeGraphNode<T, DiffT> | undefined)) => number} compareFn
-     * @returns {Array<ChangeGraphNode<T, DiffT>>}
+     * @param {GraphNode} node
+     * @param {function(ChangeGraphNode):boolean} predicate
+     * @param {function((ChangeGraphNode|undefined),(ChangeGraphNode|undefined)):number} compareFn
+     * @returns {Array<ChangeGraphNode>}
      */
     findMaximumPredecessingTopLevelNode(
         node: GraphNode<T, DiffT>,
