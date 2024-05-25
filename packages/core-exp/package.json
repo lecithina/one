@@ -64,7 +64,7 @@
         "eslint-plugin-jsdoc": "*",
         "eslint-plugin-node": "*",
         "eslint-plugin-prettier": "*",
-        "jsdoc": "^3.6.11",
+        "jsdoc": "^4.0.3",
         "jsdoc-babel": "*",
         "mocha": "*",
         "prettier": "*",
