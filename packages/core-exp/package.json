@@ -72,8 +72,5 @@
         "typedoc": "*",
         "typescript": "*",
         "ws": "*"
-    },
-    "overrides": {
-        "@types/linkify-it": "^3.0.5"
     }
 }
