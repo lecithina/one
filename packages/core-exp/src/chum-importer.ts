@@ -20,11 +20,13 @@ import type {
     CLOB,
     OneIdObjectTypes,
     OneObjectTypes,
-    OneVersionedObjectTypes
+    OneVersionedObjectTypes,
+    VersionHead
 } from './recipes.js';
-import type {AnyObjectCreation} from './storage-base-common.js';
-import {getIdObject, mergeVersionHeadWithCurrent} from './storage-versioned-objects.js';
-import type {IdFileCreation} from './storage-versioned-objects.js';
+import {CREATION_STATUS, type AnyObjectCreation} from './storage-base-common.js';
+import {getObject} from './storage-unversioned-objects.js';
+import {getIdObject, mergeVersionWithCurrent} from './storage-versioned-objects.js';
+import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
 import {exists} from './system/storage-base.js';
 import type {
     AccessibleIdObject,
@@ -207,6 +209,34 @@ async function processVersionedObject(
     if (!(await exists(root.hash))) {
         await fetchObjectWithChildren(exporterClient, root.hash, root.oneType);
     }
+}
+
+/**
+ * Merge the passed version head into the current version.
+ *
+ * This is used by the chum that just receives version heads.
+ *
+ * @param {VersionedObjectResult<VersionHead>} mergeHeadResult
+ * @returns {Promise<void>}
+ */
+export async function mergeVersionHeadWithCurrent(
+    mergeHeadResult: VersionedObjectResult<VersionHead>
+): Promise<void> {
+    const mergeHead = mergeHeadResult.obj;
+    const mergeHeadNode = await getObject(mergeHead.node);
+    const data = await getObject(mergeHeadNode.data);
+
+    if (data.$type$ === 'VersionHead') {
+        throw createError('SVO-MVHWC1', {$headHash: mergeHeadResult.hash});
+    }
+
+    await mergeVersionWithCurrent(mergeHeadResult, {
+        obj: data,
+        idHash: mergeHead.idHash as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>,
+        hash: mergeHeadNode.data as SHA256Hash<Exclude<OneVersionedObjectTypes, VersionHead>>,
+        status: CREATION_STATUS.EXISTS,
+        timestamp: mergeHeadResult.timestamp
+    });
 }
 
 async function processVersionHead(
