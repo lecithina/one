@@ -148,7 +148,6 @@ async function chumTest(name: string): Promise<void> {
     console.log('BtoABlob (nr)', alice.obj.BtoABlob.length);
     console.log('BtoAClob (nr)', alice.obj.BtoAClob.length);
     console.log('Statistics', alice.obj.statistics);
-    console.log('Unacknowledged', alice.obj.unacknowledged);
     console.log('Alice errors: ', alice.obj.errors);
 
     console.log('\nBOB Chum object');
@@ -162,7 +161,6 @@ async function chumTest(name: string): Promise<void> {
     console.log('BtoABlob (nr)', bob.obj.BtoABlob.length);
     console.log('BtoAClob (nr)', bob.obj.BtoAClob.length);
     console.log('Statistics', bob.obj.statistics);
-    console.log('Unacknowledged', bob.obj.unacknowledged);
     console.log('Bob errors: ', bob.obj.errors);
 
     // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));

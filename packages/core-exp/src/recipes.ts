@@ -626,11 +626,7 @@ export interface WebsocketStatistics {
  * @property {Array<SHA256Hash>} BtoABlob - Record of all BLOB transfers from B to A
  * @property {Array<SHA256Hash>} BtoAClob - Record of all CLOB transfers from B to A
  * @property {number} BtoAExists - How many hashes we already had and did not need to import
- * @property {Error[]} errors - Record of exceptions encountered while running
- * @property {Set<SHA256Hash>} [unacknowledged] - List of hashes of files sent for which we did
- * not receive an acknowledgement that it was successfully stored by the importer.
- * **NOTE:** These hashes don't cause any reverse map entries to be created - this field is
- * somewhat optional and "FYI". The main fields are the other transfers-recording fields.
+ * @property {ErrorWithCode[]} errors - Record of exceptions encountered while running
  * @property {WebsocketStatistics} [statistics] - Data about the exchange such as bytes
  * sent/received
  */
@@ -650,8 +646,7 @@ export interface Chum {
     BtoABlob: Array<SHA256Hash<BLOB>>;
     BtoAClob: Array<SHA256Hash<CLOB>>;
     BtoAExists: number;
-    errors: Error[];
-    unacknowledged?: Set<SHA256Hash<HashTypes> | SHA256IdHash>;
+    errors: ErrorWithCode[];
     statistics?: WebsocketStatistics;
 }
 
@@ -1004,6 +999,7 @@ import type {
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
+import type {ErrorWithCode} from './errors.js';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
@@ -1219,21 +1215,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'BtoAExists',
                 itemtype: {
                     type: 'integer'
-                }
-            },
-            {
-                // For logging purposes: List of hashes of files sent for which we did not
-                // receive an acknowledgement
-                // This is saved as string and not as reference because it is not meant to be a
-                // graph-creating reference.
-                // <span itemprop="unacknowledged">["hash1","hash2"]</span>
-                itemprop: 'unacknowledged',
-                optional: true,
-                itemtype: {
-                    type: 'set',
-                    item: {
-                        type: 'string'
-                    }
                 }
             },
             {
