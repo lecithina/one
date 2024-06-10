@@ -10,8 +10,7 @@ import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {
     getAllVersionMapEntries,
     getNthVersionMapEntry,
-    getNthVersionMapHash,
-    getTimestampForHash
+    getNthVersionMapHash
 } from '../lib/version-map-query.js';
 
 import * as StorageTestInit from './_helpers.js';
@@ -121,19 +120,5 @@ describe.skip('Version map query test', () => {
         expect(instanceObjVersionMap[1].hash).to.equal(result2.hash);
         expect(instanceObjVersionMap[2].hash).to.equal(result3.hash);
         expect(instanceObjVersionMap[3].hash).to.equal(result4.hash);
-    });
-
-    it('should query the version map with getTimestampForHash', async function test14() {
-        const [result1, result2, result3, result4] = await createVersionMaptestObjects();
-
-        const timestamp1 = await getTimestampForHash(result1.idHash, result1.hash);
-        const timestamp2 = await getTimestampForHash(result1.idHash, result2.hash);
-        const timestamp3 = await getTimestampForHash(result1.idHash, result3.hash);
-        const timestamp4 = await getTimestampForHash(result1.idHash, result4.hash);
-
-        expect(timestamp1).to.equal(result1.timestamp);
-        expect(timestamp2).to.equal(result2.timestamp);
-        expect(timestamp3).to.equal(result3.timestamp);
-        expect(timestamp4).to.equal(result4.timestamp);
     });
 });

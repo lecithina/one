@@ -202,7 +202,7 @@ describe('Storage reverse map test', () => {
         const actualVersionMaps = new Map(
             (
                 await Promise.all(
-                    versionMapFilesAfter.map(file => readUTF8TextFile(file, STORAGE.VMAPS))
+                    versionMapFilesAfter.map(file => readUTF8TextFile(file, STORAGE.VHEADS))
                 )
             ).map((obj, index) => [versionMapFilesAfter[index], obj])
         );

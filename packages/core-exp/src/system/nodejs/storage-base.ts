@@ -526,7 +526,7 @@ export async function writeUTF8TextFile(
 export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-WRITEM1');
@@ -536,7 +536,7 @@ export async function writeUTF8SystemMapFile(
         throw createError('SB-WRITEM2');
     }
 
-    if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
+    if (type !== STORAGE.RMAPS && type !== STORAGE.VHEADS) {
         throw createError('SB-WRITEM3', {type});
     }
 
@@ -568,7 +568,7 @@ export async function writeUTF8SystemMapFile(
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     if (contents === undefined) {
         throw createError('SB-APPEND1');
@@ -578,7 +578,7 @@ export async function appendUTF8SystemMapFile(
         throw createError('SB-APPEND2');
     }
 
-    if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
+    if (type !== STORAGE.RMAPS && type !== STORAGE.VHEADS) {
         throw createError('SB-APPEND3', {type});
     }
 
@@ -832,7 +832,7 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
  */
 export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
     // See the note at the top about the use of .catch()
-    return (await readdir(STORAGE_DIRS[STORAGE.VMAPS]).catch((err: NodeJS.ErrnoException) => {
+    return (await readdir(STORAGE_DIRS[STORAGE.VHEADS]).catch((err: NodeJS.ErrnoException) => {
         throw createError('SB-LIH', err);
     })) as SHA256IdHash[];
 }
