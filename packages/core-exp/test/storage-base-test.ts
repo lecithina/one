@@ -49,7 +49,6 @@ import {
 import {createFileWriteStream} from '../lib/system/storage-streams.js';
 import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string.js';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
-import {serializeWithType} from '../lib/util/promise.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import {isHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries, listVersionsByIdObj} from '../lib/version-map-query.js';
@@ -279,8 +278,20 @@ describe('Storage base test', () => {
             email: 'manfred@nowhere.org'
         });
 
+        const prevEmailObj = await getObjectByIdObj({
+            $type$: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com'
+        }).catch(err => {
+            if (err.name === 'FileNotFoundError') {
+                return {obj: {}} as VersionedObjectResult<OneTest$Email>;
+            }
+
+            throw err;
+        });
+
         const versionedResult = await storeVersionedObject({
             $type$: 'OneTest$Email',
+            $versionHash$: prevEmailObj.obj.$versionHash$,
             messageID: 'dummy-123.123@dummy.com',
             from: [person1Result.idHash],
             to: [person1Result.idHash, person2Result.idHash],
@@ -418,7 +429,7 @@ describe('Storage base test', () => {
         };
 
         const testObjects = [
-            testObj,
+            Object.assign({}, testObj),
             Object.assign({}, testObj),
             Object.assign({}, testObj),
             Object.assign({}, testObj),
@@ -434,32 +445,33 @@ describe('Storage base test', () => {
         testObjects[4].date = 1573296835983;
         testObjects[1].subject = 'Subject line 5';
 
-        await Promise.all(
-            testObjects.map(obj =>
-                // Without serialization the order would be random because it depends on I/O.
-                serializeWithType('storage-test', () => storeVersionedObject(obj))
-            )
-        );
+        await Promise.all(testObjects.map(obj => storeVersionedObject(obj)));
 
         const versions = await listVersionsByIdObj(testObjects[0]);
         expect(versions.length).to.equal(5);
 
         const get1stObject = await getObjectByIdObj(testObjects[0], 0);
+        delete get1stObject.obj.$versionHash$;
         expect(get1stObject.obj).to.deep.equal(testObjects[0]);
 
         const get2ndObject = await getObjectByIdObj(testObjects[0], 1);
+        delete get2ndObject.obj.$versionHash$;
         expect(get2ndObject.obj).to.deep.equal(testObjects[1]);
 
         const get3rdObject = await getObjectByIdObj(testObjects[0], 2);
+        delete get3rdObject.obj.$versionHash$;
         expect(get3rdObject.obj).to.deep.equal(testObjects[2]);
 
         const get4thObject = await getObjectByIdObj(testObjects[0], 3);
+        delete get4thObject.obj.$versionHash$;
         expect(get4thObject.obj).to.deep.equal(testObjects[3]);
 
         const get5thObject = await getObjectByIdObj(testObjects[0], 4);
+        delete get5thObject.obj.$versionHash$;
         expect(get5thObject.obj).to.deep.equal(testObjects[4]);
 
         const getLastObject = await getObjectByIdObj(testObjects[0]);
+        delete getLastObject.obj.$versionHash$;
         expect(getLastObject.obj).to.deep.equal(testObjects[4]);
     });
 
@@ -858,7 +870,7 @@ describe('Storage base test', () => {
             throw new Error('Cannot determine navigation type (not a browser?)');
         }
 
-        // Type cast to "any": The lib.dom for OerformanceEntry is wrong, for type
+        // Type cast to "any": The lib.dom for PerformanceEntry is wrong, for type
         // "navigation" there DOES exist the "type" property!
         // TS issue: https://github.com/microsoft/TypeScript/issues/58644
         function pageWasRealoaded(): boolean {
