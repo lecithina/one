@@ -57,13 +57,33 @@
  * @module
  */
 
+/**
+ * A concrete version hash of a versioned object identified by an ID hash, and the timestamp of
+ * version map entry creation for that concrete hash.
+ * @typedef {object} HashAndIdHashAndTimestamp
+ * @property {SHA256Hash} hash
+ * @property {SHA256IdHash} idHash
+ * @property {number} timestamp
+ */
+export interface HashAndIdHashAndTimestamp<
+    T extends OneVersionedObjectTypes = OneVersionedObjectTypes
+> {
+    // NOTE: Typescript does NOT check or enforce the two "T" to be equal - usually it is a
+    // UNION TYPE and only those unions are equal. The actual name used can be any from the
+    // union for either hash. We would have to "infer" a second type param by extracting the "T"
+    // from one of the hashes and use the inferred name for the second hash. Now they are the
+    // same but this interface becomes too complex.
+    hash: SHA256Hash<T>;
+    idHash: SHA256IdHash<T>;
+    timestamp: number;
+}
+
 import type {
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
 
 import {createError} from './errors.js';
-import type {HashAndIdHashAndTimestamp} from './object-graph-bottom-up-iterator.js';
 import {hasRecipe, isVersionedObjectType} from './object-recipes.js';
 import type {
     HashTypes,
@@ -83,7 +103,6 @@ import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {looksLikeHash} from './util/type-checks.js';
 import {getNthVersionMapEntry} from './version-map-query.js';
-import type {VersionMapEntry} from './version-map-updater.js';
 
 async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,

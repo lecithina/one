@@ -285,7 +285,7 @@ export async function writeUTF8TextFile(
 export async function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     ensurePlatformLoaded();
     return SB.writeUTF8SystemMapFile(contents, filename, type);
@@ -308,7 +308,7 @@ export async function writeUTF8SystemMapFile(
 export async function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     ensurePlatformLoaded();
     return SB.appendUTF8SystemMapFile(contents, filename, type);

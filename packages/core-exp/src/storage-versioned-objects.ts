@@ -24,11 +24,10 @@
  * @property {SHA256Hash} hash - The crypto hash of the microdata representation of the object
  * and also the filename.
  * @property {SHA256IdHash} idHash - The crypto hash of the ID-object of the ONE object.
- * @property {number} [timestamp] - Creation date-time of the version-map entry for the object.
- * This is not the creation date-time of the object! The timestamp is only provided if a version
- * map entry was made. Version map entries can be made repeatedly for already existing objects
- * to make an already existing object the most current version without creating it (since it
- * already exists...)
+ * @property {number} [timestamp] - Creation date-time of the for the object according to the
+ * version tree entry. This is not necessarily the creation date-time of the object! Entries can
+ * be made repeatedly for already existing objects to make an already existing object the most
+ * current version without creating it (since it already exists...)
  * @property {FileCreationStatus} status - A string constant showing whether the file
  * already existed or if it had to be created or if a new version was added.
  */
@@ -74,7 +73,7 @@ import type {
     OneVersionedObjectTypes
 } from './recipes.js';
 import {reverseMapUpdater, reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
-import type {FileCreationStatus} from './storage-base-common.js';
+import {type FileCreationStatus, STORAGE} from './storage-base-common.js';
 import {CREATION_STATUS} from './storage-base-common.js';
 import {setIdHash} from './storage-id-hash-cache.js';
 import {
@@ -93,7 +92,6 @@ import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {ChangeGraphNode} from './crdts/VersionTree.js';
 import {getNthVersionMapEntry, getNthVersionMapHash} from './version-map-query.js';
-import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 const MessageBus = createMessageBus('storage-versioned-object');
 
@@ -599,20 +597,8 @@ async function setCurrentVersion<T extends OneVersionedObjectTypes>(
     headResult: VersionedObjectResult<VersionHead>,
     dataResult: VersionedObjectResult<T>
 ): Promise<void> {
-    const now = Date.now();
-
-    await createVersionMapOrAppendEntry(
-        headResult.idHash,
-        headResult.hash,
-        headResult.timestamp || now
-    );
-
-    await createVersionMapOrAppendEntry(
-        dataResult.idHash,
-        dataResult.hash,
-        headResult.timestamp || now
-    );
-
+    await writeUTF8TextFile(headResult.hash, headResult.idHash, STORAGE.VHEADS);
+    await writeUTF8TextFile(dataResult.hash, dataResult.idHash, STORAGE.VHEADS);
     dataResult.obj.$versionHash$ = headResult.obj.node;
 }
 

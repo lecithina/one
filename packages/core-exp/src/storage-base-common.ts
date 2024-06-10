@@ -265,7 +265,7 @@ export const STORAGE = {
     OBJECTS: 'objects',
     TMP: 'tmp',
     RMAPS: 'rmaps',
-    VMAPS: 'vmaps',
+    VHEADS: 'vheads',
     ACACHE: 'acache',
     PRIVATE: 'private'
 } as const;

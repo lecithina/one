@@ -350,7 +350,7 @@ const ERRORS = {
     'SB-WRITEM1': 'No contents given',
     'SB-WRITEM2': 'No filename given',
     'SB-WRITEM3':
-        'Appending to files only supported for version-map and for reverse-map (not for "$type")',
+        'This function only supports writing files for version-head and for reverse-map (not for "$type")',
     'SB-APPEND1': 'No contents given',
     'SB-APPEND2': 'No filename given',
     'SB-APPEND3':
@@ -427,13 +427,6 @@ const ERRORS = {
     'SVO-GET1': 'Object $hash of type $type is not a versioned object',
 
     'VMQ-GNTH1': 'Index $newIndex is too $sOrL, nr. of entries $total',
-
-    'VMU-CP1':
-        'Required parameters should be hashes, mapHash: $idHash, planHash: $planHash, ' +
-        'objectHash: $objectHash',
-    'VMU-CAVM1':
-        'Version map update policy is NONE, but there seems to be no previous vmap entry for ' +
-        'ID $idHash, hash $objectHash, creation status $status',
 
     'WSP-EWSNN': 'Websocket (ws) is undefined or null',
     'WSP-ESV': 'Key "$key" value $value ("$typeofValue") is not allowed',
