@@ -14,7 +14,6 @@ import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
-import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
 import {HashLinkType} from '../lib/object-to-microdata.js';
 import type {
     Access,
@@ -39,6 +38,8 @@ import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
 import {wait} from '../lib/util/promise.js';
 import {type SHA256Hash, type SHA256IdHash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+
+import {iterateGraphFromObjectDFS} from './dfs-iterator-helper.js';
 
 import {
     CONFIGURATION,
