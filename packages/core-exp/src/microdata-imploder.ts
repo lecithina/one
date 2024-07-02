@@ -67,6 +67,7 @@ import {escapeForHtml, HashLinkType} from './object-to-microdata.js';
 import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes.js';
 import {readBlobAsBase64} from './storage-blob.js';
 import {getIdHash} from './storage-id-hash-cache.js';
+import {getIdObject, storeVersionedObject} from './storage-versioned-objects.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import type {ArrayValueMap} from './util/function.js';
 import {createArrayValueMap} from './util/function.js';
@@ -208,8 +209,26 @@ export function findAllReferenceHashes(
  * @returns {Promise<SHA256Hash>}
  */
 async function defaultReferenceToIdCallback(idHash: SHA256IdHash): Promise<SHA256Hash> {
-    const {hash} = await getNthVersionMapEntry(idHash);
-    return hash;
+    // HACK: Workaround for missing version maps for some Person objects for which there only is
+    // an ID object, but no concrete Person object.
+    try {
+        const {hash} = await getNthVersionMapEntry(idHash);
+        return hash;
+    } catch (err) {
+        if (err.name !== 'FileNotFoundError') {
+            throw err;
+        }
+
+        // If not found: Let it throw
+        const idObj = await getIdObject(idHash);
+
+        if (idObj.$type$ === 'Person') {
+            const {hash} = await storeVersionedObject(idObj);
+            return hash;
+        }
+
+        throw err;
+    }
 }
 
 /**
