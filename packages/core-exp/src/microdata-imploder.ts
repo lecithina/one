@@ -222,6 +222,9 @@ async function defaultReferenceToIdCallback(idHash: SHA256IdHash): Promise<SHA25
         // If not found: Let it throw
         const idObj = await getIdObject(idHash);
 
+        // The hack is only for Perosn objects. They happen to have all properties required by
+        // teh regular object in the ID object too, and that was the object type causing the
+        // problem for which this is the workaround.
         if (idObj.$type$ === 'Person') {
             const {hash} = await storeVersionedObject(idObj);
             return hash;
