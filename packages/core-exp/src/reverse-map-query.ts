@@ -102,7 +102,12 @@ import {createLruMap} from './util/lru-map.js';
 import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {looksLikeHash} from './util/type-checks.js';
-import {getNthVersionMapEntry} from './version-map-query.js';
+import {getCurrentVersionNode} from './storage-versioned-objects.js';
+
+interface VersionMapEntry<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
+    timestamp: number;
+    hash: SHA256Hash<T>;
+}
 
 async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNames>(
     targetHash: SHA256Hash<HashTypes> | SHA256IdHash,
@@ -161,11 +166,18 @@ async function _getOnlyLatestReferencingObjs<T extends OneVersionedObjectTypeNam
 
     while (entries.length > 0) {
         // SERIAL EXECUTION in constant small steps - no use issuing too much I/O
-        // eslint-disable-next-line no-await-in-loop
         await Promise.all(
             entries.splice(-4).map(async hashOfReferencingObj => {
                 const idHash = await getIdHash(hashOfReferencingObj);
-                const entry = vMapLookupCache.get(idHash) ?? (await getNthVersionMapEntry(idHash));
+                let entry = vMapLookupCache.get(idHash);
+
+                if (entry === undefined) {
+                    const node = await getCurrentVersionNode(idHash);
+                    entry = {
+                        hash: node.obj.data,
+                        timestamp: node.timestamp ?? node.obj.creationTime
+                    };
+                }
 
                 vMapLookupCache.set(idHash, entry);
 

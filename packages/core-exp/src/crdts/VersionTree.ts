@@ -1,9 +1,8 @@
-/* eslint-disable no-await-in-loop */
-import {getCurrentVersionAndHead} from '../storage-versioned-objects.js';
+import {getCurrentVersionNode} from '../storage-versioned-objects.js';
 import type {Transformation} from './interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
-import type {OneObjectTypeNames, RecipeRule, ValueType, VersionHead} from '../recipes.js';
+import type {OneObjectTypeNames, RecipeRule, ValueType} from '../recipes.js';
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
@@ -17,6 +16,8 @@ import {diffObjects} from './diff-objects.js';
 import {isInteger, isNumber, isObject, isString} from '../util/type-checks-basic.js';
 import {isHash} from '../util/type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
+import {createCryptoHash} from '../system/crypto-helpers.js';
+import {convertObjToMicrodata} from '../object-to-microdata.js';
 
 const MessageBus = createMessageBus('VersionTree');
 
@@ -1212,15 +1213,16 @@ export class VersionTree<
     }
 
     static async constructCurrentVersionTree<
-        T2 extends Exclude<OneVersionedObjectTypes, VersionHead>
+        T2 extends OneVersionedObjectTypes = OneVersionedObjectTypes
     >(idHash: SHA256IdHash<T2>): Promise<VersionTree<T2>> {
-        const result = await getCurrentVersionAndHead(idHash);
-        return VersionTree.constructCompleteVersionTree<T2>(result.head.obj.node);
+        const node = await getCurrentVersionNode(idHash);
+        return VersionTree.constructCompleteVersionTree(node.hash);
     }
 
-    static async getCurrentVersionTreeAsString<
-        T2 extends Exclude<OneVersionedObjectTypes, VersionHead>
-    >(idHash: SHA256IdHash<T2>, omitDiff = false): Promise<string> {
+    static async getCurrentVersionTreeAsString<T2 extends OneVersionedObjectTypes>(
+        idHash: SHA256IdHash<T2>,
+        omitDiff = false
+    ): Promise<string> {
         return (await VersionTree.constructCurrentVersionTree(idHash)).getStringRepresentation(
             omitDiff
         );
@@ -1285,20 +1287,20 @@ export class VersionTree<
             }
 
             if (node.type === 'change') {
-                if (node.obj.node === undefined) {
+                if (node.obj.prev === undefined) {
                     await nodeQueue.pushIfNew('empty');
-                } else if (node.obj.node === tree.firstMergeNode.hash) {
+                } else if (node.obj.prev === tree.firstMergeNode.hash) {
                     tree.firstMergeNodeP = tree.secondMergeNodeP;
                     tree.nodes = [tree.firstMergeNodeP];
                     tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
                     return;
-                } else if (node.obj.node === tree.secondMergeNode.hash) {
+                } else if (node.obj.prev === tree.secondMergeNode.hash) {
                     tree.secondMergeNodeP = tree.firstMergeNodeP;
                     tree.nodes = [tree.firstMergeNodeP];
                     tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
                     return;
                 } else {
-                    await nodeQueue.pushIfNew(node.obj.node);
+                    await nodeQueue.pushIfNew(node.obj.prev);
                 }
             }
         }
@@ -1350,7 +1352,7 @@ export class VersionTree<
             }
 
             if (node.type === 'change') {
-                await createEdgesAndDiff(node.obj.node === undefined ? 'empty' : node.obj.node);
+                await createEdgesAndDiff(node.obj.prev === undefined ? 'empty' : node.obj.prev);
             }
         }
     }
