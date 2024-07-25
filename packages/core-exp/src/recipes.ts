@@ -346,7 +346,6 @@ declare module '@OneObjectInterfaces' {
         Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
-        VersionHead: Pick<VersionHead, 'idHash' | '$type$'>;
     }
 }
 
@@ -381,7 +380,6 @@ declare module '@OneObjectInterfaces' {
         Instance: Instance;
         Person: Person;
         Recipe: Recipe;
-        VersionHead: VersionHead;
     }
 }
 
@@ -959,26 +957,20 @@ export interface RecipeRule {
     inheritFrom?: string | RuleInheritanceWithOptions;
 }
 
-// ######## New Version Types ########
-
-export interface VersionHead {
-    $type$: 'VersionHead';
-    $versionHash$?: SHA256Hash<VersionNode>;
-    idHash: SHA256IdHash<OneVersionedObjectTypes>;
-    node: SHA256Hash<VersionNode>;
-}
+// ######## Version Types ########
 
 export interface VersionNodeChange {
     $type$: 'VersionNodeChange';
     depth: number;
     creationTime: number;
-    node?: SHA256Hash<VersionNode>;
+    prev: SHA256Hash<VersionNodeChange | VersionNodeMerge> | undefined;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
 export interface VersionNodeMerge {
     $type$: 'VersionNodeMerge';
     depth: number;
+    creationTime: number;
     nodes: Set<SHA256Hash<VersionNodeChange>>;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
@@ -1423,28 +1415,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
                             }
                         ]
                     }
-                }
-            }
-        ]
-    },
-
-    {
-        $type$: 'Recipe',
-        name: 'VersionHead',
-        rule: [
-            {
-                itemprop: 'idHash',
-                itemtype: {
-                    type: 'referenceToId',
-                    allowedTypes: new Set(['*'])
-                },
-                isId: true
-            },
-            {
-                itemprop: 'node',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
                 }
             }
         ]

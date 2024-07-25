@@ -246,7 +246,7 @@ export async function initInstance({
     await unlockOrCreateKeyChain(secret);
 
     try {
-        instance = await getObjectByIdHash(instanceIdHash, 'Instance');
+        instance = await getObjectByIdHash(instanceIdHash);
     } catch (err) {
         if (err.name !== 'FileNotFoundError') {
             throw err;

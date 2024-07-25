@@ -1,4 +1,3 @@
-/* eslint-disable no-await-in-loop */
 import {createError} from '../errors.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {
@@ -9,10 +8,10 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Person,
-    VersionHead
+    VersionNode
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
-import {getCurrentVersionHeadByDataId, getIdObject} from '../storage-versioned-objects.js';
+import {getCurrentVersionNode, getIdObject} from '../storage-versioned-objects.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
 import {getOrCreate} from './map.js';
@@ -39,7 +38,7 @@ export interface AccessibleVersionedObject {
 
 export interface AccessibleVersionHead {
     type: 'version_head';
-    head: SHA256Hash<VersionHead>;
+    head: SHA256Hash<VersionNode>;
     dataIdHash: SHA256IdHash;
     dataType: OneVersionedObjectTypeNames;
     accessReasons?: AccessReasons;
@@ -189,11 +188,7 @@ async function addVersionedObjToAccessibleObjectsMap(
     const idHashUnchecked = (await getObject(idAccessObjHash)).id;
     const idObj = await getIdObject(idHashUnchecked);
 
-    if (idObj.$type$ === 'VersionHead') {
-        return;
-    }
-
-    const idHash = idHashUnchecked as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>;
+    const idHash = idHashUnchecked as SHA256IdHash<OneVersionedObjectTypes>;
 
     // Add the id object to list of accessible hashes
     // We need to share it, because if no versions exist, then at least we need to share the id
@@ -207,13 +202,13 @@ async function addVersionedObjToAccessibleObjectsMap(
 
     // Add latest version to the list of accessible hashes
     try {
-        const currentVersionHead = await getCurrentVersionHeadByDataId(idHash);
-        const dataIdObject = await getIdObject(currentVersionHead.obj.idHash);
+        const currentVersionNodeHead = await getCurrentVersionNode(idHash);
+        const dataIdObject = await getIdObject(idHash);
 
-        const accessibleVersionHead = getOrCreate(accessibleObjects, currentVersionHead.idHash, {
+        const accessibleVersionHead = getOrCreate(accessibleObjects, idHash, {
             type: 'version_head',
-            head: currentVersionHead.hash,
-            dataIdHash: currentVersionHead.obj.idHash,
+            head: currentVersionNodeHead.hash,
+            dataIdHash: idHash,
             dataType: dataIdObject.$type$
         });
         appendShareReason(accessibleVersionHead, accessReason);
