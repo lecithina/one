@@ -16,7 +16,7 @@ import {
 import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain.js';
 import {startLogger, stopLogger} from '../lib/logger.js';
 import * as ObjectRecipes from '../lib/object-recipes.js';
-import type {BLOB, PersonId, Recipe} from '../lib/recipes.js';
+import type {BLOB, PersonId, Recipe, VersionNodeChange} from '../lib/recipes.js';
 import {
     readBlobAsArrayBuffer,
     readBlobAsBase64,
@@ -38,7 +38,7 @@ import {
     storeIdObject,
     storeVersionedObject
 } from '../lib/storage-versioned-objects.js';
-import {createRandomString} from '../lib/system/crypto-helpers.js';
+import {createCryptoHash, createRandomString} from '../lib/system/crypto-helpers.js';
 import {isBrowser, isNode} from '../lib/system/platform.js';
 import {
     getFileType,
@@ -51,12 +51,13 @@ import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import {isHash} from '../lib/util/type-checks.js';
-import {getAllVersionMapEntries} from '../lib/version-map-query.js';
+import {getCurrentVersionNode} from '../lib/storage-versioned-objects.js';
 
 import type {StorageHelpersInitOpts} from './_helpers.js';
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
 import {RECIPES as TEST_RECIPES} from './_register-types.js';
+import {convertObjToMicrodata} from '../lib/object-to-microdata.js';
 
 function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
     if (buf1.byteLength !== buf2.byteLength) {
@@ -114,10 +115,10 @@ describe('Storage base test', () => {
         //     .map((obj, index) => [allStartupFiles[index], obj])
         // );
 
-        const instanceObjVersionMap = await getAllVersionMapEntries(instanceIdHash);
-        const ownerResult = await getObjectByIdHash(ownerIdHash, 'Person');
+        const instanceObjVersionMap = await getCurrentVersionNode(instanceIdHash);
+        const ownerResult = await getObjectByIdHash(ownerIdHash);
 
-        const instanceObj = await getObjectWithType(instanceObjVersionMap[0].hash, 'Instance');
+        const instanceObj = await getObjectWithType(instanceObjVersionMap.obj.data, 'Instance');
         expect(instanceObj.name).to.equal('test');
         expect(instanceObj.owner).to.equal(ownerIdHash);
         expect(instanceObj.$type$).to.equal('Instance');
@@ -127,12 +128,12 @@ describe('Storage base test', () => {
         // expect(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         // expect(instanceObj.secretSignKey).to.match(/^[A-Za-z0-9+/]{86}==$/);
 
-        const instanceTimestamp = instanceObjVersionMap[0].timestamp;
+        const instanceTimestamp = instanceObjVersionMap.timestamp;
         expect(typeof instanceTimestamp).to.equal('number');
 
-        expect(instanceObjVersionMap.length).to.equal(1);
-        expect(instanceObjVersionMap[0].timestamp).to.equal(instanceTimestamp);
-        expect(instanceObjVersionMap[0].hash).to.equal(
+        expect(instanceObjVersionMap.obj.$type$).to.equal('VersionNodeRoot');
+        expect(instanceObjVersionMap.timestamp).to.equal(instanceTimestamp);
+        expect(instanceObjVersionMap.obj.data).to.equal(
             await calculateHashOfObj({
                 $type$: 'Instance',
                 name: 'test',
@@ -156,7 +157,6 @@ describe('Storage base test', () => {
         });
 
         let idCount = 0;
-        let vHeadCount = 0;
 
         await Promise.all(
             (await listAllIdHashes()).map(async id => {
@@ -165,9 +165,6 @@ describe('Storage base test', () => {
                 const result = await getObjectByIdHash(id);
 
                 switch (result.obj.$type$) {
-                    case 'VersionHead':
-                        vHeadCount += 1;
-                        break;
                     case 'Instance':
                         expect(result.idHash).to.equal(instanceIdHash);
                         break;
@@ -179,7 +176,6 @@ describe('Storage base test', () => {
         );
 
         expect(idCount).to.equal(4);
-        expect(vHeadCount).to.equal(2);
     });
 
     // ======================================================================================
@@ -393,7 +389,7 @@ describe('Storage base test', () => {
 
     it('should load versioned object by ID hash', async () => {
         const [, emailCreationResult] = await createTestObjects();
-        const email = await getObjectByIdHash(emailCreationResult.idHash, 'OneTest$Email');
+        const email = await getObjectByIdHash(emailCreationResult.idHash);
         expect(email.obj).to.deep.equal(emailCreationResult.obj);
     });
 
@@ -479,11 +475,13 @@ describe('Storage base test', () => {
         };
 
         const obj2Result = await storeVersionedObject(obj2);
-        const versions = await listVersionsByIdObj(obj1);
+        const currentNode = await getCurrentVersionNode(obj1Result.idHash);
 
-        expect(versions.length).to.equal(2);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
+        expect((currentNode.obj as VersionNodeChange).prev).to.equal(obj1Result.hash);
+
+        const currentNodeObjMicrodata = convertObjToMicrodata(currentNode.obj);
+        const objHash = await createCryptoHash(currentNodeObjMicrodata);
+        expect(objHash).to.equal(obj2Result.hash);
     });
 
     it('should create an Email object', async () => {

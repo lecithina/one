@@ -6,7 +6,7 @@ import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {startLogger, stopLogger} from '../lib/logger.js';
 import {extractIdObject} from '../lib/microdata-to-id-hash.js';
 import {ensureValidTypeName} from '../lib/object-recipes.js';
-import type {BLOB} from '../lib/recipes.js';
+import type {BLOB, VersionNodeChange} from '../lib/recipes.js';
 import {
     getAllEntries,
     getAllIdObjectEntries,
@@ -15,7 +15,7 @@ import {
 import {STORAGE} from '../lib/storage-base-common.js';
 import {readBlobAsArrayBuffer, storeUTF8Clob} from '../lib/storage-blob.js';
 import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import {getObject, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {createCryptoHash} from '../lib/system/crypto-helpers.js';
@@ -29,7 +29,7 @@ import {createFileWriteStream} from '../lib/system/storage-streams.js';
 import {isString} from '../lib/util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import {ensureHash, isHash} from '../lib/util/type-checks.js';
-import {getAllVersionMapEntries} from '../lib/version-map-query.js';
+import {getCurrentVersionNode} from '../lib/storage-versioned-objects.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
@@ -547,9 +547,18 @@ describe('Storage reverse map test', () => {
             versionedRef: [email1.hash]
         });
 
-        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
+        const preSaveResult3Node = (await getCurrentVersionNode(
+            refObj1.idHash
+        )) as UnversionedObjectResult<VersionNodeChange>;
+        expect(preSaveResult3Node.obj.prev).not.undefined;
 
-        expect(versions1.length).to.equal(3);
+        const preSaveResult2Node = (await getObject(
+            preSaveResult3Node.obj.prev
+        )) as VersionNodeChange;
+        expect(preSaveResult2Node.prev).not.undefined;
+
+        const preSaveResult1Node = await getObject(preSaveResult2Node.prev);
+        expect(preSaveResult1Node.$type$).to.equal('VersionNodeRoot');
 
         for (const [hash, type, expected] of [
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
@@ -566,9 +575,19 @@ describe('Storage reverse map test', () => {
             versionedRef: [email1.hash, email2.hash]
         });
 
-        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
+        const result4Node = (await getCurrentVersionNode(
+            refObj1.idHash
+        )) as UnversionedObjectResult<VersionNodeChange>;
+        expect(result4Node.obj.prev).not.undefined;
 
-        expect(versions2.length).to.equal(4);
+        const result3Node = (await getObject(result4Node.obj.prev)) as VersionNodeChange;
+        expect(result3Node.prev).not.undefined;
+
+        const result2Node = (await getObject(result3Node.prev)) as VersionNodeChange;
+        expect(result2Node.prev).not.undefined;
+
+        const result1Node = await getObject(result3Node.prev);
+        expect(result1Node.$type$).to.equal('VersionNodeRoot');
 
         for (const [hash, type, expected] of [
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
@@ -616,9 +635,18 @@ describe('Storage reverse map test', () => {
             idRef: [person1.idHash]
         });
 
-        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
+        const preSaveResult3Node = (await getCurrentVersionNode(
+            refObj1.idHash
+        )) as UnversionedObjectResult<VersionNodeChange>;
+        expect(preSaveResult3Node.obj.prev).not.undefined;
 
-        expect(versions1.length).to.equal(3);
+        const preSaveResult2Node = (await getObject(
+            preSaveResult3Node.obj.prev
+        )) as VersionNodeChange;
+        expect(preSaveResult2Node.prev).not.undefined;
+
+        const preSaveResult1Node = await getObject(preSaveResult2Node.prev);
+        expect(preSaveResult1Node.$type$).to.equal('VersionNodeRoot');
 
         for (const [hash, type, expected] of [
             [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
@@ -635,9 +663,19 @@ describe('Storage reverse map test', () => {
             idRef: [person1.idHash, person2.idHash]
         });
 
-        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
+        const result4Node = (await getCurrentVersionNode(
+            refObj1.idHash
+        )) as UnversionedObjectResult<VersionNodeChange>;
+        expect(result4Node.obj.prev).not.undefined;
 
-        expect(versions2.length).to.equal(4);
+        const result3Node = (await getObject(result4Node.obj.prev)) as VersionNodeChange;
+        expect(result3Node.prev).not.undefined;
+
+        const result2Node = (await getObject(result3Node.prev)) as VersionNodeChange;
+        expect(result2Node.prev).not.undefined;
+
+        const result1Node = await getObject(result3Node.prev);
+        expect(result1Node.$type$).to.equal('VersionNodeRoot');
 
         for (const [hash, type, expected] of [
             [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],

@@ -14,8 +14,6 @@ import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
-import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
-import {HashLinkType} from '../lib/object-to-microdata.js';
 import type {
     Access,
     BLOB,
@@ -29,7 +27,7 @@ import type {
 } from '../lib/recipes.js';
 import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
-import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import {getObject, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {getObjectByIdHash, storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {isBrowser, SYSTEM} from '../lib/system/platform.js';
@@ -39,6 +37,7 @@ import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
 import {wait} from '../lib/util/promise.js';
 import {type SHA256Hash, type SHA256IdHash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+import {getCurrentVersionNode} from '../lib/storage-versioned-objects.js';
 
 import {
     CONFIGURATION,
@@ -59,6 +58,7 @@ import type {
 } from './_register-types.js';
 import type {BobChumOptions} from './chum-sync-bob.js';
 import type * as CommmServer from './_communication-server.js';
+import {iterateAnyObjects} from '../lib/util/iterate-objects.js';
 
 const MessageBus = createMessageBus('test:chum-sync-alice');
 
@@ -389,10 +389,6 @@ describe('ChumSync Alice tests', () => {
     async function bobCreateObj<T extends OneObjectTypes>(obj: T): Promise<AnyObjectCreation<T>> {
         return (await bobConnection.send(SERVICE.createObj, obj)) as AnyObjectCreation<T>;
     }
-
-    // async function bobGetAllVersionMapEntries(): Promise<void> {
-    //     await bobConnection.send(SERVICE.getAllVersionMapEntries);
-    // }
 
     // async function bobReportMemoryUsage(): Promise<NodeJS.MemoryUsageFn> {
     //     return (await bobConnection.send(SERVICE.reportMemoryUsage)) as NodeJS.MemoryUsageFn;
@@ -887,22 +883,6 @@ describe('ChumSync Alice tests', () => {
         const result6 = await waitForObject(email2Result.hash);
         expect(result6).to.equal(true);
 
-        // ##################################################################################
-        // Check what happens when a versioned object is created that already exists
-        // ##################################################################################
-        // const aliceVersionMapEntriesBefore = await
-        // getAllVersionMapEntries(person2Result.idHash); const bobVersionMapEntriesBefore =
-        // await ( SERVICE.getAllVersionMapEntries, person2Result.idHash );
-        // expect(bobVersionMapEntriesBefore.length).to.equal(aliceVersionMapEntriesBefore.length);
-        // const person3Result: VersionedObjectResult<Person> = await
-        // (SERVICE.createObj, { obj: person2Result.obj, policy:
-        // VERSION_UPDATES.ALWAYS }); expect(person3Result.status).to.equal('exists');  await
-        // wait(500);  const aliceVersionMapEntriesAfter = await
-        // getAllVersionMapEntries(person2Result.idHash); const bobVersionMapEntriesAfter =
-        // await ( SERVICE.getAllVersionMapEntries, person2Result.idHash );
-        // expect(bobVersionMapEntriesAfter.length).to.equal(aliceVersionMapEntriesAfter.length
-        // + 1);
-
         await wait(1000);
 
         // ##################################################################################
@@ -1196,22 +1176,34 @@ describe('ChumSync Alice tests', () => {
         const expectedClobHashes = new Set<SHA256Hash<CLOB>>();
 
         for (let i = 1; i <= N; i++) {
-            await iterateGraphFromObjectDFS(testResInitial[i - 1].hash, data => {
-                switch (data.type) {
-                    case HashLinkType.OBJ:
-                        expectedObjHashes.add(data.hash);
-                        break;
-                    case HashLinkType.ID:
-                        expectedIdHashes.add(data.hash);
-                        break;
-                    case HashLinkType.BLOB:
-                        expectedBlobHashes.add(data.hash);
-                        break;
-                    case HashLinkType.CLOB:
-                        expectedClobHashes.add(data.hash);
-                        break;
-                }
-            });
+            const currentNode = await getCurrentVersionNode(testResInitial[i - 1].idHash);
+            await iterateAnyObjects(
+                [currentNode.obj],
+                {
+                    referenceToObj: args => {
+                        for (const hash of args.values) {
+                            expectedObjHashes.add(hash);
+                        }
+                    },
+                    referenceToId: args => {
+                        for (const hash of args.values) {
+                            expectedIdHashes.add(hash);
+                        }
+                    },
+                    referenceToBlob: args => {
+                        for (const hash of args.values) {
+                            expectedBlobHashes.add(hash);
+                        }
+                    },
+                    referenceToClob: args => {
+                        for (const hash of args.values) {
+                            expectedClobHashes.add(hash);
+                        }
+                    }
+                },
+                {iterateChildObjects: true, iterateChildIdObjects: true},
+                false
+            );
         }
 
         expect(alice?.obj?.errors.length ?? 0).to.equal(0);

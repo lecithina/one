@@ -20,7 +20,6 @@ import {calculateIdHashOfObj} from '../lib/util/object.js';
 import {isObject, isString} from '../lib/util/type-checks-basic.js';
 import type {SHA256IdHash} from '../lib/util/type-checks.js';
 import {ensureHash, ensureIdHash} from '../lib/util/type-checks.js';
-import {getAllVersionMapEntries} from '../lib/version-map-query.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
 
 import {
@@ -171,10 +170,6 @@ async function startBob(): Promise<void> {
     );
     aliceConnection.addService(SERVICE.waitForObject, reportErrorAndRethrow(waitForObject));
     aliceConnection.addService(SERVICE.createObj, reportErrorAndRethrow(StorageHelpers.createObj));
-    aliceConnection.addService(
-        SERVICE.getAllVersionMapEntries,
-        reportErrorAndRethrow(getAllVersionMapEntries)
-    );
     aliceConnection.addService(SERVICE.reportMemoryUsage, process.memoryUsage);
 
     aliceConnection.promise.catch(_ignore => null).finally(() => aliceConnection.clearServices());

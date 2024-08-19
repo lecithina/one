@@ -23,7 +23,6 @@ export const SERVICE = {
     checkExistence: 6,
     waitForObject: 7,
     createObj: 8,
-    getAllVersionMapEntries: 9,
     reportMemoryUsage: 10
 } as const;
 
