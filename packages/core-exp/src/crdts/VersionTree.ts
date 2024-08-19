@@ -2,7 +2,7 @@ import {getCurrentVersionNode} from '../storage-versioned-objects.js';
 import type {Transformation} from './interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
-import type {OneObjectTypeNames, RecipeRule, ValueType} from '../recipes.js';
+import type {OneObjectTypeNames, RecipeRule, ValueType, VersionNodeRoot} from '../recipes.js';
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
@@ -47,6 +47,18 @@ export interface ChangeGraphNode<
     successors: number[];
 }
 
+export interface RootGraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
+    type: 'root';
+    hash: SHA256Hash<VersionNodeRoot>;
+    obj: VersionNodeRoot;
+    depth: number;
+    data: T;
+    dataType?: OneObjectTypeNames;
+    predecessor?: number;
+    predecessorDiff: DiffT;
+    successors: number[];
+}
+
 export interface EmptyGraphNode {
     type: 'empty';
     depth: -1;
@@ -56,11 +68,13 @@ export interface EmptyGraphNode {
 export type GraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
     | MergeGraphNode<T>
     | ChangeGraphNode<T, DiffT>
+    | RootGraphNode<T, DiffT>
     | EmptyGraphNode;
 
 export type GraphNodeNoEmpty<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
     | MergeGraphNode<T>
-    | ChangeGraphNode<T, DiffT>;
+    | ChangeGraphNode<T, DiffT>
+    | RootGraphNode<T, DiffT>;
 
 export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
     protected firstMergeNodeP: GraphNodeNoEmpty<T, DiffT>;
@@ -1038,7 +1052,7 @@ export class VersionTree<
     ): Promise<GraphNode<ChildT, Transformation[]>> {
         const node = this.node(i);
 
-        if (node.type === 'merge' || node.type === 'change') {
+        if (node.type === 'merge' || node.type === 'change' || node.type === 'root') {
             let data: ChildT;
             let dataType: OneObjectTypeNames | undefined;
 
@@ -1382,6 +1396,17 @@ async function nodeHashToGraphNode(
             data,
             dataType: data.$type$,
             predecessors: [],
+            successors: []
+        };
+    } else if (node.$type$ === 'VersionNodeRoot') {
+        return {
+            type: 'root',
+            hash: nodeHash as SHA256Hash<VersionNodeRoot>,
+            obj: node,
+            depth: node.depth,
+            data,
+            dataType: data.$type$,
+            predecessorDiff: new Map(),
             successors: []
         };
     } else {

@@ -8,9 +8,9 @@ import {expect} from 'chai';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {startLogger} from '../lib/logger.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
-import {storeVersionedObject, getCurrentVersionAndHead} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject, getCurrentVersionNode} from '../lib/storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
-import type {OneVersionedObjectTypes, Recipe, VersionHead, VersionNode} from '../lib/recipes.js';
+import type {OneVersionedObjectTypes, Recipe, VersionNode} from '../lib/recipes.js';
 import {getChild, VersionTree} from '../lib/crdts/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
@@ -229,15 +229,13 @@ export function getOrCreate<M extends Map<any, any>>(
     }
 }
 
-async function dumpTree(
-    idHash: SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>
-): Promise<void> {
-    const result = await getCurrentVersionAndHead(idHash);
-    const tree = await VersionTree.constructCompleteVersionTree(result.head.obj.node);
+async function dumpTree(idHash: SHA256IdHash<OneVersionedObjectTypes>): Promise<void> {
+    const currentVersionNode = await getCurrentVersionNode(idHash);
+    const tree = await VersionTree.constructCompleteVersionTree(currentVersionNode.hash);
 
     console.log('');
     console.log(tree.getStringRepresentation());
-    console.log(result);
+    console.log(currentVersionNode);
 }
 
 describe('Versioned object test suite', () => {

@@ -43,6 +43,7 @@
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
+        VersionNodeRoot: VersionNodeRoot;
         VersionNodeChange: VersionNodeChange;
         VersionNodeMerge: VersionNodeMerge;
     }
@@ -963,19 +964,23 @@ export interface VersionNodeChange {
     $type$: 'VersionNodeChange';
     depth: number;
     creationTime: number;
-    prev: SHA256Hash<VersionNodeChange | VersionNodeMerge> | undefined;
+    prev: SHA256Hash<VersionNode>;
     data: SHA256Hash<OneVersionedObjectTypes>;
+}
+
+export interface VersionNodeRoot extends Omit<VersionNodeChange, '$type$' | 'prev'> {
+    $type$: 'VersionNodeRoot';
 }
 
 export interface VersionNodeMerge {
     $type$: 'VersionNodeMerge';
     depth: number;
     creationTime: number;
-    nodes: Set<SHA256Hash<VersionNodeChange>>;
+    nodes: Set<SHA256Hash<VersionNode>>;
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
-export type VersionNode = VersionNodeChange | VersionNodeMerge;
+export type VersionNode = VersionNodeRoot | VersionNodeChange | VersionNodeMerge;
 
 // ######## CRDT Types ########
 
@@ -1425,13 +1430,39 @@ export const CORE_RECIPES: readonly Recipe[] = [
         name: 'VersionNodeChange',
         rule: [
             {
-                itemprop: 'node',
+                itemprop: 'prev',
                 itemtype: {
                     type: 'referenceToObj',
                     allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
                 },
                 optional: true
             },
+            {
+                itemprop: 'data',
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
+                }
+            },
+            {
+                itemprop: 'depth',
+                itemtype: {
+                    type: 'number'
+                }
+            },
+            {
+                itemprop: 'creationTime',
+                itemtype: {
+                    type: 'number'
+                }
+            }
+        ]
+    },
+
+    {
+        $type$: 'Recipe',
+        name: 'VersionNodeRoot',
+        rule: [
             {
                 itemprop: 'data',
                 itemtype: {

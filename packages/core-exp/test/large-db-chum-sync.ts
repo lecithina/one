@@ -59,10 +59,6 @@ async function bobEmptyChum(opts?: BobChumOptions): Promise<VersionedObjectResul
 //     return (await bobConnection.send(SERVICE.createObj, obj)) as AnyObjectCreation<T>;
 // }
 
-// async function bobGetAllVersionMapEntries(): Promise<void> {
-//     await bobConnection.send(SERVICE.getAllVersionMapEntries);
-// }
-
 async function bobReportMemoryUsage(): Promise<NodeJS.MemoryUsageFn> {
     return (await bobConnection.send(SERVICE.reportMemoryUsage)) as NodeJS.MemoryUsageFn;
 }
