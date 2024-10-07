@@ -27,7 +27,7 @@ import type {
 } from '../lib/recipes.js';
 import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
-import {getObject, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {getObjectByIdHash, storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {isBrowser, SYSTEM} from '../lib/system/platform.js';
