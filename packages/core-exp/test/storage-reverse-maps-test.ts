@@ -558,7 +558,7 @@ describe('Storage reverse map test', () => {
         expect(preSaveResult2Node.prev).not.undefined;
 
         const preSaveResult1Node = await getObject(preSaveResult2Node.prev);
-        expect(preSaveResult1Node.$type$).to.equal('VersionNodeRoot');
+        expect(preSaveResult1Node.$type$).to.equal('VersionNodeEdge');
 
         for (const [hash, type, expected] of [
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
@@ -587,7 +587,7 @@ describe('Storage reverse map test', () => {
         expect(result2Node.prev).not.undefined;
 
         const result1Node = await getObject(result3Node.prev);
-        expect(result1Node.$type$).to.equal('VersionNodeRoot');
+        expect(result1Node.$type$).to.equal('VersionNodeEdge');
 
         for (const [hash, type, expected] of [
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
@@ -646,7 +646,7 @@ describe('Storage reverse map test', () => {
         expect(preSaveResult2Node.prev).not.undefined;
 
         const preSaveResult1Node = await getObject(preSaveResult2Node.prev);
-        expect(preSaveResult1Node.$type$).to.equal('VersionNodeRoot');
+        expect(preSaveResult1Node.$type$).to.equal('VersionNodeEdge');
 
         for (const [hash, type, expected] of [
             [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
@@ -675,7 +675,7 @@ describe('Storage reverse map test', () => {
         expect(result2Node.prev).not.undefined;
 
         const result1Node = await getObject(result3Node.prev);
-        expect(result1Node.$type$).to.equal('VersionNodeRoot');
+        expect(result1Node.$type$).to.equal('VersionNodeEdge');
 
         for (const [hash, type, expected] of [
             [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],

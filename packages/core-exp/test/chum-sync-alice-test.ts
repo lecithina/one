@@ -414,8 +414,6 @@ describe('ChumSync Alice tests', () => {
             CommunicationServer.startCommServer({silent: true});
         }
 
-        await wait(100);
-
         bobConnection = await createWsPromiObj('AliceControl', 'BobControl', 'Bob');
 
         bobConnection.addService(SERVICE.log, (messages: string[]) => {

@@ -2,7 +2,7 @@ import {getCurrentVersionNode} from '../storage-versioned-objects.js';
 import type {Transformation} from './interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
-import type {OneObjectTypeNames, RecipeRule, ValueType, VersionNodeRoot} from '../recipes.js';
+import type {OneObjectTypeNames, RecipeRule, ValueType, VersionNodeEdge} from '../recipes.js';
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
@@ -16,8 +16,6 @@ import {diffObjects} from './diff-objects.js';
 import {isInteger, isNumber, isObject, isString} from '../util/type-checks-basic.js';
 import {isHash} from '../util/type-checks.js';
 import type {SHA256Hash, SHA256IdHash} from '../util/type-checks.js';
-import {createCryptoHash} from '../system/crypto-helpers.js';
-import {convertObjToMicrodata} from '../object-to-microdata.js';
 
 const MessageBus = createMessageBus('VersionTree');
 
@@ -49,8 +47,8 @@ export interface ChangeGraphNode<
 
 export interface RootGraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
     type: 'root';
-    hash: SHA256Hash<VersionNodeRoot>;
-    obj: VersionNodeRoot;
+    hash: SHA256Hash<VersionNodeEdge>;
+    obj: VersionNodeEdge;
     depth: number;
     data: T;
     dataType?: OneObjectTypeNames;
@@ -1398,10 +1396,10 @@ async function nodeHashToGraphNode(
             predecessors: [],
             successors: []
         };
-    } else if (node.$type$ === 'VersionNodeRoot') {
+    } else if (node.$type$ === 'VersionNodeEdge') {
         return {
             type: 'root',
-            hash: nodeHash as SHA256Hash<VersionNodeRoot>,
+            hash: nodeHash as SHA256Hash<VersionNodeEdge>,
             obj: node,
             depth: node.depth,
             data,
