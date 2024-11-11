@@ -131,7 +131,7 @@ describe('Storage base test', () => {
         const instanceTimestamp = instanceObjVersionMap.timestamp;
         expect(typeof instanceTimestamp).to.equal('number');
 
-        expect(instanceObjVersionMap.obj.$type$).to.equal('VersionNodeRoot');
+        expect(instanceObjVersionMap.obj.$type$).to.equal('VersionNodeEdge');
         expect(instanceObjVersionMap.timestamp).to.equal(instanceTimestamp);
         expect(instanceObjVersionMap.obj.data).to.equal(
             await calculateHashOfObj({
@@ -293,6 +293,7 @@ describe('Storage base test', () => {
 
         // CHECK THE BLOBS (only)
         const [, , refTest] = planResults;
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         const [bStream, bBuffer, bBase64] = refTest.obj.blob as Array<SHA256Hash<BLOB>>;
 
         // The stream was created using random numbers, so we only check the length

@@ -43,7 +43,7 @@
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
-        VersionNodeRoot: VersionNodeRoot;
+        VersionNodeEdge: VersionNodeEdge;
         VersionNodeChange: VersionNodeChange;
         VersionNodeMerge: VersionNodeMerge;
     }
@@ -960,7 +960,13 @@ export interface RecipeRule {
 
 // ######## Version Types ########
 
-export interface VersionNodeChange {
+interface VersionNodeBase {
+    depth: number;
+    creationTime: number;
+    data: SHA256Hash<OneVersionedObjectTypes>;
+}
+
+export interface VersionNodeChange extends VersionNodeBase {
     $type$: 'VersionNodeChange';
     depth: number;
     creationTime: number;
@@ -968,19 +974,16 @@ export interface VersionNodeChange {
     data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
-export interface VersionNodeRoot extends Omit<VersionNodeChange, '$type$' | 'prev'> {
-    $type$: 'VersionNodeRoot';
+export interface VersionNodeEdge extends VersionNodeBase {
+    $type$: 'VersionNodeEdge';
 }
 
-export interface VersionNodeMerge {
+export interface VersionNodeMerge extends VersionNodeBase {
     $type$: 'VersionNodeMerge';
-    depth: number;
-    creationTime: number;
     nodes: Set<SHA256Hash<VersionNode>>;
-    data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
-export type VersionNode = VersionNodeRoot | VersionNodeChange | VersionNodeMerge;
+export type VersionNode = VersionNodeEdge | VersionNodeChange | VersionNodeMerge;
 
 // ######## CRDT Types ########
 
@@ -1433,7 +1436,11 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 itemprop: 'prev',
                 itemtype: {
                     type: 'referenceToObj',
-                    allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
+                    allowedTypes: new Set([
+                        'VersionNodeEdge',
+                        'VersionNodeChange',
+                        'VersionNodeMerge'
+                    ])
                 },
                 optional: true
             },
@@ -1461,7 +1468,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
 
     {
         $type$: 'Recipe',
-        name: 'VersionNodeRoot',
+        name: 'VersionNodeEdge',
         rule: [
             {
                 itemprop: 'data',
@@ -1495,7 +1502,11 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'set',
                     item: {
                         type: 'referenceToObj',
-                        allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
+                        allowedTypes: new Set([
+                            'VersionNodeEdge',
+                            'VersionNodeChange',
+                            'VersionNodeMerge'
+                        ])
                     }
                 }
             },
