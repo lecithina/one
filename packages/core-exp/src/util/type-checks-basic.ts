@@ -83,3 +83,7 @@ export function getObjTypeName(o: unknown): string {
     // "[object TypeName]" ==> "[object ".length === 8
     return Object.prototype.toString.call(o).slice(8, -1);
 }
+
+export function isArray(thing: unknown): thing is any[] {
+    return Array.isArray(thing);
+}

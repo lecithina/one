@@ -28,7 +28,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
     | {
           alreadyMerged: true;
           result: VersionedObjectResult<OneVersionedObjectInterfaces[T]> & {timestamp: undefined};
-          newHeadNodeHash: SHA256Hash<VersionNode>;
+          newNodeHash: SHA256Hash<VersionNode>;
           tree: VersionTree;
       }
 > {
@@ -60,7 +60,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
                 status: 'exists',
                 timestamp: undefined
             },
-            newHeadNodeHash: tree.firstMergeNode.hash,
+            newNodeHash: tree.firstMergeNode.hash,
             tree
         };
     }

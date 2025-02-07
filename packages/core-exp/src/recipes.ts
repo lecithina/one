@@ -968,10 +968,7 @@ interface VersionNodeBase {
 
 export interface VersionNodeChange extends VersionNodeBase {
     $type$: 'VersionNodeChange';
-    depth: number;
-    creationTime: number;
     prev: SHA256Hash<VersionNode>;
-    data: SHA256Hash<OneVersionedObjectTypes>;
 }
 
 export interface VersionNodeEdge extends VersionNodeBase {
@@ -984,6 +981,7 @@ export interface VersionNodeMerge extends VersionNodeBase {
 }
 
 export type VersionNode = VersionNodeEdge | VersionNodeChange | VersionNodeMerge;
+export const versionNodeTypes = ['VersionNodeEdge', 'VersionNodeChange', 'VersionNodeMerge'];
 
 // ######## CRDT Types ########
 
@@ -1519,6 +1517,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'depth',
+                itemtype: {
+                    type: 'number'
+                }
+            },
+            {
+                itemprop: 'creationTime',
                 itemtype: {
                     type: 'number'
                 }

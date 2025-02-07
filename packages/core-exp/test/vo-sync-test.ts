@@ -6,7 +6,6 @@ import {expect} from 'chai';
  * @file
  */
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
-import {startLogger} from '../lib/logger.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import {storeVersionedObject, getCurrentVersionNode} from '../lib/storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
@@ -14,8 +13,6 @@ import type {OneVersionedObjectTypes, Recipe, VersionNode} from '../lib/recipes.
 import {getChild, VersionTree} from '../lib/crdts/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
-
-startLogger({types: ['error']});
 
 // -------------------- Types & Recipes --------------------
 declare module '@OneObjectInterfaces' {
@@ -245,15 +242,15 @@ describe('Versioned object test suite', () => {
 
     after(closeAndDeleteCurrentInstance);
 
-    it('Optional test', async () => {
+    it('Versions auto merge test for optional value', async () => {
         const o1 = await storeVersionedObject({
             $type$: 'Test$Optional',
             id: 'id',
-            value: 'abcdefg',
+            value: 'o1',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o1.obj.x).not.to.be.undefined;
         expect([...o1.obj.x]).to.be.eql([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}]);
@@ -261,11 +258,11 @@ describe('Versioned object test suite', () => {
         const o2 = await storeVersionedObject({
             $type$: 'Test$Optional',
             id: 'id',
-            value: 'abcdefg',
+            value: 'o2',
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o2.obj.x).not.to.be.undefined;
         expect([...o2.obj.x]).to.be.eql([
@@ -279,21 +276,21 @@ describe('Versioned object test suite', () => {
             $type$: 'Test$Optional',
             $versionHash$: o2.obj.$versionHash$,
             id: 'id',
-            value: 'abcdefg'
+            value: 'o3'
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
         expect((o3.obj as any).x).to.be.undefined;
 
         const o4 = await storeVersionedObject({
             $type$: 'Test$Optional',
             $versionHash$: o3.obj.$versionHash$,
             id: 'id',
-            value: 'abcdefg',
+            value: 'o4',
             x: new Set([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o4.obj.x).not.to.be.undefined;
         expect([...o4.obj.x]).to.be.eql([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}]);
@@ -302,11 +299,11 @@ describe('Versioned object test suite', () => {
             $type$: 'Test$Optional',
             $versionHash$: o3.obj.$versionHash$,
             id: 'id',
-            value: 'abcdefg',
+            value: 'o5',
             x: new Set([{a: 'x1'}, {a: 'x2'}, {a: 'x4'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o5.obj.x).not.to.be.undefined;
         expect([...o5.obj.x]).to.be.eql([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}, {a: 'x4'}]);

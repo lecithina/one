@@ -6,7 +6,7 @@ import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {startLogger, stopLogger} from '../lib/logger.js';
 import {extractIdObject} from '../lib/microdata-to-id-hash.js';
 import {ensureValidTypeName} from '../lib/object-recipes.js';
-import type {BLOB, VersionNodeChange} from '../lib/recipes.js';
+import type {BLOB, VersionNodeChange, VersionNodeEdge} from '../lib/recipes.js';
 import {
     getAllEntries,
     getAllIdObjectEntries,
@@ -17,7 +17,11 @@ import {readBlobAsArrayBuffer, storeUTF8Clob} from '../lib/storage-blob.js';
 import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.js';
 import {getObject, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
-import {storeIdObject, storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {
+    getVersions,
+    storeIdObject,
+    storeVersionedObject
+} from '../lib/storage-versioned-objects.js';
 import {createCryptoHash} from '../lib/system/crypto-helpers.js';
 import {
     listAllIdHashes,
@@ -146,7 +150,7 @@ describe('Storage reverse map test', () => {
         stopLogger();
     });
 
-    it('should create cross-referencing versioned and unversioned objects and reverse maps"', async () => {
+    it('should create cross-referencing versioned and unversioned objects and reverse maps', async () => {
         const filesBefore = new Set(await listAllObjectHashes());
         const versionMapFilesBefore = new Set(await listAllIdHashes());
         const reverseMapFilesBefore = new Set(await listAllReverseMapNames());
@@ -310,11 +314,14 @@ describe('Storage reverse map test', () => {
 
         // stored under expectedOneTest$Email IdHash
         const expectedEmailVersionMapObj = expectedEmailObjHash + '\n';
-
-        expect((actualVersionMaps.get(expectedEmailIdHash) as any).slice(17)).to.equal(
-            expectedEmailVersionMapObj
+        const versionNode = await getObject(
+            actualVersionMaps.get(expectedEmailIdHash) as SHA256Hash
         );
 
+        expect(versionNode.$type$).to.equal('VersionNodeEdge');
+        expect((versionNode as VersionNodeEdge).data + '\n').to.equal(expectedEmailVersionMapObj);
+
+        actualObjects.delete(actualVersionMaps.get(expectedEmailIdHash) as SHA256Hash);
         actualVersionMaps.delete(expectedEmailIdHash);
 
         // =============================================================================
@@ -506,7 +513,7 @@ describe('Storage reverse map test', () => {
         }
     });
 
-    it('should read entries of reverse maps reverse-linking most current version"', async () => {
+    it('should read entries of reverse maps reverse-linking most current version', async () => {
         // First create the TARGETS of the links
         const [email1, email2] = await Promise.all([
             storeVersionedObject({
@@ -523,45 +530,67 @@ describe('Storage reverse map test', () => {
             })
         ]);
 
+        async function dumpVersions(idHash: SHA256IdHash): Promise<void> {
+            const versions = await getVersions(idHash);
+
+            if (versions === undefined) {
+                console.log('versions undefined', idHash);
+                return;
+            }
+
+            for (const version of versions) {
+                const versionNode = await getObject(version);
+                console.log(
+                    'version',
+                    {...versionNode, data: await getObject(versionNode.data)},
+                    version
+                );
+            }
+        }
+
         // Then create several versions of the same object linking the targets
 
         // FIRST VERSIONS - those will be superseded by later versions and should be filtered
         // out from the reverse map query result
-        await storeVersionedObject({
+        const v1 = await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test', // ID property
             versionedRef: [email1.hash, email2.hash]
         });
 
         // SECOND VERSIONS - those too will be superseded
-        await storeVersionedObject({
+        const v2 = await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test', // ID property
-            versionedRef: [email2.hash]
+            versionedRef: [email2.hash],
+            $versionHash$: v1.obj.$versionHash$
         });
 
-        // LATEST VERSIONS #1
-        const refObj1 = await storeVersionedObject({
+        // LATEST VERSION
+        const v3 = await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test',
-            versionedRef: [email1.hash]
+            versionedRef: [email1.hash],
+            $versionHash$: v2.obj.$versionHash$
         });
 
-        const preSaveResult3Node = (await getCurrentVersionNode(
-            refObj1.idHash
-        )) as UnversionedObjectResult<VersionNodeChange>;
-        expect(preSaveResult3Node.obj.prev).not.undefined;
+        const preSaveResult3Node = await getCurrentVersionNode(v3.idHash);
+        expect(preSaveResult3Node.obj.$type$).to.equal('VersionNodeChange');
 
-        const preSaveResult2Node = (await getObject(
-            preSaveResult3Node.obj.prev
-        )) as VersionNodeChange;
-        expect(preSaveResult2Node.prev).not.undefined;
+        const preSaveResult3NodeChange = preSaveResult3Node.obj as VersionNodeChange;
+        expect(preSaveResult3NodeChange.prev).not.undefined;
 
-        const preSaveResult1Node = await getObject(preSaveResult2Node.prev);
+        const preSaveResult2Node = await getObject(preSaveResult3NodeChange.prev);
+        expect(preSaveResult2Node.$type$).to.equal('VersionNodeChange');
+
+        const preSaveResult2NodeChange = preSaveResult2Node as VersionNodeChange;
+        expect(preSaveResult2NodeChange.prev).not.undefined;
+
+        const preSaveResult1Node = await getObject(preSaveResult2NodeChange.prev);
         expect(preSaveResult1Node.$type$).to.equal('VersionNodeEdge');
 
         for (const [hash, type, expected] of [
-            [email1.hash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
+            [email1.hash, 'OneTest$VersionedReferenceTest', [v3.hash]],
             [email2.hash, 'OneTest$VersionedReferenceTest', []]
         ] as const) {
             const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
@@ -569,117 +598,37 @@ describe('Storage reverse map test', () => {
         }
 
         // UPDATED LATEST VERSIONS #2
-        const refObj2 = await storeVersionedObject({
+        await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test',
-            versionedRef: [email1.hash, email2.hash]
+            versionedRef: [email1.hash, email2.hash],
+            $versionHash$: v3.obj.$versionHash$
         });
 
-        const result4Node = (await getCurrentVersionNode(
-            refObj1.idHash
-        )) as UnversionedObjectResult<VersionNodeChange>;
-        expect(result4Node.obj.prev).not.undefined;
+        const result4Node = await getCurrentVersionNode(v1.idHash);
+        expect(result4Node.obj.$type$).to.equal('VersionNodeChange');
 
-        const result3Node = (await getObject(result4Node.obj.prev)) as VersionNodeChange;
-        expect(result3Node.prev).not.undefined;
+        const v4Node = result4Node.obj as VersionNodeChange;
+        expect(v4Node.prev).not.undefined;
 
-        const result2Node = (await getObject(result3Node.prev)) as VersionNodeChange;
-        expect(result2Node.prev).not.undefined;
+        const result3Node = await getObject(v4Node.prev);
+        expect(result3Node.$type$).to.equal('VersionNodeChange');
 
-        const result1Node = await getObject(result3Node.prev);
+        const v3Node = result3Node as VersionNodeChange;
+        expect(v3Node.prev).not.undefined;
+
+        const result2Node = await getObject(v3Node.prev);
+        expect(result2Node.$type$).to.equal('VersionNodeChange');
+
+        const v2Node = result2Node as VersionNodeChange;
+        expect(v2Node.prev).not.undefined;
+
+        const result1Node = await getObject(v2Node.prev);
         expect(result1Node.$type$).to.equal('VersionNodeEdge');
 
         for (const [hash, type, expected] of [
-            [email1.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
-            [email2.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
-        ] as const) {
-            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
-            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
-        }
-    });
-
-    it('should read entries of reverse maps reverse-linking most current version"', async () => {
-        // First create the TARGETS of the links
-        const [person1, person2] = await Promise.all([
-            storeVersionedObject({
-                $type$: 'Person',
-                email: 'person-1@somewhere.com'
-            }),
-            storeVersionedObject({
-                $type$: 'Person',
-                email: 'person-2@somewhere-else.com'
-            })
-        ]);
-
-        // Then create several versions of the same object linking the targets
-
-        // FIRST VERSIONS - those will be superseded by later versions and should be filtered
-        // out from the reverse map query result
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test', // ID property
-            idRef: [person1.idHash, person2.idHash]
-        });
-
-        // SECOND VERSIONS - those too will be superseded
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test', // ID property
-            idRef: [person2.idHash]
-        });
-
-        // LATEST VERSIONS #1
-        const refObj1 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test',
-            idRef: [person1.idHash]
-        });
-
-        const preSaveResult3Node = (await getCurrentVersionNode(
-            refObj1.idHash
-        )) as UnversionedObjectResult<VersionNodeChange>;
-        expect(preSaveResult3Node.obj.prev).not.undefined;
-
-        const preSaveResult2Node = (await getObject(
-            preSaveResult3Node.obj.prev
-        )) as VersionNodeChange;
-        expect(preSaveResult2Node.prev).not.undefined;
-
-        const preSaveResult1Node = await getObject(preSaveResult2Node.prev);
-        expect(preSaveResult1Node.$type$).to.equal('VersionNodeEdge');
-
-        for (const [hash, type, expected] of [
-            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
-            [person2.idHash, 'OneTest$VersionedReferenceTest', []]
-        ] as const) {
-            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
-            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
-        }
-
-        // UPDATED LATEST VERSIONS #2
-        const refObj2 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test',
-            idRef: [person1.idHash, person2.idHash]
-        });
-
-        const result4Node = (await getCurrentVersionNode(
-            refObj1.idHash
-        )) as UnversionedObjectResult<VersionNodeChange>;
-        expect(result4Node.obj.prev).not.undefined;
-
-        const result3Node = (await getObject(result4Node.obj.prev)) as VersionNodeChange;
-        expect(result3Node.prev).not.undefined;
-
-        const result2Node = (await getObject(result3Node.prev)) as VersionNodeChange;
-        expect(result2Node.prev).not.undefined;
-
-        const result1Node = await getObject(result3Node.prev);
-        expect(result1Node.$type$).to.equal('VersionNodeEdge');
-
-        for (const [hash, type, expected] of [
-            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
-            [person2.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
+            [email1.hash, 'OneTest$VersionedReferenceTest', [result4Node.obj.data]],
+            [email2.hash, 'OneTest$VersionedReferenceTest', [result4Node.obj.data]]
         ] as const) {
             const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);

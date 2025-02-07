@@ -208,8 +208,8 @@ export function findAllReferenceHashes(
  * @returns {Promise<SHA256Hash>}
  */
 async function defaultReferenceToIdCallback(idHash: SHA256IdHash): Promise<SHA256Hash> {
-    const {hash} = await getCurrentVersionNode(idHash);
-    return hash;
+    const currentVersionNode = await getCurrentVersionNode(idHash);
+    return currentVersionNode.obj.data;
 }
 
 /**

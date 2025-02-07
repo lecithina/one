@@ -1,6 +1,6 @@
 import {convertValueByType} from '../../object-to-microdata.js';
 import type {ArrayValue, BagValue, SetValue, ValueType} from '../../recipes.js';
-import type {ChangeGraphNode} from '../VersionTree.js';
+import type {ChangeGraphNode, RootGraphNode} from '../VersionTree.js';
 import type {ChildVersionTree} from '../VersionTree.js';
 import {CrdtAlgorithmStandard, type OneDataTypes} from '../interfaces/CrdtAlgorithmStandard.js';
 import type {Transformation} from '../interfaces/Transformation.js';
@@ -77,7 +77,9 @@ export class CrdtSet extends CrdtAlgorithmStandard {
             }
 
             const hasTransformation = (
-                node: ChangeGraphNode<unknown, Transformation[]>
+                node:
+                    | ChangeGraphNode<unknown, Transformation[]>
+                    | RootGraphNode<unknown, Transformation[]>
             ): boolean => {
                 return (
                     node.predecessorDiff.filter(
@@ -213,8 +215,14 @@ export class CrdtSet extends CrdtAlgorithmStandard {
 
     static compareFn(
         value: string,
-        node1: ChangeGraphNode<unknown, Transformation[]> | undefined,
-        node2: ChangeGraphNode<unknown, Transformation[]> | undefined
+        node1:
+            | RootGraphNode<unknown, Transformation[]>
+            | ChangeGraphNode<unknown, Transformation[]>
+            | undefined,
+        node2:
+            | RootGraphNode<unknown, Transformation[]>
+            | ChangeGraphNode<unknown, Transformation[]>
+            | undefined
     ): number {
         // Handle undefined case
         if (node1 === undefined && node2 === undefined) {

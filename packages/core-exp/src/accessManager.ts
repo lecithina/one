@@ -22,7 +22,7 @@ import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 type AccessibleEntry = Set<SHA256Hash<HashTypes> | SHA256IdHash>;
 
 // For each Person(Id):
-// Map of root-[ID-]hash => Array<ID|OBJ|VERSION_HEAD|BLOB|CLOB>
+// Map of root-[ID-]hash => Array<ID|OBJ|VERSION_NODE|BLOB|CLOB>
 const ACCESSIBLE: Map<SHA256IdHash<Person>, AccessibleEntry> = new Map();
 
 // There can be more than one Chum at a time for any given Person-ID.
@@ -82,8 +82,8 @@ export async function getAccessibleRootHashes(
                 accessibleSet.add(r.idHash);
                 accessibleSet.add(r.hash);
                 break;
-            case 'version_head':
-                accessibleSet.add(r.head);
+            case 'version_node':
+                accessibleSet.add(r.node);
                 break;
         }
     });

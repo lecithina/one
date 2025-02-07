@@ -714,11 +714,11 @@ export function writeUTF8TextFile(
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('vmaps'|'rmaps')} type
+ * @param {('vheads'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "rmaps" or "vmaps"
+ * the 3rd parameter is not "rmaps" or "vheads"
  */
 export function writeUTF8SystemMapFile(
     contents: string,
