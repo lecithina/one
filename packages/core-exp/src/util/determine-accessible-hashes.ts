@@ -11,7 +11,7 @@ import type {
     VersionNode
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
-import {getCurrentVersionNode, getIdObject} from '../storage-versioned-objects.js';
+import {getIdObject, getVersions} from '../storage-versioned-objects.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
 import {getOrCreate} from './map.js';
@@ -36,9 +36,9 @@ export interface AccessibleVersionedObject {
     accessReasons?: AccessReasons;
 }
 
-export interface AccessibleVersionHead {
-    type: 'version_head';
-    head: SHA256Hash<VersionNode>;
+export interface AccessibleVersionNode {
+    type: 'version_node';
+    node: SHA256Hash<VersionNode>;
     dataIdHash: SHA256IdHash;
     dataType: OneVersionedObjectTypeNames;
     accessReasons?: AccessReasons;
@@ -54,7 +54,7 @@ export interface AccessibleIdObject {
 export type AccessibleObject =
     | AccessibleUnversionedObject
     | AccessibleVersionedObject
-    | AccessibleVersionHead
+    | AccessibleVersionNode
     | AccessibleIdObject;
 
 /**
@@ -134,14 +134,14 @@ export function parseAccessibleObjects(data: unknown): AccessibleObject[] {
         if (
             accessibleObject.type !== 'unversioned' &&
             accessibleObject.type !== 'versioned' &&
-            accessibleObject.type !== 'version_head' &&
+            accessibleObject.type !== 'version_node' &&
             accessibleObject.type !== 'id'
         ) {
             throw createError('DAH-PAO3', {type: accessibleObject.type});
         }
     }
 
-    return accessibleObjects as AccessibleObject[];
+    return accessibleObjects;
 }
 
 // #### Private interface ####
@@ -200,20 +200,21 @@ async function addVersionedObjToAccessibleObjectsMap(
     });
     appendShareReason(accessibleIdObject, accessReason);
 
-    // Add latest version to the list of accessible hashes
-    try {
-        const currentVersionNodeHead = await getCurrentVersionNode(idHash);
-        const dataIdObject = await getIdObject(idHash);
+    // Add versions to the list of accessible hashes
+    const versions = await getVersions(idHash);
 
-        const accessibleVersionHead = getOrCreate(accessibleObjects, idHash, {
-            type: 'version_head',
-            head: currentVersionNodeHead.hash,
+    if (versions === undefined || versions.length === 0) {
+        return;
+    }
+
+    for (const version of versions) {
+        const accessibleVersionNode = getOrCreate(accessibleObjects, version, {
+            type: 'version_node',
+            node: version,
             dataIdHash: idHash,
-            dataType: dataIdObject.$type$
+            dataType: idObj.$type$
         });
-        appendShareReason(accessibleVersionHead, accessReason);
-    } catch (_e) {
-        // Ignore - no versions, yet
+        appendShareReason(accessibleVersionNode, accessReason);
     }
 }
 

@@ -24,14 +24,14 @@ import type {
 } from './recipes.js';
 import {CREATION_STATUS, type AnyObjectCreation} from './storage-base-common.js';
 import {getObject} from './storage-unversioned-objects.js';
-import {mergeVersionWithCurrent} from './storage-versioned-objects.js';
+import {getIdObject, mergeVersionWithCurrent} from './storage-versioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
 import {exists} from './system/storage-base.js';
 import type {
     AccessibleIdObject,
     AccessibleUnversionedObject,
     AccessibleVersionedObject,
-    AccessibleVersionHead
+    AccessibleVersionNode
 } from './util/determine-accessible-hashes.js';
 import {determineChildren, determineChildrenForIdObject} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
@@ -132,7 +132,12 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 `[${ws.connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
             );
 
-            for (const root of accessibleRootObjects) {
+            // we process the version nodes last, because they depend on the objects they reference
+            const accessibleObjects = accessibleRootObjects.filter(
+                root => root.type !== 'version_node'
+            );
+
+            for (const root of accessibleObjects.values()) {
                 MessageBus.send(
                     'debug',
                     `[${ws.connId}] Import root hash: ${JSON.stringify(root)}`
@@ -143,24 +148,43 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                         await processUnversionedObject(exporterClient, root);
                     } else if (root.type === 'versioned') {
                         await processVersionedObject(exporterClient, root);
-                    } else if (root.type === 'version_head') {
-                        await processVersionHead(root);
                     } else if (root.type === 'id') {
                         await processIdObject(exporterClient, root);
                     }
                 } catch (e) {
                     // Do not stop the importer because the remote sent wrong hashes
-                    /* if (
-                        e.code !== undefined &&
-                        (e.code === 'CIEC-FIDO4' || e.code === 'CIEC-FO4')
-                    ) {*/
                     options.onError(e);
-                    /* } else {
-                        // noinspection ExceptionCaughtLocallyJS
-                        throw e;
-                    }*/
                 }
             }
+
+            // separate version nodes by dataIdHash
+            const versionNodesMap = new Map<SHA256IdHash, AccessibleVersionNode[]>();
+            accessibleRootObjects.forEach(node => {
+                if (node.type !== 'version_node') {
+                    return;
+                }
+
+                const dataIdHash = node.dataIdHash;
+
+                if (!versionNodesMap.has(dataIdHash)) {
+                    versionNodesMap.set(dataIdHash, []);
+                }
+                versionNodesMap.get(dataIdHash)?.push(node);
+            });
+
+            // process version nodes in parallel
+            await Promise.all(
+                Array.from(versionNodesMap.values()).map(nodes => {
+                    try {
+                        return processVersionNodes(exporterClient, nodes);
+                    } catch (e) {
+                        // Do not stop the importer because the remote sent wrong hashes
+                        options.onError(e);
+                    }
+
+                    return Promise.resolve();
+                })
+            );
 
             if (!onFirstSyncDone) {
                 options.onFirstSync && options.onFirstSync();
@@ -211,14 +235,43 @@ async function processVersionedObject(
     }
 }
 
-async function processVersionHead(root: AccessibleVersionHead): Promise<void> {
-    MessageBus.send('debug', `Process version-head ${JSON.stringify(root)}`);
-
-    if (await exists(root.head)) {
+async function processVersionNodes(
+    exporterClient: ExporterClient,
+    nodes: AccessibleVersionNode[]
+): Promise<void> {
+    if (nodes.length === 0) {
         return;
     }
 
-    const node = await getObject(root.head);
+    for (const node of nodes) {
+        if (await exists(node.node)) {
+            continue;
+        }
+
+        await fetchObjectWithChildren(exporterClient, node.node, undefined, async obj => {
+            const object = await getObject(obj.data);
+            const objectIdHash = await calculateIdHashOfObj(object);
+
+            if (node.dataIdHash !== objectIdHash) {
+                throw createError('CI-CCI1', {
+                    dataIdHash: node.dataIdHash,
+                    idHash: objectIdHash
+                });
+            }
+
+            const dataIdObject = await getIdObject(objectIdHash);
+
+            if (node.dataType !== dataIdObject.$type$) {
+                throw createError('CI-CCI2', {
+                    dataType: node.dataType,
+                    type: dataIdObject.$type$
+                });
+            }
+        });
+    }
+
+    // TODO: Currently getVersions first index is the latest version, maybe we need a way to determine it another way?
+    const node = await getObject(nodes[0].node);
     const data = await getObject(node.data);
 
     await mergeVersionWithCurrent({
@@ -238,6 +291,7 @@ async function processIdObject(
         return;
     }
 
+    MessageBus.send('log', `[${exporterClient.connId}] fetchIdObjectWithChildren: ${root.idHash}`);
     await fetchIdObjectWithChildren(exporterClient, root.idHash, root.oneType);
 }
 

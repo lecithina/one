@@ -1,7 +1,7 @@
 import {convertValueByType} from '../../object-to-microdata.js';
 import type {ValueType} from '../../recipes.js';
 import {arrayMax} from '../../util/array.js';
-import type {ChangeGraphNode, ChildVersionTree} from '../VersionTree.js';
+import type {ChangeGraphNode, ChildVersionTree, RootGraphNode} from '../VersionTree.js';
 import {CrdtAlgorithmStandard, type OneDataTypes} from '../interfaces/CrdtAlgorithmStandard.js';
 import type {Transformation} from '../interfaces/Transformation.js';
 
@@ -45,7 +45,9 @@ export class CrdtRegister extends CrdtAlgorithmStandard {
         }
 
         const hasSetTransformation = (
-            node: ChangeGraphNode<unknown, Transformation[]>
+            node:
+                | ChangeGraphNode<unknown, Transformation[]>
+                | RootGraphNode<unknown, Transformation[]>
         ): boolean => {
             return node.predecessorDiff.filter(t => t.op === 'set').length > 0;
         };
@@ -85,8 +87,14 @@ export class CrdtRegister extends CrdtAlgorithmStandard {
     }
 
     static compareFn(
-        node1: ChangeGraphNode<unknown, Transformation[]> | undefined,
-        node2: ChangeGraphNode<unknown, Transformation[]> | undefined
+        node1:
+            | RootGraphNode<unknown, Transformation[]>
+            | ChangeGraphNode<unknown, Transformation[]>
+            | undefined,
+        node2:
+            | RootGraphNode<unknown, Transformation[]>
+            | ChangeGraphNode<unknown, Transformation[]>
+            | undefined
     ): number {
         // Handle undefined case
         if (node1 === undefined && node2 === undefined) {

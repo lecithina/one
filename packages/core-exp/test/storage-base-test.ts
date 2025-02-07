@@ -128,11 +128,10 @@ describe('Storage base test', () => {
         // expect(instanceObj.publicSignKey).to.match(/^[A-Za-z0-9+/]{43}=$/);
         // expect(instanceObj.secretSignKey).to.match(/^[A-Za-z0-9+/]{86}==$/);
 
-        const instanceTimestamp = instanceObjVersionMap.timestamp;
+        const instanceTimestamp = instanceObjVersionMap.obj.creationTime;
         expect(typeof instanceTimestamp).to.equal('number');
 
         expect(instanceObjVersionMap.obj.$type$).to.equal('VersionNodeEdge');
-        expect(instanceObjVersionMap.timestamp).to.equal(instanceTimestamp);
         expect(instanceObjVersionMap.obj.data).to.equal(
             await calculateHashOfObj({
                 $type$: 'Instance',
@@ -175,7 +174,7 @@ describe('Storage base test', () => {
             })
         );
 
-        expect(idCount).to.equal(4);
+        expect(idCount).to.equal(2);
     });
 
     // ======================================================================================
@@ -193,12 +192,8 @@ describe('Storage base test', () => {
                 'Keys',
                 'Keys',
                 'Person',
-                'VersionHead',
-                'VersionHead',
-                'VersionHead [ID]',
-                'VersionHead [ID]',
-                'VersionNodeChange',
-                'VersionNodeChange'
+                'VersionNodeEdge',
+                'VersionNodeEdge'
             ].sort()
         );
     });
@@ -385,13 +380,35 @@ describe('Storage base test', () => {
             $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com'
         });
-        expect(email.obj).to.deep.equal(emailCreationResult.obj);
+        delete emailCreationResult.obj.$versionHash$;
+        expect({
+            ...email.obj,
+            attachment: email.obj.attachment
+                ? [...email.obj.attachment.sort()]
+                : email.obj.attachment
+        }).to.deep.equal({
+            ...emailCreationResult.obj,
+            attachment: emailCreationResult.obj.attachment
+                ? [...emailCreationResult.obj.attachment.sort()]
+                : emailCreationResult.obj.attachment
+        });
     });
 
     it('should load versioned object by ID hash', async () => {
         const [, emailCreationResult] = await createTestObjects();
         const email = await getObjectByIdHash(emailCreationResult.idHash);
-        expect(email.obj).to.deep.equal(emailCreationResult.obj);
+        delete emailCreationResult.obj.$versionHash$;
+        expect({
+            ...email.obj,
+            attachment: email.obj.attachment
+                ? [...email.obj.attachment.sort()]
+                : email.obj.attachment
+        }).to.deep.equal({
+            ...emailCreationResult.obj,
+            attachment: emailCreationResult.obj.attachment
+                ? [...emailCreationResult.obj.attachment.sort()]
+                : emailCreationResult.obj.attachment
+        });
     });
 
     it('should FAIL to load non-existing versioned object', async () => {
@@ -472,16 +489,25 @@ describe('Storage base test', () => {
             $type$: 'OneTest$Email',
             messageID: 'randomMsgId-3@email',
             date: 1573296838891,
-            subject: 'Subject line for the test'
+            subject: 'Subject line for the test',
+            $versionHash$: obj1Result.obj.$versionHash$
         };
 
         const obj2Result = await storeVersionedObject(obj2);
         const currentNode = await getCurrentVersionNode(obj1Result.idHash);
+        expect(currentNode.obj.$type$).to.equal('VersionNodeChange');
 
-        expect((currentNode.obj as VersionNodeChange).prev).to.equal(obj1Result.hash);
+        const currentNodeChange = currentNode.obj as VersionNodeChange;
 
-        const currentNodeObjMicrodata = convertObjToMicrodata(currentNode.obj);
-        const objHash = await createCryptoHash(currentNodeObjMicrodata);
+        const prevNode = await getObject(currentNodeChange.prev);
+        const prevObj = await getObject(prevNode.data);
+
+        const prevNodeObjMicrodata = convertObjToMicrodata(prevObj);
+        expect(await createCryptoHash(prevNodeObjMicrodata)).to.equal(obj1Result.hash);
+
+        const currentObj = await getObject(currentNodeChange.data);
+        const currentObjMicrodata = convertObjToMicrodata(currentObj);
+        const objHash = await createCryptoHash(currentObjMicrodata);
         expect(objHash).to.equal(obj2Result.hash);
     });
 

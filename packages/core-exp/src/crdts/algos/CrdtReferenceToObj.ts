@@ -1,4 +1,4 @@
-import type {ChangeGraphNode, ChildVersionTree} from '../VersionTree.js';
+import type {ChangeGraphNode, ChildVersionTree, RootGraphNode} from '../VersionTree.js';
 import type {SHA256Hash} from '../../util/type-checks.js';
 import {
     CrdtAlgorithmReferenceToObject,
@@ -36,7 +36,9 @@ export class CrdtReferenceToObj extends CrdtAlgorithmReferenceToObject {
         }
 
         const hasSetTransformation = (
-            node: ChangeGraphNode<SHA256Hash, Transformation[]>
+            node:
+                | ChangeGraphNode<SHA256Hash, Transformation[]>
+                | RootGraphNode<SHA256Hash, Transformation[]>
         ): boolean => {
             return node.predecessorDiff.filter(t => t.op === 'set').length > 0;
         };
@@ -88,8 +90,14 @@ export class CrdtReferenceToObj extends CrdtAlgorithmReferenceToObject {
     }
 
     static compareFn(
-        node1: ChangeGraphNode<SHA256Hash, Transformation[]> | undefined,
-        node2: ChangeGraphNode<SHA256Hash, Transformation[]> | undefined
+        node1:
+            | RootGraphNode<SHA256Hash, Transformation[]>
+            | ChangeGraphNode<SHA256Hash, Transformation[]>
+            | undefined,
+        node2:
+            | RootGraphNode<SHA256Hash, Transformation[]>
+            | ChangeGraphNode<SHA256Hash, Transformation[]>
+            | undefined
     ): number {
         // Handle undefined case
         if (node1 === undefined && node2 === undefined) {

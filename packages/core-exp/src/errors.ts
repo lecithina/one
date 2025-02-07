@@ -64,11 +64,11 @@ const ERRORS = {
     'CI-PVH2': 'Reject received object - type mismatch, expected $eType, found $fType',
     'CI-PID1': 'Reject received object - type mismatch, expected $eType, found $fType',
     'CI-CCI1':
-        'The root AccessibleVersionHead.dataIdHash $dataIdHash does not match the' +
-        ' VersionHead.idHash $idHash',
+        'The root AccessibleVersionNode.dataIdHash $dataIdHash does not match the' +
+        ' VersionNode.idHash $idHash',
     'CI-CCI2':
-        'The root dataType AccessibleVersionHead.dataType $dataType does not match the type of' +
-        ' VersionHead.dataIdHash $type',
+        'The root dataType AccessibleVersionNode.dataType $dataType does not match the type of' +
+        ' VersionNode.dataIdHash $type',
     'CI-ACO': 'Reject received object - missing dependency $dep of obj $obj',
     'CI-ACIDO': 'Reject received id-object - missing dependency $dep of obj $obj',
 
@@ -78,6 +78,9 @@ const ERRORS = {
     'CIEC-FIDO1': 'Expected ONE object microdata string, got $type',
     'CIEC-FIDO2': 'Microdata hash mismatch, expected: $hash, actual: $calculatedHash',
     'CIEC-FIDO3': 'Reject received id-object of forbidden access-related type, obj: $obj',
+    'CIEC-FIDO4': 'Expected array of ONE object microdata strings',
+    'CIEC-FIDO5': 'Reject received object of forbidden access-related type, obj: $obj',
+    'CIEC-FIDO6': 'Reject received object of non versionNode type, obj: $obj',
     'CIEC-FIDOWT1': 'Type assertion failed, expected $eType, found $fType',
     'CIEC-FMD1': 'Expected ONE object microdata string, got $type',
     'CIEC-FMD2': 'Received metadata is not metadata for requested object',
@@ -350,7 +353,7 @@ const ERRORS = {
     'SB-WRITEM1': 'No contents given',
     'SB-WRITEM2': 'No filename given',
     'SB-WRITEM3':
-        'This function only supports writing files for version-head and for reverse-map (not for "$type")',
+        'This function only supports writing files for version-node and for reverse-map (not for "$type")',
     'SB-APPEND1': 'No contents given',
     'SB-APPEND2': 'No filename given',
     'SB-APPEND3':
@@ -422,7 +425,7 @@ const ERRORS = {
         'Object type is versioned. This function only stores unversioned objects.' +
         ' Versioned objects require updating their version map. Object: $obj',
 
-    'SVO-MVHWC1': 'The given version head $headHash points to another version head',
+    'SVO-MVHWC1': 'The given version node $nodeHash points to another version node',
     'SVO-SO2': 'The given object is not a versioned object type. Object $obj',
     'SVO-GET1': 'Object $hash of type $type is not a versioned object',
 

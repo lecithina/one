@@ -29,7 +29,7 @@ import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
-import {getObjectByIdHash, storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {isBrowser, SYSTEM} from '../lib/system/platform.js';
 import {exists} from '../lib/system/storage-base.js';
 import {clone} from '../lib/util/clone-object.js';
@@ -402,11 +402,6 @@ describe('ChumSync Alice tests', () => {
     before(async () => {
         startLogger({includeInstanceName: true, types: ENABLED_LOG_LVLS});
 
-        MessageBus.send(
-            'log',
-            'TEST SETUP "BEFORE" (start and conect to comm-server, and tell it to spawn Bob)'
-        );
-
         await import(`../lib/system/load-${SYSTEM}.js`);
 
         if (CommunicationServer !== undefined) {
@@ -430,8 +425,6 @@ describe('ChumSync Alice tests', () => {
     });
 
     beforeEach(async () => {
-        MessageBus.send('log', 'TEST SETUP "BEFORE EACH"');
-
         await Promise.all([
             bobInit(),
             init({
@@ -543,9 +536,6 @@ describe('ChumSync Alice tests', () => {
 
         expect(alice?.obj?.errors.length ?? 0).to.equal(0);
         expect(bob?.obj?.errors.length ?? 0).to.equal(0);
-
-        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
     });
 
     it('should run a full sync with ID object access', async function test14() {
@@ -600,9 +590,6 @@ describe('ChumSync Alice tests', () => {
 
         expect(alice?.obj?.errors.length ?? 0).to.equal(0);
         expect(bob?.obj?.errors.length ?? 0).to.equal(0);
-
-        // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
     });
 
     it.skip('should run a full sync and merge versioned object history', async function test14() {
@@ -617,21 +604,12 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the First'
         } as Person);
 
-        console.log(
-            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
-        );
-
         const testRes2 = await createObj({
             $type$: 'Person',
             $versionHash$: testRes1.obj.$versionHash$,
             email,
             name: 'Franz the Second'
         } as Person);
-
-        console.log(
-            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
-        );
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         const testRes3 = await createObj({
             $type$: 'Person',
@@ -640,8 +618,6 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Third'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
-
         const testRes4 = await createObj({
             $type$: 'Person',
             $versionHash$: testRes1.obj.$versionHash$,
@@ -649,15 +625,11 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Fourth'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
-
         const testRes5 = await createObj({
             $type$: 'Person',
             email,
             name: 'Franz the Fifth'
         } as Person);
-
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         await createAccess([
             {
@@ -692,9 +664,6 @@ describe('ChumSync Alice tests', () => {
 
         expect(alice?.obj?.errors.length ?? 0).to.equal(0);
         expect(bob?.obj?.errors.length ?? 0).to.equal(0);
-
-        // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
     });
 
     it('should run a full sync and then remain connected and send new accessible objects', async function test15() {
@@ -902,9 +871,6 @@ describe('ChumSync Alice tests', () => {
                 bob?.obj?.errors.forEach((err: any) => MessageBus.send('error', err));
             }
 
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
-
             expect(alice?.obj?.errors.length ?? 0).to.equal(0);
             expect(bob?.obj?.errors.length ?? 0).to.equal(0);
         } catch (err) {
@@ -1058,9 +1024,6 @@ describe('ChumSync Alice tests', () => {
                 MessageBus.send('error', err);
             }
         }
-
-        // console.log('BOB', JSON.stringify(_bob, ChumSyncCommon.errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(_alice, ChumSyncCommon.errObjConverter, 4));
     });
 
     it('should not transfer data without access', async function test31() {
@@ -1120,8 +1083,6 @@ describe('ChumSync Alice tests', () => {
             const [bob, alice] = await Promise.all([bobPromise, alicePromise]);
             expect(alice?.obj?.errors.length ?? 0).to.equal(0);
             expect(bob?.obj?.errors.length ?? 0).to.equal(0);
-            // console.log('BOB', JSON.stringify(bob, ChumSyncCommon.errObjConverter, 4));
-            // console.log('ALICE', JSON.stringify(alice, ChumSyncCommon.errObjConverter, 4));
         } catch (err) {
             MessageBus.send('error', err);
             expect(false, err).to.be.true;
@@ -1218,12 +1179,6 @@ describe('ChumSync Alice tests', () => {
             }
         }
 
-        // for await (const hash of expectedIdHashes) {
-        //     if (!alice.obj.AtoBIdObjects.includes(hash)) {
-        //         console.log(await getIdObject(hash));
-        //     }
-        // }
-
         expect(alice.obj.AtoBObjects.length).to.equal(expectedObjHashes.size);
         // o21111 is referenced as ID but also as an object, and when the object is created
         // first then the ID object is too, and then it already exists when the ID hash link is
@@ -1249,9 +1204,6 @@ describe('ChumSync Alice tests', () => {
         expect(bob.obj.AtoBIdObjects.length).to.equal(0);
         expect(bob.obj.AtoBBlob.length).to.equal(0);
         expect(bob.obj.AtoBClob.length).to.equal(0);
-
-        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
     });
 
     it('should run a full sync with many objects (IdAccess)', async function test14() {
@@ -1293,9 +1245,6 @@ describe('ChumSync Alice tests', () => {
 
         expect(alice?.obj?.errors.length ?? 0).to.equal(0);
         expect(bob?.obj?.errors.length ?? 0).to.equal(0);
-
-        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
     });
 
     it.skip('should run a full sync with many objects (keepRunning)', async function test14() {
@@ -1333,9 +1282,6 @@ describe('ChumSync Alice tests', () => {
 
         expect(alice?.obj?.errors.length ?? 0).to.equal(0);
         expect(bob?.obj?.errors.length ?? 0).to.equal(0);
-
-        // console.log('BOB', JSON.stringify(bob, errObjConverter, 4));
-        // console.log('ALICE', JSON.stringify(alice, errObjConverter, 4));
     });
 
     it('should handle premature connfection closing', async function test32() {
