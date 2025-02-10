@@ -535,11 +535,11 @@ export async function getCurrentVersionNode(
  * @param {SHA256IdHash<OneVersionedObjectTypes>} idHash - The hash of the id-object
  * @returns {Promise<OneVersionedObjectTypes>}
  */
-export async function getCurrentVersion(
-    idHash: SHA256IdHash<OneVersionedObjectTypes>
-): Promise<OneVersionedObjectTypes> {
+export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>
+): Promise<T> {
     const versionNode = await getCurrentVersionNode(idHash);
-    return await getObject(versionNode.obj.data);
+    return await getObject<T>(versionNode.obj.data as SHA256Hash<T>);
 }
 
 /**
