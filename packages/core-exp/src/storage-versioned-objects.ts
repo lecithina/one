@@ -630,6 +630,19 @@ export async function storeVersionNodeEdge<T extends OneVersionedObjectTypes>(
 }
 
 /**
+ * Get the last node from an array of nodes
+ *
+ * @param {Array<VersionNode>} nodes - The array of nodes
+ * @returns {VersionNode} The last node
+ */
+export function getLastNodeFromArray(nodes: VersionNode[]): VersionNode {
+    return nodes.reduce(
+        (maxDepthNode, node) => (node.depth > maxDepthNode.depth ? node : maxDepthNode),
+        nodes[0]
+    );
+}
+
+/**
  * Get the version hashes of the version node and all its predecessors
  *
  * @async

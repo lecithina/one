@@ -20,11 +20,16 @@ import type {
     CLOB,
     OneIdObjectTypes,
     OneObjectTypes,
-    OneVersionedObjectTypes
+    OneVersionedObjectTypes,
+    VersionNode
 } from './recipes.js';
 import {CREATION_STATUS, type AnyObjectCreation} from './storage-base-common.js';
 import {getObject} from './storage-unversioned-objects.js';
-import {getIdObject, mergeVersionWithCurrent} from './storage-versioned-objects.js';
+import {
+    getIdObject,
+    getLastNodeFromArray,
+    mergeVersionWithCurrent
+} from './storage-versioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
 import {exists} from './system/storage-base.js';
 import type {
@@ -132,12 +137,10 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 `[${ws.connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
             );
 
-            // we process the version nodes last, because they depend on the objects they reference
-            const accessibleObjects = accessibleRootObjects.filter(
-                root => root.type !== 'version_node'
-            );
+            // separate version nodes by dataIdHash
+            const versionNodesMap = new Map<SHA256IdHash, AccessibleVersionNode[]>();
 
-            for (const root of accessibleObjects.values()) {
+            for (const root of accessibleRootObjects.values()) {
                 MessageBus.send(
                     'debug',
                     `[${ws.connId}] Import root hash: ${JSON.stringify(root)}`
@@ -150,27 +153,19 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                         await processVersionedObject(exporterClient, root);
                     } else if (root.type === 'id') {
                         await processIdObject(exporterClient, root);
+                    } else if (root.type === 'version_node') {
+                        const dataIdHash = root.dataIdHash;
+
+                        if (!versionNodesMap.has(dataIdHash)) {
+                            versionNodesMap.set(dataIdHash, []);
+                        }
+                        versionNodesMap.get(dataIdHash)?.push(root);
                     }
                 } catch (e) {
                     // Do not stop the importer because the remote sent wrong hashes
                     options.onError(e);
                 }
             }
-
-            // separate version nodes by dataIdHash
-            const versionNodesMap = new Map<SHA256IdHash, AccessibleVersionNode[]>();
-            accessibleRootObjects.forEach(node => {
-                if (node.type !== 'version_node') {
-                    return;
-                }
-
-                const dataIdHash = node.dataIdHash;
-
-                if (!versionNodesMap.has(dataIdHash)) {
-                    versionNodesMap.set(dataIdHash, []);
-                }
-                versionNodesMap.get(dataIdHash)?.push(node);
-            });
 
             // process version nodes in parallel
             await Promise.all(
@@ -243,35 +238,43 @@ async function processVersionNodes(
         return;
     }
 
+    const nodeObjs: VersionNode[] = [];
+
     for (const node of nodes) {
         if (await exists(node.node)) {
             continue;
         }
 
-        await fetchObjectWithChildren(exporterClient, node.node, undefined, async obj => {
-            const object = await getObject(obj.data);
-            const objectIdHash = await calculateIdHashOfObj(object);
+        const nodeObj = await fetchObjectWithChildren(
+            exporterClient,
+            node.node,
+            undefined,
+            async obj => {
+                const object = await getObject(obj.data);
+                const objectIdHash = await calculateIdHashOfObj(object);
 
-            if (node.dataIdHash !== objectIdHash) {
-                throw createError('CI-CCI1', {
-                    dataIdHash: node.dataIdHash,
-                    idHash: objectIdHash
-                });
+                if (node.dataIdHash !== objectIdHash) {
+                    throw createError('CI-CCI1', {
+                        dataIdHash: node.dataIdHash,
+                        idHash: objectIdHash
+                    });
+                }
+
+                const dataIdObject = await getIdObject(objectIdHash);
+
+                if (node.dataType !== dataIdObject.$type$) {
+                    throw createError('CI-CCI2', {
+                        dataType: node.dataType,
+                        type: dataIdObject.$type$
+                    });
+                }
             }
+        );
 
-            const dataIdObject = await getIdObject(objectIdHash);
-
-            if (node.dataType !== dataIdObject.$type$) {
-                throw createError('CI-CCI2', {
-                    dataType: node.dataType,
-                    type: dataIdObject.$type$
-                });
-            }
-        });
+        nodeObjs.push(nodeObj.obj);
     }
 
-    // TODO: Currently getVersions first index is the latest version, maybe we need a way to determine it another way?
-    const node = await getObject(nodes[0].node);
+    const node = getLastNodeFromArray(nodeObjs);
     const data = await getObject(node.data);
 
     await mergeVersionWithCurrent({
