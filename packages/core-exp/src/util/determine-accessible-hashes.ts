@@ -11,7 +11,7 @@ import type {
     VersionNode
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
-import {getIdObject, getVersions} from '../storage-versioned-objects.js';
+import {getIdObject, getVersionsNodeHashes} from '../storage-versioned-objects.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
 import {getOrCreate} from './map.js';
@@ -201,7 +201,7 @@ async function addVersionedObjToAccessibleObjectsMap(
     appendShareReason(accessibleIdObject, accessReason);
 
     // Add versions to the list of accessible hashes
-    const versions = await getVersions(idHash);
+    const versions = await getVersionsNodeHashes(idHash);
 
     if (versions === undefined || versions.length === 0) {
         return;

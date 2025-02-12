@@ -18,9 +18,10 @@ import type {UnversionedObjectResult} from '../lib/storage-unversioned-objects.j
 import {getObject, storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
 import {
-    getVersions,
+    getVersionNode,
     storeIdObject,
-    storeVersionedObject
+    storeVersionedObject,
+    getVersionsNodeHashes
 } from '../lib/storage-versioned-objects.js';
 import {createCryptoHash} from '../lib/system/crypto-helpers.js';
 import {
@@ -531,7 +532,7 @@ describe('Storage reverse map test', () => {
         ]);
 
         async function dumpVersions(idHash: SHA256IdHash): Promise<void> {
-            const versions = await getVersions(idHash);
+            const versions = await getVersionsNodeHashes(idHash);
 
             if (versions === undefined) {
                 console.log('versions undefined', idHash);
@@ -539,10 +540,10 @@ describe('Storage reverse map test', () => {
             }
 
             for (const version of versions) {
-                const versionNode = await getObject(version);
+                const versionNode = await getVersionNode(version);
                 console.log(
                     'version',
-                    {...versionNode, data: await getObject(versionNode.data)},
+                    {...versionNode, data: await getObject(versionNode.obj.data)},
                     version
                 );
             }
