@@ -65,7 +65,13 @@ import {extractIdObject} from './microdata-to-id-hash.js';
 import {convertIdMicrodataToObject} from './microdata-to-object.js';
 import {isVersionedObject} from './object-recipes.js';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata.js';
-import type {VersionNode, VersionNodeChange, VersionNodeEdge, VersionNodeMerge} from './recipes.js';
+import type {
+    OneObjectInterfaces,
+    OneObjectTypeNames,
+    VersionNode,
+    VersionNodeChange,
+    VersionNodeEdge
+} from './recipes.js';
 import type {OneIdObjectTypes, OneVersionedObjectTypes} from './recipes.js';
 import {reverseMapUpdater, reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
 import {CREATION_STATUS, type FileCreationStatus, STORAGE} from './storage-base-common.js';
@@ -529,6 +535,22 @@ export async function getCurrentVersionNode(
 }
 
 /**
+ * Get the version of the object
+ *
+ * @async
+ * @param {SHA256Hash<VersionNode>} hash - The hash of the version node
+ * @param {T} type - The type of the object
+ * @returns {Promise<OneVersionedObjectTypes>}
+ */
+export async function getVersion<T extends OneObjectTypeNames>(
+    hash: SHA256Hash<VersionNode>,
+    type: T
+): Promise<OneObjectInterfaces[T]> {
+    const versionNode = await getVersionNode(hash);
+    return await getObjectWithType(versionNode.obj.data as SHA256Hash, type);
+}
+
+/**
  * Get the current version of the object
  *
  * @async
@@ -543,7 +565,7 @@ export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
 }
 
 /**
- * Get the current VersionNode
+ * Get a VersionNode
  *
  * @async
  * @param {SHA256Hash} hash
