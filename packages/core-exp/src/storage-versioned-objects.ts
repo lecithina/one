@@ -91,7 +91,7 @@ import {
 } from './system/storage-base.js';
 import {cloneOneObject} from './util/clone-one-object.js';
 import {logCall} from './util/object-io-statistics.js';
-import {calculateIdHashOfObj} from './util/object.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from './util/object.js';
 import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
 import {ensureHash, type SHA256Hash, type SHA256IdHash} from './util/type-checks.js';
@@ -555,11 +555,14 @@ export async function getVersion<T extends OneObjectTypeNames>(
  *
  * @async
  * @param {SHA256Hash<VersionNode>} hash - The hash of the version node
- * @returns {Promise<SHA256Hash>}
+ * @param {T} type - The type of the object
+ * @returns {Promise<SHA256Hash<OneObjectInterfaces[T]>>}
  */
-export async function getVersionHash(hash: SHA256Hash<VersionNode>): Promise<SHA256Hash> {
-    const versionNode = await getVersionNode(hash);
-    return versionNode.obj.data;
+export async function getVersionHash<T extends OneObjectTypeNames>(
+    hash: SHA256Hash<VersionNode>,
+    type: T
+): Promise<SHA256Hash<OneObjectInterfaces[T]>> {
+    return calculateHashOfObj(await getVersion(hash, type));
 }
 
 /**
