@@ -312,12 +312,14 @@ export async function getObjectByIdHash(idHash: SHA256IdHash): Promise<Versioned
     const dataMicrodata = convertObjToMicrodata(data);
     const dataHash = await createCryptoHash<OneVersionedObjectTypes>(dataMicrodata);
 
+    data.$versionHash$ = versionNode.hash;
+
     return {
         obj: data,
         hash: dataHash,
         idHash,
         status: CREATION_STATUS.EXISTS,
-        timestamp: undefined
+        timestamp: versionNode.obj.creationTime
     };
 }
 
@@ -542,13 +544,17 @@ export async function getCurrentVersionNode(
  * @param {T} type - The type of the object
  * @returns {Promise<OneVersionedObjectTypes>}
  */
-export async function getVersion<T extends OneObjectTypeNames>(
-    hashOrNode: SHA256Hash<VersionNode> | VersionNode,
-    type: T
-): Promise<OneObjectInterfaces[T]> {
+export async function getVersion<
+    T extends Exclude<
+        OneObjectTypeNames,
+        'VersionNode' | 'VersionNodeEdge' | 'VersionNodeChange' | 'VersionNodeMerge' | 'Keys'
+    >
+>(hashOrNode: SHA256Hash<VersionNode> | VersionNode, type: T): Promise<OneObjectInterfaces[T]> {
     if (typeof hashOrNode === 'string') {
         const versionNode = await getVersionNode(hashOrNode);
-        return await getObjectWithType(versionNode.obj.data as SHA256Hash, type);
+        const obj = await getObjectWithType(versionNode.obj.data as SHA256Hash, type);
+        obj.$versionHash$ = versionNode.hash;
+        return obj;
     }
 
     return await getObjectWithType(hashOrNode.data as SHA256Hash, type);
@@ -562,7 +568,12 @@ export async function getVersion<T extends OneObjectTypeNames>(
  * @param {T} type - The type of the object
  * @returns {Promise<SHA256Hash<OneObjectInterfaces[T]>>}
  */
-export async function getVersionHash<T extends OneObjectTypeNames>(
+export async function getVersionHash<
+    T extends Exclude<
+        OneObjectTypeNames,
+        'VersionNode' | 'VersionNodeEdge' | 'VersionNodeChange' | 'VersionNodeMerge' | 'Keys'
+    >
+>(
     hashOrNode: SHA256Hash<VersionNode> | VersionNode,
     type: T
 ): Promise<SHA256Hash<OneObjectInterfaces[T]>> {
@@ -580,7 +591,9 @@ export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
     idHash: SHA256IdHash<T>
 ): Promise<T> {
     const versionNode = await getCurrentVersionNode(idHash);
-    return await getObject<T>(versionNode.obj.data as SHA256Hash<T>);
+    const obj = await getObject<T>(versionNode.obj.data as SHA256Hash<T>);
+    obj.$versionHash$ = versionNode.hash;
+    return obj;
 }
 
 /**
