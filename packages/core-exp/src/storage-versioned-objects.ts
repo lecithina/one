@@ -711,14 +711,45 @@ export function getLastNodeFromArray(nodes: VersionNode[]): VersionNode {
 }
 
 /**
- * Get the version hashes of the version node and all its predecessors
+ * Get the versions hashes of the version node and all its predecessors
+ *
+ * @async
+ * @param {SHA256IdHash<OneVersionedObjectTypes>} idHash - The hash of the id-object
+ * @param {T} type - The type of the object
+ * @returns {Promise<Array<SHA256Hash<OneObjectInterfaces[T]>>>}
+ */
+export async function getVersionsHashes<
+    T extends Exclude<
+        OneObjectTypeNames,
+        'VersionNode' | 'VersionNodeEdge' | 'VersionNodeChange' | 'VersionNodeMerge' | 'Keys'
+    >
+>(
+    idHash: SHA256IdHash<OneVersionedObjectTypes>,
+    type: T
+): Promise<Array<SHA256Hash<OneObjectInterfaces[T]>>> {
+    const versionsNodeHashes = await getVersionsNodeHashes(idHash);
+
+    if (versionsNodeHashes === undefined) {
+        throw new Error('No versions node hashes found');
+    }
+
+    return Promise.all(
+        versionsNodeHashes.map(async hash => {
+            const versionNode = await getVersionNode(hash);
+            return await calculateHashOfObj(await getObjectWithType(versionNode.obj.data, type));
+        })
+    );
+}
+
+/**
+ * Get the versions node hashes of the version node and all its predecessors
  *
  * @async
  * @param {SHA256IdHash<OneVersionedObjectTypes>} idHash - The hash of the id-object
  * @param {SHA256Hash<VersionNode>} [beforeVersionNodeHash] - Optional. The hash of the version node above which the version hashes should not be included
  * @returns {Promise<Array<SHA256Hash<VersionNode>> | undefined>}
  */
-export async function getVersions(
+export async function getVersionsNodeHashes(
     idHash: SHA256IdHash<OneVersionedObjectTypes>,
     beforeVersionNodeHash?: SHA256Hash<VersionNode>
 ): Promise<Array<SHA256Hash<VersionNode>> | undefined> {
@@ -727,11 +758,11 @@ export async function getVersions(
     }
 
     const versionNode = await getCurrentVersionNode(idHash);
-    return await getVersionHashes(versionNode.hash, beforeVersionNodeHash);
+    return await _getVersionsNodeHashes(versionNode.hash, beforeVersionNodeHash);
 }
 
 /**
- * Get the version hashes of the version node and all its predecessors
+ * Get the versions node hashes of the version node and all its predecessors
  *
  * @internal
  * @async
@@ -739,7 +770,7 @@ export async function getVersions(
  * @param {SHA256Hash<VersionNode>} [beforeVersionNodeHash] - Optional. The hash of the version node above which the version hashes should not be included
  * @returns {Promise<Array<SHA256Hash<VersionNode>>>}
  */
-async function getVersionHashes(
+async function _getVersionsNodeHashes(
     versionNodeHash: SHA256Hash<VersionNode>,
     beforeVersionNodeHash?: SHA256Hash<VersionNode>
 ): Promise<Array<SHA256Hash<VersionNode>>> {
@@ -761,7 +792,7 @@ async function getVersionHashes(
             if (node.prev !== undefined) {
                 return [
                     versionNodeHash,
-                    ...(await getVersionHashes(node.prev, beforeVersionNodeHash))
+                    ...(await _getVersionsNodeHashes(node.prev, beforeVersionNodeHash))
                 ];
             }
 
@@ -771,7 +802,7 @@ async function getVersionHashes(
             const hashes: Array<SHA256Hash<VersionNode>> = [];
 
             for (const nodeHash of node.nodes) {
-                hashes.push(...(await getVersionHashes(nodeHash, beforeVersionNodeHash)));
+                hashes.push(...(await _getVersionsNodeHashes(nodeHash, beforeVersionNodeHash)));
             }
 
             return hashes;
