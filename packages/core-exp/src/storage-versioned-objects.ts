@@ -549,12 +549,19 @@ export async function getVersion<
         OneObjectTypeNames,
         'VersionNode' | 'VersionNodeEdge' | 'VersionNodeChange' | 'VersionNodeMerge' | 'Keys'
     >
->(hashOrNode: SHA256Hash<VersionNode> | VersionNode, type: T): Promise<OneObjectInterfaces[T]> {
+>(
+    hashOrNode: SHA256Hash<VersionNode> | VersionNode | UnversionedObjectResult<VersionNode>,
+    type: T
+): Promise<OneObjectInterfaces[T]> {
     if (typeof hashOrNode === 'string') {
         const versionNode = await getVersionNode(hashOrNode);
         const obj = await getObjectWithType(versionNode.obj.data as SHA256Hash, type);
         obj.$versionHash$ = versionNode.hash;
         return obj;
+    }
+
+    if (typeof hashOrNode === 'object' && 'obj' in hashOrNode) {
+        return await getObjectWithType(hashOrNode.obj.data as SHA256Hash, type);
     }
 
     return await getObjectWithType(hashOrNode.data as SHA256Hash, type);
@@ -574,7 +581,7 @@ export async function getVersionHash<
         'VersionNode' | 'VersionNodeEdge' | 'VersionNodeChange' | 'VersionNodeMerge' | 'Keys'
     >
 >(
-    hashOrNode: SHA256Hash<VersionNode> | VersionNode,
+    hashOrNode: SHA256Hash<VersionNode> | VersionNode | UnversionedObjectResult<VersionNode>,
     type: T
 ): Promise<SHA256Hash<OneObjectInterfaces[T]>> {
     return calculateHashOfObj(await getVersion(hashOrNode, type));
