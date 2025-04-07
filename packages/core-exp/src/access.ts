@@ -131,14 +131,14 @@ async function setAccessForOneObject(
             ? ({
                   $type$: 'Access',
                   object: accessRequest.object,
-                  person: accessRequest.person ?? [],
-                  group: accessRequest.group ?? []
+                  person: [...new Set(accessRequest.person ?? [])],
+                  group: [...new Set(accessRequest.group ?? [])]
               } as Access)
             : ({
                   $type$: 'IdAccess',
                   id: accessRequest.id,
-                  person: accessRequest.person ?? [],
-                  group: accessRequest.group ?? []
+                  person: [...new Set(accessRequest.person ?? [])],
+                  group: [...new Set(accessRequest.group ?? [])]
               } as IdAccess);
 
     // REPLACE or ADD
@@ -147,8 +147,8 @@ async function setAccessForOneObject(
             const {obj: previousAccessObj} = await getObjectByIdObj(accessObj);
 
             accessObj.$versionHash$ = previousAccessObj.$versionHash$;
-            accessObj.person.push(...previousAccessObj.person);
-            accessObj.group.push(...previousAccessObj.group);
+            accessObj.person.push(...[...new Set(previousAccessObj.person ?? [])]);
+            accessObj.group.push(...[...new Set(previousAccessObj.group ?? [])]);
         } catch (err) {
             // "File not found" is okay, there may not be a previous version
             if (err.name !== 'FileNotFoundError') {
