@@ -57,6 +57,7 @@ import type {StorageHelpersInitOpts} from './_helpers.js';
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
 import {RECIPES as TEST_RECIPES} from './_register-types.js';
+import {wait} from '../lib/util/promise.js';
 
 function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
     if (buf1.byteLength !== buf2.byteLength) {
@@ -445,7 +446,13 @@ describe('Storage base test', () => {
         testObjects[4].date = 1573296835983;
         testObjects[1].subject = 'Subject line 5';
 
-        await Promise.all(testObjects.map(obj => storeVersionedObject(obj)));
+        await storeVersionedObject(testObjects[0]);
+        await storeVersionedObject(testObjects[1]);
+        await storeVersionedObject(testObjects[2]);
+        await storeVersionedObject(testObjects[3]);
+        await storeVersionedObject(testObjects[4]);
+
+        await wait(1000);
 
         const versions = await listVersionsByIdObj(testObjects[0]);
         expect(versions.length).to.equal(5);

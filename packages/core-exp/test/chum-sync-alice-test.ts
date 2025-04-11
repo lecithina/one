@@ -624,9 +624,9 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the First'
         } as Person);
 
-        console.log(
-            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
-        );
+        // console.log(
+        //     await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
+        // );
 
         const testRes2 = await createObj({
             $type$: 'Person',
@@ -635,10 +635,10 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Second'
         } as Person);
 
-        console.log(
-            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
-        );
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(
+        //     await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
+        // );
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         const testRes3 = await createObj({
             $type$: 'Person',
@@ -647,7 +647,7 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Third'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         const testRes4 = await createObj({
             $type$: 'Person',
@@ -656,7 +656,7 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Fourth'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         const testRes5 = await createObj({
             $type$: 'Person',
@@ -664,7 +664,7 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Fifth'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         await createAccess([
             {

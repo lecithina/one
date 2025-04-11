@@ -255,9 +255,13 @@ describe('Versioned object test suite', () => {
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o1.obj.x).not.to.be.undefined;
+
+        if (o1.obj.x === undefined) {
+            throw new Error('x is undefined');
+        }
         expect([...o1.obj.x]).to.be.eql([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}]);
 
         const o2 = await storeVersionedObject({
@@ -267,9 +271,13 @@ describe('Versioned object test suite', () => {
             x: new Set([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello4'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o2.obj.x).not.to.be.undefined;
+
+        if (o2.obj.x === undefined) {
+            throw new Error('x is undefined');
+        }
         expect([...o2.obj.x]).to.be.eql([
             {a: 'hello1'},
             {a: 'hello2'},
@@ -284,7 +292,7 @@ describe('Versioned object test suite', () => {
             value: 'abcdefg'
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
         expect((o3.obj as any).x).to.be.undefined;
 
         const o4 = await storeVersionedObject({
@@ -295,9 +303,13 @@ describe('Versioned object test suite', () => {
             x: new Set([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o4.obj.x).not.to.be.undefined;
+
+        if (o4.obj.x === undefined) {
+            throw new Error('x is undefined');
+        }
         expect([...o4.obj.x]).to.be.eql([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}]);
 
         const o5 = await storeVersionedObject({
@@ -308,9 +320,13 @@ describe('Versioned object test suite', () => {
             x: new Set([{a: 'x1'}, {a: 'x2'}, {a: 'x4'}])
         });
 
-        await dumpTree(o1.idHash);
+        // await dumpTree(o1.idHash);
 
         expect(o5.obj.x).not.to.be.undefined;
+
+        if (o5.obj.x === undefined) {
+            throw new Error('x is undefined');
+        }
         expect([...o5.obj.x]).to.be.eql([{a: 'x1'}, {a: 'x2'}, {a: 'x3'}, {a: 'x4'}]);
     });
 
