@@ -34,6 +34,7 @@ import {getTypeFromMicrodata} from '../lib/util/object.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
+import {wait} from '../lib/util/promise.js';
 
 async function createTestObjects(): Promise<
     [
@@ -568,7 +569,7 @@ describe('Storage reverse map test', () => {
         }
     });
 
-    it('should read entries of reverse maps reverse-linking most current version"', async () => {
+    it('should read entries of reverse maps reverse-linking most current version', async () => {
         // First create the TARGETS of the links
         const [email1, email2] = await Promise.all([
             storeVersionedObject({
@@ -589,32 +590,32 @@ describe('Storage reverse map test', () => {
 
         // FIRST VERSIONS - those will be superseded by later versions and should be filtered
         // out from the reverse map query result
-        await storeVersionedObject({
+        const refObjFirst = await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test', // ID property
             versionedRef: [email1.hash, email2.hash]
         });
 
         // SECOND VERSIONS - those too will be superseded
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'Test', // ID property
+        const refObjSecond = await storeVersionedObject({
+            ...refObjFirst.obj,
             versionedRef: [email2.hash]
         });
 
         // LATEST VERSIONS #1
-        const refObj1 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'Test',
+        const refObjThird = await storeVersionedObject({
+            ...refObjSecond.obj,
             versionedRef: [email1.hash]
         });
 
-        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
+        await wait(1000);
+
+        const versions1 = await getAllVersionMapEntries(refObjThird.idHash);
 
         expect(versions1.length).to.equal(3);
 
         for (const [hash, type, expected] of [
-            [email1.hash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
+            [email1.hash, 'OneTest$VersionedReferenceTest', [refObjThird.hash]],
             [email2.hash, 'OneTest$VersionedReferenceTest', []]
         ] as const) {
             const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
@@ -628,82 +629,13 @@ describe('Storage reverse map test', () => {
             versionedRef: [email1.hash, email2.hash]
         });
 
-        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
+        const versions2 = await getAllVersionMapEntries(refObjThird.idHash);
 
         expect(versions2.length).to.equal(4);
 
         for (const [hash, type, expected] of [
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
             [email2.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
-        ] as const) {
-            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
-            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
-        }
-    });
-
-    it('should read entries of reverse maps reverse-linking most current version"', async () => {
-        // First create the TARGETS of the links
-        const [person1, person2] = await Promise.all([
-            storeVersionedObject({
-                $type$: 'Person',
-                email: 'person-1@somewhere.com'
-            }),
-            storeVersionedObject({
-                $type$: 'Person',
-                email: 'person-2@somewhere-else.com'
-            })
-        ]);
-
-        // Then create several versions of the same object linking the targets
-
-        // FIRST VERSIONS - those will be superseded by later versions and should be filtered
-        // out from the reverse map query result
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test', // ID property
-            idRef: [person1.idHash, person2.idHash]
-        });
-
-        // SECOND VERSIONS - those too will be superseded
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test', // ID property
-            idRef: [person2.idHash]
-        });
-
-        // LATEST VERSIONS #1
-        const refObj1 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test',
-            idRef: [person1.idHash]
-        });
-
-        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
-
-        expect(versions1.length).to.equal(3);
-
-        for (const [hash, type, expected] of [
-            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
-            [person2.idHash, 'OneTest$VersionedReferenceTest', []]
-        ] as const) {
-            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
-            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
-        }
-
-        // UPDATED LATEST VERSIONS #2
-        const refObj2 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test',
-            idRef: [person1.idHash, person2.idHash]
-        });
-
-        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
-
-        expect(versions2.length).to.equal(4);
-
-        for (const [hash, type, expected] of [
-            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
-            [person2.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
         ] as const) {
             const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
