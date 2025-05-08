@@ -204,10 +204,12 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
         if (encoding === undefined) {
             // Our normalized simple stream API promises an ArrayBuffer object
             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-            stream.on('data', (data: Buffer) => {
+            stream.on('data', (data: Buffer | string) => {
                 // The last chunk does not use the full buffer size. slice()
                 // creates a copy, that's why we only do this when necessary.
-                if (data.byteOffset !== 0 || data.byteLength < data.buffer.byteLength) {
+                if (isString(data)) {
+                    onDataEvents.dispatch(data as any);
+                } else if (data.byteOffset !== 0 || data.byteLength < data.buffer.byteLength) {
                     onDataEvents.dispatch(
                         data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as any
                     );
@@ -216,7 +218,13 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
                 }
             });
         } else {
-            stream.on('data', (data: string) => onDataEvents.dispatch(data as any));
+            stream.on('data', (data: string | Buffer) => {
+                if (isString(data)) {
+                    onDataEvents.dispatch(data as any);
+                } else {
+                    onDataEvents.dispatch(data.toString(encoding) as any);
+                }
+            });
         }
 
         stream.resume();
