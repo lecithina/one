@@ -731,8 +731,10 @@ function getNCharacters(
 
         let content = '';
 
-        stream.on('data', (chunk: Buffer) => {
-            if (isUtf8(chunk)) {
+        stream.on('data', (chunk: Buffer | string) => {
+            if (isString(chunk)) {
+                content += chunk;
+            } else if (isUtf8(chunk)) {
                 content += chunk.toString('utf8');
             } else {
                 return reject(createError('SB-RD-NOSTR', {filename}));
