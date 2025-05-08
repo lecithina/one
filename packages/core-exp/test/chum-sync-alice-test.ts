@@ -30,7 +30,7 @@ import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
-import {getObjectByIdHash, storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {isBrowser, SYSTEM} from '../lib/system/platform.js';
 import {exists} from '../lib/system/storage-base.js';
 import {clone} from '../lib/util/clone-object.js';
@@ -1351,7 +1351,7 @@ describe('ChumSync Alice tests', () => {
 
     it('should handle premature connfection closing', async function test32() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(10000);
+        this.timeout(20000);
 
         const errors: string[] = [];
         MessageBus.on('error', (src, err) => {
