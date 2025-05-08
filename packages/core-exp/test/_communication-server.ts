@@ -55,7 +55,7 @@ const Groups: Map<string, Set<WebSocket>> = new Map();
 
 const Spawns: Set<ChildProcess> = new Set();
 
-let wss: undefined | WebSocket.Server = undefined;
+let wss: undefined | WebSocketServer = undefined;
 let verbose = true;
 let logMessages = false;
 
