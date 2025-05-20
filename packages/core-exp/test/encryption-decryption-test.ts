@@ -18,16 +18,17 @@ import {
 } from '../lib/instance.js';
 import {createCryptoApiFromDefaultKeys} from '../lib/keychain/keychain.js';
 import {startLogger, stopLogger} from '../lib/logger.js';
+import {ensureUint8ArrayArrayBuffer} from '../lib/util/ensure-arraybuffer.js';
 
 /**
  * Converts a UTF-8 JavaScript string to a binary view Uint8Array
  * @static
  * @param {string} s
- * @returns {Uint8Array}
+ * @returns {Uint8Array<ArrayBuffer>}
  */
-export function stringToUint8Array(s: string): Uint8Array {
+export function stringToUint8Array(s: string): Uint8Array<ArrayBuffer> {
     const encoder = new TextEncoder();
-    return encoder.encode(s);
+    return ensureUint8ArrayArrayBuffer(encoder.encode(s));
 }
 
 /**

@@ -56,6 +56,7 @@ import {isInteger, isString} from '../../util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from '../../util/type-checks.js';
 import {isHash} from '../../util/type-checks.js';
 import {DEFAULT_STORAGE_LOCATION, getBaseDirOrName, setBaseDirOrName} from '../storage-base.js';
+import {ensureArrayBuffer} from '../../util/ensure-arraybuffer.js';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 
@@ -626,18 +627,20 @@ export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffe
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
     // See the note at the top about the use of .catch()
-    return await readFile(normalizeFilename(filename, STORAGE.PRIVATE)).catch(
-        (err: NodeJS.ErrnoException) => {
-            if (err.code === 'ENOENT') {
-                throw createError('SB-RPBR3', {
-                    name: 'FileNotFoundError',
-                    filename,
-                    type: STORAGE.PRIVATE
-                });
-            }
+    return ensureArrayBuffer(
+        await readFile(normalizeFilename(filename, STORAGE.PRIVATE)).catch(
+            (err: NodeJS.ErrnoException) => {
+                if (err.code === 'ENOENT') {
+                    throw createError('SB-RPBR3', {
+                        name: 'FileNotFoundError',
+                        filename,
+                        type: STORAGE.PRIVATE
+                    });
+                }
 
-            throw createError('SB-RPBR2', {err, filename});
-        }
+                throw createError('SB-RPBR2', {err, filename});
+            }
+        )
     );
 }
 

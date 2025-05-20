@@ -19,7 +19,7 @@ export async function createBlobsAndClobs(): Promise<{
         uint8Array1[j] = 255 - (j % 256);
     }
 
-    const blobResult1 = await storeArrayBufferAsBlob(uint8Array1);
+    const blobResult1 = await storeArrayBufferAsBlob(uint8Array1.buffer);
 
     const uint8Array2 = new Uint8Array(Math.round(Math.random() * 5000) + 4000);
 
@@ -27,7 +27,7 @@ export async function createBlobsAndClobs(): Promise<{
         uint8Array2[j] = j % 256;
     }
 
-    const blobResult2 = await storeArrayBufferAsBlob(uint8Array2);
+    const blobResult2 = await storeArrayBufferAsBlob(uint8Array2.buffer);
 
     const clobResult1 = await storeUTF8Clob(
         `

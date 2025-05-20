@@ -13,14 +13,14 @@ export async function createTestConnection(
 ): Promise<EncryptedConnectionInterface> {
     let websocket: WebSocket | null = null;
     const stateListeners: Set<(state: 'connecting' | 'open' | 'closed') => void> = new Set();
-    const messageListeners: Set<(message: Uint8Array | string) => void> = new Set();
+    const messageListeners: Set<(message: Uint8Array<ArrayBuffer> | string) => void> = new Set();
 
     const API = {
         id: id++,
         close: (reason?: string): void => {
             websocket?.close(isString(reason) ? 4000 : 1000, reason);
         },
-        send: (message: Uint8Array | string): void => {
+        send: (message: Uint8Array<ArrayBuffer> | string): void => {
             websocket?.send(message);
         },
         get bufferedAmount() {
@@ -37,7 +37,9 @@ export async function createTestConnection(
             }
         },
         onMessage: {
-            listen: (listener: (message: Uint8Array | string) => void): (() => void) => {
+            listen: (
+                listener: (message: Uint8Array<ArrayBuffer> | string) => void
+            ): (() => void) => {
                 messageListeners.add(listener);
                 return () => messageListeners.delete(listener);
             }

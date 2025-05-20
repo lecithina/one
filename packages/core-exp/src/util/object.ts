@@ -291,7 +291,14 @@ export function createReadonlyTrackingObj<T extends AnyObject>(
                             has: s.has.bind(s),
                             keys: s.keys.bind(s),
                             size: s.size,
-                            values: s.values.bind(s)
+                            values: s.values.bind(s),
+                            union: () => s,
+                            intersection: () => s,
+                            difference: () => s,
+                            symmetricDifference: () => s,
+                            isSubsetOf: () => false,
+                            isSupersetOf: () => false,
+                            isDisjointFrom: () => false
                         } as ReadonlySet<any>;
                     }
 
