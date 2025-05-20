@@ -124,7 +124,7 @@ export interface EncryptedConnectionInterface {
 
     close(reason?: string): void;
 
-    send(message: Uint8Array | string): void;
+    send(message: Uint8Array<ArrayBuffer> | string): void;
 
     bufferedAmount: number;
     state: {
@@ -134,7 +134,7 @@ export interface EncryptedConnectionInterface {
         currentState: 'connecting' | 'open' | 'closed';
     };
     onMessage: {
-        listen(listener: (message: Uint8Array | string) => void): () => void;
+        listen(listener: (message: Uint8Array<ArrayBuffer> | string) => void): () => void;
     };
 }
 
@@ -439,7 +439,7 @@ export function createWebsocketPromisifier(
 
     // CONNECTION EVENT HANDLING
 
-    function onMsgHandler(data: Uint8Array | string): void {
+    function onMsgHandler(data: Uint8Array<ArrayBuffer> | string): void {
         try {
             if (data instanceof Uint8Array) {
                 // These messages always are responses to our requests for files - if

@@ -26,43 +26,43 @@ export class SymmetricCryptoApi {
     /**
      * Same as encryption.ts:symmetricEncrypt
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array<ArrayBuffer>} data
      * @param {Nonce} nonce
-     * @returns {Uint8Array}
+     * @returns {Uint8Array<ArrayBuffer>}
      */
-    encrypt(data: Uint8Array, nonce: Nonce): Uint8Array {
+    encrypt(data: Uint8Array<ArrayBuffer>, nonce: Nonce): Uint8Array<ArrayBuffer> {
         return symmetricEncrypt(data, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricEncryptAndEmbedNonce
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array<ArrayBuffer>} data
      * @param {Nonce} nonce
-     * @returns {Uint8Array}
+     * @returns {Uint8Array<ArrayBuffer>}
      */
-    encryptAndEmbedNonce(data: Uint8Array, nonce?: Nonce): Uint8Array {
+    encryptAndEmbedNonce(data: Uint8Array<ArrayBuffer>, nonce?: Nonce): Uint8Array<ArrayBuffer> {
         return symmetricEncryptAndEmbedNonce(data, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricDecrypt
      *
-     * @param {Uint8Array} cypher
+     * @param {Uint8Array<ArrayBuffer>} cypher
      * @param {Nonce} nonce
-     * @returns {Uint8Array}
+     * @returns {Uint8Array<ArrayBuffer>}
      */
-    decrypt(cypher: Uint8Array, nonce: Nonce): Uint8Array {
+    decrypt(cypher: Uint8Array<ArrayBuffer>, nonce: Nonce): Uint8Array<ArrayBuffer> {
         return symmetricDecrypt(cypher, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricDecryptAndRemoveNonce
      *
-     * @param {Uint8Array} cypherAndNonce
-     * @returns {Uint8Array}
+     * @param {Uint8Array<ArrayBuffer>} cypherAndNonce
+     * @returns {Uint8Array<ArrayBuffer>}
      */
-    decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array): Uint8Array {
+    decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
         return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, this.#symmetricKey);
     }
 }

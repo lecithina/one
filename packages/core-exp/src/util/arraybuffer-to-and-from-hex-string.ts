@@ -54,10 +54,10 @@ export function ensureHexString(input: string): HexString {
 
 /**
  * Converts contents of Uint8Array to a hexadecimal string.
- * @param {Uint8Array} buffer - The Uint8Array to convert to a hex string.
+ * @param {Uint8Array<ArrayBuffer>} buffer - The Uint8Array to convert to a hex string.
  * @returns {HexString}
  */
-export function uint8arrayToHexString(buffer: Uint8Array): HexString {
+export function uint8arrayToHexString(buffer: Uint8Array<ArrayBuffer>): HexString {
     let hex = '';
 
     for (const x of buffer) {
@@ -71,9 +71,9 @@ export function uint8arrayToHexString(buffer: Uint8Array): HexString {
  * Converts a hexadecimal string to an Uint8Array.
  * @param {HexString} input - The string that shall be converted. It must consist of an even
  * number of the characters 0-9, a-f, A-F.
- * @returns {Uint8Array}
+ * @returns {Uint8Array<ArrayBuffer>}
  */
-export function hexToUint8Array(input: HexString): Uint8Array {
+export function hexToUint8Array(input: HexString): Uint8Array<ArrayBuffer> {
     if (input.length % 2 !== 0) {
         throw new RangeError('Expected string to be an even number of characters');
     }
@@ -91,8 +91,8 @@ export function hexToUint8Array(input: HexString): Uint8Array {
  * Converts a hexadecimal string to an Uint8Array with an additional regex test.
  * @param {string} input - The string that shall be converted. It must consist of an even number of
  * the characters 0-9, a-f, A-F.
- * @returns {Uint8Array}
+ * @returns {Uint8Array<ArrayBuffer>}
  */
-export function hexToUint8ArrayWithCheck(input: string): Uint8Array {
+export function hexToUint8ArrayWithCheck(input: string): Uint8Array<ArrayBuffer> {
     return hexToUint8Array(ensureHexString(input));
 }

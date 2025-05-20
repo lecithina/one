@@ -240,7 +240,7 @@ describe('Storage base test', () => {
             uint8Array2[j] = j % 256;
         }
 
-        const blobResult2 = await storeArrayBufferAsBlob(uint8Array2);
+        const blobResult2 = await storeArrayBufferAsBlob(uint8Array2.buffer);
 
         // BLOB AS Base64
         const blob2AsBase64Result = await storeBase64StringAsBlob(

@@ -145,7 +145,7 @@ function createReadStreamHandler(
             const dataBytes = new Uint8Array(buf, 8);
             dataBytes.set(new Uint8Array(chunk));
 
-            sendBuf(new Uint8Array(buf));
+            sendBuf(new Uint8Array(buf).buffer);
         }
 
         function onStreamData(chunk: string | ArrayBuffer): void {
@@ -154,7 +154,11 @@ function createReadStreamHandler(
                 setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
             }
 
-            isString(chunk) ? onStringStreamData(chunk) : onBinaryStreamData(chunk);
+            if (isString(chunk)) {
+                onStringStreamData(chunk);
+            } else {
+                onBinaryStreamData(chunk);
+            }
         }
 
         if (streams.get(msg.requestId)) {

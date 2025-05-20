@@ -11,13 +11,14 @@
  */
 
 import {scrypt as scryptJs} from 'scrypt-js';
+import {ensureUint8ArrayArrayBuffer} from '../../util/ensure-arraybuffer.js';
 
 /**
  * Uses https://github.com/ricmoo/scrypt-js
  * @internal
  * @static
- * @param {Uint8Array} password
- * @param {Uint8Array} salt
+ * @param {Uint8Array<ArrayBuffer>} password
+ * @param {Uint8Array<ArrayBuffer>} salt
  * @param {number} [N=1024]
  * @param {number} [r=8]
  * @param {number} [p=1]
@@ -26,7 +27,7 @@ import {scrypt as scryptJs} from 'scrypt-js';
  * starts with 0, and it always ends with 1, the latter being reported just one JS instruction
  * before resolving the function's promise. **This parameter is specific to the browser
  * implementation of this function.**
- * @returns {Promise<Uint8Array>}
+ * @returns {Promise<Uint8Array<ArrayBuffer>>}
  */
 export async function scrypt(
     password: Uint8Array,
@@ -36,8 +37,8 @@ export async function scrypt(
     p: number = 1,
     dkLen: number = 32,
     progressCb?: (progress: number) => void
-): Promise<Uint8Array> {
-    return await scryptJs(password, salt, N, r, p, dkLen, progressCb);
+): Promise<Uint8Array<ArrayBuffer>> {
+    return ensureUint8ArrayArrayBuffer(await scryptJs(password, salt, N, r, p, dkLen, progressCb));
 }
 
 /**
@@ -45,15 +46,17 @@ export async function scrypt(
  * @static
  * @param {string} secret - The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
- * @param {Uint8Array} salt
+ * @param {Uint8Array<ArrayBuffer>} salt
  * @param {number} [len=32]
- * @returns {Promise<Uint8Array>}
+ * @returns {Promise<Uint8Array<ArrayBuffer>>}
  */
 export async function deriveBinaryKey(
     secret: string,
-    salt: Uint8Array,
+    salt: Uint8Array<ArrayBuffer>,
     len = 32
-): Promise<Uint8Array> {
+): Promise<Uint8Array<ArrayBuffer>> {
     const encoder = new TextEncoder();
-    return await scrypt(encoder.encode(secret.normalize('NFKC')), salt, 1024, 8, 1, len);
+    return ensureUint8ArrayArrayBuffer(
+        await scrypt(encoder.encode(secret.normalize('NFKC')), salt, 1024, 8, 1, len)
+    );
 }

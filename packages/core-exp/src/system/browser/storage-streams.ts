@@ -35,6 +35,7 @@ import type {SHA256Hash} from '../../util/type-checks.js';
 import {createCryptoHash} from './crypto-helpers.js';
 import {getDbInstance, shouldBeEncrypted, writeUTF8TextFile} from './storage-base.js';
 import {decrypt, encryptKey} from './storage-crypto.js';
+import {ensureUint8ArrayArrayBuffer} from '../../util/ensure-arraybuffer.js';
 
 /**
  * @private
@@ -329,7 +330,13 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                     return streamTracker.reject(createError('SST-CW2'));
                 }
 
-                chunks.push(encoding === 'base64' ? toByteArrayFromBase64(data) : data);
+                if (encoding === 'base64') {
+                    chunks.push(ensureUint8ArrayArrayBuffer(toByteArrayFromBase64(data)).buffer);
+                } else {
+                    chunks.push(data);
+                }
+
+                // chunks.push(encoding === 'base64' ? toByteArrayFromBase64(data) : data);
             } else {
                 // ArrayBuffer
                 if (encoding !== undefined) {
@@ -380,7 +387,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             // significant space.
 
             if (isString(chunks[0])) {
-                const totalUTF8File = chunks.join('');
+                const totalUTF8File = (chunks as string[]).join('');
                 chunks.length = 0;
                 hash = (
                     isString(filename) ? filename : await createCryptoHash(totalUTF8File)
