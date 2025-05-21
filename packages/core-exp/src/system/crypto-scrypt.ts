@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import {ensureUint8ArrayArrayBuffer} from '../util/ensure-arraybuffer.js';
+import {ensureUint8ArrayisArrayBuffer} from '../util/ensure-arraybuffer.js';
 import {ensurePlatformLoaded} from './platform.js';
 
 /**
@@ -41,7 +41,7 @@ export async function scrypt(
     dkLen: number = 32
 ): Promise<Uint8Array<ArrayBuffer>> {
     ensurePlatformLoaded();
-    return ensureUint8ArrayArrayBuffer(await CS.scrypt(password, salt, N, r, p, dkLen));
+    return ensureUint8ArrayisArrayBuffer(await CS.scrypt(password, salt, N, r, p, dkLen));
 }
 
 /**
@@ -57,5 +57,5 @@ export async function deriveBinaryKey(
     len = 32
 ): Promise<Uint8Array<ArrayBuffer>> {
     ensurePlatformLoaded();
-    return ensureUint8ArrayArrayBuffer(await CS.deriveBinaryKey(secret, salt, len));
+    return ensureUint8ArrayisArrayBuffer(await CS.deriveBinaryKey(secret, salt, len));
 }

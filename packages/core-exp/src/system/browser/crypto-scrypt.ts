@@ -11,7 +11,7 @@
  */
 
 import {scrypt as scryptJs} from 'scrypt-js';
-import {ensureUint8ArrayArrayBuffer} from '../../util/ensure-arraybuffer.js';
+import {ensureUint8ArrayisArrayBuffer} from '../../util/ensure-arraybuffer.js';
 
 /**
  * Uses https://github.com/ricmoo/scrypt-js
@@ -38,7 +38,7 @@ export async function scrypt(
     dkLen: number = 32,
     progressCb?: (progress: number) => void
 ): Promise<Uint8Array<ArrayBuffer>> {
-    return ensureUint8ArrayArrayBuffer(await scryptJs(password, salt, N, r, p, dkLen, progressCb));
+    return ensureUint8ArrayisArrayBuffer(await scryptJs(password, salt, N, r, p, dkLen, progressCb));
 }
 
 /**
@@ -56,7 +56,7 @@ export async function deriveBinaryKey(
     len = 32
 ): Promise<Uint8Array<ArrayBuffer>> {
     const encoder = new TextEncoder();
-    return ensureUint8ArrayArrayBuffer(
+    return ensureUint8ArrayisArrayBuffer(
         await scrypt(encoder.encode(secret.normalize('NFKC')), salt, 1024, 8, 1, len)
     );
 }

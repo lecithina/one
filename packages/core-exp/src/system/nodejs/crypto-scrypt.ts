@@ -14,7 +14,7 @@ import {scrypt as nativeScrypt} from 'crypto';
 import {TextEncoder} from 'util';
 
 import {createError} from '../../errors.js';
-import {ensureUint8ArrayArrayBuffer} from '../../util/ensure-arraybuffer.js';
+import {ensureUint8ArrayisArrayBuffer} from '../../util/ensure-arraybuffer.js';
 
 /**
  * On node.js this is the promisified version of that platforms crypto module's asynchronous
@@ -43,7 +43,7 @@ export function scrypt(
                 return reject(createError('CRS-SCR1', err));
             }
 
-            const derivedKeyArrayBuffer = ensureUint8ArrayArrayBuffer(derivedKey);
+            const derivedKeyArrayBuffer = ensureUint8ArrayisArrayBuffer(derivedKey);
 
             resolve(
                 new Uint8Array(
@@ -75,7 +75,7 @@ export async function deriveBinaryKey(
 ): Promise<Uint8Array<ArrayBuffer>> {
     const encoder = new TextEncoder();
     return await scrypt(
-        ensureUint8ArrayArrayBuffer(encoder.encode(secret.normalize('NFKC'))),
+        ensureUint8ArrayisArrayBuffer(encoder.encode(secret.normalize('NFKC'))),
         salt,
         1024,
         8,
