@@ -5,7 +5,7 @@
  * @version 0.0.1
  */
 
-import {ensureUint8ArrayisArrayBuffer} from '../util/ensure-arraybuffer.js';
+import {getUint8Array} from '../util/buffer.js';
 import {ensurePlatformLoaded} from './platform.js';
 
 /**
@@ -24,38 +24,38 @@ export function setPlatformForCs(exports: CscrBrowser | CscrNode): void {
 
 /**
  * @static
- * @param {Uint8Array<ArrayBuffer>} password
- * @param {Uint8Array<ArrayBuffer>} salt
+ * @param {Uint8Array | ArrayBufferLike} password
+ * @param {Uint8Array | ArrayBufferLike} salt
  * @param {number} [N=1024]
  * @param {number} [r=8]
  * @param {number} [p=1]
  * @param {number} [dkLen=32]
- * @returns {Promise<Uint8Array<ArrayBuffer>>}
+ * @returns {Promise<Uint8Array>}
  */
 export async function scrypt(
-    password: Uint8Array<ArrayBuffer>,
-    salt: Uint8Array<ArrayBuffer>,
+    password: Uint8Array | ArrayBufferLike,
+    salt: Uint8Array | ArrayBufferLike,
     N: number = 1024,
     r: number = 8,
     p: number = 1,
     dkLen: number = 32
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Uint8Array> {
     ensurePlatformLoaded();
-    return ensureUint8ArrayisArrayBuffer(await CS.scrypt(password, salt, N, r, p, dkLen));
+    return await CS.scrypt(getUint8Array(password), getUint8Array(salt), N, r, p, dkLen);
 }
 
 /**
  * @static
  * @param {string} secret
- * @param {Uint8Array<ArrayBuffer>} salt
+ * @param {Uint8Array | ArrayBufferLike} salt
  * @param {number} [len=32]
- * @returns {Promise<Uint8Array<ArrayBuffer>>}
+ * @returns {Promise<Uint8Array>}
  */
 export async function deriveBinaryKey(
     secret: string,
-    salt: Uint8Array<ArrayBuffer>,
+    salt: Uint8Array | ArrayBufferLike,
     len = 32
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Uint8Array> {
     ensurePlatformLoaded();
-    return ensureUint8ArrayisArrayBuffer(await CS.deriveBinaryKey(secret, salt, len));
+    return await CS.deriveBinaryKey(secret, getUint8Array(salt), len);
 }

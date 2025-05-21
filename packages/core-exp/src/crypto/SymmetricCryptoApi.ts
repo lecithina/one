@@ -26,43 +26,43 @@ export class SymmetricCryptoApi {
     /**
      * Same as encryption.ts:symmetricEncrypt
      *
-     * @param {Uint8Array<ArrayBuffer>} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @param {Nonce} nonce
-     * @returns {Uint8Array<ArrayBuffer>}
+     * @returns {Uint8Array}
      */
-    encrypt(data: Uint8Array<ArrayBuffer>, nonce: Nonce): Uint8Array<ArrayBuffer> {
+    encrypt(data: Uint8Array | ArrayBufferLike, nonce: Nonce): Uint8Array {
         return symmetricEncrypt(data, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricEncryptAndEmbedNonce
      *
-     * @param {Uint8Array<ArrayBuffer>} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @param {Nonce} nonce
-     * @returns {Uint8Array<ArrayBuffer>}
+     * @returns {Uint8Array}
      */
-    encryptAndEmbedNonce(data: Uint8Array<ArrayBuffer>, nonce?: Nonce): Uint8Array<ArrayBuffer> {
+    encryptAndEmbedNonce(data: Uint8Array | ArrayBufferLike, nonce?: Nonce): Uint8Array {
         return symmetricEncryptAndEmbedNonce(data, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricDecrypt
      *
-     * @param {Uint8Array<ArrayBuffer>} cypher
+     * @param {Uint8Array | ArrayBufferLike} cypher
      * @param {Nonce} nonce
-     * @returns {Uint8Array<ArrayBuffer>}
+     * @returns {Uint8Array}
      */
-    decrypt(cypher: Uint8Array<ArrayBuffer>, nonce: Nonce): Uint8Array<ArrayBuffer> {
+    decrypt(cypher: Uint8Array | ArrayBufferLike, nonce: Nonce): Uint8Array {
         return symmetricDecrypt(cypher, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricDecryptAndRemoveNonce
      *
-     * @param {Uint8Array<ArrayBuffer>} cypherAndNonce
-     * @returns {Uint8Array<ArrayBuffer>}
+     * @param {Uint8Array | ArrayBufferLike} cypherAndNonce
+     * @returns {Uint8Array}
      */
-    decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
+    decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array | ArrayBufferLike): Uint8Array {
         return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, this.#symmetricKey);
     }
 }

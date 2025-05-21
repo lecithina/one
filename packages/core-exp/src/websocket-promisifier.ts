@@ -124,7 +124,7 @@ export interface EncryptedConnectionInterface {
 
     close(reason?: string): void;
 
-    send(message: Uint8Array | string): void;
+    send(message: ArrayBufferLike | Uint8Array | string): void;
 
     bufferedAmount: number;
     state: {
@@ -134,7 +134,7 @@ export interface EncryptedConnectionInterface {
         currentState: 'connecting' | 'open' | 'closed';
     };
     onMessage: {
-        listen(listener: (message: Uint8Array | string) => void): () => void;
+        listen(listener: (message: ArrayBufferLike | Uint8Array | string) => void): () => void;
     };
 }
 
@@ -147,7 +147,7 @@ export type RequestData = [
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {WebsocketStatistics} from './recipes.js';
-import {ensureArrayBuffer} from './util/ensure-arraybuffer.js';
+import {getArrayBuffer, getUint8Array} from './util/buffer.js';
 import type {AnyFunction} from './util/function.js';
 import {createReadonlyTrackingObj} from './util/object.js';
 import type {PromiseRejectCb, PromiseResolveCb} from './util/promise.js';
@@ -367,8 +367,8 @@ export function createWebsocketPromisifier(
         return connection.send(str);
     }
 
-    function sendBuf(data: ArrayBuffer): void {
-        return connection.send(new Uint8Array(data));
+    function sendBuf(data: ArrayBufferLike | Uint8Array): void {
+        return connection.send(data);
     }
 
     // 1. For internal use: To find a service
@@ -440,16 +440,22 @@ export function createWebsocketPromisifier(
 
     // CONNECTION EVENT HANDLING
 
-    function onMsgHandler(data: Uint8Array | string): void {
+    function onMsgHandler(data: ArrayBufferLike | Uint8Array | string): void {
         try {
             if (data instanceof Uint8Array) {
                 // These messages always are responses to our requests for files - if
                 // they are sent from a Buffer (we use base64 strings for binary file
                 // transfer due to limitations of the React Native platform)
                 binaryResponseMsgHandler(
-                    ensureArrayBuffer(
-                        data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)
-                    )
+                    getArrayBuffer(data).slice(data.byteOffset, data.byteOffset + data.byteLength)
+                );
+            } else if (data instanceof ArrayBuffer || data instanceof SharedArrayBuffer) {
+                // These messages always are responses to our requests for files - if
+                // they are sent from a Buffer (we use base64 strings for binary file
+                // transfer due to limitations of the React Native platform)
+                const buffer = getUint8Array(data);
+                binaryResponseMsgHandler(
+                    data.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
                 );
             } else if (isString(data)) {
                 // These messages can be responses to requests we sent, or requests sent
