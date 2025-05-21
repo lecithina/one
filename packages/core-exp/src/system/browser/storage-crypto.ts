@@ -17,26 +17,26 @@ import {STORAGE} from '../../storage-base-common.js';
 import {isString} from '../../util/type-checks-basic.js';
 import {deriveBinaryKey} from './crypto-scrypt.js';
 import {getDbInstance} from './storage-base.js';
-import {ensureUint8ArrayisArrayBuffer} from '../../util/ensure-arraybuffer.js';
+import {getArrayBuffer, getUint8Array} from '../../util/buffer.js';
 
 /**
  * @private
  * @typedef {object} KeysAndNonce
- * @property {Uint8Array<ArrayBuffer>} storageEncryptionKey
- * @property {Uint8Array<ArrayBuffer>} filenameEncryptionKey
- * @property {Uint8Array<ArrayBuffer>} filenameNonce
+ * @property {Uint8Array} storageEncryptionKey
+ * @property {Uint8Array} filenameEncryptionKey
+ * @property {Uint8Array} filenameNonce
  */
 interface KeysAndNonce {
-    storageEncryptionKey: Uint8Array<ArrayBuffer>;
-    filenameEncryptionKey: Uint8Array<ArrayBuffer>;
-    filenameNonce: Uint8Array<ArrayBuffer>;
+    storageEncryptionKey: Uint8Array;
+    filenameEncryptionKey: Uint8Array;
+    filenameNonce: Uint8Array;
 }
 
 // Loaded by initEncryption(), kept in RAM
-let storageEncryptionKey: null | Uint8Array<ArrayBuffer> = null;
-let filenameEncryptionKey: null | Uint8Array<ArrayBuffer> = null;
+let storageEncryptionKey: null | Uint8Array = null;
+let filenameEncryptionKey: null | Uint8Array = null;
 // All filenames (hashes) use the same nonce
-let filenameNonce: null | Uint8Array<ArrayBuffer> = null;
+let filenameNonce: null | Uint8Array = null;
 
 // For encryption, to translate between Uint8Array and string. No need to create a new instance
 // every time.
@@ -60,10 +60,10 @@ const STRING = 1;
  * The result will be within 16 bytes of the true size, plus or minus.
  * @internal
  * @static
- * @param {ArrayBuffer} encrypted
+ * @param {ArrayBufferLike | Uint8Array} encrypted
  * @returns {number}
  */
-export function getApproxSize(encrypted: ArrayBuffer): number {
+export function getApproxSize(encrypted: ArrayBufferLike | Uint8Array): number {
     // OUTER BOX
     // 1. Nonce
     // 2. Overhead (signed and encrypted)
@@ -93,23 +93,23 @@ export function encryptKey(key: string): ArrayBuffer {
         throw createError('SC-EK2');
     }
 
-    const encryptedKey = ensureUint8ArrayisArrayBuffer(
-        secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey)
-    );
+    const encryptedKey = secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey);
 
-    return encryptedKey.buffer.slice(
-        encryptedKey.byteOffset,
-        encryptedKey.byteOffset + encryptedKey.byteLength
+    return getArrayBuffer(
+        encryptedKey.buffer.slice(
+            encryptedKey.byteOffset,
+            encryptedKey.byteOffset + encryptedKey.byteLength
+        )
     );
 }
 
 /**
  * @internal
  * @static
- * @param {ArrayBuffer} encryptedKey - An encrypted IndexedDB key/filename
+ * @param {ArrayBufferLike | Uint8Array} encryptedKey - An encrypted IndexedDB key/filename
  * @returns {string}
  */
-export function decryptKey(encryptedKey: ArrayBuffer): string {
+export function decryptKey(encryptedKey: ArrayBufferLike | Uint8Array): string {
     if (filenameEncryptionKey === null) {
         throw createError('SC-DK1');
     }
@@ -119,7 +119,7 @@ export function decryptKey(encryptedKey: ArrayBuffer): string {
     }
 
     const decryptedKey = secretbox.open(
-        new Uint8Array(encryptedKey),
+        getUint8Array(encryptedKey),
         filenameNonce,
         filenameEncryptionKey
     );
@@ -134,15 +134,15 @@ export function decryptKey(encryptedKey: ArrayBuffer): string {
 /**
  * @internal
  * @static
- * @param {string | ArrayBuffer} contents
+ * @param {string | ArrayBufferLike | Uint8Array} contents
  * @returns {ArrayBuffer}
  */
-export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
+export function encrypt(contents: string | ArrayBufferLike | Uint8Array): ArrayBuffer {
     if (storageEncryptionKey === null) {
         throw createError('SC-ENC1');
     }
 
-    const contentsBuf = isString(contents) ? ENCODER.encode(contents) : new Uint8Array(contents);
+    const contentsBuf = isString(contents) ? ENCODER.encode(contents) : getUint8Array(contents);
 
     // MINOR TRICK: Use the one byte reserved to store the padding length completely. Since
     // padding length always is at the same position in the source buffer, if it is not
@@ -182,19 +182,25 @@ export function encrypt(contents: string | ArrayBuffer): ArrayBuffer {
 /**
  * @internal
  * @static
- * @param {ArrayBuffer} contents
+ * @param {ArrayBufferLike | Uint8Array} contents
  * @returns {ArrayBuffer | string}
  */
-export function decrypt(contents: ArrayBuffer): ArrayBuffer | string {
+export function decrypt(contents: ArrayBufferLike | Uint8Array): ArrayBuffer | string {
     if (storageEncryptionKey === null) {
         throw createError('SB-DEC1');
     }
 
-    if (!(contents instanceof ArrayBuffer)) {
+    if (
+        !(
+            contents instanceof ArrayBuffer ||
+            contents instanceof SharedArrayBuffer ||
+            contents instanceof Uint8Array
+        )
+    ) {
         throw createError('SB-DEC2', {type: typeof contents});
     }
 
-    const outerBox = new Uint8Array(contents);
+    const outerBox = getUint8Array(contents);
     const innerBox = secretbox.open(
         outerBox.slice(secretbox.nonceLength),
         outerBox.slice(0, secretbox.nonceLength),
@@ -244,14 +250,14 @@ function readPrivate(filename: string): Promise<ArrayBuffer> {
     });
 }
 
-function writePrivate(filename: string, contents: ArrayBuffer): Promise<void> {
+function writePrivate(filename: string, contents: ArrayBufferLike | Uint8Array): Promise<void> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(createError('SC-WRITE1', transaction.error));
 
         const objectStore = transaction.objectStore(STORAGE.PRIVATE);
-        objectStore.add(contents, filename);
+        objectStore.add(getArrayBuffer(contents), filename);
     });
 }
 
@@ -260,19 +266,19 @@ function writePrivate(filename: string, contents: ArrayBuffer): Promise<void> {
  * name, encrypted using the given secret-derived symmetric key.
  * @private
  * @static
- * @param {Uint8Array<ArrayBuffer>} keyFromSecret - The key derived from the user's "secret"
+ * @param {Uint8Array | ArrayBufferLike} keyFromSecret - The key derived from the user's "secret"
  * @param {string} name - IndexedDB key/filename to store the created key under
  * @param {number} [length=secretbox.keyLength]
- * @returns {Promise<Uint8Array<ArrayBuffer>>}
+ * @returns {Promise<Uint8Array>}
  */
 async function createRandomBufAndSaveEncrypted(
-    keyFromSecret: Uint8Array,
+    keyFromSecret: Uint8Array | ArrayBufferLike,
     name: string,
     length: number = secretbox.keyLength
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Uint8Array> {
     const nonce = randomBytes(secretbox.nonceLength);
-    const msg = ensureUint8ArrayisArrayBuffer(randomBytes(length));
-    const encrypted = secretbox(msg, nonce, keyFromSecret);
+    const msg = randomBytes(length);
+    const encrypted = secretbox(msg, nonce, getUint8Array(keyFromSecret));
 
     const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);
     box.set(nonce, 0);
@@ -288,24 +294,24 @@ async function createRandomBufAndSaveEncrypted(
 /**
  * @private
  * @static
- * @param {Uint8Array<ArrayBuffer>} keyFromSecret - The key derived from the user's "secret"
+ * @param {Uint8Array | ArrayBufferLike} keyFromSecret - The key derived from the user's "secret"
  * @param {string} filename - IndexedDB key/filename to load the encrypted key from
- * @returns {Promise<Uint8Array<ArrayBuffer>>}
+ * @returns {Promise<Uint8Array>}
  */
 async function loadKey(
-    keyFromSecret: Uint8Array<ArrayBuffer>,
+    keyFromSecret: Uint8Array | ArrayBufferLike,
     filename: string
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Uint8Array> {
     const box = new Uint8Array(await readPrivate(filename));
     const nonce = box.slice(0, secretbox.nonceLength);
     const encrypted = box.slice(secretbox.nonceLength);
-    const decrypted = secretbox.open(encrypted, nonce, keyFromSecret);
+    const decrypted = secretbox.open(encrypted, nonce, getUint8Array(keyFromSecret));
 
     if (decrypted === null) {
         throw createError('SC-LDENC', {filename});
     }
 
-    return ensureUint8ArrayisArrayBuffer(decrypted);
+    return decrypted;
 }
 
 /**
@@ -332,7 +338,7 @@ async function loadKeys(secret: string): Promise<KeysAndNonce> {
  * @returns {Promise<KeysAndNonce>}
  */
 async function createKeys(secret: string): Promise<KeysAndNonce> {
-    const nonceForKeyFromSecret = ensureUint8ArrayisArrayBuffer(randomBytes(secretbox.nonceLength));
+    const nonceForKeyFromSecret = randomBytes(secretbox.nonceLength);
     const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
 
     // SN, Nonce for the secret-derived key, remains unencrypted, by necessity
@@ -394,21 +400,21 @@ export async function initEncryption(secret: string): Promise<void> {
  * change). Save the encrypted buffer under the given name, after removing its predecessor.
  * Keeping a backup should be unnecessary since it all happens in one transaction.
  * @private
- * @param {Uint8Array<ArrayBuffer>} keyFromSecret
- * @param {Uint8Array<ArrayBuffer>} key
+ * @param {Uint8Array | ArrayBufferLike} keyFromSecret
+ * @param {Uint8Array | ArrayBufferLike} key
  * @param {string} filename
  * @param {IDBObjectStore} objectStore
  * @param {function():void} cb - Callback function to execute when done
  */
 function saveEncrypted(
-    keyFromSecret: Uint8Array<ArrayBuffer>,
-    key: Uint8Array<ArrayBuffer>,
+    keyFromSecret: Uint8Array | ArrayBufferLike,
+    key: Uint8Array | ArrayBufferLike,
     filename: string,
     objectStore: IDBObjectStore,
     cb: (...p: any[]) => void
 ): void {
-    const nonce = ensureUint8ArrayisArrayBuffer(randomBytes(secretbox.nonceLength));
-    const encrypted = secretbox(key, nonce, keyFromSecret);
+    const nonce = randomBytes(secretbox.nonceLength);
+    const encrypted = secretbox(getUint8Array(key), nonce, getUint8Array(keyFromSecret));
 
     const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);
     box.set(nonce, 0);
@@ -431,17 +437,17 @@ function saveEncrypted(
  * alive, which on some browsers would not be guaranteed if using promises (some, or all?, Safari
  * versions at the very least). Callbacks have less overhead anyway.
  * @private
- * @param {Uint8Array<ArrayBuffer>} derivedKey
- * @param {Uint8Array<ArrayBuffer>} fk
- * @param {Uint8Array<ArrayBuffer>} fn
- * @param {Uint8Array<ArrayBuffer>} sk
+ * @param {Uint8Array | ArrayBufferLike} derivedKey
+ * @param {Uint8Array | ArrayBufferLike} fk
+ * @param {Uint8Array | ArrayBufferLike} fn
+ * @param {Uint8Array | ArrayBufferLike} sk
  * @returns {Promise<void>}
  */
 function executePwChange(
-    derivedKey: Uint8Array<ArrayBuffer>,
-    fk: Uint8Array<ArrayBuffer>,
-    fn: Uint8Array<ArrayBuffer>,
-    sk: Uint8Array<ArrayBuffer>
+    derivedKey: Uint8Array | ArrayBufferLike,
+    fk: Uint8Array | ArrayBufferLike,
+    fn: Uint8Array | ArrayBufferLike,
+    sk: Uint8Array | ArrayBufferLike
 ): Promise<void> {
     return new Promise((resolve, reject) => {
         const transaction = getDbInstance().transaction(STORAGE.PRIVATE, 'readwrite');

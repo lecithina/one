@@ -15,10 +15,10 @@
 import tweetnacl from 'tweetnacl';
 
 import {createError} from '../errors.js';
-import {ensureUint8ArrayisArrayBuffer} from '../util/ensure-arraybuffer.js';
+import {getUint8Array} from '../util/buffer.js';
 
-export type PublicSignKey = Uint8Array<ArrayBuffer> & {_: 'signPublicKey'};
-export type SecretSignKey = Uint8Array<ArrayBuffer> & {_: 'signSecretKey'};
+export type PublicSignKey = Uint8Array & {_: 'signPublicKey'};
+export type SecretSignKey = Uint8Array & {_: 'signSecretKey'};
 export interface SignKeyPair {
     publicKey: PublicSignKey;
     secretKey: SecretSignKey;
@@ -43,10 +43,10 @@ export function createSignKeyPair(): SignKeyPair {
  * Note that we cannot really check that it is a secret key, we can just check that the single
  * requirement is met - the length. If the length is right we cast it to the right type.
  *
- * @param {Uint8Array<ArrayBuffer>} data - The Uint8Array with the secret key in it.
+ * @param {Uint8Array | ArrayBufferLike} data - The Uint8Array with the secret key in it.
  * @returns {SecretSignKey}
  */
-export function ensureSecretSignKey(data: Uint8Array<ArrayBuffer>): SecretSignKey {
+export function ensureSecretSignKey(data: Uint8Array | ArrayBufferLike): SecretSignKey {
     if (data.byteLength !== tweetnacl.sign.secretKeyLength) {
         throw createError('CYSIG-ENSSEC');
     }
@@ -60,10 +60,10 @@ export function ensureSecretSignKey(data: Uint8Array<ArrayBuffer>): SecretSignKe
  * Note that we cannot really check that it is a public key, we can just check that the single
  * requirement is met - the length. If the length is right we cast it to the right type.
  *
- * @param {Uint8Array<ArrayBuffer>} data - The Uint8Array with the public key in it.
+ * @param {Uint8Array | ArrayBufferLike} data - The Uint8Array with the public key in it.
  * @returns {PublicSignKey}
  */
-export function ensurePublicSignKey(data: Uint8Array<ArrayBuffer>): PublicSignKey {
+export function ensurePublicSignKey(data: Uint8Array | ArrayBufferLike): PublicSignKey {
     if (data.byteLength !== tweetnacl.sign.publicKeyLength) {
         throw createError('CYENC-ENSPUB');
     }
@@ -74,30 +74,31 @@ export function ensurePublicSignKey(data: Uint8Array<ArrayBuffer>): PublicSignKe
 /**
  * Sign data.
  *
- * @param {Uint8Array<ArrayBuffer>} data - The data to sign
+ * @param {Uint8Array | ArrayBufferLike} data - The data to sign
  * @param {SecretSignKey} mySecretKey - The secret key used to sign the data
- * @returns {Uint8Array<ArrayBuffer>}
+ * @returns {Uint8Array}
  */
-export function sign(
-    data: Uint8Array<ArrayBuffer>,
-    mySecretKey: SecretSignKey
-): Uint8Array<ArrayBuffer> {
-    return ensureUint8ArrayisArrayBuffer(tweetnacl.sign.detached(data, mySecretKey));
+export function sign(data: Uint8Array | ArrayBufferLike, mySecretKey: SecretSignKey): Uint8Array {
+    return tweetnacl.sign.detached(getUint8Array(data), mySecretKey);
 }
 
 /**
  * Verify a signature.
  *
- * @param {Uint8Array<ArrayBuffer>} data - The data on which the signature was created.
- * @param {Uint8Array<ArrayBuffer>} signature - The signature that was created with the sign function
+ * @param {Uint8Array | ArrayBufferLike} data - The data on which the signature was created.
+ * @param {Uint8Array | ArrayBufferLike} signature - The signature that was created with the sign function
  * @param {PublicSignKey} otherPublicKey - The public key corresponding to the private key used to
  *     create the signature
  * @returns {boolean}
  */
 export function signatureVerify(
-    data: Uint8Array<ArrayBuffer>,
-    signature: Uint8Array<ArrayBuffer>,
+    data: Uint8Array | ArrayBufferLike,
+    signature: Uint8Array | ArrayBufferLike,
     otherPublicKey: PublicSignKey
 ): boolean {
-    return tweetnacl.sign.detached.verify(data, signature, otherPublicKey);
+    return tweetnacl.sign.detached.verify(
+        getUint8Array(data),
+        getUint8Array(signature),
+        otherPublicKey
+    );
 }

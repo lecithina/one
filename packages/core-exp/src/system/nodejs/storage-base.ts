@@ -56,7 +56,7 @@ import {isInteger, isString} from '../../util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from '../../util/type-checks.js';
 import {isHash} from '../../util/type-checks.js';
 import {DEFAULT_STORAGE_LOCATION, getBaseDirOrName, setBaseDirOrName} from '../storage-base.js';
-import {ensureArrayBufferFromBuffer} from '../../util/ensure-arraybuffer.js';
+import {getArrayBuffer} from '../../util/buffer.js';
 
 const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
 
@@ -627,7 +627,7 @@ export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffe
 
     // By specifying an encoding we get a UTF-8 string instead of a raw buffer.
     // See the note at the top about the use of .catch()
-    return ensureArrayBufferFromBuffer(
+    return getArrayBuffer(
         await readFile(normalizeFilename(filename, STORAGE.PRIVATE)).catch(
             (err: NodeJS.ErrnoException) => {
                 if (err.code === 'ENOENT') {
@@ -646,19 +646,25 @@ export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffe
 
 /**
  * Write a binary file from storage space "private". Storage encryption is ignored, the raw
- * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
+ * ArrayBuffer is written. If the file already exists the promise is rejected with an Error.
  * @internal
  * @static
  * @async
  * @param {string} filename
- * @param {ArrayBuffer} contents
+ * @param {ArrayBufferLike | Uint8Array} contents
  * @returns {Promise<void>}
  */
 export async function writePrivateBinaryRaw(
     filename: string,
-    contents: ArrayBuffer
+    contents: ArrayBufferLike | Uint8Array
 ): Promise<void> {
-    if (!(contents instanceof ArrayBuffer)) {
+    if (
+        !(
+            contents instanceof ArrayBuffer ||
+            contents instanceof SharedArrayBuffer ||
+            contents instanceof Uint8Array
+        )
+    ) {
         throw createError('SB-WPBR1', {type: typeof contents, filename});
     }
 
@@ -671,9 +677,13 @@ export async function writePrivateBinaryRaw(
     // Usage of Buffer.from(): "This creates a view of the ArrayBuffer without copying the
     // underlying memory" (from the node.js docs)
     // Also see https://github.com/nodejs/node/issues/42228
-    await writeFile(normalizeFilename(filename, STORAGE.PRIVATE), Buffer.from(contents), {
-        flag: 'wx'
-    }).catch((err: NodeJS.ErrnoException) => {
+    await writeFile(
+        normalizeFilename(filename, STORAGE.PRIVATE),
+        Buffer.from(getArrayBuffer(contents)),
+        {
+            flag: 'wx'
+        }
+    ).catch((err: NodeJS.ErrnoException) => {
         if (err.code === 'EEXIST') {
             // Only in "objects" storage, where the filename is the hash of the contents,
             // can this be ignored. Here, overwriting existing files is a problem.

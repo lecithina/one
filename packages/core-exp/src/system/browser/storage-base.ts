@@ -910,12 +910,21 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
  * @static
  * @async
  * @param {string} filename
- * @param {ArrayBuffer} contents
+ * @param {ArrayBufferLike | Uint8Array} contents
  * @returns {Promise<void>}
  */
-export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
+export function writePrivateBinaryRaw(
+    filename: string,
+    contents: ArrayBufferLike | Uint8Array
+): Promise<void> {
     return new Promise((resolve, reject) => {
-        if (!(contents instanceof ArrayBuffer)) {
+        if (
+            !(
+                contents instanceof ArrayBuffer ||
+                contents instanceof SharedArrayBuffer ||
+                contents instanceof Uint8Array
+            )
+        ) {
             throw createError('SB-WPBR1', {type: typeof contents, filename});
         }
 

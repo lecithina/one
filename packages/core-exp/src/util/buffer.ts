@@ -17,13 +17,28 @@ export function ensureUint8ArrayisArrayBuffer(uint8Array: Uint8Array): Uint8Arra
 }
 
 /**
+ * Ensure that a Buffer is backed by an Uint8Array.
+ * Needed for code that uses old version of typescript.
+ *
+ * @param {SharedArrayBuffer | ArrayBuffer | Uint8Array} buffer
+ * @returns {Uint8Array}
+ */
+export function getUint8Array(buffer: SharedArrayBuffer | ArrayBuffer | Uint8Array): Uint8Array {
+    if (buffer instanceof Uint8Array) {
+        return buffer;
+    }
+
+    return new Uint8Array(buffer);
+}
+
+/**
  * Ensure that a Buffer is backed by an ArrayBuffer.
  * Needed for code that uses old version of typescript.
  *
  * @param {Buffer} buffer
  * @returns {ArrayBuffer}
  */
-export function ensureArrayBufferFromBuffer(buffer: Buffer): ArrayBuffer {
+export function getArrayBufferFromBuffer(buffer: Buffer): ArrayBuffer {
     if (buffer.buffer instanceof ArrayBuffer) {
         return buffer.buffer;
     }
@@ -38,12 +53,16 @@ export function ensureArrayBufferFromBuffer(buffer: Buffer): ArrayBuffer {
  * Ensure that a Buffer is backed by an ArrayBuffer.
  * Needed for code that uses old version of typescript.
  *
- * @param {ArrayBufferLike} buffer
+ * @param {SharedArrayBuffer | ArrayBuffer | Uint8Array} buffer
  * @returns {ArrayBuffer}
  */
-export function ensureArrayBuffer(buffer: ArrayBufferLike): ArrayBuffer {
+export function getArrayBuffer(buffer: SharedArrayBuffer | ArrayBuffer | Uint8Array): ArrayBuffer {
     if (buffer instanceof ArrayBuffer) {
         return buffer;
+    }
+
+    if (buffer instanceof Uint8Array) {
+        return ensureUint8ArrayisArrayBuffer(buffer).buffer;
     }
 
     const copy = new Uint8Array(buffer);

@@ -35,15 +35,17 @@ import type {SHA256Hash} from '../../util/type-checks.js';
 import {createCryptoHash} from './crypto-helpers.js';
 import {getDbInstance, shouldBeEncrypted, writeUTF8TextFile} from './storage-base.js';
 import {decrypt, encryptKey} from './storage-crypto.js';
-import {ensureUint8ArrayisArrayBuffer} from '../../util/ensure-arraybuffer.js';
+import {getArrayBuffer} from '../../util/buffer.js';
 
 /**
  * @private
- * @param {ArrayBuffer} buf
+ * @param {ArrayBufferLike | Uint8Array} buf
  * @returns {Promise<SHA256Hash>}
  */
-async function createSHA256FromArrayBuffer(buf: ArrayBuffer): Promise<SHA256Hash<BLOB>> {
-    const hashBuffer = await crypto.subtle.digest('SHA-256', buf);
+async function createSHA256FromArrayBuffer(
+    buf: ArrayBufferLike | Uint8Array
+): Promise<SHA256Hash<BLOB>> {
+    const hashBuffer = await crypto.subtle.digest('SHA-256', getArrayBuffer(buf));
     const hashArray = new Uint8Array(hashBuffer);
 
     return hashArray.reduce(
@@ -118,14 +120,14 @@ function readStringOrBuffer(filename: string): Promise<string | ArrayBuffer> {
  * @param {SHA256Hash} hash
  * @param {("base64"|"utf8"|undefined)} encoding
  * @param {TrackingPromiseObj<void>} streamTracker
- * @param {Function} dispatch - A function: `(param: string | ArrayBuffer) => void`
+ * @param {Function} dispatch - A function: `(param: string | ArrayBufferLike | Uint8Array) => void`
  * @returns {Promise<undefined>}
  */
 async function emitFileInSingleChunk(
     hash: SHA256Hash<HashTypes>,
     encoding: undefined | 'base64' | 'utf8',
     streamTracker: TrackingPromiseObj<void>,
-    dispatch: OneEventSource<string | ArrayBuffer>['dispatch']
+    dispatch: OneEventSource<string | ArrayBufferLike | Uint8Array>['dispatch']
 ): Promise<void> {
     try {
         const chunk = await readStringOrBuffer(hash);
@@ -306,7 +308,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
 
     const chunks: Array<string | ArrayBuffer> = [];
 
-    function writeFn(data: string | ArrayBuffer): void {
+    function writeFn(data: string | ArrayBufferLike | Uint8Array): void {
         if (streamEnded) {
             const err = createError('SST-ENDED');
             streamTracker.reject(err);
@@ -331,7 +333,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 }
 
                 if (encoding === 'base64') {
-                    chunks.push(ensureUint8ArrayisArrayBuffer(toByteArrayFromBase64(data)).buffer);
+                    chunks.push(getArrayBuffer(toByteArrayFromBase64(data)));
                 } else {
                     chunks.push(data);
                 }
@@ -344,7 +346,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                     return streamTracker.reject(createError('SST-CW3', {encoding}));
                 }
 
-                chunks.push(data);
+                chunks.push(getArrayBuffer(data));
             }
         } catch (err) {
             const e = createError('SST-CW', err);
@@ -396,7 +398,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             } else {
                 // "chunks" array is deliberately emptied in the process of concatenating the
                 // buffers!
-                const totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBuffer[]);
+                const totalBinaryFile = concatenateArrayBuffers(chunks as ArrayBufferLike[]);
 
                 hash = (
                     isString(filename)
