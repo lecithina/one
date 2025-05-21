@@ -54,10 +54,10 @@ export function ensureHexString(input: string): HexString {
 
 /**
  * Converts contents of Uint8Array to a hexadecimal string.
- * @param {Uint8Array<ArrayBuffer>} buffer - The Uint8Array to convert to a hex string.
+ * @param {Uint8Array} buffer - The Uint8Array to convert to a hex string.
  * @returns {HexString}
  */
-export function uint8arrayToHexString(buffer: Uint8Array<ArrayBuffer>): HexString {
+export function uint8arrayToHexString(buffer: Uint8Array): HexString {
     let hex = '';
 
     for (const x of buffer) {
