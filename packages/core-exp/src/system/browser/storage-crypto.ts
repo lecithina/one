@@ -17,7 +17,7 @@ import {STORAGE} from '../../storage-base-common.js';
 import {isString} from '../../util/type-checks-basic.js';
 import {deriveBinaryKey} from './crypto-scrypt.js';
 import {getDbInstance} from './storage-base.js';
-import {ensureUint8ArrayArrayBuffer} from '../../util/ensure-arraybuffer.js';
+import {ensureUint8ArrayisArrayBuffer} from '../../util/ensure-arraybuffer.js';
 
 /**
  * @private
@@ -93,7 +93,7 @@ export function encryptKey(key: string): ArrayBuffer {
         throw createError('SC-EK2');
     }
 
-    const encryptedKey = ensureUint8ArrayArrayBuffer(
+    const encryptedKey = ensureUint8ArrayisArrayBuffer(
         secretbox(ENCODER.encode(key), filenameNonce, filenameEncryptionKey)
     );
 
@@ -271,7 +271,7 @@ async function createRandomBufAndSaveEncrypted(
     length: number = secretbox.keyLength
 ): Promise<Uint8Array<ArrayBuffer>> {
     const nonce = randomBytes(secretbox.nonceLength);
-    const msg = ensureUint8ArrayArrayBuffer(randomBytes(length));
+    const msg = ensureUint8ArrayisArrayBuffer(randomBytes(length));
     const encrypted = secretbox(msg, nonce, keyFromSecret);
 
     const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);
@@ -305,7 +305,7 @@ async function loadKey(
         throw createError('SC-LDENC', {filename});
     }
 
-    return ensureUint8ArrayArrayBuffer(decrypted);
+    return ensureUint8ArrayisArrayBuffer(decrypted);
 }
 
 /**
@@ -332,7 +332,7 @@ async function loadKeys(secret: string): Promise<KeysAndNonce> {
  * @returns {Promise<KeysAndNonce>}
  */
 async function createKeys(secret: string): Promise<KeysAndNonce> {
-    const nonceForKeyFromSecret = ensureUint8ArrayArrayBuffer(randomBytes(secretbox.nonceLength));
+    const nonceForKeyFromSecret = ensureUint8ArrayisArrayBuffer(randomBytes(secretbox.nonceLength));
     const derivedKey = await deriveBinaryKey(secret, nonceForKeyFromSecret, secretbox.keyLength);
 
     // SN, Nonce for the secret-derived key, remains unencrypted, by necessity
@@ -407,7 +407,7 @@ function saveEncrypted(
     objectStore: IDBObjectStore,
     cb: (...p: any[]) => void
 ): void {
-    const nonce = ensureUint8ArrayArrayBuffer(randomBytes(secretbox.nonceLength));
+    const nonce = ensureUint8ArrayisArrayBuffer(randomBytes(secretbox.nonceLength));
     const encrypted = secretbox(key, nonce, keyFromSecret);
 
     const box = new Uint8Array(nonce.byteLength + encrypted.byteLength);

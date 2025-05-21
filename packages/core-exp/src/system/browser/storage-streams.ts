@@ -35,7 +35,7 @@ import type {SHA256Hash} from '../../util/type-checks.js';
 import {createCryptoHash} from './crypto-helpers.js';
 import {getDbInstance, shouldBeEncrypted, writeUTF8TextFile} from './storage-base.js';
 import {decrypt, encryptKey} from './storage-crypto.js';
-import {ensureUint8ArrayArrayBuffer} from '../../util/ensure-arraybuffer.js';
+import {ensureUint8ArrayisArrayBuffer} from '../../util/ensure-arraybuffer.js';
 
 /**
  * @private
@@ -331,7 +331,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 }
 
                 if (encoding === 'base64') {
-                    chunks.push(ensureUint8ArrayArrayBuffer(toByteArrayFromBase64(data)).buffer);
+                    chunks.push(ensureUint8ArrayisArrayBuffer(toByteArrayFromBase64(data)).buffer);
                 } else {
                     chunks.push(data);
                 }

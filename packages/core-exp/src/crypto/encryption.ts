@@ -23,7 +23,7 @@
 import tweetnacl from 'tweetnacl';
 import {createError} from '../errors.js';
 import {deriveBinaryKey} from '../system/crypto-scrypt.js';
-import {ensureUint8ArrayArrayBuffer} from '../util/ensure-arraybuffer.js';
+import {ensureUint8ArrayisArrayBuffer} from '../util/ensure-arraybuffer.js';
 
 export type Nonce = Uint8Array<ArrayBuffer> & {_: 'nonce'};
 export type Salt = Uint8Array<ArrayBuffer> & {_: 'salt'};
@@ -80,7 +80,7 @@ export function createKeyPair(): KeyPair {
  * @returns {Salt}
  */
 export function createRandomSalt(n: number = 16): Salt {
-    return ensureSalt(ensureUint8ArrayArrayBuffer(tweetnacl.randomBytes(n)));
+    return ensureSalt(ensureUint8ArrayisArrayBuffer(tweetnacl.randomBytes(n)));
 }
 
 // ######## ensure* functions ########
@@ -215,7 +215,7 @@ export function symmetricEncrypt(
     symmetricKey: SymmetricKey,
     nonce: Nonce
 ): Uint8Array<ArrayBuffer> {
-    return ensureUint8ArrayArrayBuffer(tweetnacl.secretbox(data, nonce, symmetricKey));
+    return ensureUint8ArrayisArrayBuffer(tweetnacl.secretbox(data, nonce, symmetricKey));
 }
 
 /**
@@ -266,7 +266,7 @@ export function symmetricDecrypt(
         throw createError('CYENC-SYMDEC');
     }
 
-    return ensureUint8ArrayArrayBuffer(data);
+    return ensureUint8ArrayisArrayBuffer(data);
 }
 
 /**

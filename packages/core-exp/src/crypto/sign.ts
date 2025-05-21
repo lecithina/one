@@ -15,7 +15,7 @@
 import tweetnacl from 'tweetnacl';
 
 import {createError} from '../errors.js';
-import {ensureUint8ArrayArrayBuffer} from '../util/ensure-arraybuffer.js';
+import {ensureUint8ArrayisArrayBuffer} from '../util/ensure-arraybuffer.js';
 
 export type PublicSignKey = Uint8Array<ArrayBuffer> & {_: 'signPublicKey'};
 export type SecretSignKey = Uint8Array<ArrayBuffer> & {_: 'signSecretKey'};
@@ -82,7 +82,7 @@ export function sign(
     data: Uint8Array<ArrayBuffer>,
     mySecretKey: SecretSignKey
 ): Uint8Array<ArrayBuffer> {
-    return ensureUint8ArrayArrayBuffer(tweetnacl.sign.detached(data, mySecretKey));
+    return ensureUint8ArrayisArrayBuffer(tweetnacl.sign.detached(data, mySecretKey));
 }
 
 /**
