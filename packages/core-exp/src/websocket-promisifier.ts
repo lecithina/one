@@ -158,6 +158,7 @@ import type {WebsocketRequestHandler} from './websocket-request-handler.js';
 import {createRequestHandler} from './websocket-request-handler.js';
 import type {WebsocketResponseHandler} from './websocket-response-handler.js';
 import {createResponseHandler} from './websocket-response-handler.js';
+import {isSharedArrayBufferSupported} from './util/feature-detection.js';
 
 const MessageBus = createMessageBus('websocket-promisifier');
 
@@ -440,31 +441,29 @@ export function createWebsocketPromisifier(
 
     // CONNECTION EVENT HANDLING
 
-    function onMsgHandler(data: ArrayBufferLike | Uint8Array | string): void {
+    function onMsgHandler(data: unknown): void {
         try {
             if (data instanceof Uint8Array) {
                 // These messages always are responses to our requests for files - if
                 // they are sent from a Buffer (we use base64 strings for binary file
                 // transfer due to limitations of the React Native platform)
-                binaryResponseMsgHandler(
-                    getArrayBuffer(data).slice(data.byteOffset, data.byteOffset + data.byteLength)
-                );
-            } else if (data instanceof ArrayBuffer || data instanceof SharedArrayBuffer) {
+                binaryResponseMsgHandler(getArrayBuffer(data).slice(data.byteOffset, data.byteOffset + data.byteLength));
+            }
+            else if (data instanceof ArrayBuffer || (isSharedArrayBufferSupported() && data instanceof globalThis.SharedArrayBuffer)) {
                 // These messages always are responses to our requests for files - if
                 // they are sent from a Buffer (we use base64 strings for binary file
                 // transfer due to limitations of the React Native platform)
                 const buffer = getUint8Array(data);
-                binaryResponseMsgHandler(
-                    data.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
-                );
-            } else if (isString(data)) {
+                binaryResponseMsgHandler(data.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength));
+            }
+            else if (isString(data)) {
                 // These messages can be responses to requests we sent, or requests sent
                 // to us, or parts of base64-encoded file streams that we receive
                 handleJsonMsg(data);
             }
-        } catch (err) {
+        }
+        catch (err) {
             MessageBus.send('error', `Connection [${connection.id}] error from the remote`, err);
-
             // TRANSPARENCY: Added error reason
             connection.close(`onMsgHandler error: ${String(err)}`);
         }

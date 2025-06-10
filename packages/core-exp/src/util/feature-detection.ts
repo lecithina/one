@@ -17,15 +17,8 @@
  */
 export function isSharedArrayBufferSupported(): boolean {
     try {
-        // Check if SharedArrayBuffer exists
-        if (typeof SharedArrayBuffer === 'undefined') {
-            return false;
-        }
-
-        // Try to create a SharedArrayBuffer
-        // This will throw in environments where it's not allowed
-        new SharedArrayBuffer(1);
-        return true;
+        // Check if SharedArrayBuffer exists without referencing it directly
+        return !!(globalThis.SharedArrayBuffer && (new globalThis.SharedArrayBuffer(1)));
     } catch (e) {
         return false;
     }
@@ -36,5 +29,5 @@ export function isSharedArrayBufferSupported(): boolean {
  * @returns {typeof ArrayBuffer | typeof SharedArrayBuffer} Returns SharedArrayBuffer if supported, otherwise ArrayBuffer
  */
 export function getBestBufferType(): typeof ArrayBuffer | typeof SharedArrayBuffer {
-    return isSharedArrayBufferSupported() ? SharedArrayBuffer : ArrayBuffer;
+    return isSharedArrayBufferSupported() ? globalThis.SharedArrayBuffer : ArrayBuffer;
 } 
