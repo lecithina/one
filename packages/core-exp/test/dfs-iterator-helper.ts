@@ -11,29 +11,60 @@
  * @module
  */
 
-import {createError} from './errors.js';
-import type {
-    IteratorCbParam,
-    IteratorCbParamBlobType,
-    IteratorCbParamClobType,
-    IteratorCbParamIdType,
-    IteratorCbParamObjType,
-    ObjectGraphIteratorOptions
-} from './object-graph-bottom-up-iterator.js';
+import {createError} from '../lib/errors.js';
+import {HashLinkType} from '../lib/object-to-microdata.js';
+import type {BLOB, CLOB, HashTypes, OneIdObjectTypes, OneObjectTypes} from '../lib/recipes.js';
+import type {HashAndIdHashAndTimestamp} from '../lib/reverse-map-query.js';
+import {getObject} from '../lib/storage-unversioned-objects.js';
+import {getIdObject} from '../lib/storage-versioned-objects.js';
+import {fileSize} from '../lib/system/storage-base.js';
+import {getReverseIterator} from '../lib/util/array-reverse-iterator.js';
+import {flat} from '../lib/util/function.js';
 import {
-    ID_LINK_ITERATION,
-    ID_LINK_ITERATION_VALUES,
-    STOP_ITERATOR_ERROR
-} from './object-graph-bottom-up-iterator.js';
-import {HashLinkType} from './object-to-microdata.js';
-import type {BLOB, CLOB, HashTypes} from './recipes.js';
-import {getObject} from './storage-unversioned-objects.js';
-import {getIdObject} from './storage-versioned-objects.js';
-import {fileSize} from './system/storage-base.js';
-import {getReverseIterator} from './util/array-reverse-iterator.js';
-import {getAllHashesForIdHashes, getLatestHashesForIdHashes} from './util/hashes-from-id.js';
-import {findLinkedHashesInIdObject, findLinkedHashesInObject} from './util/object-find-links.js';
-import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
+    findLinkedHashesInIdObject,
+    findLinkedHashesInObject,
+    type LinkedObjectsHashList
+} from '../lib/util/object-find-links.js';
+import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
+import {getAllVersionMapEntries, getNthVersionMapEntry} from '../lib/version-map-query.js';
+
+interface IteratorCbParamObjType {
+    type: typeof HashLinkType.OBJ;
+    hash: SHA256Hash;
+    obj: OneObjectTypes;
+    links: LinkedObjectsHashList;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
+}
+
+interface IteratorCbParamIdType {
+    type: typeof HashLinkType.ID;
+    hash: SHA256IdHash;
+    obj: OneIdObjectTypes;
+    links: LinkedObjectsHashList;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
+}
+
+interface IteratorCbParamBlobType {
+    type: typeof HashLinkType.BLOB;
+    hash: SHA256Hash<BLOB>;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
+}
+
+interface IteratorCbParamClobType {
+    type: typeof HashLinkType.CLOB;
+    hash: SHA256Hash<CLOB>;
+    path: ReadonlyArray<SHA256Hash<HashTypes> | SHA256IdHash>;
+    size: number | undefined;
+}
+
+type IteratorCbParam =
+    | IteratorCbParamObjType
+    | IteratorCbParamIdType
+    | IteratorCbParamBlobType
+    | IteratorCbParamClobType;
 
 interface IteratorOptions {
     cb: (param: IteratorCbParam) => void | Promise<void>;
@@ -65,7 +96,57 @@ interface StackItemClob {
     path: ReadonlyArray<SHA256Hash | SHA256IdHash>;
 }
 
+interface ObjectGraphIteratorOptions {
+    idLinkIteration?: (typeof ID_LINK_ITERATION)[keyof typeof ID_LINK_ITERATION];
+    includeFileSize?: boolean;
+}
+
 type StackItem = StackItemObj | StackItemId | StackItemBlob | StackItemClob;
+
+const STOP_ITERATOR_ERROR = 'StopIteratorError';
+
+const ID_LINK_ITERATION = {
+    ID_OBJECT: 0,
+    LATEST_VERSION: 1,
+    ALL_VERSIONS: 2,
+    NONE: 3
+} as const;
+
+const ID_LINK_ITERATION_VALUES = new Set(Object.values(ID_LINK_ITERATION));
+
+async function getLatestHashesForIdHashes(
+    idHashes: readonly SHA256IdHash[]
+): Promise<HashAndIdHashAndTimestamp[]> {
+    // 1:1 mapping per ID Reference (only latest version is used)
+    return await Promise.all(
+        idHashes.map(async idHash => {
+            const entry = await getNthVersionMapEntry(idHash);
+            return {
+                hash: entry.hash,
+                idHash,
+                timestamp: entry.timestamp
+            };
+        })
+    );
+}
+
+async function getAllHashesForIdHashes(
+    idHashes: readonly SHA256IdHash[]
+): Promise<HashAndIdHashAndTimestamp[]> {
+    // 1:n mapping per ID Reference (all versions are used)
+    return flat(
+        await Promise.all(
+            idHashes.map(async idHash => {
+                const entries = await getAllVersionMapEntries(idHash);
+                return entries.map(entry => ({
+                    hash: entry.hash,
+                    idHash,
+                    timestamp: entry.timestamp
+                }));
+            })
+        )
+    );
+}
 
 async function iterate(
     root: SHA256Hash,

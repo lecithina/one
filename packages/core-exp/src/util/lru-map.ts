@@ -70,7 +70,11 @@ export function createLruMap<K, V>(maxSize: number): LruMapObj<K, V> {
         } else if (collection.size >= maxSize) {
             // Since we always reinsert upon use (get or set), and since the Map iterator uses
             // insertion order, the first item it returns will be the least recently used one.
-            collection.delete(collection.keys().next().value);
+            const firstKey = collection.keys().next().value;
+
+            if (firstKey !== undefined) {
+                collection.delete(firstKey);
+            }
         }
 
         collection.set(key, value);

@@ -3,6 +3,8 @@
  * operations to child modules, but having a central entry point makes the architecture cleaner
  * - at least until we have implemented all of them. Some of them are placeholders for the future.
  */
+import {onChumStart, onChumEnd} from './chum-sync.js';
+import {createError} from './errors.js';
 import type {
     BLOB,
     CLOB,
@@ -15,7 +17,6 @@ import type {AccessibleObject} from './util/determine-accessible-hashes.js';
 import {determineAccessibleHashes} from './util/determine-accessible-hashes.js';
 import {determineChildren, determineChildrenForIdObject} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
-import {getOrCreate} from './util/map.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
 type AccessibleEntry = Set<SHA256Hash<HashTypes> | SHA256IdHash>;
@@ -23,6 +24,33 @@ type AccessibleEntry = Set<SHA256Hash<HashTypes> | SHA256IdHash>;
 // For each Person(Id):
 // Map of root-[ID-]hash => Array<ID|OBJ|VERSION_HEAD|BLOB|CLOB>
 const ACCESSIBLE: Map<SHA256IdHash<Person>, AccessibleEntry> = new Map();
+
+// There can be more than one Chum at a time for any given Person-ID.
+const ChumCount: Map<SHA256IdHash<Person>, number> = new Map();
+
+export function initAccessManager(): void {
+    onChumStart.addListener(chumOpts => {
+        const cnt = ChumCount.get(chumOpts.remotePersonId) ?? 0;
+
+        if (cnt === 0) {
+            ChumCount.set(chumOpts.remotePersonId, 1);
+            ACCESSIBLE.set(chumOpts.remotePersonId, new Set());
+        } else {
+            ChumCount.set(chumOpts.remotePersonId, cnt + 1);
+        }
+    });
+
+    onChumEnd.addListener(chumOpts => {
+        const cnt = ChumCount.get(chumOpts.remotePersonId) ?? 0;
+
+        if (cnt === 1) {
+            ChumCount.delete(chumOpts.remotePersonId);
+            ACCESSIBLE.delete(chumOpts.remotePersonId);
+        } else {
+            ChumCount.set(chumOpts.remotePersonId, cnt - 1);
+        }
+    });
+}
 
 /**
  * Get a list of accessible root hashes for a specific person.
@@ -34,21 +62,28 @@ export async function getAccessibleRootHashes(
     personId: SHA256IdHash<Person>
 ): Promise<AccessibleObject[]> {
     const result = await determineAccessibleHashes(personId);
-    const rootsMap = getOrCreate(ACCESSIBLE, personId, new Set());
+    const accessibleSet = ACCESSIBLE.get(personId);
+
+    if (accessibleSet === undefined) {
+        // This should have been put into the Map onChumStart. It should not be possible to end
+        // up here.
+        throw createError('AM-GARH1', {personId});
+    }
+
     result.forEach(r => {
         switch (r.type) {
             case 'id':
-                rootsMap.add(r.idHash);
+                accessibleSet.add(r.idHash);
                 break;
             case 'unversioned':
-                rootsMap.add(r.hash);
+                accessibleSet.add(r.hash);
                 break;
             case 'versioned':
-                rootsMap.add(r.idHash);
-                rootsMap.add(r.hash);
+                accessibleSet.add(r.idHash);
+                accessibleSet.add(r.hash);
                 break;
             case 'version_head':
-                rootsMap.add(r.head);
+                accessibleSet.add(r.head);
                 break;
         }
     });
@@ -110,8 +145,6 @@ export async function getChildrenForIdObject(
 /**
  * Check if a hash / object is accessible by a specific person.
  *
- * TODO: Impelement me - wihout implementation everybody can access everything.
- *
  * @param {SHA256IdHash<Person>} personId
  * @param {SHA256Hash<OneObjectTypes | BLOB | CLOB>} hash
  * @returns {Promise<boolean>}
@@ -132,15 +165,13 @@ export async function isAccessibleBy(
 /**
  * Check if an id-hash / id-object is accessible by a specific person.
  *
- * TODO: Impelement me - wihout implementation everybody can access everything.
- *
  * @param {SHA256IdHash<Person>} personId
- * @param {SHA256Hash<OneObjectTypes | BLOB | CLOB>} hash
+ * @param {SHA256IdHash<OneObjectTypes | BLOB | CLOB>} idHash
  * @returns {Promise<boolean>}
  */
 export async function isIdAccessibleBy(
     personId: SHA256IdHash<Person>,
-    hash: SHA256IdHash<OneVersionedObjectTypes>
+    idHash: SHA256IdHash<OneVersionedObjectTypes>
 ): Promise<boolean> {
     const accessibleHashes = ACCESSIBLE.get(personId);
 
@@ -148,5 +179,5 @@ export async function isIdAccessibleBy(
         return false;
     }
 
-    return accessibleHashes.has(hash);
+    return accessibleHashes.has(idHash);
 }

@@ -45,6 +45,7 @@ import {isString} from '../../util/type-checks-basic.js';
 import type {SHA256Hash} from '../../util/type-checks.js';
 import {deleteFile} from './storage-base-delete-file.js';
 import {getStorageDirForFileType, normalizeFilename} from './storage-base.js';
+import {getArrayBuffer} from '../../util/buffer.js';
 
 /**
  * Promisified version of node.js file rename method. This "rename" refuses to replace an
@@ -181,7 +182,8 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
     const stream = createReadStream(join(normalizeFilename(hash)), {encoding});
 
     const streamTracker = createTrackingPromise<void>();
-    const onDataEvents = createEventSource<E extends undefined ? ArrayBuffer : string>();
+    const onDataEvents =
+        createEventSource<E extends undefined ? ArrayBufferLike | Uint8Array : string>();
 
     // Stream starts in the next event loop iteration as soon as the first (and only) event
     // handler is subscribed
@@ -204,10 +206,12 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
         if (encoding === undefined) {
             // Our normalized simple stream API promises an ArrayBuffer object
             // https://nodejs.org/dist/latest-v8.x/docs/api/buffer.html#buffer_buf_buffer
-            stream.on('data', (data: Buffer) => {
+            stream.on('data', (data: Buffer | string) => {
                 // The last chunk does not use the full buffer size. slice()
                 // creates a copy, that's why we only do this when necessary.
-                if (data.byteOffset !== 0 || data.byteLength < data.buffer.byteLength) {
+                if (isString(data)) {
+                    onDataEvents.dispatch(data as any);
+                } else if (data.byteOffset !== 0 || data.byteLength < data.buffer.byteLength) {
                     onDataEvents.dispatch(
                         data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as any
                     );
@@ -216,7 +220,13 @@ export function createFileReadStream<E extends undefined | 'base64' | 'utf8'>(
                 }
             });
         } else {
-            stream.on('data', (data: string) => onDataEvents.dispatch(data as any));
+            stream.on('data', (data: string | Buffer) => {
+                if (isString(data)) {
+                    onDataEvents.dispatch(data as any);
+                } else {
+                    onDataEvents.dispatch(data.toString(encoding) as any);
+                }
+            });
         }
 
         stream.resume();
@@ -346,7 +356,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
             .catch(_ => undefined);
     });
 
-    function writeFn(data: string | ArrayBuffer): void {
+    function writeFn(data: string | ArrayBufferLike | Uint8Array): void {
         let buf: Buffer;
 
         if (isString(data)) {
@@ -363,7 +373,7 @@ export function createFileWriteStream<E extends undefined | 'base64' | 'utf8'>(
                 return streamTracker.reject(createError('SST-CW3', {encoding}));
             }
 
-            buf = Buffer.from(data);
+            buf = Buffer.from(getArrayBuffer(data));
         }
 
         cryptoHashObj.update(buf);

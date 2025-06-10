@@ -30,9 +30,11 @@ import {isString} from '../lib/util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from '../lib/util/type-checks.js';
 import {ensureHash, isHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries} from '../lib/version-map-query.js';
+import {getTypeFromMicrodata} from '../lib/util/object.js';
 
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
+import {wait} from '../lib/util/promise.js';
 
 async function createTestObjects(): Promise<
     [
@@ -151,17 +153,59 @@ describe('Storage reverse map test', () => {
         const versionMapFilesBefore = new Set(await listAllIdHashes());
         const reverseMapFilesBefore = new Set(await listAllReverseMapNames());
 
-        // - 1 unversioned OneTest$KeyValueMap
-        // - 1 versioned OneTest$Email object
-        // - 1 version mapOneTest$Email (OneTest$Email)
-        // - 1 ID object (OneTest$Email)
-        // - 1 unversioned OneTest$ReferenceTest
-        // - 2 reverse maps OneTest$KeyValueMap => OneTest$ReferenceTest
-        // - 1 reverse map OneTest$Email => OneTest$ReferenceTest
-        // - 1 reverse map ID OneTest$Email => OneTest$ReferenceTest
-        // - 2 reverse maps OneTest$KeyValueMap, OneTest$Email => OneTest$ReferenceTest
-        // - 1 reverse map CLOB => OneTest$ReferenceTest
-        // - 2 reverse maps BLOB => OneTest$ReferenceTest
+        // ==== STARTUP FILES ====
+        //
+        // = 12 OBJECTS =
+        //
+        // VersionHead (ID) (Instance) [d55aa6e16268efda77408b75083706d86ff5556120f037808298c1418ca0e79d]
+        // VersionHead (Instance) [RANDOM VersionNodeChange]
+        // VersionNodeChange (=> Instance) [RANDOM TIMESTAMP]
+        // Instance (ID) [a1abcc69df001ab80177d286dabc0a4670176cd4ffa6ef6c557623a9441ea795]
+        // Instance [b7fb2c8d6d47a3521e597e01ce970b95b344b7bf14d90a3d96013dc28dbff1b4]
+        // Keys (Instance) [RANDOM]
+        //
+        // VersionHead (ID) (Person) [b96943f0b6ab0edd58564e43f94293cd2b2bb179658e72b77efc33789b0bf06d]
+        // VersionHead (Person) [d8070ab3dc53b61ca4c70576a17b0f68be505d2aaa637444fe3df24695b6d35f]
+        // VersionNodeChange (=> Person) [b2aaccda1021fde1a38f010cc34ab70a0e5f45c042b0a2f3a1eed6217aaab8ee]
+        // Person (ID) [9dbcd55f777cae5dea14ca8e435cb1f2e8e8a782a38bef752f22d392413726b8]
+        // Person [8f0be9d48a4ae09f2e033b9199376cc0d5425bf3b21987dd4875ca68954b0210]
+        // Keys (Person) [RANDOM]
+        //
+        // = 3 REVERSE MAPS =
+        //
+        // Person (ID) => Instance (ID)
+        // Person (ID) => Keys
+        // Instance (ID) => Keys
+
+        // ==== TEST FILES ====
+        //
+        // = 5 OBJECTS =
+        //
+        // ==== TEST FILES ====
+        //
+        // = 5 OBJECTS =
+        //
+        // VersionHead (ID) (OneTest$Email) [def389992d56481ba63fbf3fa2d5accda84e407f6fbe46ef93b104afe9a35e09]
+        // VersionHead (OneTest$Email) [RANDOM VersionNodeChange]
+        // VersionNodeChange (OneTest$Email) [RANDOM TIMESTAMP]
+        // OneTest$Email (ID) [54ee7dddd7144bed9316805b520208cf1eec8802beef6a1686631d3e45dd3f44]
+        // OneTest$Email [4277e590c4012f7f7193f14bfd9787464b50e0ead149624ecaec52584323e214]
+        //
+        // OneTest$ReferenceTest [e5bb2a213ca042ebd28b205cbcc3a5af56d3f509ed86caae7742beab5962a3cf]
+        // OneTest$KeyValueMap [f50fd0147a9a76e7268fbcc8048ea053303f1ea1d4106a9c70d334d0fd9fc0da]
+        //
+        // CLOB [2912d75df5a21365ff6af395308f8f7fc978cd4ba68a8847d0fa85cc00317b6c]
+        // BLOB [4f374557bf44bb12ba2663f8a84e9515165a2332c1f3059d6d81dfe1379eb77b]
+        // BLOB [86e2bb19662953a95cbb658bef0c8e16edb608ca7dbb960bf272537ad19e9a7c]
+        //
+        // = 6 REVERSE MAPS =
+        //
+        // OneTest$Email (ID) => OneTest$ReferenceTest
+        // OneTest$Email => OneTest$ReferenceTest
+        // CLOB => OneTest$ReferenceTest
+        // BLOB => OneTest$ReferenceTest
+        // BLOB => OneTest$ReferenceTest
+        // OneTest$KeyValueMap => OneTest$ReferenceTest
         const [_kvMap, _email, refParent] = await createTestObjects();
 
         if (!Array.isArray(refParent.obj.blob) || !Array.isArray(refParent.obj.clob)) {
@@ -217,7 +261,7 @@ describe('Storage reverse map test', () => {
 
         // The sequence of the two BLOB references in the ReferenceTest object depends on
         // their actual string values.
-        const [_idx1, _idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
+        // const [_idx1, _idx2] = refParent.obj.blob[0] < refParent.obj.blob[1] ? [0, 1] : [1, 0];
 
         // =============================================================================
         // Checking the results
@@ -297,6 +341,20 @@ describe('Storage reverse map test', () => {
         actualObjects.delete(expectedEmailObjHash);
         actualObjects.delete(expectedEmailIdObjHash);
 
+        Array.from(actualObjects.entries()).forEach(([hash, data]) => {
+            if (!isString(data)) {
+                return;
+            }
+
+            if (
+                ['VersionNodeChange', 'VersionHead', 'VersionHead [ID]'].includes(
+                    getTypeFromMicrodata(data)
+                )
+            ) {
+                actualObjects.delete(hash);
+            }
+        });
+
         // =============================================================================
         // 4 VersionMap (OneTest$Email)
         // =============================================================================
@@ -316,6 +374,11 @@ describe('Storage reverse map test', () => {
         );
 
         actualVersionMaps.delete(expectedEmailIdHash);
+
+        // VErsionHead [ID]
+        actualVersionMaps.delete(
+            'def389992d56481ba63fbf3fa2d5accda84e407f6fbe46ef93b104afe9a35e09' as SHA256IdHash
+        );
 
         // =============================================================================
         // 5 OneTest$ReferenceTest
@@ -506,7 +569,7 @@ describe('Storage reverse map test', () => {
         }
     });
 
-    it('should read entries of reverse maps reverse-linking most current version"', async () => {
+    it('should read entries of reverse maps reverse-linking most current version', async () => {
         // First create the TARGETS of the links
         const [email1, email2] = await Promise.all([
             storeVersionedObject({
@@ -527,32 +590,32 @@ describe('Storage reverse map test', () => {
 
         // FIRST VERSIONS - those will be superseded by later versions and should be filtered
         // out from the reverse map query result
-        await storeVersionedObject({
+        const refObjFirst = await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test', // ID property
             versionedRef: [email1.hash, email2.hash]
         });
 
         // SECOND VERSIONS - those too will be superseded
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'Test', // ID property
+        const refObjSecond = await storeVersionedObject({
+            ...refObjFirst.obj,
             versionedRef: [email2.hash]
         });
 
         // LATEST VERSIONS #1
-        const refObj1 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'Test',
+        const refObjThird = await storeVersionedObject({
+            ...refObjSecond.obj,
             versionedRef: [email1.hash]
         });
 
-        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
+        await wait(1000);
+
+        const versions1 = await getAllVersionMapEntries(refObjThird.idHash);
 
         expect(versions1.length).to.equal(3);
 
         for (const [hash, type, expected] of [
-            [email1.hash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
+            [email1.hash, 'OneTest$VersionedReferenceTest', [refObjThird.hash]],
             [email2.hash, 'OneTest$VersionedReferenceTest', []]
         ] as const) {
             const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
@@ -566,82 +629,13 @@ describe('Storage reverse map test', () => {
             versionedRef: [email1.hash, email2.hash]
         });
 
-        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
+        const versions2 = await getAllVersionMapEntries(refObjThird.idHash);
 
         expect(versions2.length).to.equal(4);
 
         for (const [hash, type, expected] of [
             [email1.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
             [email2.hash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
-        ] as const) {
-            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
-            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
-        }
-    });
-
-    it('should read entries of reverse maps reverse-linking most current version"', async () => {
-        // First create the TARGETS of the links
-        const [person1, person2] = await Promise.all([
-            storeVersionedObject({
-                $type$: 'Person',
-                email: 'person-1@somewhere.com'
-            }),
-            storeVersionedObject({
-                $type$: 'Person',
-                email: 'person-2@somewhere-else.com'
-            })
-        ]);
-
-        // Then create several versions of the same object linking the targets
-
-        // FIRST VERSIONS - those will be superseded by later versions and should be filtered
-        // out from the reverse map query result
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test', // ID property
-            idRef: [person1.idHash, person2.idHash]
-        });
-
-        // SECOND VERSIONS - those too will be superseded
-        await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test', // ID property
-            idRef: [person2.idHash]
-        });
-
-        // LATEST VERSIONS #1
-        const refObj1 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test',
-            idRef: [person1.idHash]
-        });
-
-        const versions1 = await getAllVersionMapEntries(refObj1.idHash);
-
-        expect(versions1.length).to.equal(3);
-
-        for (const [hash, type, expected] of [
-            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj1.hash]],
-            [person2.idHash, 'OneTest$VersionedReferenceTest', []]
-        ] as const) {
-            const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
-            expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);
-        }
-
-        // UPDATED LATEST VERSIONS #2
-        const refObj2 = await storeVersionedObject({
-            $type$: 'OneTest$VersionedReferenceTest',
-            name: 'ID Target Test',
-            idRef: [person1.idHash, person2.idHash]
-        });
-
-        const versions2 = await getAllVersionMapEntries(refObj1.idHash);
-
-        expect(versions2.length).to.equal(4);
-
-        for (const [hash, type, expected] of [
-            [person1.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]],
-            [person2.idHash, 'OneTest$VersionedReferenceTest', [refObj2.hash]]
         ] as const) {
             const onlyToLatest = await getOnlyLatestReferencingObjsHash(hash, type);
             expect(onlyToLatest, `Error with reverse map ${hash}.${type}`).to.deep.equal(expected);

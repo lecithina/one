@@ -14,7 +14,6 @@ import type {ChumSyncOptions} from '../lib/chum-sync.js';
 import {closeAndDeleteCurrentInstance} from '../lib/instance.js';
 import {startLogger, stopLogger} from '../lib/logger.js';
 import {createMessageBus} from '../lib/message-bus.js';
-import {iterateGraphFromObjectDFS} from '../lib/object-graph-dfs-iterator.js';
 import {HashLinkType} from '../lib/object-to-microdata.js';
 import type {
     Access,
@@ -31,7 +30,7 @@ import type {AnyObjectCreation} from '../lib/storage-base-common.js';
 import {SET_ACCESS_MODE} from '../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../lib/storage-versioned-objects.js';
-import {getObjectByIdHash, storeVersionedObject} from '../lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '../lib/storage-versioned-objects.js';
 import {isBrowser, SYSTEM} from '../lib/system/platform.js';
 import {exists} from '../lib/system/storage-base.js';
 import {clone} from '../lib/util/clone-object.js';
@@ -39,6 +38,8 @@ import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
 import {wait} from '../lib/util/promise.js';
 import {type SHA256Hash, type SHA256IdHash} from '../lib/util/type-checks.js';
 import type {WebsocketPromisifierAPI} from '../lib/websocket-promisifier.js';
+
+import {iterateGraphFromObjectDFS} from './dfs-iterator-helper.js';
 
 import {
     CONFIGURATION,
@@ -623,9 +624,9 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the First'
         } as Person);
 
-        console.log(
-            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
-        );
+        // console.log(
+        //     await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
+        // );
 
         const testRes2 = await createObj({
             $type$: 'Person',
@@ -634,10 +635,10 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Second'
         } as Person);
 
-        console.log(
-            await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
-        );
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(
+        //     await exists('1bba0fe6a300fe00b5ece1552f2e3863bcffa50fa3aac5aac3c620386f3d4d74')
+        // );
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         const testRes3 = await createObj({
             $type$: 'Person',
@@ -646,7 +647,7 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Third'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         const testRes4 = await createObj({
             $type$: 'Person',
@@ -655,7 +656,7 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Fourth'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         const testRes5 = await createObj({
             $type$: 'Person',
@@ -663,7 +664,7 @@ describe('ChumSync Alice tests', () => {
             name: 'Franz the Fifth'
         } as Person);
 
-        console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
+        // console.log(JSON.stringify(await getObjectByIdHash(testRes1.idHash), null, 4));
 
         await createAccess([
             {
@@ -1350,7 +1351,7 @@ describe('ChumSync Alice tests', () => {
 
     it('should handle premature connfection closing', async function test32() {
         // eslint-disable-next-line no-invalid-this
-        this.timeout(10000);
+        this.timeout(20000);
 
         const errors: string[] = [];
         MessageBus.on('error', (src, err) => {

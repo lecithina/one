@@ -35,7 +35,7 @@
 export interface VersionedObjectResult<
     T extends OneVersionedObjectTypes = OneVersionedObjectTypes
 > {
-    readonly obj: T;
+    readonly obj: T & {$versionHash$?: SHA256Hash<VersionNode>};
     hash: SHA256Hash<T>;
     idHash: SHA256IdHash<T>;
     status: FileCreationStatus;
@@ -88,7 +88,6 @@ import {cloneOneObject} from './util/clone-one-object.js';
 import {mergeObjects} from './crdts/merge-objects.js';
 import {logCall} from './util/object-io-statistics.js';
 import {calculateIdHashOfObj} from './util/object.js';
-import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
@@ -98,35 +97,14 @@ import {createVersionMapOrAppendEntry} from './version-map-updater.js';
 
 const MessageBus = createMessageBus('storage-versioned-object');
 
-/**
- * Exported for plan-existing-result.js to be able to send events about previously created
- * objects. Depending on the version map update policy those may still lead to actual storage
- * state changes, and depending on the application's use of those events even no storage state
- * change, just the fact that the object was to be created (even if it already exists), may lead
- * to state application changes.
- * @private
- * @type {EventSource<VersionedObjectResult>}
- */
-export const versionedObjEvent: OneEventSource<VersionedObjectResult> = createEventSource();
+const versionedObjEvent = createEventSource<VersionedObjectResult>();
 
-/**
- * @static
- * @type {EventSourceConsumer<VersionedObjectResult>}
- */
-export const onVersionedObj: OneEventSourceConsumer<VersionedObjectResult> =
-    versionedObjEvent.consumer;
+export const onVersionedObj = versionedObjEvent.consumer;
 
-/**
- * This event triggers on newly stored id-objects.
- * @type {OneEventSource<VersionedObjectResult<OneVersionedObjectTypes>>}
- */
-export const idObjEvent: OneEventSource<IdFileCreation> = createEventSource();
+/** @internal */
+export const idObjEvent = createEventSource<IdFileCreation>();
 
-/**
- * @static
- * @type {OneEventSourceConsumer<VersionedObjectResult>}
- */
-export const onIdObj: OneEventSourceConsumer<IdFileCreation> = idObjEvent.consumer;
+export const onIdObj = idObjEvent.consumer;
 
 /**
  * @static
@@ -192,6 +170,7 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
  *   4 Create a new version map.
  * END
  *
+ * @internal
  * @static
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
@@ -266,41 +245,6 @@ export async function storeVersionedObjectNoMerge<T extends OneVersionedObjectTy
     return storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
 }
 
-export async function storeVersionedObjectWithMicrodata<T extends OneVersionedObjectTypes>(
-    obj: T,
-    microdata: string,
-    hash: SHA256Hash<T>,
-    zeroTimestamp = false
-): Promise<VersionedObjectResult<T>> {
-    const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
-
-    // Should be removed when VersionHead becomes an unversioned object
-    // This is just to avoid weird errors when e.g. the exploder finds a VersionHead object
-    if (dataResult.obj.$type$ === 'VersionHead') {
-        MessageBus.send('alert', 'Some code saves a VersionHead via the storeVersionedObject');
-        return dataResult;
-    }
-
-    const nodeResult = await storeUnversionedObject({
-        $type$: 'VersionNodeChange',
-        node: obj.$versionHash$,
-        data: dataResult.hash,
-        creationTime: zeroTimestamp ? 0 : dataResult.timestamp || Date.now(),
-        depth: obj.$versionHash$ ? (await getObject(obj.$versionHash$)).depth + 1 : 0
-    });
-
-    const versionHeadResult = await storeVersionedObjectNoMerge({
-        $type$: 'VersionHead',
-        idHash: dataResult.idHash,
-        node: nodeResult.hash
-    });
-
-    return mergeVersionWithCurrent(
-        versionHeadResult,
-        dataResult as VersionedObjectResult<Exclude<OneVersionedObjectTypes, VersionHead>>
-    ) as Promise<VersionedObjectResult<T>>;
-}
-
 /**
  * Object writing policy:
  * a) If the exact same object already exists do nothing, just return the hash of the object.
@@ -338,19 +282,41 @@ export async function storeVersionedObjectWithMicrodata<T extends OneVersionedOb
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
     obj: T,
     zeroTimestamp = false
-): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>> {
+): Promise<VersionedObjectResult<T>> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
     }
 
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
-    return storeVersionedObjectWithMicrodata(
-        obj,
-        microdata,
-        hash,
-        zeroTimestamp
-    ) as unknown as Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T['$type$']]>>;
+
+    const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
+
+    // Should be removed when VersionHead becomes an unversioned object
+    // This is just to avoid weird errors when e.g. the exploder finds a VersionHead object
+    if (dataResult.obj.$type$ === 'VersionHead') {
+        MessageBus.send('alert', 'Some code saves a VersionHead via the storeVersionedObject');
+        return dataResult;
+    }
+
+    const nodeResult = await storeUnversionedObject({
+        $type$: 'VersionNodeChange',
+        node: obj.$versionHash$,
+        data: dataResult.hash,
+        creationTime: zeroTimestamp ? 0 : dataResult.timestamp || Date.now(),
+        depth: obj.$versionHash$ ? (await getObject(obj.$versionHash$)).depth + 1 : 0
+    });
+
+    const versionHeadResult = await storeVersionedObjectNoMerge({
+        $type$: 'VersionHead',
+        idHash: dataResult.idHash,
+        node: nodeResult.hash
+    });
+
+    return mergeVersionWithCurrent(
+        versionHeadResult,
+        dataResult as VersionedObjectResult<Exclude<OneVersionedObjectTypes, VersionHead>>
+    ) as Promise<VersionedObjectResult<T>>;
 }
 
 // OVERLOADED DEFINITIONS for this function's different parameter options
@@ -457,47 +423,20 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneId
     >;
 }
 
-// ######## Merge algorithm - exported because used by chum ########
-
-/**
- * Merge the passed version head into the current version.
- *
- * This is used by the chum that just receives version heads.
- *
- * @param {VersionedObjectResult<VersionHead>} mergeHeadResult
- * @returns {Promise<void>}
- */
-export async function mergeVersionHeadWithCurrent(
-    mergeHeadResult: VersionedObjectResult<VersionHead>
-): Promise<void> {
-    const mergeHead = mergeHeadResult.obj;
-    const mergeHeadNode = await getObject(mergeHead.node);
-    const data = await getObject(mergeHeadNode.data);
-
-    if (data.$type$ === 'VersionHead') {
-        throw createError('SVO-MVHWC1', {$headHash: mergeHeadResult.hash});
-    }
-
-    await mergeVersionWithCurrent(mergeHeadResult, {
-        obj: data,
-        idHash: mergeHead.idHash as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>,
-        hash: mergeHeadNode.data as SHA256Hash<Exclude<OneVersionedObjectTypes, VersionHead>>,
-        status: CREATION_STATUS.EXISTS,
-        timestamp: mergeHeadResult.timestamp
-    });
-}
-
 /**
  * Merge a new version into the current storage
  *
  * This is used if you already have the head and the data loaded. If not use the
  * mergeVersionHeadWithCurrent function.
  *
+ * @internal
  * @param {VersionedObjectResult<VersionHead>} mergeHeadResult - Head to merge
  * @param {VersionedObjectResult<T>} mergeDataResult - Data to merge
  * @returns {Promise<void>}
  */
-async function mergeVersionWithCurrent<T extends Exclude<OneVersionedObjectTypes, VersionHead>>(
+export async function mergeVersionWithCurrent<
+    T extends Exclude<OneVersionedObjectTypes, VersionHead>
+>(
     mergeHeadResult: VersionedObjectResult<VersionHead>,
     mergeDataResult: VersionedObjectResult<T>
 ): Promise<VersionedObjectResult<T>> {
@@ -678,6 +617,31 @@ async function setCurrentVersion<T extends OneVersionedObjectTypes>(
 }
 
 /**
+ * Get the current head pointer for a versioned object by the version head id.
+ *
+ * Note: We should not use the version map (old construct) but use a simple string in a file
+ * like the git references (e.g. master)
+ * We keep the version maps for now, because some code still relies on them.
+ *
+ * @internal
+ * @param {SHA256IdHash<VersionHead>} headIdHash
+ * @returns {Promise<VersionedObjectResult<VersionHead>>}
+ */
+async function getCurrentVersionHeadByHeadId(
+    headIdHash: SHA256IdHash<VersionHead>
+): Promise<VersionedObjectResult<VersionHead>> {
+    const headHash = await getNthVersionMapHash(headIdHash);
+
+    return {
+        obj: await getObject(headHash),
+        hash: headHash,
+        idHash: headIdHash,
+        status: 'exists',
+        timestamp: 0
+    };
+}
+
+/**
  * Get the current version of an object.
  *
  * This can also be used to query the current VersionHead as long as it is a versioned object.
@@ -749,28 +713,4 @@ export async function getCurrentVersionHeadByDataId<
     });
 
     return getCurrentVersionHeadByHeadId(headIdHash);
-}
-
-/**
- * Get the current head pointer for a versioned object by the version head id.
- *
- * Note: We should not use the version map (old construct) but use a simple string in a file
- * like the git references (e.g. master)
- * We keep the version maps for now, because some code still relies on them.
- *
- * @param {SHA256IdHash<VersionHead>} headIdHash
- * @returns {Promise<VersionedObjectResult<VersionHead>>}
- */
-export async function getCurrentVersionHeadByHeadId(
-    headIdHash: SHA256IdHash<VersionHead>
-): Promise<VersionedObjectResult<VersionHead>> {
-    const headHash = await getNthVersionMapHash(headIdHash);
-
-    return {
-        obj: await getObject(headHash),
-        hash: headHash,
-        idHash: headIdHash,
-        status: 'exists',
-        timestamp: 0
-    };
 }

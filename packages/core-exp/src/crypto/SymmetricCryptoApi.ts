@@ -26,43 +26,43 @@ export class SymmetricCryptoApi {
     /**
      * Same as encryption.ts:symmetricEncrypt
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @param {Nonce} nonce
      * @returns {Uint8Array}
      */
-    encrypt(data: Uint8Array, nonce: Nonce): Uint8Array {
+    encrypt(data: Uint8Array | ArrayBufferLike, nonce: Nonce): Uint8Array {
         return symmetricEncrypt(data, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricEncryptAndEmbedNonce
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @param {Nonce} nonce
      * @returns {Uint8Array}
      */
-    encryptAndEmbedNonce(data: Uint8Array, nonce?: Nonce): Uint8Array {
+    encryptAndEmbedNonce(data: Uint8Array | ArrayBufferLike, nonce?: Nonce): Uint8Array {
         return symmetricEncryptAndEmbedNonce(data, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricDecrypt
      *
-     * @param {Uint8Array} cypher
+     * @param {Uint8Array | ArrayBufferLike} cypher
      * @param {Nonce} nonce
      * @returns {Uint8Array}
      */
-    decrypt(cypher: Uint8Array, nonce: Nonce): Uint8Array {
+    decrypt(cypher: Uint8Array | ArrayBufferLike, nonce: Nonce): Uint8Array {
         return symmetricDecrypt(cypher, this.#symmetricKey, nonce);
     }
 
     /**
      * Same as encryption.ts:symmetricDecryptAndRemoveNonce
      *
-     * @param {Uint8Array} cypherAndNonce
+     * @param {Uint8Array | ArrayBufferLike} cypherAndNonce
      * @returns {Uint8Array}
      */
-    decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array): Uint8Array {
+    decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array | ArrayBufferLike): Uint8Array {
         return symmetricDecryptWithEmbeddedNonce(cypherAndNonce, this.#symmetricKey);
     }
 }
