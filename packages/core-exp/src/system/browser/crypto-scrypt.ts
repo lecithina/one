@@ -11,13 +11,14 @@
  */
 
 import {scrypt as scryptJs} from 'scrypt-js';
+import {getUint8Array} from '../../util/buffer.js';
 
 /**
  * Uses https://github.com/ricmoo/scrypt-js
  * @internal
  * @static
- * @param {Uint8Array} password
- * @param {Uint8Array} salt
+ * @param {Uint8Array | ArrayBufferLike} password
+ * @param {Uint8Array | ArrayBufferLike} salt
  * @param {number} [N=1024]
  * @param {number} [r=8]
  * @param {number} [p=1]
@@ -29,15 +30,15 @@ import {scrypt as scryptJs} from 'scrypt-js';
  * @returns {Promise<Uint8Array>}
  */
 export async function scrypt(
-    password: Uint8Array,
-    salt: Uint8Array,
+    password: Uint8Array | ArrayBufferLike,
+    salt: Uint8Array | ArrayBufferLike,
     N: number = 1024,
     r: number = 8,
     p: number = 1,
     dkLen: number = 32,
     progressCb?: (progress: number) => void
 ): Promise<Uint8Array> {
-    return await scryptJs(password, salt, N, r, p, dkLen, progressCb);
+    return scryptJs(getUint8Array(password), getUint8Array(salt), N, r, p, dkLen, progressCb);
 }
 
 /**
@@ -45,15 +46,15 @@ export async function scrypt(
  * @static
  * @param {string} secret - The string will be
  * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize|normalized}.
- * @param {Uint8Array} salt
+ * @param {Uint8Array | ArrayBufferLike} salt
  * @param {number} [len=32]
  * @returns {Promise<Uint8Array>}
  */
 export async function deriveBinaryKey(
     secret: string,
-    salt: Uint8Array,
+    salt: Uint8Array | ArrayBufferLike,
     len = 32
 ): Promise<Uint8Array> {
     const encoder = new TextEncoder();
-    return await scrypt(encoder.encode(secret.normalize('NFKC')), salt, 1024, 8, 1, len);
+    return scrypt(encoder.encode(secret.normalize('NFKC')), getUint8Array(salt), 1024, 8, 1, len);
 }

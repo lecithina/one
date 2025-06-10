@@ -51,7 +51,6 @@ import {setIdHash} from './storage-id-hash-cache.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {readUTF8TextFile, writeUTF8TextFile} from './system/storage-base.js';
 import {logCall} from './util/object-io-statistics.js';
-import type {OneEventSource, OneEventSourceConsumer} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
 import type {SHA256Hash} from './util/type-checks.js';
 
@@ -64,14 +63,9 @@ import type {SHA256Hash} from './util/type-checks.js';
  * @private
  * @type {OneEventSource<UnversionedObjectResult>}
  */
-export const unversionedObjEvent: OneEventSource<UnversionedObjectResult> = createEventSource();
+export const unversionedObjEvent = createEventSource<UnversionedObjectResult>();
 
-/**
- * @static
- * @type {OneEventSourceConsumer<UnversionedObjectResult>}
- */
-export const onUnversionedObj: OneEventSourceConsumer<UnversionedObjectResult> =
-    unversionedObjEvent.consumer;
+export const onUnversionedObj = unversionedObjEvent.consumer;
 
 /**
  * Converts the input object to microdata (string) and then calls storeUTF8Clob()

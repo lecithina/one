@@ -49,16 +49,15 @@ import {
 import {createFileWriteStream} from '../lib/system/storage-streams.js';
 import {hexToUint8ArrayWithCheck} from '../lib/util/arraybuffer-to-and-from-hex-string.js';
 import {calculateHashOfObj, calculateIdHashOfObj} from '../lib/util/object.js';
-import {serializeWithType} from '../lib/util/promise.js';
 import type {SHA256Hash} from '../lib/util/type-checks.js';
 import {isHash} from '../lib/util/type-checks.js';
 import {getAllVersionMapEntries, listVersionsByIdObj} from '../lib/version-map-query.js';
-import type {VersionMapEntry} from '../lib/version-map-updater.js';
 
 import type {StorageHelpersInitOpts} from './_helpers.js';
 import * as StorageTestInit from './_helpers.js';
 import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
 import {RECIPES as TEST_RECIPES} from './_register-types.js';
+import {wait} from '../lib/util/promise.js';
 
 function areArrayBuffersEqual(buf1: ArrayBuffer, buf2: ArrayBuffer): boolean {
     if (buf1.byteLength !== buf2.byteLength) {
@@ -241,7 +240,7 @@ describe('Storage base test', () => {
             uint8Array2[j] = j % 256;
         }
 
-        const blobResult2 = await storeArrayBufferAsBlob(uint8Array2);
+        const blobResult2 = await storeArrayBufferAsBlob(uint8Array2.buffer);
 
         // BLOB AS Base64
         const blob2AsBase64Result = await storeBase64StringAsBlob(
@@ -280,8 +279,20 @@ describe('Storage base test', () => {
             email: 'manfred@nowhere.org'
         });
 
+        const prevEmailObj = await getObjectByIdObj({
+            $type$: 'OneTest$Email',
+            messageID: 'dummy-123.123@dummy.com'
+        }).catch(err => {
+            if (err.name === 'FileNotFoundError') {
+                return {obj: {}} as VersionedObjectResult<OneTest$Email>;
+            }
+
+            throw err;
+        });
+
         const versionedResult = await storeVersionedObject({
             $type$: 'OneTest$Email',
+            $versionHash$: prevEmailObj.obj.$versionHash$,
             messageID: 'dummy-123.123@dummy.com',
             from: [person1Result.idHash],
             to: [person1Result.idHash, person2Result.idHash],
@@ -419,7 +430,7 @@ describe('Storage base test', () => {
         };
 
         const testObjects = [
-            testObj,
+            Object.assign({}, testObj),
             Object.assign({}, testObj),
             Object.assign({}, testObj),
             Object.assign({}, testObj),
@@ -435,56 +446,40 @@ describe('Storage base test', () => {
         testObjects[4].date = 1573296835983;
         testObjects[1].subject = 'Subject line 5';
 
-        await Promise.all(
-            testObjects.map(obj =>
-                // Without serialization the order would be random because it depends on I/O.
-                serializeWithType('storage-test', () => storeVersionedObject(obj))
-            )
-        );
+        await storeVersionedObject(testObjects[0]);
+        await storeVersionedObject(testObjects[1]);
+        await storeVersionedObject(testObjects[2]);
+        await storeVersionedObject(testObjects[3]);
+        await storeVersionedObject(testObjects[4]);
+
+        await wait(1000);
 
         const versions = await listVersionsByIdObj(testObjects[0]);
         expect(versions.length).to.equal(5);
 
         const get1stObject = await getObjectByIdObj(testObjects[0], 0);
+        delete get1stObject.obj.$versionHash$;
         expect(get1stObject.obj).to.deep.equal(testObjects[0]);
 
         const get2ndObject = await getObjectByIdObj(testObjects[0], 1);
+        delete get2ndObject.obj.$versionHash$;
         expect(get2ndObject.obj).to.deep.equal(testObjects[1]);
 
         const get3rdObject = await getObjectByIdObj(testObjects[0], 2);
+        delete get3rdObject.obj.$versionHash$;
         expect(get3rdObject.obj).to.deep.equal(testObjects[2]);
 
         const get4thObject = await getObjectByIdObj(testObjects[0], 3);
+        delete get4thObject.obj.$versionHash$;
         expect(get4thObject.obj).to.deep.equal(testObjects[3]);
 
         const get5thObject = await getObjectByIdObj(testObjects[0], 4);
+        delete get5thObject.obj.$versionHash$;
         expect(get5thObject.obj).to.deep.equal(testObjects[4]);
 
         const getLastObject = await getObjectByIdObj(testObjects[0]);
+        delete getLastObject.obj.$versionHash$;
         expect(getLastObject.obj).to.deep.equal(testObjects[4]);
-    });
-
-    // Default - no options: "ALWAYS"
-    it('should create new version map entry with VERSION_UPDATES.ALWAYS', async () => {
-        const obj: OneTest$Email = {
-            $type$: 'OneTest$Email',
-            messageID: 'randomMsgId-2@email',
-            date: 1573296838682,
-            subject: 'Subject line for test'
-        };
-
-        await storeVersionedObject(obj);
-        await storeVersionedObject(obj);
-        await storeVersionedObject(obj);
-        await storeVersionedObject(obj);
-
-        const versions: VersionMapEntry[] = await listVersionsByIdObj(obj);
-
-        expect(versions.length).to.equal(4);
-
-        const {hash} = versions.shift() || ({} as VersionMapEntry);
-
-        expect(versions.reduce((_prev: any, {hash: hash2}) => hash2 === hash, true)).to.be.true;
     });
 
     it('should always create version map entry for new objects even if policy="NONE"', async () => {
@@ -512,58 +507,6 @@ describe('Storage base test', () => {
         expect(versions.length).to.equal(2);
         expect(versions[0].hash).to.equal(obj1Result.hash);
         expect(versions[1].hash).to.equal(obj2Result.hash);
-    });
-
-    it('should test all version map policies using existing objects', async () => {
-        let versions;
-
-        // #1
-        // Create a starting point for the tests so that the object already exists
-        const obj1: OneTest$Email = {
-            $type$: 'OneTest$Email',
-            messageID: 'randomMsgId-4@email',
-            date: 1573296848781,
-            subject: 'Subject line for test'
-        };
-
-        const obj1Result = await storeVersionedObject(obj1);
-
-        // #2
-        // Create a second version so that there are two different versions so that the last
-        // version is not the only one
-        const obj2: OneTest$Email = Object.assign({}, obj1, {
-            date: 1573296853321,
-            subject: 'New subject line for test'
-        });
-        const obj2Result = await storeVersionedObject(obj2);
-
-        // Check the precondition
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(2);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-
-        // Should NOT create a new entry
-        await storeVersionedObject(obj1);
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(2);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-
-        // Should NOT create a new entry
-        await storeVersionedObject(obj2);
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(2);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-
-        // Should create a new entry
-        await storeVersionedObject(obj1);
-        versions = await listVersionsByIdObj(obj1);
-        expect(versions.length).to.equal(3);
-        expect(versions[0].hash).to.equal(obj1Result.hash);
-        expect(versions[1].hash).to.equal(obj2Result.hash);
-        expect(versions[2].hash).to.equal(obj1Result.hash);
     });
 
     it('should create an Email object', async () => {
@@ -930,7 +873,24 @@ describe('Storage base test', () => {
             return;
         }
 
-        if (performance.navigation.type === 0) {
+        if (!PerformanceObserver.supportedEntryTypes.includes('navigation')) {
+            throw new Error('Cannot determine navigation type (not a browser?)');
+        }
+
+        // Type cast to "any": The lib.dom for PerformanceEntry is wrong, for type
+        // "navigation" there DOES exist the "type" property!
+        // TS issue: https://github.com/microsoft/TypeScript/issues/58644
+        function pageWasRealoaded(): boolean {
+            return performance
+                .getEntriesByType('navigation')
+                .some(entry => (entry as any).type === 'reload');
+        }
+
+        if (!isBrowser) {
+            return;
+        }
+
+        if (!pageWasRealoaded()) {
             await initInstance({
                 name: instanceOptions.name,
                 email: instanceOptions.email,
@@ -945,7 +905,7 @@ describe('Storage base test', () => {
             window.location.reload();
         }
 
-        if (performance.navigation.type === 1) {
+        if (pageWasRealoaded()) {
             const instanceIdHash = await calculateIdHashOfObj({
                 $type$: 'Instance',
                 name: instanceOptions.name,

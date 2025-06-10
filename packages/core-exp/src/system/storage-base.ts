@@ -337,14 +337,14 @@ export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffe
 
 /**
  * Write a binary file from storage space "private". Storage encryption is ignored, the raw
- * ArrayBuffer  is written. If the file already exists the promise is rejected with an Error.
+ * ArrayBuffer or Uint8Array is written. If the file already exists the promise is rejected with an Error.
  * @param {string} filename
- * @param {ArrayBuffer} contents
+ * @param {ArrayBufferLike | Uint8Array} contents
  * @returns {Promise<void>}
  */
 export async function writePrivateBinaryRaw(
     filename: string,
-    contents: ArrayBuffer
+    contents: ArrayBufferLike | Uint8Array
 ): Promise<void> {
     ensurePlatformLoaded();
     return SB.writePrivateBinaryRaw(filename, contents);

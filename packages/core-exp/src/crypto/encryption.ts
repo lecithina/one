@@ -23,6 +23,7 @@
 import tweetnacl from 'tweetnacl';
 import {createError} from '../errors.js';
 import {deriveBinaryKey} from '../system/crypto-scrypt.js';
+import {getUint8Array} from '../util/buffer.js';
 
 export type Nonce = Uint8Array & {_: 'nonce'};
 export type Salt = Uint8Array & {_: 'salt'};
@@ -90,10 +91,10 @@ export function createRandomSalt(n: number = 16): Salt {
  * Note that we cannot really check that it is a public key, we can just check that the single
  * requirement is met - the length. If the length is right we cast it to the right type.
  *
- * @param {Uint8Array} data - The Uint8Array with the public key in it.
+ * @param {Uint8Array | ArrayBufferLike} data - The Uint8Array with the public key in it.
  * @returns {SymmetricKey}
  */
-export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
+export function ensureSymmetricKey(data: Uint8Array | ArrayBufferLike): SymmetricKey {
     if (data.byteLength !== tweetnacl.secretbox.keyLength) {
         throw createError('CYENC-ENSSYM');
     }
@@ -107,10 +108,10 @@ export function ensureSymmetricKey(data: Uint8Array): SymmetricKey {
  * Note that we cannot really check that it is a secret key, we can just check that the single
  * requirement is met - the length. If the length is right we cast it to the right type.
  *
- * @param {Uint8Array} data - The Uint8Array with the secret key in it.
+ * @param {Uint8Array | ArrayBufferLike} data - The Uint8Array with the secret key in it.
  * @returns {SecretKey}
  */
-export function ensureSecretKey(data: Uint8Array): SecretKey {
+export function ensureSecretKey(data: Uint8Array | ArrayBufferLike): SecretKey {
     if (data.byteLength !== tweetnacl.box.secretKeyLength) {
         throw createError('CYENC-ENSSEC');
     }
@@ -124,10 +125,10 @@ export function ensureSecretKey(data: Uint8Array): SecretKey {
  * Note that we cannot really check that it is a public key, we can just check that the single
  * requirement is met - the length. If the length is right we cast it to the right type.
  *
- * @param {Uint8Array} data - The Uint8Array with the public key in it.
+ * @param {Uint8Array | ArrayBufferLike} data - The Uint8Array with the public key in it.
  * @returns {PublicKey}
  */
-export function ensurePublicKey(data: Uint8Array): PublicKey {
+export function ensurePublicKey(data: Uint8Array | ArrayBufferLike): PublicKey {
     if (data.byteLength !== tweetnacl.box.publicKeyLength) {
         throw createError('CYENC-ENSPUB');
     }
@@ -141,10 +142,10 @@ export function ensurePublicKey(data: Uint8Array): PublicKey {
  * Note that we cannot really check that it is a nonce, we can just check that the single
  * requirement is met - the length. If the length is right we cast it to the right type.
  *
- * @param {Uint8Array} data - The Uint8Array with the nonce in it.
+ * @param {Uint8Array | ArrayBufferLike} data - The Uint8Array with the nonce in it.
  * @returns {Nonce}
  */
-export function ensureNonce(data: Uint8Array): Nonce {
+export function ensureNonce(data: Uint8Array | ArrayBufferLike): Nonce {
     if (data.byteLength !== tweetnacl.secretbox.nonceLength) {
         throw createError('CYENC-ENSNCE');
     }
@@ -158,10 +159,10 @@ export function ensureNonce(data: Uint8Array): Nonce {
  * Note that we cannot really check that it is a salt, we can just check that the single
  * requirement is met - the length. If the length is right we cast it to the right type.
  *
- * @param {Uint8Array} data - The Uint8Array with the nonce in it.
+ * @param {Uint8Array | ArrayBufferLike} data - The Uint8Array with the nonce in it.
  * @returns {Salt}
  */
-export function ensureSalt(data: Uint8Array): Salt {
+export function ensureSalt(data: Uint8Array | ArrayBufferLike): Salt {
     if (data.byteLength < MINIMUM_SAFE_SALT_LENGTH_IN_BYTES) {
         throw createError('CYENC-ENSSLT');
     }
@@ -204,17 +205,17 @@ export async function deriveSymmetricKeyFromSecret(
 /**
  * Encrypt data with a symmetric key.
  *
- * @param {Uint8Array} data - The data to encrypt
+ * @param {Uint8Array | ArrayBufferLike} data - The data to encrypt
  * @param {SymmetricKey} symmetricKey - The key used for encryption
  * @param {Nonce} nonce - The nonce to use for encryption
  * @returns {Uint8Array} - Encrypted data
  */
 export function symmetricEncrypt(
-    data: Uint8Array,
+    data: Uint8Array | ArrayBufferLike,
     symmetricKey: SymmetricKey,
     nonce: Nonce
 ): Uint8Array {
-    return tweetnacl.secretbox(data, nonce, symmetricKey);
+    return tweetnacl.secretbox(getUint8Array(data), nonce, symmetricKey);
 }
 
 /**
@@ -223,14 +224,14 @@ export function symmetricEncrypt(
  * Storing the nonce along the cypher has the advantage, that you don't have to remember the
  * nonce for decryption later.
  *
- * @param {Uint8Array} data - The data to encrypt
+ * @param {Uint8Array | ArrayBufferLike} data - The data to encrypt
  * @param {SymmetricKey} symmetricKey - The key used for encryption
  * @param {Nonce} nonce - The nonce to use for encryption and embedding. If not specified, then
  * create a random nonce.
  * @returns {Uint8Array} - Nonce concatenated with the cypher
  */
 export function symmetricEncryptAndEmbedNonce(
-    data: Uint8Array,
+    data: Uint8Array | ArrayBufferLike,
     symmetricKey: SymmetricKey,
     nonce: Nonce = createRandomNonce()
 ): Uint8Array {
@@ -247,7 +248,7 @@ export function symmetricEncryptAndEmbedNonce(
 /**
  * Decrypt encrypted data.
  *
- * @param {Uint8Array} cypher - The encrypted data
+ * @param {Uint8Array | ArrayBufferLike} cypher - The encrypted data
  * @param {SymmetricKey} symmetricKey - The key used for decryption (must be the same that was
  * used for decryption)
  * @param {Nonce} nonce - The same nonce for decryption (must be the same that was used for
@@ -255,11 +256,11 @@ export function symmetricEncryptAndEmbedNonce(
  * @returns {Uint8Array} - Decrypted data
  */
 export function symmetricDecrypt(
-    cypher: Uint8Array,
+    cypher: Uint8Array | ArrayBufferLike,
     symmetricKey: SymmetricKey,
     nonce: Nonce
 ): Uint8Array {
-    const data = tweetnacl.secretbox.open(cypher, nonce, symmetricKey);
+    const data = tweetnacl.secretbox.open(getUint8Array(cypher), nonce, symmetricKey);
 
     if (data === null) {
         throw createError('CYENC-SYMDEC');
@@ -273,14 +274,14 @@ export function symmetricDecrypt(
  *
  * Since the nonce is embedded in the cypher there is no need to specify it.
  *
- * @param {Uint8Array} cypherAndNonce - cypher with embedded nonce that was generated by using
+ * @param {Uint8Array | ArrayBufferLike} cypherAndNonce - cypher with embedded nonce that was generated by using
  * '[symmetric]EncryptAndEmbedNonce'
  * @param {SymmetricKey} symmetricKey - The key used for decryption (must be the same that was
  * used for decryption)
  * @returns {Uint8Array} - Decrypted data
  */
 export function symmetricDecryptWithEmbeddedNonce(
-    cypherAndNonce: Uint8Array,
+    cypherAndNonce: Uint8Array | ArrayBufferLike,
     symmetricKey: SymmetricKey
 ): Uint8Array {
     const nonce = cypherAndNonce.slice(0, tweetnacl.secretbox.nonceLength) as Nonce;
@@ -300,14 +301,14 @@ export function symmetricDecryptWithEmbeddedNonce(
  * encrypt / decrypt the same steam, because they can derive the same symmetric key, without
  * having the same secret key.
  *
- * @param {Uint8Array} data - The data to encrypt
+ * @param {Uint8Array | ArrayBufferLike} data - The data to encrypt
  * @param {SecretKey} mySecretKey - My own secret key
  * @param {PublicKey} otherPublicKey - The others public key
  * @param {Nonce} nonce - The nonce to use for encryption
  * @returns {Uint8Array} - Encrypted data
  */
 export function encrypt(
-    data: Uint8Array,
+    data: Uint8Array | ArrayBufferLike,
     mySecretKey: SecretKey,
     otherPublicKey: PublicKey,
     nonce: Nonce
@@ -322,7 +323,7 @@ export function encrypt(
  * Storing the nonce along the cypher has the advantage, that you don't have to remember the
  * nonce for decryption later.
  *
- * @param {Uint8Array} data - The data to encrypt
+ * @param {Uint8Array | ArrayBufferLike} data - The data to encrypt
  * @param {SecretKey} mySecretKey - My own secret key
  * @param {PublicKey} otherPublicKey - The others public key
  * @param {Nonce} nonce - The nonce to use for encryption and embedding. If not specified, then
@@ -330,7 +331,7 @@ export function encrypt(
  * @returns {Uint8Array} - Nonce concatenated with the cypher
  */
 export function encryptAndEmbedNonce(
-    data: Uint8Array,
+    data: Uint8Array | ArrayBufferLike,
     mySecretKey: SecretKey,
     otherPublicKey: PublicKey,
     nonce?: Nonce
@@ -342,7 +343,7 @@ export function encryptAndEmbedNonce(
 /**
  * Decrypt encrypted data.
  *
- * @param {Uint8Array} cypher - The encrypted data
+ * @param {Uint8Array | ArrayBufferLike} cypher - The encrypted data
  * @param {SecretKey} mySecretKey - My own secret key
  * @param {PublicKey} otherPublicKey - The others public key
  * @param {Nonce} nonce - The same nonce for decryption (must be the same that was used for
@@ -350,7 +351,7 @@ export function encryptAndEmbedNonce(
  * @returns {Uint8Array} - Decrypted data
  */
 export function decrypt(
-    cypher: Uint8Array,
+    cypher: Uint8Array | ArrayBufferLike,
     mySecretKey: SecretKey,
     otherPublicKey: PublicKey,
     nonce: Nonce
@@ -364,14 +365,14 @@ export function decrypt(
  *
  * Since the nonce is embedded in the cypher there is no need to specify it.
  *
- * @param {Uint8Array} cypherAndNonce - cypher with embedded nonce that was generated by using
+ * @param {Uint8Array | ArrayBufferLike} cypherAndNonce - cypher with embedded nonce that was generated by using
  * '[symmetric]EncryptAndEmbedNonce'
  * @param {SecretKey} mySecretKey - My own secret key
  * @param {PublicKey} otherPublicKey - The others public key
  * @returns {Uint8Array} - Decrypted data
  */
 export function decryptWithEmbeddedNonce(
-    cypherAndNonce: Uint8Array,
+    cypherAndNonce: Uint8Array | ArrayBufferLike,
     mySecretKey: SecretKey,
     otherPublicKey: PublicKey
 ): Uint8Array {

@@ -150,13 +150,9 @@ let enabled = false;
 // Collection of all active loggers (active means enabled, or they have data)
 const loggers = new Map<string, StatisticsLogger>();
 
-const enableChangedEvent: OneEventSource<void> = createEventSource();
+const enableChangedEvent = createEventSource<void>();
 
-/**
- * @static
- * @type {EventSourceConsumer<VersionedObjectResult>}
- */
-export const onStatisticsEnabledChanged: OneEventSourceConsumer<void> = enableChangedEvent.consumer;
+export const onStatisticsEnabledChanged = enableChangedEvent.consumer;
 
 /**
  * Logs a call.
