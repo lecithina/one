@@ -62,6 +62,7 @@ import type {
     MsgResponseStreamObject,
     MsgResponseTypes
 } from './websocket-promisifier.js';
+import {isSharedArrayBufferSupported} from './util/feature-detection.js';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 
@@ -288,19 +289,14 @@ function createRequestMsgHandler(
                     );
 
                     readStreamHandler(msg, data);
-                } else if (
-                    isObject(data) &&
+                } else if (isObject(data) &&
                     (data instanceof ArrayBuffer ||
-                        data instanceof SharedArrayBuffer ||
+                        (isSharedArrayBufferSupported() && data instanceof globalThis.SharedArrayBuffer) ||
                         ('buffer' in data &&
                             (data.buffer instanceof ArrayBuffer ||
-                                data.buffer instanceof SharedArrayBuffer)))
-                ) {
+                                (isSharedArrayBufferSupported() && data.buffer instanceof globalThis.SharedArrayBuffer))))) {
                     // Is this necessary? Try to catch what could be(come) a common developer error
-                    MessageBus.send(
-                        'error',
-                        `Binary data must be sent from a SimpleReadStream; Request: ${JSON.stringify(msg)}`
-                    );
+                    MessageBus.send('error', `Binary data must be sent from a SimpleReadStream; Request: ${JSON.stringify(msg)}`);
                     sendObj({
                         responseId: msg.requestId,
                         type: 'error',
@@ -308,7 +304,7 @@ function createRequestMsgHandler(
                             name: 'TypeError',
                             message: 'Binary data must be sent from a SimpleReadStream'
                         }
-                    } as MsgResponseErrorObject);
+                    });
                 } else {
                     sendObj({
                         responseId: msg.requestId,
