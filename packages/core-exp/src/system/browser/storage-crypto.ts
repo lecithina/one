@@ -18,6 +18,7 @@ import {isString} from '../../util/type-checks-basic.js';
 import {deriveBinaryKey} from './crypto-scrypt.js';
 import {getDbInstance} from './storage-base.js';
 import {getArrayBuffer, getUint8Array} from '../../util/buffer.js';
+import {isSharedArrayBufferSupported} from '../../util/feature-detection.js';
 
 /**
  * @private
@@ -190,13 +191,12 @@ export function decrypt(contents: ArrayBufferLike | Uint8Array): ArrayBuffer | s
         throw createError('SB-DEC1');
     }
 
-    if (
-        !(
-            contents instanceof ArrayBuffer ||
-            contents instanceof SharedArrayBuffer ||
-            contents instanceof Uint8Array
-        )
-    ) {
+    // Check if the input is a valid buffer type
+    if (!(
+        contents instanceof ArrayBuffer ||
+        (isSharedArrayBufferSupported() && contents instanceof SharedArrayBuffer) ||
+        contents instanceof Uint8Array
+    )) {
         throw createError('SB-DEC2', {type: typeof contents});
     }
 

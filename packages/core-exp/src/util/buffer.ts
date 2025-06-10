@@ -52,6 +52,8 @@ export function getArrayBufferFromBuffer(buffer: Buffer): ArrayBuffer {
 /**
  * Ensure that a Buffer is backed by an ArrayBuffer.
  * Needed for code that uses old version of typescript.
+ * If the input is a SharedArrayBuffer and the environment doesn't support it,
+ * it will be converted to a regular ArrayBuffer.
  *
  * @param {SharedArrayBuffer | ArrayBuffer | Uint8Array} buffer
  * @returns {ArrayBuffer}
@@ -65,8 +67,12 @@ export function getArrayBuffer(buffer: SharedArrayBuffer | ArrayBuffer | Uint8Ar
         return ensureUint8ArrayisArrayBuffer(buffer).buffer;
     }
 
+    // For SharedArrayBuffer, we need to copy the data to a regular ArrayBuffer
     const copy = new Uint8Array(buffer);
     const output = new ArrayBuffer(copy.length);
     new Uint8Array(output).set(copy);
     return output;
 }
+
+// Export types for TypeScript
+export type BufferTypes = SharedArrayBuffer | ArrayBuffer | Uint8Array;
