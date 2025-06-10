@@ -109,7 +109,6 @@ import {
     getApproxSize,
     initEncryption
 } from './storage-crypto.js';
-import {getArrayBuffer} from '../../util/buffer.js';
 import {isSharedArrayBufferSupported} from '../../util/feature-detection.js';
 
 let DB: undefined | IDBDatabase;
