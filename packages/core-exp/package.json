@@ -21,9 +21,9 @@
         "install": "node scripts/install.js",
         "prepare": "node scripts/prepare.js",
         "prepublishOnly": "node scripts/prepublishOnly.js",
-        "test": "npx --no-install mocha test/*-test.js --exit",
+        "test": "npx --no-install mocha test/build/*-test.js --exit",
         "make-docs": "node ./scripts/makeDocs.js",
-        "comm-server": "node ./test/_communication-server.js -b"
+        "comm-server": "node ./test/build/_communication-server.js -b"
     },
     "files": [
         "@OneObjectInterfaces.d.ts",
