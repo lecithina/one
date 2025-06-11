@@ -58,7 +58,7 @@ export interface SettingStoreApi {
  * {@link system/storage-streams.module:ts.createFileReadStream|system/storage-streams.createFileReadStream}.
  *
  * This type has a generic parameter for the encoding setting: `undefined` | 'utf8' | 'base64'.
- * Depending on the encoding the `ondData` function yields `string` or `ArrayBuffer` data.
+ * Depending on the encoding the `ondData` function yields `string` or `Buffer` or `Uint8Array` data.
  *
  * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
@@ -69,12 +69,12 @@ export interface SettingStoreApi {
  * `SimpleReadStream` object.
  * @global
  * @typedef {object} SimpleReadStream
- * @property {('base64'|'utf8')} [encoding] - `undefined` for ArrayBuffer based binary streams,
+ * @property {('base64'|'utf8')} [encoding] - `undefined` for Uint8Array based binary streams,
  * "`base64"` for string based binary streams, "`utf8"` for UTF-8 string based text streams. In
  * the ONE library context:
  * Requests for BLOBs: `undefined` (normal case) or `base64` (React Native client)
  * Requests for CLOBs and ONE objects: `utf8`
- * @property {OneEventSourceConsumer<string|ArrayBuffer>} onData - Event source property with its
+ * @property {OneEventSourceConsumer<string|ArrayBufferLike|Uint8Array>} onData - Event source property with its
  * public methods to subscribe to events
  * @property {function():void} pause - Pause the read stream; `() => void`
  * @property {function():void} resume - Resume the read stream; `() => void`
@@ -87,7 +87,7 @@ export interface SimpleReadStream<
     E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
 > {
     encoding: E;
-    onData: OneEventSourceConsumer<E extends undefined ? ArrayBuffer : string>;
+    onData: OneEventSourceConsumer<E extends undefined ? ArrayBufferLike | Uint8Array : string>;
     pause: () => void;
     resume: () => void;
     cancel: () => void;
@@ -99,7 +99,7 @@ export interface SimpleReadStream<
  * {@link system/storage-streams.module:ts.createFileWriteStream|storage-streams.createFileWriteStream}.
  *
  * This type has a generic parameter for the encoding setting: `undefined` | 'utf8' | 'base64'.
- * Depending on the encoding the `write` function expects (only) `string` or `ArrayBuffer` data.
+ * Depending on the encoding the `write` function expects (only) `string` or `Buffer` data.
  *
  * It provides a platform independent interface to streams: filesystem streams on node.js,
  * {@link https://github.com/wkh237/react-native-fetch-blob|RNFetchBlob} on React Native, and a
@@ -128,10 +128,10 @@ export interface SimpleReadStream<
  * promise, however, a promise is the perfect abstraction - it only wants to know the final result.
  * @global
  * @typedef {object} SimpleWriteStream
- * @property {function((string|ArrayBuffer)):void} write - `(data: E extends undefined ?
- * ArrayBuffer :
+ * @property {function((string|ArrayBufferLike|Uint8Array)):void} write - `(data: E extends undefined ?
+ * ArrayBuffer | Uint8Array :
  * string) => void` - If the write-stream was created without an encoding the parameter must be
- * an ArrayBuffer. If it was created with an encoding there must be a string, either UTF-8 or a
+ * an Uint8Array. If it was created with an encoding there must be a string, either UTF-8 or a
  * Base64 encoded binary, depending on the encoding.
  * @property {function():Promise<undefined>} cancel - `() => Promise<void>` -  Cancel stream and
  * remove temporary file
@@ -144,7 +144,7 @@ export interface SimpleReadStream<
 export interface SimpleWriteStream<
     E extends undefined | 'base64' | 'utf8' = undefined | 'base64' | 'utf8'
 > {
-    write: (data: E extends undefined ? ArrayBuffer : string) => void;
+    write: (data: E extends undefined ? ArrayBufferLike | Uint8Array : string) => void;
     cancel: () => Promise<void>;
     end: () => Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>;
     promise: Promise<FileCreation<E extends 'utf8' ? CLOB : BLOB>>;

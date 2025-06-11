@@ -146,10 +146,10 @@ export class MasterKeyManager {
      *
      * Only works if the master key was previously set.
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @returns {Uint8Array}
      */
-    public encryptDataWithMasterKey(data: Uint8Array): Uint8Array {
+    public encryptDataWithMasterKey(data: Uint8Array | ArrayBufferLike): Uint8Array {
         if (this.#masterKey === null) {
             throw createError('KEYMKM-NOKEYENC');
         }
@@ -162,10 +162,10 @@ export class MasterKeyManager {
      *
      * Only works if the master key was previously set.
      *
-     * @param {Uint8Array} cypherAndNonce - The data to decrypt
+     * @param {Uint8Array | ArrayBufferLike} cypherAndNonce - The data to decrypt
      * @returns {Uint8Array}
      */
-    public decryptDataWithMasterKey(cypherAndNonce: Uint8Array): Uint8Array {
+    public decryptDataWithMasterKey(cypherAndNonce: Uint8Array | ArrayBufferLike): Uint8Array {
         if (this.#masterKey === null) {
             throw createError('KEYMKM-NOKEYDEC');
         }

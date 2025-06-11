@@ -109,6 +109,7 @@ import {
     getApproxSize,
     initEncryption
 } from './storage-crypto.js';
+import {isSharedArrayBufferSupported} from '../../util/feature-detection.js';
 
 let DB: undefined | IDBDatabase;
 
@@ -910,12 +911,20 @@ export function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
  * @static
  * @async
  * @param {string} filename
- * @param {ArrayBuffer} contents
+ * @param {ArrayBufferLike | Uint8Array} contents
  * @returns {Promise<void>}
  */
-export function writePrivateBinaryRaw(filename: string, contents: ArrayBuffer): Promise<void> {
+export function writePrivateBinaryRaw(
+    filename: string,
+    contents: ArrayBufferLike | Uint8Array
+): Promise<void> {
     return new Promise((resolve, reject) => {
-        if (!(contents instanceof ArrayBuffer)) {
+        // Check if the input is a valid buffer type
+        if (!(
+            contents instanceof ArrayBuffer ||
+            (isSharedArrayBufferSupported() && contents instanceof SharedArrayBuffer) ||
+            contents instanceof Uint8Array
+        )) {
             throw createError('SB-WPBR1', {type: typeof contents, filename});
         }
 

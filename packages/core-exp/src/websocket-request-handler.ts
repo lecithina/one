@@ -47,6 +47,7 @@ type ReadStreamHandler = (msg: MsgRequestObject, stream: SimpleReadStream) => vo
 import {createError} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import type {SimpleReadStream} from './storage-base-common.js';
+import {getUint8Array} from './util/buffer.js';
 import {isFunction, isObject, isString} from './util/type-checks-basic.js';
 import {isSimpleReadStream} from './util/type-checks.js';
 import type {
@@ -61,6 +62,7 @@ import type {
     MsgResponseStreamObject,
     MsgResponseTypes
 } from './websocket-promisifier.js';
+import {isSharedArrayBufferSupported} from './util/feature-detection.js';
 
 const MessageBus = createMessageBus('websocket-request-handler');
 
@@ -129,7 +131,7 @@ function createReadStreamHandler(
             } as MsgResponseStreamObject);
         }
 
-        function onBinaryStreamData(chunk: ArrayBuffer): void {
+        function onBinaryStreamData(chunk: ArrayBufferLike | Uint8Array): void {
             // We need to add the requestId so that the client knows which request the
             // message belongs to. The client needs to extract the actual data of which
             // these prepended 8 bytes are not a part of.
@@ -143,18 +145,22 @@ function createReadStreamHandler(
 
             // Copy the data into the new buffer
             const dataBytes = new Uint8Array(buf, 8);
-            dataBytes.set(new Uint8Array(chunk));
+            dataBytes.set(getUint8Array(chunk));
 
-            sendBuf(new Uint8Array(buf));
+            sendBuf(new Uint8Array(buf).buffer);
         }
 
-        function onStreamData(chunk: string | ArrayBuffer): void {
+        function onStreamData(chunk: string | ArrayBufferLike | Uint8Array): void {
             if (connection.bufferedAmount > STREAM_HIGH_WATER_MARK) {
                 stream.pause();
                 setTimeout(resumeWhenBufferDrained, PAUSED_STREAM_CHECK_INTERVAL);
             }
 
-            isString(chunk) ? onStringStreamData(chunk) : onBinaryStreamData(chunk);
+            if (isString(chunk)) {
+                onStringStreamData(chunk);
+            } else {
+                onBinaryStreamData(chunk);
+            }
         }
 
         if (streams.get(msg.requestId)) {
@@ -283,16 +289,14 @@ function createRequestMsgHandler(
                     );
 
                     readStreamHandler(msg, data);
-                } else if (
-                    isObject(data) &&
+                } else if (isObject(data) &&
                     (data instanceof ArrayBuffer ||
-                        ('buffer' in data && data.buffer instanceof ArrayBuffer))
-                ) {
+                        (isSharedArrayBufferSupported() && data instanceof globalThis.SharedArrayBuffer) ||
+                        ('buffer' in data &&
+                            (data.buffer instanceof ArrayBuffer ||
+                                (isSharedArrayBufferSupported() && data.buffer instanceof globalThis.SharedArrayBuffer))))) {
                     // Is this necessary? Try to catch what could be(come) a common developer error
-                    MessageBus.send(
-                        'error',
-                        `Binary data must be sent from a SimpleReadStream; Request: ${JSON.stringify(msg)}`
-                    );
+                    MessageBus.send('error', `Binary data must be sent from a SimpleReadStream; Request: ${JSON.stringify(msg)}`);
                     sendObj({
                         responseId: msg.requestId,
                         type: 'error',
@@ -300,7 +304,7 @@ function createRequestMsgHandler(
                             name: 'TypeError',
                             message: 'Binary data must be sent from a SimpleReadStream'
                         }
-                    } as MsgResponseErrorObject);
+                    });
                 } else {
                     sendObj({
                         responseId: msg.requestId,
