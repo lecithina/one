@@ -18,6 +18,16 @@ import {isObject, isString} from './util/type-checks-basic.js';
 
 export type ErrorWithCode = Error & {code?: string; cause?: Error & {name?: string; code?: string}};
 
+/**
+ * Checks if an error has a `code` property.
+ * @static
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+export function isErrorWithCode(error: unknown): error is ErrorWithCode {
+    return typeof error === 'object' && error !== null && error instanceof Error && 'code' in error;
+}
+
 // This is just a suggestion
 // const ERROR_CODE_REGEXP = /^[A-Z2]+(-[A-Z][A-Z0-9]*)+$/;
 

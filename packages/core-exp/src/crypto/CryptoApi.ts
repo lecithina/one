@@ -6,6 +6,7 @@
  */
 
 import {createError} from '../errors.js';
+import {getUint8Array} from '../util/buffer.js';
 import type {KeyPair, Nonce, PublicKey} from './encryption.js';
 import {
     decrypt,
@@ -55,49 +56,79 @@ export class CryptoApi {
     /**
      * Same as encryption.ts:encrypt
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @param {PublicKey} otherPublicKey
      * @param {Nonce} nonce
      * @returns {Uint8Array}
      */
-    encrypt(data: Uint8Array, otherPublicKey: PublicKey, nonce: Nonce): Uint8Array {
-        return encrypt(data, this.#encryptionKeyPair.secretKey, otherPublicKey, nonce);
+    encrypt(
+        data: Uint8Array | ArrayBufferLike,
+        otherPublicKey: PublicKey,
+        nonce: Nonce
+    ): Uint8Array {
+        return encrypt(
+            getUint8Array(data),
+            this.#encryptionKeyPair.secretKey,
+            otherPublicKey,
+            nonce
+        );
     }
 
     /**
      * Same as encryption.ts:encryptAndEmbedNonce
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @param {PublicKey} otherPublicKey
      * @param {Nonce} nonce
      * @returns {Uint8Array}
      */
-    encryptAndEmbedNonce(data: Uint8Array, otherPublicKey: PublicKey, nonce?: Nonce): Uint8Array {
-        return encryptAndEmbedNonce(data, this.#encryptionKeyPair.secretKey, otherPublicKey, nonce);
+    encryptAndEmbedNonce(
+        data: Uint8Array | ArrayBufferLike,
+        otherPublicKey: PublicKey,
+        nonce?: Nonce
+    ): Uint8Array {
+        return encryptAndEmbedNonce(
+            getUint8Array(data),
+            this.#encryptionKeyPair.secretKey,
+            otherPublicKey,
+            nonce
+        );
     }
 
     /**
      * Same as encryption.ts:decrypt
      *
-     * @param {Uint8Array} cypher
+     * @param {Uint8Array | ArrayBufferLike} cypher
      * @param {PublicKey} otherPublicKey
      * @param {Nonce} nonce
      * @returns {Uint8Array}
      */
-    decrypt(cypher: Uint8Array, otherPublicKey: PublicKey, nonce: Nonce): Uint8Array {
-        return decrypt(cypher, this.#encryptionKeyPair.secretKey, otherPublicKey, nonce);
+    decrypt(
+        cypher: Uint8Array | ArrayBufferLike,
+        otherPublicKey: PublicKey,
+        nonce: Nonce
+    ): Uint8Array {
+        return decrypt(
+            getUint8Array(cypher),
+            this.#encryptionKeyPair.secretKey,
+            otherPublicKey,
+            nonce
+        );
     }
 
     /**
      * Same as encryption.ts:decryptWithEmbeddedNonce
      *
-     * @param {Uint8Array} cypherAndNonce
+     * @param {Uint8Array | ArrayBufferLike} cypherAndNonce
      * @param {PublicKey} otherPublicKey
      * @returns {Uint8Array}
      */
-    decryptWithEmbeddedNonce(cypherAndNonce: Uint8Array, otherPublicKey: PublicKey): Uint8Array {
+    decryptWithEmbeddedNonce(
+        cypherAndNonce: Uint8Array | ArrayBufferLike,
+        otherPublicKey: PublicKey
+    ): Uint8Array {
         return decryptWithEmbeddedNonce(
-            cypherAndNonce,
+            getUint8Array(cypherAndNonce),
             this.#encryptionKeyPair.secretKey,
             otherPublicKey
         );
@@ -145,14 +176,14 @@ export class CryptoApi {
      *
      * This only returns the signature, not a complete signed message.
      *
-     * @param {Uint8Array} data
+     * @param {Uint8Array | ArrayBufferLike} data
      * @returns {Uint8Array}
      */
-    sign(data: Uint8Array): Uint8Array {
+    sign(data: Uint8Array | ArrayBufferLike): Uint8Array {
         if (this.#signKeyPair === undefined) {
             throw createError('CYAPI-SIGN');
         }
 
-        return sign(data, this.#signKeyPair.secretKey);
+        return sign(getUint8Array(data), this.#signKeyPair.secretKey);
     }
 }

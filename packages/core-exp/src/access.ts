@@ -137,8 +137,8 @@ async function setAccessForOneObject(
             : ({
                   $type$: 'IdAccess',
                   id: accessRequest.id,
-                  person: accessRequest.person ?? [],
-                  group: accessRequest.group ?? []
+                  person: [...new Set(accessRequest.person ?? [])],
+                  group: [...new Set(accessRequest.group ?? [])]
               } as IdAccess);
 
     // REPLACE or ADD
@@ -157,7 +157,11 @@ async function setAccessForOneObject(
         }
     }
 
-    return await storeVersionedObject(accessObj);
+    return await storeVersionedObject({
+        ...accessObj,
+        person: [...new Set(accessObj.person)],
+        group: [...new Set(accessObj.group)]
+    });
 }
 
 /**

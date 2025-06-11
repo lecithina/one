@@ -7,7 +7,7 @@
 
 /**
  * This module contains functions that help with BLOBs. Normally BLOBs are written and read
- * using streams, but sometimes you want to get the full BLOB into an ArrayBuffer or a
+ * using streams, but sometimes you want to get the full BLOB into an Buffer or a
  * Base64-encoded string.
  * @module
  */
@@ -27,16 +27,17 @@ import type {FileCreation} from './storage-base-common.js';
 import {createCryptoHash} from './system/crypto-helpers.js';
 import {writeUTF8TextFile} from './system/storage-base.js';
 import {createFileReadStream, createFileWriteStream} from './system/storage-streams.js';
+import {getArrayBuffer, getUint8Array} from './util/buffer.js';
 import {logCall} from './util/object-io-statistics.js';
 import type {SHA256Hash} from './util/type-checks.js';
 
 /**
- * Concatenate an array of `ArrayBuffer` into a single `ArrayBuffer`.
+ * Concatenate an array of `Buffer` into a single `Buffer`.
  * @static
- * @param {ArrayBuffer[]} buffers
+ * @param {Array<ArrayBufferLike | Uint8Array>} buffers
  * @returns {ArrayBuffer} Returns an `ArrayBuffer`
  */
-export function concatenateArrayBuffers(buffers: ArrayBuffer[]): ArrayBuffer {
+export function concatenateArrayBuffers(buffers: Array<ArrayBufferLike | Uint8Array>): ArrayBuffer {
     let totalLength = 0;
 
     for (const arr of buffers) {
@@ -48,11 +49,44 @@ export function concatenateArrayBuffers(buffers: ArrayBuffer[]): ArrayBuffer {
     let offset = 0;
 
     for (const arr of buffers) {
-        result.set(new Uint8Array(arr), offset);
+        if (arr instanceof Uint8Array) {
+            result.set(arr, offset);
+        } else {
+            result.set(new Uint8Array(arr), offset);
+        }
         offset += arr.byteLength;
     }
 
     return result.buffer;
+}
+
+/**
+ * Concatenate an array of `Uint8Array` into a single `Uint8Array`.
+ * @static
+ * @param {Array<Uint8Array>} buffers
+ * @returns {Uint8Array} Returns a `Uint8Array`
+ */
+export function concatenateUint8Arrays(buffers: Uint8Array[]): Uint8Array {
+    let totalLength = 0;
+
+    for (const arr of buffers) {
+        totalLength += arr.byteLength;
+    }
+
+    const result = new Uint8Array(totalLength);
+
+    let offset = 0;
+
+    for (const arr of buffers) {
+        if (arr instanceof Uint8Array) {
+            result.set(arr, offset);
+        } else {
+            result.set(new Uint8Array(arr), offset);
+        }
+        offset += arr.byteLength;
+    }
+
+    return result;
 }
 
 /**
@@ -68,7 +102,7 @@ export async function readBlobAsArrayBuffer(hash: SHA256Hash<BLOB>): Promise<Arr
 
     const stream = createFileReadStream(hash);
 
-    const blobData: ArrayBuffer[] = [];
+    const blobData: Array<ArrayBufferLike | Uint8Array> = [];
 
     stream.onData.addListener(data => {
         blobData.push(data);
@@ -77,6 +111,28 @@ export async function readBlobAsArrayBuffer(hash: SHA256Hash<BLOB>): Promise<Arr
     await stream.promise;
 
     return concatenateArrayBuffers(blobData);
+}
+
+/**
+ * Reads a binary file in object storage in its entirety and returns it as `Uint8Array`.
+ * @static
+ * @param {SHA256Hash} hash
+ * @returns {Promise<Uint8Array>} Returns a `Uint8Array`
+ */
+export async function readBlobAsUint8Array(hash: SHA256Hash<BLOB>): Promise<Uint8Array> {
+    logCall('readBlobAsUint8Array', 'BLOB');
+
+    const stream = createFileReadStream(hash);
+
+    const blobData: Uint8Array[] = [];
+
+    stream.onData.addListener(data => {
+        blobData.push(getUint8Array(data));
+    });
+
+    await stream.promise;
+
+    return concatenateUint8Arrays(blobData);
 }
 
 /**
@@ -104,16 +160,18 @@ export async function readBlobAsBase64(hash: SHA256Hash<BLOB>): Promise<string> 
 }
 
 /**
- * Writes an ArrayBuffer to a file in object storage.
+ * Writes an ArrayBuffer or Uint8Array to a file in object storage.
  * @static
- * @param {ArrayBuffer} arrayBuffer
+ * @param {ArrayBufferLike | Uint8Array} arrayBuffer
  * @returns {Promise<FileCreation>} Returns a promise that resolves with a {@link FileCreation}
  */
-export function storeArrayBufferAsBlob(arrayBuffer: ArrayBuffer): Promise<FileCreation<BLOB>> {
+export function storeArrayBufferAsBlob(
+    arrayBuffer: ArrayBufferLike | Uint8Array
+): Promise<FileCreation<BLOB>> {
     logCall('storeArrayBufferAsBlob', 'BLOB');
 
     const stream = createFileWriteStream();
-    stream.write(arrayBuffer);
+    stream.write(getArrayBuffer(arrayBuffer));
     return stream.end();
 }
 
