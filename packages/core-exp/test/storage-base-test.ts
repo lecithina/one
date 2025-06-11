@@ -380,7 +380,6 @@ describe('Storage base test', () => {
             $type$: 'OneTest$Email',
             messageID: 'dummy-123.123@dummy.com'
         });
-        delete emailCreationResult.obj.$versionHash$;
         expect({
             ...email.obj,
             attachment: email.obj.attachment
@@ -397,7 +396,6 @@ describe('Storage base test', () => {
     it('should load versioned object by ID hash', async () => {
         const [, emailCreationResult] = await createTestObjects();
         const email = await getObjectByIdHash(emailCreationResult.idHash);
-        delete emailCreationResult.obj.$versionHash$;
         expect({
             ...email.obj,
             attachment: email.obj.attachment

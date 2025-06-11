@@ -274,6 +274,10 @@ async function processVersionNodes(
         nodeObjs.push(nodeObj.obj);
     }
 
+    if (nodeObjs.length === 0) {
+        return;
+    }
+
     const node = getLastNodeFromArray(nodeObjs);
     const data = await getObject(node.data);
 
