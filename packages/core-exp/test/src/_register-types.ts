@@ -198,7 +198,7 @@ export interface OneTest$ReferenceTest {
 
 export interface OneTest$VersionedReferenceTest {
     $type$: 'OneTest$VersionedReferenceTest';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<OneTest$VersionedReferenceTest>>;
     name: string;
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;

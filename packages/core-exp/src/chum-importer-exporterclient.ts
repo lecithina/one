@@ -16,15 +16,13 @@ import {createMessageBus} from './message-bus.js';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
 import {isVersionedObject} from './object-recipes.js';
 import {
-    versionNodeTypes,
     type BLOB,
     type CLOB,
     type OneIdObjectTypes,
     type OneObjectTypeNames,
     type OneObjectTypes,
     type OneUnversionedObjectTypes,
-    type OneVersionedObjectTypes,
-    type VersionNode
+    type OneVersionedObjectTypes
 } from './recipes.js';
 import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
