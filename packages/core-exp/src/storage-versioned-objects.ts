@@ -701,14 +701,13 @@ export function getLastNodeFromArray<T extends OneVersionedObjectTypes>(nodes: V
 }
 
 /**
- * Get the versions hashes of the version node and all its predecessors
+ * Get the versions nodes of the version node and all its predecessors
  *
  * @async
  * @param {SHA256IdHash<T>} idHash - The hash of the id-object
- * @param {T} type - The type of the object
- * @returns {Promise<Array<SHA256Hash<T>>>}
+ * @returns {Promise<Array<VersionNode<T>>>}
  */
-export async function getVersionsHashes<T extends OneVersionedObjectTypes>(idHash: SHA256IdHash<T>): Promise<Array<SHA256Hash<T>>> {
+export async function getVersionsNodes<T extends OneVersionedObjectTypes>(idHash: SHA256IdHash<T>): Promise<Array<VersionNode<T>>> {
     const versionsNodeHashes = await getVersionsNodeHashes(idHash);
 
     if (versionsNodeHashes === undefined) {
@@ -717,10 +716,21 @@ export async function getVersionsHashes<T extends OneVersionedObjectTypes>(idHas
 
     return Promise.all(
         versionsNodeHashes.map(async hash => {
-            const versionNode = await getVersionNode(hash);
-            return await calculateHashOfObj(await getObject(versionNode.obj.data));
+            return (await getVersionNode(hash)).obj;
         })
     );
+}
+
+/**
+ * Get the versions hashes of the version node and all its predecessors
+ *
+ * @async
+ * @param {SHA256IdHash<T>} idHash - The hash of the id-object
+ * @param {T} type - The type of the object
+ * @returns {Promise<Array<SHA256Hash<T>>>}
+ */
+export async function getVersionsHashes<T extends OneVersionedObjectTypes>(idHash: SHA256IdHash<T>): Promise<Array<SHA256Hash<T>>> {
+    return (await getVersionsNodes(idHash)).map(node => node.data);
 }
 
 /**
