@@ -9,7 +9,7 @@ import {closeAndDeleteCurrentInstance} from '../../lib/instance.js';
 import {storeUnversionedObject} from '../../lib/storage-unversioned-objects.js';
 import {storeVersionedObject, getCurrentVersionNode} from '../../lib/storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../../lib/util/type-checks.js';
-import type {OneVersionedObjectTypes, Recipe, VersionNode} from '../../lib/recipes.js';
+import type {OneVersionedObjectTypes, Person, Recipe, VersionNode} from '../../lib/recipes.js';
 import {getChild, VersionTree} from '../../lib/crdts/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
@@ -38,7 +38,7 @@ declare module '@OneObjectInterfaces' {
 
 interface Test$Optional {
     $type$: 'Test$Optional';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Test$Optional>>;
     id: string;
     value?: string;
     x?: Set<{a: string}>;
@@ -255,7 +255,7 @@ describe('Versioned object test suite', () => {
         expect(o1.obj.x).not.to.be.undefined;
         expect([...o1.obj.x]).to.be.eql([{a: 'hello1'}, {a: 'hello2'}, {a: 'hello3'}]);
 
-        const o2 = await storeVersionedObject({
+        const o2 = await storeVersionedObject<Test$Optional>({
             $type$: 'Test$Optional',
             id: 'id',
             value: 'o2',
@@ -265,6 +265,9 @@ describe('Versioned object test suite', () => {
         // await dumpTree(o1.idHash);
 
         expect(o2.obj.x).not.to.be.undefined;
+        if(o2.obj.x === undefined) {
+            throw new Error('o2.obj.x is undefined');
+        }
         expect([...o2.obj.x]).to.be.eql([
             {a: 'hello1'},
             {a: 'hello2'},
@@ -335,7 +338,7 @@ describe('Versioned object test suite', () => {
     });
 
     it.skip('Person test', async () => {
-        const r1 = await storeVersionedObject({
+        const r1 = await storeVersionedObject<Person>({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik H'
@@ -359,7 +362,7 @@ describe('Versioned object test suite', () => {
 
         await dumpTree(r1.idHash);
 
-        const r2 = await storeVersionedObject({
+        const r2 = await storeVersionedObject<Person>({
             $type$: 'Person',
             email: 'e@e',
             name: 'Erik H'

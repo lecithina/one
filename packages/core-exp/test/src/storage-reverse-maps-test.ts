@@ -35,7 +35,7 @@ import {ensureHash, isHash} from '../../lib/util/type-checks.js';
 import {getCurrentVersionNode} from '../../lib/storage-versioned-objects.js';
 
 import * as StorageTestInit from './_helpers.js';
-import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest} from './_register-types.js';
+import type {OneTest$Email, OneTest$KeyValueMap, OneTest$ReferenceTest, OneTest$VersionedReferenceTest} from './_register-types.js';
 
 async function createTestObjects(): Promise<
     [
@@ -551,7 +551,7 @@ describe('Storage reverse map test', () => {
 
         // FIRST VERSIONS - those will be superseded by later versions and should be filtered
         // out from the reverse map query result
-        const v1 = await storeVersionedObject({
+        const v1 = await storeVersionedObject<OneTest$VersionedReferenceTest>({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test', // ID property
             versionedRef: [email1.hash, email2.hash]

@@ -43,9 +43,9 @@
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
-        VersionNodeEdge: VersionNodeEdge;
-        VersionNodeChange: VersionNodeChange;
-        VersionNodeMerge: VersionNodeMerge;
+        VersionNodeEdge: VersionNodeEdge<OneVersionedObjectTypes>;
+        VersionNodeChange: VersionNodeChange<OneVersionedObjectTypes>;
+        VersionNodeMerge: VersionNodeMerge<OneVersionedObjectTypes>;
     }
 }
 
@@ -537,7 +537,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  */
 export interface Access {
     $type$: 'Access';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Access>>;
     object: SHA256Hash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -560,7 +560,7 @@ export interface Access {
  */
 export interface IdAccess {
     $type$: 'IdAccess';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<IdAccess>>;
     id: SHA256IdHash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -631,7 +631,7 @@ export interface WebsocketStatistics {
  */
 export interface Chum {
     $type$: 'Chum';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Chum>>;
     name: string;
     instance: [string, string];
     person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
@@ -682,7 +682,7 @@ export interface Chum {
  */
 export interface Group {
     $type$: 'Group';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Group>>;
     name: string;
     person: Array<SHA256IdHash<Person>>;
 }
@@ -744,7 +744,7 @@ export interface Group {
  */
 export interface Instance {
     $type$: 'Instance';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Instance>>;
     name: string;
     owner: SHA256IdHash<Person>;
     recipe: Set<SHA256Hash<Recipe>>;
@@ -797,7 +797,7 @@ export interface Keys {
  */
 export interface Person {
     $type$: 'Person';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Person>>;
     email: string;
     name?: string;
 }
@@ -869,7 +869,7 @@ export interface Person {
  */
 export interface Recipe {
     $type$: 'Recipe';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Recipe>>;
     name: OneObjectTypeNames;
     rule: RecipeRule[];
     crdtConfig?: Map<string, string>;
@@ -960,27 +960,30 @@ export interface RecipeRule {
 
 // ######## Version Types ########
 
-interface VersionNodeBase {
+interface VersionNodeBase<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
     depth: number;
     creationTime: number;
-    data: SHA256Hash<OneVersionedObjectTypes>;
+    data: SHA256Hash<T>;
 }
 
-export interface VersionNodeChange extends VersionNodeBase {
+export interface VersionNodeChange<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> extends VersionNodeBase<T> {
     $type$: 'VersionNodeChange';
-    prev: SHA256Hash<VersionNode>;
+    prev: SHA256Hash<VersionNode<T>>;
 }
 
-export interface VersionNodeEdge extends VersionNodeBase {
+export interface VersionNodeEdge<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> extends VersionNodeBase<T> {
     $type$: 'VersionNodeEdge';
 }
 
-export interface VersionNodeMerge extends VersionNodeBase {
+export interface VersionNodeMerge<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> extends VersionNodeBase<T> {
     $type$: 'VersionNodeMerge';
-    nodes: Set<SHA256Hash<VersionNode>>;
+    nodes: Set<SHA256Hash<VersionNode<T>>>;
 }
 
-export type VersionNode = VersionNodeEdge | VersionNodeChange | VersionNodeMerge;
+export type VersionNode<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> =
+    | VersionNodeEdge<T>
+    | VersionNodeChange<T>
+    | VersionNodeMerge<T>;
 export const versionNodeTypes = ['VersionNodeEdge', 'VersionNodeChange', 'VersionNodeMerge'];
 
 // ######## CRDT Types ########

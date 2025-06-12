@@ -36,9 +36,9 @@ export interface AccessibleVersionedObject {
     accessReasons?: AccessReasons;
 }
 
-export interface AccessibleVersionNode {
+export interface AccessibleVersionNode<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
     type: 'version_node';
-    node: SHA256Hash<VersionNode>;
+    node: SHA256Hash<VersionNode<T>>;
     dataIdHash: SHA256IdHash;
     dataType: OneVersionedObjectTypeNames;
     accessReasons?: AccessReasons;
@@ -51,10 +51,10 @@ export interface AccessibleIdObject {
     accessReasons?: AccessReasons;
 }
 
-export type AccessibleObject =
+export type AccessibleObject<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> =
     | AccessibleUnversionedObject
     | AccessibleVersionedObject
-    | AccessibleVersionNode
+    | AccessibleVersionNode<T>
     | AccessibleIdObject;
 
 /**
