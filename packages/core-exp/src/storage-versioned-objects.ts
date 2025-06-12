@@ -750,7 +750,7 @@ export async function getVersionsNodeHashes<T extends OneVersionedObjectTypes>(
     }
 
     const versionNode = await getCurrentVersionNode(idHash);
-    return await _getVersionsNodeHashes(versionNode.hash as SHA256Hash<VersionNode<T>>, beforeVersionNodeHash);
+    return (await _getVersionsNodeHashes(versionNode.hash as SHA256Hash<VersionNode<T>>, beforeVersionNodeHash)).reverse();
 }
 
 /**
