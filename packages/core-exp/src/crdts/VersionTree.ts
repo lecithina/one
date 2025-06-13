@@ -1355,7 +1355,7 @@ export class VersionTree<
             }
 
             if (node.type === 'root') {
-                await nodeQueue.pushIfNew(node.hash);
+                await nodeQueue.pushIfNew('empty');
             }
         }
 
