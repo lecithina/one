@@ -389,12 +389,12 @@ export async function serializeWithType<T>(
         // assemble them into one stack trace.
         // Example for the scenario I just described:
         //
-        // FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [vmaps]
+        // FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [vheads]
         // at createError (lib/errors.js:264:15)
         // at /home/mha/Projects/core/lib/system/storage-base.js:127:37
         // at async readUTF8TextFile (lib/system/storage-base.js:125:10)
         // at async getNthLineSerializedCb (lib/version-map-query.js:29:21)
-        // Error: FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [vmaps]
+        // Error: FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [vheads]
         // at /home/mha/Projects/core/lib/util/promise.js:102:15
         // at async serializeWithType (lib/util/promise.js:101:10)
         // at async getNthVersionMapEntry (lib/version-map-query.js:54:17)
@@ -402,7 +402,7 @@ export async function serializeWithType<T>(
         // at async getObjectByIdObj (lib/storage-versioned-objects.js:103:10)
         // at async loadModuleFromOneStorage (lib/module-loader.js:79:7)
         // at async loadModule (lib/module-loader.js:150:16)
-        // Error: FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [vmaps]
+        // Error: FileNotFoundError: SB-READ2: File not found: 5e93...06d8 [vheads]
         // at /home/mha/Projects/core/lib/util/promise.js:102:15
         // at async serializeWithType (lib/util/promise.js:101:10)
         // at async load (lib/module-loader.js:177:10)

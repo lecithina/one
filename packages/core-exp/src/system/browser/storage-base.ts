@@ -715,16 +715,16 @@ export function writeUTF8TextFile(
  * @static
  * @param {string} contents
  * @param {string} filename - Plain filename relative to STORAGE_DIR[type]
- * @param {('vmaps'|'rmaps')} type
+ * @param {('vheads'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string (new).
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if
- * the 3rd parameter is not "rmaps" or "vmaps"
+ * the 3rd parameter is not "rmaps" or "vheads"
  */
 export function writeUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -735,7 +735,7 @@ export function writeUTF8SystemMapFile(
             throw createError('SB-WRITEM2');
         }
 
-        if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
+        if (type !== STORAGE.RMAPS && type !== STORAGE.VHEADS) {
             throw createError('SB-WRITEM3', {type});
         }
 
@@ -777,17 +777,17 @@ export function writeUTF8SystemMapFile(
  * @static
  * @param {string} contents - The string to append
  * @param {string} filename - Plain filename
- * @param {('vmaps'|'rmaps')} type
+ * @param {('vheads'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "rmaps" or "vmaps"
+ * parameter is not "rmaps" or "vheads"
  */
 export function appendUTF8SystemMapFile(
     contents: string,
     filename: string,
-    type: typeof STORAGE.RMAPS | typeof STORAGE.VMAPS
+    type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     return new Promise((resolve, reject) => {
         if (contents === undefined) {
@@ -798,7 +798,7 @@ export function appendUTF8SystemMapFile(
             throw createError('SB-APPEND2');
         }
 
-        if (type !== STORAGE.RMAPS && type !== STORAGE.VMAPS) {
+        if (type !== STORAGE.RMAPS && type !== STORAGE.VHEADS) {
             throw createError('SB-APPEND3', {type});
         }
 
@@ -1117,11 +1117,11 @@ export function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA
  */
 export function listAllIdHashes(): Promise<SHA256IdHash[]> {
     return new Promise((resolve, reject) => {
-        const transaction = getDbInstance().transaction(STORAGE.VMAPS);
+        const transaction = getDbInstance().transaction(STORAGE.VHEADS);
 
         transaction.onerror = () => reject(createError('SB-LIH', transaction.error));
 
-        const objectStore = transaction.objectStore(STORAGE.VMAPS);
+        const objectStore = transaction.objectStore(STORAGE.VHEADS);
         const request = objectStore.getAllKeys();
 
         request.onerror = () => reject(createError('SB-LIH', request.error));
@@ -1132,7 +1132,7 @@ export function listAllIdHashes(): Promise<SHA256IdHash[]> {
             try {
                 resolve(
                     request.result.map(k =>
-                        shouldBeEncrypted(STORAGE.VMAPS) ? decryptKey(k as ArrayBuffer) : k
+                        shouldBeEncrypted(STORAGE.VHEADS) ? decryptKey(k as ArrayBuffer) : k
                     ) as SHA256IdHash[]
                 );
             } catch (err) {

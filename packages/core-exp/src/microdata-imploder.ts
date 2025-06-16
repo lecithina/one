@@ -67,7 +67,7 @@ import {escapeForHtml, HashLinkType} from './object-to-microdata.js';
 import type {BLOB, HashTypes, OneObjectTypeNames, RecipeRule} from './recipes.js';
 import {readBlobAsBase64} from './storage-blob.js';
 import {getIdHash} from './storage-id-hash-cache.js';
-import {getIdObject, storeVersionedObject} from './storage-versioned-objects.js';
+import {getCurrentVersionNode} from './storage-versioned-objects.js';
 import {readUTF8TextFile} from './system/storage-base.js';
 import type {ArrayValueMap} from './util/function.js';
 import {createArrayValueMap} from './util/function.js';
@@ -75,7 +75,6 @@ import {MICRODATA_START} from './util/object.js';
 import {isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isHash} from './util/type-checks.js';
-import {getNthVersionMapEntry} from './version-map-query.js';
 
 /**
  * In a given string of microdata it finds all hashes in properties created by hash link recipe
@@ -209,29 +208,7 @@ export function findAllReferenceHashes(
  * @returns {Promise<SHA256Hash>}
  */
 async function defaultReferenceToIdCallback(idHash: SHA256IdHash): Promise<SHA256Hash> {
-    // HACK: Workaround for missing version maps for some Person objects for which there only is
-    // an ID object, but no concrete Person object.
-    try {
-        const {hash} = await getNthVersionMapEntry(idHash);
-        return hash;
-    } catch (err) {
-        if (err.name !== 'FileNotFoundError') {
-            throw err;
-        }
-
-        // If not found: Let it throw
-        const idObj = await getIdObject(idHash);
-
-        // The hack is only for Perosn objects. They happen to have all properties required by
-        // the regular object in the ID object too, and that was the object type causing the
-        // problem for which this is the workaround.
-        if (idObj.$type$ === 'Person') {
-            const {hash} = await storeVersionedObject(idObj);
-            return hash;
-        }
-
-        throw err;
-    }
+    return (await getCurrentVersionNode(idHash)).obj.data;
 }
 
 /**

@@ -1,4 +1,4 @@
-/* eslint-disable no-console,no-await-in-loop */
+/* eslint-disable no-await-in-loop */
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
 import type {CrdtAlgorithm} from '../crdts/interfaces/CrdtAlgorithm.js';
 import {getCrdtAlgorithmFromConfigOrDefault} from '../crdts/CrdtAlgorithmRegistry.js';
@@ -63,6 +63,7 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
     cb: MergeCallbacks
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[T]> & {timestamp: number}> {
     const recipe = getRecipe(type);
+
     const newObj = {
         ...(await iterateObjectMerge({type: 'object', rules: recipe.rule}, '', cb, {
             crdtConfig: recipe.crdtConfig || new Map(),

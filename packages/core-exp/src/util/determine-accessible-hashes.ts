@@ -1,4 +1,3 @@
-/* eslint-disable no-await-in-loop */
 import {createError} from '../errors.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {
@@ -9,10 +8,10 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Person,
-    VersionHead
+    VersionNode
 } from '../recipes.js';
 import {getObject} from '../storage-unversioned-objects.js';
-import {getCurrentVersionHeadByDataId, getIdObject} from '../storage-versioned-objects.js';
+import {getIdObject, getVersionsNodeHashes} from '../storage-versioned-objects.js';
 import {calculateIdHashForStoredObj} from '../microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '../reverse-map-query.js';
 import {getOrCreate} from './map.js';
@@ -37,9 +36,9 @@ export interface AccessibleVersionedObject {
     accessReasons?: AccessReasons;
 }
 
-export interface AccessibleVersionHead {
-    type: 'version_head';
-    head: SHA256Hash<VersionHead>;
+export interface AccessibleVersionNode<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
+    type: 'version_node';
+    node: SHA256Hash<VersionNode<T>>;
     dataIdHash: SHA256IdHash;
     dataType: OneVersionedObjectTypeNames;
     accessReasons?: AccessReasons;
@@ -52,10 +51,10 @@ export interface AccessibleIdObject {
     accessReasons?: AccessReasons;
 }
 
-export type AccessibleObject =
+export type AccessibleObject<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> =
     | AccessibleUnversionedObject
     | AccessibleVersionedObject
-    | AccessibleVersionHead
+    | AccessibleVersionNode<T>
     | AccessibleIdObject;
 
 /**
@@ -135,14 +134,14 @@ export function parseAccessibleObjects(data: unknown): AccessibleObject[] {
         if (
             accessibleObject.type !== 'unversioned' &&
             accessibleObject.type !== 'versioned' &&
-            accessibleObject.type !== 'version_head' &&
+            accessibleObject.type !== 'version_node' &&
             accessibleObject.type !== 'id'
         ) {
             throw createError('DAH-PAO3', {type: accessibleObject.type});
         }
     }
 
-    return accessibleObjects as AccessibleObject[];
+    return accessibleObjects;
 }
 
 // #### Private interface ####
@@ -189,11 +188,7 @@ async function addVersionedObjToAccessibleObjectsMap(
     const idHashUnchecked = (await getObject(idAccessObjHash)).id;
     const idObj = await getIdObject(idHashUnchecked);
 
-    if (idObj.$type$ === 'VersionHead') {
-        return;
-    }
-
-    const idHash = idHashUnchecked as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>;
+    const idHash = idHashUnchecked as SHA256IdHash<OneVersionedObjectTypes>;
 
     // Add the id object to list of accessible hashes
     // We need to share it, because if no versions exist, then at least we need to share the id
@@ -205,20 +200,21 @@ async function addVersionedObjToAccessibleObjectsMap(
     });
     appendShareReason(accessibleIdObject, accessReason);
 
-    // Add latest version to the list of accessible hashes
-    try {
-        const currentVersionHead = await getCurrentVersionHeadByDataId(idHash);
-        const dataIdObject = await getIdObject(currentVersionHead.obj.idHash);
+    // Add versions to the list of accessible hashes
+    const versions = await getVersionsNodeHashes(idHash);
 
-        const accessibleVersionHead = getOrCreate(accessibleObjects, currentVersionHead.idHash, {
-            type: 'version_head',
-            head: currentVersionHead.hash,
-            dataIdHash: currentVersionHead.obj.idHash,
-            dataType: dataIdObject.$type$
+    if (versions === undefined || versions.length === 0) {
+        return;
+    }
+
+    for (const version of versions) {
+        const accessibleVersionNode = getOrCreate(accessibleObjects, version, {
+            type: 'version_node',
+            node: version,
+            dataIdHash: idHash,
+            dataType: idObj.$type$
         });
-        appendShareReason(accessibleVersionHead, accessReason);
-    } catch (_e) {
-        // Ignore - no versions, yet
+        appendShareReason(accessibleVersionNode, accessReason);
     }
 }
 

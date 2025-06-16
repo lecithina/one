@@ -1,9 +1,8 @@
-/* eslint-disable no-await-in-loop */
-import {getCurrentVersionAndHead} from '../storage-versioned-objects.js';
+import {getCurrentVersionNode} from '../storage-versioned-objects.js';
 import type {Transformation} from './interfaces/Transformation.js';
 import {createMessageBus} from '../message-bus.js';
 import {getRecipe} from '../object-recipes.js';
-import type {OneObjectTypeNames, RecipeRule, ValueType, VersionHead} from '../recipes.js';
+import type {OneObjectTypeNames, RecipeRule, ValueType, VersionNodeEdge} from '../recipes.js';
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
@@ -46,6 +45,18 @@ export interface ChangeGraphNode<
     successors: number[];
 }
 
+export interface RootGraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
+    type: 'root';
+    hash: SHA256Hash<VersionNodeEdge>;
+    obj: VersionNodeEdge;
+    depth: number;
+    data: T;
+    dataType?: OneObjectTypeNames;
+    predecessor?: number;
+    predecessorDiff: DiffT;
+    successors: number[];
+}
+
 export interface EmptyGraphNode {
     type: 'empty';
     depth: -1;
@@ -55,11 +66,13 @@ export interface EmptyGraphNode {
 export type GraphNode<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
     | MergeGraphNode<T>
     | ChangeGraphNode<T, DiffT>
+    | RootGraphNode<T, DiffT>
     | EmptyGraphNode;
 
 export type GraphNodeNoEmpty<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> =
     | MergeGraphNode<T>
-    | ChangeGraphNode<T, DiffT>;
+    | ChangeGraphNode<T, DiffT>
+    | RootGraphNode<T, DiffT>;
 
 export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, Transformation[]>> {
     protected firstMergeNodeP: GraphNodeNoEmpty<T, DiffT>;
@@ -168,24 +181,24 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * @param {function(GraphNode):boolean} predicate - only nodes that match the predicate are
      * evaluated, those that do not match are traversed but not considered a predesessor.
      * @param {boolean} includeCurrentNode
-     * @returns {ChangeGraphNode[]}
+     * @returns {(ChangeGraphNode | RootGraphNode)[]}
      */
-    findPredecessingNodesChangeOnly(
+    findPredecessingNodesRootOrChangeOnly(
         node: GraphNode<T, DiffT>,
-        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean,
+        predicate: (n: ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT>) => boolean,
         includeCurrentNode = true
-    ): Array<ChangeGraphNode<T, DiffT>> {
+    ): Array<ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT>> {
         return this.findPredecessingNodes(
             node,
             n => {
-                if (n.type === 'change') {
+                if (n.type === 'root' || n.type === 'change') {
                     return predicate(n);
                 } else {
                     return false;
                 }
             },
             includeCurrentNode
-        ) as Array<ChangeGraphNode<T, DiffT>>;
+        ) as Array<ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT>>;
     }
 
     /**
@@ -195,26 +208,26 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * be followed until no branch is left, so it might return multiple values.
      *
      * @param {GraphNode} node
-     * @param {function(GraphNode):boolean} predicate
+     * @param {function(RootGraphNode | ChangeGraphNode):boolean} predicate
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode>}
+     * @returns {Array<RootGraphNode | ChangeGraphNode>}
      */
-    findSucceedingNodesChangeOnly(
+    findSucceedingNodesChangeOrRootOnly(
         node: GraphNode<T, DiffT>,
-        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean,
+        predicate: (n: RootGraphNode<T, DiffT> | ChangeGraphNode<T, DiffT>) => boolean,
         includeCurrentNode = true
-    ): Array<ChangeGraphNode<T, DiffT>> {
+    ): Array<RootGraphNode<T, DiffT> | ChangeGraphNode<T, DiffT>> {
         return this.findSucceedingNodes(
             node,
             n => {
-                if (n.type === 'change') {
+                if (n.type === 'root' || n.type === 'change') {
                     return predicate(n);
                 } else {
                     return false;
                 }
             },
             includeCurrentNode
-        ) as Array<ChangeGraphNode<T, DiffT>>;
+        ) as Array<RootGraphNode<T, DiffT> | ChangeGraphNode<T, DiffT>>;
     }
 
     /**
@@ -227,7 +240,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * @param {function(GraphNode):boolean} predicate - only nodes that match the predicate are
      * evaluated, those that do not match are traversed but not considered a predesessor.
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode>}
+     * @returns {Array<GraphNode>}
      */
     findPredecessingNodes(
         node: GraphNode<T, DiffT>,
@@ -249,7 +262,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
         }
 
         // Continue iterating if no operation was found. If operation was found stop iterating.
-        if (node.type === 'change') {
+        if (node.type === 'change' || node.type === 'root') {
             if (node.predecessor !== undefined) {
                 nodes.push(
                     ...this.findPredecessingNodes(this.node(node.predecessor), predicate, true)
@@ -269,7 +282,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * @param {GraphNode} node
      * @param {function(GraphNode):boolean} predicate
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode>}
+     * @returns {Array<GraphNode>}
      */
     findSucceedingNodes(
         node: GraphNode<T, DiffT>,
@@ -300,48 +313,50 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
      * return all directly reachable predecessors that themselves do not have a successor.
      *
      * @param {GraphNode} node
-     * @param {function(ChangeGraphNode):boolean} predicate
+     * @param {function(ChangeGraphNode | RootGraphNode):boolean} predicate
      * @param {boolean} includeCurrentNode
-     * @returns {Array<ChangeGraphNode>}
+     * @returns {Array<ChangeGraphNode | RootGraphNode>}
      */
     findPredecessingTopLevelNodes(
         node: GraphNode<T, DiffT>,
-        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean,
+        predicate: (n: ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT>) => boolean,
         includeCurrentNode = true
-    ): Array<ChangeGraphNode<T, DiffT>> {
-        return this.findPredecessingNodesChangeOnly(node, predicate, includeCurrentNode).filter(
-            (n): boolean => !this.hasSucceedingNodesDepthFirst(n, predicate)
-        );
+    ): Array<ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT>> {
+        return this.findPredecessingNodesRootOrChangeOnly(
+            node,
+            predicate,
+            includeCurrentNode
+        ).filter((n): boolean => !this.hasSucceedingNodesDepthFirst(n, predicate));
     }
 
     /**
      * Same as findPredecessingTopLevelNodes, but will only return the node with the highest order.
      *
      * @param {GraphNode} node
-     * @param {function(ChangeGraphNode):boolean} predicate
-     * @param {function((ChangeGraphNode|undefined),(ChangeGraphNode|undefined)):number} compareFn
-     * @returns {Array<ChangeGraphNode>}
+     * @param {function(ChangeOrRootGraphNode):boolean} predicate
+     * @param {function((RootGraphNode|undefined),(RootGraphNode|undefined)):number} compareFn
+     * @returns {Array<ChangeOrRootGraphNode>}
      */
     findMaximumPredecessingTopLevelNode(
         node: GraphNode<T, DiffT>,
-        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean,
+        predicate: (n: ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT>) => boolean,
         compareFn: (
-            node1: ChangeGraphNode<T, DiffT> | undefined,
-            node2: ChangeGraphNode<T, DiffT> | undefined
+            node1: ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT> | undefined,
+            node2: ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT> | undefined
         ) => number
-    ): ChangeGraphNode<T, DiffT> | undefined {
+    ): ChangeGraphNode<T, DiffT> | RootGraphNode<T, DiffT> | undefined {
         const tlNodes = this.findPredecessingTopLevelNodes(node, predicate);
         return arrayMax(tlNodes, compareFn);
     }
 
     hasSucceedingNodesDepthFirst(
         node: GraphNode<T, DiffT>,
-        predicate: (n: ChangeGraphNode<T, DiffT>) => boolean
+        predicate: (n: RootGraphNode<T, DiffT>) => boolean
     ): boolean {
         for (const successor of node.successors) {
             const successorNode = this.node(successor);
 
-            if (successorNode.type === 'change') {
+            if (successorNode.type === 'root') {
                 if (predicate(successorNode)) {
                     return true;
                 }
@@ -393,7 +408,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
 
             const predecessors = [];
 
-            if (node.type === 'change' && node.predecessor) {
+            if ((node.type === 'change' || node.type === 'root') && node.predecessor) {
                 predecessors.push(node.predecessor);
             } else if (node.type === 'merge') {
                 predecessors.push(...node.predecessors);
@@ -409,7 +424,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                 lines.push(`  succ ${succ} ${s.type === 'empty' ? 'empty' : s.hash}`);
             }
 
-            if (!omitDiff && node.type === 'change') {
+            if (!omitDiff && (node.type === 'change' || node.type === 'root')) {
                 if (Array.isArray(node.predecessorDiff)) {
                     const diffs = node.predecessorDiff as Transformation[];
                     lines.push('  diff:');
@@ -500,7 +515,8 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
             const predecessors =
                 node.type === 'merge'
                     ? node.predecessors
-                    : node.type === 'change' && node.predecessor !== undefined
+                    : (node.type === 'change' || node.type === 'root') &&
+                        node.predecessor !== undefined
                       ? [node.predecessor]
                       : [];
 
@@ -637,7 +653,13 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
 
                     if (j === nodeInfo.branch.indentation) {
                         prefix += `${
-                            node.type === 'change' ? 'C' : node.type === 'merge' ? 'M' : 'E'
+                            node.type === 'change'
+                                ? 'C'
+                                : node.type === 'merge'
+                                  ? 'M'
+                                  : node.type === 'root'
+                                    ? 'R'
+                                    : 'E'
                         } `;
                         // prefix += '* ';
                     } else if (j < nodeInfo.branch.indentation && j > minBranchPos) {
@@ -661,7 +683,13 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                     // eslint-disable-next-line no-lonely-if
                     if (j === nodeInfo.branch.indentation) {
                         prefix += `${
-                            node.type === 'change' ? 'C' : node.type === 'merge' ? 'M' : 'E'
+                            node.type === 'change'
+                                ? 'C'
+                                : node.type === 'merge'
+                                  ? 'M'
+                                  : node.type === 'root'
+                                    ? 'R'
+                                    : 'E'
                         } `;
                         // prefix += '* ';
                     } else if (activeBranchPos.includes(j)) {
@@ -718,7 +746,7 @@ export class ChildVersionTree<T = OneVersionedObjectTypes, DiffT = Map<string, T
                 }depth: ${node.depth}, index: ${i}${specialNode}`
             );
 
-            if (!omitDiff && node.type === 'change') {
+            if (!omitDiff && (node.type === 'change' || node.type === 'root')) {
                 let newBranchesPrinted = newBranchesStr.length === 0;
 
                 if (Array.isArray(node.predecessorDiff)) {
@@ -859,17 +887,33 @@ export class VersionTree<
                 hashToNodeIndex.set(currentNode.hash, newNodeIndex);
             }
 
-            if (currentNode.type === 'change') {
-                const newNode: ChangeGraphNode = {
-                    type: 'change',
-                    hash: currentNode.hash,
-                    obj: currentNode.obj,
-                    depth: currentNode.depth,
-                    data: currentNode.data,
-                    dataType: currentNode.dataType,
-                    predecessorDiff: currentNode.predecessorDiff,
-                    successors: []
-                };
+            if (currentNode.type === 'change' || currentNode.type === 'root') {
+                let newNode: ChangeGraphNode | RootGraphNode;
+
+                if (currentNode.type === 'change') {
+                    newNode = {
+                        type: 'change',
+                        hash: currentNode.hash,
+                        obj: currentNode.obj,
+                        depth: currentNode.depth,
+                        data: currentNode.data,
+                        dataType: currentNode.dataType,
+                        predecessorDiff: currentNode.predecessorDiff,
+                        successors: []
+                    };
+                } else {
+                    newNode = {
+                        type: 'root',
+                        hash: currentNode.hash,
+                        obj: currentNode.obj,
+                        depth: currentNode.depth,
+                        data: currentNode.data,
+                        dataType: currentNode.dataType,
+                        predecessorDiff: currentNode.predecessorDiff,
+                        successors: []
+                    };
+                }
+
                 const newNodeIndex = newNodes.length;
 
                 if (currentNode.predecessor !== undefined) {
@@ -885,7 +929,11 @@ export class VersionTree<
                     }
                 }
 
-                newNodes.push(newNode);
+                newNodes.push(
+                    currentNode.type === 'change'
+                        ? (newNode as ChangeGraphNode)
+                        : (newNode as RootGraphNode)
+                );
                 hashToNodeIndex.set(currentNode.hash, newNodeIndex);
             }
 
@@ -902,7 +950,7 @@ export class VersionTree<
         for (const node of newNodes) {
             node.successors = node.successors.map(i => newNodes.length - 1 - i);
 
-            if (node.type === 'change') {
+            if (node.type === 'change' || node.type === 'root') {
                 if (node.predecessor !== undefined) {
                     node.predecessor = newNodes.length - 1 - node.predecessor;
                 }
@@ -973,6 +1021,7 @@ export class VersionTree<
 
             if (
                 (node.type === 'change' && node.predecessor === undefined) ||
+                (node.type === 'root' && node.predecessor === undefined) ||
                 (node.type === 'merge' && node.predecessors.length === 0)
             ) {
                 commonHistoryNodes.push({node, index: i});
@@ -1037,7 +1086,7 @@ export class VersionTree<
     ): Promise<GraphNode<ChildT, Transformation[]>> {
         const node = this.node(i);
 
-        if (node.type === 'merge' || node.type === 'change') {
+        if (node.type === 'merge' || node.type === 'change' || node.type === 'root') {
             let data: ChildT;
             let dataType: OneObjectTypeNames | undefined;
 
@@ -1112,7 +1161,7 @@ export class VersionTree<
         const p = path.split('#')[0];
 
         for (const node of this.nodes) {
-            if (node.type !== 'change') {
+            if (node.type !== 'change' && node.type !== 'root') {
                 continue;
             }
 
@@ -1131,7 +1180,7 @@ export class VersionTree<
         const changedPaths: Set<string> = new Set();
 
         for (const node of this.nodes) {
-            if (node.type !== 'change') {
+            if (node.type !== 'change' && node.type !== 'root') {
                 continue;
             }
 
@@ -1212,15 +1261,16 @@ export class VersionTree<
     }
 
     static async constructCurrentVersionTree<
-        T2 extends Exclude<OneVersionedObjectTypes, VersionHead>
+        T2 extends OneVersionedObjectTypes = OneVersionedObjectTypes
     >(idHash: SHA256IdHash<T2>): Promise<VersionTree<T2>> {
-        const result = await getCurrentVersionAndHead(idHash);
-        return VersionTree.constructCompleteVersionTree<T2>(result.head.obj.node);
+        const node = await getCurrentVersionNode(idHash);
+        return VersionTree.constructCompleteVersionTree(node.hash);
     }
 
-    static async getCurrentVersionTreeAsString<
-        T2 extends Exclude<OneVersionedObjectTypes, VersionHead>
-    >(idHash: SHA256IdHash<T2>, omitDiff = false): Promise<string> {
+    static async getCurrentVersionTreeAsString<T2 extends OneVersionedObjectTypes>(
+        idHash: SHA256IdHash<T2>,
+        omitDiff = false
+    ): Promise<string> {
         return (await VersionTree.constructCurrentVersionTree(idHash)).getStringRepresentation(
             omitDiff
         );
@@ -1264,7 +1314,8 @@ export class VersionTree<
                 if (node.obj.nodes.size === 0) {
                     await nodeQueue.pushIfNew('empty');
                 } else if (
-                    tree.firstMergeNode.type === 'change' &&
+                    (tree.firstMergeNode.type === 'change' ||
+                        tree.firstMergeNode.type === 'root') &&
                     node.obj.nodes.has(tree.firstMergeNode.hash)
                 ) {
                     tree.firstMergeNodeP = tree.secondMergeNodeP;
@@ -1272,7 +1323,8 @@ export class VersionTree<
                     tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
                     return;
                 } else if (
-                    tree.secondMergeNode.type === 'change' &&
+                    (tree.secondMergeNode.type === 'change' ||
+                        tree.secondMergeNode.type === 'root') &&
                     node.obj.nodes.has(tree.secondMergeNode.hash)
                 ) {
                     tree.secondMergeNodeP = tree.firstMergeNodeP;
@@ -1285,21 +1337,25 @@ export class VersionTree<
             }
 
             if (node.type === 'change') {
-                if (node.obj.node === undefined) {
-                    await nodeQueue.pushIfNew('empty');
-                } else if (node.obj.node === tree.firstMergeNode.hash) {
+                if (node.obj.prev === undefined) {
+                    throw new Error('Change node has no predecessor');
+                } else if (node.obj.prev === tree.firstMergeNode.hash) {
                     tree.firstMergeNodeP = tree.secondMergeNodeP;
                     tree.nodes = [tree.firstMergeNodeP];
                     tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
                     return;
-                } else if (node.obj.node === tree.secondMergeNode.hash) {
+                } else if (node.obj.prev === tree.secondMergeNode.hash) {
                     tree.secondMergeNodeP = tree.firstMergeNodeP;
                     tree.nodes = [tree.firstMergeNodeP];
                     tree.hashToNodeIndex = new Map([[tree.firstMergeNodeP.hash, 0]]);
                     return;
                 } else {
-                    await nodeQueue.pushIfNew(node.obj.node);
+                    await nodeQueue.pushIfNew(node.obj.prev);
                 }
+            }
+
+            if (node.type === 'root') {
+                await nodeQueue.pushIfNew('empty');
             }
         }
 
@@ -1332,7 +1388,7 @@ export class VersionTree<
                     node.predecessors.push(predIndex);
                 }
 
-                if (node.type === 'change') {
+                if (node.type === 'change' || node.type === 'root') {
                     node.predecessor = predIndex;
                     node.predecessorDiff = await diffObjects(
                         predecessor.type === 'empty' ? null : predecessor.data,
@@ -1350,7 +1406,11 @@ export class VersionTree<
             }
 
             if (node.type === 'change') {
-                await createEdgesAndDiff(node.obj.node === undefined ? 'empty' : node.obj.node);
+                await createEdgesAndDiff(node.obj.prev);
+            }
+
+            if (node.type === 'root') {
+                await createEdgesAndDiff('empty');
             }
         }
     }
@@ -1371,28 +1431,40 @@ async function nodeHashToGraphNode(
 
     const data = await getObject(node.data);
 
-    if (node.$type$ === 'VersionNodeMerge') {
-        return {
-            type: 'merge',
-            hash: nodeHash as SHA256Hash<VersionNodeMerge>,
-            obj: node,
-            depth: node.depth,
-            data,
-            dataType: data.$type$,
-            predecessors: [],
-            successors: []
-        };
-    } else {
-        return {
-            type: 'change',
-            hash: nodeHash as SHA256Hash<VersionNodeChange>,
-            obj: node,
-            depth: node.depth,
-            data,
-            dataType: data.$type$,
-            predecessorDiff: new Map(),
-            successors: []
-        };
+    switch (node.$type$) {
+        case 'VersionNodeMerge':
+            return {
+                type: 'merge',
+                hash: nodeHash as SHA256Hash<VersionNodeMerge>,
+                obj: node,
+                depth: node.depth,
+                data,
+                dataType: data.$type$,
+                predecessors: [],
+                successors: []
+            };
+        case 'VersionNodeChange':
+            return {
+                type: 'change',
+                hash: nodeHash as SHA256Hash<VersionNodeChange>,
+                obj: node,
+                depth: node.depth,
+                data,
+                dataType: data.$type$,
+                predecessorDiff: new Map(),
+                successors: []
+            };
+        case 'VersionNodeEdge':
+            return {
+                type: 'root',
+                hash: nodeHash as SHA256Hash<VersionNodeEdge>,
+                obj: node,
+                depth: node.depth,
+                data,
+                dataType: data.$type$,
+                predecessorDiff: new Map(),
+                successors: []
+            };
     }
 }
 

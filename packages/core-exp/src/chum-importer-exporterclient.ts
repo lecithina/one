@@ -15,14 +15,14 @@ import {createError, type ErrorWithCode} from './errors.js';
 import {createMessageBus} from './message-bus.js';
 import {convertIdMicrodataToObject, convertMicrodataToObject} from './microdata-to-object.js';
 import {isVersionedObject} from './object-recipes.js';
-import type {
-    BLOB,
-    CLOB,
-    OneIdObjectTypes,
-    OneObjectTypeNames,
-    OneObjectTypes,
-    OneUnversionedObjectTypes,
-    OneVersionedObjectTypes
+import {
+    type BLOB,
+    type CLOB,
+    type OneIdObjectTypes,
+    type OneObjectTypeNames,
+    type OneObjectTypes,
+    type OneUnversionedObjectTypes,
+    type OneVersionedObjectTypes
 } from './recipes.js';
 import {reverseMapUpdaterForIdObject} from './reverse-map-updater.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
@@ -37,7 +37,7 @@ import {parseChildren} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
 import type {AnyFunction} from './util/function.js';
 import {createRethrowingAsyncErrorWrapper} from './util/function.js';
-import {isString} from './util/type-checks-basic.js';
+import {isArray, isString} from './util/type-checks-basic.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import {isFileCreationResult} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';

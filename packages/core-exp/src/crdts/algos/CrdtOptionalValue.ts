@@ -1,4 +1,4 @@
-import type {ChangeGraphNode} from '../VersionTree.js';
+import type {ChangeGraphNode, RootGraphNode} from '../VersionTree.js';
 import type {ChildVersionTree} from '../VersionTree.js';
 import {
     CrdtAlgorithmOptionalValue,
@@ -30,7 +30,11 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
     }
 
     merge(tree: ChildVersionTree<unknown, Transformation[]>): OptionalValueMergeResult {
-        const hasTransformation = (node: ChangeGraphNode<unknown, Transformation[]>): boolean => {
+        const hasTransformation = (
+            node:
+                | ChangeGraphNode<unknown, Transformation[]>
+                | RootGraphNode<unknown, Transformation[]>
+        ): boolean => {
             return node.predecessorDiff.some(t => t.op === 'set' || t.op === 'delete');
         };
 
@@ -79,8 +83,14 @@ export class CrdtOptionalValue extends CrdtAlgorithmOptionalValue {
     }
 
     static compareFn(
-        node1: ChangeGraphNode<unknown, Transformation[]> | undefined,
-        node2: ChangeGraphNode<unknown, Transformation[]> | undefined
+        node1:
+            | ChangeGraphNode<unknown, Transformation[]>
+            | RootGraphNode<unknown, Transformation[]>
+            | undefined,
+        node2:
+            | ChangeGraphNode<unknown, Transformation[]>
+            | RootGraphNode<unknown, Transformation[]>
+            | undefined
     ): number {
         // Handle undefined case
         if (node1 === undefined && node2 === undefined) {
