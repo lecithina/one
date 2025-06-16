@@ -67,7 +67,7 @@ const {F_OK, O_APPEND, O_CREAT, O_WRONLY} = constants;
  *   objects: '',
  *   tmp: '',
  *   rmaps: '',
- *   vmaps: '',
+ *   vheads: '',
  *   acache: '',
  *   private: ''
  * ```
@@ -559,12 +559,12 @@ export async function writeUTF8SystemMapFile(
  * @async
  * @param {string} contents
  * @param {string} filename - Plain filename without directory
- * @param {('vmaps'|'rmaps')} type
+ * @param {('vheads'|'rmaps')} type
  * @returns {Promise<FileCreationStatus>} A promise resolving with the enum-type
  * creation status string which always is "new" to be consistent with the writeUTF8TextFile()
  * method
  * @throws {Error} Throws an `Error` if no filename and/or no contents is given, or if the 3rd
- * parameter is not "rmaps" or "vmaps"
+ * parameter is not "rmaps" or "vheads"
  */
 export async function appendUTF8SystemMapFile(
     contents: string,

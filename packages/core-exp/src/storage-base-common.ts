@@ -271,9 +271,9 @@ export const STORAGE = {
 } as const;
 
 /**
- * One of these fixed strings: `'objects' | 'tmp' | rmaps | vmaps | 'acache', 'private'`
+ * One of these fixed strings: `'objects' | 'tmp' | rmaps | vheads | 'acache', 'private'`
  * @global
- * @typedef {'objects'|'tmp'|'rmaps'|'vmaps'|'acache'|'private'} StorageDirTypes
+ * @typedef {'objects'|'tmp'|'rmaps'|'vheads'|'acache'|'private'} StorageDirTypes
  */
 export type StorageDirTypes = (typeof STORAGE)[keyof typeof STORAGE];
 
