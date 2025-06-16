@@ -564,6 +564,18 @@ export async function getVersion<
 }
 
 /**
+ * Get the current version hash of the object
+ *
+ * @async
+ * @param {SHA256IdHash<T>} idHash - The hash of the id-object
+ * @returns {Promise<SHA256Hash<T>>}
+ */
+export async function getCurrentVersionHash<T extends OneVersionedObjectTypes>(idHash: SHA256IdHash<T>): Promise<SHA256Hash<T>> {
+    const versionNode = await getCurrentVersionNode(idHash);
+    return versionNode.obj.data;
+}
+
+/**
  * Get the version hash of the object
  *
  * @async
