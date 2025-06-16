@@ -131,7 +131,7 @@ export class ExporterService {
         const hash = ensureHash<OneObjectTypes>(data);
 
         if (!(await isAccessibleBy(this.remotePersonId, hash))) {
-            throw createError('CES-GOC1');
+            throw createError('CES-GOC1', {hash});
         }
 
         const result = JSON.stringify(await getChildren(this.remotePersonId, hash));

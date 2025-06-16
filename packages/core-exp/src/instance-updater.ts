@@ -57,7 +57,7 @@ export async function updateInstance({
         throw createError('INU-CRO');
     }
 
-    const {obj: instanceObj} = await getObjectByIdHash(instanceIdHash, 'Instance');
+    const {obj: instanceObj} = await getObjectByIdHash(instanceIdHash);
 
     recipes.map(addRecipeToRuntime);
 

@@ -256,7 +256,7 @@
         'websocket-promisifier'
     ];
 
-    import('../lib/system/load-browser.js').then(() =>
+    import('../../lib/system/load-browser.js').then(() =>
         Promise.all(
                 mochaTestScripts.map(testScript =>
                     import('./' + testScript + '-test.js').catch(err => {

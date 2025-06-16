@@ -43,8 +43,9 @@
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
         Keys: Keys;
-        VersionNodeChange: VersionNodeChange;
-        VersionNodeMerge: VersionNodeMerge;
+        VersionNodeEdge: VersionNodeEdge<OneVersionedObjectTypes>;
+        VersionNodeChange: VersionNodeChange<OneVersionedObjectTypes>;
+        VersionNodeMerge: VersionNodeMerge<OneVersionedObjectTypes>;
     }
 }
 
@@ -346,7 +347,6 @@ declare module '@OneObjectInterfaces' {
         Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
         Person: PersonId;
         Recipe: Pick<Recipe, '$type$' | 'name'>;
-        VersionHead: Pick<VersionHead, 'idHash' | '$type$'>;
     }
 }
 
@@ -381,7 +381,6 @@ declare module '@OneObjectInterfaces' {
         Instance: Instance;
         Person: Person;
         Recipe: Recipe;
-        VersionHead: VersionHead;
     }
 }
 
@@ -538,7 +537,7 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  */
 export interface Access {
     $type$: 'Access';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Access>>;
     object: SHA256Hash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -561,7 +560,7 @@ export interface Access {
  */
 export interface IdAccess {
     $type$: 'IdAccess';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<IdAccess>>;
     id: SHA256IdHash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -626,17 +625,13 @@ export interface WebsocketStatistics {
  * @property {Array<SHA256Hash>} BtoABlob - Record of all BLOB transfers from B to A
  * @property {Array<SHA256Hash>} BtoAClob - Record of all CLOB transfers from B to A
  * @property {number} BtoAExists - How many hashes we already had and did not need to import
- * @property {Error[]} errors - Record of exceptions encountered while running
- * @property {Set<SHA256Hash>} [unacknowledged] - List of hashes of files sent for which we did
- * not receive an acknowledgement that it was successfully stored by the importer.
- * **NOTE:** These hashes don't cause any reverse map entries to be created - this field is
- * somewhat optional and "FYI". The main fields are the other transfers-recording fields.
+ * @property {ErrorWithCode[]} errors - Record of exceptions encountered while running
  * @property {WebsocketStatistics} [statistics] - Data about the exchange such as bytes
  * sent/received
  */
 export interface Chum {
     $type$: 'Chum';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Chum>>;
     name: string;
     instance: [string, string];
     person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
@@ -650,8 +645,7 @@ export interface Chum {
     BtoABlob: Array<SHA256Hash<BLOB>>;
     BtoAClob: Array<SHA256Hash<CLOB>>;
     BtoAExists: number;
-    errors: Error[];
-    unacknowledged?: Set<SHA256Hash<HashTypes> | SHA256IdHash>;
+    errors: ErrorWithCode[];
     statistics?: WebsocketStatistics;
 }
 
@@ -688,7 +682,7 @@ export interface Chum {
  */
 export interface Group {
     $type$: 'Group';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Group>>;
     name: string;
     person: Array<SHA256IdHash<Person>>;
 }
@@ -750,7 +744,7 @@ export interface Group {
  */
 export interface Instance {
     $type$: 'Instance';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Instance>>;
     name: string;
     owner: SHA256IdHash<Person>;
     recipe: Set<SHA256Hash<Recipe>>;
@@ -803,7 +797,7 @@ export interface Keys {
  */
 export interface Person {
     $type$: 'Person';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Person>>;
     email: string;
     name?: string;
 }
@@ -875,7 +869,7 @@ export interface Person {
  */
 export interface Recipe {
     $type$: 'Recipe';
-    $versionHash$?: SHA256Hash<VersionNode>;
+    $versionHash$?: SHA256Hash<VersionNode<Recipe>>;
     name: OneObjectTypeNames;
     rule: RecipeRule[];
     crdtConfig?: Map<string, string>;
@@ -964,31 +958,33 @@ export interface RecipeRule {
     inheritFrom?: string | RuleInheritanceWithOptions;
 }
 
-// ######## New Version Types ########
+// ######## Version Types ########
 
-export interface VersionHead {
-    $type$: 'VersionHead';
-    $versionHash$?: SHA256Hash<VersionNode>;
-    idHash: SHA256IdHash<OneVersionedObjectTypes>;
-    node: SHA256Hash<VersionNode>;
-}
-
-export interface VersionNodeChange {
-    $type$: 'VersionNodeChange';
+interface VersionNodeBase<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> {
     depth: number;
     creationTime: number;
-    node?: SHA256Hash<VersionNode>;
-    data: SHA256Hash<OneVersionedObjectTypes>;
+    data: SHA256Hash<T>;
 }
 
-export interface VersionNodeMerge {
+export interface VersionNodeChange<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> extends VersionNodeBase<T> {
+    $type$: 'VersionNodeChange';
+    prev: SHA256Hash<VersionNode<T>>;
+}
+
+export interface VersionNodeEdge<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> extends VersionNodeBase<T> {
+    $type$: 'VersionNodeEdge';
+}
+
+export interface VersionNodeMerge<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> extends VersionNodeBase<T> {
     $type$: 'VersionNodeMerge';
-    depth: number;
-    nodes: Set<SHA256Hash<VersionNodeChange>>;
-    data: SHA256Hash<OneVersionedObjectTypes>;
+    nodes: Set<SHA256Hash<VersionNode<T>>>;
 }
 
-export type VersionNode = VersionNodeChange | VersionNodeMerge;
+export type VersionNode<T extends OneVersionedObjectTypes = OneVersionedObjectTypes> =
+    | VersionNodeEdge<T>
+    | VersionNodeChange<T>
+    | VersionNodeMerge<T>;
+export const versionNodeTypes = ['VersionNodeEdge', 'VersionNodeChange', 'VersionNodeMerge'];
 
 // ######## CRDT Types ########
 
@@ -1004,6 +1000,7 @@ import type {
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
+import type {ErrorWithCode} from './errors.js';
 import type {HexString} from './util/arraybuffer-to-and-from-hex-string.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 
@@ -1222,21 +1219,6 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 }
             },
             {
-                // For logging purposes: List of hashes of files sent for which we did not
-                // receive an acknowledgement
-                // This is saved as string and not as reference because it is not meant to be a
-                // graph-creating reference.
-                // <span itemprop="unacknowledged">["hash1","hash2"]</span>
-                itemprop: 'unacknowledged',
-                optional: true,
-                itemtype: {
-                    type: 'set',
-                    item: {
-                        type: 'string'
-                    }
-                }
-            },
-            {
                 // For logging purposes: statistical data
                 // <span itemprop="statistics">{sent:...,received:...}</span>
                 itemprop: 'statistics',
@@ -1449,21 +1431,37 @@ export const CORE_RECIPES: readonly Recipe[] = [
 
     {
         $type$: 'Recipe',
-        name: 'VersionHead',
+        name: 'VersionNodeChange',
         rule: [
             {
-                itemprop: 'idHash',
-                itemtype: {
-                    type: 'referenceToId',
-                    allowedTypes: new Set(['*'])
-                },
-                isId: true
-            },
-            {
-                itemprop: 'node',
+                itemprop: 'prev',
                 itemtype: {
                     type: 'referenceToObj',
-                    allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
+                    allowedTypes: new Set([
+                        'VersionNodeEdge',
+                        'VersionNodeChange',
+                        'VersionNodeMerge'
+                    ])
+                },
+                optional: true
+            },
+            {
+                itemprop: 'data',
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
+                }
+            },
+            {
+                itemprop: 'depth',
+                itemtype: {
+                    type: 'number'
+                }
+            },
+            {
+                itemprop: 'creationTime',
+                itemtype: {
+                    type: 'number'
                 }
             }
         ]
@@ -1471,16 +1469,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
 
     {
         $type$: 'Recipe',
-        name: 'VersionNodeChange',
+        name: 'VersionNodeEdge',
         rule: [
-            {
-                itemprop: 'node',
-                itemtype: {
-                    type: 'referenceToObj',
-                    allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
-                },
-                optional: true
-            },
             {
                 itemprop: 'data',
                 itemtype: {
@@ -1513,7 +1503,11 @@ export const CORE_RECIPES: readonly Recipe[] = [
                     type: 'set',
                     item: {
                         type: 'referenceToObj',
-                        allowedTypes: new Set(['VersionNodeChange', 'VersionNodeMerge'])
+                        allowedTypes: new Set([
+                            'VersionNodeEdge',
+                            'VersionNodeChange',
+                            'VersionNodeMerge'
+                        ])
                     }
                 }
             },
@@ -1526,6 +1520,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'depth',
+                itemtype: {
+                    type: 'number'
+                }
+            },
+            {
+                itemprop: 'creationTime',
                 itemtype: {
                     type: 'number'
                 }

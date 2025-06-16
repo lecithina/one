@@ -16,8 +16,8 @@ import {VersionTree} from './VersionTree.js';
 const MessageBus = createMessageBus('mergeObjects');
 
 export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
-    firstNodeHash: SHA256Hash<VersionNode>,
-    secondNodeHash: SHA256Hash<VersionNode>,
+    firstNodeHash: SHA256Hash<VersionNode<OneVersionedObjectInterfaces[T]>>,
+    secondNodeHash: SHA256Hash<VersionNode<OneVersionedObjectInterfaces[T]>>,
     type: T
 ): Promise<
     | {
@@ -28,7 +28,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
     | {
           alreadyMerged: true;
           result: VersionedObjectResult<OneVersionedObjectInterfaces[T]> & {timestamp: undefined};
-          newHeadNodeHash: SHA256Hash<VersionNode>;
+          newNodeHash: SHA256Hash<VersionNode<OneVersionedObjectInterfaces[T]>>;
           tree: VersionTree;
       }
 > {
@@ -49,7 +49,8 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
             OneVersionedObjectInterfaces[T]
         >;
 
-        obj.$versionHash$ = tree.firstMergeNode.hash;
+        // We know this is safe because we're working with versioned objects
+        Object.assign(obj, { $versionHash$: tree.firstMergeNode.hash as SHA256Hash<VersionNode<OneVersionedObjectInterfaces[T]>>});
 
         return {
             alreadyMerged: true,
@@ -60,7 +61,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
                 status: 'exists',
                 timestamp: undefined
             },
-            newHeadNodeHash: tree.firstMergeNode.hash,
+            newNodeHash: tree.firstMergeNode.hash as SHA256Hash<VersionNode<OneVersionedObjectInterfaces[T]>>,
             tree
         };
     }

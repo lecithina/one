@@ -21,21 +21,26 @@ import type {
     OneIdObjectTypes,
     OneObjectTypes,
     OneVersionedObjectTypes,
-    VersionHead
+    VersionNode
 } from './recipes.js';
 import {CREATION_STATUS, type AnyObjectCreation} from './storage-base-common.js';
 import {getObject} from './storage-unversioned-objects.js';
-import {getIdObject, mergeVersionWithCurrent} from './storage-versioned-objects.js';
-import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
+import {
+    getIdObject,
+    getLastNodeFromArray,
+    mergeVersionWithCurrent
+} from './storage-versioned-objects.js';
+import type {IdFileCreation} from './storage-versioned-objects.js';
 import {exists} from './system/storage-base.js';
 import type {
     AccessibleIdObject,
     AccessibleUnversionedObject,
     AccessibleVersionedObject,
-    AccessibleVersionHead
+    AccessibleVersionNode
 } from './util/determine-accessible-hashes.js';
 import {determineChildren, determineChildrenForIdObject} from './util/determine-children.js';
 import type {ChildObject} from './util/determine-children.js';
+import {calculateIdHashOfObj} from './util/object.js';
 import {retry, wait} from './util/promise.js';
 import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
@@ -132,7 +137,10 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 `[${ws.connId}] Received root hashes: ${JSON.stringify(accessibleRootObjects)}`
             );
 
-            for (const root of accessibleRootObjects) {
+            // separate version nodes by dataIdHash
+            const versionNodesMap = new Map<SHA256IdHash, AccessibleVersionNode[]>();
+
+            for (const root of accessibleRootObjects.values()) {
                 MessageBus.send(
                     'debug',
                     `[${ws.connId}] Import root hash: ${JSON.stringify(root)}`
@@ -143,24 +151,35 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                         await processUnversionedObject(exporterClient, root);
                     } else if (root.type === 'versioned') {
                         await processVersionedObject(exporterClient, root);
-                    } else if (root.type === 'version_head') {
-                        await processVersionHead(exporterClient, root);
                     } else if (root.type === 'id') {
                         await processIdObject(exporterClient, root);
+                    } else if (root.type === 'version_node') {
+                        const dataIdHash = root.dataIdHash;
+
+                        if (!versionNodesMap.has(dataIdHash)) {
+                            versionNodesMap.set(dataIdHash, []);
+                        }
+                        versionNodesMap.get(dataIdHash)?.push(root);
                     }
                 } catch (e) {
                     // Do not stop the importer because the remote sent wrong hashes
-                    /* if (
-                        e.code !== undefined &&
-                        (e.code === 'CIEC-FIDO4' || e.code === 'CIEC-FO4')
-                    ) {*/
                     options.onError(e);
-                    /* } else {
-                        // noinspection ExceptionCaughtLocallyJS
-                        throw e;
-                    }*/
                 }
             }
+
+            // process version nodes in parallel
+            await Promise.all(
+                Array.from(versionNodesMap.values()).map(nodes => {
+                    try {
+                        return processVersionNodes(exporterClient, nodes);
+                    } catch (e) {
+                        // Do not stop the importer because the remote sent wrong hashes
+                        options.onError(e);
+                    }
+
+                    return Promise.resolve();
+                })
+            );
 
             if (!onFirstSyncDone) {
                 options.onFirstSync && options.onFirstSync();
@@ -211,70 +230,64 @@ async function processVersionedObject(
     }
 }
 
-/**
- * Merge the passed version head into the current version.
- *
- * This is used by the chum that just receives version heads.
- *
- * @param {VersionedObjectResult<VersionHead>} mergeHeadResult
- * @returns {Promise<void>}
- */
-export async function mergeVersionHeadWithCurrent(
-    mergeHeadResult: VersionedObjectResult<VersionHead>
-): Promise<void> {
-    const mergeHead = mergeHeadResult.obj;
-    const mergeHeadNode = await getObject(mergeHead.node);
-    const data = await getObject(mergeHeadNode.data);
-
-    if (data.$type$ === 'VersionHead') {
-        throw createError('SVO-MVHWC1', {$headHash: mergeHeadResult.hash});
-    }
-
-    await mergeVersionWithCurrent(mergeHeadResult, {
-        obj: data,
-        idHash: mergeHead.idHash as SHA256IdHash<Exclude<OneVersionedObjectTypes, VersionHead>>,
-        hash: mergeHeadNode.data as SHA256Hash<Exclude<OneVersionedObjectTypes, VersionHead>>,
-        status: CREATION_STATUS.EXISTS,
-        timestamp: mergeHeadResult.timestamp
-    });
-}
-
-async function processVersionHead(
+async function processVersionNodes(
     exporterClient: ExporterClient,
-    root: AccessibleVersionHead
+    nodes: AccessibleVersionNode[]
 ): Promise<void> {
-    MessageBus.send('debug', `Process version-head ${JSON.stringify(root)}`);
-
-    if (await exists(root.head)) {
+    if (nodes.length === 0) {
         return;
     }
 
-    let dataIdObject;
+    const nodeObjs: VersionNode[] = [];
 
-    const headResult = await fetchObjectWithChildren(
-        exporterClient,
-        root.head,
-        'VersionHead',
-        async obj => {
-            if (root.dataIdHash !== obj.idHash) {
-                throw createError('CI-CCI1', {
-                    dataIdHash: root.dataIdHash,
-                    idHash: obj.idHash
-                });
-            }
-
-            dataIdObject = await getIdObject(root.dataIdHash);
-
-            if (root.dataType !== dataIdObject.$type$) {
-                throw createError('CI-CCI2', {
-                    dataType: root.dataType,
-                    type: dataIdObject.$type$
-                });
-            }
+    for (const node of nodes) {
+        if (await exists(node.node)) {
+            continue;
         }
-    );
 
-    await mergeVersionHeadWithCurrent(headResult);
+        const nodeObj = await fetchObjectWithChildren(
+            exporterClient,
+            node.node,
+            undefined,
+            async obj => {
+                const object = await getObject(obj.data);
+                const objectIdHash = await calculateIdHashOfObj(object);
+
+                if (node.dataIdHash !== objectIdHash) {
+                    throw createError('CI-CCI1', {
+                        dataIdHash: node.dataIdHash,
+                        idHash: objectIdHash
+                    });
+                }
+
+                const dataIdObject = await getIdObject(objectIdHash);
+
+                if (node.dataType !== dataIdObject.$type$) {
+                    throw createError('CI-CCI2', {
+                        dataType: node.dataType,
+                        type: dataIdObject.$type$
+                    });
+                }
+            }
+        );
+
+        nodeObjs.push(nodeObj.obj);
+    }
+
+    if (nodeObjs.length === 0) {
+        return;
+    }
+
+    const node = getLastNodeFromArray(nodeObjs);
+    const data = await getObject(node.data);
+
+    await mergeVersionWithCurrent({
+        obj: data,
+        idHash: await calculateIdHashOfObj(data),
+        hash: node.data,
+        status: CREATION_STATUS.EXISTS,
+        timestamp: node.creationTime
+    });
 }
 
 async function processIdObject(
@@ -285,6 +298,7 @@ async function processIdObject(
         return;
     }
 
+    MessageBus.send('log', `[${exporterClient.connId}] fetchIdObjectWithChildren: ${root.idHash}`);
     await fetchIdObjectWithChildren(exporterClient, root.idHash, root.oneType);
 }
 
