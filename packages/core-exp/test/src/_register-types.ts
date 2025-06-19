@@ -121,7 +121,6 @@ export interface OneTest$UnversionedReferenceTest {
 
 export interface OneTest$VersionedReferenceListTest {
     $type$: 'OneTest$VersionedReferenceListTest';
-    $versionHash$?: SHA256Hash<VersionNode>;
     identifier: string;
     name: string;
     reference: Array<SHA256IdHash<OneTest$VersionedReferenceListTest>>;
@@ -158,7 +157,6 @@ export interface OneTest$OptionalCollectionsTest {
 
 export interface OneTest$Email {
     $type$: 'OneTest$Email';
-    $versionHash$?: SHA256Hash<VersionNode>;
     messageID: string;
     subject?: string;
     from?: Array<SHA256IdHash<Person>>;
@@ -173,7 +171,6 @@ export interface OneTest$Email {
 
 export interface OneTest$ImapAccount extends AnyObject {
     $type$: 'OneTest$ImapAccount';
-    $versionHash$?: SHA256Hash<VersionNode>;
     host: string;
     user: string;
     email?: string;
@@ -181,7 +178,6 @@ export interface OneTest$ImapAccount extends AnyObject {
 
 export interface OneTest$Mailbox extends AnyObject {
     $type$: 'OneTest$Mailbox';
-    $versionHash$?: SHA256Hash<VersionNode>;
     account: string;
     name: string;
 }
@@ -198,7 +194,6 @@ export interface OneTest$ReferenceTest {
 
 export interface OneTest$VersionedReferenceTest {
     $type$: 'OneTest$VersionedReferenceTest';
-    $versionHash$?: SHA256Hash<VersionNode<OneTest$VersionedReferenceTest>>;
     name: string;
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
@@ -209,7 +204,6 @@ export interface OneTest$VersionedReferenceTest {
 
 export interface OneTest$VersionedReferenceTestAllId {
     $type$: 'OneTest$VersionedReferenceTestAllId';
-    $versionHash$?: SHA256Hash<VersionNode>;
     name: string;
     versionedRef?: Array<SHA256Hash<OneVersionedObjectTypes>>;
     unversionedRef?: Array<SHA256Hash<OneUnversionedObjectTypes>>;
@@ -226,7 +220,6 @@ export interface OneTest$Matryoschka {
 
 export interface OneTest$IdPropIsReference {
     $type$: 'OneTest$IdPropIsReference';
-    $versionHash$?: SHA256Hash<VersionNode>;
     id1: Array<SHA256IdHash<any> | {$type$: 'Person'; email: string}>;
     /*
     id2: Array<{inner: SHA256Hash | {$type$: 'Person', email: string}}>;
@@ -236,21 +229,18 @@ export interface OneTest$IdPropIsReference {
 
 export interface OneTest$TestMapId {
     $type$: 'OneTest$TestMapId';
-    $versionHash$?: SHA256Hash<VersionNode>;
     id: Map<string, string>;
     data: string[];
 }
 
 export interface OneTest$TestVersioned {
     $type$: 'OneTest$TestVersioned';
-    $versionHash$?: SHA256Hash<VersionNode>;
     id?: string[];
     data: string[];
 }
 
 export interface OneTest$TestVersionedOptional {
     $type$: 'OneTest$TestVersionedOptional';
-    $versionHash$?: SHA256Hash<VersionNode>;
     id1?: string;
     id2?: string;
 }
@@ -275,7 +265,6 @@ export interface OneTest$BlobAttachment {
 
 export interface OneTest$IdPropNestedNames {
     $type$: 'OneTest$IdPropNestedNames';
-    $versionHash$?: SHA256Hash<VersionNode>;
     propertyName: string[];
     otherName: string;
     nested: Array<{

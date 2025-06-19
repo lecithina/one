@@ -551,7 +551,7 @@ describe('Storage reverse map test', () => {
 
         // FIRST VERSIONS - those will be superseded by later versions and should be filtered
         // out from the reverse map query result
-        const v1 = await storeVersionedObject<OneTest$VersionedReferenceTest>({
+        const v1 = await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test', // ID property
             versionedRef: [email1.hash, email2.hash]
@@ -561,8 +561,7 @@ describe('Storage reverse map test', () => {
         const v2 = await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test', // ID property
-            versionedRef: [email2.hash],
-            $versionHash$: v1.obj.$versionHash$
+            versionedRef: [email2.hash]
         });
 
         // LATEST VERSION
@@ -570,7 +569,6 @@ describe('Storage reverse map test', () => {
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test',
             versionedRef: [email1.hash],
-            $versionHash$: v2.obj.$versionHash$
         });
 
         const preSaveResult3Node = await getCurrentVersionNode(v3.idHash);
@@ -600,8 +598,7 @@ describe('Storage reverse map test', () => {
         await storeVersionedObject({
             $type$: 'OneTest$VersionedReferenceTest',
             name: 'Test',
-            versionedRef: [email1.hash, email2.hash],
-            $versionHash$: v3.obj.$versionHash$
+            versionedRef: [email1.hash, email2.hash]
         });
 
         const result4Node = await getCurrentVersionNode(v1.idHash);

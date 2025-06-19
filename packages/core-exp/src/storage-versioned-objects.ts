@@ -66,8 +66,6 @@ import {convertIdMicrodataToObject} from './microdata-to-object.js';
 import {isVersionedObject} from './object-recipes.js';
 import {convertObjToIdMicrodata, convertObjToMicrodata} from './object-to-microdata.js';
 import type {
-    OneObjectInterfaces,
-    OneObjectTypeNames,
     VersionNode,
     VersionNodeChange,
     VersionNodeEdge
@@ -232,7 +230,9 @@ export async function storeVersionedObjectWithMicrodataNoMerge<T extends OneVers
     return serializeWithType(`ID ${objId}`, serializedStore);
 }
 
-export async function storeVersionedObjectNoMerge<T extends OneVersionedObjectTypes>(
+export async function storeVersionedObjectNoMerge<
+    T extends OneVersionedObjectTypes
+>(
     obj: T
 ): Promise<VersionedObjectResult<T> & {timestamp: number}> {
     if (!isVersionedObject(obj)) {
@@ -241,41 +241,40 @@ export async function storeVersionedObjectNoMerge<T extends OneVersionedObjectTy
 
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
+    const idHash = await calculateIdHashOfObj(obj) as unknown as SHA256IdHash<T>;
+
+    // Check if current version is the same as the object being stored
+    try {
+        const currentVersionHash = await getCurrentVersionHash(idHash);
+        if (currentVersionHash === hash) {
+            // Return existing object if it's the same
+            const existingResult = await getObjectByIdHash(idHash);
+            return {
+                ...existingResult,
+                timestamp: existingResult.timestamp ?? Date.now()
+            } as unknown as VersionedObjectResult<T> & {timestamp: number};
+        }
+    } catch (e) {
+        // If no current version exists, continue with normal storage
+        if (e.name !== 'FileNotFoundError') {
+            throw e;
+        }
+    }
+
     return storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
 }
 
 /**
- * Object writing policy:
- * a) If the exact same object already exists do nothing, just return the hash of the object.
- * b) If a version of the object exists (based on ID-object) but not exactly the same, create
- *    a new Object. Update the version map.
- * c) If there is no such object yet (based on ID-object), create a new object and its
- *    accompanying Object-map.
- * In any case, always return both hashes for the object and the id-object.
- *
- * 1 Calculate object-ID (hash) from the object (obj => objID)
- *   The object's id hash also is the name of the version map hash
- * 2 Store object (obj => hash)
- * 3 Attempt to update the version map. Its filename is fixed based on the empty version map and
- * the
- *   respective ID-object hash. If this succeeds we know the map and therefore previous
- *   version(s) of the object exist. The promise rejects when the version map does not exist.
- * IF version map does NOT exist:
- *   4 Create a new version map.
- * END
- *
- * TODO: Update this documentation. Especially point out, that the result.obj is not always the
- *       same as the passed in obj, because it will be the merged version. Also the
- *       $versionHash$ wil be updated or set.
+ * Store a change versioned object that represents a sequential change from the current version.
+ * This creates a VersionNodeChange in the version tree.
  *
  * @async
- * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
- * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes of the object
- * and of the accompanying (virtual) ID- and (real) object. The "status" is CREATION_STATUS.NEW
- * if this particular object is new, CREATION_STATUS.EXISTS if it already exists. We don't
- * return VersionedObjectResult<T> because oddly, if T has optional values
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object representing a local change.
+ * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
  */
-export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
+export async function storeVersionObjectAsChange<
+    T extends OneVersionedObjectTypes
+>(
     obj: T
 ): Promise<VersionedObjectResult<T>> {
     if (!isVersionedObject(obj)) {
@@ -284,22 +283,116 @@ export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
 
     const microdata = convertObjToMicrodata(obj);
     const hash = await createCryptoHash<T>(microdata);
+    const idHash = await calculateIdHashOfObj(obj) as unknown as SHA256IdHash<T>;
+
+    // Check if current version is the same as the object being stored
+    try {
+        const currentVersionHash = await getCurrentVersionHash(idHash);
+        if (currentVersionHash === hash) {
+            // Return existing object if it's the same
+            return await getObjectByIdHash(idHash);
+        }
+    } catch (e) {
+        // If no current version exists, continue with normal storage
+        if (e.name !== 'FileNotFoundError') {
+            throw e;
+        }
+    }
 
     const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
 
-    return mergeVersionWithCurrent(dataResult);
+    return mergeVersionAsChangeWithCurrent(dataResult);
 }
 
 /**
+ * Store a merge versioned object that represents a new version tree to be merged.
+ * This creates a VersionNodeEdge in the version tree.
+ *
  * @async
- * @param {SHA256IdHash<T>} idHash - Hash of a ONE ID object
- * @returns {Promise<VersionedObjectResult<T>>} The promise is rejected with an Error whose name
- * property is set to "FileNotFoundError" if the object does not exist, or with an Error if it
- * is of the wrong type.
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object from a remote source.
+ * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
  */
-export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
-    idHash: SHA256IdHash<T>
+export async function storeVersionObjectAsMerge<
+    T extends OneVersionedObjectTypes
+>(
+    obj: T
+): Promise<VersionedObjectResult<T>> {
+    if (!isVersionedObject(obj)) {
+        throw createError('SVO-SO2', {obj});
+    }
+
+    const microdata = convertObjToMicrodata(obj);
+    const hash = await createCryptoHash<T>(microdata);
+    const idHash = await calculateIdHashOfObj(obj);
+
+    // Check if current version is the same as the object being stored
+    try {
+        const currentVersionHash = await getCurrentVersionHash(idHash);
+        if (String(currentVersionHash) === String(hash)) {
+            // Return existing object if it's the same
+            return (await getObjectByIdHash(idHash)) as unknown as VersionedObjectResult<T>;
+        }
+    } catch (e) {
+        // If no current version exists, continue with normal storage
+        if (e.name !== 'FileNotFoundError') {
+            throw e;
+        }
+    }
+
+    const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
+
+    return mergeVersionAsEdgeWithCurrent(dataResult);
+}
+
+export const STORE_AS = {
+    CHANGE: 'change',
+    MERGE: 'merge',
+    NO_VERSION_MAP: 'no-version-map'
+} as const;
+
+// Function overloads with improved type inference based on $type$ property
+/**
+ * Store a versioned object with explicit source specification.
+ * This overload uses the $type$ property to infer the correct interface type,
+ * ensuring that optional properties are properly typed in the result.
+ * 
+ * @async
+ * @param {object} obj - A versioned ONE object with $type$ property.
+ * @param {'change' | 'merge' | 'no-version-map'} storeAs - How to store the object.
+ * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
+ */
+export async function storeVersionedObject<K extends keyof OneVersionedObjectInterfaces>(
+    obj: {$type$: K} & Partial<Omit<OneVersionedObjectInterfaces[K], '$type$'>>,
+    storeAs?: typeof STORE_AS[keyof typeof STORE_AS]
+): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[K]>>;
+
+/**
+ * Store a versioned object with explicit source specification.
+ * This function uses the $type$ property to infer the correct interface type,
+ * ensuring that optional properties are properly typed in the result.
+ * 
+ * @async
+ * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
+ * @param {'change' | 'merge' | 'no-version-map'} storeAs - How to store the object.
+ * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
+ */
+export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
+    obj: T,
+    storeAs?: typeof STORE_AS[keyof typeof STORE_AS]
 ): Promise<VersionedObjectResult<T>>;
+
+export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
+    obj: T,
+    storeAs: typeof STORE_AS[keyof typeof STORE_AS] = STORE_AS.CHANGE
+): Promise<VersionedObjectResult<T>> {
+    if (storeAs === STORE_AS.CHANGE) {
+        return storeVersionObjectAsChange(obj);
+    } else if (storeAs === STORE_AS.MERGE) {
+        return storeVersionObjectAsMerge(obj);
+    } else {
+        return storeVersionedObjectNoMerge(obj);
+    }
+}
 
 /**
  * Returns the latest version of the object specified by the ID hash
@@ -311,17 +404,17 @@ export function getObjectByIdHash<T extends OneVersionedObjectTypes>(
  * property is set to "FileNotFoundError" if the object does not exist, or with an Error if it
  * is of the wrong type.
  */
-export async function getObjectByIdHash<T extends OneVersionedObjectTypes>(idHash: SHA256IdHash<T>): Promise<VersionedObjectResult<T>> {
+export async function getObjectByIdHash<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>
+): Promise<VersionedObjectResult<T>> {
     const versionNode = await getCurrentVersionNode(idHash);
     const data = await getObject(versionNode.obj.data);
     const dataMicrodata = convertObjToMicrodata(data);
     const dataHash = await createCryptoHash<T>(dataMicrodata);
 
-    // We know this is safe because we're working with versioned objects
-    Object.assign(data, { $versionHash$: versionNode.hash });
 
     return {
-        obj: data as T,
+        obj: data,
         hash: dataHash,
         idHash,
         status: CREATION_STATUS.EXISTS,
@@ -348,16 +441,23 @@ export async function getObjectByIdObj<T extends OneVersionedObjectTypes | OneId
     return getObjectByIdHash(idHash);
 }
 
+export const MERGE_AS = {
+    REMOTE: 'edge',
+    LOCAL: 'change'
+} as const;
+
 /**
- * Merge a new version into the current storage
+ * Merge a version with the current storage
  *
  * @internal
  * @async
  * @param {VersionedObjectResult<T>} mergeDataResult - Data to merge
- * @returns {Promise<void>}
+ * @param {'edge' | 'change'} as - If 'edge', creates VersionNodeEdge; if 'change', creates VersionNodeChange
+ * @returns {Promise<VersionedObjectResult<T>>}
  */
 export async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>(
-    mergeDataResult: VersionedObjectResult<T>
+    mergeDataResult: VersionedObjectResult<T>,
+    mergeAs: typeof MERGE_AS[keyof typeof MERGE_AS]
 ): Promise<VersionedObjectResult<T>> {
     let currentNode: UnversionedObjectResult<VersionNode<T>>;
 
@@ -371,8 +471,7 @@ export async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>
                     throw e;
                 }
 
-                // EXIT CONDITION 1: If no current version exists => Set the current version to the
-                // to-merge version (catch)
+                // EXIT CONDITION 1: If no current version exists => Set the current version as edge
                 const versionNode = await storeVersionNode(mergeDataResult, true);
                 await writeUTF8SystemMapFile(
                     versionNode.hash,
@@ -380,15 +479,11 @@ export async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>
                     STORAGE.VHEADS
                 );
 
-                // We know this is safe because we're working with versioned objects
-                Object.assign(mergeDataResult.obj, { $versionHash$: versionNode.hash });
                 return {dataResult: mergeDataResult as VersionedObjectResult<T>, new: true};
             }
 
-            const mergeNode = await storeVersionNode(
-                mergeDataResult,
-                mergeDataResult.obj.$versionHash$ === undefined
-            );
+            // Create version node based on as parameter
+            const mergeNode = await storeVersionNode(mergeDataResult, mergeAs === MERGE_AS.REMOTE);
 
             if (currentNode.hash === mergeNode.hash) {
                 // EXIT CONDITION 2: to-merge and current version are the same => just return
@@ -418,9 +513,6 @@ export async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>
                     mergeDataResult.idHash,
                     STORAGE.VHEADS
                 );
-
-                // We know this is safe because we're working with versioned objects
-                Object.assign(mergeResult.result.obj, { $versionHash$: mergeResult.newNodeHash });
 
                 return {
                     dataResult: mergeResult.result as VersionedObjectResult<T>,
@@ -486,9 +578,6 @@ export async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>
                     mergeResult.result.idHash,
                     STORAGE.VHEADS
                 );
-
-                // We know this is safe because we're working with versioned objects
-                Object.assign(mergeResult.result.obj, { $versionHash$: newNodeHash });
             } else {
                 newNodeHash = remainingNodeHashes[0] as SHA256Hash<VersionNode<T>>;
             }
@@ -501,17 +590,39 @@ export async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>
 
     // We need to do this outside of the serializeWithType!
     if (results.new) {
-        // We overwrite the flag with new, so that the app (especially older code and the object
-        // event dispatcher) does not discard this event. Later we should have another look in
-        // what 'exists' means with the new versions and if it still has any value with new
-        // versions.
-        // note that even if the data result was seen before, the app still needs to react to
-        // this data (imagine a toggling boolean value)
         results.dataResult.status = 'new';
         versionedObjEvent.dispatch(results.dataResult);
     }
 
     return results.dataResult;
+}
+
+/**
+ * Merge a local change version with the current storage (creates VersionNodeChange)
+ *
+ * @internal
+ * @async
+ * @param {VersionedObjectResult<T>} mergeDataResult - Data to merge as a local change
+ * @returns {Promise<VersionedObjectResult<T>>}
+ */
+export async function mergeVersionAsChangeWithCurrent<T extends OneVersionedObjectTypes>(
+    mergeDataResult: VersionedObjectResult<T>
+): Promise<VersionedObjectResult<T>> {
+    return mergeVersionWithCurrent(mergeDataResult, MERGE_AS.LOCAL);
+}
+
+/**
+ * Merge a remote version with the current storage (creates VersionNodeEdge)
+ *
+ * @internal
+ * @async
+ * @param {VersionedObjectResult<T>} mergeDataResult - Data to merge as a remote object
+ * @returns {Promise<VersionedObjectResult<T>>}
+ */
+export async function mergeVersionAsEdgeWithCurrent<T extends OneVersionedObjectTypes>(
+    mergeDataResult: VersionedObjectResult<T>
+): Promise<VersionedObjectResult<T>> {
+    return mergeVersionWithCurrent(mergeDataResult, MERGE_AS.REMOTE);
 }
 
 /**
@@ -542,7 +653,7 @@ export async function getCurrentVersionNode<T extends OneVersionedObjectTypes>(
  * Get the version of the object
  *
  * @async
- * @param {SHA256Hash<VersionNode<OneVersionedObjectInterfaces[T]>> | VersionNode<OneVersionedObjectInterfaces[T]> | UnversionedObjectResult<VersionNode<OneVersionedObjectInterfaces[T]>>} hashOrNode - The hash of the version node or the version node itself
+ * @param {SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>} hashOrNode - The hash of the version node or the version node itself
  * @returns {Promise<T>}
  */
 export async function getVersion<
@@ -551,8 +662,6 @@ export async function getVersion<
     if (typeof hashOrNode === 'string') {
         const versionNode = await getVersionNode(hashOrNode);
         const obj = await getObject(versionNode.obj.data);
-        // We know this is safe because we're working with versioned objects
-        Object.assign(obj, { $versionHash$: versionNode.hash });
         return obj;
     }
 
@@ -570,7 +679,9 @@ export async function getVersion<
  * @param {SHA256IdHash<T>} idHash - The hash of the id-object
  * @returns {Promise<SHA256Hash<T>>}
  */
-export async function getCurrentVersionHash<T extends OneVersionedObjectTypes>(idHash: SHA256IdHash<T>): Promise<SHA256Hash<T>> {
+export async function getCurrentVersionHash<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>
+): Promise<SHA256Hash<T>> {
     const versionNode = await getCurrentVersionNode(idHash);
     return versionNode.obj.data;
 }
@@ -598,8 +709,6 @@ export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
 ): Promise<T> {
     const versionNode = await getCurrentVersionNode(idHash);
     const obj = await getObject<T>(versionNode.obj.data as SHA256Hash<T>);
-    // We know this is safe because we're working with versioned objects
-    Object.assign(obj, { $versionHash$: versionNode.hash });
     return obj;
 }
 
@@ -643,11 +752,7 @@ async function storeVersionNode<T extends OneVersionedObjectTypes>(
     }
 
     try {
-        const previousVersionNode =
-            version.obj.$versionHash$ === undefined
-                ? await getCurrentVersionNode(version.idHash)
-                : await getVersionNode(version.obj.$versionHash$ as SHA256Hash<VersionNode<T>>);
-
+        const previousVersionNode = await getCurrentVersionNode(version.idHash);
         return storeVersionNodeChange(version, previousVersionNode);
     } catch (e) {
         if (e.name !== 'FileNotFoundError') {

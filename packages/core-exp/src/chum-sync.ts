@@ -67,7 +67,7 @@ import {createMessageBus} from './message-bus.js';
 import type {BLOB, Chum, CLOB, Person} from './recipes.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
 import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
-import {storeVersionedObject} from './storage-versioned-objects.js';
+import {STORE_AS, storeVersionedObject} from './storage-versioned-objects.js';
 import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
@@ -315,7 +315,7 @@ async function init(
         `[${connection.connId}] FINAL new Chum object: ${JSON.stringify(chumObj, null, 4)}`
     );
 
-    const storedChumResult = await storeVersionedObject(chumObj);
+    const storedChumResult = await storeVersionedObject(chumObj, STORE_AS.MERGE);
 
     MessageBus.send(
         'log',
