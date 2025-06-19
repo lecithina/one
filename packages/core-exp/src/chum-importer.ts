@@ -28,6 +28,7 @@ import {getObject} from './storage-unversioned-objects.js';
 import {
     getIdObject,
     getLastNodeFromArray,
+    MERGE_AS,
     mergeVersionWithCurrent
 } from './storage-versioned-objects.js';
 import type {IdFileCreation} from './storage-versioned-objects.js';
@@ -287,7 +288,7 @@ async function processVersionNodes(
         hash: node.data,
         status: CREATION_STATUS.EXISTS,
         timestamp: node.creationTime
-    });
+    }, MERGE_AS.REMOTE);
 }
 
 async function processIdObject(

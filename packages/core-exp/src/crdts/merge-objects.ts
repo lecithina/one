@@ -48,10 +48,7 @@ export async function mergeObjects<T extends OneVersionedObjectTypeNames>(
         const idHash = (await calculateIdHashOfObj(obj)) as SHA256IdHash<
             OneVersionedObjectInterfaces[T]
         >;
-
-        // We know this is safe because we're working with versioned objects
-        Object.assign(obj, { $versionHash$: tree.firstMergeNode.hash as SHA256Hash<VersionNode<OneVersionedObjectInterfaces[T]>>});
-
+        
         return {
             alreadyMerged: true,
             result: {

@@ -17,7 +17,7 @@ import type {
 } from '../../lib/recipes.js';
 import type {AnyObjectCreation} from '../../lib/storage-base-common.js';
 import {storeUnversionedObject} from '../../lib/storage-unversioned-objects.js';
-import {storeVersionedObject} from '../../lib/storage-versioned-objects.js';
+import {storeVersionedObject, STORE_AS} from '../../lib/storage-versioned-objects.js';
 import {isBrowser, SYSTEM} from '../../lib/system/platform.js';
 import {SettingsStore} from '../../lib/system/settings-store.js';
 import * as StorageBase from '../../lib/system/storage-base.js';
@@ -217,14 +217,16 @@ export function errObjConverter(...args: any[]): AnyObject {
 
 /**
  * @param {OneObject} object
+ * @param {'change' | 'merge'} storeAs - Whether this is a local change or remote object to merge.
  * @returns {Promise<AnyObjectCreation>}
  */
 export async function createObj<T extends OneObjectTypes>(
-    object: T
+    object: T,
+    storeAs: typeof STORE_AS[keyof typeof STORE_AS] = STORE_AS.CHANGE
 ): Promise<AnyObjectCreation<T>> {
     return (
         isVersionedObject(object)
-            ? await storeVersionedObject(object)
+            ? await storeVersionedObject(object, storeAs)
             : await storeUnversionedObject(object)
     ) as AnyObjectCreation<T>;
 }

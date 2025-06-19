@@ -5,7 +5,7 @@ import {expect} from 'chai';
 import {closeAndDeleteCurrentInstance} from '../../lib/instance.js';
 import * as MicrodataToIdHash from '../../lib/microdata-to-id-hash.js';
 import * as ObjectToMicrodata from '../../lib/object-to-microdata.js';
-import type {Instance, Person} from '../../lib/recipes.js';
+import type {Instance, Person, Recipe} from '../../lib/recipes.js';
 import type {UnversionedObjectResult} from '../../lib/storage-unversioned-objects.js';
 import {storeUnversionedObject} from '../../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../../lib/storage-versioned-objects.js';
@@ -72,7 +72,7 @@ async function createTestObjects(): Promise<
         $type$: 'Instance',
         name: 'Instance Name',
         owner: p1.idHash,
-        recipe: new Set(),
+        recipe: new Set() as Set<SHA256Hash<Recipe>>,
         enabledReverseMapTypes: new Map(),
         enabledReverseMapTypesForIdObjects: new Map()
     });

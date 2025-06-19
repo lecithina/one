@@ -28,10 +28,6 @@ export function cloneOneObject<T extends OneObjectTypes>(obj: T): T {
         $type$: obj.$type$
     } as T;
 
-    if (isVersionedObject(obj) && isVersionedObject(result)) {
-        result.$versionHash$ = obj.$versionHash$;
-    }
-
     return result;
 }
 
