@@ -3,6 +3,7 @@ import { StateMachine } from './support/StateMachine.js';
 import { MultiPromise } from './support/MultiPromise.js';
 import { ExpoWebSocketPlugin } from './plugins/ExpoWebSocketPlugin.js';
 import { StatisticsPlugin } from './plugins/StatisticsPlugin.js';
+import NetworkPlugin from '../plugins/NetworkPlugin.js';
 import type { ConnectionIncomingEvent, ConnectionOutgoingEvent } from './types.js';
 
 /**
@@ -74,6 +75,7 @@ export class ExpoConnection {
         this.setupWebSocket(url);
         this.addPlugin(new ExpoWebSocketPlugin(this.webSocket));
         this.addPlugin(new StatisticsPlugin());
+        this.addPlugin(new NetworkPlugin());
     }
 
     /**

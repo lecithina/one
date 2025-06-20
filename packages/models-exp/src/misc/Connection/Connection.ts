@@ -13,6 +13,7 @@ import WebSocketPlugin from './plugins/WebSocketPlugin.js';
 import type EncryptionPlugin from './plugins/EncryptionPlugin.js';
 import type {PingPlugin, PongPlugin} from './plugins/PingPongPlugin.js';
 import {StateMachine} from '../StateMachine.js';
+import NetworkPlugin from './plugins/NetworkPlugin.js';
 
 const MessageBus = createMessageBus('Connection');
 const MessageBus_connectionLifecycle = createMessageBus('Connection Lifecycle');
@@ -95,6 +96,7 @@ export default class Connection implements IConnection, EncryptedConnectionInter
 
         this.addPlugin(new WebSocketPlugin(webSocket));
         this.addPlugin(new StatisticsPlugin());
+        this.addPlugin(new NetworkPlugin());
     }
 
     // ######## Socket Management & Settings ########

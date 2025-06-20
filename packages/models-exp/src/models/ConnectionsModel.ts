@@ -212,6 +212,7 @@ class ConnectionsModel extends Model {
         
         this.leuteConnectionsModule.onUnknownConnection((conn, ...args) => {
             MessageBus.send('log', 'Unknown connection attempt:', conn.id);
+            console.log('[ConnectionsModel] 🔍 UNKNOWN CONNECTION ATTEMPT:', conn.id, 'args:', args);
             return this.onUnknownConnection(conn, ...args);
         });
         
@@ -459,6 +460,9 @@ class ConnectionsModel extends Model {
         connectionRoutesGroupName: string
     ): Promise<void> {
         MessageBus.send('log', `${conn.id}: onUnknownConnection()`);
+        console.log(`[ConnectionsModel] 🔍 onUnknownConnection() called for conn ${conn.id}`);
+        console.log(`[ConnectionsModel] 🔍   - connectionRoutesGroupName: ${connectionRoutesGroupName}`);
+        console.log(`[ConnectionsModel] 🔍   - initiatedLocally: ${initiatedLocally}`);
 
         try {
             // On outgoing connections we try to use the chum protocol
