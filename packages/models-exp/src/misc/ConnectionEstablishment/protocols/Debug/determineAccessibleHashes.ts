@@ -10,7 +10,7 @@ import type {
 } from '@refinio/one.core/lib/recipes.js';
 import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {getAllVersionMapEntries} from '@refinio/one.core/lib/version-map-query.js';
+import {getVersionsNodes} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {calculateIdHashForStoredObj} from '@refinio/one.core/lib/microdata-to-id-hash.js';
 import {getOnlyLatestReferencingObjsHashAndId} from '@refinio/one.core/lib/reverse-map-query.js';
 import {getOrCreate} from '../../../../utils/MapUtils.js';
@@ -145,19 +145,19 @@ async function addVersionedObjToAccessibleObjectsMap(
     appendShareReason(accessibleIdObject, accessReason);
 
     // Add all versions to the list of accessable hashes
-    const versions = await getAllVersionMapEntries(idHash);
+    const versions = await getVersionsNodes(idHash);
 
     for (const version of versions) {
-        const accessibleObject = getOrCreate(accessibleObjects, version.hash, {
+        const accessibleObject = getOrCreate(accessibleObjects, version.data, {
             type: 'versioned',
-            hash: version.hash,
+            hash: version.data,
             idHash,
             oneType: idObj.$type$,
             timestamps: []
         });
 
         if (accessibleObject.type === 'versioned') {
-            accessibleObject.timestamps.push(version.timestamp);
+            accessibleObject.timestamps.push(version.creationTime);
         }
     }
 }

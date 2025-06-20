@@ -1988,7 +1988,7 @@ export default class ChannelManager {
                 [...registry.channels].map(async channelIdHash => {
                     try {
                         MessageBus.send('debug', `[CHANNEL_REGISTRY] Loading channel with ID hash: ${channelIdHash}`);
-                        const channelInfoResult = await getCurrentVersion(channelIdHash);
+                        const channelInfoResult = await getObjectByIdHash(channelIdHash);
                         
                         // Get channel details
                         const channelId = channelInfoResult.obj.id;

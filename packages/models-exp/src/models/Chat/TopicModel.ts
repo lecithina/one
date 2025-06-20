@@ -276,6 +276,33 @@ export default class TopicModel extends Model {
     }
 
     /**
+     * Creates one to one topic from a topic ID
+     * 
+     * @param topicId
+     * @param channelOwner
+     */
+    public async createOneToOneTopicFromTopicId(
+        topicId: string,
+        channelOwner?: SHA256IdHash<Person>
+    ): Promise<Topic> {
+        const [from, to] = this.getOneToOneChatParticipants(topicId);
+        return await this.createOneToOneTopic(from, to, channelOwner);
+    }
+
+    /**
+     * Creates a one to one topic ID from two person IDs
+     * 
+     * @param from
+     * @param to
+     */
+    public createOneToOneTopicId(
+        from: SHA256IdHash<Person>,
+        to: SHA256IdHash<Person>
+    ): string {
+        return [from, to].sort().join('<->');
+    }
+
+    /**
      * Return whether the topicId refers to a 1:1 chat or not.
      *
      * @param topicId

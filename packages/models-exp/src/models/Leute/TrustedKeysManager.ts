@@ -15,6 +15,7 @@ import {
     storeUnversionedObject
 } from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {getObjectByIdHash} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getVersionsNodes} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {
     hexToUint8Array,
     uint8arrayToHexString
@@ -22,7 +23,6 @@ import {
 import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
 import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {getAllVersionMapEntries} from '@refinio/one.core/lib/version-map-query.js';
 import {getLicenseForCertificate} from '../../misc/Certificates/LicenseRegistry.js';
 import {
     getSignatures,
@@ -541,12 +541,12 @@ export default class TrustedKeysManager {
                 for (const profileModel of await someone.profiles(identity)) {
                     const profileIdHash = profileModel.idHash;
                     const newMapIdEntry = new Map<SHA256Hash<Profile>, ProfileData>();
-                    for (const versionMapEntry of await getAllVersionMapEntries(profileIdHash)) {
-                        const profileHash = versionMapEntry.hash;
+                    for (const versionMapEntry of await getVersionsNodes(profileIdHash)) {
+                        const profileHash = versionMapEntry.data;
                         await profileModel.loadVersion(profileHash);
                         const profileData = await this.getProfileData(
                             profileHash,
-                            versionMapEntry.timestamp
+                            versionMapEntry.creationTime
                         );
 
                         if (identity !== profileData.personId) {

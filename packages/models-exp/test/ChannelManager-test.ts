@@ -4,7 +4,7 @@ import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {getAllVersionMapEntries} from '@refinio/one.core/lib/version-map-query.js';
+import {getVersionsNodes} from '@refinio/one.core/lib/storage-versioned-objects.js';
 
 import ChannelManager from '../lib/models/ChannelManager.js';
 import type {ObjectData, RawChannelEntry} from '../lib/models/ChannelManager.js';
@@ -437,7 +437,7 @@ describe('Channel Manager test', () => {
         });
         console.log(firstValuesAsc2);*/
 
-        const versionMap = await getAllVersionMapEntries(hash);
+        const versionMap = await getVersionsNodes(hash);
         /*for (const versionMapEntry of versionMap) {
             const objects = await channelManager.getObjects({
                 channelInfoHash: versionMapEntry.hash
