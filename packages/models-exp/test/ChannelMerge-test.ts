@@ -85,11 +85,11 @@ describe('Linked List Test', () => {
         const channelResult = await getCurrentVersion(msg1.idHash);
         console.log('Result', channelResult);
 
-        if (channelResult.obj.head === undefined) {
+        if (channelResult.head === undefined) {
             throw new Error('Head is undefined');
         }
 
-        for await (const entry of linkedListIterator(channelResult.obj.head)) {
+        for await (const entry of linkedListIterator(channelResult.head)) {
             const data = await getObject(entry.dataHash);
             console.log('Message', data);
         }

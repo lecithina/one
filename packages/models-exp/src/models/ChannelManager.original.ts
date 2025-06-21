@@ -317,14 +317,11 @@ export default class ChannelManager {
             await getObjectByIdHash<ChannelInfo>(channelInfoIdHash);
             logWithId(channelId, owner, 'createChannel - END: Existed');
         } catch (ignore) {
-            await storeVersionedObject(
-                {
-                    $type$: 'ChannelInfo',
-                    id: channelId,
-                    owner
-                },
-                true
-            );
+            await storeVersionedObject({
+                $type$: 'ChannelInfo',
+                id: channelId,
+                owner
+            });
 
             // Create the cache entry.
             // We cannot wait for the hook to make the entry, because following posts
@@ -1729,7 +1726,7 @@ export default class ChannelManager {
                     } else {
                         this.channelInfoCache.set(
                             channelInfoIdHash,
-                            (await getCurrentVersion(channelInfoIdHash)).obj
+                            await getCurrentVersion(channelInfoIdHash)
                         );
                         await this.saveRegistryCacheToOne();
                         logWithId(channelId, channelOwner, 'addChannelIfNotExist - END: added');
@@ -1795,7 +1792,7 @@ export default class ChannelManager {
                 [...registry.channels].map(async channelIdHash => {
                     try {
                         const channelInfoResult = await getCurrentVersion(channelIdHash);
-                        this.channelInfoCache.set(channelIdHash, channelInfoResult.obj);
+                        this.channelInfoCache.set(channelIdHash, channelInfoResult);
                     } catch (_e) {
                         // This means that there is no version - should not happen. The empty
                         // channel is also a version

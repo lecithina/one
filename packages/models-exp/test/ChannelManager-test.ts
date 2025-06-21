@@ -448,16 +448,16 @@ describe('Channel Manager test', () => {
 
         const elements1 = [];
         for await (const entry of ChannelManager.differencesIteratorMostCurrent(
-            versionMap[1].hash,
-            versionMap[versionMap.length - 1].hash
+            versionMap[1].data,
+            versionMap[versionMap.length - 1].data
         )) {
             elements1.push(((await getObject(entry.dataHash)) as BodyTemperature).temperature);
         }
 
         const elements2 = [];
         for await (const entry of ChannelManager.differencesIteratorMostCurrent(
-            versionMap[2].hash,
-            versionMap[versionMap.length - 1].hash
+            versionMap[2].data,
+            versionMap[versionMap.length - 1].data
         )) {
             elements2.push(((await getObject(entry.dataHash)) as BodyTemperature).temperature);
         }

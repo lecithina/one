@@ -26,7 +26,7 @@ import {
  */
 type ParsedObjectsPath = {
     isRoot: boolean;
-    hash: SHA256Hash<HashTypes> | SHA256IdHash<Instance> | null;
+    hash: SHA256Hash<HashTypes> | SHA256IdHash | null;
     suffix: string | null;
 };
 
@@ -389,10 +389,10 @@ export default class ObjectsFileSystem implements IFileSystem {
      * @private
      */
     private async retrieveHashesWithType(): Promise<
-        Map<SHA256Hash<HashTypes> | SHA256IdHash<Instance>, string>
+        Map<SHA256Hash<HashTypes> | SHA256IdHash, string>
     > {
         const hashes = await listAllObjectHashes();
-        const hashesMap = new Map<SHA256Hash<HashTypes> | SHA256IdHash<Instance>, string>();
+        const hashesMap = new Map<SHA256Hash<HashTypes> | SHA256IdHash, string>();
         await Promise.all(
             hashes.map(async hash => {
                 const hashType = await getFileType(hash);
@@ -546,9 +546,9 @@ export default class ObjectsFileSystem implements IFileSystem {
      */
     private async retrieveHashesForType(
         type: string
-    ): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash<Instance>>> {
+    ): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash>> {
         const allHashes = await listAllObjectHashes();
-        const hashes: Array<SHA256Hash<HashTypes> | SHA256IdHash<Instance>> = [];
+        const hashes: Array<SHA256Hash<HashTypes> | SHA256IdHash> = [];
         for (const hash of allHashes) {
             if ((await getFileType(hash)) === type) {
                 hashes.push(hash);

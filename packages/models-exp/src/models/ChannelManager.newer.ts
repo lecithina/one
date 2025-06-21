@@ -348,14 +348,11 @@ export default class ChannelManager {
         if (existsInStorage) {
             logWithId(channelId, owner, 'createChannel - END: Existed');
         } else {
-            await storeVersionedObject(
-                {
-                    $type$: 'ChannelInfo',
-                    id: channelId,
-                    owner
-                },
-                true
-            );
+            await storeVersionedObject({
+                $type$: 'ChannelInfo',
+                id: channelId,
+                owner
+            });
 
             // Create the cache entry.
             // We cannot wait for the hook to make the entry, because following posts
@@ -382,7 +379,7 @@ export default class ChannelManager {
                     // Get head from storage if possible
                     try {
                         const storedVersion = await getCurrentVersion<ChannelInfo>(channelInfoIdHash);
-                        MessageBus.send('debug', `[CHANNEL] After creation - Stored head: ${storedVersion.obj.head || 'null'}`);
+                        MessageBus.send('debug', `[CHANNEL] After creation - Stored head: ${storedVersion.head || 'null'}`);
                     } catch (e) {
                         MessageBus.send('debug', `[CHANNEL] Could not get stored version: ${String(e)}`);
                     }
@@ -1657,21 +1654,21 @@ export default class ChannelManager {
                     // Always get the latest version from storage to ensure we have the correct head
                     const latestVersion = await getCurrentVersion(channelInfoIdHash);
                     
-                    if (channelInfo.head !== latestVersion.obj.head) {
+                    if (channelInfo.head !== latestVersion.head) {
                         MessageBus.send(
                             'debug',
-                            `[CHANNEL] Head mismatch detected - id: ${channelInfo.id}, cached head: ${channelInfo.head || 'null'}, stored head: ${latestVersion.obj.head || 'null'}`
+                            `[CHANNEL] Head mismatch detected - id: ${channelInfo.id}, cached head: ${channelInfo.head || 'null'}, stored head: ${latestVersion.head || 'null'}`
                         );
                         
                         // Update cache with correct head
-                        this.channelInfoCache.set(channelInfoIdHash, latestVersion.obj);
+                        this.channelInfoCache.set(channelInfoIdHash, latestVersion);
                         
-                        return latestVersion.obj;
+                        return latestVersion;
                     }
                     
                     return {
                         ...channelInfo,
-                        head: channelInfo.head || latestVersion.obj.head
+                        head: channelInfo.head || latestVersion.head
                     };
                 } catch (error) {
                     MessageBus.send(
@@ -1856,7 +1853,7 @@ export default class ChannelManager {
                     } else {
                         this.channelInfoCache.set(
                             channelInfoIdHash,
-                            (await getCurrentVersion(channelInfoIdHash)).obj
+                            await getCurrentVersion(channelInfoIdHash)
                         );
                         await this.saveRegistryCacheToOne();
                         logWithId(channelId, channelOwner, 'addChannelIfNotExist - END: added');
@@ -1922,7 +1919,7 @@ export default class ChannelManager {
                 [...registry.channels].map(async channelIdHash => {
                     try {
                         const channelInfoResult = await getCurrentVersion(channelIdHash);
-                        this.channelInfoCache.set(channelIdHash, channelInfoResult.obj);
+                        this.channelInfoCache.set(channelIdHash, channelInfoResult);
                     } catch (_e) {
                         // This means that there is no version - should not happen. The empty
                         // channel is also a version
