@@ -230,6 +230,46 @@ export async function storeVersionedObjectWithMicrodataNoMerge<T extends OneVers
     return serializeWithType(`ID ${objId}`, serializedStore);
 }
 
+/**
+ * Store a versioned object without version tree management or merging.
+ * 
+ * This function stores the object data and creates the necessary version nodes but does not
+ * perform any merging with existing versions. It's primarily used internally by other storage
+ * functions when you want to bypass the merge logic.
+ * 
+ * **Important**: This function does not handle version conflicts or merging. If you need
+ * conflict resolution, use `storeVersionedObject` with appropriate `storeAs` parameter instead.
+ * 
+ * @example
+ * ```typescript
+ * // Store an object without merge logic
+ * const result = await storeVersionedObjectNoMerge({
+ *     $type$: 'Person',
+ *     name: 'John Doe',
+ *     email: 'john@example.com'
+ * });
+ * 
+ * // The result includes a timestamp
+ * console.log('Stored at:', new Date(result.timestamp));
+ * ```
+ * 
+ * @example
+ * ```typescript
+ * // When storing the same object twice, it returns the existing one
+ * const obj = { $type$: 'Group', name: 'Developers' };
+ * const first = await storeVersionedObjectNoMerge(obj);
+ * const second = await storeVersionedObjectNoMerge(obj);
+ * 
+ * // Both results have the same hash
+ * console.log(first.hash === second.hash); // true
+ * ```
+ * 
+ * @async
+ * @param {OneVersionedObjectTypes} obj - A complete versioned ONE object to store.
+ * @returns {Promise<VersionedObjectResult & {timestamp: number}>} Resolves with the crypto 
+ * hashes, metadata, and a guaranteed timestamp. If the exact same object already exists, 
+ * returns the existing result with a timestamp.
+ */
 export async function storeVersionedObjectNoMerge<
     T extends OneVersionedObjectTypes
 >(
@@ -266,11 +306,51 @@ export async function storeVersionedObjectNoMerge<
 
 /**
  * Store a change versioned object that represents a sequential change from the current version.
- * This creates a VersionNodeChange in the version tree.
+ * 
+ * **Version Tree Behavior:**
+ * - If a current version exists: Creates a `VersionNodeChange` pointing to the current version
+ * - If no current version exists: Creates a `VersionNodeEdge` as the initial version
+ * 
+ * This function is typically used for local modifications that build upon the current version
+ * of an object. It automatically handles version tree updates and merges the change with the
+ * current state using CRDT algorithms when necessary.
  *
+ * @example
+ * ```typescript
+ * // Store a local change to an existing object
+ * const result = await storeVersionObjectAsChange({
+ *     $type$: 'Person',
+ *     name: 'John Doe',
+ *     email: 'john.doe@example.com'
+ * });
+ * 
+ * // The result contains the merged state if conflicts were resolved
+ * console.log('Updated person:', result.obj.name);
+ * ```
+ * This will result in a VersionNodeChange being created, pointing to the current version
+ * or a VersionNodeEdge if no current version is available.
+ * 
+ * @example
+ * ```typescript
+ * // Creating the first version of an object
+ * const firstVersion = await storeVersionObjectAsChange({
+ *     $type$: 'Group',
+ *     name: 'Development Team'
+ * });
+ * // This creates a VersionNodeEdge since no current version exists
+ * 
+ * // Adding a change to the existing object
+ * const updatedVersion = await storeVersionObjectAsChange({
+ *     $type$: 'Group',
+ *     name: 'Senior Development Team'
+ * });
+ * // This creates a VersionNodeChange pointing to the previous version
+ * ```
+ * 
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object representing a local change.
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
+ * The result may contain a merged version if conflicts were resolved during storage.
  */
 export async function storeVersionObjectAsChange<
     T extends OneVersionedObjectTypes
@@ -306,11 +386,53 @@ export async function storeVersionObjectAsChange<
 
 /**
  * Store a merge versioned object that represents a new version tree to be merged.
- * This creates a VersionNodeEdge in the version tree.
+ * 
+ * **Version Tree Behavior:**
+ * - If a current version exists: Creates a `VersionNodeEdge` for the new object, then a 
+ *   `VersionNodeMerge` pointing to both the current version and the newly created edge
+ * - If no current version exists: Creates a `VersionNodeEdge` as the initial version
+ * 
+ * This function is typically used for objects received from remote sources (like sync operations)
+ * that need to be merged with the current state. It handles the complexity of merging different
+ * version trees and resolving conflicts using CRDT algorithms.
  *
+ * @example
+ * ```typescript
+ * // Store a remote object that needs to be merged
+ * const result = await storeVersionObjectAsMerge({
+ *     $type$: 'Person',
+ *     name: 'Jane Smith',
+ *     email: 'jane.smith@example.com'
+ * });
+ * 
+ * // The result contains the merged state
+ * console.log('Merged person:', result.obj.name);
+ * ```
+ * 
+ * @example
+ * ```typescript
+ * // Typical sync scenario - merging remote changes
+ * const localVersion = await storeVersionObjectAsChange({
+ *     $type$: 'Document',
+ *     title: 'Local Changes',
+ *     content: 'Local content'
+ * });
+ * 
+ * // Later, a remote version comes in that needs to be merged
+ * const mergedResult = await storeVersionObjectAsMerge({
+ *     $type$: 'Document', 
+ *     title: 'Remote Changes',
+ *     content: 'Remote content'
+ * });
+ * 
+ * // The result contains the merged state of both local and remote changes
+ * console.log('Final merged document:', mergedResult.obj);
+ * ```
+ * 
  * @async
  * @param {OneVersionedObjectTypes} obj - A versioned ONE object from a remote source.
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
+ * The result contains the final merged state after conflict resolution.
  */
 export async function storeVersionObjectAsMerge<
     T extends OneVersionedObjectTypes
@@ -344,36 +466,132 @@ export async function storeVersionObjectAsMerge<
     return mergeVersionAsEdgeWithCurrent(dataResult);
 }
 
+/**
+ * Constants for specifying how to store versioned objects.
+ * 
+ * @example
+ * ```typescript
+ * // Store as local change (default)
+ * await storeVersionedObject(obj, STORE_AS.CHANGE);
+ * 
+ * // Store as remote merge
+ * await storeVersionedObject(obj, STORE_AS.MERGE);
+ * 
+ * // Store without version tree management
+ * await storeVersionedObject(obj, STORE_AS.NO_VERSION_MAP);
+ * ```
+ */
 export const STORE_AS = {
+    /** 
+     * Store as a local sequential change. Creates a VersionNodeChange that represents
+     * a local modification building upon the current version. This is the default behavior.
+     */
     CHANGE: 'change',
+    
+    /** 
+     * Store as a remote object to merge. Creates a VersionNodeEdge that represents
+     * a version coming from a remote source that needs to be merged with the current state.
+     */
     MERGE: 'merge',
+    
+    /** 
+     * Store without version tree management. The object is stored but no version
+     * nodes or version tree updates are performed.
+     */
     NO_VERSION_MAP: 'no-version-map'
 } as const;
 
-// Function overloads with improved type inference based on $type$ property
 /**
- * Store a versioned object with explicit source specification.
- * This overload uses the $type$ property to infer the correct interface type,
- * ensuring that optional properties are properly typed in the result.
+ * Store a versioned object with explicit source specification and advanced type inference.
+ * 
+ * This function provides two overloads for optimal TypeScript type inference:
+ * 
+ * **Overload 1: Type inference from $type$ property**
+ * When you provide an object with a `$type$` property, TypeScript will automatically
+ * infer the full interface type from `OneVersionedObjectInterfaces`, ensuring that
+ * the returned object includes all properties (both required and optional) of the
+ * target interface.
+ * 
+ * **Overload 2: Generic type parameter**
+ * For backward compatibility, you can still use the function with explicit type
+ * parameters or when TypeScript can infer the type from the provided object.
+ * 
+ * @example
+ * ```typescript
+ * // Example 1: Type inference from $type$ property
+ * // TypeScript infers the full Test$Optional interface
+ * const result = await storeVersionedObject({
+ *     $type$: 'Test$Optional',
+ *     id: 'user-123'
+ *     // Optional properties like 'value' and 'x' are available in result.obj
+ * });
+ * 
+ * // result.obj has type Test$Optional with all properties:
+ * // - id: string (required)
+ * // - value?: string (optional)
+ * // - x?: Set<{a: string}> (optional)
+ * const optionalValue: string | undefined = result.obj.value;
+ * const optionalX: Set<{a: string}> | undefined = result.obj.x;
+ * ```
+ * 
+ * @example
+ * ```typescript
+ * // Example 2: Storing as a local change (default behavior)
+ * const localChange = await storeVersionedObject({
+ *     $type$: 'Person',
+ *     name: 'John Doe',
+ *     email: 'john@example.com'
+ * }, STORE_AS.CHANGE);
+ * ```
+ * This will result in a VersionNodeChange being created, pointing to the current version
+ * or a VersionNodeEdge if no current version is available.
+ * 
+ * @example
+ * ```typescript
+ * // Example 3: Storing as a remote merge
+ * const mergeResult = await storeVersionedObject({
+ *     $type$: 'Person',
+ *     name: 'Jane Smith',
+ *     email: 'jane@example.com'
+ * }, STORE_AS.MERGE);
+ * ```
+ * This will result in a VersionNodeEdge being created for the current object,
+ * than a VersionNodeMerge, pointing to the current version and the newly created edge
+ * or a VersionNodeEdge if no current version is available.
+ * 
+ * @example
+ * ```typescript
+ * // Example 4: Storing without version map management
+ * const noVersionResult = await storeVersionedObject({
+ *     $type$: 'Group',
+ *     name: 'Developers'
+ * }, STORE_AS.NO_VERSION_MAP);
+ * ```
+ * This will result in a Stored object, without any version tree management (no nodes are created).
  * 
  * @async
  * @param {object} obj - A versioned ONE object with $type$ property.
- * @param {'change' | 'merge' | 'no-version-map'} storeAs - How to store the object.
+ * @param {'change' | 'merge' | 'no-version-map'} [storeAs='change'] - How to store the object:
+ * - `'change'`: Store as a local sequential change (creates VersionNodeChange or VersionNodeEdge)
+ * - `'merge'`: Store as a remote object to merge (creates VersionNodeEdge and then VersionNodeMerge with current version or VersionNodeEdge if no current version is available)
+ * - `'no-version-map'`: Store without version tree management (no nodes are created)
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
+ * The `obj` property in the result contains the full interface type with all properties.
  */
 export async function storeVersionedObject<K extends keyof OneVersionedObjectInterfaces>(
-    obj: {$type$: K} & Partial<Omit<OneVersionedObjectInterfaces[K], '$type$'>>,
+    obj: {$type$: K} & Omit<OneVersionedObjectInterfaces[K], '$type$'>,
     storeAs?: typeof STORE_AS[keyof typeof STORE_AS]
 ): Promise<VersionedObjectResult<OneVersionedObjectInterfaces[K]>>;
 
 /**
- * Store a versioned object with explicit source specification.
- * This function uses the $type$ property to infer the correct interface type,
- * ensuring that optional properties are properly typed in the result.
+ * Store a versioned object with explicit source specification (generic overload).
+ * 
+ * This overload provides backward compatibility and can be used when you have
+ * a complete object or when you want to explicitly specify the type parameter.
  * 
  * @async
- * @param {OneVersionedObjectTypes} obj - A versioned ONE object.
- * @param {'change' | 'merge' | 'no-version-map'} storeAs - How to store the object.
+ * @param {OneVersionedObjectTypes} obj - A complete versioned ONE object.
+ * @param {'change' | 'merge' | 'no-version-map'} [storeAs='change'] - How to store the object.
  * @returns {Promise<VersionedObjectResult>} Resolves with the crypto hashes and metadata.
  */
 export async function storeVersionedObject<T extends OneVersionedObjectTypes>(
