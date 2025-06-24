@@ -8,16 +8,12 @@ import {expect} from 'chai';
 import {closeAndDeleteCurrentInstance} from '../../lib/instance.js';
 import {storeUnversionedObject} from '../../lib/storage-unversioned-objects.js';
 import {
-    getCurrentVersion,
     getCurrentVersionNode,
-    getObjectByIdHash,
-    getObjectByIdObj,
     storeVersionedObject,
-    type VersionedObjectResult,
     STORE_AS
 } from '../../lib/storage-versioned-objects.js';
 import type {SHA256Hash, SHA256IdHash} from '../../lib/util/type-checks.js';
-import type {OneVersionedObjectTypes, Person, Recipe, VersionNode} from '../../lib/recipes.js';
+import type {OneVersionedObjectTypes, Recipe} from '../../lib/recipes.js';
 import {getChild, VersionTree} from '../../lib/crdts/VersionTree.js';
 
 import * as StorageTestInit from './_helpers.js';
