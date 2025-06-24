@@ -916,7 +916,7 @@ export async function getCurrentVersionHash<T extends OneVersionedObjectTypes>(
  * @returns {Promise<SHA256Hash<T>>}
  */
 export async function getVersionHash<T extends OneVersionedObjectTypes>(
-    hashOrNode: SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>> | SHA256Hash<T>
+    hashOrNode: SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>
 ): Promise<SHA256Hash<T>> {
     return calculateHashOfObj(await getVersion(hashOrNode));
 }
@@ -944,7 +944,7 @@ export async function getCurrentVersion<T extends OneVersionedObjectTypes>(
  * @returns {Promise<VersionNode<T>>}
  * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file cannot be found
  */
-export async function getVersionNode<T extends OneVersionedObjectTypes>(
+export async function getVersionNodeByNodeHash<T extends OneVersionedObjectTypes>(
     hash: SHA256Hash<VersionNode<T>>
 ): Promise<UnversionedObjectResult<VersionNode<T>>> {
     const obj = await getObject(hash);
@@ -956,6 +956,32 @@ export async function getVersionNode<T extends OneVersionedObjectTypes>(
         hash: objHash,
         status: CREATION_STATUS.EXISTS
     };
+}
+
+/**
+ * Get a VersionNode
+ *
+ * @async
+ * @param {SHA256Hash<T>} hash
+ * @returns {Promise<VersionNode<T>>}
+ * @throws {Error} Throws an Error whose name property is set to `FileNotFoundError` if the file cannot be found
+ */
+export async function getVersionNodeByDataHash<T extends OneVersionedObjectTypes>(
+    idHash: SHA256IdHash<T>,
+    hash: SHA256Hash<T>
+): Promise<UnversionedObjectResult<VersionNode<T>> | undefined> {
+
+    const versionNode = await getCurrentVersionNode(idHash);
+    if(versionNode.obj.data === hash) {
+        return versionNode;
+    }
+
+    const versionNodeHash = await _getVersionNodeHashForDataHash(versionNode.hash, hash);
+    if(versionNodeHash === undefined) {
+        return undefined;
+    }
+
+    return await getVersionNodeByNodeHash(versionNodeHash);
 }
 
 /**
@@ -1057,7 +1083,7 @@ export async function getVersionsNodes<T extends OneVersionedObjectTypes>(idHash
 
     return Promise.all(
         versionsNodeHashes.map(async hash => {
-            return (await getVersionNode(hash)).obj;
+            return (await getVersionNodeByNodeHash(hash)).obj;
         })
     );
 }
@@ -1139,6 +1165,56 @@ async function _getVersionsNodeHashes<T extends OneVersionedObjectTypes>(
             }
 
             return hashes;
+        }
+        default: {
+            throw new Error('Invalid version node type');
+        }
+    }
+}
+
+
+/**
+ * Get the versions node hashes of the version node and all its predecessors
+ *
+ * @internal
+ * @async
+ * @param {SHA256Hash<VersionNode<T>>} versionNodeHash - The hash of the version node
+ * @returns {Promise<Array<SHA256Hash<VersionNode<T>>>>}
+ */
+async function _getVersionNodeHashForDataHash<T extends OneVersionedObjectTypes>(
+    versionNodeHash: SHA256Hash<VersionNode<T>>,
+    dataHash: SHA256Hash<T>
+): Promise<SHA256Hash<VersionNode<T>> | undefined> {
+
+    const node = await getObjectWithType(ensureHash<OneVersionedObjectTypes>(versionNodeHash), [
+        'VersionNodeMerge',
+        'VersionNodeChange',
+        'VersionNodeEdge'
+    ]);
+
+    switch (node.$type$) {
+        case 'VersionNodeEdge': {
+            if(node.data === dataHash) {
+                return versionNodeHash;
+            }
+            return undefined;
+        }
+        case 'VersionNodeChange': {
+            if (node.data === dataHash) {
+                return versionNodeHash;
+            }
+
+            return await _getVersionNodeHashForDataHash(node.prev as SHA256Hash<VersionNode<T>>, dataHash);
+        }
+        case 'VersionNodeMerge': {
+            for (const nodeHash of node.nodes) {
+                const hash = await _getVersionNodeHashForDataHash(nodeHash as SHA256Hash<VersionNode<T>>, dataHash);
+                if(hash !== undefined) {
+                    return hash;
+                }
+            }
+
+            return undefined;
         }
         default: {
             throw new Error('Invalid version node type');
