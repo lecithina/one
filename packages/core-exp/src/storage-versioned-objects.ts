@@ -92,7 +92,7 @@ import {logCall} from './util/object-io-statistics.js';
 import {calculateHashOfObj, calculateIdHashOfObj} from './util/object.js';
 import {createEventSource} from './util/one-event-source.js';
 import {serializeWithType} from './util/promise.js';
-import {ensureHash, type SHA256Hash, type SHA256IdHash} from './util/type-checks.js';
+import {ensureHash, isHash, isUnversionedObjectResult, isVersionNode, type SHA256Hash, type SHA256IdHash} from './util/type-checks.js';
 import {mergeObjects} from './crdts/merge-objects.js';
 import type {ChangeGraphNode, RootGraphNode} from './crdts/VersionTree.js';
 
@@ -871,19 +871,23 @@ export async function getCurrentVersionNode<T extends OneVersionedObjectTypes>(
  * Get the version of the object
  *
  * @async
- * @param {SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>} hashOrNode - The hash of the version node or the version node itself
+ * @param {SHA256Hash<VersionNode<T>> | SHA256Hash<T> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>} hashOrNode - The hash of the version node or the version node itself
  * @returns {Promise<T>}
  */
-export async function getVersion<
-    T extends OneVersionedObjectTypes
->(hashOrNode: SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>): Promise<T> {
-    if (typeof hashOrNode === 'string') {
-        const versionNode = await getVersionNode(hashOrNode);
-        const obj = await getObject(versionNode.obj.data);
-        return obj;
+export async function getVersion<T extends OneVersionedObjectTypes>(
+    hashOrNode: SHA256Hash<VersionNode<T>> | SHA256Hash<T> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>
+): Promise<T> {
+    if (isHash(hashOrNode)) {
+        const obj = await getObject(hashOrNode as SHA256Hash<any>);
+        if(!isVersionNode(obj)) {
+            return obj as T;
+        }
+        // is version node
+        const versionNode = obj as VersionNode<T>;
+        return await getObject(versionNode.data);
     }
 
-    if (typeof hashOrNode === 'object' && 'obj' in hashOrNode) {
+    if (isUnversionedObjectResult(hashOrNode)) {
         return await getObject(hashOrNode.obj.data);
     }
 
@@ -911,7 +915,9 @@ export async function getCurrentVersionHash<T extends OneVersionedObjectTypes>(
  * @param {SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>} hashOrNode - The hash of the version node or the version node itself
  * @returns {Promise<SHA256Hash<T>>}
  */
-export async function getVersionHash<T extends OneVersionedObjectTypes>(hashOrNode: SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>>): Promise<SHA256Hash<T>> {
+export async function getVersionHash<T extends OneVersionedObjectTypes>(
+    hashOrNode: SHA256Hash<VersionNode<T>> | VersionNode<T> | UnversionedObjectResult<VersionNode<T>> | SHA256Hash<T>
+): Promise<SHA256Hash<T>> {
     return calculateHashOfObj(await getVersion(hashOrNode));
 }
 
