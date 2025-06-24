@@ -16,7 +16,7 @@ import type {UnversionedObjectResult} from '../../lib/storage-unversioned-object
 import {getObject, storeUnversionedObject} from '../../lib/storage-unversioned-objects.js';
 import type {VersionedObjectResult} from '../../lib/storage-versioned-objects.js';
 import {
-    getVersionNode,
+    getVersionNodeByNodeHash,
     storeIdObject,
     storeVersionedObject,
     getVersionsNodeHashes
@@ -538,7 +538,7 @@ describe('Storage reverse map test', () => {
             }
 
             for (const version of versions) {
-                const versionNode = await getVersionNode(version);
+                const versionNode = await getVersionNodeByNodeHash(version);
                 console.log(
                     'version',
                     {...versionNode, data: await getObject(versionNode.obj.data)},
