@@ -606,21 +606,18 @@ describe('ChumSync Alice tests', () => {
 
         const testRes2 = await createObj({
             $type$: 'Person',
-            $versionHash$: testRes1.obj.$versionHash$,
             email,
             name: 'Franz the Second'
         } as Person);
 
         const testRes3 = await createObj({
             $type$: 'Person',
-            $versionHash$: testRes2.obj.$versionHash$,
             email,
             name: 'Franz the Third'
         } as Person);
 
         const testRes4 = await createObj({
             $type$: 'Person',
-            $versionHash$: testRes1.obj.$versionHash$,
             email,
             name: 'Franz the Fourth'
         } as Person);

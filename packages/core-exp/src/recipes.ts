@@ -537,7 +537,6 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  */
 export interface Access {
     $type$: 'Access';
-    $versionHash$?: SHA256Hash<VersionNode<Access>>;
     object: SHA256Hash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -560,7 +559,6 @@ export interface Access {
  */
 export interface IdAccess {
     $type$: 'IdAccess';
-    $versionHash$?: SHA256Hash<VersionNode<IdAccess>>;
     id: SHA256IdHash;
     person: Array<SHA256IdHash<Person>>;
     group: Array<SHA256IdHash<Group>>;
@@ -631,7 +629,6 @@ export interface WebsocketStatistics {
  */
 export interface Chum {
     $type$: 'Chum';
-    $versionHash$?: SHA256Hash<VersionNode<Chum>>;
     name: string;
     instance: [string, string];
     person: [SHA256IdHash<Person>, undefined | SHA256IdHash<Person>];
@@ -682,7 +679,6 @@ export interface Chum {
  */
 export interface Group {
     $type$: 'Group';
-    $versionHash$?: SHA256Hash<VersionNode<Group>>;
     name: string;
     person: Array<SHA256IdHash<Person>>;
 }
@@ -744,7 +740,6 @@ export interface Group {
  */
 export interface Instance {
     $type$: 'Instance';
-    $versionHash$?: SHA256Hash<VersionNode<Instance>>;
     name: string;
     owner: SHA256IdHash<Person>;
     recipe: Set<SHA256Hash<Recipe>>;
@@ -797,7 +792,6 @@ export interface Keys {
  */
 export interface Person {
     $type$: 'Person';
-    $versionHash$?: SHA256Hash<VersionNode<Person>>;
     email: string;
     name?: string;
 }
@@ -869,7 +863,6 @@ export interface Person {
  */
 export interface Recipe {
     $type$: 'Recipe';
-    $versionHash$?: SHA256Hash<VersionNode<Recipe>>;
     name: OneObjectTypeNames;
     rule: RecipeRule[];
     crdtConfig?: Map<string, string>;
