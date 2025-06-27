@@ -92,13 +92,19 @@ import type {
     HashTypes,
     OneIdObjectTypes,
     OneObjectTypes,
+    OneUnversionedObjectTypes,
     OneVersionedObjectTypes,
     RecipeRule,
     SetValue,
-    ValueType
+    ValueType,
+    VersionNode
+} from '../recipes.js';
+import {
+    versionNodeTypes
 } from '../recipes.js';
 import type {FileCreation, SimpleReadStream} from '../storage-base-common.js';
 import {CREATION_STATUS} from '../storage-base-common.js';
+import type { UnversionedObjectResult } from '../storage-unversioned-objects.js';
 import type {AnyObject} from './object.js';
 import type {OneEventSource, OneEventSourceConsumer} from './one-event-source.js';
 import {isFunction, isObject, isString} from './type-checks-basic.js';
@@ -308,4 +314,34 @@ export function ruleHasItemType(obj: RecipeRule): obj is RecipeRule & {itemtype:
  */
 export function isListItemType(arg: ValueType): arg is BagValue | ArrayValue | SetValue {
     return arg.type === 'array' || arg.type === 'bag' || arg.type === 'set';
+}
+
+/**
+ * Check if the valueType is a list type: array, bag, or set.
+ * @static
+ * @param {unknown} thing
+ * @returns {boolean} Returns true if the thing is an UnversionedObjectResult, false otherwise
+ */
+export function isUnversionedObjectResult<T extends OneUnversionedObjectTypes>(thing: unknown): thing is UnversionedObjectResult<T> {
+    return isObject(thing) && !('$type$' in thing) && isString(thing.$type$) && 'obj' in thing && 'hash' in thing && isHash(thing.hash) && 'status' in thing && isUnversionedObject(thing.obj);
+}
+
+/**
+ * Check if the thing is an unversioned object
+ * @static
+ * @param {unknown} thing
+ * @returns {boolean} Returns true if the thing is an unversioned object, false otherwise
+ */
+export function isUnversionedObject(thing: unknown): thing is OneUnversionedObjectTypes {
+    return isObject(thing) && '$type$' in thing && isString(thing.$type$);
+}
+
+/**
+ * Check if the thing is a version node
+ * @static
+ * @param {unknown} thing
+ * @returns {boolean} Returns true if the thing is a version node, false otherwise
+ */
+export function isVersionNode<T extends OneVersionedObjectTypes>(thing: unknown): thing is VersionNode<T> {
+    return isObject(thing) && '$type$' in thing && isString(thing.$type$) && versionNodeTypes.includes(thing.$type$);
 }

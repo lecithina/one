@@ -161,3 +161,39 @@ that gets updated once per day.
 <!--stackedit_data:
 eyJoaXN0b3J5IjpbMjc0NzMzNTA1XX0=
 -->
+
+
+# Versioned Object Storage Functions
+
+The following functions are used to store versioned objects in ONE.core with different versioning strategies:
+
+## storeVersionedObject
+
+Main function to store a versioned object with explicit version handling strategy. Takes two parameters:
+
+- `obj`: The versioned ONE object to store
+- `storeAs`: Optional parameter to specify storage strategy:
+  - `STORE_AS.CHANGE` (default) - Stores as a change (or edge) version
+  - `STORE_AS.MERGE` - Stores as a merge version (edge->merge with current or edge if no current)
+  - `STORE_AS.NO_VERSION_MAP` - Stores without version mapping (no nodes)
+
+## Storage Strategies
+
+### storeVersionObjectAsChange
+
+Stores object as a change version, creating a new version node after the current version. This is the default strategy used by `storeVersionedObject`.
+
+### storeVersionObjectAsMerge 
+
+Stores object as a merge version, combining the new change with the current version of edge if no current version is avaliable. 
+
+### storeVersionedObjectNoMerge
+
+Stores object without creating version nodes.
+
+The version storage strategy should be chosen based on your versioning needs:
+
+- Use `CHANGE` (default) for normal sequential updates
+- Use `MERGE` when combining changes from multiple sources (instances)
+- Use `NO_VERSION_MAP` for when you want to avoid version trees (not recomended)
+

@@ -145,9 +145,8 @@ describe('Storage base test', () => {
             })
         );
 
-        expect({...ownerResult.obj, $versionHash$: undefined}).to.deep.equal({
+        expect(ownerResult.obj).to.deep.equal({
             $type$: 'Person',
-            $versionHash$: undefined,
             email: 'test@test.com'
         });
 
@@ -483,8 +482,7 @@ describe('Storage base test', () => {
             $type$: 'OneTest$Email',
             messageID: 'randomMsgId-3@email',
             date: 1573296838891,
-            subject: 'Subject line for the test',
-            $versionHash$: obj1Result.obj.$versionHash$
+            subject: 'Subject line for the test'
         };
 
         const obj2Result = await storeVersionedObject(obj2);

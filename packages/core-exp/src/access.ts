@@ -146,7 +146,6 @@ async function setAccessForOneObject(
         try {
             const {obj: previousAccessObj} = await getObjectByIdObj(accessObj);
 
-            accessObj.$versionHash$ = previousAccessObj.$versionHash$;
             accessObj.person.push(...previousAccessObj.person);
             accessObj.group.push(...previousAccessObj.group);
         } catch (err) {

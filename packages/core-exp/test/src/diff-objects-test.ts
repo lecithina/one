@@ -29,7 +29,6 @@ declare module '@OneObjectInterfaces' {
 
 interface TestDiff$Optional {
     $type$: 'TestDiff$Optional';
-    $versionHash$?: SHA256Hash<VersionNode>;
     id: string;
     value?: {
         x: number;
