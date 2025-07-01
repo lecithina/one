@@ -211,7 +211,7 @@ class ConnectionsModel extends Model {
 
         // Setup / init modules
         this.leuteModel = leuteModel;
-        
+
         const catchAll =
             this.config.allowPairing ||
             this.config.acceptUnknownInstances ||
