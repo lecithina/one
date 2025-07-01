@@ -106,27 +106,28 @@ export default class SomeoneModel {
      * If you specify descriptions and / or endpoints here and a someone version already exists
      * without those endpoints and / or descriptions it will add them again.
      *
+     * @param leuteModel
      * @param someoneId
-     * @param mainProfile
+     * @param mainProfileModel
      * @returns The latest version of the someone or an empty someone.
      */
     public static async constructWithNewSomeone(
+        leuteModel: any,
         someoneId: string,
-        mainProfile: SHA256IdHash<Profile>
+        mainProfileModel: ProfileModel
     ): Promise<SomeoneModel> {
         // Create new someone object and calculate id hash
         const newSomeone: Someone = {
             $type$: 'Someone',
             someoneId,
-            mainProfile,
+            mainProfile: mainProfileModel.idHash,
             identities: new Map([])
         };
 
         const idHash = await calculateIdHashOfObj(newSomeone);
 
-        // Add main profile to identity map
-        const profile = await getObjectByIdHash(mainProfile);
-        newSomeone.identities.set(profile.obj.personId, new Set([mainProfile]));
+        // Add main profile to identity map using the in-memory model, avoiding a DB read
+        newSomeone.identities.set(mainProfileModel.personId, new Set([mainProfileModel.idHash]));
 
         // Store new someone object
         const result = await storeVersionedObject(newSomeone);

@@ -9,7 +9,6 @@ import {
     uint8arrayToHexString
 } from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
 import Connection from '../../Connection/Connection.js';
-import { ExpoConnection } from '../../Connection/expo/ExpoConnection.js';
 import PromisePlugin from '../../Connection/plugins/PromisePlugin.js';
 import type {KeyPair} from '@refinio/one.core/lib/crypto/encryption.js';
 import {
@@ -102,23 +101,21 @@ class CommunicationServer {
     /**
      * Accept a new connection.
      *
-     * This method will then wait for a message indicating whether:
-     * 1) a client wants to register
-     * 2) somebody wants a relay to a registered client
+     * NOTE: This is a server-side operation
      *
-     * @param connection - The incoming connection (either Connection or ExpoConnection)
+     * @param connection - The incoming connection
      */
-    private async acceptConnection(connection: Connection | ExpoConnection): Promise<void> {
-        // We only support standard Connection type for server-side operations
-        if (!(connection instanceof Connection)) {
-            throw new Error('ExpoConnection is not supported for server-side operations');
-        }
-
-        MessageBus.send('log', `${connection.id}: Accepted WebSocket - Waiting for message`);
-        connection.addPlugin(new PromisePlugin());
+    private async acceptConnection(connection: Connection): Promise<void> {
+        // All connections are now unified as Connection class
+        // No special handling needed for different connection types
+        
+        const conn = new CommunicationServerConnection_Server(connection);
+        // Add PromisePlugin AFTER WebSocketPlugin so processing order is:
+        // 1. WebSocketPlugin (filters ping/pong) 
+        // 2. PromisePlugin (tries JSON parsing)
+        connection.addPlugin(new PromisePlugin(), { after: 'websocket' });
 
         try {
-            const conn = new CommunicationServerConnection_Server(connection);
             const message = await conn.waitForAnyMessage();
 
             // For register, let's authenticate the client
@@ -222,9 +219,19 @@ class CommunicationServer {
                 const wsThis = conn.releaseWebSocket();
                 const wsOther = connOther.releaseWebSocket();
                 wsThis.addEventListener('message', (msg: any) => {
+                    // CRITICAL FIX: Filter ping/pong messages in direct WebSocket relay
+                    // These are CommServer keep-alive messages that should not be forwarded
+                    if (typeof msg.data === 'string' && (msg.data === 'ping' || msg.data === 'pong')) {
+                        return; // Don't forward ping/pong messages
+                    }
                     wsOther.send(msg.data);
                 });
                 wsOther.addEventListener('message', (msg: any) => {
+                    // CRITICAL FIX: Filter ping/pong messages in direct WebSocket relay
+                    // These are CommServer keep-alive messages that should not be forwarded
+                    if (typeof msg.data === 'string' && (msg.data === 'ping' || msg.data === 'pong')) {
+                        return; // Don't forward ping/pong messages
+                    }
                     wsThis.send(msg.data);
                 });
                 wsThis.addEventListener('error', (e: any) => {

@@ -10,7 +10,6 @@ import CommunicationServerListener, {
     CommunicationServerListenerState
 } from './communicationServer/CommunicationServerListener.js';
 import Connection from '../../misc/Connection/Connection.js';
-import { ExpoConnection } from '../../misc/Connection/expo/ExpoConnection.js';
 import {acceptWithEncryption} from './protocols/EncryptedConnectionHandshake.js';
 import WebSocketListener from './webSockets/WebSocketListener.js';
 
@@ -335,12 +334,32 @@ export default class IncomingConnectionManager {
         cryptoApis: CryptoApi[],
         listenerId: string
     ): Promise<void> {
-        MessageBus.send('log', `${connection.id}: Accepted WebSocket`);
+        MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Starting acceptConnection process`);
+        MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: listenerId: ${listenerId}`);
+        
+        // CRITICAL FIX: Manually inspect for and preserve the pairing token
+        // The token is sent in the URL path of the initial WS connection.
+        const pairingToken = connection.token;
+        if (pairingToken) {
+            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Pairing token found: ${pairingToken}`);
+        }
+
         try {
+            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Calling acceptWithEncryption...`);
             const conn = await acceptWithEncryption(connection, cryptoApis);
+            
+            // CRITICAL FIX: Attach the preserved token to the final encrypted connection object
+            if (pairingToken) {
+                // The 'token' property is what PairingManager looks for.
+                (conn.connection as any).token = pairingToken;
+                MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Attached token to encrypted connection.`);
+            }
+
+            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Encryption successful, emitting onConnection`);
             this.onConnection.emit(conn.connection, conn.myKey, conn.remoteKey, listenerId);
+            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: onConnection event emitted successfully`);
         } catch (e) {
-            MessageBus.send('log', `${connection.id}: ${e}`);
+            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Error: ${e}`);
             connection.close();
             throw e;
         }
@@ -389,18 +408,10 @@ export default class IncomingConnectionManager {
 
         // Create and start listener
         const listener = new WebSocketListener();
-        listener.onConnection(async (connection: Connection | ExpoConnection) => {
-            // We only support standard Connection type for server-side operations
-            if (!(connection instanceof Connection)) {
-                connection.close('ExpoConnection is not supported for server-side operations');
-                return;
-            }
-            
-            await this.acceptConnection(
-                connection,
-                [...registeredPublicKeys.values()].map(v => v.cryptoApi),
-                listenerId
-            ).catch(console.error);
+        listener.onConnection(async (connection: Connection) => {
+            // All connections are now unified as Connection class
+            // No special handling needed for different connection types
+            await this.acceptConnection(connection, [...registeredPublicKeys.values()].map(v => v.cryptoApi), listenerId);
         });
         await listener.start(host, port);
 

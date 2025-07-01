@@ -43,6 +43,7 @@ export default class Connection implements IConnection, EncryptedConnectionInter
     // Members for unique id management for logging
     private static idCounter: number = 0;
     public readonly id: number = ++Connection.idCounter;
+    public token?: string;
 
     /**
      * Chum streams use the websocket bufferedAmount number to control how fast the streams

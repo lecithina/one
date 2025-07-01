@@ -82,7 +82,10 @@ export async function connectWithEncryption(
         `${connection.id} connectWithEncryption(${url}, ${localPublicKey}, ${remotePublicKey})`
     );
 
-    connection.addPlugin(new PromisePlugin());
+    // Add PromisePlugin AFTER WebSocketPlugin so processing order is:
+    // 1. WebSocketPlugin (filters ping/pong) 
+    // 2. PromisePlugin (tries JSON parsing)
+    connection.addPlugin(new PromisePlugin(), { after: 'websocket' });
     await connection.waitForOpen();
 
     try {

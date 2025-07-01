@@ -196,7 +196,7 @@ export default class LeuteModel extends Model {
                 instanceKeys: await getDefaultKeys(instanceId)
             });
 
-            const someone = await SomeoneModel.constructWithNewSomeone('me', profile.idHash);
+            const someone = await SomeoneModel.constructWithNewSomeone(this, 'me', profile);
 
             // Assign the leute object to the member for the saveAndLoad function
             // I know this member passing around isn't ideal. We should fix this later, to make it more
@@ -1205,9 +1205,11 @@ export default class LeuteModel extends Model {
             // this profile. So if a someone object is removed from the contacts of leute and a new
             // profile is received, the contact will reappear with a new someone.
             if (entry === undefined) {
+                const profileModel = await ProfileModel.constructFromResult(result);
                 const someoneNew = await SomeoneModel.constructWithNewSomeone(
+                    this,
                     await createRandomString(32),
-                    result.idHash
+                    profileModel
                 );
                 await this.addSomeoneElse(someoneNew.idHash);
             } else {

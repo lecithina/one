@@ -20,7 +20,10 @@ class CommunicationServerConnection_Client {
      */
     constructor(url: string) {
         this.connection = new Connection(createWebSocket(url));
-        this.connection.addPlugin(new PromisePlugin());
+        // Add PromisePlugin AFTER WebSocketPlugin so processing order is:
+        // 1. WebSocketPlugin (filters ping/pong) 
+        // 2. PromisePlugin (tries JSON parsing)
+        this.connection.addPlugin(new PromisePlugin(), { after: 'websocket' });
     }
 
     get id(): number {
@@ -130,6 +133,7 @@ class CommunicationServerConnection_Client {
         const message = await this.connection
             .promisePlugin()
             .waitForJSONMessageWithType(command, 'command');
+        console.log('⬅️ [RECEIVED_MESSAGE]', JSON.stringify(message, null, 2));
         if (isServerMessage(message, command)) {
             // Store authentication_success message for later retrieval of client IP/port
             if (command === 'authentication_success') {
@@ -196,6 +200,7 @@ class CommunicationServerConnection_Client {
         message: T
     ): Promise<void> {
         await this.connection.waitForOpen();
+        console.log('➡️ [SENDING_MESSAGE]', JSON.stringify(message, null, 2));
         this.connection.send(JSON.stringify(message));
     }
 }

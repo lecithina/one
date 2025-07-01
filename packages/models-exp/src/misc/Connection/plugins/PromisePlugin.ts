@@ -144,12 +144,21 @@ export default class PromisePlugin extends ConnectionPlugin {
             throw new Error('The connection is not open, yet.');
         }
 
-        const event = await this.dataQueue.remove(timeout);
+        let event = await this.dataQueue.remove(timeout);
         while (event.type !== 'message') {
             if (event.type === 'closed') {
                 this.isOpen = false;
                 throw new Error(`The connection was closed. ${event.reason}`);
             }
+            event = await this.dataQueue.remove(timeout);
+        }
+
+        // CRITICAL FIX: Filter application-level ping/pong messages
+        // These should be handled by native WebSocket ping/pong (opcodes 9/10) but
+        // CommServer sends them as plain text messages which reach the application layer
+        if (typeof event.data === 'string' && (event.data === 'ping' || event.data === 'pong')) {
+            // Recursively wait for the next non-ping/pong message
+            return this.waitForMessage(timeout);
         }
 
         return event.data;

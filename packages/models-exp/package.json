@@ -64,6 +64,7 @@
   "dependencies": {
     "@refinio/one.core": "../one.core",
     "expo": "^53.0.12",
+    "isomorphic-ws": "^5.0.0",
     "qrcode": "*",
     "react": "^19.0.0",
     "react-native": "^0.79.4",

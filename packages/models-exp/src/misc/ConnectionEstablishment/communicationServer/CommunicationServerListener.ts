@@ -1,4 +1,5 @@
 import CommunicationServerConnection_Client from './CommunicationServerConnection_Client.js';
+import WebSocketWS from 'isomorphic-ws';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import {OEvent} from '../../OEvent.js';
 import type Connection from '../../Connection/Connection.js';
@@ -52,194 +53,234 @@ class CommunicationServerListener {
     private delayScheduleTimeoutHandle: ReturnType<typeof setTimeout> | null = null; // This is the timer handle that opens a spare connection after a delay
 
     /**
-     * Create a new communication server listener.
+     * Creates a new listener.
      *
-     * @param cryptoApi - The crypto api to use for encryption.
-     * @param spareConnectionLimit - The maximum number of spare connections to keep open.
-     * @param reconnectTimeout - The timeout to wait before reconnecting after an error.
+     * @param cryptoApi
+     * @param spareConnectionLimit - Number of spare connections to use simultaneously.
+     * @param reconnectTimeout - Timeout used to reconnect on error / when the server is not reachable.
      */
     constructor(cryptoApi: CryptoApi, spareConnectionLimit: number, reconnectTimeout = 5000) {
-        this.state = CommunicationServerListenerState.NotListening;
         this.cryptoApi = cryptoApi;
         this.spareConnectionLimit = spareConnectionLimit;
-        this.reconnectTimeout = reconnectTimeout;
         this.spareConnections = [];
         this.spareConnectionScheduled = false;
+        this.reconnectTimeout = reconnectTimeout;
         this.running = false;
+        this.state = CommunicationServerListenerState.NotListening;
     }
 
     /**
-     * Start listening for connections.
+     * Start the listener through the specified comm server.
      *
-     * @param server - The url of the communication server.
+     * @param server - The communication server to use.
      */
     public start(server: string): void {
+        MessageBus.send('log', `start(${server})`);
         if (this.running) {
-            throw new Error('Already running.');
+            throw Error('Already running');
         }
-        this.running = true;
 
-        // Schedule spare connections
-        for (let i = 0; i < this.spareConnectionLimit; ++i) {
-            this.scheduleSpareConnection(server);
-        }
+        this.running = true;
+        this.changeCurrentState(CommunicationServerListenerState.Connecting);
+        this.scheduleSpareConnection(server);
     }
 
     /**
-     * Stop listening for connections.
+     * Stop the listener.
+     *
+     * This does not kill fully established connections (passed on via onConnection event). This just
+     * terminates the spare connections.
      */
     public stop(): void {
-        if (!this.running) {
-            throw new Error('Not running.');
-        }
+        MessageBus.send('log', 'stop()');
         this.running = false;
-
-        // Close spare connections
-        for (const connection of this.spareConnections) {
-            if (connection.webSocket.readyState === WebSocket.OPEN) {
-                connection.close();
-            }
+        for (const spareConnection of this.spareConnections) {
+            spareConnection.close();
         }
-        this.spareConnections = [];
-
-        // Clear timeout
         if (this.delayScheduleTimeoutHandle) {
             clearTimeout(this.delayScheduleTimeoutHandle);
-            this.delayScheduleTimeoutHandle = null;
         }
-
-        // Reset state
-        this.spareConnectionScheduled = false;
-        this.changeCurrentState(CommunicationServerListenerState.NotListening);
     }
 
+    // ############ PRIVATE API ############
+
     /**
-     * Schedule a new spare connection.
+     * This function opens new connections to the communication server until the maximum
+     * number of spare connections is opened.
+     * If spare connection count drops below the maximum, then another connection is spawned.
+     * If the delay flag is set, it delays the opening by the reconnectTimeout, but only if not another
+     * delayed call is already pending.
      *
-     * @param server - The url of the communication server.
-     * @param delayed - Whether to delay the connection attempt.
+     * The workflow is this:
+     * 1) Open a connection to the comm server and authenticate it
+     * -> on success goto 1) until the maximum spare connection count is reached
+     * -> on failure got 1) after the reconnect timeout
+     *
+     * @param server
+     * @param delayed
      */
     private scheduleSpareConnection(server: string, delayed: boolean = false): void {
+        MessageBus.send('debug', `scheduleSpareConnection(${server}, ${delayed})`);
+
         if (!this.running) {
+            // do not schedule if already stopped
             return;
         }
-
-        if (this.spareConnectionScheduled) {
-            return;
-        }
-
         if (this.spareConnections.length >= this.spareConnectionLimit) {
+            // Do not schedule if enough connections are open
             return;
         }
 
-        this.spareConnectionScheduled = true;
+        // If delayed is true, then schedule the call for later and return (in case of errors)
+        // do not schedule if already one delayed schedule is pending
+        if (delayed) {
+            if (!this.spareConnectionScheduled) {
+                this.spareConnectionScheduled = true;
+                this.delayScheduleTimeoutHandle = setTimeout(() => {
+                    this.delayScheduleTimeoutHandle = null;
+                    this.spareConnectionScheduled = false;
+                    this.scheduleSpareConnection(server, false);
+                }, this.reconnectTimeout);
+            }
+            return;
+        }
 
+        // This function is called when the communication server sends a handover command to tell
+        // that a client has connected and wants to talk, or if an error with this spare connection happens.
         const handoverConnection = (
-            connection: CommunicationServerConnection_Client | null,
+            connection: CommunicationServerConnection_Client,
             err?: Error
         ) => {
+            MessageBus.send('log', `🎯 [HANDOVER_CALLBACK_ENTRY] ${connection.id}: handoverConnection callback called with err=${err ? err.message : 'undefined'}`);
+            
+            // The connection is no longer a spare connection, so remove it
+            this.removeSpareConnection(connection);
+
+            // Do not schedule if already stopped
             if (!this.running) {
-                if (connection) {
-                    if (connection.webSocket.readyState === WebSocket.OPEN) {
-                        connection.close();
-                    }
+                MessageBus.send('log', `🎯 [HANDOVER_CALLBACK_ENTRY] ${connection.id}: Not running, closing connection and returning`);
+                if (connection.webSocket.readyState === WebSocketWS.OPEN) {
+                    connection.close();
                 }
                 return;
             }
 
-            this.spareConnectionScheduled = false;
-
+            // On error schedule a spare connection with a delay
             if (err) {
-                MessageBus.send('log', `Error establishing connection: ${err}`);
-                this.delayScheduleTimeoutHandle = setTimeout(() => {
-                    this.delayScheduleTimeoutHandle = null;
-                    this.scheduleSpareConnection(server, true);
-                }, this.reconnectTimeout);
-                return;
+                MessageBus.send('log', `🎯 [HANDOVER_ERROR] ${connection.id}: Error in handover: ${err.message}`);
+                this.scheduleSpareConnection(server, true);
             }
 
-            if (connection) {
-                this.addSpareConnection(connection);
-                this.scheduleSpareConnection(server);
+            // On success schedule a new spare connection and give the outside world the connection via event
+            else {
+                MessageBus.send('log', `🎯 [HANDOVER SUCCESS] Connection ${connection.id} handed over successfully!`);
+                this.scheduleSpareConnection(server, false);
+                MessageBus.send('log', `🎯 [HANDOVER SUCCESS] About to emit onConnection for connection ${connection.connection.id}`);
+                this.onConnection.emit(connection.connection);
+                MessageBus.send('log', `🎯 [HANDOVER SUCCESS] onConnection event emitted successfully`);
             }
         };
 
-        if (delayed) {
-            this.changeCurrentState(CommunicationServerListenerState.Connecting);
-        }
-
+        // Try to register a connection at the comm server
         CommunicationServerListener.establishListeningConnection(
             server,
             this.cryptoApi,
             handoverConnection
-        ).catch(err => {
-            MessageBus.send('log', `Error establishing connection: ${err}`);
-            handoverConnection(null, err);
-        });
+        )
+
+            // On successful register - add the connection to spare connections
+            .then((connection: CommunicationServerConnection_Client) => {
+                this.addSpareConnection(connection);
+                this.scheduleSpareConnection(server);
+            })
+
+            // On error, try to schedule another connection after reconnectTimeout
+            .catch((err: Error) => {
+                if (this.running) {
+                    this.scheduleSpareConnection(server, true);
+                }
+            });
     }
 
     /**
-     * Add a spare connection to the list.
+     * Adds a spare connection to the spareConnection list and updates the connection state.
      *
-     * @param connection - The connection to add.
+     * @param connection
      */
     private addSpareConnection(connection: CommunicationServerConnection_Client): void {
+        MessageBus.send('debug', `addSpareConnection(${connection.id})`);
         this.spareConnections.push(connection);
         this.updateState();
     }
 
     /**
-     * Remove a spare connection from the list.
+     * Removes a spare connection from the spareConnection list and updates the connection state.
      *
-     * @param connection - The connection to remove.
+     * @param connection
      */
     private removeSpareConnection(connection: CommunicationServerConnection_Client): void {
+        MessageBus.send('debug', `removeSpareConnection(${connection.id})`);
         this.spareConnections = this.spareConnections.filter(elem => elem !== connection);
         this.updateState();
     }
 
     /**
-     * Update the state based on the number of spare connections.
+     * Update the current state by evaluating different variables
      */
     private updateState(): void {
+        MessageBus.send('debug', 'updateState()');
         if (this.spareConnections.length > 0) {
             this.changeCurrentState(CommunicationServerListenerState.Listening);
-        } else {
+        } else if (this.running) {
             this.changeCurrentState(CommunicationServerListenerState.Connecting);
+        } else {
+            this.changeCurrentState(CommunicationServerListenerState.NotListening);
         }
     }
 
     /**
-     * Change the current state and emit the state change event.
+     * When the state of the connector changes, call the onStateChange callback,
+     * in order for the connector caller to be aware of the changes that happen
+     * in the registration process.
      *
-     * @param newState - The new state.
-     * @param reason - The reason for the state change.
+     * @param newState
+     * @param reason
      */
     private changeCurrentState(newState: CommunicationServerListenerState, reason?: string): void {
         const oldState = this.state;
         this.state = newState;
 
-        if (this.onStateChange.listenerCount() > 0 && newState !== oldState) {
-            try {
-                this.onStateChange.emit(newState, oldState, reason);
-            } catch (e) {
-                MessageBus.send('log', `Error calling onStateChange handler: ${e}`);
-            }
+        if (newState !== oldState) {
+            this.onStateChange.emit(newState, oldState, reason);
         }
     }
 
+    // ############ PRIVATE STATIC API ############
+
     /**
-     * Establish a listening connection to the communication server.
+     * This function implements the whole registering process of one connections.
      *
-     * @param server - The url of the communication server.
-     * @param cryptoApi - The crypto api to use for encryption.
-     * @param onConnect - Callback to be called when the connection is established.
-     * @returns The established connection.
+     * So this function actually implements the protocol workflow:
+     * - -> register
+     * - <- authentication_request
+     * - -> authentication_response
+     * - <- authentication_success
+     * - <- connection_handover
+     *
+     * @param server - Server where to register the connection.
+     * @param cryptoApi
+     * @param onConnect -
+     * Handler called when a relay is handed over. (asynchronously after this call has finished)
+     * Callback that needs to decrypt / re-encrypt the challenge for authentication. (during
+     * this call)
+     * @returns The spare connection that is
+     * now registered, but not yet connected to a relay (this is done later by the onConnect
+     * callback).
      */
     private static async establishListeningConnection(
         server: string,
         cryptoApi: CryptoApi,
-        onConnect: (ws: CommunicationServerConnection_Client | null, err?: Error) => void
+        onConnect: (ws: CommunicationServerConnection_Client, err?: Error) => void
     ): Promise<CommunicationServerConnection_Client> {
         MessageBus.send('debug', `establishConnection(${server})`);
 
@@ -283,14 +324,6 @@ class CommunicationServerListener {
             );
             const authSuccess = await connection.waitForMessage('authentication_success');
 
-            // Log external IP/port if available
-            if (authSuccess.clientIp || authSuccess.clientPort) {
-                MessageBus.send(
-                    'log',
-                    `${connection.id}: External connection info - IP: ${authSuccess.clientIp || 'unknown'}, Port: ${authSuccess.clientPort || 'unknown'}`
-                );
-            }
-
             // Step 5: Start answering the ping messages (todo check the pongTimeout again)
             connection.startPingPong(authSuccess.pingInterval, 2000);
         } catch (e) {
@@ -306,12 +339,26 @@ class CommunicationServerListener {
             .waitForMessage('connection_handover')
             .then(() => {
                 MessageBus.send('debug', `${connection.id}: Received connection_handover message`);
+                MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: About to call onConnect(connection) without error`);
                 connection.stopPingPong();
-                onConnect(connection);
+                try {
+                    onConnect(connection);
+                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) call completed successfully`);
+                } catch (handoverError) {
+                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) threw exception: ${handoverError}`);
+                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: Exception stack: ${handoverError.stack}`);
+                }
             })
             .catch((err: Error) => {
+                MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: About to call onConnect(connection, err): ${err.message}`);
                 connection.stopPingPong();
-                onConnect(connection, err);
+                try {
+                    onConnect(connection, err);
+                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection, err) call completed successfully`);
+                } catch (handoverError) {
+                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection, err) threw exception: ${handoverError}`);
+                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: Exception stack: ${handoverError.stack}`);
+                }
             });
 
         // This returns the connection directly after Phase 1, not after Phase 2 completed.

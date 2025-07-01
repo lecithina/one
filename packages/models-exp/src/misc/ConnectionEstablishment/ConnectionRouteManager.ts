@@ -1141,7 +1141,8 @@ export default class ConnectionRouteManager {
             connectionRoutesGroup.activeConnection === null ||
             connectionRoutesGroup.activeConnectionRoute === null
         ) {
-            console.error('Failed to append conenctions log, because no old connection found.');
+            // This is normal for fresh connections that close without prior history
+            // No need to log an error - just skip statistics logging
             return;
         }
 

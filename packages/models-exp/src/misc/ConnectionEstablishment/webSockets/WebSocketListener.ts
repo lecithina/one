@@ -1,4 +1,3 @@
-import { ExpoConnection } from '../../Connection/expo/ExpoConnection.js';
 import Connection from '../../Connection/Connection.js';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import {OEvent} from '../../OEvent.js';
@@ -23,7 +22,7 @@ class WebSocketListener {
     /**
      * Event is emitted when a connection is established.
      */
-    public onConnection = new OEvent<(connection: Connection | ExpoConnection) => void>();
+    public onConnection = new OEvent<(connection: Connection) => void>();
 
     /**
      * Event is emitted when the state of the connection changes.
@@ -37,7 +36,7 @@ class WebSocketListener {
     >();
 
     public state: WebSocketListenerState;
-    private connection: Connection | ExpoConnection | null = null;
+    private connection: Connection | null = null;
 
     /**
      * Creates the listener.
@@ -62,17 +61,18 @@ class WebSocketListener {
         try {
             const url = `ws://${host}:${port}`;
             
-            if (isExpo) {
-                // Create Expo connection
-                this.connection = new ExpoConnection(url);
-                await this.connection.waitForOpen();
-            } else {
-                // Create browser/node connection
-                const webSocket = createWebSocket(url);
-                this.connection = new Connection(webSocket);
-                this.connection.addPlugin(new PromisePlugin());
-                await this.connection.waitForOpen();
-            }
+            // Create WebSocket and Connection first (this adds WebSocketPlugin, StatisticsPlugin, NetworkPlugin)
+            const webSocket = new WebSocket(url);
+            this.connection = new Connection(webSocket);
+            
+            // CRITICAL FIX: Add PromisePlugin AFTER WebSocketPlugin so processing order is:
+            // 1. WebSocketPlugin (filters ping/pong) 
+            // 2. PromisePlugin (tries JSON parsing)
+            // 3. StatisticsPlugin  
+            // 4. NetworkPlugin
+            this.connection.addPlugin(new PromisePlugin(), { after: 'websocket' });
+            
+            await this.connection.waitForOpen();
             
             MessageBus.send('log', `${this.connection.id}: Connected to WebSocket server`);
             
