@@ -8,5 +8,5 @@
   "useTabs": false,
   "semi": true,
   "singleQuote": true,
-  "quote-props": "as-needed"
+  "quoteProps": "as-needed"
 }

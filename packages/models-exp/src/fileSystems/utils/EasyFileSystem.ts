@@ -9,7 +9,7 @@ import {FS_ERRORS} from '../FileSystemErrors.js';
 import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {BLOB} from '@refinio/one.core/lib/recipes.js';
 import {escapeFileName} from './FileNameEscaping.js';
-import {toArrayBuffer} from '@refinio/one.core/lib/system/expo/buffer.js';
+import {getArrayBuffer} from '@refinio/one.core/lib/util/buffer.js';
 
 export type EasyDirectoryContent = Map<string, EasyDirectoryEntry>;
 export type EasyRegularFileContent = Uint8Array | string;
@@ -395,9 +395,9 @@ export default class EasyFileSystem implements IFileSystem {
     ): Promise<ArrayBuffer> {
         const content = await EasyFileSystem.loadRegularFileContent(file);
         if (content instanceof Uint8Array) {
-            return toArrayBuffer(content);
+            return getArrayBuffer(content);
         }
-        return toArrayBuffer(new TextEncoder().encode(content));
+        return getArrayBuffer(new TextEncoder().encode(content));
     }
 
     /**
@@ -420,6 +420,6 @@ export default class EasyFileSystem implements IFileSystem {
      */
     private static async loadSymlinkContentAsBinary(link: EasySymlink): Promise<ArrayBuffer> {
         const content = await EasyFileSystem.loadSymlinkContent(link);
-        return toArrayBuffer(new TextEncoder().encode(content));
+        return getArrayBuffer(new TextEncoder().encode(content));
     }
 }

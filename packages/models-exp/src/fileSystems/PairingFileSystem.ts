@@ -15,7 +15,7 @@ import type ConnectionsModel from '../models/ConnectionsModel.js';
 import type IoMManager from '../models/IoM/IoMManager.js';
 import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {toArrayBuffer} from '@refinio/one.core/lib/system/expo/buffer.js';
+import { getArrayBuffer } from '@refinio/one.core/lib/util/buffer.js';
 
 /**
  * This file systems provides pairing information so that other instances can pair to this instance.
@@ -130,7 +130,7 @@ export default class PairingFileSystem implements IFileSystem {
                 };
             case '/iom_invite.txt':
                 return {
-                    content: toArrayBuffer(new TextEncoder().encode(
+                    content: getArrayBuffer(new TextEncoder().encode(
                         this.convertInvitationToUrl(await this.getAndRefreshIomInviteIfNoneExists())
                     ))
                 };
@@ -142,7 +142,7 @@ export default class PairingFileSystem implements IFileSystem {
                 };
             case '/iop_invite.txt':
                 return {
-                    content: toArrayBuffer(new TextEncoder().encode(
+                    content: getArrayBuffer(new TextEncoder().encode(
                         this.convertInvitationToUrl(await this.getAndRefreshIopInviteIfNoneExists())
                     ))
                 };
@@ -276,7 +276,7 @@ export default class PairingFileSystem implements IFileSystem {
      */
     private async convertPairingInformationToQrCode(invitation: Invitation): Promise<ArrayBuffer> {
         const buffer = await qrcode.toBuffer(this.convertInvitationToUrl(invitation));
-        return toArrayBuffer(buffer);
+        return getArrayBuffer(buffer);
     }
 
     /**
