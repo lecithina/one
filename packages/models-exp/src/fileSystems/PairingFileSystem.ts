@@ -15,7 +15,6 @@ import type ConnectionsModel from '../models/ConnectionsModel.js';
 import type IoMManager from '../models/IoM/IoMManager.js';
 import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {toTextBuffer} from '@refinio/one.core/lib/system/expo/buffer-adapter.js';
 import {toArrayBuffer} from '@refinio/one.core/lib/system/expo/buffer.js';
 
 /**

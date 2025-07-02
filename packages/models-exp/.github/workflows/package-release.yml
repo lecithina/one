@@ -6,7 +6,7 @@ on:
 
 jobs:
     package-development:
-        runs-on: ubuntu-20.04
+        runs-on: ubuntu-latest
 
         steps:
             # Setup env
@@ -24,7 +24,7 @@ jobs:
             - name: Setup Node
               uses: actions/setup-node@v3
               with:
-                  node-version: 18
+                  node-version: 22
 
             - name: Cache Node Modules
               id: cache-node-modules

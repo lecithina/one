@@ -1,6 +1,5 @@
 // noinspection JSMethodCanBeStatic
 
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import type {
     ConnectionClosedEvent,
     ConnectionIncomingEvent,
@@ -8,8 +7,7 @@ import type {
     EventCreationFunctions
 } from '../ConnectionPlugin.js';
 import ConnectionPlugin from '../ConnectionPlugin.js';
-import {toArrayBuffer} from '@refinio/one.core/lib/system/expo/buffer.js';
-const MessageBus = createMessageBus('WebSocketPromiseBased');
+import {getUint8Array, getArrayBuffer} from '@refinio/one.core/lib/util/buffer.js';
 
 /**
  * Returns the byte count of the passed string in UTF-8 notation.
@@ -119,7 +117,7 @@ export default class WebSocketPlugin extends ConnectionPlugin {
                 arr = event.data;
             } else {
                 const buffer = event.data instanceof ArrayBuffer ? event.data : event.data.buffer;
-                arr = toArrayBuffer(new Uint8Array(buffer, event.data.byteOffset, event.data.byteLength));
+                arr = getArrayBuffer(new Uint8Array(buffer, event.data.byteOffset, event.data.byteLength));
             }
 
             this.assertOpen().send(arr);
@@ -317,7 +315,7 @@ export default class WebSocketPlugin extends ConnectionPlugin {
             data:
                 typeof messageEvent.data === 'string'
                     ? messageEvent.data
-                    : new Uint8Array(messageEvent.data)
+                    : getUint8Array(messageEvent.data)
         });
     }
 

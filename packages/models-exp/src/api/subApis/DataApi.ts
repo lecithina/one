@@ -1,7 +1,7 @@
 import type {BLOB, OneVersionedObjectTypes} from '@refinio/one.core/lib/recipes.js';
 import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {getCurrentVersion, getVersionNode, getVersionsNodeHashes} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getCurrentVersion, getVersionNodeByNodeHash, getVersionsNodeHashes} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
 
 import type {DataApiType, ModelsHelperType, OneApi} from '../utils/types.js';
@@ -32,8 +32,8 @@ export default class DataApi implements DataApiType {
         }
 
         for (const versionNodeHash of versionNodeHashes) {
-            const node = await getVersionNode(versionNodeHash);
-            data.push(await getObject(node.obj.data) as T);
+            const node = await getVersionNodeByNodeHash(versionNodeHash);
+            data.push(await getObject(node.obj.data));
         }
 
         return data;
@@ -128,4 +128,4 @@ export default class DataApi implements DataApiType {
     async getBlobDescriptorUrl(hash: SHA256Hash<BlobDescriptor>): Promise<string> {
         return URL.createObjectURL(new Blob([await this.getBlobDescriptorAsArrayBuffer(hash)]));
     }
-} 
+}

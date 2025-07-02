@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/restrict-template-expressions */
 import type {CryptoApi} from '@refinio/one.core/lib/crypto/CryptoApi.js';
 import {ensurePublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
 import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
@@ -639,7 +638,7 @@ export default class ConnectionRouteManager {
         }
 
         if (errors.length > 0) {
-            throw new Error(`Errors starting routes: ${errors}`);
+            throw new Error(`Errors starting routes: ${errors.join(', ')}`);
         }
     }
 
@@ -731,7 +730,7 @@ export default class ConnectionRouteManager {
         }
 
         if (errors.length > 0) {
-            throw new Error(`Errors stopping routes: ${errors}`);
+            throw new Error(`Errors stopping routes: ${errors.join(', ')}`);
         }
     }
 
@@ -764,7 +763,7 @@ export default class ConnectionRouteManager {
         }
 
         if (errors.length > 0) {
-            throw new Error(`Errors starting routes: ${errors}`);
+            throw new Error(`Errors starting routes: ${errors.join(', ')}`);
         }
     }
 
@@ -823,7 +822,7 @@ export default class ConnectionRouteManager {
         }
 
         if (errors.length > 0) {
-            throw new Error(`Errors stopping routes: ${errors}`);
+            throw new Error(`Errors stopping routes: ${errors.join(', ')}`);
         }
     }
 
@@ -851,7 +850,7 @@ export default class ConnectionRouteManager {
         }
 
         if (errors.length > 0) {
-            throw new Error(`Errors starting routes: ${errors}`);
+            throw new Error(`Errors starting routes: ${errors.join(', ')}`);
         }
     }
 
@@ -902,7 +901,7 @@ export default class ConnectionRouteManager {
         }
 
         if (errors.length > 0) {
-            throw new Error(`Errors stopping routes: ${errors}`);
+            throw new Error(`Errors stopping routes: ${errors.join(', ')}`);
         }
     }
 
