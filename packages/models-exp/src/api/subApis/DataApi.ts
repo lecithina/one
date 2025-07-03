@@ -1,11 +1,7 @@
 import type {BLOB, OneVersionedObjectTypes} from '@refinio/one.core/lib/recipes.js';
 import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {
-    getCurrentVersion,
-    getVersionsNodes,
-    getVersionsNodeHashes
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getCurrentVersion, getVersionNodeByNodeHash, getVersionsNodeHashes} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
 
 import type {DataApiType, ModelsHelperType, OneApi} from '../utils/types.js';
@@ -39,12 +35,9 @@ export default class DataApi implements DataApiType {
         const versionNodeHashes = await getVersionsNodeHashes(idHash);
 
         if (versionNodeHashes) {
-            const versionNodes = await getVersionsNodes(idHash);
-            for (const versionNode of versionNodes) {
-                const nodeAsAny = versionNode as any;
-                if (nodeAsAny.obj && nodeAsAny.obj.data) {
-                    data.push(await getObject(nodeAsAny.obj.data as SHA256Hash<T>) as T);
-                }
+            for (const versionNodeHash of versionNodeHashes) {
+                const node = await getVersionNodeByNodeHash(versionNodeHash);
+                data.push(await getObject(node.obj.data));
             }
         }
         return data;
@@ -139,20 +132,4 @@ export default class DataApi implements DataApiType {
     async getBlobDescriptorUrl(hash: SHA256Hash<BlobDescriptor>): Promise<string> {
         return URL.createObjectURL(new Blob([await this.getBlobDescriptorAsArrayBuffer(hash)]));
     }
-
-    /**
-     * @param version - The version to retrieve
-     * @returns The version node of the specified version
-     */
-    public async getVersionNode<T extends OneVersionedObjectTypes>(
-        idHash: SHA256IdHash<T>,
-        version: number
-    ): Promise<any> {
-        const nodes = await getVersionsNodes(idHash);
-        const node = nodes.find(n => (n as any).obj && (n as any).obj.version === version);
-        if (!node) {
-            throw new Error(`Version node for version ${version} not found`);
-        }
-        return node;
-    }
-} 
+}

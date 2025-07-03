@@ -33,9 +33,9 @@ import {
     storeUnversionedObject
 } from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {fileSize} from '@refinio/one.core/lib/system/storage-base.js';
-import {toArrayBuffer} from '@refinio/one.core/lib/system/expo/buffer.js';
 import fs from 'fs';
 import path from 'path';
+import { getArrayBuffer } from '@refinio/one.core/lib/util/buffer.js';
 
 /**
  * This represents a FileSystem Structure that can create and open directories/files and persist them in one.
@@ -180,7 +180,7 @@ export default class PersistentFileSystem implements IFileSystem {
 
         const content = await fs.promises.readFile(objFilePath);
         return {
-            content: toArrayBuffer(content)
+            content: getArrayBuffer(content)
         };
     }
 
@@ -213,7 +213,7 @@ export default class PersistentFileSystem implements IFileSystem {
             });
         });
         return {
-            content: toArrayBuffer(content)
+            content: getArrayBuffer(content)
         };
     }
 

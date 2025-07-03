@@ -9,7 +9,6 @@ const CHUNK_MESSAGES = [CHUNK_START_BINARY_MESSAGE, CHUNK_START_STRING_MESSAGE, 
 
 function* fragmentIntoChunks(data: Uint8Array, chunkSize: number): IterableIterator<Uint8Array> {
     for (let i = data.byteOffset; i < data.byteOffset + data.byteLength; i += chunkSize) {
-        const startOfBuffer = i;
         yield new Uint8Array(
             data.buffer,
             i,

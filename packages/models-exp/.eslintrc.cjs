@@ -61,8 +61,7 @@ module.exports = {
                 disallowTypeAnnotations: false
             }
         ],
-        'func-call-spacing': 'off',
-        '@typescript-eslint/func-call-spacing': ['error'],
+        'func-call-spacing': 'error',
         '@typescript-eslint/no-extra-parens': 'off', // 'all',{'nestedBinaryExpressions': false}
         '@typescript-eslint/consistent-type-assertions': 'off',
         '@typescript-eslint/explicit-function-return-type': [
