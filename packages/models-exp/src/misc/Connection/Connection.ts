@@ -370,27 +370,35 @@ export default class Connection implements IConnection, EncryptedConnectionInter
         event: ConnectionIncomingEvent,
         afterPlugin?: ConnectionPlugin
     ): ConnectionIncomingEvent | null {
-        const plugins = [...this.plugins];
-        if (afterPlugin) {
-            const index = plugins.findIndex(plugin => plugin === afterPlugin);
-            plugins.splice(0, index + 1);
-        }
+        let transformedEvent: ConnectionIncomingEvent | null = event;
 
-        let intermediateEvent = event;
+        const startIdx =
+            afterPlugin === undefined
+                ? -1
+                : this.plugins.findIndex(plugin => plugin === afterPlugin);
 
-        for (const plugin of plugins) {
-            this.debugForPlugin(plugin.name, 'transformIncomingEvent', intermediateEvent);
+        for (let i = startIdx + 1; i < this.plugins.length; i++) {
+            const plugin = this.plugins[i];
+            
+            // --- BEGIN DIAGNOSTIC LOG ---
+            console.log(`[Connection.ts] Executing transformIncomingEvent for plugin: ${plugin.name}`);
+            try {
+                transformedEvent = plugin.transformIncomingEvent(transformedEvent);
+            } catch (e: any) {
+                console.error(`[Connection.ts] ERROR in plugin '${plugin.name}' during transformIncomingEvent:`, e);
+                // Re-throw the error to see the original crash
+                throw e;
+            }
+            // --- END DIAGNOSTIC LOG ---
 
-            const transformedMessage = plugin.transformIncomingEvent(intermediateEvent);
-            if (transformedMessage === null) {
-                this.debugForPlugin('FIN', 'transformIncomingEvent', transformedMessage);
+            if (transformedEvent === null) {
+                this.debugForPlugin(plugin.name, 'transformIncomingEvent', transformedEvent);
                 return null;
             }
-            intermediateEvent = transformedMessage;
         }
 
-        this.debugForPlugin('FIN', 'transformIncomingEvent', intermediateEvent);
-        return intermediateEvent;
+        this.debugForPlugin('FIN', 'transformIncomingEvent', transformedEvent);
+        return transformedEvent;
     }
 
     private logForPlugin(

@@ -30,8 +30,7 @@ export default class NetworkPlugin extends ConnectionPlugin {
             console.log(`[NetworkPlugin] 🔍 Close event details:`, {
                 reason: event.reason,
                 origin: event.origin,
-                connectionId: this.connectionId,
-                stackTrace: new Error().stack
+                connectionId: this.connectionId
             });
         }
         // Let one.models handle all message processing without interference

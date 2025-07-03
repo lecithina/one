@@ -33,6 +33,20 @@ import type GroupModel from '../../models/Leute/GroupModel.js';
 
 const MessageBus = createMessageBus('CommunicationModule');
 
+// Simple Deferred implementation for cache readiness
+class Deferred<T> {
+    promise: Promise<T>;
+    resolve!: (value: T) => void;
+    reject!: (reason?: any) => void;
+
+    constructor() {
+        this.promise = new Promise<T>((resolve, reject) => {
+            this.resolve = resolve;
+            this.reject = reject;
+        });
+    }
+}
+
 export type LocalInstanceInfo = {
     personId: SHA256IdHash<Person>; // Id of person
     instanceId: SHA256IdHash<Instance>; // Id of corresponding local instance
@@ -208,6 +222,9 @@ export default class LeuteConnectionsModule {
     // from my public instance key to my id - used to map the public key of the new connection to my ids
     private myIdentities: SHA256IdHash<Person>[]; // sync version of
     // this.leute.identities() so that connectionsInfo method doesn't have to be async.
+    
+    // Cache readiness tracking
+    private _cacheReady = new Deferred<void>();
 
     /**
      * Retrieve the online state based on connections to comm servers.
@@ -590,9 +607,23 @@ export default class LeuteConnectionsModule {
     }
 
     async updateCache(): Promise<void> {
+        // Start a fresh deferred each time updateCache is invoked
+        this._cacheReady = new Deferred<void>();
+
         await this.updateMyIdentites();
         await this.updateLocalInstancesMap();
         await this.setupRoutes();
+
+        // Signal that cache is ready **after** maps and routes are prepared
+        this._cacheReady.resolve();
+    }
+
+    /**
+     * Returns a promise that resolves when the cache is ready after the current updateCache operation.
+     * This is useful for ensuring that knownPeerMap is populated before attempting connections.
+     */
+    public async whenCacheReady(): Promise<void> {
+        return this._cacheReady.promise;
     }
 
     /**
@@ -672,6 +703,18 @@ export default class LeuteConnectionsModule {
     private async setupRoutesForOneInstanceEndpoint(remoteInstanceEndpoint: OneInstanceEndpoint) {
         const remoteInstanceKeys = await getObject(remoteInstanceEndpoint.instanceKeys);
         const remoteInstanceKey = ensurePublicKey(hexToUint8Array(remoteInstanceKeys.publicKey));
+
+        // NEW: also handle the *person*-level encryption key so that peers connecting with
+        //       that key are recognised (browser usually uses person key for CHUM link)
+        let remotePersonKey: PublicKey | null = null;
+        if (remoteInstanceEndpoint.personKeys) {
+            try {
+                const remotePersonKeys = await getObject(remoteInstanceEndpoint.personKeys);
+                remotePersonKey = ensurePublicKey(hexToUint8Array(remotePersonKeys.publicKey));
+            } catch (err) {
+                console.warn('[LeuteConnectionsModule] Could not load personKeys for endpoint', remoteInstanceEndpoint.personId, err);
+            }
+        }
 
         // Filter out endpoints for this instance
         if (this.myPublicKeyToInstanceInfoMap.has(remoteInstanceKeys.publicKey as LocalPublicKey)) {
@@ -771,7 +814,17 @@ export default class LeuteConnectionsModule {
                 }
             }
 
+            // Store mapping for instance-level key
             this.knownPeerMap.set(peerId, remoteInstanceEndpoint);
+
+            // Store mapping for person-level key (if available)
+            if (remotePersonKey) {
+                const peerIdPerson = createPeerId(
+                    myInfo.instanceCryptoApi.publicEncryptionKey,
+                    remotePersonKey
+                );
+                this.knownPeerMap.set(peerIdPerson, remoteInstanceEndpoint);
+            }
         }
     }
 

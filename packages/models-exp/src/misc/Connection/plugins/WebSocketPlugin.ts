@@ -122,7 +122,8 @@ export default class WebSocketPlugin extends ConnectionPlugin {
                 arr = toArrayBuffer(new Uint8Array(buffer, event.data.byteOffset, event.data.byteLength));
             }
 
-            this.assertOpen().send(arr);
+            const webSocket = this.assertOpen();
+            webSocket.send(arr);
         }
         return null;
     }
