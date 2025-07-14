@@ -362,6 +362,7 @@ export default class Connection implements IConnection, EncryptedConnectionInter
     }
 
     /**
+     * Transform incoming events through all plugins.
      *
      * @param event
      * @param afterPlugin
@@ -380,16 +381,7 @@ export default class Connection implements IConnection, EncryptedConnectionInter
         for (let i = startIdx + 1; i < this.plugins.length; i++) {
             const plugin = this.plugins[i];
             
-            // --- BEGIN DIAGNOSTIC LOG ---
-            console.log(`[Connection.ts] Executing transformIncomingEvent for plugin: ${plugin.name}`);
-            try {
-                transformedEvent = plugin.transformIncomingEvent(transformedEvent);
-            } catch (e: any) {
-                console.error(`[Connection.ts] ERROR in plugin '${plugin.name}' during transformIncomingEvent:`, e);
-                // Re-throw the error to see the original crash
-                throw e;
-            }
-            // --- END DIAGNOSTIC LOG ---
+            transformedEvent = plugin.transformIncomingEvent(transformedEvent);
 
             if (transformedEvent === null) {
                 this.debugForPlugin(plugin.name, 'transformIncomingEvent', transformedEvent);

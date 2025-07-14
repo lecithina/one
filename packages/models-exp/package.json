@@ -63,11 +63,11 @@
   },
   "dependencies": {
     "@refinio/one.core": "../one.core",
-    "expo": "^53.0.12",
+    "expo": "53.0.17",
     "isomorphic-ws": "^5.0.0",
     "qrcode": "*",
     "react": "^19.0.0",
-    "react-native": "^0.79.4",
+    "react-native": "0.79.5",
     "ts-loader": "*",
     "tweetnacl": "*",
     "yargs": "*"
@@ -96,7 +96,7 @@
     "prettier": "*",
     "source-map-support": "*",
     "typedoc": "*",
-    "typescript": "*",
+    "typescript": "~5.8.3",
     "utf-8-validate": ">=5.0.2",
     "webpack": "*",
     "webpack-cli": "*",

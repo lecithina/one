@@ -20,9 +20,6 @@ import type { ErrorWithCode } from '@refinio/one.core/lib/errors.js';
 
 const MessageBus = createMessageBus('ConnectionsModel');
 
-// Add comprehensive debug logging for connection handover analysis
-MessageBus.send('log', '🔧 [ConnectionsModel] Module loaded - Enhanced debug version');
-
 /**
  * Configuration parameters for the ConnectionsModel
  *
@@ -146,9 +143,7 @@ class ConnectionsModel extends Model {
      * @returns
      */
     public get onlineState(): boolean {
-        const state = this.leuteConnectionsModule.onlineState;
-        MessageBus.send('log', `🌐 [ConnectionsModel] Online state requested: ${state}`);
-        return state;
+        return this.leuteConnectionsModule.onlineState;
     }
 
     /**
@@ -157,7 +152,6 @@ class ConnectionsModel extends Model {
      * @param enabled
      */
     set newRoutesEnabled(enabled: boolean) {
-        MessageBus.send('log', `🛣️ [ConnectionsModel] Setting newRoutesEnabled: ${enabled}`);
         this.leuteConnectionsModule.newRoutesEnabled = enabled;
     }
 
@@ -165,9 +159,7 @@ class ConnectionsModel extends Model {
      * Returns if new routes will be enabled.
      */
     get newRoutesEnabled(): boolean {
-        const enabled = this.leuteConnectionsModule.newRoutesEnabled;
-        MessageBus.send('log', `🛣️ [ConnectionsModel] Getting newRoutesEnabled: ${enabled}`);
-        return enabled;
+        return this.leuteConnectionsModule.newRoutesEnabled;
     }
 
     /**
@@ -178,8 +170,6 @@ class ConnectionsModel extends Model {
      */
     constructor(leuteModel: LeuteModel, config: Partial<ConnectionsModelConfiguration>) {
         super();
-        MessageBus.send('log', '🏗️ [ConnectionsModel] Constructor called with config:', JSON.stringify(config, null, 2));
-        
         // Build configuration object by using default values
         this.config = {
             commServerUrl:
@@ -207,8 +197,6 @@ class ConnectionsModel extends Model {
             noExport: config.noExport === undefined ? false : config.noExport
         };
 
-        MessageBus.send('log', '⚙️ [ConnectionsModel] Final configuration:', JSON.stringify(this.config, null, 2));
-
         // Setup / init modules
         this.leuteModel = leuteModel;
 
@@ -220,112 +208,54 @@ class ConnectionsModel extends Model {
             incomingConnectionConfigurations: this.config.acceptIncomingConnections
                 ? [{type: 'commserver', url: this.config.commServerUrl, catchAll}]
                 : [],
-            incomingRoutesGroupIds: this.buildIncomingRouteGroupIds(),
+            incomingRoutesGroupIds: this.config.allowDebugRequests ? ['chum', 'debug'] : ['chum'],
             outgoingRoutesGroupIds: this.config.establishOutgoingConnections ? ['chum'] : [],
             reconnectDelay: 5000
         });
-        this.leuteConnectionsModule.onKnownConnection.listen(this.onKnownConnection.bind(this));
-        this.leuteConnectionsModule.onUnknownConnection.listen(this.onUnknownConnection.bind(this));
+        this.leuteConnectionsModule.onKnownConnection(this.onKnownConnection.bind(this));
+        this.leuteConnectionsModule.onUnknownConnection(this.onUnknownConnection.bind(this));
+        this.leuteConnectionsModule.onOnlineStateChange(state => {
+            this.onOnlineStateChange.emit(state);
+        });
+        this.leuteConnectionsModule.onConnectionsChange(() => {
+            this.onConnectionsChange.emit();
+        });
+        this.leuteConnectionsModule.onConnectionError((error, conn, localPersonId, localInstanceId, remotePersonId, remoteInstanceId, initiatedLocally, routeGropuId) => {
+            if (this.onConnectionError.listenerCount() > 0) {
+                this.onConnectionError.emit(error, conn, localPersonId, localInstanceId, remotePersonId, remoteInstanceId, initiatedLocally, routeGropuId);
+            } else {
+                throw error;
+            }
+        });
 
-        MessageBus.send('log', '🔗 [ConnectionsModel] LeuteConnectionsModule created');
-
-        // Setup pairing manager
         this.pairing = new PairingManager(
             this.leuteModel,
             this.config.pairingTokenExpirationDuration,
             this.config.commServerUrl
         );
-
-        MessageBus.send('log', '🤝 [ConnectionsModel] PairingManager created');
-
-        // Forward events from LeuteConnectionsModule
-        this.leuteConnectionsModule.onOnlineStateChange.listen((state: boolean) => {
-            MessageBus.send('log', `🌐 [ConnectionsModel] Online state changed: ${state}`);
-            this.onOnlineStateChange.emit(state);
-        });
-
-        this.leuteConnectionsModule.onConnectionsChange.listen(() => {
-            MessageBus.send('log', '🔄 [ConnectionsModel] Connections changed');
-            this.onConnectionsChange.emit();
-        });
-
-        MessageBus.send('log', '✅ [ConnectionsModel] Constructor completed successfully');
-    }
-
-    /**
-     * CRITICAL: Build incoming route group IDs - must include 'pairing' when allowPairing is true
-     */
-    private buildIncomingRouteGroupIds(): string[] {
-        MessageBus.send('log', '🔧 [ConnectionsModel] Building incoming route group IDs...');
-        MessageBus.send('log', `   - allowPairing: ${this.config.allowPairing}`);
-        MessageBus.send('log', `   - allowDebugRequests: ${this.config.allowDebugRequests}`);
-        
-        const routeGroups = ['chum']; // Always include chum
-        
-        if (this.config.allowDebugRequests) {
-            routeGroups.push('debug');
-            MessageBus.send('log', '   ✅ Added debug route group');
-        }
-        
-        if (this.config.allowPairing) {
-            routeGroups.push('pairing');
-            MessageBus.send('log', '   ✅ Added pairing route group - pairing protocol ENABLED');
-        } else {
-            MessageBus.send('log', '   ⚠️ Pairing route group NOT added - pairing protocol DISABLED');
-        }
-        
-        MessageBus.send('log', `🛣️ [ConnectionsModel] Final route groups: [${routeGroups.join(', ')}]`);
-        return routeGroups;
     }
 
     /**
      * Initialize this module.
      */
     async init(blacklistGroup?: GroupModel): Promise<void> {
-        MessageBus.send('log', '🚀 [ConnectionsModel] *** INITIALIZATION STARTING ***');
-        MessageBus.send('log', `   - Current state: ${this.state.currentState}`);
-        MessageBus.send('log', `   - Blacklist group provided: ${!!blacklistGroup}`);
-        
         this.state.assertCurrentState('Uninitialised');
-        
-        MessageBus.send('log', '🔧 [ConnectionsModel] Creating initially disabled group...');
         this.initiallyDisabledGroup = await GroupModel.constructWithNewGroup('initiallyDisabled');
-        MessageBus.send('log', `   ✅ Initially disabled group created: ${this.initiallyDisabledGroup.groupIdHash}`);
-        
-        MessageBus.send('log', '🔗 [ConnectionsModel] Initializing LeuteConnectionsModule...');
         await this.leuteConnectionsModule.init({
             blacklistGroup,
             initiallyDisabledGroup: this.initiallyDisabledGroup
         });
-        MessageBus.send('log', '   ✅ LeuteConnectionsModule initialized');
-        
         this.state.triggerEvent('init');
-        MessageBus.send('log', `   ✅ State changed to: ${this.state.currentState}`);
-        
-        MessageBus.send('log', '🎉 [ConnectionsModel] *** INITIALIZATION COMPLETED ***');
     }
 
     /**
      * Shutdown module
      */
     async shutdown(): Promise<void> {
-        MessageBus.send('log', '🛑 [ConnectionsModel] *** SHUTDOWN STARTING ***');
-        MessageBus.send('log', `   - Current state: ${this.state.currentState}`);
-        
         this.state.assertCurrentState('Initialised');
-        
-        MessageBus.send('log', '🔗 [ConnectionsModel] Shutting down LeuteConnectionsModule...');
         await this.leuteConnectionsModule.shutdown();
-        MessageBus.send('log', '   ✅ LeuteConnectionsModule shutdown');
-        
-        MessageBus.send('log', '🤝 [ConnectionsModel] Invalidating all pairing invitations...');
         this.pairing.invalidateAllInvitations();
-        MessageBus.send('log', '   ✅ All invitations invalidated');
-        
         this.state.triggerEvent('shutdown');
-        MessageBus.send('log', `   ✅ State changed to: ${this.state.currentState}`);
-        
-        MessageBus.send('log', '🏁 [ConnectionsModel] *** SHUTDOWN COMPLETED ***');
     }
 
     /**
@@ -456,17 +386,10 @@ class ConnectionsModel extends Model {
         initiatedLocally: boolean,
         connectionRoutesGroupName: string
     ): Promise<void> {
-        MessageBus.send('log', `🔗 [ConnectionsModel] ${conn.id}: *** onKnownConnection() CALLED ***`);
-        MessageBus.send('log', `   - Route Group: ${connectionRoutesGroupName}`);
-        MessageBus.send('log', `   - Initiated Locally: ${initiatedLocally}`);
-        MessageBus.send('log', `   - Local Person: ${localPersonId}`);
-        MessageBus.send('log', `   - Local Instance: ${localInstanceId}`);
-        MessageBus.send('log', `   - Remote Person: ${remotePersonId}`);
-        MessageBus.send('log', `   - Remote Instance: ${remoteInstanceId}`);
+        MessageBus.send('log', `${conn.id}: onKnownConnection()`);
 
         try {
             if (connectionRoutesGroupName === 'chum') {
-                MessageBus.send('log', `🚀 [ConnectionsModel] ${conn.id}: Starting CHUM protocol...`);
                 await startChumProtocol(
                     conn,
                     localPersonId,
@@ -479,9 +402,7 @@ class ConnectionsModel extends Model {
                     this.config.noImport,
                     this.config.noExport
                 );
-                MessageBus.send('log', `✅ [ConnectionsModel] ${conn.id}: CHUM protocol completed successfully`);
             } else if (connectionRoutesGroupName === 'pairing') {
-                MessageBus.send('log', `🤝 [ConnectionsModel] ${conn.id}: Starting PAIRING protocol...`);
                 await this.pairing.acceptInvitation(
                     conn,
                     localPersonId,
@@ -489,20 +410,15 @@ class ConnectionsModel extends Model {
                     remotePersonId,
                     remoteInstanceId
                 );
-                MessageBus.send('log', `✅ [ConnectionsModel] ${conn.id}: PAIRING protocol completed successfully`);
             } else if (connectionRoutesGroupName === 'debug') {
-                MessageBus.send('log', `🐛 [ConnectionsModel] ${conn.id}: Starting DEBUG protocol...`);
                 await acceptDebugRequest(conn, remotePersonId);
-                MessageBus.send('log', `✅ [ConnectionsModel] ${conn.id}: DEBUG protocol completed successfully`);
             } else {
-                MessageBus.send('log', `❌ [ConnectionsModel] ${conn.id}: UNSUPPORTED route group: ${connectionRoutesGroupName}`);
                 throw new Error(
                     `ConnectionRoutesGroupName ${connectionRoutesGroupName} not supported`
                 );
             }
         } catch (e) {
-            MessageBus.send('log', `💥 [ConnectionsModel] ${conn.id}: onKnownConnection FAILED - ${e.message}`);
-            MessageBus.send('log', `   - Error details: ${e.stack || e}`);
+            MessageBus.send('log', `${conn.id}: onKnownConnection: Error in protocol ${e}`);
             conn.close(e.toString());
             return;
         }
@@ -528,30 +444,20 @@ class ConnectionsModel extends Model {
         initiatedLocally: boolean,
         connectionRoutesGroupName: string
     ): Promise<void> {
-        MessageBus.send('log', `❓ [ConnectionsModel] ${conn.id}: *** onUnknownConnection() CALLED ***`);
-        MessageBus.send('log', `   - Route Group: ${connectionRoutesGroupName}`);
-        MessageBus.send('log', `   - Initiated Locally: ${initiatedLocally}`);
-        MessageBus.send('log', `   - Local Person: ${localPersonId}`);
-        MessageBus.send('log', `   - Local Instance: ${localInstanceId}`);
-        MessageBus.send('log', `   - Remote Person: ${remotePersonId}`);
-        MessageBus.send('log', `   - Remote Instance: ${remoteInstanceId}`);
-        MessageBus.send('log', `   - Accept Unknown Persons: ${this.config.acceptUnknownPersons}`);
+        MessageBus.send('log', `${conn.id}: onUnknownConnection()`);
 
         try {
             // On outgoing connections we try to use the chum protocol
             if (initiatedLocally) {
-                MessageBus.send('log', `❌ [ConnectionsModel] ${conn.id}: Locally initiated connections should never be unknown!`);
                 // noinspection ExceptionCaughtLocallyJS
                 throw new Error('Locally initiated connections should never be unknown.');
             }
 
             if (connectionRoutesGroupName === 'chum') {
                 if (!this.config.acceptUnknownPersons) {
-                    MessageBus.send('log', `🚫 [ConnectionsModel] ${conn.id}: Rejecting unknown person - acceptUnknownPersons is false`);
                     throw new Error('Unable to start chum because you are unknown');
                 }
 
-                MessageBus.send('log', `🚀 [ConnectionsModel] ${conn.id}: Starting CHUM protocol for UNKNOWN person...`);
                 await startChumProtocol(
                     conn,
                     localPersonId,
@@ -564,13 +470,9 @@ class ConnectionsModel extends Model {
                     this.config.noImport,
                     this.config.noExport
                 );
-                MessageBus.send('log', `✅ [ConnectionsModel] ${conn.id}: CHUM protocol for unknown person completed successfully`);
             } else if (connectionRoutesGroupName === 'debug') {
-                MessageBus.send('log', `🐛 [ConnectionsModel] ${conn.id}: Starting DEBUG protocol for UNKNOWN person...`);
                 await acceptDebugRequest(conn, remotePersonId);
-                MessageBus.send('log', `✅ [ConnectionsModel] ${conn.id}: DEBUG protocol for unknown person completed successfully`);
             } else if (connectionRoutesGroupName === 'pairing') {
-                MessageBus.send('log', `🤝 [ConnectionsModel] ${conn.id}: Starting PAIRING protocol for UNKNOWN person...`);
                 await this.pairing.acceptInvitation(
                     conn,
                     localPersonId,
@@ -578,16 +480,13 @@ class ConnectionsModel extends Model {
                     remotePersonId,
                     remoteInstanceId
                 );
-                MessageBus.send('log', `✅ [ConnectionsModel] ${conn.id}: PAIRING protocol for unknown person completed successfully`);
             } else {
-                MessageBus.send('log', `❌ [ConnectionsModel] ${conn.id}: UNSUPPORTED route group for unknown connection: ${connectionRoutesGroupName}`);
                 throw new Error(
                     `ConnectionRoutesGroupName ${connectionRoutesGroupName} not supported`
                 );
             }
         } catch (e) {
-            MessageBus.send('log', `💥 [ConnectionsModel] ${conn.id}: onUnknownConnection FAILED - ${e.message}`);
-            MessageBus.send('log', `   - Error details: ${e.stack || e}`);
+            MessageBus.send('log', `${conn.id}: onUnknownConnection: Error in protocol ${e}`);
             conn.close(e.toString());
             return;
         }

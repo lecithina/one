@@ -295,28 +295,28 @@ export default class WebSocketPlugin extends ConnectionPlugin {
      * @param messageEvent
      */
     private handleMessage(messageEvent: MessageEvent) {
-        // CRITICAL FIX: Filter ping/pong messages before they reach protocol layers
-        // CommServer sends these as plain text, but protocol layers expect JSON only
+        // Filter ping/pong messages before they reach protocol layers
         if (typeof messageEvent.data === 'string') {
             if (messageEvent.data === 'ping') {
-                // Actively respond to server keep-alive pings.
-                console.log('⬅️ [PING] Received ping, sending pong.');
                 this.transformOutgoingEvent({type: 'message', data: 'pong'});
                 return;
             }
             if (messageEvent.data === 'pong') {
-                // Pong received, just log and ignore.
-                console.log('⬅️ [PONG] Received pong.');
                 return;
             }
         }
-        
+
+        // Process the message data
+        let processedData: string | Uint8Array;
+        if (typeof messageEvent.data === 'string') {
+            processedData = messageEvent.data;
+        } else {
+            processedData = getUint8Array(messageEvent.data);
+        }
+
         this.eventCreationFunctions.createIncomingEvent({
             type: 'message',
-            data:
-                typeof messageEvent.data === 'string'
-                    ? messageEvent.data
-                    : getUint8Array(messageEvent.data)
+            data: processedData
         });
     }
 

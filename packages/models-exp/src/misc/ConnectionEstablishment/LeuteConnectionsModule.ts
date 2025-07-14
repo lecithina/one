@@ -30,28 +30,28 @@ import {isPersonComplete} from '../person.js';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import type GroupModel from '../../models/Leute/GroupModel.js';
+import { createError, isErrorWithCode, type ErrorWithCode } from '@refinio/one.core/lib/errors.js';
 
 const MessageBus = createMessageBus('CommunicationModule');
-
-// Simple Deferred implementation for cache readiness
-class Deferred<T> {
-    promise: Promise<T>;
-    resolve!: (value: T) => void;
-    reject!: (reason?: any) => void;
-
-    constructor() {
-        this.promise = new Promise<T>((resolve, reject) => {
-            this.resolve = resolve;
-            this.reject = reject;
-        });
-    }
-}
 
 export type LocalInstanceInfo = {
     personId: SHA256IdHash<Person>; // Id of person
     instanceId: SHA256IdHash<Instance>; // Id of corresponding local instance
     instanceCryptoApi: CryptoApi; // Crypto api
 };
+
+/**
+ * If the error is an instance of ErrorWithCode, return it, otherwise create a new
+ * CONNECTION-ERROR error with the message of the original error.
+ * @param error
+ * @returns
+ */
+function getErrorWithCode(error: Error): ErrorWithCode {
+    if (isErrorWithCode(error)) {
+        return error;
+    }
+    return createError('CONNECTION-ERROR', {message: error.message});
+}
 
 /**
  * This type represents information about a connection.
@@ -209,6 +209,19 @@ export default class LeuteConnectionsModule {
         ) => void
     >();
 
+    public onConnectionError = new OEvent<
+        (
+            error: ErrorWithCode,
+            conn: Connection,
+            localPersonId?: SHA256IdHash<Person>,
+            localInstanceId?: SHA256IdHash<Instance>,
+            remotePersonId?: SHA256IdHash<Person>,
+            remoteInstanceId?: SHA256IdHash<Instance>,
+            initiatedLocally?: boolean,
+            routeGropuId?: string
+        ) => void
+    >();
+
     private disconnectListeners: (() => void)[];
     private blacklistPersons: SHA256IdHash<Person>[];
     private initialized: boolean; // Flag that stores whether this module is initialized
@@ -222,9 +235,6 @@ export default class LeuteConnectionsModule {
     // from my public instance key to my id - used to map the public key of the new connection to my ids
     private myIdentities: SHA256IdHash<Person>[]; // sync version of
     // this.leute.identities() so that connectionsInfo method doesn't have to be async.
-    
-    // Cache readiness tracking
-    private _cacheReady = new Deferred<void>();
 
     /**
      * Retrieve the online state based on connections to comm servers.
@@ -607,23 +617,9 @@ export default class LeuteConnectionsModule {
     }
 
     async updateCache(): Promise<void> {
-        // Start a fresh deferred each time updateCache is invoked
-        this._cacheReady = new Deferred<void>();
-
         await this.updateMyIdentites();
         await this.updateLocalInstancesMap();
         await this.setupRoutes();
-
-        // Signal that cache is ready **after** maps and routes are prepared
-        this._cacheReady.resolve();
-    }
-
-    /**
-     * Returns a promise that resolves when the cache is ready after the current updateCache operation.
-     * This is useful for ensuring that knownPeerMap is populated before attempting connections.
-     */
-    public async whenCacheReady(): Promise<void> {
-        return this._cacheReady.promise;
     }
 
     /**
@@ -703,18 +699,6 @@ export default class LeuteConnectionsModule {
     private async setupRoutesForOneInstanceEndpoint(remoteInstanceEndpoint: OneInstanceEndpoint) {
         const remoteInstanceKeys = await getObject(remoteInstanceEndpoint.instanceKeys);
         const remoteInstanceKey = ensurePublicKey(hexToUint8Array(remoteInstanceKeys.publicKey));
-
-        // NEW: also handle the *person*-level encryption key so that peers connecting with
-        //       that key are recognised (browser usually uses person key for CHUM link)
-        let remotePersonKey: PublicKey | null = null;
-        if (remoteInstanceEndpoint.personKeys) {
-            try {
-                const remotePersonKeys = await getObject(remoteInstanceEndpoint.personKeys);
-                remotePersonKey = ensurePublicKey(hexToUint8Array(remotePersonKeys.publicKey));
-            } catch (err) {
-                console.warn('[LeuteConnectionsModule] Could not load personKeys for endpoint', remoteInstanceEndpoint.personId, err);
-            }
-        }
 
         // Filter out endpoints for this instance
         if (this.myPublicKeyToInstanceInfoMap.has(remoteInstanceKeys.publicKey as LocalPublicKey)) {
@@ -814,17 +798,7 @@ export default class LeuteConnectionsModule {
                 }
             }
 
-            // Store mapping for instance-level key
             this.knownPeerMap.set(peerId, remoteInstanceEndpoint);
-
-            // Store mapping for person-level key (if available)
-            if (remotePersonKey) {
-                const peerIdPerson = createPeerId(
-                    myInfo.instanceCryptoApi.publicEncryptionKey,
-                    remotePersonKey
-                );
-                this.knownPeerMap.set(peerIdPerson, remoteInstanceEndpoint);
-            }
         }
     }
 
@@ -903,75 +877,83 @@ export default class LeuteConnectionsModule {
         connectionRoutesGroupName: string,
         initiatedLocally: boolean
     ): Promise<void> {
-        const peerId = createPeerId(localPublicKey, remotePublicKey);
+        try {
+            const peerId = createPeerId(localPublicKey, remotePublicKey);
 
-        const oneInstanceEndpoint = this.knownPeerMap.get(peerId);
-        if (oneInstanceEndpoint === undefined) {
-            conn.close(
-                'Could not find a OneInstanceEndpoint for you. This seems like a programming' +
-                    ' error or you were removed from contacts just as you tried to establish a' +
-                    ' connection.'
-            );
-            return;
+            const oneInstanceEndpoint = this.knownPeerMap.get(peerId);
+            if (oneInstanceEndpoint === undefined) {
+                conn.close(
+                    'Could not find a OneInstanceEndpoint for you. This seems like a programming' +
+                        ' error or you were removed from contacts just as you tried to establish a' +
+                        ' connection.'
+                );
+                return;
+            }
+
+            const myInfo = this.myPublicKeyToInstanceInfoMap.get(castToLocalPublicKey(localPublicKey));
+            if (myInfo === undefined) {
+                conn.close(
+                    'Could not find the person that you want to communicate with. This seems like a' +
+                        ' programming error.'
+                );
+                return;
+            }
+
+            try {
+                MessageBus.send('log', `${conn.id}: acceptConnection: verifyAndExchangePersonId`);
+
+                const personInfo = await verifyAndExchangePersonId(
+                    this.leuteModel,
+                    conn,
+                    myInfo.personId,
+                    initiatedLocally,
+                    oneInstanceEndpoint.personId
+                );
+
+                MessageBus.send('log', `${conn.id}: acceptConnection: exchangeInstanceIdObjects`);
+
+                const instanceInfo = await exchangeInstanceIdObjects(conn, myInfo.instanceId);
+
+                if (oneInstanceEndpoint.instanceId !== instanceInfo.remoteInstanceId) {
+                    throw new Error(
+                        'The instance id we have on record for your specified public key does not match' +
+                            ' the instance id that you sent us.'
+                    );
+                }
+
+                // Exchange these things:
+                // - Instance keys [already and verified by lower levels]
+                // - Person keys
+                // - Person Id(Obj)
+                // - Instance Id(Obj)
+
+                // ---- Before this ----
+                // receive instance key
+                // -> challenge the key
+                // ---- This ----
+                // receive instance id (hint)
+                // -> lookup key in instance entries
+                // receive person key
+                // -> challenge the key
+                // receive person id (this is a hint to faster find the key)
+                // -> lookup the key in the persons entries
+
+                this.onKnownConnection.emit(
+                    conn,
+                    myInfo.personId,
+                    myInfo.instanceId,
+                    oneInstanceEndpoint.personId,
+                    oneInstanceEndpoint.instanceId,
+                    initiatedLocally,
+                    connectionRoutesGroupName
+                );
+                this.onConnectionsChange.emit();
+            } catch (error) {
+                this.onConnectionError.emit(getErrorWithCode(error), conn, myInfo.personId, myInfo.instanceId, oneInstanceEndpoint.personId, oneInstanceEndpoint.instanceId, initiatedLocally, connectionRoutesGroupName);
+            }
+        } catch (error) {
+            this.onConnectionError.emit(getErrorWithCode(error), conn, undefined, undefined, undefined, undefined, initiatedLocally, connectionRoutesGroupName);
         }
-
-        const myInfo = this.myPublicKeyToInstanceInfoMap.get(castToLocalPublicKey(localPublicKey));
-        if (myInfo === undefined) {
-            conn.close(
-                'Could not find the person that you want to communicate with. This seems like a' +
-                    ' programming error.'
-            );
-            return;
-        }
-
-        MessageBus.send('log', `${conn.id}: acceptConnection: verifyAndExchangePersonId`);
-
-        const personInfo = await verifyAndExchangePersonId(
-            this.leuteModel,
-            conn,
-            myInfo.personId,
-            initiatedLocally,
-            oneInstanceEndpoint.personId
-        );
-
-        MessageBus.send('log', `${conn.id}: acceptConnection: exchangeInstanceIdObjects`);
-
-        const instanceInfo = await exchangeInstanceIdObjects(conn, myInfo.instanceId);
-
-        if (oneInstanceEndpoint.instanceId !== instanceInfo.remoteInstanceId) {
-            throw new Error(
-                'The instance id we have on record for your specified public key does not match' +
-                    ' the instance id that you sent us.'
-            );
-        }
-
-        // Exchange these things:
-        // - Instance keys [already and verified by lower levels]
-        // - Person keys
-        // - Person Id(Obj)
-        // - Instance Id(Obj)
-
-        // ---- Before this ----
-        // receive instance key
-        // -> challenge the key
-        // ---- This ----
-        // receive instance id (hint)
-        // -> lookup key in instance entries
-        // receive person key
-        // -> challenge the key
-        // receive person id (this is a hint to faster find the key)
-        // -> lookup the key in the persons entries
-
-        this.onKnownConnection.emit(
-            conn,
-            myInfo.personId,
-            myInfo.instanceId,
-            oneInstanceEndpoint.personId,
-            oneInstanceEndpoint.instanceId,
-            initiatedLocally,
-            connectionRoutesGroupName
-        );
-        this.onConnectionsChange.emit();
     }
 
     /**
@@ -990,56 +972,64 @@ export default class LeuteConnectionsModule {
         connectionRoutesGroupName: string,
         initiatedLocally: boolean
     ): Promise<void> {
-        const peerId = createPeerId(localPublicKey, remotePublicKey);
+        try {
+            const peerId = createPeerId(localPublicKey, remotePublicKey);
 
-        const oneInstanceEndpoint = this.knownPeerMap.get(peerId);
+            const oneInstanceEndpoint = this.knownPeerMap.get(peerId);
 
-        const myInfo = this.myPublicKeyToInstanceInfoMap.get(castToLocalPublicKey(localPublicKey));
-        if (myInfo === undefined) {
-            conn.close('Could not find the person that you want to communicate with.');
-            return;
-        }
-
-        const personInfo = await verifyAndExchangePersonId(
-            this.leuteModel,
-            conn,
-            myInfo.personId,
-            initiatedLocally,
-            oneInstanceEndpoint?.personId
-        );
-
-        const instanceInfo = await exchangeInstanceIdObjects(conn, myInfo.instanceId);
-
-        if (oneInstanceEndpoint !== undefined) {
-            if (oneInstanceEndpoint.instanceId !== instanceInfo.remoteInstanceId) {
-                throw new Error(
-                    'The instance id we have on record for your specified public key does not match' +
-                        ' the instance id that you sent us.'
-                );
+            const myInfo = this.myPublicKeyToInstanceInfoMap.get(castToLocalPublicKey(localPublicKey));
+            if (myInfo === undefined) {
+                conn.close('Could not find the person that you want to communicate with.');
+                return;
             }
 
-            this.onKnownConnection.emit(
-                conn,
-                myInfo.personId,
-                myInfo.instanceId,
-                oneInstanceEndpoint.personId,
-                oneInstanceEndpoint.instanceId,
-                initiatedLocally,
-                connectionRoutesGroupName
-            );
-        } else {
-            await storeIdObject(instanceInfo.remoteInstanceIdObject);
+            try {
+                const personInfo = await verifyAndExchangePersonId(
+                    this.leuteModel,
+                    conn,
+                    myInfo.personId,
+                    initiatedLocally,
+                    oneInstanceEndpoint?.personId
+                );
 
-            this.onUnknownConnection.emit(
-                conn,
-                myInfo.personId,
-                myInfo.instanceId,
-                personInfo.personId,
-                instanceInfo.remoteInstanceId,
-                initiatedLocally,
-                connectionRoutesGroupName
-            );
+                const instanceInfo = await exchangeInstanceIdObjects(conn, myInfo.instanceId);
+
+                if (oneInstanceEndpoint !== undefined) {
+                    if (oneInstanceEndpoint.instanceId !== instanceInfo.remoteInstanceId) {
+                        throw new Error(
+                            'The instance id we have on record for your specified public key does not match' +
+                                ' the instance id that you sent us.'
+                        );
+                    }
+
+                    this.onKnownConnection.emit(
+                        conn,
+                        myInfo.personId,
+                        myInfo.instanceId,
+                        oneInstanceEndpoint.personId,
+                        oneInstanceEndpoint.instanceId,
+                        initiatedLocally,
+                        connectionRoutesGroupName
+                    );
+                } else {
+                    await storeIdObject(instanceInfo.remoteInstanceIdObject);
+
+                    this.onUnknownConnection.emit(
+                        conn,
+                        myInfo.personId,
+                        myInfo.instanceId,
+                        personInfo.personId,
+                        instanceInfo.remoteInstanceId,
+                        initiatedLocally,
+                        connectionRoutesGroupName
+                    );
+                }
+                this.onConnectionsChange.emit();
+            } catch (error) {
+                this.onConnectionError.emit(getErrorWithCode(error), conn, myInfo.personId, myInfo.instanceId, oneInstanceEndpoint?.personId, oneInstanceEndpoint?.instanceId, initiatedLocally, connectionRoutesGroupName);
+            }
+        } catch (error) {
+            this.onConnectionError.emit(getErrorWithCode(error), conn, undefined, undefined, undefined, undefined, initiatedLocally, connectionRoutesGroupName);
         }
-        this.onConnectionsChange.emit();
     }
 }

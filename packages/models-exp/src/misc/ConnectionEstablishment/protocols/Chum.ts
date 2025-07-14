@@ -47,6 +47,14 @@ export async function startChumProtocol(
     disableImporter: boolean = false,
     disableExporter: boolean = false
 ) {
+    // SURGICAL LOGGING: Check SharedArrayBuffer availability at function entry
+    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: ENTRY - SharedArrayBuffer availability check`);
+    MessageBus.send('log', `   - typeof SharedArrayBuffer: ${typeof SharedArrayBuffer}`);
+    MessageBus.send('log', `   - globalThis.SharedArrayBuffer: ${typeof globalThis.SharedArrayBuffer}`);
+    MessageBus.send('log', `   - window?.SharedArrayBuffer: ${typeof (globalThis as any).window?.SharedArrayBuffer}`);
+    MessageBus.send('log', `   - global?.SharedArrayBuffer: ${typeof (globalThis as any).global?.SharedArrayBuffer}`);
+    MessageBus.send('log', `   - self?.SharedArrayBuffer: ${typeof (globalThis as any).self?.SharedArrayBuffer}`);
+
     onProtocolStart.emit(
         initiatedLocally,
         localPersonId,
@@ -61,6 +69,11 @@ export async function startChumProtocol(
     await conn.promisePlugin().waitForMessage();
     conn.removePlugin('promise');
 
+    // SURGICAL LOGGING: Check SharedArrayBuffer before createChum call
+    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: BEFORE createChum - SharedArrayBuffer check`);
+    MessageBus.send('log', `   - typeof SharedArrayBuffer: ${typeof SharedArrayBuffer}`);
+    MessageBus.send('log', `   - execution context: ${typeof globalThis} / ${typeof window} / ${typeof global}`);
+
     // Core takes either the ws package or the default websocket
     // depending on for what environment it was compiled. In this
     // project we use the isomorphic-ws library for this. This is
@@ -68,6 +81,7 @@ export async function startChumProtocol(
     // the types of the websockets will be the same.
     const websocketPromisifierAPI = createWebsocketPromisifier(conn);
 
+    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: CALLING createChum now...`);
     await createChum({
         connection: websocketPromisifierAPI,
         localPersonId,
@@ -82,4 +96,5 @@ export async function startChumProtocol(
         disableImporter,
         disableExporter
     }).promise;
+    MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: createChum completed successfully`);
 }
