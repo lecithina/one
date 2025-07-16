@@ -15,28 +15,6 @@
   "main": "./lib/models/index.js",
   "module": "./lib/models/index.js",
   "types": "./lib/models/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./lib/models/index.d.ts",
-      "import": "./lib/models/index.js",
-      "require": "./lib/models/index.js"
-    },
-    "./events": {
-      "types": "./lib/models/events/index.d.ts",
-      "import": "./lib/models/events/index.js",
-      "require": "./lib/models/events/index.js"
-    },
-    "./lib/*": {
-      "types": "./lib/*.d.ts",
-      "import": "./lib/*.js",
-      "require": "./lib/*.js"
-    },
-    "./models/*": {
-      "types": "./lib/models/*.d.ts",
-      "import": "./lib/models/*.js",
-      "require": "./lib/models/*.js"
-    }
-  },
   "homepage": "https://github.com/refinio/one.models/",
   "scripts": {
     "build": "node ./build.js",
@@ -62,7 +40,7 @@
     "enable-source-maps": true
   },
   "dependencies": {
-    "@refinio/one.core": "../one.core",
+    "@refinio/one.core": "0.6.1-beta-1",
     "expo": "53.0.17",
     "isomorphic-ws": "^5.0.0",
     "qrcode": "*",

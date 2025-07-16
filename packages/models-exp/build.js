@@ -6,6 +6,8 @@ import {dirname} from 'path';
 import {fileURLToPath} from 'url';
 import {rm} from 'fs/promises';
 import {execSync} from 'child_process';
+import * as fs from 'fs';
+import path from 'path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -26,6 +28,22 @@ async function run() {
     execSync('npx --no-install tsc --build --force --verbose', {stdio: 'inherit'});
 
     console.log('########## one.models: End build ##########');
+
+    // Remove exports field to rely on Node's default resolution
+    const pkgPath = path.join(__dirname, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+        console.log('=> Removing "exports" field from package.json');
+        try {
+            /** @type {Record<string, any>} */
+            const pkgJson = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+            if (pkgJson.exports) {
+                delete pkgJson.exports;
+                fs.writeFileSync(pkgPath, JSON.stringify(pkgJson, null, 2));
+            }
+        } catch (err) {
+            console.error('Error while removing exports field:', err);
+        }
+    }
 }
 
 process.chdir(__dirname);
