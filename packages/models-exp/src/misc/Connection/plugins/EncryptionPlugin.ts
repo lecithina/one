@@ -1,4 +1,5 @@
 import tweetnacl from 'tweetnacl';
+import {getRandomByte} from '../../crypto-utils.js';
 import type {ConnectionIncomingEvent, ConnectionOutgoingEvent} from '../ConnectionPlugin.js';
 import ConnectionPlugin from '../ConnectionPlugin.js';
 import {
@@ -133,7 +134,7 @@ export default class EncryptionPlugin extends ConnectionPlugin {
 
             console.log('[EncryptionPlugin] 🔍 About to add padding...');
             // Step B: Add padding of random length
-            const randomByte = tweetnacl.randomBytes(1)[0];
+            const randomByte = getRandomByte();
             const paddingLength = binaryMessage.length + 1 + randomByte;
             const paddedMessage = addPaddingWithExtraFlags(
                 binaryMessage,
