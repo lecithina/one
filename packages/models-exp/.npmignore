@@ -1,2 +1,5 @@
-.idea/
-test/testDB/
+android
+ios
+.expo
+*.log
+node_modules

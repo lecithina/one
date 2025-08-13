@@ -40,7 +40,7 @@
     "enable-source-maps": true
   },
   "dependencies": {
-    "@refinio/one.core": "0.6.1-beta-1",
+    "@refinio/one.core": "file:../lama/vendor/refinio-one.core-0.6.1-beta-1.tgz",
     "expo": "53.0.17",
     "isomorphic-ws": "^5.0.0",
     "qrcode": "*",
