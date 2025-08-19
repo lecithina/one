@@ -209,6 +209,20 @@ export default class ProfileModel {
         return this.profile.owner;
     }
 
+    get nickname(): string | undefined {
+        if (this.profile === undefined) {
+            throw new Error('ProfileModel has no data (nickname)');
+        }
+        return this.profile.nickname;
+    }
+
+    set nickname(value: string | undefined) {
+        if (this.profile === undefined) {
+            throw new Error('ProfileModel has no data (nickname)');
+        }
+        this.profile.nickname = value;
+    }
+
     // ######## Endpoint & Description convenience functions ########
 
     /**
@@ -373,6 +387,7 @@ export default class ProfileModel {
             profileId: this.profile.profileId,
             personId: this.profile.personId,
             owner: this.profile.owner,
+            nickname: this.profile.nickname,
             communicationEndpoint: epHashes.map(ep => ep.hash),
             personDescription: descHashes.map(desc => desc.hash)
         });

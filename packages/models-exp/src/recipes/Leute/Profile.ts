@@ -18,6 +18,7 @@ export interface Profile {
     profileId: string;
     personId: SHA256IdHash<Person>;
     owner: SHA256IdHash<Person>;
+    nickname?: string;
     communicationEndpoint: SHA256Hash<CommunicationEndpointTypes>[];
     personDescription: SHA256Hash<PersonDescriptionTypes>[];
 }
@@ -42,6 +43,11 @@ export const ProfileRecipe: Recipe = {
             itemprop: 'owner',
             itemtype: {type: 'referenceToId', allowedTypes: new Set(['Person'])},
             isId: true
+        },
+        {
+            itemprop: 'nickname',
+            itemtype: {type: 'string'},
+            optional: true
         },
         {
             itemprop: 'communicationEndpoint',
