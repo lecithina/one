@@ -7,6 +7,7 @@ import type {
     ConnectionInfoId
 } from '../misc/ConnectionEstablishment/LeuteConnectionsModule.js';
 import LeuteConnectionsModule from '../misc/ConnectionEstablishment/LeuteConnectionsModule.js';
+import type {IncomingConnectionConfiguration} from '../misc/ConnectionEstablishment/LeuteConnectionsModule.js';
 import {acceptDebugRequest} from '../misc/ConnectionEstablishment/protocols/Debug.js';
 import {OEvent} from '../misc/OEvent.js';
 import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
@@ -36,6 +37,11 @@ export type ConnectionsModelConfiguration = {
     // If true accept incoming connections. If not do only outgoing
     // Default: true
     acceptIncomingConnections: boolean;
+
+    // Custom incoming connection configurations for multiple transports (socket, commserver, etc)
+    // If provided, this overrides the default commServerUrl behavior
+    // Default: undefined (uses commServerUrl)
+    incomingConnectionConfigurations?: IncomingConnectionConfiguration[];
 
     // #### Incoming connections - chum workflow settings (incoming) ####
 
@@ -194,7 +200,8 @@ class ConnectionsModel extends Model {
                     ? true
                     : config.establishOutgoingConnections,
             noImport: config.noImport === undefined ? false : config.noImport,
-            noExport: config.noExport === undefined ? false : config.noExport
+            noExport: config.noExport === undefined ? false : config.noExport,
+            incomingConnectionConfigurations: config.incomingConnectionConfigurations
         };
 
         // Setup / init modules
@@ -204,10 +211,15 @@ class ConnectionsModel extends Model {
             this.config.allowPairing ||
             this.config.acceptUnknownInstances ||
             this.config.acceptUnknownPersons;
+        
+        // Use custom incoming connection configurations if provided, otherwise use default commserver
+        const incomingConfigs = this.config.incomingConnectionConfigurations || 
+            (this.config.acceptIncomingConnections
+                ? [{type: 'commserver' as const, url: this.config.commServerUrl, catchAll}]
+                : []);
+        
         this.leuteConnectionsModule = new LeuteConnectionsModule(leuteModel, {
-            incomingConnectionConfigurations: this.config.acceptIncomingConnections
-                ? [{type: 'commserver', url: this.config.commServerUrl, catchAll}]
-                : [],
+            incomingConnectionConfigurations: incomingConfigs,
             incomingRoutesGroupIds: this.config.allowDebugRequests ? ['chum', 'debug'] : ['chum'],
             outgoingRoutesGroupIds: this.config.establishOutgoingConnections ? ['chum'] : [],
             reconnectDelay: 5000
