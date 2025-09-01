@@ -31,7 +31,8 @@
         "strict": true,
         "target": "ESNext",
         "tsBuildInfoFile": "../tsconfig.scripts.tsbuildinfo",
-        "useUnknownInCatchVariables": false
+        "useUnknownInCatchVariables": false,
+        "types": ["node"]
     },
     "exclude": ["../src/**/*", "../lib/**/*"],
     "include": ["./*.ts"]
