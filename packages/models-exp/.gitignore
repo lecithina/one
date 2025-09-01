@@ -1,4 +1,5 @@
 one.*
+*.tgz
 
 #########
 # Project specific
