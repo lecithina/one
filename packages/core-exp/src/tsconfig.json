@@ -32,7 +32,8 @@
         "strict": true,
         "target": "ESNext",
         "tsBuildInfoFile": "../tsconfig.src.tsbuildinfo",
-        "useUnknownInCatchVariables": false
+        "useUnknownInCatchVariables": false,
+        "types": ["node"]
     },
     "exclude": [],
     "include": ["../@OneObjectInterfaces.d.ts", "./*.ts", "./**/*.ts"]

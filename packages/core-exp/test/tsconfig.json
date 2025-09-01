@@ -32,7 +32,8 @@
         "strict": true,
         "target": "ESNext",
         "tsBuildInfoFile": "../tsconfig.test.tsbuildinfo",
-        "useUnknownInCatchVariables": false
+        "useUnknownInCatchVariables": false,
+        "types": ["mocha", "chai", "node"]
     },
     "exclude": ["../src/*", "../src/**/*", "../src/**/**/*"],
     "include": [

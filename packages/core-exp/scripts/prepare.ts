@@ -15,6 +15,6 @@ async function run(): Promise<void> {
 }
 
 run().catch(err => {
-    console.log(err.message + test);
+    console.log(err.message);
     process.exit(1);
 });
