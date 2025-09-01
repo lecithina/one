@@ -8,7 +8,7 @@ async function run() {
     console.log('########## one.core: End Prepare ##########\n');
 }
 run().catch(err => {
-    console.log(err.message + test);
+    console.log(err.message);
     process.exit(1);
 });
 //# sourceMappingURL=prepare.js.map
