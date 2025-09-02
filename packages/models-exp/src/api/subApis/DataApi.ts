@@ -7,13 +7,6 @@ import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
 import type {DataApiType, ModelsHelperType, OneApi} from '../utils/types.js';
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import type {BlobDescriptor} from '../../recipes/BlobRecipes.js';
-import type {
-    OneIdObjectInterfaces,
-    OneVersionedObjectInterfaces
-} from '@OneObjectInterfaces';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-
-const MessageBus = createMessageBus('DataApi');
 
 export default class DataApi implements DataApiType {
     private oneApi: OneApi;
@@ -30,16 +23,19 @@ export default class DataApi implements DataApiType {
      */
     async getAllVersions<T extends OneVersionedObjectTypes>(
         idHash: SHA256IdHash<T>
-    ): Promise<Array<T>> {
-        const data: Array<T> = [];
-        const versionNodeHashes = await getVersionsNodeHashes(idHash);
+    ): Promise<T[]> {
+        const data: T[] = [];
 
-        if (versionNodeHashes) {
-            for (const versionNodeHash of versionNodeHashes) {
-                const node = await getVersionNodeByNodeHash(versionNodeHash);
-                data.push(await getObject(node.obj.data));
-            }
+        const versionNodeHashes = await getVersionsNodeHashes(idHash);
+        if (versionNodeHashes === undefined) {
+            return data;
         }
+
+        for (const versionNodeHash of versionNodeHashes) {
+            const node = await getVersionNodeByNodeHash(versionNodeHash);
+            data.push(await getObject(node.obj.data) as T);
+        }
+
         return data;
     }
 

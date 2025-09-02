@@ -335,16 +335,23 @@ class CommunicationServerListener {
         // Phase 2: Listen for connection while ping / ponging the server
         // Step 5: Wait for connection
         MessageBus.send('debug', `${connection.id}: Step 5: Wait for connection_handover message`);
-        connection
-            .waitForMessage('connection_handover')
+        console.log(`🎯 ${connection.id}: About to wait for connection_handover message`);
+        connection.connection.promisePlugin()
+            .waitForJSONMessageWithType('connection_handover', 'command')
             .then(() => {
+                console.log(`🎯 ${connection.id}: Received connection_handover message`);
                 MessageBus.send('debug', `${connection.id}: Received connection_handover message`);
+                console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: About to call onConnect(connection) without error`);
                 MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: About to call onConnect(connection) without error`);
                 connection.stopPingPong();
                 try {
+                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: Calling onConnect...`);
                     onConnect(connection);
+                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) call completed successfully`);
                     MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) call completed successfully`);
                 } catch (handoverError) {
+                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) threw exception: ${handoverError}`);
+                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: Exception stack: ${handoverError.stack}`);
                     MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) threw exception: ${handoverError}`);
                     MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: Exception stack: ${handoverError.stack}`);
                 }

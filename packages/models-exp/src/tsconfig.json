@@ -31,9 +31,11 @@
         "target": "ESNext",
         "tsBuildInfoFile": "../tsconfig.src.tsbuildinfo",
         "useUnknownInCatchVariables": false,
-        "verbatimModuleSyntax": true
+        "verbatimModuleSyntax": true,
+        "types": ["node", "mocha"],
+        "typeRoots": ["../node_modules/@types", "../../one.core/node_modules/@types"]
     },
-    "exclude": [],
+    "exclude": ["../../node_modules/@types/jest"],
     "include": [
         "../@OneObjectInterfaces.d.ts",
         "./*.ts",

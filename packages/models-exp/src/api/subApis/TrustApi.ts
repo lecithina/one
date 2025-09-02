@@ -18,4 +18,4 @@ export default class TrustApi implements TrustApiType {
     async giveAffirmationCertificate(data: SHA256Hash): Promise<void> {
         await this.models.getLeuteModel().trust.affirm(data);
     }
-} 
+}

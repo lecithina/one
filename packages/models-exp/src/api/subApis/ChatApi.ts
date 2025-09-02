@@ -380,4 +380,4 @@ export default class ChatApi implements ChatApiType {
             true
         );
     }
-} 
+}

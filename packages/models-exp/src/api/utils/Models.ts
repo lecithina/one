@@ -188,4 +188,4 @@ export default class Models implements ModelsHelperType {
         }
         return this.models.topicModel;
     }
-} 
+}

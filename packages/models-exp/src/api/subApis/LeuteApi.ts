@@ -382,4 +382,4 @@ export default class LeuteApi implements LeuteApiType {
 
         return profile.communicationEndpoints.find(endpoint => endpoint.$type$ === 'Email')?.email;
     }
-} 
+}

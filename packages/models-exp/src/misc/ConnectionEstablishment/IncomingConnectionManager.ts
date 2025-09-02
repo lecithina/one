@@ -11,7 +11,8 @@ import CommunicationServerListener, {
 } from './communicationServer/CommunicationServerListener.js';
 import Connection from '../../misc/Connection/Connection.js';
 import {acceptWithEncryption} from './protocols/EncryptedConnectionHandshake.js';
-import WebSocketListener from './webSockets/WebSocketListener.js';
+import WebSocketServerPromiseBased from './webSockets/WebSocketServerPromiseBased.js';
+import {createWebSocketServer} from '@refinio/one.core/lib/system/websocket.js';
 
 const MessageBus = createMessageBus('IncomingConnectionManager');
 
@@ -45,7 +46,8 @@ type CommServerListenerInfo = {
 };
 
 type WebSocketListenerInfo = {
-    listener: WebSocketListener;
+    listener: WebSocketServerPromiseBased;
+    webSocketServer: any; // The actual WebSocket server instance
     registeredPublicKeys: Map<
         LocalPublicKey,
         {
@@ -298,7 +300,10 @@ export default class IncomingConnectionManager {
 
         if (listenerInfo.registeredPublicKeys.size === 0) {
             this.webSocketListener.delete(castToHostPort(host, port));
-            await listenerInfo.listener.stop();
+            // Close the WebSocket server
+            if (listenerInfo.webSocketServer) {
+                listenerInfo.webSocketServer.close();
+            }
         }
     }
 
@@ -321,7 +326,9 @@ export default class IncomingConnectionManager {
         }
         for (const [k, v] of this.webSocketListener.entries()) {
             MessageBus.send('log', `Shutdown web socket listener: ${k}`);
-            await v.listener.stop();
+            if (v.webSocketServer) {
+                v.webSocketServer.close();
+            }
         }
     }
 
@@ -406,18 +413,24 @@ export default class IncomingConnectionManager {
             MapValueType<WebSocketListenerInfo['registeredPublicKeys']>
         >([[castToLocalPublicKey(cryptoApi.publicEncryptionKey), {cryptoApi, referenceCount: 1}]]);
 
-        // Create and start listener
-        const listener = new WebSocketListener();
-        listener.onConnection(async (connection: Connection) => {
-            // All connections are now unified as Connection class
-            // No special handling needed for different connection types
+        // Create the WebSocket server
+        MessageBus.send('log', `Creating WebSocket server on ${host}:${port}`);
+        const webSocketServer = createWebSocketServer(port, host);
+        
+        // Create the promise-based wrapper
+        const listener = new WebSocketServerPromiseBased(webSocketServer);
+        
+        // Handle incoming connections
+        webSocketServer.on('connection', async (ws: WebSocket) => {
+            MessageBus.send('log', `New WebSocket connection received on ${host}:${port}`);
+            const connection = new Connection(ws);
             await this.acceptConnection(connection, [...registeredPublicKeys.values()].map(v => v.cryptoApi), listenerId);
         });
-        await listener.start(host, port);
 
         // Construct listenerInfo
         return {
             listener,
+            webSocketServer,
             registeredPublicKeys
         };
     }

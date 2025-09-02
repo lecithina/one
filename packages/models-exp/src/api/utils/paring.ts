@@ -30,4 +30,4 @@ export function getPairingInformation(invitationLinkOrToken: string): Invitation
 export function createInvitationToken(invitation: Invitation): string {
     const encryptedInformationString = JSON.stringify(invitation);
     return encodeURIComponent(encryptedInformationString);
-} 
+}

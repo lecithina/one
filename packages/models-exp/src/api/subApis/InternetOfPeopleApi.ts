@@ -78,4 +78,4 @@ export default class InternetOfPeopleApi implements InternetOfPeopleApiType {
             .connectionsInfo()
             .filter(connection => !connection.isInternetOfMe);
     }
-} 
+}

@@ -42,8 +42,10 @@ export async function connectToInstance(
         myPersonId = await leuteModel.myMainIdentity();
     }
 
-    const cryptoApi = await createCryptoApiFromDefaultKeys(myPersonId);
+    // FIX: Use instance ID for CryptoApi, not person ID
+    // The invitation contains instance keys, so we must use matching instance keys here
     const myInstanceId = await getLocalInstanceOfPerson(myPersonId);
+    const cryptoApi = await createCryptoApiFromDefaultKeys(myInstanceId);
 
     // #### Encrypted connection handshake ####
     // Other side is implemented in IncomingConnectionManager.acceptConnection

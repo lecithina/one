@@ -103,4 +103,4 @@ export default class InternetOfMeApi implements InternetOfMeApiType {
             .connectionsInfo()
             .filter(connection => connection.isInternetOfMe);
     }
-} 
+}

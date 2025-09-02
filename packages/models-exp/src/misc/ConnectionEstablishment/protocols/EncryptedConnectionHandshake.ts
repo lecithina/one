@@ -267,6 +267,12 @@ export async function acceptWithEncryption(
 ): Promise<ConnectionInfo> {
     MessageBus.send('log', `acceptWithEncryption(${connection.id})`);
 
+    // Add PromisePlugin AFTER WebSocketPlugin so processing order is:
+    // 1. WebSocketPlugin (filters ping/pong) 
+    // 2. PromisePlugin (tries JSON parsing)
+    // This matches the client-side connectWithEncryption function
+    connection.addPlugin(new PromisePlugin(), {after: 'websocket'});
+
     try {
         // ######## Phase 1: Connection Establishment ########
         MessageBus.send('debug', `${connection.id}: Phase 1: accept connection`);

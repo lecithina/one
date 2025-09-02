@@ -81,6 +81,7 @@ export type ConnectionsModelConfiguration = {
     // If true, then do not start the chum exporter for all chum connections - useful for debugging
     // Default: false
     noExport: boolean;
+
 };
 
 /**
@@ -213,7 +214,7 @@ class ConnectionsModel extends Model {
             this.config.acceptUnknownPersons;
         
         // Use custom incoming connection configurations if provided, otherwise use default commserver
-        const incomingConfigs = this.config.incomingConnectionConfigurations || 
+        const incomingConfigs = this.config.incomingConnectionConfigurations ||
             (this.config.acceptIncomingConnections
                 ? [{type: 'commserver' as const, url: this.config.commServerUrl, catchAll}]
                 : []);

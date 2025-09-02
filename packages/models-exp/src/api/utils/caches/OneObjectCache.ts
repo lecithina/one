@@ -119,4 +119,4 @@ export default class OneObjectCache<T extends OneObjectTypes> {
             );
         }
     }
-} 
+}

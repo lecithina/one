@@ -199,4 +199,4 @@ export type InternetOfMeApiType = {
 
 export type TrustApiType = {
     giveAffirmationCertificate: (data: SHA256Hash) => Promise<void>;
-}; 
+};

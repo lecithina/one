@@ -293,7 +293,7 @@ export default class GroupModel extends Model {
 
         const groupResult = await storeVersionedObject({
             $type$: 'Group',
-            $versionHash$: this.group.$versionHash$,
+            $versionHash$: (this.group as any).$versionHash$,
             name: this.internalGroupName,
             person: this.persons
         });
