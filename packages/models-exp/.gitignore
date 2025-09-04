@@ -5,6 +5,12 @@ one.*
 # Project specific
 #########
 
+# Compiled JavaScript and source maps
+*.js
+*.js.map
+# Keep build.js tracked
+!build.js
+
 test/*.js
 test/**/*.js
 test/**/*.js.map
