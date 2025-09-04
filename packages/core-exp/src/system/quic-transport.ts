@@ -50,7 +50,7 @@ export interface QuicTransport extends WebsocketPromisifierAPI {
     listen(config: QuicConfig): Promise<void>;
     connect(config: QuicConfig): Promise<QuicConnection>;
     createStream(connection: QuicConnection): Promise<QuicStream>;
-    close(): Promise<void>;
+    // close is inherited from WebsocketPromisifierAPI: close(reason?: string): void
     
     /**
      * Register an event handler
@@ -143,4 +143,13 @@ export function isQuicTransportInitialized(): boolean {
  */
 export function getQuicTransport(): QuicTransport | null {
     return QT;
+}
+
+/**
+ * Create a QuicVC transport instance
+ * This is a convenience function for creating QuicVC transport
+ */
+export async function createQuicVCTransport(): Promise<QuicTransport> {
+    const { createQuicVCTransport: createTransport } = await import('./quicvc-transport.js');
+    return createTransport();
 } 
