@@ -82,10 +82,7 @@ export async function connectWithEncryption(
         `${connection.id} connectWithEncryption(${url}, ${localPublicKey}, ${remotePublicKey})`
     );
 
-    // Add PromisePlugin AFTER WebSocketPlugin so processing order is:
-    // 1. WebSocketPlugin (filters ping/pong) 
-    // 2. PromisePlugin (tries JSON parsing)
-    connection.addPlugin(new PromisePlugin(), { after: 'websocket' });
+    connection.addPlugin(new PromisePlugin());
     await connection.waitForOpen();
 
     try {
@@ -127,6 +124,7 @@ export async function connectWithEncryption(
         MessageBus.send('debug', `${connection.id}: Phase 2.3: derive shared key`);
 
         const sharedKey = tweetnacl.box.before(publicKeyOther, tempKeyPair.secretKey);
+        console.log('[connectWithEncryption] About to create EncryptionPlugin with false (client mode)');
         connection.addPlugin(new EncryptionPlugin(sharedKey, false), {before: 'promise'});
         connection.addPlugin(new KeepAlivePlugin(KEEPALIVE_TIMER, KEEPALIVE_TIMEOUT), {
             before: 'promise'
@@ -267,11 +265,7 @@ export async function acceptWithEncryption(
 ): Promise<ConnectionInfo> {
     MessageBus.send('log', `acceptWithEncryption(${connection.id})`);
 
-    // Add PromisePlugin AFTER WebSocketPlugin so processing order is:
-    // 1. WebSocketPlugin (filters ping/pong) 
-    // 2. PromisePlugin (tries JSON parsing)
-    // This matches the client-side connectWithEncryption function
-    connection.addPlugin(new PromisePlugin(), {after: 'websocket'});
+    connection.addPlugin(new PromisePlugin());
 
     try {
         // ######## Phase 1: Connection Establishment ########
@@ -358,6 +352,7 @@ export async function acceptWithEncryption(
         MessageBus.send('debug', `${connection.id}: Phase 2.3: derive shared key`);
         const sharedKey = tweetnacl.box.before(publicKeyOther, tempKeyPair.secretKey);
         MessageBus.send('debug', `${connection.id}: Phase 2.3: derive shared key - END`);
+        console.log('[acceptWithEncryption] About to create EncryptionPlugin with true (server mode)');
         connection.addPlugin(new EncryptionPlugin(sharedKey, true), {before: 'promise'});
         connection.addPlugin(new KeepAlivePlugin(KEEPALIVE_TIMER, KEEPALIVE_TIMEOUT), {
             before: 'promise'

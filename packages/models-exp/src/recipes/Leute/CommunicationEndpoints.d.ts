@@ -30,7 +30,7 @@ export type CommunicationEndpointInterfaces = {
 };
 export type CommunicationEndpointTypes = CommunicationEndpointInterfaces[keyof CommunicationEndpointInterfaces];
 export type CommunicationEndpointTypeNames = keyof CommunicationEndpointInterfaces;
-export declare const CommunicationEndpointTypeNameSet: Set<OneObjectTypeNames>;
+export declare const CommunicationEndpointTypeNameSet: Set<OneObjectTypeNames | "*">;
 /**
  * Checks if the endpoint is of a specific enpoint type.
  *

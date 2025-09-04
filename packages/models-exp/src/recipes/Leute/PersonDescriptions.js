@@ -1,8 +1,4 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.OrganisationNameRecipe = exports.EncryptionKeyRecipe = exports.SignKeyRecipe = exports.ProfileImageRecipe = exports.PersonImageRecipe = exports.PersonStatusRecipe = exports.PersonNameRecipe = exports.PersonDescriptionTypeNameSet = void 0;
-exports.isDescriptionOfType = isDescriptionOfType;
-exports.PersonDescriptionTypeNameSet = new Set([
+export const PersonDescriptionTypeNameSet = new Set([
     'PersonName',
     'ProfileImage',
     'PersonStatus',
@@ -17,11 +13,11 @@ exports.PersonDescriptionTypeNameSet = new Set([
  * @param description
  * @param type
  */
-function isDescriptionOfType(description, type) {
+export function isDescriptionOfType(description, type) {
     return description.$type$ === type;
 }
 // #### Recipes ####
-exports.PersonNameRecipe = {
+export const PersonNameRecipe = {
     $type$: 'Recipe',
     name: 'PersonName',
     rule: [
@@ -31,7 +27,7 @@ exports.PersonNameRecipe = {
         }
     ]
 };
-exports.PersonStatusRecipe = {
+export const PersonStatusRecipe = {
     $type$: 'Recipe',
     name: 'PersonStatus',
     rule: [
@@ -49,7 +45,7 @@ exports.PersonStatusRecipe = {
         }
     ]
 };
-exports.PersonImageRecipe = {
+export const PersonImageRecipe = {
     $type$: 'Recipe',
     name: 'PersonImage',
     rule: [
@@ -67,7 +63,7 @@ exports.PersonImageRecipe = {
         }
     ]
 };
-exports.ProfileImageRecipe = {
+export const ProfileImageRecipe = {
     $type$: 'Recipe',
     name: 'ProfileImage',
     rule: [
@@ -77,7 +73,7 @@ exports.ProfileImageRecipe = {
         }
     ]
 };
-exports.SignKeyRecipe = {
+export const SignKeyRecipe = {
     $type$: 'Recipe',
     name: 'SignKey',
     rule: [
@@ -87,7 +83,7 @@ exports.SignKeyRecipe = {
         }
     ]
 };
-exports.EncryptionKeyRecipe = {
+export const EncryptionKeyRecipe = {
     $type$: 'Recipe',
     name: 'EncryptionKey',
     rule: [
@@ -97,7 +93,7 @@ exports.EncryptionKeyRecipe = {
         }
     ]
 };
-exports.OrganisationNameRecipe = {
+export const OrganisationNameRecipe = {
     $type$: 'Recipe',
     name: 'OrganisationName',
     rule: [
@@ -107,13 +103,13 @@ exports.OrganisationNameRecipe = {
         }
     ]
 };
-exports.default = [
-    exports.PersonNameRecipe,
-    exports.ProfileImageRecipe,
-    exports.PersonStatusRecipe,
-    exports.PersonImageRecipe,
-    exports.SignKeyRecipe,
-    exports.EncryptionKeyRecipe,
-    exports.OrganisationNameRecipe
+export default [
+    PersonNameRecipe,
+    ProfileImageRecipe,
+    PersonStatusRecipe,
+    PersonImageRecipe,
+    SignKeyRecipe,
+    EncryptionKeyRecipe,
+    OrganisationNameRecipe
 ];
 //# sourceMappingURL=PersonDescriptions.js.map

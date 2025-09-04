@@ -60,7 +60,7 @@ export type PersonDescriptionInterfaces = {
 };
 export type PersonDescriptionTypes = PersonDescriptionInterfaces[keyof PersonDescriptionInterfaces];
 export type PersonDescriptionTypeNames = keyof PersonDescriptionInterfaces;
-export declare const PersonDescriptionTypeNameSet: Set<OneObjectTypeNames>;
+export declare const PersonDescriptionTypeNameSet: Set<OneObjectTypeNames | "*">;
 /**
  * Checks if the description is of a specific description type.
  *

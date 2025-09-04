@@ -223,7 +223,8 @@ class ConnectionsModel extends Model {
             incomingConnectionConfigurations: incomingConfigs,
             incomingRoutesGroupIds: this.config.allowDebugRequests ? ['chum', 'debug'] : ['chum'],
             outgoingRoutesGroupIds: this.config.establishOutgoingConnections ? ['chum'] : [],
-            reconnectDelay: 5000
+            reconnectDelay: 5000,
+            newRoutesEnabled: true  // Ensure new routes (like socket listeners) are enabled
         });
         this.leuteConnectionsModule.onKnownConnection(this.onKnownConnection.bind(this));
         this.leuteConnectionsModule.onUnknownConnection(this.onUnknownConnection.bind(this));

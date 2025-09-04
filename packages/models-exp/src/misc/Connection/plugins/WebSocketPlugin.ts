@@ -311,7 +311,11 @@ export default class WebSocketPlugin extends ConnectionPlugin {
         if (typeof messageEvent.data === 'string') {
             processedData = messageEvent.data;
         } else {
+            console.log('[WebSocketPlugin] Binary message received, raw type:', messageEvent.data.constructor.name);
+            console.log('[WebSocketPlugin] Raw data byteLength:', messageEvent.data.byteLength || messageEvent.data.size);
             processedData = getUint8Array(messageEvent.data);
+            console.log('[WebSocketPlugin] After getUint8Array, length:', processedData.length);
+            console.log('[WebSocketPlugin] First 32 bytes:', Array.from(processedData.slice(0, 32)).map(b => b.toString(16).padStart(2, '0')).join(' '));
         }
 
         this.eventCreationFunctions.createIncomingEvent({

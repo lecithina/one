@@ -1,8 +1,4 @@
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.CommunicationEndpointReverseMaps = exports.PhoneNumberRecipe = exports.EmailRecipe = exports.OneInstanceEndpointRecipe = exports.CommunicationEndpointTypeNameSet = void 0;
-exports.isEndpointOfType = isEndpointOfType;
-exports.CommunicationEndpointTypeNameSet = new Set([
+export const CommunicationEndpointTypeNameSet = new Set([
     'OneInstanceEndpoint',
     'Email',
     'PhoneNumber'
@@ -13,11 +9,11 @@ exports.CommunicationEndpointTypeNameSet = new Set([
  * @param endpoint
  * @param type
  */
-function isEndpointOfType(endpoint, type) {
+export function isEndpointOfType(endpoint, type) {
     return endpoint.$type$ === type;
 }
 // #### Recipes ####
-exports.OneInstanceEndpointRecipe = {
+export const OneInstanceEndpointRecipe = {
     $type$: 'Recipe',
     name: 'OneInstanceEndpoint',
     rule: [
@@ -44,7 +40,7 @@ exports.OneInstanceEndpointRecipe = {
         }
     ]
 };
-exports.EmailRecipe = {
+export const EmailRecipe = {
     $type$: 'Recipe',
     name: 'Email',
     rule: [
@@ -54,7 +50,7 @@ exports.EmailRecipe = {
         }
     ]
 };
-exports.PhoneNumberRecipe = {
+export const PhoneNumberRecipe = {
     $type$: 'Recipe',
     name: 'PhoneNumber',
     rule: [
@@ -65,8 +61,8 @@ exports.PhoneNumberRecipe = {
     ]
 };
 // #### Reverse maps ####
-exports.CommunicationEndpointReverseMaps = [
+export const CommunicationEndpointReverseMaps = [
     ['OneInstanceEndpoint', new Set(['*'])]
 ];
-exports.default = [exports.OneInstanceEndpointRecipe, exports.EmailRecipe, exports.PhoneNumberRecipe];
+export default [OneInstanceEndpointRecipe, EmailRecipe, PhoneNumberRecipe];
 //# sourceMappingURL=CommunicationEndpoints.js.map

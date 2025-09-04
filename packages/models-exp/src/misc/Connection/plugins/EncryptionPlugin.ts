@@ -31,7 +31,8 @@ export default class EncryptionPlugin extends ConnectionPlugin {
      */
     constructor(sharedKey: Uint8Array, evenLocalNonceCounter: boolean) {
         super('encryption');
-        console.log('[EncryptionPlugin] 🔐 Constructor called');
+        console.log('[EncryptionPlugin] 🔐 Constructor called with evenLocalNonceCounter:', evenLocalNonceCounter);
+        console.log('[EncryptionPlugin] 🔑 Shared key first 16 bytes:', sharedKey ? Array.from(sharedKey.slice(0, 16)).map(b => b.toString(16).padStart(2, '0')).join(' ') : 'N/A');
         this.sharedKey = sharedKey;
 
         // For simplicity we will count with the number type and it has a width of 32 bit
@@ -43,13 +44,18 @@ export default class EncryptionPlugin extends ConnectionPlugin {
         }
 
         // Setup the initial nonce related values
+        // CRITICAL FIX: Prevent nonce collision between client and server
+        // The bug was that server's remoteNonceCounter=1 clashed with client's localNonceCounter=1
         if (evenLocalNonceCounter) {
+            // Server: local nonces are even (0,2,4...), expect remote odd but offset to avoid collision  
             this.localNonceCounter = 0;
-            this.remoteNonceCounter = 1;
+            this.remoteNonceCounter = -1; // Will become 1 after first increment of +2
         } else {
+            // Client: local nonces are odd (1,3,5...), expect remote even
             this.localNonceCounter = 1;
             this.remoteNonceCounter = 0;
         }
+        console.log('[EncryptionPlugin] 📊 FIXED Initial counters - local:', this.localNonceCounter, 'remote:', this.remoteNonceCounter);
         console.log('[EncryptionPlugin] 🔐 Constructor completed successfully');
     }
 
@@ -172,11 +178,15 @@ export default class EncryptionPlugin extends ConnectionPlugin {
      */
     private encryptMessage(plainText: Uint8Array): Uint8Array {
         console.log('[EncryptionPlugin] 🔍 encryptMessage called');
+        console.log('[EncryptionPlugin] 🔍 PlainText length:', plainText.length);
         try {
             console.log('[EncryptionPlugin] 🔍 Getting local nonce...');
             const nonce = this.getAndIncLocalNonce();
+            console.log('[EncryptionPlugin] 🔍 Nonce:', Array.from(nonce).map(b => b.toString(16).padStart(2, '0')).join(' '));
             console.log('[EncryptionPlugin] 🔍 About to call tweetnacl.box.after...');
             const result = tweetnacl.box.after(plainText, nonce, this.sharedKey);
+            console.log('[EncryptionPlugin] 🔍 Encrypted result length:', result.length);
+            console.log('[EncryptionPlugin] 🔍 Encrypted first 32 bytes:', Array.from(result.slice(0, 32)).map(b => b.toString(16).padStart(2, '0')).join(' '));
             console.log('[EncryptionPlugin] ✅ tweetnacl.box.after completed successfully');
             return result;
         } catch (error) {
@@ -196,9 +206,12 @@ export default class EncryptionPlugin extends ConnectionPlugin {
      */
     private decryptMessage(cypherText: Uint8Array): Uint8Array {
         console.log('[EncryptionPlugin] 🔍 decryptMessage called');
+        console.log('[EncryptionPlugin] 🔍 CypherText length:', cypherText.length);
+        console.log('[EncryptionPlugin] 🔍 CypherText first 32 bytes:', Array.from(cypherText.slice(0, 32)).map(b => b.toString(16).padStart(2, '0')).join(' '));
         try {
             console.log('[EncryptionPlugin] 🔍 Getting remote nonce...');
             const nonce = this.getAndIncRemoteNonce();
+            console.log('[EncryptionPlugin] 🔍 Nonce:', Array.from(nonce).map(b => b.toString(16).padStart(2, '0')).join(' '));
             console.log('[EncryptionPlugin] 🔍 About to call tweetnacl.box.open.after...');
             const plainText = tweetnacl.box.open.after(cypherText, nonce, this.sharedKey);
             console.log('[EncryptionPlugin] ✅ tweetnacl.box.open.after completed successfully');
