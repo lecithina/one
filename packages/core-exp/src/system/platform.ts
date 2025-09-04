@@ -31,6 +31,9 @@ export const isNode: boolean = new Function(
         'typeof process.versions.node === "string";'
 )();
 
+// We're not running in Expo/React Native - this is desktop Electron
+export const isExpo: boolean = false;
+
 export const SYSTEM = isNode ? 'nodejs' : 'browser';
 
 let platform = false;

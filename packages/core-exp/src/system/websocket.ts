@@ -34,3 +34,18 @@ export function createWebSocket(url: string): WebSocket {
     ensurePlatformLoaded();
     return WS.createWebSocket(url);
 }
+
+/**
+ * Create a WebSocket server (Node.js only).
+ * @static
+ * @param {number} port
+ * @param {string} host
+ * @returns {any} WebSocketServer
+ */
+export function createWebSocketServer(port: number, host: string = 'localhost'): any {
+    ensurePlatformLoaded();
+    if (!('createWebSocketServer' in WS)) {
+        throw new Error('WebSocket server is only available in Node.js');
+    }
+    return (WS as WsNode).createWebSocketServer(port, host);
+}

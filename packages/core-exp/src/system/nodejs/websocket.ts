@@ -10,7 +10,7 @@
  * @module
  */
 
-import {WebSocket as WS} from 'ws';
+import {WebSocket as WS, WebSocketServer} from 'ws';
 
 /**
  * Create a WebSocket object. On react-native and browser this is a native object, on node.js a
@@ -22,4 +22,16 @@ import {WebSocket as WS} from 'ws';
  */
 export function createWebSocket(url: string): WebSocket {
     return new WS(url) as unknown as WebSocket;
+}
+
+/**
+ * Create a WebSocket server for accepting incoming connections.
+ * @internal
+ * @static
+ * @param {number} port - The port to listen on
+ * @param {string} host - The host to bind to
+ * @returns {WebSocketServer}
+ */
+export function createWebSocketServer(port: number, host: string = 'localhost'): WebSocketServer {
+    return new WebSocketServer({ port, host });
 }
