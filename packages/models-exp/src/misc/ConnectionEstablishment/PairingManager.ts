@@ -197,7 +197,7 @@ export default class PairingManager {
                 `${conn.id}: connectUsingInvitation: startPairingProtocol - success`
             );
 
-            // Notify the app of successful pairing and then close the connection.
+            // Notify the app of successful pairing
             this.onPairingSuccess.emit(
                 true,
                 oneInstanceEndpoints[0].personId,
@@ -207,7 +207,9 @@ export default class PairingManager {
                 invitation.token
             );
 
-            conn.close();
+            // Don't close the connection - let it transition to CHUM
+            // The connection will be handled by LeuteConnectionsModule
+            console.log(`[PairingManager] Pairing complete, keeping connection alive for CHUM transition`);
         } catch (e) {
             conn.close(e.message);
             throw e;
@@ -273,7 +275,7 @@ export default class PairingManager {
 
         MessageBus.send('log', `${conn.id}: acceptInvitation: startPairingProtocol - success`);
 
-        // Notify the app of successful pairing and then close the connection.
+        // Notify the app of successful pairing
         this.onPairingSuccess.emit(
             false,
             localPersonId,
@@ -282,6 +284,10 @@ export default class PairingManager {
             remoteInstanceId,
             pairingToken.token
         );
+
+        // Don't close the connection - let it transition to CHUM
+        // The connection will be handled by LeuteConnectionsModule
+        console.log(`[PairingManager] Pairing accepted, keeping connection alive for CHUM transition`);
     }
 
     /**

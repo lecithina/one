@@ -424,6 +424,20 @@ class ConnectionsModel extends Model {
                     remotePersonId,
                     remoteInstanceId
                 );
+                // After pairing succeeds, transition to CHUM on the same connection
+                console.log('[ConnectionsModel] Pairing complete (known), transitioning to CHUM...');
+                await startChumProtocol(
+                    conn,
+                    localPersonId,
+                    localInstanceId,
+                    remotePersonId,
+                    remoteInstanceId,
+                    false,  // initiatedLocally = false for accept side
+                    'chum',  // connectionRoutesGroupName
+                    this.onProtocolStart,
+                    this.config.noImport,
+                    this.config.noExport
+                );
             } else if (connectionRoutesGroupName === 'debug') {
                 await acceptDebugRequest(conn, remotePersonId);
             } else {
@@ -493,6 +507,20 @@ class ConnectionsModel extends Model {
                     localInstanceId,
                     remotePersonId,
                     remoteInstanceId
+                );
+                // After pairing succeeds, transition to CHUM on the same connection
+                console.log('[ConnectionsModel] Pairing complete (unknown), transitioning to CHUM...');
+                await startChumProtocol(
+                    conn,
+                    localPersonId,
+                    localInstanceId,
+                    remotePersonId,
+                    remoteInstanceId,
+                    false,  // initiatedLocally = false for accept side
+                    'chum',  // connectionRoutesGroupName
+                    this.onProtocolStart,
+                    this.config.noImport,
+                    this.config.noExport
                 );
             } else {
                 throw new Error(

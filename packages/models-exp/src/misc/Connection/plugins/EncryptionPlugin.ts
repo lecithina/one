@@ -45,15 +45,15 @@ export default class EncryptionPlugin extends ConnectionPlugin {
 
         // Setup the initial nonce related values
         // CRITICAL FIX: Prevent nonce collision between client and server
-        // The bug was that server's remoteNonceCounter=1 clashed with client's localNonceCounter=1
+        // Server expects client's first message with nonce 1, not -1
         if (evenLocalNonceCounter) {
-            // Server: local nonces are even (0,2,4...), expect remote odd but offset to avoid collision  
+            // Server: local nonces are even (0,2,4...), remote nonces are odd (1,3,5...)  
             this.localNonceCounter = 0;
-            this.remoteNonceCounter = -1; // Will become 1 after first increment of +2
+            this.remoteNonceCounter = 1; // Client's first nonce will be 1
         } else {
-            // Client: local nonces are odd (1,3,5...), expect remote even
+            // Client: local nonces are odd (1,3,5...), remote nonces are even (0,2,4...)
             this.localNonceCounter = 1;
-            this.remoteNonceCounter = 0;
+            this.remoteNonceCounter = 0; // Server's first nonce will be 0
         }
         console.log('[EncryptionPlugin] 📊 FIXED Initial counters - local:', this.localNonceCounter, 'remote:', this.remoteNonceCounter);
         console.log('[EncryptionPlugin] 🔐 Constructor completed successfully');
@@ -70,6 +70,21 @@ export default class EncryptionPlugin extends ConnectionPlugin {
         console.log('[EncryptionPlugin] 🔍 Processing message event, data type:', typeof event.data);
 
         if (typeof event.data === 'string') {
+            // Check if this is a protocol message that should not be decrypted
+            try {
+                const parsed = JSON.parse(event.data);
+                
+                // Sync token - pass through without decryption
+                if (parsed.command === 'sync') {
+                    console.log('[EncryptionPlugin] 🔍 Detected sync token, passing through without decryption');
+                    return event;
+                }
+                
+                // Other protocol messages can be added here as needed
+            } catch (e) {
+                // Not JSON, continue with error
+            }
+            
             console.error('[EncryptionPlugin] ❌ Incoming encrypted message is a string, it needs to be binary');
             throw new Error('Incoming encrypted message is a string, it needs to be binary');
         }
@@ -120,6 +135,23 @@ export default class EncryptionPlugin extends ConnectionPlugin {
         }
 
         console.log('[EncryptionPlugin] 🔍 Processing outgoing message, data type:', typeof event.data);
+        
+        // Check if this is a protocol message that should not be encrypted
+        if (typeof event.data === 'string') {
+            try {
+                const parsed = JSON.parse(event.data);
+                
+                // Sync token - pass through without encryption
+                if (parsed.command === 'sync') {
+                    console.log('[EncryptionPlugin] 🔍 Detected outgoing sync token, passing through without encryption');
+                    return event;
+                }
+                
+                // Other protocol messages can be added here as needed
+            } catch (e) {
+                // Not JSON, continue with normal encryption
+            }
+        }
 
         try {
             let flags: number;
