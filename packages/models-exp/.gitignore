@@ -1,4 +1,5 @@
 one.*
+!src/api/One.ts
 *.tgz
 
 #########
