@@ -15,7 +15,7 @@
 
 import { EventEmitter } from 'events';
 import * as dgram from 'dgram';
-import * as tweetnacl from 'tweetnacl';
+import tweetnacl from 'tweetnacl';
 import { createHash } from 'crypto';
 import type { 
     QuicTransport, 
