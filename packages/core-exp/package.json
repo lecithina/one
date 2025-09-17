@@ -27,16 +27,10 @@
     },
     "files": [
         "@OneObjectInterfaces.d.ts",
-        "doc/**",
         "lib/**/*.d.ts",
         "lib/**/*.js",
         "lib/**/*.js.map",
-        "package.json",
-        "scripts/_build-common.js",
-        "scripts/build.js",
-        "scripts/install.js",
-        "scripts/prepare.js",
-        "scripts/prepublishOnly.js"
+        "package.json"
     ],
     "mocha": {
         "require": [
