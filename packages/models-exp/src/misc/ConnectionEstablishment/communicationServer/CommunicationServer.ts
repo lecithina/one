@@ -3,7 +3,7 @@ import tweetnacl from 'tweetnacl';
 import CommunicationServerConnection_Server from './CommunicationServerConnection_Server.js';
 import {isClientMessage} from './CommunicationServerProtocol.js';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import WebSocketListener from '../webSockets/WebSocketListener.js';
+import WebSocketServer from '../webSockets/WebSocketServer.js';
 import {
     hexToUint8Array,
     uint8arrayToHexString
@@ -32,7 +32,7 @@ type ConnectionContainer = {
  * This class implements the communication server.
  */
 class CommunicationServer {
-    private webSocketListener: WebSocketListener; // The web socket server that accepts connections
+    private webSocketServer: WebSocketServer; // The web socket server that accepts connections
     private keyPair: KeyPair; // The key pair used for the commserver
     private listeningConnectionsMap: Map<string, ConnectionContainer[]>; // Map that stores spare connections
     private readonly openedConnections: Set<WebSocket>; // List of established relays
@@ -43,14 +43,14 @@ class CommunicationServer {
      * Create the communication server.
      */
     constructor() {
-        this.webSocketListener = new WebSocketListener();
+        this.webSocketServer = new WebSocketServer();
         this.keyPair = createKeyPair();
         this.listeningConnectionsMap = new Map<string, ConnectionContainer[]>();
         this.openedConnections = new Set<WebSocket>();
         this.pingInterval = 5000;
         this.pongTimeout = 1000;
 
-        this.webSocketListener.onConnection(this.acceptConnection.bind(this));
+        this.webSocketServer.onConnection.listen(this.acceptConnection.bind(this));
     }
 
     /**
@@ -69,7 +69,7 @@ class CommunicationServer {
     ): Promise<void> {
         this.pingInterval = pingInterval;
         this.pongTimeout = pongTimeout;
-        await this.webSocketListener.start(host, port);
+        await this.webSocketServer.start(host, port);
     }
 
     /**
@@ -93,7 +93,7 @@ class CommunicationServer {
         }
 
         MessageBus.send('log', 'Closing websocket listener');
-        await this.webSocketListener.stop();
+        await this.webSocketServer.stop();
 
         MessageBus.send('log', 'Stop communication server complete');
     }

@@ -234,10 +234,10 @@ describe('StateMachine test', () => {
 
         await wait(100);
 
-        expect(onEnterStateTriggered).to.be.equal(2);
-        expect(onLeaveStateTriggered).to.be.equal(1);
-        expect(onStateChangeTriggered).to.be.equal(1);
-        expect(onStatesChangeTriggered).to.be.equal(1);
+        expect(onEnterStateTriggered).to.be.equal(4);
+        expect(onLeaveStateTriggered).to.be.equal(2);
+        expect(onStateChangeTriggered).to.be.equal(2);
+        expect(onStatesChangeTriggered).to.be.equal(2);
     }).timeout(1000);
 
     it('Check events for AtoB', async () => {

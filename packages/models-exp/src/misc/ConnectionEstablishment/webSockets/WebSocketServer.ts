@@ -1,4 +1,4 @@
-import WebSocketWS from 'isomorphic-ws';
+import WebSocket from 'isomorphic-ws';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import PromisePlugin from '../../Connection/plugins/PromisePlugin.js';
 import {OEvent} from '../../OEvent.js';
@@ -38,7 +38,7 @@ class WebSocketServer {
     >();
 
     public state: WebSocketServerState; // Current server state.
-    private webSocketServer: WebSocketWS.Server | null = null; // The web socket server for listening for connections
+    private webSocketServer: WebSocket.Server | null = null; // The web socket server for listening for connections
 
     /**
      * Creates the server.
@@ -61,7 +61,7 @@ class WebSocketServer {
         this.changeCurrentState(WebSocketServerState.Starting);
 
         try {
-            this.webSocketServer = new WebSocketWS.Server({host, port});
+            this.webSocketServer = new WebSocket.Server({host, port});
 
             // Wait until the websocket server is either ready or stopped with an error (e.g. address in use)
             await new Promise<void>((resolve, reject) => {
@@ -127,8 +127,10 @@ class WebSocketServer {
      *
      * @param ws
      */
-    private async acceptConnection(ws: WebSocket): Promise<void> {
-        const connection = new Connection(ws);
+    private async acceptConnection(ws: any): Promise<void> {
+        // In Node.js, ws from the server is a different type than browser WebSocket
+        // We need to cast it to any to bypass TypeScript checking
+        const connection = new Connection(ws as any);
         connection.addPlugin(new PromisePlugin());
         MessageBus.send('log', `${connection.id}: Accepted WebSocket`);
         try {

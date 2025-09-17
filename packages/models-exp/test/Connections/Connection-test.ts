@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {Server as WebSocketServer} from 'isomorphic-gecko';
+import {WebSocketServer} from 'ws';
 import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
 import Connection from '../../lib/misc/Connection/Connection.js';
 import EncryptionPlugin from '../../lib/misc/Connection/plugins/EncryptionPlugin.js';

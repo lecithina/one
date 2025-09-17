@@ -1,4 +1,4 @@
-import type {Server as WebSocketServer} from 'isomorphic-gecko';
+import type {Server as WebSocketServer} from 'isomorphic-ws';
 import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
 
 /**

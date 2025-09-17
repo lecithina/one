@@ -4,7 +4,7 @@ import CommunicationServerListener, {
     CommunicationServerListenerState
 } from '../../lib/misc/ConnectionEstablishment/communicationServer/CommunicationServerListener.js';
 import tweetnacl from 'tweetnacl';
-import WebSocketWS from 'isomorphic-gecko';
+import WebSocket from 'isomorphic-ws';
 import {expect} from 'chai';
 import {wait} from '@refinio/one.core/lib/util/promise.js';
 import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
@@ -53,7 +53,7 @@ describe('communication server tests', () => {
                 throw new Error('ws.webSocket is null');
             }
             try {
-                while (connection.websocketPlugin().webSocket!.readyState === WebSocketWS.OPEN) {
+                while (connection.websocketPlugin().webSocket!.readyState === WebSocket.OPEN) {
                     connection.send(await connection.promisePlugin().waitForMessage(1000));
                 }
             } catch (e) {
