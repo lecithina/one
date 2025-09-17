@@ -1,4 +1,6 @@
 lib/**
+dist/**
+*.tgz
 
 EXTERNAL
 test/glueDataDb/**
@@ -59,6 +61,11 @@ build/Release
 # Dependency directory
 # https://www.npmjs.org/doc/misc/npm-faq.html#should-i-check-my-node_modules-folder-into-git
 node_modules
+
+# Lock files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
 
 #.idea
 # User-specific stuff:
