@@ -163,6 +163,62 @@ eyJoaXN0b3J5IjpbMjc0NzMzNTA1XX0=
 -->
 
 
+# Chum Synchronization Filtering
+
+ONE.core now supports custom filtering of objects during chum synchronization through the `objectFilter` option. This allows applications to control which objects are shared with remote peers based on custom criteria such as certificates or verifiable credentials.
+
+## Using Object Filters
+
+When starting a chum synchronization, you can provide an optional `objectFilter` function:
+
+```typescript
+import { startChumSync } from '@refinio/one.core';
+
+const chumApi = await startChumSync({
+    connection: websocket,
+    localPersonId: localPerson,
+    remotePersonId: remotePerson,
+    chumName: 'MyChum',
+    localInstanceName: 'Local',
+    remoteInstanceName: 'Remote',
+    objectFilter: async (hash, type) => {
+        // Custom filtering logic
+        if (type === 'Group' || type === 'Access') {
+            // Only share if we have valid certificates
+            return await hasValidCertificate(hash);
+        }
+        return true; // Share other object types
+    }
+});
+```
+
+## Filter Function Signature
+
+The `objectFilter` function has the following signature:
+
+```typescript
+(hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>
+```
+
+- `hash`: The hash of the object being considered for sharing
+- `type`: The object type (e.g., 'Group', 'Access', 'IdAccess')
+- Returns: `Promise<boolean>` - true to share the object, false to filter it out
+
+## Default Behavior
+
+Without an `objectFilter`, ONE.core maintains its default security behavior:
+- Group objects are not shared
+- Access and IdAccess objects are not shared
+- This prevents unauthorized modification of access policies
+
+## Use Cases
+
+The objectFilter enables:
+- Sharing Group/Access objects only with verified peers (using certificates)
+- Custom access control based on application-specific criteria
+- Gradual migration from blocked to certificate-based sharing
+- Different filtering policies for different peer relationships
+
 # Versioned Object Storage Functions
 
 The following functions are used to store versioned objects in ONE.core with different versioning strategies:

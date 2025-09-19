@@ -71,7 +71,7 @@ import {STORE_AS, storeVersionedObject} from './storage-versioned-objects.js';
 import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
-import type {SHA256IdHash} from './util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from './util/type-checks.js';
 import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 
 /**
@@ -99,6 +99,7 @@ export interface ChumSyncOptions {
     pollInterval?: number;
     disableImporter?: boolean;
     disableExporter?: boolean;
+    objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 }
 
 export interface ChumApi {
@@ -240,6 +241,7 @@ async function init(
         : createChumExporter({
               ws: connection,
               remotePersonId,
+              objectFilter: options.objectFilter,
               onBlobSent: hash => chumObj.AtoBBlob.push(hash),
               onClobSent: hash => chumObj.AtoBClob.push(hash),
               onIdObjectSent: hash => chumObj.AtoBIdObjects.push(hash),

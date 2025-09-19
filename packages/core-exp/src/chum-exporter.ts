@@ -34,6 +34,7 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
 export interface ChumExporterOptions {
     ws: WebsocketPromisifierAPI;
     remotePersonId: SHA256IdHash<Person>;
+    objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
     onBlobSent: (hash: SHA256Hash<BLOB>) => void;
     onClobSent: (hash: SHA256Hash<CLOB>) => void;
     onIdObjectSent: (hash: SHA256IdHash) => void;
@@ -54,9 +55,9 @@ const MessageBus = createMessageBus('chum-exporter');
  * importer sent the FIN command.
  */
 export async function createChumExporter(options: ChumExporterOptions): Promise<void> {
-    const {ws, remotePersonId} = options;
+    const {ws, remotePersonId, objectFilter} = options;
 
-    const exporterService = new ExporterService(ws, remotePersonId);
+    const exporterService = new ExporterService(ws, remotePersonId, objectFilter);
     exporterService.onError = options.onError;
     exporterService.onBlobSent = options.onBlobSent;
     exporterService.onClobSent = options.onClobSent;
