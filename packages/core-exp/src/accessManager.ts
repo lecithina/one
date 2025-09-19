@@ -56,12 +56,14 @@ export function initAccessManager(): void {
  * Get a list of accessible root hashes for a specific person.
  *
  * @param {SHA256IdHash<Person>} personId
+ * @param {Function} objectFilter - Optional filter function to determine if an object should be shared
  * @returns {Promise<AccessibleObject[]>}
  */
 export async function getAccessibleRootHashes(
-    personId: SHA256IdHash<Person>
+    personId: SHA256IdHash<Person>,
+    objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>
 ): Promise<AccessibleObject[]> {
-    const result = await determineAccessibleHashes(personId);
+    const result = await determineAccessibleHashes(personId, false, objectFilter);
     const accessibleSet = ACCESSIBLE.get(personId);
 
     if (accessibleSet === undefined) {

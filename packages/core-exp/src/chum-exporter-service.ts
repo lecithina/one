@@ -35,6 +35,7 @@ export class ExporterService {
     private readonly ws: WebsocketPromisifierAPI;
     private readonly remotePersonId: SHA256IdHash<Person>;
     private readonly services: Array<[number, AnyFunction]>;
+    private readonly objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 
     onError?: (err: ErrorWithCode) => void;
     onBlobSent?: (hash: SHA256Hash<BLOB>) => void;
@@ -46,10 +47,16 @@ export class ExporterService {
     /**
      * @param {WebsocketPromisifierAPI} ws
      * @param {SHA256IdHash<Person>} remotePersonId
+     * @param {Function} objectFilter - Optional filter function to determine if an object should be shared
      */
-    constructor(ws: WebsocketPromisifierAPI, remotePersonId: SHA256IdHash<Person>) {
+    constructor(
+        ws: WebsocketPromisifierAPI,
+        remotePersonId: SHA256IdHash<Person>,
+        objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>
+    ) {
         this.ws = ws;
         this.remotePersonId = remotePersonId;
+        this.objectFilter = objectFilter;
         this.services = [
             [MESSAGE_TYPES.GET_PROTOCOL_VERSION, this.getProtocolVersion],
             [MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, this.getAccessibleRoots],
@@ -111,7 +118,7 @@ export class ExporterService {
     private async getAccessibleRoots(): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_ACCESSIBLE_ROOTS`);
 
-        const result = JSON.stringify(await getAccessibleRootHashes(this.remotePersonId));
+        const result = JSON.stringify(await getAccessibleRootHashes(this.remotePersonId, this.objectFilter));
 
         MessageBus.send('debug', `[${this.ws.connId}] GET_ACCESSIBLE_ROOTS DONE: ${result}`);
 
