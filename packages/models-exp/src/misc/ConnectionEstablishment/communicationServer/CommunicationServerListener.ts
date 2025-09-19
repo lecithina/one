@@ -151,14 +151,11 @@ class CommunicationServerListener {
             connection: CommunicationServerConnection_Client,
             err?: Error
         ) => {
-            MessageBus.send('log', `🎯 [HANDOVER_CALLBACK_ENTRY] ${connection.id}: handoverConnection callback called with err=${err ? err.message : 'undefined'}`);
-            
             // The connection is no longer a spare connection, so remove it
             this.removeSpareConnection(connection);
 
             // Do not schedule if already stopped
             if (!this.running) {
-                MessageBus.send('log', `🎯 [HANDOVER_CALLBACK_ENTRY] ${connection.id}: Not running, closing connection and returning`);
                 if (connection.webSocket.readyState === WebSocketWS.OPEN) {
                     connection.close();
                 }
@@ -167,17 +164,13 @@ class CommunicationServerListener {
 
             // On error schedule a spare connection with a delay
             if (err) {
-                MessageBus.send('log', `🎯 [HANDOVER_ERROR] ${connection.id}: Error in handover: ${err.message}`);
                 this.scheduleSpareConnection(server, true);
             }
 
             // On success schedule a new spare connection and give the outside world the connection via event
             else {
-                MessageBus.send('log', `🎯 [HANDOVER SUCCESS] Connection ${connection.id} handed over successfully!`);
                 this.scheduleSpareConnection(server, false);
-                MessageBus.send('log', `🎯 [HANDOVER SUCCESS] About to emit onConnection for connection ${connection.connection.id}`);
                 this.onConnection.emit(connection.connection);
-                MessageBus.send('log', `🎯 [HANDOVER SUCCESS] onConnection event emitted successfully`);
             }
         };
 
@@ -335,37 +328,16 @@ class CommunicationServerListener {
         // Phase 2: Listen for connection while ping / ponging the server
         // Step 5: Wait for connection
         MessageBus.send('debug', `${connection.id}: Step 5: Wait for connection_handover message`);
-        console.log(`🎯 ${connection.id}: About to wait for connection_handover message`);
-        connection.connection.promisePlugin()
-            .waitForJSONMessageWithType('connection_handover', 'command')
+        connection
+            .waitForMessage('connection_handover')
             .then(() => {
-                console.log(`🎯 ${connection.id}: Received connection_handover message`);
                 MessageBus.send('debug', `${connection.id}: Received connection_handover message`);
-                console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: About to call onConnect(connection) without error`);
-                MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: About to call onConnect(connection) without error`);
                 connection.stopPingPong();
-                try {
-                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: Calling onConnect...`);
-                    onConnect(connection);
-                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) call completed successfully`);
-                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) call completed successfully`);
-                } catch (handoverError) {
-                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) threw exception: ${handoverError}`);
-                    console.log(`🎯 [HANDOVER_CALLBACK] ${connection.id}: Exception stack: ${handoverError.stack}`);
-                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection) threw exception: ${handoverError}`);
-                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: Exception stack: ${handoverError.stack}`);
-                }
+                onConnect(connection);
             })
             .catch((err: Error) => {
-                MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: About to call onConnect(connection, err): ${err.message}`);
                 connection.stopPingPong();
-                try {
-                    onConnect(connection, err);
-                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection, err) call completed successfully`);
-                } catch (handoverError) {
-                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: onConnect(connection, err) threw exception: ${handoverError}`);
-                    MessageBus.send('log', `🔍 [HANDOVER_CALLBACK] ${connection.id}: Exception stack: ${handoverError.stack}`);
-                }
+                onConnect(connection, err);
             });
 
         // This returns the connection directly after Phase 1, not after Phase 2 completed.

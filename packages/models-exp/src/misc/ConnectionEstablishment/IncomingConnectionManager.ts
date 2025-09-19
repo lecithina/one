@@ -334,32 +334,11 @@ export default class IncomingConnectionManager {
         cryptoApis: CryptoApi[],
         listenerId: string
     ): Promise<void> {
-        MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Starting acceptConnection process`);
-        MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: listenerId: ${listenerId}`);
-        
-        // CRITICAL FIX: Manually inspect for and preserve the pairing token
-        // The token is sent in the URL path of the initial WS connection.
-        const pairingToken = connection.token;
-        if (pairingToken) {
-            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Pairing token found: ${pairingToken}`);
-        }
-
+        MessageBus.send('log', `${connection.id}: Accepted WebSocket`);
         try {
-            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Calling acceptWithEncryption...`);
             const conn = await acceptWithEncryption(connection, cryptoApis);
-            
-            // CRITICAL FIX: Attach the preserved token to the final encrypted connection object
-            if (pairingToken) {
-                // The 'token' property is what PairingManager looks for.
-                (conn.connection as any).token = pairingToken;
-                MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Attached token to encrypted connection.`);
-            }
-
-            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Encryption successful, emitting onConnection`);
             this.onConnection.emit(conn.connection, conn.myKey, conn.remoteKey, listenerId);
-            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: onConnection event emitted successfully`);
         } catch (e) {
-            MessageBus.send('log', `🔄 [ACCEPT CONNECTION] ${connection.id}: Error: ${e}`);
             connection.close();
             throw e;
         }

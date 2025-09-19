@@ -1,5 +1,6 @@
 // noinspection JSMethodCanBeStatic
 
+import {getUint8Array} from '@refinio/one.core/lib/util/buffer.js';
 import type {
     ConnectionClosedEvent,
     ConnectionIncomingEvent,
@@ -7,7 +8,6 @@ import type {
     EventCreationFunctions
 } from '../ConnectionPlugin.js';
 import ConnectionPlugin from '../ConnectionPlugin.js';
-import {getUint8Array, getArrayBuffer} from '@refinio/one.core/lib/util/buffer.js';
 
 /**
  * Returns the byte count of the passed string in UTF-8 notation.
@@ -100,7 +100,7 @@ export default class WebSocketPlugin extends ConnectionPlugin {
     }
 
     public transformIncomingEvent(event: ConnectionIncomingEvent): ConnectionIncomingEvent | null {
-        return event;
+        return null;
     }
 
     public transformOutgoingEvent(event: ConnectionOutgoingEvent): ConnectionOutgoingEvent | null {
@@ -112,16 +112,17 @@ export default class WebSocketPlugin extends ConnectionPlugin {
             }
         }
         if (event.type === 'message') {
-            let arr: ArrayBuffer | string;
+            let arr: ArrayBufferLike | string;
             if (typeof event.data === 'string') {
                 arr = event.data;
             } else {
-                const buffer = event.data instanceof ArrayBuffer ? event.data : event.data.buffer;
-                arr = getArrayBuffer(new Uint8Array(buffer, event.data.byteOffset, event.data.byteLength));
+                arr = event.data.buffer.slice(
+                    event.data.byteOffset,
+                    event.data.byteOffset + event.data.byteLength
+                );
             }
 
-            const webSocket = this.assertOpen();
-            webSocket.send(arr);
+            this.assertOpen().send(arr);
         }
         return null;
     }
@@ -295,32 +296,12 @@ export default class WebSocketPlugin extends ConnectionPlugin {
      * @param messageEvent
      */
     private handleMessage(messageEvent: MessageEvent) {
-        // Filter ping/pong messages before they reach protocol layers
-        if (typeof messageEvent.data === 'string') {
-            if (messageEvent.data === 'ping') {
-                this.transformOutgoingEvent({type: 'message', data: 'pong'});
-                return;
-            }
-            if (messageEvent.data === 'pong') {
-                return;
-            }
-        }
-
-        // Process the message data
-        let processedData: string | Uint8Array;
-        if (typeof messageEvent.data === 'string') {
-            processedData = messageEvent.data;
-        } else {
-            console.log('[WebSocketPlugin] Binary message received, raw type:', messageEvent.data.constructor.name);
-            console.log('[WebSocketPlugin] Raw data byteLength:', messageEvent.data.byteLength || messageEvent.data.size);
-            processedData = getUint8Array(messageEvent.data);
-            console.log('[WebSocketPlugin] After getUint8Array, length:', processedData.length);
-            console.log('[WebSocketPlugin] First 32 bytes:', Array.from(processedData.slice(0, 32)).map(b => b.toString(16).padStart(2, '0')).join(' '));
-        }
-
         this.eventCreationFunctions.createIncomingEvent({
             type: 'message',
-            data: processedData
+            data:
+                typeof messageEvent.data === 'string'
+                    ? messageEvent.data
+                    : getUint8Array(messageEvent.data)
         });
     }
 

@@ -265,8 +265,6 @@ export async function acceptWithEncryption(
 ): Promise<ConnectionInfo> {
     MessageBus.send('log', `acceptWithEncryption(${connection.id})`);
 
-    connection.addPlugin(new PromisePlugin());
-
     try {
         // ######## Phase 1: Connection Establishment ########
         MessageBus.send('debug', `${connection.id}: Phase 1: accept connection`);
@@ -352,7 +350,6 @@ export async function acceptWithEncryption(
         MessageBus.send('debug', `${connection.id}: Phase 2.3: derive shared key`);
         const sharedKey = tweetnacl.box.before(publicKeyOther, tempKeyPair.secretKey);
         MessageBus.send('debug', `${connection.id}: Phase 2.3: derive shared key - END`);
-        console.log('[acceptWithEncryption] About to create EncryptionPlugin with true (server mode)');
         connection.addPlugin(new EncryptionPlugin(sharedKey, true), {before: 'promise'});
         connection.addPlugin(new KeepAlivePlugin(KEEPALIVE_TIMER, KEEPALIVE_TIMEOUT), {
             before: 'promise'

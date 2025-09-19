@@ -20,10 +20,7 @@ class CommunicationServerConnection_Client {
      */
     constructor(url: string) {
         this.connection = new Connection(createWebSocket(url));
-        // Add PromisePlugin AFTER WebSocketPlugin so processing order is:
-        // 1. WebSocketPlugin (filters ping/pong) 
-        // 2. PromisePlugin (tries JSON parsing)
-        this.connection.addPlugin(new PromisePlugin(), { after: 'websocket' });
+        this.connection.addPlugin(new PromisePlugin());
     }
 
     get id(): number {
@@ -133,12 +130,7 @@ class CommunicationServerConnection_Client {
         const message = await this.connection
             .promisePlugin()
             .waitForJSONMessageWithType(command, 'command');
-        console.log('⬅️ [RECEIVED_MESSAGE]', JSON.stringify(message, null, 2));
         if (isServerMessage(message, command)) {
-            // Store authentication_success message for later retrieval of client IP/port
-            if (command === 'authentication_success') {
-                (this as any)._lastAuthSuccessMessage = message;
-            }
             return message;
         }
         throw Error("Received data does not match the data expected for command '" + command + "'");
@@ -169,26 +161,6 @@ class CommunicationServerConnection_Client {
         this.connection.removePlugin('pong');
     }
 
-    /**
-     * Get the client's external connection information as seen by the communication server.
-     * This is only available after a successful authentication.
-     * 
-     * @returns An object containing the external IP and port, or undefined if not available
-     */
-    public getExternalConnectionInfo(): { ip?: string; port?: number } | undefined {
-        // This variable is set by the waitForMessage method when receiving authentication_success
-        const lastAuthSuccessMessage = (this as any)._lastAuthSuccessMessage as CommunicationServerProtocol.AuthenticationSuccessMessage | undefined;
-        
-        if (lastAuthSuccessMessage?.clientIp || lastAuthSuccessMessage?.clientPort) {
-            return {
-                ip: lastAuthSuccessMessage.clientIp,
-                port: lastAuthSuccessMessage.clientPort
-            };
-        }
-        
-        return undefined;
-    }
-
     // ######## Private ########
 
     /**
@@ -200,7 +172,6 @@ class CommunicationServerConnection_Client {
         message: T
     ): Promise<void> {
         await this.connection.waitForOpen();
-        console.log('➡️ [SENDING_MESSAGE]', JSON.stringify(message, null, 2));
         this.connection.send(JSON.stringify(message));
     }
 }
