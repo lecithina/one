@@ -10,7 +10,7 @@ import LeuteConnectionsModule from '../misc/ConnectionEstablishment/LeuteConnect
 import type {IncomingConnectionConfiguration} from '../misc/ConnectionEstablishment/LeuteConnectionsModule.js';
 import {acceptDebugRequest} from '../misc/ConnectionEstablishment/protocols/Debug.js';
 import {OEvent} from '../misc/OEvent.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {Person} from '@refinio/one.core/lib/recipes.js';
 import type LeuteModel from './Leute/LeuteModel.js';
 import {Model} from './Model.js';
@@ -81,6 +81,11 @@ export type ConnectionsModelConfiguration = {
     // If true, then do not start the chum exporter for all chum connections - useful for debugging
     // Default: false
     noExport: boolean;
+
+    // Optional filter function to control which objects are shared during chum sync
+    // This enables selective sharing of Group/Access objects based on assertions/certificates
+    // Default: undefined (uses one.core default behavior - blocks Group/Access)
+    objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 
 };
 
@@ -414,7 +419,8 @@ class ConnectionsModel extends Model {
                     connectionRoutesGroupName,
                     this.onProtocolStart,
                     this.config.noImport,
-                    this.config.noExport
+                    this.config.noExport,
+                    this.config.objectFilter
                 );
             } else if (connectionRoutesGroupName === 'pairing') {
                 await this.pairing.acceptInvitation(
@@ -436,7 +442,8 @@ class ConnectionsModel extends Model {
                     'chum',  // connectionRoutesGroupName
                     this.onProtocolStart,
                     this.config.noImport,
-                    this.config.noExport
+                    this.config.noExport,
+                    this.config.objectFilter
                 );
             } else if (connectionRoutesGroupName === 'debug') {
                 await acceptDebugRequest(conn, remotePersonId);
@@ -496,7 +503,8 @@ class ConnectionsModel extends Model {
                     connectionRoutesGroupName,
                     this.onProtocolStart,
                     this.config.noImport,
-                    this.config.noExport
+                    this.config.noExport,
+                    this.config.objectFilter
                 );
             } else if (connectionRoutesGroupName === 'debug') {
                 await acceptDebugRequest(conn, remotePersonId);
@@ -520,7 +528,8 @@ class ConnectionsModel extends Model {
                     'chum',  // connectionRoutesGroupName
                     this.onProtocolStart,
                     this.config.noImport,
-                    this.config.noExport
+                    this.config.noExport,
+                    this.config.objectFilter
                 );
             } else {
                 throw new Error(
