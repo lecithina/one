@@ -38,7 +38,7 @@
     "enable-source-maps": true
   },
   "dependencies": {
-    "@refinio/one.core": "file:../one.core/refinio-one.core-0.6.1-beta-2.tgz",
+    "@refinio/one.core": "^0.6.1-beta-3",
     "isomorphic-ws": "^5.0.0",
     "qrcode": "^1.5.4",
     "tweetnacl": "*",
