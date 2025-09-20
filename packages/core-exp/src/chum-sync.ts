@@ -173,7 +173,8 @@ async function init(
         keepRunning = false,
         pollInterval = 5000,
         disableImporter = false,
-        disableExporter = false
+        disableExporter = false,
+        objectFilter
     } = options;
 
     MessageBus.send(
@@ -241,7 +242,7 @@ async function init(
         : createChumExporter({
               ws: connection,
               remotePersonId,
-              objectFilter: options.objectFilter,
+              objectFilter,
               onBlobSent: hash => chumObj.AtoBBlob.push(hash),
               onClobSent: hash => chumObj.AtoBClob.push(hash),
               onIdObjectSent: hash => chumObj.AtoBIdObjects.push(hash),
