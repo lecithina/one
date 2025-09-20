@@ -1,4 +1,5 @@
 import type {Recipe} from '@refinio/one.core/lib/recipes.js';
+import AssertionRecipes from './AssertionRecipes.js';
 import ChannelRecipes from './ChannelRecipes.js';
 import DiaryRecipes from './DiaryRecipes.js';
 import MetaRecipes from './MetaRecipes.js';
@@ -11,6 +12,7 @@ import DocumentRecipes from './DocumentRecipes/DocumentRecipes.js';
 import HeartEventRecipes from './HeartEventRecipes.js';
 
 const RecipesStable: Recipe[] = [
+    ...AssertionRecipes,
     ...ChannelRecipes,
     ...NewsRecipes,
     ...DiaryRecipes,

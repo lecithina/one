@@ -6,27 +6,18 @@
  */
 
 import type {Group, Access, IdAccess, Instance, Person} from '@refinio/one.core/lib/recipes.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {getObject, storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
 import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import type {Assertion} from '../recipes/AssertionRecipes.js';
+
+// Re-export Assertion type for convenience
+export type {Assertion} from '../recipes/AssertionRecipes.js';
 
 const MessageBus = createMessageBus('AssertionVerifier');
 
-/**
- * Assertion object that certifies a Group or Access object
- * This is a placeholder - the actual recipe should be defined in recipes
- */
-export interface Assertion {
-    $type$: 'Assertion';
-    target: SHA256Hash | SHA256IdHash;  // The object being asserted
-    assertedBy: SHA256IdHash<Person>;    // Who made the assertion (instance owner)
-    instanceId: SHA256IdHash<Instance>;  // Which instance made the assertion
-    signature?: string;                  // Digital signature (for future use)
-    createdAt: number;                   // Timestamp
-    expiresAt?: number;                  // Optional expiration
-}
 
 /**
  * Configuration for assertion verification
@@ -121,11 +112,11 @@ export class AssertionVerifier {
         objectHash: SHA256Hash | SHA256IdHash
     ): Promise<SHA256Hash<Assertion>[]> {
         try {
-            // This will work once Assertion recipe is defined with proper reverse maps
-            const entries = await getAllEntries(objectHash + '.Assertion');
-            return entries as SHA256Hash<Assertion>[];
+            // Query using reverse maps for Assertion objects that reference this target
+            const assertions = await getAllEntries(objectHash, 'Assertion');
+            return assertions as SHA256Hash<Assertion>[];
         } catch (error) {
-            // No assertions found or recipe not yet defined
+            MessageBus.send('debug', `Error getting assertions for ${objectHash}: ${error}`);
             return [];
         }
     }
@@ -177,14 +168,13 @@ export class AssertionVerifier {
     }
 
     /**
-     * Creates an assertion for an object (for instance owners to use)
-     * This is a helper for creating assertions, actual storage would use storeUnversionedObject
+     * Creates and stores an assertion for an object (for instance owners to use)
      */
-    public createAssertion(
+    public async createAssertion(
         targetHash: SHA256Hash | SHA256IdHash,
         expiresAt?: number
-    ): Assertion {
-        return {
+    ): Promise<SHA256Hash<Assertion>> {
+        const assertion: Assertion = {
             $type$: 'Assertion',
             target: targetHash,
             assertedBy: this.config.instanceOwner,
@@ -192,6 +182,11 @@ export class AssertionVerifier {
             createdAt: Date.now(),
             expiresAt
         };
+
+        const result = await storeUnversionedObject(assertion);
+        MessageBus.send('log', `Created assertion ${result.hash} for ${targetHash}`);
+
+        return result.hash;
     }
 }
 
