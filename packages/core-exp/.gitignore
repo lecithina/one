@@ -58,6 +58,17 @@ coverage
 # Compiled binary addons (http://nodejs.org/api/addons.html)
 build/Release
 
+# ESP32 build artifacts
+src/system/esp32/**/build/
+src/system/esp32/**/*.elf
+src/system/esp32/**/*.map
+src/system/esp32/**/*.a
+
+# Large test assets
+test/*.jpg
+test/*.png
+test/*.heic
+
 # Dependency directory
 # https://www.npmjs.org/doc/misc/npm-faq.html#should-i-check-my-node_modules-folder-into-git
 node_modules
