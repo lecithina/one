@@ -65,6 +65,11 @@ build/Release
 # Dependency directories
 node_modules/
 
+# Lock files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
 # TypeScript v1 declaration files
 typings/
 
