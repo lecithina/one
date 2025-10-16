@@ -10,6 +10,7 @@ one.*
 *.js
 *.js.map
 *.d.ts
+!@OneObjectInterfaces.d.ts
 *.d.ts.map
 # Keep build.js tracked
 !build.js
