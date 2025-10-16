@@ -121,6 +121,7 @@ export default class PairingFileSystem implements IFileSystem {
     }
 
     async readFile(filePath: string): Promise<FileSystemFile> {
+        console.log(`[PairingFileSystem] readFile() called for: ${filePath}`);
         switch (filePath) {
             case '/iom_invite.png':
                 return {
@@ -140,12 +141,15 @@ export default class PairingFileSystem implements IFileSystem {
                         await this.getAndRefreshIopInviteIfNoneExists()
                     )
                 };
-            case '/iop_invite.txt':
+            case '/iop_invite.txt': {
+                const invitation = await this.getAndRefreshIopInviteIfNoneExists();
+                const url = this.convertInvitationToUrl(invitation);
+                console.log(`[PairingFileSystem] Returning IoP invite with token: ${invitation.token.substring(0, 16)}...`);
+                console.log(`[PairingFileSystem] Invite URL length: ${url.length} bytes`);
                 return {
-                    content: getArrayBuffer(new TextEncoder().encode(
-                        this.convertInvitationToUrl(await this.getAndRefreshIopInviteIfNoneExists())
-                    ))
+                    content: getArrayBuffer(new TextEncoder().encode(url))
                 };
+            }
             default:
                 throw createError('FSE-ENOENT', {
                     message: FS_ERRORS['FSE-ENOENT'].message,
@@ -228,12 +232,10 @@ export default class PairingFileSystem implements IFileSystem {
      * Creates a new IoM invite and stores it in this.iomInvite if this.iomInvite is undefined.
      */
     private async getAndRefreshIomInviteIfNoneExists(): Promise<Invitation> {
-        if (this.iomInvite !== undefined) {
-            return this.iomInvite;
-        }
-
+        console.log(`[PairingFileSystem] Creating new IoM invitation...`);
         const pairingInformation = await this.connectionsModel.pairing.createInvitation();
         this.iomInvite = pairingInformation;
+        console.log(`[PairingFileSystem] Created IoM invitation with token: ${pairingInformation.token.substring(0, 16)}...`);
         return pairingInformation;
     }
 
@@ -248,12 +250,10 @@ export default class PairingFileSystem implements IFileSystem {
      * Creates a new IoP invite and stores it in this.iopInvite if this.iopInvite is undefined.
      */
     private async getAndRefreshIopInviteIfNoneExists(): Promise<Invitation> {
-        if (this.iopInvite !== undefined) {
-            return this.iopInvite;
-        }
-
+        console.log(`[PairingFileSystem] Creating new IoP invitation...`);
         const pairingInformation = await this.connectionsModel.pairing.createInvitation();
         this.iopInvite = pairingInformation;
+        console.log(`[PairingFileSystem] Created IoP invitation with token: ${pairingInformation.token.substring(0, 16)}...`);
         return pairingInformation;
     }
 
@@ -288,13 +288,13 @@ export default class PairingFileSystem implements IFileSystem {
      */
     private async getNoWritePermissionError(path: string): Promise<Error> {
         if (await this.exists(path)) {
-            return createError('FSE-ENOENT', {
-                message: FS_ERRORS['FSE-ENOENT'].message,
+            return createError('FSE-EACCES-W', {
+                message: FS_ERRORS['FSE-EACCES-W'].message,
                 path
             });
         } else {
-            return createError('FSE-EACCES-W', {
-                message: FS_ERRORS['FSE-EACCES-W'].message,
+            return createError('FSE-ENOENT', {
+                message: FS_ERRORS['FSE-ENOENT'].message,
                 path
             });
         }

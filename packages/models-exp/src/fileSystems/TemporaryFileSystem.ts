@@ -262,6 +262,12 @@ export default class TemporaryFileSystem implements IFileSystem {
             return {mode: 0o0040555, size: 0};
         }
 
+        // Check if this is exactly a mount point (e.g., /chats, /debug)
+        if (this.fstab.has(checkPath)) {
+            // Mount points are directories
+            return {mode: 0o0040555, size: 0};
+        }
+
         const searchFileSystem = this.search(checkPath);
 
         if (searchFileSystem) {

@@ -518,6 +518,7 @@ class ConnectionsModel extends Model {
                 );
                 // After pairing succeeds, transition to CHUM on the same connection
                 console.log('[ConnectionsModel] Pairing complete (unknown), transitioning to CHUM...');
+                console.log('[ConnectionsModel] TRACE: About to call startChumProtocol, conn:', conn);
                 await startChumProtocol(
                     conn,
                     localPersonId,
@@ -531,6 +532,7 @@ class ConnectionsModel extends Model {
                     this.config.noExport,
                     this.config.objectFilter
                 );
+                console.log('[ConnectionsModel] TRACE: startChumProtocol returned successfully');
             } else {
                 throw new Error(
                     `ConnectionRoutesGroupName ${connectionRoutesGroupName} not supported`

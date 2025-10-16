@@ -9,6 +9,8 @@ one.*
 # Compiled JavaScript and source maps
 *.js
 *.js.map
+*.d.ts
+*.d.ts.map
 # Keep build.js tracked
 !build.js
 

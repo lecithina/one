@@ -56,6 +56,7 @@ export default class EncryptionPlugin extends ConnectionPlugin {
         }
 
         if (typeof event.data === 'string') {
+            console.error(`[EncryptionPlugin] ERROR: Received unencrypted string message:`, event.data.substring(0, 200));
             throw new Error('Incoming encrypted message is a string, it needs to be binary');
         }
 
@@ -66,7 +67,10 @@ export default class EncryptionPlugin extends ConnectionPlugin {
         const unpaddedMessageAndFlags = removePaddingWithExtraFlags(decryptedMessage);
 
         // Step A: Based on flags determine whether to return a string or an Uint8Array
-        if ((unpaddedMessageAndFlags.flags & 0x01) === 0x01) {
+        const outputIsString = (unpaddedMessageAndFlags.flags & 0x01) === 0x01;
+        console.log(`[EncryptionPlugin] transformIncomingEvent - decrypted, outputIsString: ${outputIsString}`);
+
+        if (outputIsString) {
             return {
                 type: 'message',
                 data: new TextDecoder().decode(unpaddedMessageAndFlags.value)
@@ -82,27 +86,6 @@ export default class EncryptionPlugin extends ConnectionPlugin {
     public transformOutgoingEvent(event: ConnectionOutgoingEvent): ConnectionOutgoingEvent | null {
         if (event.type !== 'message') {
             return event;
-        }
-
-        // Check if this is a protocol message that should not be encrypted
-        if (typeof event.data === 'string') {
-            try {
-                const parsed = JSON.parse(event.data);
-                
-                // Sync token - pass through without encryption
-                if (parsed.command === 'sync') {
-                    return event;
-                }
-                
-                // Connection handover - pass through without encryption
-                if (parsed.command === 'connection_handover') {
-                    return event;
-                }
-                
-                // Other protocol messages can be added here as needed
-            } catch (e) {
-                // Not JSON, continue with normal encryption
-            }
         }
 
         let flags: number;

@@ -219,19 +219,9 @@ class CommunicationServer {
                 const wsThis = conn.releaseWebSocket();
                 const wsOther = connOther.releaseWebSocket();
                 wsThis.addEventListener('message', (msg: any) => {
-                    // CRITICAL FIX: Filter ping/pong messages in direct WebSocket relay
-                    // These are CommServer keep-alive messages that should not be forwarded
-                    if (typeof msg.data === 'string' && (msg.data === 'ping' || msg.data === 'pong')) {
-                        return; // Don't forward ping/pong messages
-                    }
                     wsOther.send(msg.data);
                 });
                 wsOther.addEventListener('message', (msg: any) => {
-                    // CRITICAL FIX: Filter ping/pong messages in direct WebSocket relay
-                    // These are CommServer keep-alive messages that should not be forwarded
-                    if (typeof msg.data === 'string' && (msg.data === 'ping' || msg.data === 'pong')) {
-                        return; // Don't forward ping/pong messages
-                    }
                     wsThis.send(msg.data);
                 });
                 wsThis.addEventListener('error', (e: any) => {

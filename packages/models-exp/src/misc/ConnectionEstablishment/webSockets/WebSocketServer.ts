@@ -128,8 +128,6 @@ class WebSocketServer {
      * @param ws
      */
     private async acceptConnection(ws: any): Promise<void> {
-        // In Node.js, ws from the server is a different type than browser WebSocket
-        // We need to cast it to any to bypass TypeScript checking
         const connection = new Connection(ws as any);
         connection.addPlugin(new PromisePlugin());
         MessageBus.send('log', `${connection.id}: Accepted WebSocket`);
