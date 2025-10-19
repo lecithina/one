@@ -78,8 +78,8 @@ export async function determineAccessibleHashes(
     const personIdAccessObjs = await getOnlyLatestReferencingObjsHashAndId(person, 'IdAccess');
 
     for (const accessObjHashes of personAccessObjs) {
-        // Filter Access objects if objectFilter is provided
-        if (!objectFilter || await objectFilter(accessObjHashes.hash, 'Access')) {
+        // Filter Access objects - only share if objectFilter explicitly allows
+        if (objectFilter && await objectFilter(accessObjHashes.hash, 'Access')) {
             await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
                 person: includeReasons ? person : undefined
             });
@@ -87,8 +87,8 @@ export async function determineAccessibleHashes(
     }
 
     for (const idAccessObjHashes of personIdAccessObjs) {
-        // Filter IdAccess objects if objectFilter is provided
-        if (!objectFilter || await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
+        // Filter IdAccess objects - only share if objectFilter explicitly allows
+        if (objectFilter && await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
             await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
                 person: includeReasons ? person : undefined
             });
@@ -117,8 +117,8 @@ export async function determineAccessibleHashes(
         const groupIdAccess = await getOnlyLatestReferencingObjsHashAndId(group.idHash, 'IdAccess');
 
         for (const accessObjHashes of groupAccess) {
-            // Filter Access objects if objectFilter is provided
-            if (!objectFilter || await objectFilter(accessObjHashes.hash, 'Access')) {
+            // Filter Access objects - only share if objectFilter explicitly allows
+            if (objectFilter && await objectFilter(accessObjHashes.hash, 'Access')) {
                 await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
                     groupName: includeReasons ? groupName : undefined
                 });
@@ -126,8 +126,8 @@ export async function determineAccessibleHashes(
         }
 
         for (const idAccessObjHashes of groupIdAccess) {
-            // Filter IdAccess objects if objectFilter is provided
-            if (!objectFilter || await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
+            // Filter IdAccess objects - only share if objectFilter explicitly allows
+            if (objectFilter && await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
                 await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
                     groupName: includeReasons ? groupName : undefined
                 });
