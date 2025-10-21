@@ -111,10 +111,11 @@ import {
 } from './storage-crypto.js';
 import {isSharedArrayBufferSupported} from '../../util/feature-detection.js';
 
-let DB: undefined | IDBDatabase;
-
-// "private" is always encrypted
-let encryptAllStorage = false;
+// Use globalThis to persist across module re-instantiations (especially in Web Workers with HMR)
+declare global {
+    var __ONE_CORE_STORAGE_DB__: IDBDatabase | undefined;
+    var __ONE_CORE_STORAGE_ENCRYPT_ALL__: boolean | undefined;
+}
 
 const indexedDbEvent = createEventSource<IndexedDBEvent>();
 
@@ -132,7 +133,7 @@ export const onIndexedDB = indexedDbEvent.consumer;
  * @returns {boolean}
  */
 export function shouldBeEncrypted(type: StorageDirTypes = STORAGE.OBJECTS): boolean {
-    return encryptAllStorage || type === STORAGE.PRIVATE;
+    return globalThis.__ONE_CORE_STORAGE_ENCRYPT_ALL__ || type === STORAGE.PRIVATE;
 }
 
 /**
@@ -145,11 +146,12 @@ export function shouldBeEncrypted(type: StorageDirTypes = STORAGE.OBJECTS): bool
  * @throws {Error} Throws an error if the database has not yet been initialized
  */
 export function getDbInstance(): IDBDatabase {
-    if (DB === undefined) {
+    const db = globalThis.__ONE_CORE_STORAGE_DB__;
+    if (db === undefined) {
         throw createError('SB-NO-INIT1');
     }
 
-    return DB;
+    return db;
 }
 
 /**
@@ -287,8 +289,9 @@ export function initStorage({
             throw createError('SB-INIT6');
         }
 
-        if (DB !== undefined) {
-            throw createError('SB-INIT2', {dbName: DB.name});
+        const existingDb = globalThis.__ONE_CORE_STORAGE_DB__;
+        if (existingDb !== undefined) {
+            throw createError('SB-INIT2', {dbName: existingDb.name});
         }
 
         setBaseDirOrName(name);
@@ -297,7 +300,7 @@ export function initStorage({
 
         // Note: Storage area "private" is always encrypted (browser), so we always have to set up and
         // load keys even if this is set to `false`.
-        encryptAllStorage = encryptStorage;
+        globalThis.__ONE_CORE_STORAGE_ENCRYPT_ALL__ = encryptStorage;
 
         // https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest
         const dbOpenRequest = indexedDB.open(dbName, 1);
@@ -396,7 +399,7 @@ export function initStorage({
             // Needs to be set for wipeStorage and initEncryption. At this point storage and
             // instance are already available so this is semantically correct - but if either of
             // those functions fail we must reset those values to undefined again.
-            DB = db;
+            globalThis.__ONE_CORE_STORAGE_DB__ = db;
 
             (wipeStorage ? wipeStorageFn() : Promise.resolve())
                 .then(() =>
@@ -421,7 +424,7 @@ export function initStorage({
                     // No indexedDbEvent fired for closing the DB, since this is caught and
                     // returned immediately as this function's promise resolution
                     db.close();
-                    DB = undefined;
+                    globalThis.__ONE_CORE_STORAGE_DB__ = undefined;
                     reject(err);
                 });
         };
@@ -449,8 +452,9 @@ export function initStorage({
  * @returns {undefined}
  */
 export function closeStorage(): void {
-    if (DB !== undefined) {
-        DB.close();
+    const db = globalThis.__ONE_CORE_STORAGE_DB__;
+    if (db !== undefined) {
+        db.close();
 
         indexedDbEvent.dispatch({
             code: 'CLOSE_NORMAL',
@@ -458,7 +462,7 @@ export function closeStorage(): void {
         });
     }
 
-    DB = undefined;
+    globalThis.__ONE_CORE_STORAGE_DB__ = undefined;
 }
 
 /**

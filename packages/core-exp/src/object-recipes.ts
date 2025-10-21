@@ -72,6 +72,10 @@ const recipes: Map<string, Recipe> = new Map();
  */
 const versionedObjects: Set<string> = new Set();
 
+// DEBUG: Export for debugging module instance isolation issues
+// @ts-ignore - intentionally exporting private for debugging
+export const DEBUG_versionedObjects = versionedObjects;
+
 /**
  * Key: A RecipeRule that has "inheritFrom" set to point to another rule
  * Value: The target rule after merging it with the source rule

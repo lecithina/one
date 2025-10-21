@@ -29,7 +29,6 @@
         "@OneObjectInterfaces.d.ts",
         "lib/**/*.d.ts",
         "lib/**/*.js",
-        "lib/**/*.js.map",
         "package.json"
     ],
     "mocha": {

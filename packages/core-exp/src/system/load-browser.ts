@@ -9,6 +9,8 @@
  * @module
  */
 
+console.log('[LOAD-BROWSER] Module executing...');
+
 import {setPlatformForCh} from './crypto-helpers.js';
 import {setPlatformForCs} from './crypto-scrypt.js';
 import {setPlatformForFf} from './fetch-file.js';
@@ -30,6 +32,8 @@ import * as SBDF from './browser/storage-base-delete-file.js';
 import * as SST from './browser/storage-streams.js';
 import * as WS from './browser/websocket.js';
 
+console.log('[LOAD-BROWSER] Setting platform modules...');
+
 setPlatformForCh(CH);
 setPlatformForCs(CS);
 setPlatformForFf(FF);
@@ -40,4 +44,9 @@ setPlatformForSbdf(SBDF);
 setPlatformForSst(SST);
 setPlatformForWs(WS);
 
+console.log('[LOAD-BROWSER] Calling setPlatformLoaded("browser")...');
 setPlatformLoaded('browser');
+console.log('[LOAD-BROWSER] Module loaded successfully');
+
+// Export to prevent tree-shaking by bundlers
+export const BROWSER_PLATFORM_LOADED = true;

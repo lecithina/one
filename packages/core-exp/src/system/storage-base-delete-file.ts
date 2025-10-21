@@ -20,10 +20,21 @@ import {ensurePlatformLoaded} from './platform.js';
 type SbdfBrowser = typeof import('./browser/storage-base-delete-file.js');
 type SbdfNode = typeof import('./nodejs/storage-base-delete-file.js');
 
-let SBDF: SbdfBrowser | SbdfNode;
+// Use globalThis to persist across module re-instantiations
+declare global {
+    var __ONE_CORE_STORAGE_SBDF__: SbdfBrowser | SbdfNode | undefined;
+}
+
+function getSBDF(): SbdfBrowser | SbdfNode {
+    const sbdf = globalThis.__ONE_CORE_STORAGE_SBDF__;
+    if (!sbdf) {
+        throw new Error('SBDF not initialized - platform not loaded');
+    }
+    return sbdf;
+}
 
 export function setPlatformForSbdf(exports: SbdfBrowser | SbdfNode): void {
-    SBDF = exports;
+    globalThis.__ONE_CORE_STORAGE_SBDF__ = exports;
 }
 
 /**
@@ -43,5 +54,5 @@ export function deleteFile(
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<void> {
     ensurePlatformLoaded();
-    return SBDF.deleteFile(filename, type);
+    return getSBDF().deleteFile(filename, type);
 }

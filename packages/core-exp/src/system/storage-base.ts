@@ -35,10 +35,21 @@ export type {IndexedDBEvent} from './browser/storage-base.js';
  */
 export const DEFAULT_STORAGE_LOCATION = 'OneDB';
 
-let SB: SbNode | SbBrowser;
+// Use globalThis to persist across module re-instantiations
+declare global {
+    var __ONE_CORE_STORAGE_SB__: SbNode | SbBrowser | undefined;
+}
+
+function getSB(): SbNode | SbBrowser {
+    const sb = globalThis.__ONE_CORE_STORAGE_SB__;
+    if (!sb) {
+        throw createError('SB-NO-INIT1');
+    }
+    return sb;
+}
 
 export function setPlatformForSb(exports: SbBrowser | SbNode): void {
-    SB = exports;
+    globalThis.__ONE_CORE_STORAGE_SB__ = exports;
 }
 
 /**
@@ -57,20 +68,20 @@ export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = {
     get addListener(): (cb: EventHandlerCb<IndexedDBEvent>) => () => void {
         ensurePlatformLoaded();
 
-        if ((SB as SbBrowser).onIndexedDB === undefined) {
+        if ((getSB() as SbBrowser).onIndexedDB === undefined) {
             throw createError('SB-ONIDXDB1');
         }
 
-        return (SB as SbBrowser).onIndexedDB.addListener;
+        return (getSB() as SbBrowser).onIndexedDB.addListener;
     },
     get removeListener(): (cb: EventHandlerCb<IndexedDBEvent>) => void {
         ensurePlatformLoaded();
 
-        if ((SB as SbBrowser).onIndexedDB === undefined) {
+        if ((getSB() as SbBrowser).onIndexedDB === undefined) {
             throw createError('SB-ONIDXDB1');
         }
 
-        return (SB as SbBrowser).onIndexedDB.removeListener;
+        return (getSB() as SbBrowser).onIndexedDB.removeListener;
     }
 };
 
@@ -112,18 +123,18 @@ export const onIndexedDB: OneEventSourceConsumer<IndexedDBEvent> = {
  */
 export async function initStorage(options: InitStorageOptions): Promise<void> {
     ensurePlatformLoaded();
-    return await SB.initStorage(options);
+    return await getSB().initStorage(options);
 }
 
 export function closeStorage(): void {
-    if (SB === undefined) {
+    if (globalThis.__ONE_CORE_STORAGE_SB__ === undefined) {
         // Storage is not even open yet
         return;
     }
 
     ensurePlatformLoaded();
 
-    return SB.closeStorage();
+    return getSB().closeStorage();
 }
 
 /**
@@ -136,7 +147,11 @@ export function closeStorage(): void {
  * other instances that were given the same directory in their instance options.
  * @type {string|undefined}
  */
-let BASE_NAME: undefined | string;
+
+// Use globalThis to persist across module re-instantiations (especially in Web Workers with HMR)
+declare global {
+    var __ONE_CORE_STORAGE_BASE_NAME__: string | undefined;
+}
 
 /**
  * Set the base DB name, but it can only be set once. Calling this function again with a
@@ -150,11 +165,12 @@ let BASE_NAME: undefined | string;
  * @returns {undefined}
  */
 export function setBaseDirOrName(name: string = DEFAULT_STORAGE_LOCATION): void {
-    if (BASE_NAME !== undefined && BASE_NAME !== name) {
-        throw createError('SB-SETDIR', {oldDir: BASE_NAME, newDir: name});
+    const currentName = globalThis.__ONE_CORE_STORAGE_BASE_NAME__;
+    if (currentName !== undefined && currentName !== name) {
+        throw createError('SB-SETDIR', {oldDir: currentName, newDir: name});
     }
 
-    BASE_NAME = name;
+    globalThis.__ONE_CORE_STORAGE_BASE_NAME__ = name;
 }
 
 /**
@@ -168,11 +184,12 @@ export function setBaseDirOrName(name: string = DEFAULT_STORAGE_LOCATION): void 
  * @returns {string}
  */
 export function getBaseDirOrName(): string {
-    if (BASE_NAME === undefined) {
+    const baseName = globalThis.__ONE_CORE_STORAGE_BASE_NAME__;
+    if (baseName === undefined) {
         throw createError('SB-NO-INIT1');
     }
 
-    return BASE_NAME;
+    return baseName;
 }
 
 /**
@@ -184,7 +201,7 @@ export function getBaseDirOrName(): string {
  */
 export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Promise<void> {
     ensurePlatformLoaded();
-    return SB.deleteStorage(instanceIdHash);
+    return getSB().deleteStorage(instanceIdHash);
 }
 
 /**
@@ -194,7 +211,7 @@ export async function deleteStorage(instanceIdHash: SHA256IdHash<Instance>): Pro
  */
 export async function doesStorageExist(instanceIdHash: SHA256IdHash<Instance>): Promise<boolean> {
     ensurePlatformLoaded();
-    return SB.doesStorageExist(instanceIdHash);
+    return getSB().doesStorageExist(instanceIdHash);
 }
 
 /**
@@ -213,7 +230,7 @@ export async function readUTF8TextFile(
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     ensurePlatformLoaded();
-    return SB.readUTF8TextFile(filename, type);
+    return getSB().readUTF8TextFile(filename, type);
 }
 
 /**
@@ -244,7 +261,7 @@ export async function readTextFileSection(
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<string> {
     ensurePlatformLoaded();
-    return SB.readTextFileSection(filename, offset, length, type);
+    return getSB().readTextFileSection(filename, offset, length, type);
 }
 
 /**
@@ -266,7 +283,7 @@ export async function writeUTF8TextFile(
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<FileCreationStatus> {
     ensurePlatformLoaded();
-    return SB.writeUTF8TextFile(contents, filename, type);
+    return getSB().writeUTF8TextFile(contents, filename, type);
 }
 
 /**
@@ -288,7 +305,7 @@ export async function writeUTF8SystemMapFile(
     type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     ensurePlatformLoaded();
-    return SB.writeUTF8SystemMapFile(contents, filename, type);
+    return getSB().writeUTF8SystemMapFile(contents, filename, type);
 }
 
 /**
@@ -311,7 +328,7 @@ export async function appendUTF8SystemMapFile(
     type: typeof STORAGE.RMAPS | typeof STORAGE.VHEADS
 ): Promise<FileCreationStatus> {
     ensurePlatformLoaded();
-    return SB.appendUTF8SystemMapFile(contents, filename, type);
+    return getSB().appendUTF8SystemMapFile(contents, filename, type);
 }
 
 /**
@@ -332,7 +349,7 @@ export async function appendUTF8SystemMapFile(
  */
 export async function readPrivateBinaryRaw(filename: string): Promise<ArrayBuffer> {
     ensurePlatformLoaded();
-    return SB.readPrivateBinaryRaw(filename);
+    return getSB().readPrivateBinaryRaw(filename);
 }
 
 /**
@@ -347,7 +364,7 @@ export async function writePrivateBinaryRaw(
     contents: ArrayBufferLike | Uint8Array
 ): Promise<void> {
     ensurePlatformLoaded();
-    return SB.writePrivateBinaryRaw(filename, contents);
+    return getSB().writePrivateBinaryRaw(filename, contents);
 }
 
 /**
@@ -363,7 +380,7 @@ export async function exists(
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<boolean> {
     ensurePlatformLoaded();
-    return SB.exists(filename, type);
+    return getSB().exists(filename, type);
 }
 
 /**
@@ -392,7 +409,7 @@ export async function fileSize(
     type: StorageDirTypes = STORAGE.OBJECTS
 ): Promise<number> {
     ensurePlatformLoaded();
-    return SB.fileSize(filename, type);
+    return getSB().fileSize(filename, type);
 }
 
 /**
@@ -402,7 +419,7 @@ export async function fileSize(
  */
 export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes> | SHA256IdHash>> {
     ensurePlatformLoaded();
-    return SB.listAllObjectHashes();
+    return getSB().listAllObjectHashes();
 }
 
 /**
@@ -412,7 +429,7 @@ export async function listAllObjectHashes(): Promise<Array<SHA256Hash<HashTypes>
  */
 export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
     ensurePlatformLoaded();
-    return SB.listAllIdHashes();
+    return getSB().listAllIdHashes();
 }
 
 /**
@@ -423,7 +440,7 @@ export async function listAllIdHashes(): Promise<SHA256IdHash[]> {
  */
 export async function listAllReverseMapNames(prefix?: string): Promise<string[]> {
     ensurePlatformLoaded();
-    return SB.listAllReverseMapNames(prefix);
+    return getSB().listAllReverseMapNames(prefix);
 }
 
 /**
@@ -439,7 +456,7 @@ export async function getFileType(
     hash: SHA256Hash<HashTypes> | SHA256IdHash
 ): Promise<string | 'BLOB'> {
     ensurePlatformLoaded();
-    return SB.getFileType(hash);
+    return getSB().getFileType(hash);
 }
 
 /**
@@ -454,5 +471,5 @@ export async function getFileType(
  */
 export async function changeStoragePassword(oldSecret: string, newSecret: string): Promise<void> {
     ensurePlatformLoaded();
-    return SB.changeStoragePassword(oldSecret, newSecret);
+    return getSB().changeStoragePassword(oldSecret, newSecret);
 }

@@ -16,10 +16,21 @@ import {ensurePlatformLoaded} from './platform.js';
 type CscrBrowser = typeof import('./browser/crypto-scrypt.js');
 type CscrNode = typeof import('./nodejs/crypto-scrypt.js');
 
-let CS: CscrBrowser | CscrNode;
+// Use globalThis to persist across module re-instantiations
+declare global {
+    var __ONE_CORE_CRYPTO_CS__: CscrBrowser | CscrNode | undefined;
+}
+
+function getCS(): CscrBrowser | CscrNode {
+    const cs = globalThis.__ONE_CORE_CRYPTO_CS__;
+    if (!cs) {
+        throw new Error('CS not initialized - platform not loaded');
+    }
+    return cs;
+}
 
 export function setPlatformForCs(exports: CscrBrowser | CscrNode): void {
-    CS = exports;
+    globalThis.__ONE_CORE_CRYPTO_CS__ = exports;
 }
 
 /**
@@ -41,7 +52,7 @@ export async function scrypt(
     dkLen: number = 32
 ): Promise<Uint8Array> {
     ensurePlatformLoaded();
-    return await CS.scrypt(getUint8Array(password), getUint8Array(salt), N, r, p, dkLen);
+    return await getCS().scrypt(getUint8Array(password), getUint8Array(salt), N, r, p, dkLen);
 }
 
 /**
@@ -57,5 +68,5 @@ export async function deriveBinaryKey(
     len = 32
 ): Promise<Uint8Array> {
     ensurePlatformLoaded();
-    return await CS.deriveBinaryKey(secret, getUint8Array(salt), len);
+    return await getCS().deriveBinaryKey(secret, getUint8Array(salt), len);
 }
