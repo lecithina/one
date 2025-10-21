@@ -18,15 +18,20 @@ import type {AnyObject} from '../../util/object.js';
 import {wait} from '../../util/promise.js';
 import {stringify} from '../../util/sorted-stringify.js';
 
-// Detect if we're in a Web Worker (no localStorage available)
-const isWebWorker = typeof localStorage === 'undefined';
-
 // IndexedDB configuration for Web Workers
 const DB_NAME = 'one-core-settings-store';
 const STORE_NAME = 'settings';
 const DB_VERSION = 1;
 
 let db: IDBDatabase | null = null;
+
+/**
+ * Detect if we're in a Web Worker (no localStorage available)
+ * Must be a function to avoid checking before platform is loaded
+ */
+function isWebWorker(): boolean {
+    return typeof localStorage === 'undefined';
+}
 
 /**
  * Initialize IndexedDB (for Web Workers only)
@@ -64,7 +69,7 @@ async function initDB(): Promise<IDBDatabase> {
 export const SettingsStore: SettingStoreApi = {
     // This is async because the node.js API is asynchronous
     getItem: async (key: string) => {
-        if (isWebWorker) {
+        if (isWebWorker()) {
             // Web Worker: use IndexedDB
             const database = await initDB();
             return new Promise((resolve, reject) => {
@@ -97,7 +102,7 @@ export const SettingsStore: SettingStoreApi = {
     // guarantee about the value having been written to disk, so we give it a minimum amount
     // of time to be somewhat more sure (of course we cannot check from Javascript).
     setItem: async (key: string, value: string | AnyObject) => {
-        if (isWebWorker) {
+        if (isWebWorker()) {
             // Web Worker: use IndexedDB
             const database = await initDB();
             return new Promise<void>((resolve, reject) => {
@@ -121,7 +126,7 @@ export const SettingsStore: SettingStoreApi = {
     // guarantee about the value having been written to disk, so we give it a minimum amount
     // of time to be somewhat more sure (of course we cannot check from Javascript).
     removeItem: async (key: string) => {
-        if (isWebWorker) {
+        if (isWebWorker()) {
             // Web Worker: use IndexedDB
             const database = await initDB();
             return new Promise<void>((resolve, reject) => {
@@ -145,7 +150,7 @@ export const SettingsStore: SettingStoreApi = {
     // guarantee about the value having been written to disk, so we give it a minimum amount
     // of time to be somewhat more sure (of course we cannot check from Javascript).
     clear: async (): Promise<void> => {
-        if (isWebWorker) {
+        if (isWebWorker()) {
             // Web Worker: use IndexedDB
             const database = await initDB();
             return new Promise<void>((resolve, reject) => {
