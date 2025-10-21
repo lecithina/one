@@ -3,7 +3,6 @@ EXTERNAL/
 test/
 src/
 doc/
-scripts/
 .github/
 .git/
 *.tgz
