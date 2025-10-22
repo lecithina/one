@@ -74,6 +74,50 @@ export default class LeuteApi implements LeuteApiType {
     }
 
     /**
+     * Set the name of a person by creating or updating a PersonName description in their profile.
+     * @param personId - The person to set the name for.
+     * @param name - The name to set.
+     * @throws If the name is empty or the person is not found.
+     */
+    public async setPersonName(personId: SHA256IdHash<Person>, name: string): Promise<void> {
+        if (!name || name.trim().length === 0) {
+            throw new Error('Name cannot be empty');
+        }
+
+        const someone = await this.models.getLeuteModel().getSomeone(personId);
+        if (someone === undefined) {
+            throw new Error('Person not found');
+        }
+
+        // Get or create main profile
+        let profile = await someone.mainProfile();
+        if (!profile) {
+            profile = await ProfileModel.constructWithNewProfile(personId, personId, 'default');
+        }
+
+        // Create PersonName description
+        const personName = {
+            $type$: 'PersonName' as const,
+            name: name.trim()
+        };
+
+        // Remove existing PersonName if present
+        if (profile.personDescriptions) {
+            profile.personDescriptions = profile.personDescriptions.filter(
+                (desc: any) => desc.$type$ !== 'PersonName'
+            );
+        } else {
+            profile.personDescriptions = [];
+        }
+
+        // Add new PersonName
+        profile.personDescriptions.push(personName);
+
+        // Save profile
+        await profile.saveAndLoad();
+    }
+
+    /**
      * Get the pictures of a person.
      * @param personId - The person to get the pictures of.
      * @returns The pictures of the person.
