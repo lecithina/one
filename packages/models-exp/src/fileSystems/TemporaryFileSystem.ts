@@ -247,9 +247,12 @@ export default class TemporaryFileSystem implements IFileSystem {
             return await searchFileSystem.fileSystem.readDir(searchFileSystem.relativePath);
         }
 
-        return {
-            children: []
-        };
+        // Directory does not exist - throw ENOENT error
+        // This prevents Windows from treating non-existent paths as empty directories
+        throw createError('FSE-ENOENT', {
+            message: FS_ERRORS['FSE-ENOENT'].message,
+            path: checkPath
+        });
     }
 
     /**
@@ -274,7 +277,12 @@ export default class TemporaryFileSystem implements IFileSystem {
             return await searchFileSystem.fileSystem.stat(searchFileSystem.relativePath);
         }
 
-        return {mode: 0o0120000, size: 0};
+        // File/directory does not exist - throw error like other filesystems
+        // Returning a symlink mode causes Windows ProjFS to create phantom placeholders!
+        throw createError('FSE-ENOENT', {
+            message: FS_ERRORS['FSE-ENOENT'].message,
+            path: checkPath
+        });
     }
 
     /**
@@ -499,6 +507,7 @@ export default class TemporaryFileSystem implements IFileSystem {
     }
 
     public isRootPath(checkPath: string): boolean {
-        return !Array.from(this.fstab.keys()).some(storagePath => checkPath.includes(storagePath));
+        // Only the exact path "/" is root - not paths like "/git.exe" that don't match mount points
+        return checkPath === '/';
     }
 }
