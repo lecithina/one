@@ -229,9 +229,38 @@ export default class TypesFileSystem implements IFileSystem {
      */
     async stat(path: string): Promise<FileDescription> {
         const parsedPath = this.parsePath(path);
-        if (parsedPath.isRoot || parsedPath.suffix === '/' || parsedPath.suffix === '') {
+
+        // Root directory
+        if (parsedPath.isRoot) {
             return {mode: this.rootMode, size: 0};
         }
+
+        // Type directory (e.g., /Person, /Recipe) - verify the type exists
+        if (!parsedPath.hash && (parsedPath.suffix === '/' || parsedPath.suffix === '')) {
+            // Check if this type actually exists
+            const allHashes = await listAllObjectHashes();
+            for (const hash of allHashes) {
+                const type = await getFileType(hash);
+                if (type === parsedPath.type) {
+                    return {mode: this.rootMode, size: 0};
+                }
+            }
+            // Type doesn't exist - throw ENOENT to prevent phantom placeholders
+            throw createError('FSE-ENOENT', {message: FS_ERRORS['FSE-ENOENT'].message, path: path});
+        }
+
+        // Hash directory (e.g., /Person/abc123...)
+        if (parsedPath.hash && (parsedPath.suffix === '/' || parsedPath.suffix === '' || parsedPath.suffix === null)) {
+            // Verify the hash exists
+            try {
+                await getObject(parsedPath.hash as SHA256Hash);
+                return {mode: this.rootMode, size: 0};
+            } catch {
+                throw createError('FSE-ENOENT', {message: FS_ERRORS['FSE-ENOENT'].message, path: path});
+            }
+        }
+
+        // File inside hash directory
         if (
             parsedPath.suffix === '/raw.txt' ||
             parsedPath.suffix === '/pretty.html' ||
@@ -246,6 +275,7 @@ export default class TypesFileSystem implements IFileSystem {
         if (parsedPath.suffix === '/moduleHash.txt') {
             return {mode: 0o0120000, size: 0};
         }
+
         throw createError('FSE-ENOENT', {message: FS_ERRORS['FSE-ENOENT'].message, path: path});
     }
 

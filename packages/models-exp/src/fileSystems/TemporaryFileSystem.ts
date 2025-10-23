@@ -401,8 +401,12 @@ export default class TemporaryFileSystem implements IFileSystem {
     }
 
     /**
+     * Returns the root directory contents by extracting all first-level
+     * mount points from the fstab.
      *
-     * @returns {Promise<void>}
+     * NOTE: This method ensures no duplicate entries are returned.
+     * If duplicates appear in Windows Explorer, it's likely due to
+     * metadata inconsistency between enumeration and GetPlaceholderInfo callbacks.
      */
     public getRootDirContents(): FileSystemDirectory {
         const rootChildren = [];

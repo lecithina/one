@@ -230,9 +230,24 @@ export default class ObjectsFileSystem implements IFileSystem {
      */
     async stat(path: string): Promise<FileDescription> {
         const parsedPath = this.parsePath(path);
-        if (parsedPath.isRoot || parsedPath.suffix === '/' || parsedPath.suffix === '') {
+
+        // Root directory
+        if (parsedPath.isRoot) {
             return {mode: this.rootMode, size: 0};
         }
+
+        // Hash directory (e.g., /abc123...) - verify the hash exists
+        if (parsedPath.hash && (parsedPath.suffix === '/' || parsedPath.suffix === '' || parsedPath.suffix === null)) {
+            try {
+                await getObject(parsedPath.hash as SHA256Hash);
+                return {mode: this.rootMode, size: 0};
+            } catch {
+                // Hash doesn't exist - throw ENOENT to prevent phantom placeholders
+                throw createError('FSE-ENOENT', {message: FS_ERRORS['FSE-ENOENT'].message, path: path});
+            }
+        }
+
+        // Files inside hash directory
         if (
             parsedPath.suffix === '/raw.txt' ||
             parsedPath.suffix === '/pretty.html' ||
@@ -244,9 +259,19 @@ export default class ObjectsFileSystem implements IFileSystem {
                 return {mode: 0o0100444, size: file.content.byteLength};
             }
         }
+
+        // Module hash symlink - verify parent hash exists before returning symlink mode
         if (parsedPath.suffix === '/moduleHash.txt') {
-            return {mode: 0o0120000, size: 0};
+            if (parsedPath.hash) {
+                try {
+                    await getObject(parsedPath.hash as SHA256Hash);
+                    return {mode: 0o0120000, size: 0};
+                } catch {
+                    throw createError('FSE-ENOENT', {message: FS_ERRORS['FSE-ENOENT'].message, path: path});
+                }
+            }
         }
+
         throw createError('FSE-ENOENT', {message: FS_ERRORS['FSE-ENOENT'].message, path: path});
     }
 
