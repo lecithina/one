@@ -8,6 +8,8 @@ import {ensureHash, ensureIdHash} from '@refinio/one.core/lib/util/type-checks.j
 import {objectEvents} from '../misc/ObjectEventDispatcher.js';
 import {OEvent} from '../misc/OEvent.js';
 import type {
+    Group,
+    HashGroup,
     IdAccess,
     OneObjectTypes,
     OneObjectTypeNames,
@@ -403,6 +405,66 @@ export default class ChannelManager {
         }
 
         return channelInfoIdHash;
+    }
+
+    /**
+     * Create a new channel with Group-based access for participants.
+     *
+     * This method:
+     * 1. Creates the channel
+     * 2. Creates a Group with the given participants
+     * 3. Grants the Group access to the channel
+     *
+     * @param channelId - Channel identifier
+     * @param channelName - Name for the Group (defaults to channelId)
+     * @param participants - Array of Person IDs to include in the Group
+     * @param owner - Channel owner (defaults to default owner)
+     * @returns Object containing channelInfoIdHash and groupIdHash
+     */
+    public async createChannelWithGroup(
+        channelId: string,
+        channelName: string | undefined,
+        participants: SHA256IdHash<Person>[],
+        owner?: SHA256IdHash<Person> | null
+    ): Promise<{
+        channelInfoIdHash: SHA256IdHash<ChannelInfo>;
+        groupIdHash: SHA256IdHash<Group>;
+        hashGroupIdHash: SHA256IdHash<HashGroup<Person>>;
+    }> {
+        // 1. Create the channel
+        const channelInfoIdHash = await this.createChannel(channelId, owner);
+
+        // 2. Create HashGroup with participants
+        const hashGroup: HashGroup<Person> = {
+            $type$: 'HashGroup',
+            members: participants
+        };
+        const hashGroupResult = await storeVersionedObject(hashGroup);
+
+        // 3. Create Group referencing the HashGroup
+        const group: Group = {
+            $type$: 'Group',
+            name: channelName || channelId,
+            hashGroup: hashGroupResult.idHash
+        };
+        const groupResult = await storeVersionedObject(group);
+
+        // 4. Grant Group access to the channel
+        const {createAccess, SET_ACCESS_MODE} = await import('@refinio/one.core/lib/access.js');
+        await createAccess([{
+            id: channelInfoIdHash,
+            person: [],
+            group: [groupResult.idHash],
+            mode: SET_ACCESS_MODE.ADD
+        }]);
+
+        MessageBus.send('log', `Created channel '${channelId}' with Group '${channelName || channelId}' (${participants.length} participants)`);
+
+        return {
+            channelInfoIdHash,
+            groupIdHash: groupResult.idHash,
+            hashGroupIdHash: hashGroupResult.idHash
+        };
     }
 
     /**
