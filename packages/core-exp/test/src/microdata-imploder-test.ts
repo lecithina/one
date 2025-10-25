@@ -188,11 +188,19 @@ receptive fields are required.</p>
                 }
             ]
         }),
-        await storeVersionedObject({
-            $type$: 'Group',
-            name: 'TestGroup',
-            person: [person1.idHash]
-        }),
+        await (async () => {
+            // Create HashGroup first
+            const hashGroup = await storeVersionedObject({
+                $type$: 'HashGroup',
+                members: [person1.idHash]
+            });
+            // Then create Group referencing HashGroup
+            return await storeVersionedObject({
+                $type$: 'Group',
+                name: 'TestGroup',
+                hashGroup: hashGroup.idHash
+            });
+        })(),
         await storeUnversionedObject({
             $type$: 'OneTest$UnversionedReferenceTest',
             ref: person1.hash,

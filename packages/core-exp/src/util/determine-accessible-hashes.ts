@@ -2,6 +2,7 @@ import {createError} from '../errors.js';
 import type {SHA256Hash, SHA256IdHash} from './type-checks.js';
 import type {
     Access,
+    Group,
     IdAccess,
     OneUnversionedObjectTypeNames,
     OneUnversionedObjectTypes,
@@ -120,7 +121,8 @@ export async function determineAccessibleHashes(
     // Determine access objs
     // Determine id access objs
     for (const group of allowedGroups) {
-        const groupName = (await getIdObject(group.idHash)).name;
+        const groupObj = await getIdObject(group.idHash);
+        const groupName = (groupObj as Group).name;
         const groupAccess = await getOnlyLatestReferencingObjsHashAndId(group.idHash, 'Access');
         const groupIdAccess = await getOnlyLatestReferencingObjsHashAndId(group.idHash, 'IdAccess');
 

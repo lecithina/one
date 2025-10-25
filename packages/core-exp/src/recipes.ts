@@ -677,7 +677,7 @@ export interface Chum {
  * @property {SHA256IdHash[]} members
  *
  */
-export interface HashGroup<T> {
+export interface HashGroup<T extends OneVersionedObjectTypes | OneIdObjectTypes = Person> {
     $type$: 'HashGroup';
     members: Array<SHA256IdHash<T>>;
 }
