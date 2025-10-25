@@ -343,6 +343,7 @@ declare module '@OneObjectInterfaces' {
         Access: Pick<Access, '$type$' | 'object'>;
         Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
         Group: Pick<Group, '$type$' | 'name'>;
+        HashGroup: Pick<HashGroup<any>, '$type$'>;
         IdAccess: Pick<IdAccess, '$type$' | 'id'>;
         Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
         Person: PersonId;
@@ -377,6 +378,7 @@ declare module '@OneObjectInterfaces' {
         Access: Access;
         Chum: Chum;
         Group: Group;
+        HashGroup: HashGroup<any>;
         IdAccess: IdAccess;
         Instance: Instance;
         Person: Person;
@@ -647,7 +649,42 @@ export interface Chum {
 }
 
 /**
+ * Content-addressed group of members. HashGroup identity = hash(members).
+ * Immutable and reusable across different named Groups.
+ *
+ * ### Example
+ *
+ * Javascript representation:
+ *
+ * ```javascript
+ * const obj = {
+ *     $type$: 'HashGroup',
+ *     members: [Person1-idHash, Person2-idHash]
+ * };
+ * ```
+ *
+ * HTML microdata representation:
+ *
+ * ```html
+ * <span itemprop="item" itemscope itemtype="//refin.io/HashGroup">
+ *   <span itemprop="members">${Person1-ID-hash}</span>
+ *   <span itemprop="members">${Person2-ID-hash}</span>
+ * </span>
+ * ```
+ * @global
+ * @typedef {object} HashGroup
+ * @property {'HashGroup'} $type$ - Fixed string 'HashGroup'
+ * @property {SHA256IdHash[]} members
+ *
+ */
+export interface HashGroup<T> {
+    $type$: 'HashGroup';
+    members: Array<SHA256IdHash<T>>;
+}
+
+/**
  * {@link Access|Access} objects link to `Group` objects to grant access rights.
+ * Group is a named reference to a HashGroup, versioned by name.
  *
  * ### Example
  *
@@ -657,7 +694,7 @@ export interface Chum {
  * const obj = {
  *     $type$: 'Group',
  *     name: name,
- *     person: [Person1-idHash, Person2-idHash]
+ *     hashGroup: HashGroup-idHash
  * };
  * ```
  *
@@ -666,21 +703,20 @@ export interface Chum {
  * ```html
  * <span itemprop="item" itemscope itemtype="//refin.io/Group">
  *   <span itemprop="name">${name}</span>
- *   <span itemprop="person">${Person1-ID-hash}</span>
- *   <span itemprop="person">${Person2-ID-hash}</span>
+ *   <span itemprop="hashGroup">${HashGroup-ID-hash}</span>
  * </span>
  * ```
  * @global
  * @typedef {object} Group
  * @property {'Group'} $type$ - Fixed string 'Group'
  * @property {string} name
- * @property {SHA256IdHash[]} person
+ * @property {SHA256IdHash} hashGroup
  *
  */
 export interface Group {
     $type$: 'Group';
     name: string;
-    person: Array<SHA256IdHash<Person>>;
+    hashGroup: SHA256IdHash<HashGroup<Person>>;
 }
 
 /**
