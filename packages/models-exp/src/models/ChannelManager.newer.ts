@@ -1958,11 +1958,13 @@ export default class ChannelManager {
                 const groupPersons = await Promise.all(
                     accessObject.group.map(async groupId => {
                         const groupObject = await getObjectByIdHash(groupId);
-                        return groupObject.obj.person;
+                        // Resolve HashGroup to get members
+                        const hashGroupObject = await getObjectByIdHash(groupObject.obj.hashGroup);
+                        return hashGroupObject.obj.members;
                     })
                 );
                 allSharedPersons = allSharedPersons.concat(
-                    groupPersons.reduce((acc, val) => acc.concat(val), [])
+                    groupPersons.reduce((acc: any, val: any) => acc.concat(val), [])
                 );
             }
 

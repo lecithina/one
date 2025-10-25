@@ -6,6 +6,7 @@ import {expect} from 'chai';
 
 import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
 import {
+    getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject
 } from '@refinio/one.core/lib/storage-versioned-objects.js';
@@ -61,7 +62,9 @@ describe('AccessRights model test', () => {
         });
         await accessModel.addPersonToAccessGroup('partners', newPerson.idHash);
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
-        expect(partnerGroup.obj.person[0]).to.be.equal(newPerson.idHash);
+        // Resolve HashGroup to get members
+        const hashGroup = await getObjectByIdHash(partnerGroup.obj.hashGroup);
+        expect(hashGroup.obj.members[0]).to.be.equal(newPerson.idHash);
     });
 
     it('should add an existing person to an access group', async () => {
@@ -71,14 +74,18 @@ describe('AccessRights model test', () => {
         });
         await accessModel.addPersonToAccessGroup('partners', newPerson.idHash);
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
-        expect(partnerGroup.obj.person.length).to.be.equal(1);
+        // Resolve HashGroup to get members
+        const hashGroup = await getObjectByIdHash(partnerGroup.obj.hashGroup);
+        expect(hashGroup.obj.members.length).to.be.equal(1);
     });
 
     it('should delete a person from an access group', async () => {
         const person = await getObjectByIdObj({$type$: 'Person', email: 'foo@refinio.net'});
         await accessModel.removePersonFromAccessGroup('partners', person.idHash);
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
-        expect(partnerGroup.obj.person).to.have.length(0);
+        // Resolve HashGroup to get members
+        const hashGroup = await getObjectByIdHash(partnerGroup.obj.hashGroup);
+        expect(hashGroup.obj.members).to.have.length(0);
     });
 
     it('should delete a fake person from an access group', async () => {
@@ -88,7 +95,9 @@ describe('AccessRights model test', () => {
         });
         await accessModel.removePersonFromAccessGroup('partners', newPerson.idHash);
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
-        expect(partnerGroup.obj.person).to.have.length(0);
+        // Resolve HashGroup to get members
+        const hashGroup = await getObjectByIdHash(partnerGroup.obj.hashGroup);
+        expect(hashGroup.obj.members).to.have.length(0);
     });
 
     it('should list persons for an access group', async () => {
