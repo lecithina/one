@@ -1119,7 +1119,11 @@ export default class LeuteModel extends Model {
 
         const group = await GroupModel.constructWithNewGroup(name);
         if (!this.leute.group.includes(group.groupIdHash)) {
-            this.leute.group.push(group.groupIdHash);
+            // Create new Leute object with updated group array
+            this.leute = {
+                ...this.leute,
+                group: [...this.leute.group, group.groupIdHash]
+            };
             await this.saveAndLoad();
         }
         return group;
