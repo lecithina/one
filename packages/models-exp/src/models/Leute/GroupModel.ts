@@ -1,4 +1,4 @@
-import type {BLOB, Group, Person} from '@refinio/one.core/lib/recipes.js';
+import type {BLOB, Group, HashGroup, Person} from '@refinio/one.core/lib/recipes.js';
 import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
 import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {
@@ -120,10 +120,16 @@ export default class GroupModel extends Model {
      * @param groupName
      */
     public static async constructFromLatestProfileVersionByGroupName(groupName: string) {
+        // Create empty HashGroup to calculate Group idHash
+        const emptyHashGroupIdHash = await calculateIdHashOfObj({
+            $type$: 'HashGroup',
+            members: []
+        });
+
         const groupIdHash = await calculateIdHashOfObj({
             $type$: 'Group',
             name: groupName,
-            person: []
+            hashGroup: emptyHashGroupIdHash
         });
         const profileIdHash = await calculateIdHashOfObj({
             $type$: 'GroupProfile',
@@ -144,11 +150,18 @@ export default class GroupModel extends Model {
      * @returns The latest version of the group or an empty group.
      */
     public static async constructWithNewGroup(groupName?: string): Promise<GroupModel> {
+        // Create empty HashGroup
+        const emptyHashGroup: HashGroup<Person> = {
+            $type$: 'HashGroup',
+            members: []
+        };
+        const hashGroupResult = await storeVersionedObject(emptyHashGroup);
+
         // Create a new group object if it does not yet exist. If it exists, skip.
         const newGroup: Group = {
             $type$: 'Group',
             name: groupName || (await createRandomString(32)),
-            person: []
+            hashGroup: hashGroupResult.idHash
         };
 
         let groupResult;
@@ -291,27 +304,39 @@ export default class GroupModel extends Model {
             picture: blobHash
         });
 
+        // Create new HashGroup with updated members
+        const newHashGroup: HashGroup<Person> = {
+            $type$: 'HashGroup',
+            members: this.persons
+        };
+        const hashGroupResult = await storeVersionedObject(newHashGroup);
+
+        // Update Group to reference new HashGroup
         const groupResult = await storeVersionedObject({
             $type$: 'Group',
             $versionHash$: (this.group as any).$versionHash$,
             name: this.internalGroupName,
-            person: this.persons
+            hashGroup: hashGroupResult.idHash
         });
+
+        // Get old members from old HashGroup for comparison
+        const oldHashGroup = await getObjectByIdHash(this.group.hashGroup);
+        const oldMembers = oldHashGroup.obj.members;
 
         // ensure new list does not have duplicates
         this.persons = this.persons.filter((personId, i) => this.persons.indexOf(personId) === i);
         // combine old and new list to loop everyone and determine changes
-        const all = this.persons.concat(this.group.person.filter(id => !this.persons.includes(id)));
+        const all = this.persons.concat(oldMembers.filter(id => !this.persons.includes(id)));
 
         let added: SHA256IdHash<Person>[] | undefined = undefined;
         let removed: SHA256IdHash<Person>[] | undefined = undefined;
         for (const personId of all) {
-            if (!this.persons.includes(personId) && this.group.person.includes(personId)) {
+            if (!this.persons.includes(personId) && oldMembers.includes(personId)) {
                 if (!removed) {
                     removed = [];
                 }
                 removed.push(personId);
-            } else if (this.persons.includes(personId) && !this.group.person.includes(personId)) {
+            } else if (this.persons.includes(personId) && !oldMembers.includes(personId)) {
                 if (!added) {
                     added = [];
                 }
@@ -348,8 +373,12 @@ export default class GroupModel extends Model {
             profile.picture === DUMMY_BLOB_HASH
                 ? undefined
                 : await readBlobAsArrayBuffer(profile.picture);
-        // this needs to be a copy, to keep original list in group
-        this.persons = [...group.person];
+
+        // Resolve HashGroup to get members
+        const hashGroup = await getObjectByIdHash(group.hashGroup);
+        // this needs to be a copy, to keep original list in hashGroup
+        this.persons = [...hashGroup.obj.members];
+
         this.profile = profile;
         this.group = group;
         this.pLoadedVersion = version;
