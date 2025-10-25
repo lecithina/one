@@ -95,8 +95,16 @@ export async function determineAccessibleHashes(
         }
     }
 
-    // Determine groups
-    const groupsContainingPerson = await getOnlyLatestReferencingObjsHashAndId(person, 'Group');
+    // Determine groups (two-step: Person → HashGroup → Group)
+    // 1. Find HashGroups containing this Person
+    const hashGroupsContainingPerson = await getOnlyLatestReferencingObjsHashAndId(person, 'HashGroup');
+
+    // 2. For each HashGroup, find Groups that reference it
+    const groupsContainingPerson: {idHash: any; hash: any}[] = [];
+    for (const hashGroup of hashGroupsContainingPerson) {
+        const groupsRefThis = await getOnlyLatestReferencingObjsHashAndId(hashGroup.idHash, 'Group');
+        groupsContainingPerson.push(...groupsRefThis);
+    }
 
     // Filter groups if objectFilter is provided
     const allowedGroups: typeof groupsContainingPerson = [];
