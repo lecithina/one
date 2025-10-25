@@ -1266,6 +1266,25 @@ export const CORE_RECIPES: readonly Recipe[] = [
 
     {
         $type$: 'Recipe',
+        name: 'HashGroup',
+        rule: [
+            {
+                // Members array is the ID - any change creates a new HashGroup
+                itemprop: 'members',
+                isId: true,
+                itemtype: {
+                    type: 'array',
+                    item: {
+                        type: 'referenceToId',
+                        allowedTypes: new Set(['Person', '*'])
+                    }
+                }
+            }
+        ]
+    },
+
+    {
+        $type$: 'Recipe',
         name: 'Group',
         rule: [
             {
@@ -1274,13 +1293,10 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 isId: true
             },
             {
-                itemprop: 'person',
+                itemprop: 'hashGroup',
                 itemtype: {
-                    type: 'bag',
-                    item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['Person'])
-                    }
+                    type: 'referenceToId',
+                    allowedTypes: new Set(['HashGroup'])
                 }
             }
         ]
