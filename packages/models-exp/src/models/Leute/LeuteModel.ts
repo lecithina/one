@@ -361,7 +361,10 @@ export default class LeuteModel extends Model {
 
         const others = new Set(this.leute.other);
         others.add(other);
-        this.leute.other = [...others];
+        // Use structuredClone to create a deep copy that's not frozen
+        const updatedLeute = structuredClone(this.leute);
+        updatedLeute.other = [...others];
+        this.leute = updatedLeute as Leute;
         await this.saveAndLoad();
     }
 
@@ -1120,10 +1123,10 @@ export default class LeuteModel extends Model {
         const group = await GroupModel.constructWithNewGroup(name);
         if (!this.leute.group.includes(group.groupIdHash)) {
             // Create new Leute object with updated group array
-            this.leute = {
-                ...this.leute,
-                group: [...this.leute.group, group.groupIdHash]
-            };
+            // Use structuredClone to create a deep copy that's not frozen
+            const updatedLeute = structuredClone(this.leute);
+            updatedLeute.group.push(group.groupIdHash);
+            this.leute = updatedLeute as Leute;
             await this.saveAndLoad();
         }
         return group;
