@@ -73,6 +73,7 @@ export interface ChumImporterOptions {
     onBlobSaved: (hash: SHA256Hash<BLOB>) => void;
     onClobSaved: (hash: SHA256Hash<CLOB>) => void;
     onError: (err: ErrorWithCode) => void;
+    importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 }
 
 const MessageBus = createMessageBus('chum-importer');
@@ -115,7 +116,7 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
 
     // #### Exporter client ####
 
-    const exporterClient = new ExporterClient(ws);
+    const exporterClient = new ExporterClient(ws, options.importFilter);
     exporterClient.onBlobStored = options.onBlobSaved;
     exporterClient.onClobStored = options.onClobSaved;
     exporterClient.onIdObjectStored = options.onIdObjectSaved;
@@ -491,14 +492,25 @@ async function assertChildrenOfIdObjInList(
 async function waitForRemoteExporterAndCheckProtocolVersions(
     client: ExporterClient
 ): Promise<void> {
+    console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Waiting for remote exporter to register services...`);
+
     // Retries until the remote exporter registered its services
-    const remoteVersion = await retry(() => client.getProtocolVersion(), {
+    const remoteVersion = await retry(() => {
+        console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Attempting getProtocolVersion()...`);
+        return client.getProtocolVersion();
+    }, {
         delay: 300,
         retries: 15,
-        shouldRetry: err => err.cause?.code === UNKNOWN_SERVICE
+        shouldRetry: err => {
+            console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, getProtocolVersion() failed:`, err.cause?.code || err.message);
+            return err.cause?.code === UNKNOWN_SERVICE;
+        }
     });
 
+    console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Got protocol version: ${remoteVersion}`);
+
     if (remoteVersion !== PROTOCOL_VERSION) {
+        console.error(`🚨 [waitForRemoteExporter] connId=${client.connId}, PROTOCOL MISMATCH! local=${PROTOCOL_VERSION}, remote=${remoteVersion}`);
         MessageBus.send(
             'alert',
             `[${client.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
@@ -510,4 +522,6 @@ async function waitForRemoteExporterAndCheckProtocolVersions(
             remote: remoteVersion
         });
     }
+
+    console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Protocol versions match, proceeding with sync`);
 }

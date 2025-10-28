@@ -79,8 +79,8 @@ export async function determineAccessibleHashes(
     const personIdAccessObjs = await getOnlyLatestReferencingObjsHashAndId(person, 'IdAccess');
 
     for (const accessObjHashes of personAccessObjs) {
-        // Filter Access objects if objectFilter is provided
-        if (!objectFilter || await objectFilter(accessObjHashes.hash, 'Access')) {
+        // Filter Access objects - without objectFilter, Access is NOT shared (security default)
+        if (objectFilter && await objectFilter(accessObjHashes.hash, 'Access')) {
             await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
                 person: includeReasons ? person : undefined
             });
@@ -88,8 +88,8 @@ export async function determineAccessibleHashes(
     }
 
     for (const idAccessObjHashes of personIdAccessObjs) {
-        // Filter IdAccess objects if objectFilter is provided
-        if (!objectFilter || await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
+        // Filter IdAccess objects - without objectFilter, IdAccess is NOT shared (security default)
+        if (objectFilter && await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
             await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
                 person: includeReasons ? person : undefined
             });
@@ -99,23 +99,54 @@ export async function determineAccessibleHashes(
     // Determine groups (two-step: Person → HashGroup → Group)
     // 1. Find HashGroups containing this Person
     const hashGroupsContainingPerson = await getOnlyLatestReferencingObjsHashAndId(person, 'HashGroup');
+    console.log(`🔍 [determineAccessibleHashes] Found ${hashGroupsContainingPerson.length} HashGroups for person ${person.substring(0, 8)}`);
 
     // 2. For each HashGroup, find Groups that reference it
     const groupsContainingPerson: {idHash: any; hash: any}[] = [];
     for (const hashGroup of hashGroupsContainingPerson) {
         const groupsRefThis = await getOnlyLatestReferencingObjsHashAndId(hashGroup.idHash, 'Group');
+        console.log(`🔍 [determineAccessibleHashes] HashGroup ${hashGroup.idHash.substring(0, 8)} has ${groupsRefThis.length} Groups`);
         groupsContainingPerson.push(...groupsRefThis);
     }
+    console.log(`🔍 [determineAccessibleHashes] Total ${groupsContainingPerson.length} Groups containing person, objectFilter=${!!objectFilter}`);
 
     // Filter groups if objectFilter is provided
+    // Without objectFilter, Groups are NOT shared (security default)
     const allowedGroups: typeof groupsContainingPerson = [];
 
     if (objectFilter) {
         for (const group of groupsContainingPerson) {
-            if (await objectFilter(group.idHash, 'Group')) {
+            console.log(`🔍 [determineAccessibleHashes] Calling objectFilter for Group ${group.idHash.substring(0, 8)}`);
+            const allowed = await objectFilter(group.idHash, 'Group');
+            console.log(`🔍 [determineAccessibleHashes] objectFilter returned ${allowed} for Group ${group.idHash.substring(0, 8)}`);
+            if (allowed) {
                 allowedGroups.push(group);
             }
         }
+    }
+    console.log(`🔍 [determineAccessibleHashes] ${allowedGroups.length} Groups passed objectFilter`);
+
+    // Add allowed Groups themselves to accessible objects
+    for (const group of allowedGroups) {
+        const groupObj = await getIdObject(group.idHash);
+        const groupName = (groupObj as Group).name;
+
+        const accessibleGroup: AccessibleVersionedObject = {
+            type: 'versioned',
+            hash: group.hash,
+            idHash: group.idHash,
+            oneType: 'Group'
+        };
+
+        if (includeReasons) {
+            accessibleGroup.accessReasons = {
+                person,
+                groups: []
+            };
+        }
+
+        accessibleObjects.set(group.idHash, accessibleGroup);
+        console.log(`🔍 [determineAccessibleHashes] Added Group ${group.idHash.substring(0, 8)} (${groupName}) to accessible objects`);
     }
 
     // Determine access objs
@@ -127,8 +158,8 @@ export async function determineAccessibleHashes(
         const groupIdAccess = await getOnlyLatestReferencingObjsHashAndId(group.idHash, 'IdAccess');
 
         for (const accessObjHashes of groupAccess) {
-            // Filter Access objects if objectFilter is provided
-            if (!objectFilter || await objectFilter(accessObjHashes.hash, 'Access')) {
+            // Filter Access objects - objectFilter is required to reach this code
+            if (objectFilter && await objectFilter(accessObjHashes.hash, 'Access')) {
                 await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
                     groupName: includeReasons ? groupName : undefined
                 });
@@ -136,8 +167,8 @@ export async function determineAccessibleHashes(
         }
 
         for (const idAccessObjHashes of groupIdAccess) {
-            // Filter IdAccess objects if objectFilter is provided
-            if (!objectFilter || await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
+            // Filter IdAccess objects - objectFilter is required to reach this code
+            if (objectFilter && await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
                 await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
                     groupName: includeReasons ? groupName : undefined
                 });

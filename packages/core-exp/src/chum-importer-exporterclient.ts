@@ -52,6 +52,7 @@ const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set(['Access', 'IdAc
 export class ExporterClient {
     private readonly ws: WebsocketPromisifierAPI;
     private readonly services: Array<[number, AnyFunction]>;
+    private readonly importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 
     onError?: (err: ErrorWithCode) => void;
     onDisconnect?: (err?: unknown) => void;
@@ -62,8 +63,9 @@ export class ExporterClient {
 
     onNewAccessibleRoot?: () => void;
 
-    constructor(ws: WebsocketPromisifierAPI) {
+    constructor(ws: WebsocketPromisifierAPI, importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>) {
         this.ws = ws;
+        this.importFilter = importFilter;
         this.services = [[MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT, this.handleNewAccessibleRoot]];
     }
 
@@ -181,9 +183,18 @@ export class ExporterClient {
 
         // HACK
         // https://github.com/refinio/one.core/issues/86
-        // Chum: Reject incoming Access and Group objects
-        if (REJECTED_TYPES.has(obj.$type$)) {
-            throw createError('CIEC-FO3', {obj});
+        // Chum: Reject incoming Access and Group objects (unless importFilter allows them)
+        if (this.importFilter) {
+            // If custom filter is provided, use it
+            const allowed = await this.importFilter(hash, obj.$type$);
+            if (!allowed) {
+                throw createError('CIEC-FO3', {obj, reason: 'importFilter rejected'});
+            }
+        } else {
+            // Default behavior: reject Access, IdAccess, and Group
+            if (REJECTED_TYPES.has(obj.$type$)) {
+                throw createError('CIEC-FO3', {obj});
+            }
         }
 
         // Perform some assertions before writing anything
@@ -282,9 +293,18 @@ export class ExporterClient {
 
         // HACK
         // https://github.com/refinio/one.core/issues/86
-        // Chum: Reject incoming Access and Group objects
-        if (REJECTED_TYPES.has(obj.$type$)) {
-            throw createError('CIEC-FIDO3', {obj});
+        // Chum: Reject incoming Access and Group objects (unless importFilter allows them)
+        if (this.importFilter) {
+            // If custom filter is provided, use it
+            const allowed = await this.importFilter(idHash, obj.$type$);
+            if (!allowed) {
+                throw createError('CIEC-FIDO3', {obj, reason: 'importFilter rejected'});
+            }
+        } else {
+            // Default behavior: reject Access, IdAccess, and Group
+            if (REJECTED_TYPES.has(obj.$type$)) {
+                throw createError('CIEC-FIDO3', {obj});
+            }
         }
 
         // Checks if the children of this object exist
