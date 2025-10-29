@@ -46,8 +46,10 @@ export async function startChumProtocol(
     >,
     disableImporter: boolean = false,
     disableExporter: boolean = false,
-    objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>
+    objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>,
+    importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>
 ) {
+    console.log(`🚨 [startChumProtocol] FUNCTION ENTRY - conn.id=${conn.id}`);
     // SURGICAL LOGGING: Check SharedArrayBuffer availability at function entry
     MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: ENTRY - SharedArrayBuffer availability check`);
     MessageBus.send('log', `   - typeof SharedArrayBuffer: ${typeof SharedArrayBuffer}`);
@@ -65,10 +67,10 @@ export async function startChumProtocol(
         'chum'
     );
 
-    // Send synchronisation messages to make sure both instances start the chum at the same time.
-    conn.send('synchronisation');
-    await conn.promisePlugin().waitForMessage();
-    conn.removePlugin('promise');
+    // CHUM synchronization barrier removed - not needed for multi-party P2P connections
+    // The CHUM protocol itself handles synchronization via its internal state machine
+    console.log(`[${conn.id}] Starting CHUM protocol (initiatedLocally=${initiatedLocally})`);
+    MessageBus.send('log', `[${conn.id}] Starting CHUM protocol (initiatedLocally=${initiatedLocally})`);
 
     // SURGICAL LOGGING: Check SharedArrayBuffer before createChum call
     MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: BEFORE createChum - SharedArrayBuffer check`);
@@ -101,7 +103,8 @@ export async function startChumProtocol(
         keepRunning: true,
         disableImporter,
         disableExporter,
-        objectFilter
+        objectFilter,
+        importFilter
     }).promise;
     MessageBus.send('log', `🔬 [startChumProtocol] ${conn.id}: createChum completed successfully`);
 }

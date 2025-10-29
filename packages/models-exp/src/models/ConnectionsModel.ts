@@ -82,10 +82,15 @@ export type ConnectionsModelConfiguration = {
     // Default: false
     noExport: boolean;
 
-    // Optional filter function to control which objects are shared during chum sync
+    // Optional filter function to control which objects are shared during chum sync (OUTBOUND)
     // This enables selective sharing of Group/Access objects based on assertions/certificates
     // Default: undefined (uses one.core default behavior - blocks Group/Access)
     objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+
+    // Optional filter function to control which objects are accepted during chum sync (INBOUND)
+    // SECURITY: This gates what we ACCEPT from peers - critical for preventing malicious data injection
+    // Default: undefined (uses one.core default behavior - blocks Access/IdAccess/Group)
+    importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 
 };
 
@@ -278,6 +283,44 @@ class ConnectionsModel extends Model {
     }
 
     /**
+     * Transition a paired connection to CHUM protocol
+     * Call this after successful pairing to enable data sync
+     */
+    async transitionPairedConnectionToChum(
+        conn: Connection,
+        localPersonId: SHA256IdHash<Person>,
+        localInstanceId: SHA256IdHash<Instance>,
+        remotePersonId: SHA256IdHash<Person>,
+        remoteInstanceId: SHA256IdHash<Instance>,
+        initiatedLocally: boolean
+    ): Promise<void> {
+        MessageBus.send('log', `${conn.id}: transitionPairedConnectionToChum()`);
+        console.log(`[ConnectionsModel] Transitioning paired connection to CHUM...`);
+
+        try {
+            await startChumProtocol(
+                conn,
+                localPersonId,
+                localInstanceId,
+                remotePersonId,
+                remoteInstanceId,
+                initiatedLocally,
+                'chum',
+                this.onProtocolStart,
+                this.config.noImport,
+                this.config.noExport,
+                this.config.objectFilter,
+                this.config.importFilter
+            );
+            console.log(`[ConnectionsModel] ✅ CHUM transition complete`);
+        } catch (e) {
+            MessageBus.send('log', `${conn.id}: transitionPairedConnectionToChum: Error ${e}`);
+            conn.close(e.toString());
+            throw e;
+        }
+    }
+
+    /**
      * Enable all connections.
      */
     async enableAllConnections(): Promise<void> {
@@ -420,7 +463,8 @@ class ConnectionsModel extends Model {
                     this.onProtocolStart,
                     this.config.noImport,
                     this.config.noExport,
-                    this.config.objectFilter
+                    this.config.objectFilter,
+                    this.config.importFilter
                 );
             } else if (connectionRoutesGroupName === 'pairing') {
                 await this.pairing.acceptInvitation(
@@ -443,7 +487,8 @@ class ConnectionsModel extends Model {
                     this.onProtocolStart,
                     this.config.noImport,
                     this.config.noExport,
-                    this.config.objectFilter
+                    this.config.objectFilter,
+                    this.config.importFilter
                 );
             } else if (connectionRoutesGroupName === 'debug') {
                 await acceptDebugRequest(conn, remotePersonId);
@@ -504,7 +549,8 @@ class ConnectionsModel extends Model {
                     this.onProtocolStart,
                     this.config.noImport,
                     this.config.noExport,
-                    this.config.objectFilter
+                    this.config.objectFilter,
+                    this.config.importFilter
                 );
             } else if (connectionRoutesGroupName === 'debug') {
                 await acceptDebugRequest(conn, remotePersonId);
@@ -530,7 +576,8 @@ class ConnectionsModel extends Model {
                     this.onProtocolStart,
                     this.config.noImport,
                     this.config.noExport,
-                    this.config.objectFilter
+                    this.config.objectFilter,
+                    this.config.importFilter
                 );
                 console.log('[ConnectionsModel] TRACE: startChumProtocol returned successfully');
             } else {

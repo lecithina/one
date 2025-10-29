@@ -19,6 +19,7 @@ export default class PromisePlugin extends ConnectionPlugin {
         if (event.type === 'opened') {
             this.isOpen = true;
         } else {
+            console.log(`[PromisePlugin] Received event: type=${event.type}, data=${event.type === 'message' ? (typeof event.data === 'string' ? event.data : `<${typeof event.data}>`) : 'N/A'}`);
             this.dataQueue.add(event);
         }
         return event;
@@ -140,11 +141,14 @@ export default class PromisePlugin extends ConnectionPlugin {
      *          2) the connection was closed
      */
     public async waitForMessage(timeout?: number): Promise<Uint8Array | string> {
+        console.log(`[PromisePlugin] waitForMessage() called, isOpen=${this.isOpen}, queue size=${(this.dataQueue as any).queue?.length || 'unknown'}`);
         if (!this.isOpen) {
             throw new Error('The connection is not open, yet.');
         }
 
+        console.log(`[PromisePlugin] Waiting for event from queue...`);
         const event = await this.dataQueue.remove(timeout);
+        console.log(`[PromisePlugin] Received event from queue: type=${event.type}, data=${event.type === 'message' ? (typeof event.data === 'string' ? event.data : `<${typeof event.data}>`) : 'N/A'}`);
         while (event.type !== 'message') {
             if (event.type === 'closed') {
                 this.isOpen = false;
@@ -152,6 +156,7 @@ export default class PromisePlugin extends ConnectionPlugin {
             }
         }
 
+        console.log(`[PromisePlugin] Returning message data: ${typeof event.data === 'string' ? event.data : `<${typeof event.data}>`}`);
         return event.data;
     }
 }

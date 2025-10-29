@@ -69,6 +69,39 @@ Complex connection management system in `/src/misc/ConnectionEstablishment/`:
 - Multiple protocol implementations for handshakes and data exchange
 - Encryption and fragmentation plugins
 
+### Pairing and Access Rights (CRITICAL)
+
+**The pairing protocol alone is NOT sufficient for contact sync** - you must grant access rights to Person/Profile/Keys objects after pairing succeeds.
+
+#### Pairing Flow
+1. `PairingManager.connectUsingInvitation()` or `PairingManager.acceptInvitation()` completes
+2. `onPairingSuccess` event fires with person/instance IDs
+3. Connection automatically transitions to CHUM protocol
+4. **CRITICAL**: CHUM will NOT sync Person objects without proper access rights
+
+#### Access Rights Setup (Required for Contact Sync)
+After `onPairingSuccess` fires, you MUST:
+1. Listen to the event and retrieve the remote person's Keys object
+2. Create a Profile for the remote person with their sign key
+3. Create a `TrustKeysCertificate` for that profile
+4. This grants the necessary access rights for Person/Profile/Keys to sync via CHUM
+
+#### Reference Implementation
+See `lama.electron/reference/one.leute/src/model/LeuteAccessRightsManager.ts`:
+- Constructor registers `onPairingSuccess` handler (line 72-74)
+- `trustPairingKeys()` method (line 199-238) implements the access rights flow
+- Without this, contacts will NOT appear in `leuteModel.others()` even after successful pairing
+
+#### Common Mistake
+Tests that call `connectUsingInvitation()` and immediately check for contacts will fail because:
+- Pairing completes successfully ✓
+- CHUM protocol starts ✓
+- But Person objects are blocked from syncing ✗ (no access rights)
+- Result: `leuteModel.others()` returns empty array even after 60+ seconds
+
+#### Configuration Note
+`acceptUnknownPersons: false` is the recommended production setting - it does NOT prevent pairing. The pairing protocol explicitly allows connections with `connectionRoutesGroupName === 'pairing'` to bypass this check (see ConnectionsModel.ts line 557-582). After pairing, the CHUM connection is treated as "unknown" until access rights are granted.
+
 ## TypeScript Configuration
 
 - **Target:** ESNext with NodeNext module system
