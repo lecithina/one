@@ -79,8 +79,9 @@ export async function determineAccessibleHashes(
     const personIdAccessObjs = await getOnlyLatestReferencingObjsHashAndId(person, 'IdAccess');
 
     for (const accessObjHashes of personAccessObjs) {
-        // Filter Access objects - without objectFilter, Access is NOT shared (security default)
-        if (objectFilter && await objectFilter(accessObjHashes.hash, 'Access')) {
+        // Filter Access objects - if objectFilter provided, use it; otherwise share by default
+        const shouldShare = objectFilter ? await objectFilter(accessObjHashes.hash, 'Access') : true;
+        if (shouldShare) {
             await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
                 person: includeReasons ? person : undefined
             });
@@ -88,8 +89,9 @@ export async function determineAccessibleHashes(
     }
 
     for (const idAccessObjHashes of personIdAccessObjs) {
-        // Filter IdAccess objects - without objectFilter, IdAccess is NOT shared (security default)
-        if (objectFilter && await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
+        // Filter IdAccess objects - if objectFilter provided, use it; otherwise share by default
+        const shouldShare = objectFilter ? await objectFilter(idAccessObjHashes.hash, 'IdAccess') : true;
+        if (shouldShare) {
             await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
                 person: includeReasons ? person : undefined
             });
@@ -98,14 +100,17 @@ export async function determineAccessibleHashes(
 
     // Determine groups (two-step: Person → HashGroup → Group)
     // 1. Find HashGroups containing this Person
-    const hashGroupsContainingPerson = await getOnlyLatestReferencingObjsHashAndId(person, 'HashGroup');
-    console.log(`🔍 [determineAccessibleHashes] Found ${hashGroupsContainingPerson.length} HashGroups for person ${person.substring(0, 8)}`);
+    // Note: HashGroup is now unversioned, so we use getAllEntries instead
+    const {getAllEntries} = await import('../reverse-map-query.js');
+    const hashGroupHashesContainingPerson = await getAllEntries(person, 'HashGroup');
+    console.log(`🔍 [determineAccessibleHashes] Found ${hashGroupHashesContainingPerson.length} HashGroups for person ${person.substring(0, 8)}`);
 
     // 2. For each HashGroup, find Groups that reference it
+    // Note: HashGroup is now unversioned (just hashes), but Group is still versioned (hash + idHash)
     const groupsContainingPerson: {idHash: any; hash: any}[] = [];
-    for (const hashGroup of hashGroupsContainingPerson) {
-        const groupsRefThis = await getOnlyLatestReferencingObjsHashAndId(hashGroup.idHash, 'Group');
-        console.log(`🔍 [determineAccessibleHashes] HashGroup ${hashGroup.idHash.substring(0, 8)} has ${groupsRefThis.length} Groups`);
+    for (const hashGroupHash of hashGroupHashesContainingPerson) {
+        const groupsRefThis = await getOnlyLatestReferencingObjsHashAndId(hashGroupHash, 'Group');
+        console.log(`🔍 [determineAccessibleHashes] HashGroup ${hashGroupHash.substring(0, 8)} has ${groupsRefThis.length} Groups`);
         groupsContainingPerson.push(...groupsRefThis);
     }
     console.log(`🔍 [determineAccessibleHashes] Total ${groupsContainingPerson.length} Groups containing person, objectFilter=${!!objectFilter}`);
@@ -158,8 +163,9 @@ export async function determineAccessibleHashes(
         const groupIdAccess = await getOnlyLatestReferencingObjsHashAndId(group.idHash, 'IdAccess');
 
         for (const accessObjHashes of groupAccess) {
-            // Filter Access objects - objectFilter is required to reach this code
-            if (objectFilter && await objectFilter(accessObjHashes.hash, 'Access')) {
+            // Filter Access objects - if objectFilter provided, use it; otherwise share by default
+            const shouldShare = objectFilter ? await objectFilter(accessObjHashes.hash, 'Access') : true;
+            if (shouldShare) {
                 await addObjToAccessibleObjectsMap(accessibleObjects, accessObjHashes.hash, {
                     groupName: includeReasons ? groupName : undefined
                 });
@@ -167,8 +173,9 @@ export async function determineAccessibleHashes(
         }
 
         for (const idAccessObjHashes of groupIdAccess) {
-            // Filter IdAccess objects - objectFilter is required to reach this code
-            if (objectFilter && await objectFilter(idAccessObjHashes.hash, 'IdAccess')) {
+            // Filter IdAccess objects - if objectFilter provided, use it; otherwise share by default
+            const shouldShare = objectFilter ? await objectFilter(idAccessObjHashes.hash, 'IdAccess') : true;
+            if (shouldShare) {
                 await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObjHashes.hash, {
                     groupName: includeReasons ? groupName : undefined
                 });

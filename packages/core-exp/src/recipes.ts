@@ -42,6 +42,7 @@
  */
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
+        HashGroup: HashGroup<any>;
         Keys: Keys;
         VersionNodeEdge: VersionNodeEdge<OneVersionedObjectTypes>;
         VersionNodeChange: VersionNodeChange<OneVersionedObjectTypes>;
@@ -343,7 +344,6 @@ declare module '@OneObjectInterfaces' {
         Access: Pick<Access, '$type$' | 'object'>;
         Chum: Pick<Chum, '$type$' | 'name' | 'instance' | 'person'>;
         Group: Pick<Group, '$type$' | 'name'>;
-        HashGroup: Pick<HashGroup<any>, '$type$'>;
         IdAccess: Pick<IdAccess, '$type$' | 'id'>;
         Instance: Pick<Instance, '$type$' | 'name' | 'owner'>;
         Person: PersonId;
@@ -378,7 +378,6 @@ declare module '@OneObjectInterfaces' {
         Access: Access;
         Chum: Chum;
         Group: Group;
-        HashGroup: HashGroup<any>;
         IdAccess: IdAccess;
         Instance: Instance;
         Person: Person;
@@ -694,7 +693,7 @@ export interface HashGroup<T extends OneVersionedObjectTypes | OneIdObjectTypes 
  * const obj = {
  *     $type$: 'Group',
  *     name: name,
- *     hashGroup: HashGroup-idHash
+ *     hashGroup: HashGroup-hash
  * };
  * ```
  *
@@ -703,20 +702,20 @@ export interface HashGroup<T extends OneVersionedObjectTypes | OneIdObjectTypes 
  * ```html
  * <span itemprop="item" itemscope itemtype="//refin.io/Group">
  *   <span itemprop="name">${name}</span>
- *   <span itemprop="hashGroup">${HashGroup-ID-hash}</span>
+ *   <span itemprop="hashGroup">${HashGroup-hash}</span>
  * </span>
  * ```
  * @global
  * @typedef {object} Group
  * @property {'Group'} $type$ - Fixed string 'Group'
  * @property {string} name
- * @property {SHA256IdHash} hashGroup
+ * @property {SHA256Hash} hashGroup
  *
  */
 export interface Group {
     $type$: 'Group';
     name: string;
-    hashGroup: SHA256IdHash<HashGroup<Person>>;
+    hashGroup: SHA256Hash<HashGroup<Person>>;
 }
 
 /**
@@ -1269,9 +1268,8 @@ export const CORE_RECIPES: readonly Recipe[] = [
         name: 'HashGroup',
         rule: [
             {
-                // Members array is the ID - any change creates a new HashGroup
+                // Members array - content-addressed, immutable
                 itemprop: 'members',
-                isId: true,
                 itemtype: {
                     type: 'array',
                     item: {
@@ -1295,7 +1293,7 @@ export const CORE_RECIPES: readonly Recipe[] = [
             {
                 itemprop: 'hashGroup',
                 itemtype: {
-                    type: 'referenceToId',
+                    type: 'referenceToObj',
                     allowedTypes: new Set(['HashGroup'])
                 }
             }

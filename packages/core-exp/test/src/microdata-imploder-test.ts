@@ -189,8 +189,8 @@ receptive fields are required.</p>
             ]
         }),
         await (async () => {
-            // Create HashGroup first
-            const hashGroup = await storeVersionedObject({
+            // Create HashGroup first (now unversioned)
+            const hashGroup = await storeUnversionedObject({
                 $type$: 'HashGroup',
                 members: [person1.idHash]
             });
@@ -198,7 +198,7 @@ receptive fields are required.</p>
             return await storeVersionedObject({
                 $type$: 'Group',
                 name: 'TestGroup',
-                hashGroup: hashGroup.idHash
+                hashGroup: hashGroup.hash
             });
         })(),
         await storeUnversionedObject({
@@ -693,17 +693,21 @@ describe('Microdata Imploder tests', () => {
             // prettier-ignore
             '<div itemscope itemtype="//refin.io/Group">' +
                 '<span itemprop="name">TestGroup</span>' +
-                '<ul itemprop="person">' +
-                    '<li>' +
-                        '<span itemprop="person" ' +
-                            'data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" ' +
-                            'data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
-                            '<div itemscope itemtype="//refin.io/Person">' +
-                                '<span itemprop="email">Asomeone@somewhere.org</span>' +
-                            '</div>' +
-                        '</span>' +
-                    '</li>' +
-                '</ul>' +
+                '<span itemprop="hashGroup" data-hash="edcb6010e78ebabea62c0523cee831aef05cb2281d10effd935194f2cfb9ef91">' +
+                    '<div itemscope itemtype="//refin.io/HashGroup">' +
+                        '<ol itemprop="members">' +
+                            '<li>' +
+                                '<span itemprop="members" ' +
+                                    'data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" ' +
+                                    'data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
+                                    '<div itemscope itemtype="//refin.io/Person">' +
+                                        '<span itemprop="email">Asomeone@somewhere.org</span>' +
+                                    '</div>' +
+                                '</span>' +
+                            '</li>' +
+                        '</ol>' +
+                    '</div>' +
+                '</span>' +
             '</div>'
         );
     });
