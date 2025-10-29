@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
 import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import {storeVersionedObject, getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {wait} from '@refinio/one.core/lib/util/promise.js';
 
 import ConnectionsModel from '../lib/models/ConnectionsModel.js';
@@ -70,14 +71,14 @@ describe('Group Object Filtering in CHUM', function () {
             $type$: 'HashGroup' as const,
             members: []
         };
-        const hashGroupResult = await storeVersionedObject(hashGroup);
-        MessageBus.send('log', `✅ Created HashGroup: ${hashGroupResult.idHash}`);
+        const hashGroupResult = await storeUnversionedObject(hashGroup);
+        MessageBus.send('log', `✅ Created HashGroup: ${hashGroupResult.hash}`);
 
         // Then create the Group with reference to HashGroup
         const group = {
             $type$: 'Group' as const,
             name: 'Test Group',
-            hashGroup: hashGroupResult.idHash
+            hashGroup: hashGroupResult.hash
         };
 
         const result = await storeVersionedObject(group);
@@ -123,13 +124,13 @@ describe('Group Object Filtering in CHUM', function () {
             $type$: 'HashGroup' as const,
             members: []
         };
-        const hashGroupResult = await storeVersionedObject(hashGroup);
+        const hashGroupResult = await storeUnversionedObject(hashGroup);
 
         // Create a Group object
         const group = {
             $type$: 'Group' as const,
             name: 'Filter Test Group',
-            hashGroup: hashGroupResult.idHash
+            hashGroup: hashGroupResult.hash
         };
 
         await storeVersionedObject(group);

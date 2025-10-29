@@ -1,6 +1,9 @@
 import type {BLOB, Group, HashGroup, Person} from '@refinio/one.core/lib/recipes.js';
 import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {
+    getObject,
+    storeUnversionedObject
+} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {
     getObjectByIdHash,
     getObjectByIdObj,
@@ -8,7 +11,7 @@ import {
 } from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
 import {createFileWriteStream} from '@refinio/one.core/lib/system/storage-streams.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
 import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import type {GroupProfile} from '../../recipes/Leute/GroupProfile.js';
@@ -121,7 +124,7 @@ export default class GroupModel extends Model {
      */
     public static async constructFromLatestProfileVersionByGroupName(groupName: string) {
         // Create empty HashGroup to calculate Group idHash
-        const emptyHashGroupIdHash = await calculateIdHashOfObj({
+        const emptyHashGroupHash = await calculateHashOfObj({
             $type$: 'HashGroup',
             members: []
         });
@@ -129,7 +132,7 @@ export default class GroupModel extends Model {
         const groupIdHash = await calculateIdHashOfObj({
             $type$: 'Group',
             name: groupName,
-            hashGroup: emptyHashGroupIdHash
+            hashGroup: emptyHashGroupHash
         });
         const profileIdHash = await calculateIdHashOfObj({
             $type$: 'GroupProfile',
@@ -155,13 +158,13 @@ export default class GroupModel extends Model {
             $type$: 'HashGroup',
             members: []
         };
-        const hashGroupResult = await storeVersionedObject(emptyHashGroup);
+        const hashGroupResult = await storeUnversionedObject(emptyHashGroup);
 
         // Create a new group object if it does not yet exist. If it exists, skip.
         const newGroup: Group = {
             $type$: 'Group',
             name: groupName || (await createRandomString(32)),
-            hashGroup: hashGroupResult.idHash
+            hashGroup: hashGroupResult.hash
         };
 
         let groupResult;
@@ -309,19 +312,19 @@ export default class GroupModel extends Model {
             $type$: 'HashGroup',
             members: this.persons
         };
-        const hashGroupResult = await storeVersionedObject(newHashGroup);
+        const hashGroupResult = await storeUnversionedObject(newHashGroup);
 
         // Update Group to reference new HashGroup
         const groupResult = await storeVersionedObject({
             $type$: 'Group',
             $versionHash$: (this.group as any).$versionHash$,
             name: this.internalGroupName,
-            hashGroup: hashGroupResult.idHash
+            hashGroup: hashGroupResult.hash
         });
 
         // Get old members from old HashGroup for comparison
-        const oldHashGroup = await getObjectByIdHash(this.group.hashGroup);
-        const oldMembers = oldHashGroup.obj.members;
+        const oldHashGroup = await getObject(this.group.hashGroup);
+        const oldMembers = oldHashGroup.members;
 
         // ensure new list does not have duplicates
         this.persons = this.persons.filter((personId, i) => this.persons.indexOf(personId) === i);
@@ -375,9 +378,9 @@ export default class GroupModel extends Model {
                 : await readBlobAsArrayBuffer(profile.picture);
 
         // Resolve HashGroup to get members
-        const hashGroup = await getObjectByIdHash(group.hashGroup);
+        const hashGroup = await getObject(group.hashGroup);
         // this needs to be a copy, to keep original list in hashGroup
-        this.persons = [...hashGroup.obj.members];
+        this.persons = [...hashGroup.members];
 
         this.profile = profile;
         this.group = group;

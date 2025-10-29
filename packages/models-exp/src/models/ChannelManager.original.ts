@@ -1832,8 +1832,8 @@ export default class ChannelManager {
                     accessObject.group.map(async groupId => {
                         const groupObject = await getObjectByIdHash(groupId);
                         // Resolve HashGroup to get members
-                        const hashGroupObject = await getObjectByIdHash(groupObject.obj.hashGroup);
-                        return hashGroupObject.obj.members;
+                        const hashGroupObject = await getObject(groupObject.obj.hashGroup);
+                        return hashGroupObject.members;
                     })
                 );
                 allSharedPersons = allSharedPersons.concat(

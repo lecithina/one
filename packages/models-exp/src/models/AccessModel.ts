@@ -19,6 +19,10 @@ import {
     getObjectByIdObj,
     storeVersionedObject
 } from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {
+    getObject as getUnversionedObject,
+    storeUnversionedObject
+} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
 
 const ACCESS_LOCKS = {
@@ -67,9 +71,8 @@ export default class AccessModel extends Model {
                             const groupObj = await this.getAccessGroupByName(group);
                             if (groupObj === undefined) return [];
                             // Resolve HashGroup to get members
-                            const { getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
-                            const hashGroupObj = await getObjectByIdHash(groupObj.obj.hashGroup);
-                            return hashGroupObj.obj.members;
+                            const hashGroupObj = await getUnversionedObject(groupObj.obj.hashGroup);
+                            return hashGroupObj.members;
                         })
                     )
                 ).reduce((acc: SHA256IdHash<Person>[], curr: SHA256IdHash<Person>[]) => acc.concat(curr), []);
@@ -78,9 +81,8 @@ export default class AccessModel extends Model {
                 const group = await this.getAccessGroupByName(groupName);
                 if (group === undefined) return [];
                 // Resolve HashGroup to get members
-                const { getObjectByIdHash } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
-                const hashGroupObj = await getObjectByIdHash(group.obj.hashGroup);
-                return hashGroupObj.obj.members;
+                const hashGroupObj = await getUnversionedObject(group.obj.hashGroup);
+                return hashGroupObj.members;
             }
         });
     }
@@ -94,11 +96,10 @@ export default class AccessModel extends Model {
         this.state.assertCurrentState('Initialised');
 
         const group = await this.getAccessGroupByName(name);
-        const { getObjectByIdHash, storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
         // Resolve HashGroup to get current members
-        const hashGroupObj = await getObjectByIdHash(group.obj.hashGroup);
-        const members = hashGroupObj.obj.members;
+        const hashGroupObj = await getUnversionedObject(group.obj.hashGroup);
+        const members = hashGroupObj.members;
 
         const foundIndex = members.findIndex(
             (accPersonIdHash: SHA256IdHash<Person>) => accPersonIdHash === personId
@@ -108,7 +109,7 @@ export default class AccessModel extends Model {
             members.splice(foundIndex, 1);
 
             // Create new HashGroup with updated members
-            const newHashGroup = await storeVersionedObject({
+            const newHashGroup = await storeUnversionedObject({
                 $type$: 'HashGroup',
                 members
             });
@@ -118,7 +119,7 @@ export default class AccessModel extends Model {
                 $type$: 'Group',
                 $versionHash$: (group.obj as any).$versionHash$,
                 name: group.obj.name,
-                hashGroup: newHashGroup.idHash
+                hashGroup: newHashGroup.hash
             });
 
             this.onGroupsUpdated.emit();
@@ -134,11 +135,10 @@ export default class AccessModel extends Model {
 
         return await serializeWithType(ACCESS_LOCKS.GROUP_LOCK, async () => {
             const group = await this.getAccessGroupByName(name);
-            const { getObjectByIdHash, storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
 
             // Resolve HashGroup to get current members
-            const hashGroupObj = await getObjectByIdHash(group.obj.hashGroup);
-            const members = [...hashGroupObj.obj.members]; // Make a copy
+            const hashGroupObj = await getUnversionedObject(group.obj.hashGroup);
+            const members = [...hashGroupObj.members]; // Make a copy
 
             /** add the person only if it does not exist and prevent unnecessary one updates **/
             if (
@@ -149,7 +149,7 @@ export default class AccessModel extends Model {
                 members.push(personId);
 
                 // Create new HashGroup with updated members
-                const newHashGroup = await storeVersionedObject({
+                const newHashGroup = await storeUnversionedObject({
                     $type$: 'HashGroup',
                     members
                 });
@@ -159,7 +159,7 @@ export default class AccessModel extends Model {
                     $type$: 'Group',
                     $versionHash$: (group.obj as any).$versionHash$,
                     name: group.obj.name,
-                    hashGroup: newHashGroup.idHash
+                    hashGroup: newHashGroup.hash
                 });
 
                 this.onGroupsUpdated.emit();
@@ -207,9 +207,8 @@ export default class AccessModel extends Model {
         try {
             await getObjectByIdObj({$type$: 'Group', name: name});
         } catch (ignored) {
-            const { storeVersionedObject } = await import('@refinio/one.core/lib/storage-versioned-objects.js');
             // Create empty HashGroup first
-            const hashGroup = await storeVersionedObject({
+            const hashGroup = await storeUnversionedObject({
                 $type$: 'HashGroup',
                 members: []
             });
@@ -217,7 +216,7 @@ export default class AccessModel extends Model {
             await storeVersionedObject({
                 $type$: 'Group',
                 name: name,
-                hashGroup: hashGroup.idHash
+                hashGroup: hashGroup.hash
             });
             this.onGroupsUpdated.emit();
         }

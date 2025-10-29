@@ -429,7 +429,7 @@ export default class ChannelManager {
     ): Promise<{
         channelInfoIdHash: SHA256IdHash<ChannelInfo>;
         groupIdHash: SHA256IdHash<Group>;
-        hashGroupIdHash: SHA256IdHash<HashGroup<Person>>;
+        hashGroupHash: SHA256Hash<HashGroup<Person>>;
     }> {
         // 1. Create the channel
         const channelInfoIdHash = await this.createChannel(channelId, owner);
@@ -439,13 +439,13 @@ export default class ChannelManager {
             $type$: 'HashGroup',
             members: participants
         };
-        const hashGroupResult = await storeVersionedObject(hashGroup);
+        const hashGroupResult = await storeUnversionedObject(hashGroup);
 
         // 3. Create Group referencing the HashGroup
         const group: Group = {
             $type$: 'Group',
             name: channelName || channelId,
-            hashGroup: hashGroupResult.idHash
+            hashGroup: hashGroupResult.hash
         };
         const groupResult = await storeVersionedObject(group);
 
@@ -464,7 +464,7 @@ export default class ChannelManager {
         return {
             channelInfoIdHash,
             groupIdHash: groupResult.idHash,
-            hashGroupIdHash: hashGroupResult.idHash
+            hashGroupHash: hashGroupResult.hash
         };
     }
 
@@ -2169,8 +2169,8 @@ export default class ChannelManager {
                     accessObject.group.map(async groupId => {
                         const groupObject = await getObjectByIdHash(groupId);
                         // Resolve HashGroup to get members
-                        const hashGroupObject = await getObjectByIdHash(groupObject.obj.hashGroup);
-                        return hashGroupObject.obj.members;
+                        const hashGroupObject = await getObject(groupObject.obj.hashGroup);
+                        return hashGroupObject.members;
                     })
                 );
                 allSharedPersons = allSharedPersons.concat(
