@@ -87,6 +87,10 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
  * @property {string} remoteInstanceName - Name of remote instance
  * @property {boolean} [keepRunning=false] - The connection remains until stopped explicitly
  * @property {number} [pollInterval=5000] - KeepRunning interval between polls (in ms)
+ * @property {boolean} [disableImporter] - Disable the importer service
+ * @property {boolean} [disableExporter] - Disable the exporter service
+ * @property {function} [objectFilter] - Filter function for objects during export
+ * @property {function} [importFilter] - Filter function for objects during import
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -100,6 +104,7 @@ export interface ChumSyncOptions {
     disableImporter?: boolean;
     disableExporter?: boolean;
     objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+    importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 }
 
 export interface ChumApi {
