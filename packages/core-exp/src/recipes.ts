@@ -715,7 +715,7 @@ export interface HashGroup<T extends OneVersionedObjectTypes | OneIdObjectTypes 
 export interface Group {
     $type$: 'Group';
     name: string;
-    hashGroup: SHA256Hash<HashGroup<Person>>;
+    hashGroup: SHA256Hash<HashGroup>;
 }
 
 /**
