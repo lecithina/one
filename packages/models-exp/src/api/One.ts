@@ -7,6 +7,7 @@ import InternetOfPeopleApi from './subApis/InternetOfPeopleApi.js';
 import InternetOfMeApi from './subApis/InternetOfMeApi.js';
 import TrustApi from './subApis/TrustApi.js';
 import AIApi from './subApis/AIApi.js';
+import GroupApi from './subApis/GroupApi.js';
 
 export default class One implements OneApi {
     private api: {
@@ -17,6 +18,7 @@ export default class One implements OneApi {
         internetOfMeApi?: InternetOfMeApi;
         trustApi?: TrustApi;
         aiApi?: AIApi;
+        groupApi?: GroupApi;
     } = {};
     private models: Models;
 
@@ -135,6 +137,17 @@ export default class One implements OneApi {
             this.api.aiApi = new AIApi(this, this.models);
         }
         return this.api.aiApi;
+    }
+
+    /**
+     * Get the Group API for group management and attestation
+     */
+    public group(): GroupApi {
+        this.models.state.assertCurrentState('Initialised');
+        if (this.api.groupApi === undefined) {
+            this.api.groupApi = new GroupApi(this, this.models);
+        }
+        return this.api.groupApi;
     }
 }
 
