@@ -55,6 +55,7 @@ import {serializeWithType} from './util/promise.js';
 const CORE_RVMAPS: ReadonlyArray<[OneObjectTypeNames, Set<string>]> = [
     ['Access', new Set(['*'])],
     ['Group', new Set(['*'])],
+    ['HashGroup', new Set(['*'])],
     ['IdAccess', new Set(['*'])],
     ['Keys', new Set(['*'])]
 ];
