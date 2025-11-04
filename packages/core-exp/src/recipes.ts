@@ -1268,13 +1268,15 @@ export const CORE_RECIPES: readonly Recipe[] = [
         name: 'HashGroup',
         rule: [
             {
-                // Members array - content-addressed, immutable
+                // Members array - references to Person objects
+                // FIXED: Changed from 'string' to 'referenceToId' to create reverse maps
+                // This enables determineAccessibleHashes to find HashGroups via getAllEntries(person, 'HashGroup')
                 itemprop: 'members',
                 itemtype: {
                     type: 'array',
                     item: {
                         type: 'referenceToId',
-                        allowedTypes: new Set(['Person', '*'])
+                        allowedTypes: new Set(['Person'])
                     }
                 }
             }
