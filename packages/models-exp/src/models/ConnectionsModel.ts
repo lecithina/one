@@ -212,7 +212,9 @@ class ConnectionsModel extends Model {
                     : config.establishOutgoingConnections,
             noImport: config.noImport === undefined ? false : config.noImport,
             noExport: config.noExport === undefined ? false : config.noExport,
-            incomingConnectionConfigurations: config.incomingConnectionConfigurations
+            incomingConnectionConfigurations: config.incomingConnectionConfigurations,
+            objectFilter: config.objectFilter,
+            importFilter: config.importFilter
         };
 
         // Setup / init modules
@@ -229,9 +231,18 @@ class ConnectionsModel extends Model {
                 ? [{type: 'commserver' as const, url: this.config.commServerUrl, catchAll}]
                 : []);
         
+        // Build incoming routes: always include 'chum', optionally add 'pairing' and 'debug'
+        const incomingRoutes = ['chum'];
+        if (this.config.allowPairing) {
+            incomingRoutes.push('pairing');
+        }
+        if (this.config.allowDebugRequests) {
+            incomingRoutes.push('debug');
+        }
+
         this.leuteConnectionsModule = new LeuteConnectionsModule(leuteModel, {
             incomingConnectionConfigurations: incomingConfigs,
-            incomingRoutesGroupIds: this.config.allowDebugRequests ? ['chum', 'debug'] : ['chum'],
+            incomingRoutesGroupIds: incomingRoutes,
             outgoingRoutesGroupIds: this.config.establishOutgoingConnections ? ['chum'] : [],
             reconnectDelay: 5000,
             newRoutesEnabled: true  // Ensure new routes (like socket listeners) are enabled
@@ -255,7 +266,26 @@ class ConnectionsModel extends Model {
         this.pairing = new PairingManager(
             this.leuteModel,
             this.config.pairingTokenExpirationDuration,
-            this.config.commServerUrl
+            this.config.commServerUrl,
+            // Pass CHUM transition handler so PairingManager can call it after pairing succeeds
+            async (conn, localPersonId, localInstanceId, remotePersonId, remoteInstanceId) => {
+                console.log(`[ConnectionsModel] Starting CHUM after pairing (sender side)...`);
+                await startChumProtocol(
+                    conn,
+                    localPersonId,
+                    localInstanceId,
+                    remotePersonId,
+                    remoteInstanceId,
+                    true,  // initiatedLocally
+                    'chum',
+                    this.onProtocolStart,
+                    this.config.noImport,
+                    this.config.noExport,
+                    this.config.objectFilter,
+                    this.config.importFilter
+                );
+                console.log(`[ConnectionsModel] ✅ CHUM started successfully (sender side)`);
+            }
         );
     }
 
