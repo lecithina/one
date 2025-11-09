@@ -658,7 +658,7 @@ export interface Chum {
  * ```javascript
  * const obj = {
  *     $type$: 'HashGroup',
- *     members: [Person1-idHash, Person2-idHash]
+ *     person: [Person1-idHash, Person2-idHash]
  * };
  * ```
  *
@@ -666,19 +666,19 @@ export interface Chum {
  *
  * ```html
  * <span itemprop="item" itemscope itemtype="//refin.io/HashGroup">
- *   <span itemprop="members">${Person1-ID-hash}</span>
- *   <span itemprop="members">${Person2-ID-hash}</span>
+ *   <span itemprop="person">${Person1-ID-hash}</span>
+ *   <span itemprop="person">${Person2-ID-hash}</span>
  * </span>
  * ```
  * @global
  * @typedef {object} HashGroup
  * @property {'HashGroup'} $type$ - Fixed string 'HashGroup'
- * @property {SHA256IdHash[]} members
+ * @property {SHA256IdHash[]} person
  *
  */
 export interface HashGroup<T extends OneVersionedObjectTypes | OneIdObjectTypes = Person> {
     $type$: 'HashGroup';
-    members: Array<SHA256IdHash<T>>;
+    person: Set<SHA256IdHash<T>>;
 }
 
 /**
@@ -1268,12 +1268,12 @@ export const CORE_RECIPES: readonly Recipe[] = [
         name: 'HashGroup',
         rule: [
             {
-                // Members array - references to Person objects
-                // FIXED: Changed from 'string' to 'referenceToId' to create reverse maps
+                // Person set - references to Person ID hashes
+                // Uses 'set' instead of 'array' to enable reverse map creation
                 // This enables determineAccessibleHashes to find HashGroups via getAllEntries(person, 'HashGroup')
-                itemprop: 'members',
+                itemprop: 'person',
                 itemtype: {
-                    type: 'array',
+                    type: 'set',
                     item: {
                         type: 'referenceToId',
                         allowedTypes: new Set(['Person'])

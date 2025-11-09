@@ -192,7 +192,7 @@ receptive fields are required.</p>
             // Create HashGroup first (now unversioned)
             const hashGroup = await storeUnversionedObject({
                 $type$: 'HashGroup',
-                members: [person1.idHash]
+                person: new Set([person1.idHash])
             });
             // Then create Group referencing HashGroup
             return await storeVersionedObject({
