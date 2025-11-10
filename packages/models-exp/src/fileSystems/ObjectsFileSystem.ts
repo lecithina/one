@@ -416,7 +416,12 @@ export default class ObjectsFileSystem implements IFileSystem {
     private async retrieveHashesWithType(): Promise<
         Map<SHA256Hash<HashTypes> | SHA256IdHash, string>
     > {
+        console.log('[ObjectsFileSystem.retrieveHashesWithType] Called');
         const hashes = await listAllObjectHashes();
+        console.log(`[ObjectsFileSystem.retrieveHashesWithType] Got ${hashes.length} hashes from storage`);
+        if (hashes.length > 0) {
+            console.log(`[ObjectsFileSystem.retrieveHashesWithType] First 3 hashes: ${hashes.slice(0, 3).join(', ')}`);
+        }
         const hashesMap = new Map<SHA256Hash<HashTypes> | SHA256IdHash, string>();
         await Promise.all(
             hashes.map(async hash => {
@@ -424,6 +429,7 @@ export default class ObjectsFileSystem implements IFileSystem {
                 hashesMap.set(hash, hashType);
             })
         );
+        console.log(`[ObjectsFileSystem.retrieveHashesWithType] Returning map with ${hashesMap.size} entries`);
         return hashesMap;
     }
 

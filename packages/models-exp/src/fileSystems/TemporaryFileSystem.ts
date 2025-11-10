@@ -409,16 +409,34 @@ export default class TemporaryFileSystem implements IFileSystem {
      * metadata inconsistency between enumeration and GetPlaceholderInfo callbacks.
      */
     public getRootDirContents(): FileSystemDirectory {
+        console.log('[TemporaryFileSystem.getRootDirContents] Called');
+        console.log('[TemporaryFileSystem.getRootDirContents] fstab.size:', this.fstab.size);
+        console.log('[TemporaryFileSystem.getRootDirContents] fstab entries:', Array.from(this.fstab.keys()));
+
         const rootChildren = [];
         for (const [dirPath, _] of this.fstab) {
             const parentDirectoryPath = FileSystemHelpers.getParentDirectoryFullPath(dirPath);
+            console.log('[TemporaryFileSystem.getRootDirContents]   dirPath:', dirPath, ', parent:', parentDirectoryPath);
             if (parentDirectoryPath === '/') {
-                rootChildren.push(FileSystemHelpers.getLastItem(dirPath));
+                const childName = FileSystemHelpers.getLastItem(dirPath);
+                console.log('[TemporaryFileSystem.getRootDirContents]     -> Adding child:', childName);
+                rootChildren.push(childName);
             }
         }
 
+        console.log('[TemporaryFileSystem.getRootDirContents] Returning children:', rootChildren);
+        console.log('[TemporaryFileSystem.getRootDirContents] Unique count:', new Set(rootChildren).size, 'vs total count:', rootChildren.length);
+
+        // CRITICAL: Return deduplicated list to prevent Windows Explorer showing duplicates
+        const uniqueChildren = [...new Set(rootChildren)];
+        if (uniqueChildren.length !== rootChildren.length) {
+            console.warn('[TemporaryFileSystem.getRootDirContents] WARNING: Found duplicate entries in rootChildren!');
+            console.warn('[TemporaryFileSystem.getRootDirContents] Original:', rootChildren);
+            console.warn('[TemporaryFileSystem.getRootDirContents] Deduplicated:', uniqueChildren);
+        }
+
         return {
-            children: rootChildren
+            children: uniqueChildren
         };
     }
 
