@@ -7,8 +7,8 @@ import chaiAsPromised from 'chai-as-promised';
 import type {AuthState} from '../lib/models/Authenticator/Authenticator.js';
 import SingleUser from '../lib/models/Authenticator/SingleUser.js';
 
-import {SYSTEM} from '@refinio/one.core/lib/system/platform.js';
-await import(`@refinio/one.core//lib/system/load-${SYSTEM}.js`);
+import {SYSTEM} from '@refinio/one.core-exp/lib/system/platform.js';
+await import(`@refinio/one.core-exp//lib/system/load-${SYSTEM}.js`);
 
 chai.use(chaiAsPromised);
 

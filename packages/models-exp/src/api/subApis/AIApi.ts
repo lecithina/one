@@ -5,8 +5,8 @@
 
 import type Models from '../utils/Models.js';
 import type { OneApi } from '../utils/types.js';
-import type { SHA256IdHash } from '@refinio/one.core/lib/util/type-checks.js';
-import type { Person } from '@refinio/one.core/lib/recipes.js';
+import type { SHA256IdHash } from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type { Person } from '@refinio/one.core-exp/lib/recipes.js';
 import type { ChatMessage } from '../../recipes/ChatRecipes.js';
 
 export interface AIModel {
@@ -183,8 +183,8 @@ export default class AIApi {
     // Private helper methods
 
     private async createAIPersonId(model: AIModel): Promise<SHA256IdHash<Person>> {
-        const { calculateIdHashOfObj } = await import('@refinio/one.core/lib/util/object.js');
-        const { ensureIdHash } = await import('@refinio/one.core/lib/util/type-checks.js');
+        const { calculateIdHashOfObj } = await import('@refinio/one.core-exp/lib/util/object.js');
+        const { ensureIdHash } = await import('@refinio/one.core-exp/lib/util/type-checks.js');
         
         const personObj: Person = {
             $type$: 'Person' as const,

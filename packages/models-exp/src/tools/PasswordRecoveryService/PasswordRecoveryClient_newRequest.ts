@@ -1,6 +1,6 @@
 import {mkdir} from 'fs/promises';
 
-import {getBaseDirOrName, setBaseDirOrName} from '@refinio/one.core/lib/system/storage-base.js';
+import {getBaseDirOrName, setBaseDirOrName} from '@refinio/one.core-exp/lib/system/storage-base.js';
 
 import {readIdentityFile} from '../../misc/IdentityExchange-fs.js';
 import PasswordRecoveryClient from '../../misc/PasswordRecoveryService/PasswordRecoveryClient.js';

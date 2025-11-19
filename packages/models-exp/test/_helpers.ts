@@ -1,17 +1,17 @@
-import {SYSTEM} from '@refinio/one.core/lib/system/platform.js';
+import {SYSTEM} from '@refinio/one.core-exp/lib/system/platform.js';
 import {statSync} from 'fs';
 import path from 'path';
 import {readFile} from 'fs/promises';
 
-import {initInstance} from '@refinio/one.core/lib/instance.js';
+import {initInstance} from '@refinio/one.core-exp/lib/instance.js';
 import type {
     Instance,
     OneObjectTypeNames,
     OneVersionedObjectTypeNames,
     Recipe
-} from '@refinio/one.core/lib/recipes.js';
-import type {KeyPair} from '@refinio/one.core/lib/crypto/encryption.js';
-import type {SignKeyPair} from '@refinio/one.core/lib/crypto/sign.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
+import type {KeyPair} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import type {SignKeyPair} from '@refinio/one.core-exp/lib/crypto/sign.js';
 
 import RecipesStable from '../lib/recipes/recipes-stable.js';
 import RecipesExperimental from '../lib/recipes/recipes-experimental.js';
@@ -36,7 +36,7 @@ export interface StorageHelpersInitOpts {
 }
 
 export async function initOneCorePlatform() {
-    await import(`@refinio/one.core/lib/system/load-${SYSTEM}.js`);
+    await import(`@refinio/one.core-exp/lib/system/load-${SYSTEM}.js`);
 }
 
 /**

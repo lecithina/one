@@ -1,6 +1,6 @@
 // noinspection JSMethodCanBeStatic
 
-import {getUint8Array} from '@refinio/one.core/lib/util/buffer.js';
+import {getUint8Array} from '@refinio/one.core-exp/lib/util/buffer.js';
 import type {
     ConnectionClosedEvent,
     ConnectionIncomingEvent,

@@ -1,6 +1,6 @@
 import {use, expect} from 'chai';
 
-import {closeInstance, initInstance} from '@refinio/one.core/lib/instance.js';
+import {closeInstance, initInstance} from '@refinio/one.core-exp/lib/instance.js';
 import SignatureRecipes, {SignatureReverseMaps} from '../lib/recipes/SignatureRecipes.js';
 import {mkdir, rm, rmdir} from 'fs/promises';
 import chaiAsPromised from 'chai-as-promised';
@@ -11,7 +11,7 @@ import {
     readIdentityFile,
     readIdentityWithSecretsFile
 } from '../lib/misc/IdentityExchange-fs.js';
-import {getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {initOneCorePlatform} from './_helpers.js';
 
 use(chaiAsPromised);

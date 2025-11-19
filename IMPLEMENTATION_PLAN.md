@@ -202,14 +202,14 @@ rm -rf one-models-temp
 
 ### Task 3.1: Update core-exp Package Configuration
 
-**Description**: Rename the package to @refinio/core-exp and configure for GitHub Packages.
+**Description**: Rename the package to @refinio/one.core-exp and configure for GitHub Packages.
 
 **Prerequisites**: Task 2.5 completed
 
 **File to Edit**: `C:\Users\Arne\Documents\work\refinio\one-experimental\packages\core-exp\package.json`
 
 **Changes**:
-1. Update the `name` field to `"@refinio/core-exp"`
+1. Update the `name` field to `"@refinio/one.core-exp"`
 2. Add `publishConfig` section:
 ```json
 "publishConfig": {
@@ -229,7 +229,7 @@ rm -rf one-models-temp
 **Example Complete package.json Structure** (adapt to existing fields):
 ```json
 {
-  "name": "@refinio/core-exp",
+  "name": "@refinio/one.core-exp",
   "version": "0.1.0",
   "description": "Experimental version of one.core",
   "main": "dist/index.js",
@@ -254,20 +254,20 @@ rm -rf one-models-temp
 }
 ```
 
-**Verification**: Package name is `@refinio/core-exp` and publishConfig is set correctly.
+**Verification**: Package name is `@refinio/one.core-exp` and publishConfig is set correctly.
 
 ---
 
 ### Task 3.2: Update models-exp Package Configuration
 
-**Description**: Rename the package to @refinio/models-exp and configure for GitHub Packages.
+**Description**: Rename the package to @refinio/one.models-exp and configure for GitHub Packages.
 
 **Prerequisites**: Task 3.1 completed
 
 **File to Edit**: `C:\Users\Arne\Documents\work\refinio\one-experimental\packages\models-exp\package.json`
 
 **Changes**:
-1. Update the `name` field to `"@refinio/models-exp"`
+1. Update the `name` field to `"@refinio/one.models-exp"`
 2. Add `publishConfig` section:
 ```json
 "publishConfig": {
@@ -286,14 +286,14 @@ rm -rf one-models-temp
 4. **If models-exp depends on core-exp**, update the dependency:
 ```json
 "dependencies": {
-  "@refinio/core-exp": "workspace:*"
+  "@refinio/one.core-exp": "workspace:*"
 }
 ```
 
 **Example Complete package.json Structure** (adapt to existing fields):
 ```json
 {
-  "name": "@refinio/models-exp",
+  "name": "@refinio/one.models-exp",
   "version": "0.1.0",
   "description": "Experimental version of one.models",
   "main": "dist/index.js",
@@ -304,7 +304,7 @@ rm -rf one-models-temp
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@refinio/core-exp": "workspace:*"
+    "@refinio/one.core-exp": "workspace:*"
   },
   "repository": {
     "type": "git",
@@ -321,7 +321,7 @@ rm -rf one-models-temp
 }
 ```
 
-**Verification**: Package name is `@refinio/models-exp`, publishConfig is set, and internal dependencies use workspace protocol.
+**Verification**: Package name is `@refinio/one.models-exp`, publishConfig is set, and internal dependencies use workspace protocol.
 
 ---
 
@@ -347,9 +347,9 @@ grep -r "one\.models" packages/
 3. Update any documentation or comments referencing old names
 
 **Common Patterns to Replace**:
-- Import statements: `import { X } from 'one.core'` → `import { X } from '@refinio/core-exp'`
-- Import statements: `import { Y } from 'one.models'` → `import { Y } from '@refinio/models-exp'`
-- Package.json dependencies: Update to use `@refinio/core-exp` and `@refinio/models-exp`
+- Import statements: `import { X } from 'one.core'` → `import { X } from '@refinio/one.core-exp'`
+- Import statements: `import { Y } from 'one.models'` → `import { Y } from '@refinio/one.models-exp'`
+- Package.json dependencies: Update to use `@refinio/one.core-exp` and `@refinio/one.models-exp`
 
 **Verification**: No references to old package names remain in the code.
 
@@ -597,8 +597,8 @@ pnpm changeset
 **File to Create**: `C:\Users\Arne\Documents\work\refinio\one-experimental\.changeset\test-setup.md`
 ```markdown
 ---
-"@refinio/core-exp": patch
-"@refinio/models-exp": patch
+"@refinio/one.core-exp": patch
+"@refinio/one.models-exp": patch
 ---
 
 Initial monorepo setup with experimental packages
@@ -677,7 +677,7 @@ git add .
 git commit -m "feat: setup monorepo with Changesets and GitHub Actions publishing
 
 - Merged one.core and one.models with full git history
-- Renamed packages to @refinio/core-exp and @refinio/models-exp
+- Renamed packages to @refinio/one.core-exp and @refinio/one.models-exp
 - Configured pnpm workspaces and Turborepo
 - Set up Changesets for version management
 - Added GitHub Actions workflow for automated publishing
@@ -729,8 +729,8 @@ git push origin main
 **Alternative Verification**:
 ```bash
 # List packages (requires authentication)
-npm view @refinio/core-exp --registry=https://npm.pkg.github.com/
-npm view @refinio/models-exp --registry=https://npm.pkg.github.com/
+npm view @refinio/one.core-exp --registry=https://npm.pkg.github.com/
+npm view @refinio/one.models-exp --registry=https://npm.pkg.github.com/
 ```
 
 **Verification**: Packages appear in GitHub Packages registry.
@@ -753,7 +753,7 @@ This implementation plan creates a complete monorepo setup with:
 
 ✅ **Git History Preservation**: Full commit history from both source repositories
 ✅ **Monorepo Structure**: pnpm workspaces + Turborepo for fast builds
-✅ **Package Renaming**: `one.core` → `@refinio/core-exp`, `one.models` → `@refinio/models-exp`
+✅ **Package Renaming**: `one.core` → `@refinio/one.core-exp`, `one.models` → `@refinio/one.models-exp`
 ✅ **GitHub Packages**: Configured for private package publishing
 ✅ **Automated Publishing**: Two workflow options (Changesets or snapshot per-commit)
 ✅ **Dependency Management**: Internal workspace dependencies properly configured

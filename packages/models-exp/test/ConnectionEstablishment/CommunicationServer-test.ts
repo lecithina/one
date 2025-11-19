@@ -1,4 +1,4 @@
-import {CryptoApi} from '@refinio/one.core/lib/crypto/CryptoApi.js';
+import {CryptoApi} from '@refinio/one.core-exp/lib/crypto/CryptoApi.js';
 import CommunicationServer from '../../lib/misc/ConnectionEstablishment/communicationServer/CommunicationServer.js';
 import CommunicationServerListener, {
     CommunicationServerListenerState
@@ -6,14 +6,14 @@ import CommunicationServerListener, {
 import tweetnacl from 'tweetnacl';
 import WebSocket from 'isomorphic-ws';
 import {expect} from 'chai';
-import {wait} from '@refinio/one.core/lib/util/promise.js';
-import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
-import {uint8arrayToHexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
+import {createWebSocket} from '@refinio/one.core-exp/lib/system/websocket.js';
+import {uint8arrayToHexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import Connection from '../../lib/misc/Connection/Connection.js';
 import PromisePlugin from '../../lib/misc/Connection/plugins/PromisePlugin.js';
-import {createKeyPair} from '@refinio/one.core/lib/crypto/encryption.js';
+import {createKeyPair} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 
-/*import * as Logger from '@refinio/one.core/lib/logger.js';
+/*import * as Logger from '@refinio/one.core-exp/lib/logger.js';
 Logger.start();*/
 
 /**

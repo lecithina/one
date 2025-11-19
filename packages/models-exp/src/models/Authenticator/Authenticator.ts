@@ -4,12 +4,12 @@ import type {
     Recipe,
     OneObjectTypeNames,
     OneVersionedObjectTypeNames
-} from '@refinio/one.core/lib/recipes.js';
-import {closeInstance} from '@refinio/one.core/lib/instance.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
+import {closeInstance} from '@refinio/one.core-exp/lib/instance.js';
 import RecipesStable from '../../recipes/recipes-stable.js';
 import RecipesExperimental from '../../recipes/recipes-experimental.js';
-import {SettingsStore} from '@refinio/one.core/lib/system/settings-store.js';
-import {setBaseDirOrName} from '@refinio/one.core/lib/system/storage-base.js';
+import {SettingsStore} from '@refinio/one.core-exp/lib/system/settings-store.js';
+import {setBaseDirOrName} from '@refinio/one.core-exp/lib/system/storage-base.js';
 
 export type AuthEvent = 'login' | 'login_failure' | 'login_success' | 'logout' | 'logout_done';
 

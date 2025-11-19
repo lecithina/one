@@ -4,15 +4,15 @@
 
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
 
 import * as StorageTestInit from './_helpers.js';
 import TestModel from './utils/TestModel.js';
 import QuestionnaireModel from '../lib/models/QuestionnaireModel.js';
 import {questionnaireResponseType} from '../lib/models/QuestionnaireModel.js';
 
-import {SYSTEM} from '@refinio/one.core/lib/system/platform.js';
-await import(`@refinio/one.core//lib/system/load-${SYSTEM}.js`);
+import {SYSTEM} from '@refinio/one.core-exp/lib/system/platform.js';
+await import(`@refinio/one.core-exp//lib/system/load-${SYSTEM}.js`);
 
 let testModel: TestModel;
 

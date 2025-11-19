@@ -1,9 +1,9 @@
-import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
-import {getPublicKeys} from '@refinio/one.core/lib/keychain/key-storage-public.js';
-import {createCryptoApiFromDefaultKeys} from '@refinio/one.core/lib/keychain/keychain.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import type {Instance, Person} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {PublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import {getPublicKeys} from '@refinio/one.core-exp/lib/keychain/key-storage-public.js';
+import {createCryptoApiFromDefaultKeys} from '@refinio/one.core-exp/lib/keychain/keychain.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import type {Instance, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type LeuteModel from '../../../models/Leute/LeuteModel.js';
 import type {OneInstanceEndpoint} from '../../../recipes/Leute/CommunicationEndpoints.js';
 import type Connection from '../../Connection/Connection.js';

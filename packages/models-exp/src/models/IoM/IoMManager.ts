@@ -1,9 +1,9 @@
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {createDefaultKeys, hasDefaultKeys} from '@refinio/one.core/lib/keychain/keychain.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {getObjectByIdHash} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {createDefaultKeys, hasDefaultKeys} from '@refinio/one.core-exp/lib/keychain/keychain.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {getObjectByIdHash} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import type {Profile} from '../../recipes/Leute/Profile.js';

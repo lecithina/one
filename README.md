@@ -4,8 +4,8 @@ Experimental versions of ONE packages.
 
 ## Packages
 
-- `@refinio/core-exp` - Experimental version of one.core
-- `@refinio/models-exp` - Experimental version of one.models
+- `@refinio/one.core-exp` - Experimental version of one.core
+- `@refinio/one.models-exp` - Experimental version of one.models
 
 ## Development
 
@@ -63,8 +63,8 @@ To use these packages in other projects:
 
 2. Install the package:
 ```bash
-npm install @refinio/core-exp
-npm install @refinio/models-exp
+npm install @refinio/one.core-exp
+npm install @refinio/one.models-exp
 ```
 
 ### Snapshot Versions (Alternative)
@@ -79,8 +79,8 @@ one-experimental/
 ├── .github/
 │   └── workflows/        # GitHub Actions workflows
 ├── packages/
-│   ├── core-exp/        # @refinio/core-exp
-│   └── models-exp/      # @refinio/models-exp
+│   ├── core-exp/        # @refinio/one.core-exp
+│   └── models-exp/      # @refinio/one.models-exp
 ├── package.json          # Root package.json
 ├── pnpm-workspace.yaml   # pnpm workspace configuration
 ├── turbo.json           # Turborepo configuration

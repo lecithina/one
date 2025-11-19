@@ -1,4 +1,4 @@
-import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
+import type {PublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import type Connection from '../Connection/Connection.js';
 import type {ConnectionStatistics} from '../Connection/plugins/StatisticsPlugin.js';
 import type ConnectionRoute from './routes/ConnectionRoute.js';

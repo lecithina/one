@@ -1,5 +1,5 @@
-import {isHexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {isHexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import type {CommunicationRequestMessage} from '../protocols/CommunicationInitiationProtocolMessages.js';
 
 /**

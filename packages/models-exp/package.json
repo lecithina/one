@@ -1,21 +1,25 @@
 {
-  "name": "@refinio/one.models",
+  "name": "@refinio/one.models-exp",
   "version": "14.1.0-beta-5",
-  "repository": "https://github.com/refinio/one.models",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/models-exp"
+  },
   "license": "SEE LICENSE IN LICENSE.md",
-  "private": true,
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/"
+    "registry": "https://npm.pkg.github.com/",
+    "access": "restricted"
   },
   "author": "REFINIO GmbH (https://refinio.net/)",
   "bugs": {
-    "url": "https://github.com/refinio/one.models/issues"
+    "url": "https://github.com/refinio/one-experimental/issues"
   },
   "type": "module",
   "main": "./lib/models/index.js",
   "module": "./lib/models/index.js",
   "types": "./lib/models/index.d.ts",
-  "homepage": "https://github.com/refinio/one.models/",
+  "homepage": "https://github.com/refinio/models-exp/",
   "scripts": {
     "build": "node ./build.js",
     "build:src": "tsc --build src/tsconfig.json",
@@ -38,7 +42,7 @@
     "enable-source-maps": true
   },
   "dependencies": {
-    "@refinio/one.core": "file:../one.core",
+    "@refinio/one.core-exp": "workspace:*",
     "base64-js": "^1.5.1",
     "isomorphic-ws": "^5.0.0",
     "node-fetch": "^3.3.2",

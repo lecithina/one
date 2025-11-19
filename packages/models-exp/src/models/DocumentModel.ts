@@ -1,12 +1,12 @@
-import {readBlobAsArrayBuffer, storeArrayBufferAsBlob} from '@refinio/one.core/lib/storage-blob.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import {readBlobAsArrayBuffer, storeArrayBufferAsBlob} from '@refinio/one.core-exp/lib/storage-blob.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
 import {Model} from './Model.js';
 
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
 import {AcceptedMimeType} from '../recipes/DocumentRecipes/DocumentRecipes_1_1_0.js';
 import type {DocumentInfo_1_1_0} from '../recipes/DocumentRecipes/DocumentRecipes_1_1_0.js';
 import type {DocumentInfo as DocumentInfo_1_0_0} from '../recipes/DocumentRecipes/DocumentRecipes_1_0_0.js';

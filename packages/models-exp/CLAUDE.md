@@ -39,7 +39,7 @@ npm run cpall   # Copy all refinio dependencies
 ## Architecture
 
 ### Core Structure
-The codebase implements models and infrastructure for the ONE platform, built on `@refinio/one.core`.
+The codebase implements models and infrastructure for the ONE platform, built on `@refinio/one.core-exp`.
 
 **Key directories:**
 - `/src/models/` - Domain models for various data types (health data, documents, chat, etc.)

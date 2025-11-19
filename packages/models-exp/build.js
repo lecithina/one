@@ -12,7 +12,7 @@ import path from 'path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 async function run() {
-    console.log('########## one.models: Build ##########');
+    console.log('########## models-exp: Build ##########');
 
     console.log('=> Remove target folder "lib"');
     await rm('lib', {recursive: true, force: true});
@@ -27,7 +27,7 @@ async function run() {
     console.log('=> Calling tsc --build...');
     execSync('npx --no-install tsc --build --force --verbose', {stdio: 'inherit'});
 
-    console.log('########## one.models: End build ##########');
+    console.log('########## models-exp: End build ##########');
 
     // Remove exports field to rely on Node's default resolution
     const pkgPath = path.join(__dirname, 'package.json');

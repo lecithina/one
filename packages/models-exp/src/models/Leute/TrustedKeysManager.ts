@@ -1,28 +1,28 @@
-import {ensurePublicSignKey} from '@refinio/one.core/lib/crypto/sign.js';
-import type {PublicSignKey} from '@refinio/one.core/lib/crypto/sign.js';
-import {getInstanceIdHash} from '@refinio/one.core/lib/instance.js';
-import {getListOfCompleteKeys} from '@refinio/one.core/lib/keychain/keychain.js';
+import {ensurePublicSignKey} from '@refinio/one.core-exp/lib/crypto/sign.js';
+import type {PublicSignKey} from '@refinio/one.core-exp/lib/crypto/sign.js';
+import {getInstanceIdHash} from '@refinio/one.core-exp/lib/instance.js';
+import {getListOfCompleteKeys} from '@refinio/one.core-exp/lib/keychain/keychain.js';
 import type {
     OneObjectInterfaces,
     OneObjectTypeNames,
     OneObjectTypes,
     Person
-} from '@refinio/one.core/lib/recipes.js';
-import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
+import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {getObjectByIdHash} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {getVersionsNodes} from '@refinio/one.core/lib/storage-versioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {getObjectByIdHash} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {getVersionsNodes} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     hexToUint8Array,
     uint8arrayToHexString
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {getLicenseForCertificate} from '../../misc/Certificates/LicenseRegistry.js';
 import {
     getSignatures,

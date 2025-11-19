@@ -1,21 +1,21 @@
-import {VersionTree} from '@refinio/one.core/lib/crdts/VersionTree.js';
-import type {VersionNode} from '@refinio/one.core/lib/recipes.js';
-import type {VersionedObjectResult} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {VersionTree} from '@refinio/one.core-exp/lib/crdts/VersionTree.js';
+import type {VersionNode} from '@refinio/one.core-exp/lib/recipes.js';
+import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getCurrentVersion,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 
 import {
     closeAndDeleteCurrentInstance,
     getInstanceOwnerIdHash
-} from '@refinio/one.core/lib/instance.js';
+} from '@refinio/one.core-exp/lib/instance.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {registerCrdtAlgorithm} from '@refinio/one.core/lib/crdts/CrdtAlgorithmRegistry.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {registerCrdtAlgorithm} from '@refinio/one.core-exp/lib/crdts/CrdtAlgorithmRegistry.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import type {ChannelInfo} from '../lib/recipes/ChannelRecipes.js';
 import {linkedListIterator} from '../lib/models/LinkedList/iterators.js';

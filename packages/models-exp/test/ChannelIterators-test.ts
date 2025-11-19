@@ -5,19 +5,19 @@
 
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
 import {
     getObjectByIdHash,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type ChannelManager from '../lib/models/ChannelManager.js';
 import type {ChannelRegistry} from '../lib/recipes/ChannelRecipes.js';
 import * as StorageTestInit from './_helpers.js';
 import TestModel from './utils/TestModel.js';
-import {wait} from '@refinio/one.core/lib/util/promise.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
 
 let channelManager: ChannelManager;
 let testModel: TestModel;

@@ -1,5 +1,5 @@
-import {ensureHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {ensureHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ObjectData, QueryOptions} from '../../models/ChannelManager.js';
 import type {CreationTime} from '../../recipes/MetaRecipes.js';
 import {CachedDirectory} from './utils/CachedDirectory.js';

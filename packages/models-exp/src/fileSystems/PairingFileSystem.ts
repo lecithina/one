@@ -1,4 +1,4 @@
-import type {Instance} from '@refinio/one.core/lib/recipes.js';
+import type {Instance} from '@refinio/one.core-exp/lib/recipes.js';
 import type {Invitation} from '../misc/ConnectionEstablishment/PairingManager.js';
 import type {
     FileDescription,
@@ -6,16 +6,16 @@ import type {
     FileSystemFile,
     IFileSystem
 } from './IFileSystem.js';
-import {createError} from '@refinio/one.core/lib/errors.js';
+import {createError} from '@refinio/one.core-exp/lib/errors.js';
 import {FS_ERRORS} from './FileSystemErrors.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {BLOB} from '@refinio/one.core/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {BLOB} from '@refinio/one.core-exp/lib/recipes.js';
 import qrcode from 'qrcode';
 import type ConnectionsModel from '../models/ConnectionsModel.js';
 import type IoMManager from '../models/IoM/IoMManager.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import { getArrayBuffer } from '@refinio/one.core/lib/util/buffer.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import { getArrayBuffer } from '@refinio/one.core-exp/lib/util/buffer.js';
 
 /**
  * This file systems provides pairing information so that other instances can pair to this instance.

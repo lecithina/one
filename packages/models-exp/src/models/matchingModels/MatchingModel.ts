@@ -1,15 +1,15 @@
-import {createAccess} from '@refinio/one.core/lib/access.js';
-import {getInstanceOwnerIdHash} from '@refinio/one.core/lib/instance.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
+import {createAccess} from '@refinio/one.core-exp/lib/access.js';
+import {getInstanceOwnerIdHash} from '@refinio/one.core-exp/lib/instance.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
 import {
     getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {OEvent} from '../../misc/OEvent.js';
 import type {ChannelInfo} from '../../recipes/ChannelRecipes.js';
 

@@ -1,13 +1,13 @@
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getIdObject,
     getObjectByIdHash,
     storeVersionedObject,
     type VersionedObjectResult
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import {OEvent} from '../../misc/OEvent.js';

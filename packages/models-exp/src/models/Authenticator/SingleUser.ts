@@ -1,11 +1,11 @@
 import Authenticator from './Authenticator.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
 import {
     closeAndDeleteCurrentInstance,
     deleteInstance,
     initInstance,
     instanceExists
-} from '@refinio/one.core/lib/instance.js';
+} from '@refinio/one.core-exp/lib/instance.js';
 
 type Credentials = {
     email: string;

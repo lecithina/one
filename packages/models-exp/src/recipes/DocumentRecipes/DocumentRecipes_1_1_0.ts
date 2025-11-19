@@ -1,4 +1,4 @@
-import type {Recipe} from '@refinio/one.core/lib/recipes.js';
+import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
 import type {DocumentInfo} from './DocumentRecipes_1_0_0.js';
 
 export enum AcceptedMimeType {

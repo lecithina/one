@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import type {RecipeRule} from '@refinio/one.core/lib/recipes.js';
+import type {RecipeRule} from '@refinio/one.core-exp/lib/recipes.js';
 import {
     addRule,
     cloneRule,

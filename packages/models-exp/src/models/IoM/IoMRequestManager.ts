@@ -1,17 +1,17 @@
-import {createAccess} from '@refinio/one.core/lib/access.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {createAccess} from '@refinio/one.core-exp/lib/access.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import {OEvent} from '../../misc/OEvent.js';
 import type {IoMRequest} from '../../recipes/IoM/IoMRequest.js';

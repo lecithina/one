@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-namespace */
 /* eslint-disable no-redeclare */
-import type {Recipe, RecipeRule} from '@refinio/one.core/lib/recipes.js';
+import type {Recipe, RecipeRule} from '@refinio/one.core-exp/lib/recipes.js';
 
 import {QuestionnaireRules as QuestionnaireRules_2_0_0} from './QuestionnaireRecipes_2_0_0.js';
 import type {Questionnaire_2_0_0} from './QuestionnaireRecipes_2_0_0.js';

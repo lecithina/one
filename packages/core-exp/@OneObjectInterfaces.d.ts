@@ -25,8 +25,8 @@
  *
  * The name does not have a path because there is no concrete module (no code, just types) and
  * because the identifier needs to be the same from one.core, from other ONE libraries that
- * include one.core, such as one.models, and from apps using one.core by direct import or by
- * indirect import e.g. through one.ui (which includes one.models which includes one.core).
+ * include one.core, such as models-exp, and from apps using one.core by direct import or by
+ * indirect import e.g. through one.ui (which includes models-exp which includes one.core).
  *
  * There are four interface types added to this ambient module namespace:
  * - OneUnversionedObjectInterfaces

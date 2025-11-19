@@ -1,5 +1,5 @@
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {fetchFile} from '@refinio/one.core/lib/system/fetch-file.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {fetchFile} from '@refinio/one.core-exp/lib/system/fetch-file.js';
 
 import type {Identity} from './IdentityExchange.js';
 import {convertIdentityToOneInstanceEndpoint, isIdentity} from './IdentityExchange.js';

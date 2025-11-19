@@ -1,8 +1,8 @@
 import {
     convertIdMicrodataToObject,
     convertMicrodataToObject
-} from '@refinio/one.core/lib/microdata-to-object.js';
-import {isIdObjMicrodata} from '@refinio/one.core/lib/util/object.js';
+} from '@refinio/one.core-exp/lib/microdata-to-object.js';
+import {isIdObjMicrodata} from '@refinio/one.core-exp/lib/util/object.js';
 import type {
     FileDescription,
     FileSystemDirectory,
@@ -10,16 +10,16 @@ import type {
     IFileSystem
 } from './IFileSystem.js';
 import FileSystemHelpers from './FileSystemHelpers.js';
-import {createError} from '@refinio/one.core/lib/errors.js';
+import {createError} from '@refinio/one.core-exp/lib/errors.js';
 import {FS_ERRORS} from './FileSystemErrors.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {BLOB, HashTypes} from '@refinio/one.core/lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {BLOB, HashTypes} from '@refinio/one.core-exp/lib/recipes.js';
 import {
     getFileType,
     listAllObjectHashes,
     readUTF8TextFile
-} from '@refinio/one.core/lib/system/storage-base.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core-exp/lib/system/storage-base.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 
 /**
  * Json format for the objects parsed path

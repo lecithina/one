@@ -3,8 +3,8 @@ import type {ObjectData, RawChannelEntry} from './ChannelManager.js';
 import type {News as OneNews} from '../recipes/NewsRecipes.js';
 import {Model} from './Model.js';
 import {OEvent} from '../misc/OEvent.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 
 /**

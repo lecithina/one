@@ -1,8 +1,8 @@
-import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
+import type {PublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import type * as CommunicationServerProtocol from './CommunicationServerProtocol.js';
 import {isClientMessage} from './CommunicationServerProtocol.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {uint8arrayToHexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {uint8arrayToHexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import type Connection from '../../Connection/Connection.js';
 import {PingPlugin} from '../../Connection/plugins/PingPongPlugin.js';
 

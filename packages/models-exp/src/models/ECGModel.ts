@@ -2,10 +2,10 @@
  * @author Sebastian Șandru <sebastian@refinio.net>
  */
 
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {OEvent} from '../misc/OEvent.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 

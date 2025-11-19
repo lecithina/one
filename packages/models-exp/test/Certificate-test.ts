@@ -4,7 +4,7 @@ import {
     closeInstance,
     getInstanceOwnerIdHash,
     initInstance
-} from '@refinio/one.core/lib/instance.js';
+} from '@refinio/one.core-exp/lib/instance.js';
 
 import {SignatureReverseMaps} from '../lib/recipes/SignatureRecipes.js';
 import {CertificateReverseMaps} from '../lib/recipes/Certificates/CertificateRecipes.js';

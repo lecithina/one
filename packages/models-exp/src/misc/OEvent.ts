@@ -1,5 +1,5 @@
 import {Functor} from './Functor.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 
 const MessageBus = createMessageBus('OEvent');
 

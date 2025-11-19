@@ -1,12 +1,12 @@
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {VersionedObjectResult} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getIdObject,
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {Topic, TopicAppRegistry} from '../../recipes/ChatRecipes.js';
 
 /**

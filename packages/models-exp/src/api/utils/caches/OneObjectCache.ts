@@ -1,6 +1,6 @@
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {OneObjectTypes} from '@refinio/one.core/lib/recipes.js';
-import {getObjectWithType} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {OneObjectTypes} from '@refinio/one.core-exp/lib/recipes.js';
+import {getObjectWithType} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {OEvent} from '../../../misc/OEvent.js';
 
 /**

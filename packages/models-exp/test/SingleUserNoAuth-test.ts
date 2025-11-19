@@ -4,13 +4,13 @@ import {mkdir} from 'fs/promises';
 import * as chai from 'chai';
 import chaiAsPromised from 'chai-as-promised';
 
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
 
 import SingleUserNoAuth from '../lib/models/Authenticator/SingleUserNoAuth.js';
 import type {AuthState} from '../lib/models/Authenticator/Authenticator.js';
 
-import {SYSTEM} from '@refinio/one.core/lib/system/platform.js';
-await import(`@refinio/one.core//lib/system/load-${SYSTEM}.js`);
+import {SYSTEM} from '@refinio/one.core-exp/lib/system/platform.js';
+await import(`@refinio/one.core-exp//lib/system/load-${SYSTEM}.js`);
 
 chai.use(chaiAsPromised);
 

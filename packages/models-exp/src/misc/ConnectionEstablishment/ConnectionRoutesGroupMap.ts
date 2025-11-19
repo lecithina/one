@@ -1,6 +1,6 @@
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import {uint8arrayToHexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {uint8arrayToHexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {PublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import {getOrCreate, isLastEntry} from '../../utils/MapUtils.js';
 import type {ConnectionRoutesGroup} from './ConnectionRoutesGroup.js';
 

@@ -1,8 +1,8 @@
-import type {BLOB, OneVersionedObjectTypes} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {getCurrentVersion, getVersionNodeByNodeHash, getVersionsNodeHashes} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
+import type {BLOB, OneVersionedObjectTypes} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {getCurrentVersion, getVersionNodeByNodeHash, getVersionsNodeHashes} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {readBlobAsArrayBuffer} from '@refinio/one.core-exp/lib/storage-blob.js';
 
 import type {DataApiType, ModelsHelperType, OneApi} from '../utils/types.js';
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';

@@ -1,6 +1,6 @@
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
 import type {Demand, Supply} from '../../recipes/MatchingRecipes.js';
 import type ChannelManager from '../ChannelManager.js';
 import ClientMatchingModel from './ClientMatchingModel.js';

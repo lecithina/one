@@ -4,7 +4,7 @@ import type {IdentityWithSecrets} from '../IdentityExchange.js';
 import {OEvent} from '../OEvent.js';
 import type {RecoveryInformation} from './PasswordRecovery.js';
 import {unpackRecoveryInformation} from './PasswordRecovery.js';
-import {hexToUint8Array} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {hexToUint8Array} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 
 export default class PasswordRecoveryServer {
     public onPasswordRecoveryRequest = new OEvent<(info: RecoveryInformation) => void>();

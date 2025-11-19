@@ -10,8 +10,8 @@ of a publish operation)
 We have three usage scenarios for one.core
 
 1. Scenario 1: one.core [standalone build](#scenario-1-standalone) from source `npm install`
-2. Scenario 2: one.core [as package dependency](#scenario-2-as-package-dependency) `npm install @refinio/one.core`
-3. Scenario 3: one.core [as source dependency](#scenario-3-as-source-dependency) `npm install github:/refinio/one.core`
+2. Scenario 2: one.core [as package dependency](#scenario-2-as-package-dependency) `npm install @refinio/one.core-exp`
+3. Scenario 3: one.core [as source dependency](#scenario-3-as-source-dependency) `npm install github:/refinio/one-experimental`
 
 ### Scenario 1: Standalone
 
@@ -35,18 +35,18 @@ When publishing a package to the registry the following steps are done:
 
 #### Installing a package
 
-Installing a one.core package with `npm install @refinio/one.core` in a project will lead to the
+Installing a one.core package with `npm install @refinio/one.core-exp` in a project will lead to the
 following steps:
 
 -   **Phase 1**: get and unpack package from registry into a temporary directory **tempdir**
--   **Phase 2**: install as dependency from **tempdir** to **node_modules/@refinio/one.core**
+-   **Phase 2**: install as dependency from **tempdir** to **node_modules/@refinio/one.core-exp**
     -   copy content from **tempdir** filtered by _files_ section of _package.json_
-    -   execute `install` script in **node_modules/@refinio/one.core**
+    -   execute `install` script in **node_modules/@refinio/one.core-exp**
 
 ### Scenario 3: As Source dependency
 
 This is used if you want to use a one.core branch for development purposes for which a package
-does not exist. `npm install github:/refinio/one.core` in a project will lead to the following
+does not exist. `npm install github:/refinio/one-experimental` in a project will lead to the following
 steps:
 
 - **Phase 1**: build dependency in temporary directory (e.g. 
@@ -56,11 +56,11 @@ steps:
     -   `npm install` in **tempdir**
         -   execute `install` script
         -   execute `prepare` script
-- **Phase 2**: install as dependency from **tempdir** to **node_modules/@refinio/one.core**.
+- **Phase 2**: install as dependency from **tempdir** to **node_modules/@refinio/one.core-exp**.
   Same steps as [installing a package](#installing-a-package) but from **tempdir** instead of 
   registry.
     -   copy content from **tempdir** filtered by _files_ section of _package.json_
-    -   execute `install` script in **node_modules/@refinio/one.core**
+    -   execute `install` script in **node_modules/@refinio/one.core-exp**
 
 ## Design of scripts
 

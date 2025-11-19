@@ -1,30 +1,30 @@
 import type {OneVersionedObjectInterfaces} from '@OneObjectInterfaces';
-import {createAccess} from '@refinio/one.core/lib/access.js';
-import {getInstanceIdHash, getInstanceOwnerIdHash} from '@refinio/one.core/lib/instance.js';
+import {createAccess} from '@refinio/one.core-exp/lib/access.js';
+import {getInstanceIdHash, getInstanceOwnerIdHash} from '@refinio/one.core-exp/lib/instance.js';
 import {
     createCryptoApiFromDefaultKeys,
     getDefaultKeys
-} from '@refinio/one.core/lib/keychain/keychain.js';
+} from '@refinio/one.core-exp/lib/keychain/keychain.js';
 import type {
     Group,
     Instance,
     Keys,
     OneVersionedObjectTypeNames,
     Person
-} from '@refinio/one.core/lib/recipes.js';
-import {getOnlyLatestReferencingObjsHashAndId} from '@refinio/one.core/lib/reverse-map-query.js';
-import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {VersionedObjectResult} from '@refinio/one.core/lib/storage-versioned-objects.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
+import {getOnlyLatestReferencingObjsHashAndId} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getIdObject,
     getObjectByIdHash,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {LocalInstanceInfo} from '../../misc/ConnectionEstablishment/LeuteConnectionsModule.js';
 import {
     createInstanceWithDefaultKeys,

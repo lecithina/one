@@ -5,8 +5,8 @@
  * @version 0.0.1
  */
 
-import {calculateHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
+import {calculateHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
 import type {
     FileDescription,
     FileSystemDirectory,
@@ -14,12 +14,12 @@ import type {
     IFileSystem
 } from './IFileSystem.js';
 import FileSystemHelpers from './FileSystemHelpers.js';
-import {getInstanceIdHash} from '@refinio/one.core/lib/instance.js';
-import {createError} from '@refinio/one.core/lib/errors.js';
+import {getInstanceIdHash} from '@refinio/one.core-exp/lib/instance.js';
+import {createError} from '@refinio/one.core-exp/lib/errors.js';
 import {FS_ERRORS} from './FileSystemErrors.js';
 import {OEvent} from '../misc/OEvent.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {BLOB, OneObjectTypes} from '@refinio/one.core/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {BLOB, OneObjectTypes} from '@refinio/one.core-exp/lib/recipes.js';
 import type {
     PersistentFileSystemChild,
     PersistentFileSystemDirectory,
@@ -27,15 +27,15 @@ import type {
     PersistentFileSystemFile,
     PersistentFileSystemRoot
 } from '../recipes/PersistentFileSystemRecipes.js';
-import {readBlobAsArrayBuffer, storeArrayBufferAsBlob} from '@refinio/one.core/lib/storage-blob.js';
+import {readBlobAsArrayBuffer, storeArrayBufferAsBlob} from '@refinio/one.core-exp/lib/storage-blob.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {fileSize} from '@refinio/one.core/lib/system/storage-base.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {fileSize} from '@refinio/one.core-exp/lib/system/storage-base.js';
 import fs from 'fs';
 import path from 'path';
-import { getArrayBuffer } from '@refinio/one.core/lib/util/buffer.js';
+import { getArrayBuffer } from '@refinio/one.core-exp/lib/util/buffer.js';
 
 /**
  * This represents a FileSystem Structure that can create and open directories/files and persist them in one.

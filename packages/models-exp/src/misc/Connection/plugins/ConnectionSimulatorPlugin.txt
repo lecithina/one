@@ -1,6 +1,6 @@
 // noinspection JSMethodCanBeStatic
 
-import {createMessageBus} from '@refinio/one.core/lib/message-bus';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus';
 import ConnectionPlugin, {
     ConnectionClosedEvent,
     ConnectionIncomingEvent,

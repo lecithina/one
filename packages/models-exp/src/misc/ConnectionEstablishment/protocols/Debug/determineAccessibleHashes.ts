@@ -1,4 +1,4 @@
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {
     Access,
     IdAccess,
@@ -7,12 +7,12 @@ import type {
     OneVersionedObjectTypeNames,
     OneVersionedObjectTypes,
     Person
-} from '@refinio/one.core/lib/recipes.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {getVersionsNodes} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {calculateIdHashForStoredObj} from '@refinio/one.core/lib/microdata-to-id-hash.js';
-import {getOnlyLatestReferencingObjsHashAndId} from '@refinio/one.core/lib/reverse-map-query.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {getIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {getVersionsNodes} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {calculateIdHashForStoredObj} from '@refinio/one.core-exp/lib/microdata-to-id-hash.js';
+import {getOnlyLatestReferencingObjsHashAndId} from '@refinio/one.core-exp/lib/reverse-map-query.js';
 import {getOrCreate} from '../../../../utils/MapUtils.js';
 
 export type AccessReasons = {

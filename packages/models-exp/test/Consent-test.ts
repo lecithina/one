@@ -3,11 +3,11 @@ import {expect} from 'chai';
 import {buildTestFile, init} from './_helpers.js';
 import ConsentModel from '../lib/models/ConsentModel.js';
 import TestModel from './utils/TestModel.js';
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
-import {getObjectWithType} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
+import {getObjectWithType} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 
-import {SYSTEM} from '@refinio/one.core/lib/system/platform.js';
-await import(`@refinio/one.core//lib/system/load-${SYSTEM}.js`);
+import {SYSTEM} from '@refinio/one.core-exp/lib/system/platform.js';
+await import(`@refinio/one.core-exp//lib/system/load-${SYSTEM}.js`);
 
 let testModel: TestModel;
 

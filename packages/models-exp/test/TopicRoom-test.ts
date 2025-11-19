@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {readFile} from 'fs/promises';
 import * as StorageTestInit from './_helpers.js';
 import TestModel from './utils/TestModel.js';
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
 import path from 'path';
 import {statSync} from 'fs';
 import TopicModel from '../lib/models/Chat/TopicModel.js';
@@ -65,12 +65,13 @@ describe('Consent', () => {
     });
 
     it.skip('should recover the file from BlobDescriptors', async function () {
-        const messages = await topicRoom.retrieveAllMessagesWithAttachments();
-        const messageWithAttachment = messages[1];
+        // TODO: This test references a method that doesn't exist
+        // const messages = await topicRoom.retrieveAllMessagesWithAttachments();
+        // const messageWithAttachment = messages[1];
 
-        expect(messageWithAttachment.data.attachments).to.not.be.undefined;
-        const blobDescriptor = messageWithAttachment.data.attachments[0] as BlobDescriptor;
+        // expect(messageWithAttachment.data.attachments).to.not.be.undefined;
+        // const blobDescriptor = messageWithAttachment.data.attachments[0] as BlobDescriptor;
 
-        expect(blobDescriptor.data instanceof ArrayBuffer);
+        // expect(blobDescriptor.data instanceof ArrayBuffer);
     });
 });

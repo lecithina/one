@@ -9,11 +9,11 @@
  * 4. Verify sync works both ways
  */
 
-import { init, shutdown } from '@refinio/one.core/lib/init.js';
-import { createMessageBus } from '@refinio/one.core/lib/message-bus.js';
-import { storeUnversionedObject, getObject } from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import { calculateIdHashOfObj } from '@refinio/one.core/lib/util/object.js';
-import { wait } from '@refinio/one.core/lib/util/promise.js';
+import { init, shutdown } from '@refinio/one.core-exp/lib/init.js';
+import { createMessageBus } from '@refinio/one.core-exp/lib/message-bus.js';
+import { storeUnversionedObject, getObject } from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import { calculateIdHashOfObj } from '@refinio/one.core-exp/lib/util/object.js';
+import { wait } from '@refinio/one.core-exp/lib/util/promise.js';
 import { readFileSync, existsSync, mkdirSync, rmSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';

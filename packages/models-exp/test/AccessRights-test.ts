@@ -4,12 +4,12 @@
 
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
 import {
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 
 import type AccessModel from '../lib/models/AccessModel.js';
 

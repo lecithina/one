@@ -1,6 +1,6 @@
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
 import {OEvent} from '../../../misc/OEvent.js';
 import ChannelManager from '../../../models/ChannelManager.js';
 import type {RawChannelEntry} from '../../../models/ChannelManager.js';

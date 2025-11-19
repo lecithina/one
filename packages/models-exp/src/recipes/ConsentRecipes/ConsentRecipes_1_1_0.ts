@@ -1,5 +1,5 @@
-import type {Recipe, RecipeRule} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Recipe, RecipeRule} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import {cloneRule} from '../RecipeUtils.js';
 import type {BlobDescriptor} from '../BlobRecipes.js';

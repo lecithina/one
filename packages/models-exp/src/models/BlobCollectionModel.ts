@@ -5,15 +5,15 @@ import type {
 import type ChannelManager from './ChannelManager.js';
 import {Model} from './Model.js';
 
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {createFileWriteStream} from '@refinio/one.core/lib/system/storage-streams.js';
-import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {createFileWriteStream} from '@refinio/one.core-exp/lib/system/storage-streams.js';
+import {readBlobAsArrayBuffer} from '@refinio/one.core-exp/lib/storage-blob.js';
 import {OEvent} from '../misc/OEvent.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type {RawChannelEntry} from './ChannelManager.js';

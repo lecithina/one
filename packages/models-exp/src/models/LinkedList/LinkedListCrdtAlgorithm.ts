@@ -1,9 +1,9 @@
-import type {ChildVersionTree} from '@refinio/one.core/lib/crdts/VersionTree.js';
-import type {Transformation} from '@refinio/one.core/lib/crdts/interfaces/Transformation.js';
-import {ensureHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {ChildVersionTree} from '@refinio/one.core-exp/lib/crdts/VersionTree.js';
+import type {Transformation} from '@refinio/one.core-exp/lib/crdts/interfaces/Transformation.js';
+import {ensureHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {LinkedListEntry} from '../../recipes/ChannelRecipes.js';
-import {CrdtAlgorithmStandard} from '@refinio/one.core/lib/crdts/interfaces/CrdtAlgorithmStandard.js';
+import {CrdtAlgorithmStandard} from '@refinio/one.core-exp/lib/crdts/interfaces/CrdtAlgorithmStandard.js';
 import {linkedListMerge} from './merge.js';
 
 export class LinkedListCrdtAlgorithm extends CrdtAlgorithmStandard {

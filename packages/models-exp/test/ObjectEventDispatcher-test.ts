@@ -1,8 +1,8 @@
 import {expect} from 'chai';
 
-import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {wait} from '@refinio/one.core/lib/util/promise.js';
-import {closeInstance, initInstance} from '@refinio/one.core/lib/instance.js';
+import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
+import {closeInstance, initInstance} from '@refinio/one.core-exp/lib/instance.js';
 
 import {SignatureReverseMaps} from '../lib/recipes/SignatureRecipes.js';
 import {CertificateReverseMaps} from '../lib/recipes/Certificates/CertificateRecipes.js';

@@ -1,11 +1,11 @@
 import {expect} from 'chai';
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {storeVersionedObject, getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {wait} from '@refinio/one.core/lib/util/promise.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {storeVersionedObject, getIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
 
 import ConnectionsModel from '../lib/models/ConnectionsModel.js';
 import LeuteModel from '../lib/models/Leute/LeuteModel.js';

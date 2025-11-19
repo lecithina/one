@@ -5,7 +5,7 @@ import {StateMachine} from '../misc/StateMachine.js';
 import {
     getObjectWithType,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {sign} from '../misc/Signature.js';
 import {storeFileWithBlobDescriptor} from '../misc/storeFileWithBlobDescriptor.js';
 

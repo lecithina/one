@@ -11,11 +11,11 @@ import type {
     FileSystemFile,
     IFileSystem
 } from './IFileSystem.js';
-import {createError} from '@refinio/one.core/lib/errors.js';
+import {createError} from '@refinio/one.core-exp/lib/errors.js';
 import {FS_ERRORS} from './FileSystemErrors.js';
 import FileSystemHelpers from './FileSystemHelpers.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {BLOB} from '@refinio/one.core/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {BLOB} from '@refinio/one.core-exp/lib/recipes.js';
 
 /**
  * This represents a special File System that maps the given path to the specific file system implementation

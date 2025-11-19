@@ -1,22 +1,22 @@
-import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
+import {createWebSocket} from '@refinio/one.core-exp/lib/system/websocket.js';
 import tweetnacl from 'tweetnacl';
 import CommunicationServerConnection_Server from './CommunicationServerConnection_Server.js';
 import {isClientMessage} from './CommunicationServerProtocol.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import WebSocketServer from '../webSockets/WebSocketServer.js';
 import {
     hexToUint8Array,
     uint8arrayToHexString
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import Connection from '../../Connection/Connection.js';
 import PromisePlugin from '../../Connection/plugins/PromisePlugin.js';
-import type {KeyPair} from '@refinio/one.core/lib/crypto/encryption.js';
+import type {KeyPair} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import {
     createKeyPair,
     decryptWithEmbeddedNonce,
     encryptAndEmbedNonce,
     ensurePublicKey
-} from '@refinio/one.core/lib/crypto/encryption.js';
+} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 
 const MessageBus = createMessageBus('CommunicationServer');
 

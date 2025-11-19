@@ -1,10 +1,10 @@
-import {isAccessibleBy, isIdAccessibleBy} from '@refinio/one.core/lib/accessManager.js';
-import type {HashTypes} from '@refinio/one.core/lib/recipes.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {fileSize, readUTF8TextFile} from '@refinio/one.core/lib/system/storage-base.js';
-import {isString} from '@refinio/one.core/lib/util/type-checks-basic.js';
-import {isHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import {isAccessibleBy, isIdAccessibleBy} from '@refinio/one.core-exp/lib/accessManager.js';
+import type {HashTypes} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {fileSize, readUTF8TextFile} from '@refinio/one.core-exp/lib/system/storage-base.js';
+import {isString} from '@refinio/one.core-exp/lib/util/type-checks-basic.js';
+import {isHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type LeuteModel from '../../../models/Leute/LeuteModel.js';
 import type {OneInstanceEndpoint} from '../../../recipes/Leute/CommunicationEndpoints.js';
 import type Connection from '../../Connection/Connection.js';

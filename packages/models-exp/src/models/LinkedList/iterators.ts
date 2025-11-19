@@ -1,6 +1,6 @@
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {LinkedListEntry} from '../../recipes/ChannelRecipes.js';
 import {isLinkedListRawEntry} from './types.js';
 import type {LinkedListNewEntry, LinkedListRawEntry} from './types.js';

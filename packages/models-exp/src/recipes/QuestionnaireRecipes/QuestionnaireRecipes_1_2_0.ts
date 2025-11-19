@@ -1,4 +1,4 @@
-import type {Recipe, RecipeRule} from '@refinio/one.core/lib/recipes.js';
+import type {Recipe, RecipeRule} from '@refinio/one.core-exp/lib/recipes.js';
 import {
     QuestionnaireRules as QuestionnaireRules_1_0_0,
     ValueRules as ValueRules_1_0_0

@@ -1,4 +1,4 @@
-import {wait} from '@refinio/one.core/lib/util/promise.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
 
 import {type Invitation} from '../../misc/ConnectionEstablishment/PairingManager.js';
 import {createInvitationToken, getPairingInformation} from '../utils/paring.js';

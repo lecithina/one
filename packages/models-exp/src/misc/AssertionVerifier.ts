@@ -5,12 +5,12 @@
  * enabling secure sharing of these objects during chum synchronization.
  */
 
-import type {Group, Access, IdAccess, Instance, Person} from '@refinio/one.core/lib/recipes.js';
-import {getObject, storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import type {Group, Access, IdAccess, Instance, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getObject, storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {getIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import type {Assertion} from '../recipes/AssertionRecipes.js';
 
 // Re-export Assertion type for convenience

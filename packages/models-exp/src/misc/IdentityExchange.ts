@@ -3,38 +3,38 @@
  * @module
  */
 
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {isHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Instance, Person} from '@refinio/one.core/lib/recipes.js';
-import {getIdObject, storeIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {isHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Instance, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getIdObject, storeIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
 import type {CommunicationEndpointTypes} from '../recipes/Leute/CommunicationEndpoints.js';
 import type {OneInstanceEndpoint} from '../recipes/Leute/CommunicationEndpoints.js';
 import type {PersonDescriptionTypes} from '../recipes/Leute/PersonDescriptions.js';
 import {sign} from './Signature.js';
 import ProfileModel from '../models/Leute/ProfileModel.js';
-import type {InstanceOptions} from '@refinio/one.core/lib/instance.js';
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {InstanceOptions} from '@refinio/one.core-exp/lib/instance.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import {
     hexToUint8ArrayWithCheck,
     isHexString,
     uint8arrayToHexString
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import {
     createKeyPair,
     ensurePublicKey,
     ensureSecretKey
-} from '@refinio/one.core/lib/crypto/encryption.js';
+} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import {
     createSignKeyPair,
     ensurePublicSignKey,
     ensureSecretSignKey
-} from '@refinio/one.core/lib/crypto/sign.js';
+} from '@refinio/one.core-exp/lib/crypto/sign.js';
 
 // ######## Identity types ########
 

@@ -8,22 +8,22 @@ import type {
     IdAccess,
     OneObjectTypes,
     Person
-} from '@refinio/one.core/lib/recipes.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
-import {createAccess} from '@refinio/one.core/lib/access.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
+import {createAccess} from '@refinio/one.core-exp/lib/access.js';
 import {OEvent} from '../misc/OEvent.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {Model} from './Model.js';
-import type {VersionedObjectResult} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getObject as getUnversionedObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
 
 const ACCESS_LOCKS = {
     GROUP_LOCK: 'GROUP_LOCK'

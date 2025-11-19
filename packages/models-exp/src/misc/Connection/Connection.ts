@@ -1,6 +1,6 @@
-import type {MessageBusObj} from '@refinio/one.core/lib/message-bus.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import type {EncryptedConnectionInterface} from '@refinio/one.core/lib/websocket-promisifier.js';
+import type {MessageBusObj} from '@refinio/one.core-exp/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import type {EncryptedConnectionInterface} from '@refinio/one.core-exp/lib/websocket-promisifier.js';
 import {OEvent} from '../OEvent.js';
 import MultiPromise from '../MultiPromise.js';
 import type {IConnection} from './IConnection.js';

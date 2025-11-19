@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-namespace */
 /* eslint-disable no-redeclare */
-import type {Recipe, RecipeRule} from '@refinio/one.core/lib/recipes.js';
+import type {Recipe, RecipeRule} from '@refinio/one.core-exp/lib/recipes.js';
 
 import {
     ValueRules as ValueRules_2_0_0,

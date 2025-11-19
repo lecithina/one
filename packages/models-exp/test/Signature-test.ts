@@ -4,7 +4,7 @@ import {
     closeInstance,
     getInstanceOwnerIdHash,
     initInstance
-} from '@refinio/one.core/lib/instance.js';
+} from '@refinio/one.core-exp/lib/instance.js';
 
 import {SignatureReverseMaps} from '../lib/recipes/SignatureRecipes.js';
 import {sign} from '../lib/misc/Signature.js';
@@ -16,8 +16,8 @@ import {createTestIdentity} from './utils/createTestIdentity.js';
 import {createDummyObjectUnversioned, DummyObjectRecipes} from './utils/createDummyObject.js';
 import {signForSomeoneElse} from './utils/signForSomeoneElse.js';
 
-import {SYSTEM} from '@refinio/one.core/lib/system/platform.js';
-await import(`@refinio/one.core//lib/system/load-${SYSTEM}.js`);
+import {SYSTEM} from '@refinio/one.core-exp/lib/system/platform.js';
+await import(`@refinio/one.core-exp//lib/system/load-${SYSTEM}.js`);
 
 describe('Signature test', () => {
     const leute = new LeuteModel('wss://dummy');

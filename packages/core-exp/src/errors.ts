@@ -280,7 +280,7 @@ const ERRORS = {
     'PL-SPL1': 'Detected platform "$SYSTEM" does not match the loaded platform "$pl"',
     'PL-CPL1':
         'Platform modules have not been loaded yet. There must be a static or a dynamic ' +
-        'import of "@refinio/one.core/lib/system/load-(browser|nodejs).js" before calling ' +
+        'import of "@refinio/one.core-exp/lib/system/load-(browser|nodejs).js" before calling ' +
         'any one.core function that uses platform-specific code, such as any storage, ' +
         'crypto, SettingsStore, or websocket functions.',
 

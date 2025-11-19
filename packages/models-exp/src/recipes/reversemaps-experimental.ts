@@ -1,7 +1,7 @@
 import type {
     OneObjectTypeNames,
     OneVersionedObjectTypeNames
-} from '@refinio/one.core/lib/recipes.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
 import {SomeoneReverseMaps} from './Leute/Someone.js';
 import {SignatureReverseMaps} from './SignatureRecipes.js';
 import {CertificateReverseMaps} from './Certificates/CertificateRecipes.js';

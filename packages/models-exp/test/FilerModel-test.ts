@@ -1,12 +1,12 @@
 /**
  * @author Sebastian Șandru <sebastian@refinio.net>
  */
-import {closeInstance} from '@refinio/one.core/lib/instance.js';
+import {closeInstance} from '@refinio/one.core-exp/lib/instance.js';
 import * as StorageTestInit from './_helpers.js';
 import {expect} from 'chai';
 
 import TestModel, {removeDir} from './utils/TestModel.js';
-import {createFileWriteStream} from '@refinio/one.core/lib/system/storage-streams.js';
+import {createFileWriteStream} from '@refinio/one.core-exp/lib/system/storage-streams.js';
 import type PersistentFileSystem from '../lib/fileSystems/PersistentFileSystem.js';
 import PersistentFilerModel from '../lib/models/filer/PersistentFilerModel.js';
 

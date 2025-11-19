@@ -1,10 +1,10 @@
-import type {Keys, Person} from '@refinio/one.core/lib/recipes.js';
-import {exists} from '@refinio/one.core/lib/system/storage-base.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
-import {storeIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {createDefaultKeys, hasDefaultKeys} from '@refinio/one.core/lib/keychain/keychain.js';
+import type {Keys, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {exists} from '@refinio/one.core-exp/lib/system/storage-base.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import {storeIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {createDefaultKeys, hasDefaultKeys} from '@refinio/one.core-exp/lib/keychain/keychain.js';
 import {hasPersonLocalInstance} from './instance.js';
 
 /**

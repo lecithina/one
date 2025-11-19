@@ -1,5 +1,5 @@
-import type {Person, Recipe} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Person, Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {QuestionnaireResponsesHash} from '../QuestionnaireRecipes/QuestionnaireResponseRecipes.js';
 
 declare module '@OneObjectInterfaces' {

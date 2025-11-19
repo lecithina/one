@@ -1,13 +1,13 @@
-import {createAccess} from '@refinio/one.core/lib/access.js';
-import type {Group, Person} from '@refinio/one.core/lib/recipes.js';
-import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
-import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {ensureIdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import {createAccess} from '@refinio/one.core-exp/lib/access.js';
+import type {Group, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {ensureIdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {IdObjectResult} from '../../misc/ObjectEventDispatcher.js';
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import {OEvent} from '../../misc/OEvent.js';
@@ -18,7 +18,7 @@ import LeuteModel from '../Leute/LeuteModel.js';
 import {Model} from '../Model.js';
 import TopicRegistry from './TopicRegistry.js';
 import TopicRoom from './TopicRoom.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 
 const MessageBus = createMessageBus('TopicModel');
 

@@ -1,10 +1,10 @@
 import {
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import type {Settings as OneSettings} from '../recipes/SettingsRecipe.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
 import {objectEvents} from '../misc/ObjectEventDispatcher.js';
 import {OEvent} from '../misc/OEvent.js';
 

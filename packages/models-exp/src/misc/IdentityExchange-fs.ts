@@ -3,7 +3,7 @@
  * @module
  */
 
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {readdir, readFile, writeFile} from 'fs/promises';
 import type {OneInstanceEndpoint} from '../recipes/Leute/CommunicationEndpoints.js';
 import type {Identity, IdentityWithSecrets} from './IdentityExchange.js';
@@ -16,7 +16,7 @@ import {
     isIdentityWithSecrets
 } from './IdentityExchange.js';
 import type ProfileModel from '../models/Leute/ProfileModel.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 
 // ######## Identity I/O ########
 

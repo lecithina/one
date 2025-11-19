@@ -1,9 +1,9 @@
 import Connection from '../../Connection/Connection.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import {OEvent} from '../../OEvent.js';
 import PromisePlugin from '../../Connection/plugins/PromisePlugin.js';
-import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
-import {isExpo} from '@refinio/one.core/lib/system/platform.js';
+import {createWebSocket} from '@refinio/one.core-exp/lib/system/websocket.js';
+import {isExpo} from '@refinio/one.core-exp/lib/system/platform.js';
 
 const MessageBus = createMessageBus('WebSocketListener');
 

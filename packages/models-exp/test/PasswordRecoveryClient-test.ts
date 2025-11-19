@@ -3,7 +3,7 @@ import type {RecoveryInformation} from '../lib/misc/PasswordRecoveryService/Pass
 import PasswordRecoveryClient from '../lib/misc/PasswordRecoveryService/PasswordRecoveryClient.js';
 import PasswordRecoveryServer from '../lib/misc/PasswordRecoveryService/PasswordRecoveryServer.js';
 import {generateNewIdentity} from '../lib/misc/IdentityExchange.js';
-import {getBaseDirOrName, setBaseDirOrName} from '@refinio/one.core/lib/system/storage-base.js';
+import {getBaseDirOrName, setBaseDirOrName} from '@refinio/one.core-exp/lib/system/storage-base.js';
 import {mkdir} from 'fs/promises';
 import {defaultDbName, initOneCorePlatform} from './_helpers.js';
 

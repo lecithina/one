@@ -1,5 +1,5 @@
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../../recipes/ChannelRecipes.js';
 import type {
     ChatMessage as OneChatMessage,
@@ -8,13 +8,13 @@ import type {
 } from '../../recipes/ChatRecipes.js';
 import type ChannelManager from '../ChannelManager.js';
 import type {ObjectData, RawChannelEntry} from '../ChannelManager.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
 import {OEvent} from '../../misc/OEvent.js';
-import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {storeFileWithBlobDescriptor} from '../../misc/storeFileWithBlobDescriptor.js';
 import type {BlobDescriptor} from '../../recipes/BlobRecipes.js';
 import type LeuteModel from '../Leute/LeuteModel.js';
-import {getObject, getObjectWithType} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {getObject, getObjectWithType} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 
 // TopicRoom now uses the ONE ChatMessage directly (no override needed)
 export type {OneChatMessage as ChatMessage};

@@ -1,14 +1,14 @@
 import nacl from 'tweetnacl';
 import {toByteArray} from 'base64-js';
 
-import {ensurePublicKey, ensureSecretKey} from '@refinio/one.core/lib/crypto/encryption.js';
+import {ensurePublicKey, ensureSecretKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import {
     closeAndDeleteCurrentInstance,
     initInstance,
     instanceExists
-} from '@refinio/one.core/lib/instance.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
-import {ensurePublicSignKey, ensureSecretSignKey} from '@refinio/one.core/lib/crypto/sign.js';
+} from '@refinio/one.core-exp/lib/instance.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import {ensurePublicSignKey, ensureSecretSignKey} from '@refinio/one.core-exp/lib/crypto/sign.js';
 
 import Authenticator from './Authenticator.js';
 

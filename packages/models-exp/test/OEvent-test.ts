@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
-import {wait} from '@refinio/one.core/lib/util/promise.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
 
 import {EventTypes, OEvent} from '../lib/misc/OEvent.js';
 import TestModel from './utils/TestModel.js';

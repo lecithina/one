@@ -5,17 +5,17 @@ import {
     deleteInstance,
     initInstance,
     instanceExists
-} from '@refinio/one.core/lib/instance.js';
+} from '@refinio/one.core-exp/lib/instance.js';
 import {
     ensurePublicKey,
     ensureSecretKey,
     type KeyPair
-} from '@refinio/one.core/lib/crypto/encryption.js';
+} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import {
     ensurePublicSignKey,
     ensureSecretSignKey,
     type SignKeyPair
-} from '@refinio/one.core/lib/crypto/sign.js';
+} from '@refinio/one.core-exp/lib/crypto/sign.js';
 
 import Authenticator from './Authenticator.js';
 

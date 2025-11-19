@@ -7,10 +7,10 @@
  * - setup the encrypted channel for established websockets (incoming connections)
  */
 import tweetnacl from 'tweetnacl';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
-import {isFunction} from '@refinio/one.core/lib/util/type-checks-basic.js';
-import type {SymmetricCryptoApiWithKeys} from '@refinio/one.core/lib/crypto/SymmetricCryptoApi.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {createWebSocket} from '@refinio/one.core-exp/lib/system/websocket.js';
+import {isFunction} from '@refinio/one.core-exp/lib/util/type-checks-basic.js';
+import type {SymmetricCryptoApiWithKeys} from '@refinio/one.core-exp/lib/crypto/SymmetricCryptoApi.js';
 import {castToLocalPublicKey, castToRemotePublicKey} from '../ConnectionRoutesGroupMap.js';
 import {
     sendUnencryptedClientMessage,
@@ -23,13 +23,13 @@ import EncryptionPlugin from '../../Connection/plugins/EncryptionPlugin.js';
 import {
     hexToUint8Array,
     uint8arrayToHexString
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import PromisePlugin from '../../Connection/plugins/PromisePlugin.js';
 import {KeepAlivePlugin} from '../../Connection/plugins/KeepAlivePlugin.js';
 import FragmentationPlugin from '../../Connection/plugins/FragmentationPlugin.js';
-import type {CryptoApi} from '@refinio/one.core/lib/crypto/CryptoApi.js';
-import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
-import {ensurePublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
+import type {CryptoApi} from '@refinio/one.core-exp/lib/crypto/CryptoApi.js';
+import type {PublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import {ensurePublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 
 const KEEPALIVE_TIMER = 20000;
 const KEEPALIVE_TIMEOUT = 25000;

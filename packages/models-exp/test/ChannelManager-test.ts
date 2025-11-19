@@ -1,10 +1,10 @@
 import {expect} from 'chai';
 
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {getVersionsNodes} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import {getVersionsNodes} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 
 import ChannelManager from '../lib/models/ChannelManager.js';
 import type {ObjectData, RawChannelEntry} from '../lib/models/ChannelManager.js';
@@ -12,7 +12,7 @@ import {Order} from '../lib/models/ChannelManager.js';
 import type {BodyTemperature} from '../lib/recipes/BodyTemperatureRecipe.js';
 import * as StorageTestInit from './_helpers.js';
 import TestModel from './utils/TestModel.js';
-import {wait} from '@refinio/one.core/lib/util/promise.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
 
 let channelManager: ChannelManager;
 let testModel: TestModel;

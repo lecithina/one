@@ -4,12 +4,12 @@ import type {
     FileSystemFile,
     IFileSystem
 } from '../IFileSystem.js';
-import {createError} from '@refinio/one.core/lib/errors.js';
+import {createError} from '@refinio/one.core-exp/lib/errors.js';
 import {FS_ERRORS} from '../FileSystemErrors.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {BLOB} from '@refinio/one.core/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {BLOB} from '@refinio/one.core-exp/lib/recipes.js';
 import {escapeFileName} from './FileNameEscaping.js';
-import {getArrayBuffer} from '@refinio/one.core/lib/util/buffer.js';
+import {getArrayBuffer} from '@refinio/one.core-exp/lib/util/buffer.js';
 
 export type EasyDirectoryContent = Map<string, EasyDirectoryEntry>;
 export type EasyRegularFileContent = Uint8Array | string;

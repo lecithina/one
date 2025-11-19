@@ -1,8 +1,8 @@
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {Recipe} from '@refinio/one.core/lib/recipes.js';
-import type {VersionedObjectResult} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {storeVersionedObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {storeUnversionedObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {storeVersionedObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 
 declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {

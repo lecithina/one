@@ -33,10 +33,10 @@
  *     goes up again.
  */
 
-import {createAccess} from '@refinio/one.core/lib/access.js';
+import {createAccess} from '@refinio/one.core-exp/lib/access.js';
 import yargs from 'yargs';
 
-import * as Logger from '@refinio/one.core/lib/logger.js';
+import * as Logger from '@refinio/one.core-exp/lib/logger.js';
 import {objectEvents} from '../misc/ObjectEventDispatcher.js';
 import ChannelManager from '../models/ChannelManager.js';
 import ConnectionsModel from '../models/ConnectionsModel.js';
@@ -46,7 +46,7 @@ import {
     getInstanceIdHash,
     getInstanceOwnerIdHash,
     initInstance
-} from '@refinio/one.core/lib/instance.js';
+} from '@refinio/one.core-exp/lib/instance.js';
 import RecipesStable from '../recipes/recipes-stable.js';
 import RecipesExperimental from '../recipes/recipes-experimental.js';
 import {waitForKeyPress} from './cliHelpers.js';
@@ -57,12 +57,12 @@ import {
 import type {Identity, IdentityWithSecrets} from '../misc/IdentityExchange.js';
 import {convertIdentityToInstanceOptions} from '../misc/IdentityExchange.js';
 import {getInstancesOfPerson, getLocalInstanceOfPerson} from '../misc/instance.js';
-import {getListOfKeys, hasDefaultKeys} from '@refinio/one.core/lib/keychain/keychain.js';
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Keys, Person} from '@refinio/one.core/lib/recipes.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import '@refinio/one.core/lib/system/load-nodejs.js';
+import {getListOfKeys, hasDefaultKeys} from '@refinio/one.core-exp/lib/keychain/keychain.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Keys, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import '@refinio/one.core-exp/lib/system/load-nodejs.js';
 
 /**
  * Parses command line options for this app.

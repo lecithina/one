@@ -91,7 +91,7 @@ pnpm add some-package
 For workspace dependencies:
 ```bash
 cd packages/models-exp
-pnpm add @refinio/core-exp@workspace:*
+pnpm add @refinio/one.core-exp@workspace:*
 ```
 
 ## Turborepo Commands

@@ -1,10 +1,10 @@
-import {registerCrdtAlgorithm} from '@refinio/one.core/lib/crdts/CrdtAlgorithmRegistry.js';
-import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {ensureHash, ensureIdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import {registerCrdtAlgorithm} from '@refinio/one.core-exp/lib/crdts/CrdtAlgorithmRegistry.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {ensureHash, ensureIdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {objectEvents} from '../misc/ObjectEventDispatcher.js';
 import {OEvent} from '../misc/OEvent.js';
 import type {
@@ -15,7 +15,7 @@ import type {
     OneObjectTypeNames,
     Person,
     VersionNode
-} from '@refinio/one.core/lib/recipes.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
 import type {LinkedListEntry, ChannelInfo, ChannelRegistry} from '../recipes/ChannelRecipes.js';
 import type {Profile} from '../recipes/Leute/Profile.js';
 import type {CreationTime} from '../recipes/MetaRecipes.js';
@@ -23,21 +23,21 @@ import type {
     OneUnversionedObjectInterfaces,
     OneVersionedObjectInterfaces
 } from '@OneObjectInterfaces';
-import type {VersionedObjectResult} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getCurrentVersion,
     getIdObject,
     getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import type LeuteModel from './Leute/LeuteModel.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObject,
     getObjectWithType,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {linkedListInsert} from './LinkedList/insert.js';
 import {linkedListIterator} from './LinkedList/iterators.js';
 import {LinkedListCrdtAlgorithm} from './LinkedList/LinkedListCrdtAlgorithm.js';
@@ -450,8 +450,8 @@ export default class ChannelManager {
         const groupResult = await storeVersionedObject(group);
 
         // 4. Grant Group access to the channel
-        const {createAccess} = await import('@refinio/one.core/lib/access.js');
-        const {SET_ACCESS_MODE} = await import('@refinio/one.core/lib/storage-base-common.js');
+        const {createAccess} = await import('@refinio/one.core-exp/lib/access.js');
+        const {SET_ACCESS_MODE} = await import('@refinio/one.core-exp/lib/storage-base-common.js');
         await createAccess([{
             id: channelInfoIdHash,
             person: [],

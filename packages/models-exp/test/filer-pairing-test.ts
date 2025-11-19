@@ -1,8 +1,8 @@
 import {expect} from 'chai';
 import {existsSync, readFileSync} from 'fs';
-import {closeAndDeleteCurrentInstance} from '@refinio/one.core/lib/instance.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {wait} from '@refinio/one.core/lib/util/promise.js';
+import {closeAndDeleteCurrentInstance} from '@refinio/one.core-exp/lib/instance.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {wait} from '@refinio/one.core-exp/lib/util/promise.js';
 
 // Import from compiled lib
 import ConnectionsModel from '../lib/models/ConnectionsModel.js';

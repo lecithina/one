@@ -1,5 +1,5 @@
 import type {Server as WebSocketServer} from 'isomorphic-ws';
-import {createWebSocket} from '@refinio/one.core/lib/system/websocket.js';
+import {createWebSocket} from '@refinio/one.core-exp/lib/system/websocket.js';
 
 /**
  * This is a wrapper for the web socket server to use it with async / await instead of having to

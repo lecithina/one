@@ -1,6 +1,6 @@
-import type {BLOB, OneUnversionedObjectTypes} from '@refinio/one.core/lib/recipes.js';
-import {isBrowser, isNode} from '@refinio/one.core/lib/system/platform.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {BLOB, OneUnversionedObjectTypes} from '@refinio/one.core-exp/lib/recipes.js';
+import {isBrowser, isNode} from '@refinio/one.core-exp/lib/system/platform.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import type ChannelManager from '../models/ChannelManager.js';
 import DocumentModel from '../models/DocumentModel.js';

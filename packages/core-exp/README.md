@@ -28,7 +28,7 @@ Next, provided you have access to the thus far private REFINIO one.core reposito
 ```
 "dependencies": {
     ...    
-    "@refinio/one.core": "0.2.26",    
+    "@refinio/one.core-exp": "0.2.26",    
     ...
 }
 ```
@@ -172,7 +172,7 @@ ONE.core now supports custom filtering of objects during chum synchronization th
 When starting a chum synchronization, you can provide an optional `objectFilter` function:
 
 ```typescript
-import { startChumSync } from '@refinio/one.core';
+import { startChumSync } from '@refinio/one.core-exp';
 
 const chumApi = await startChumSync({
     connection: websocket,

@@ -1,6 +1,6 @@
 import type {OneUnversionedObjectInterfaces} from '@OneObjectInterfaces';
 import CanRiskCanRiskResultRecipe_1_0_0 from './CanRiskResultRecipe_1_0_0.js';
-import type {OneObjectTypeNames, Recipe} from '@refinio/one.core/lib/recipes.js';
+import type {OneObjectTypeNames, Recipe} from '@refinio/one.core-exp/lib/recipes.js';
 
 const QuestionnaireRecipes: Recipe[] = [...CanRiskCanRiskResultRecipe_1_0_0];
 export default QuestionnaireRecipes;

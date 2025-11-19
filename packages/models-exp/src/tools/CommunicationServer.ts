@@ -1,6 +1,6 @@
 import yargs from 'yargs';
 
-import * as Logger from '@refinio/one.core/lib/logger.js';
+import * as Logger from '@refinio/one.core-exp/lib/logger.js';
 
 import CommunicationServer from '../misc/ConnectionEstablishment/communicationServer/CommunicationServer.js';
 

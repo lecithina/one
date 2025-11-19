@@ -1,22 +1,22 @@
-import type {PublicSignKey} from '@refinio/one.core/lib/crypto/sign.js';
-import {ensurePublicSignKey} from '@refinio/one.core/lib/crypto/sign.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {getInstanceOwnerIdHash} from '@refinio/one.core/lib/instance.js';
-import {getAllEntries} from '@refinio/one.core/lib/reverse-map-query.js';
+import type {PublicSignKey} from '@refinio/one.core-exp/lib/crypto/sign.js';
+import {ensurePublicSignKey} from '@refinio/one.core-exp/lib/crypto/sign.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getInstanceOwnerIdHash} from '@refinio/one.core-exp/lib/instance.js';
+import {getAllEntries} from '@refinio/one.core-exp/lib/reverse-map-query.js';
 import tweetnacl from 'tweetnacl';
 import type {Signature} from '../recipes/SignatureRecipes.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObjectWithType,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import {
     hexToUint8Array,
     uint8arrayToHexString
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import {createCryptoApiFromDefaultKeys} from '@refinio/one.core/lib/keychain/keychain.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {createCryptoApiFromDefaultKeys} from '@refinio/one.core-exp/lib/keychain/keychain.js';
 
 /**
  * Sign an object with my own key.

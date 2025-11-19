@@ -1,20 +1,20 @@
-import {createAccess} from '@refinio/one.core/lib/access.js';
-import type {Instance} from '@refinio/one.core/lib/recipes.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {SET_ACCESS_MODE} from '@refinio/one.core/lib/storage-base-common.js';
-import type {UnversionedObjectResult} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {createAccess} from '@refinio/one.core-exp/lib/access.js';
+import type {Instance} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {SET_ACCESS_MODE} from '@refinio/one.core-exp/lib/storage-base-common.js';
+import type {UnversionedObjectResult} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import type {VersionedObjectResult} from '@refinio/one.core/lib/storage-versioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import type {VersionedObjectResult} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import {
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import {serializeWithType} from '@refinio/one.core/lib/util/promise.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import {serializeWithType} from '@refinio/one.core-exp/lib/util/promise.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import type {Protocols} from '../../misc/ConnectionEstablishment/protocols/CommunicationInitiationProtocolMessages.js';
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
@@ -98,7 +98,7 @@ export default class ServerMatchingModel extends MatchingModel {
         this.accessModel.onGroupsUpdated(async () => {
             const accessGroup = await this.accessModel.getAccessGroupByName(this.accessGroupName);
             // Resolve HashGroup to get members
-            const { getObject } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
+            const { getObject } = await import('@refinio/one.core-exp/lib/storage-unversioned-objects.js');
             const hashGroupObject = await getObject(accessGroup.obj.hashGroup);
             const personsToGiveAccessTo = [...Array.from(hashGroupObject.person), this.me];
             await this.giveAccessToMatchingChannel(personsToGiveAccessTo);

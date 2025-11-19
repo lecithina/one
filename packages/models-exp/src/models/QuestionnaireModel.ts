@@ -5,8 +5,8 @@ import type {ObjectData, QueryOptions} from './ChannelManager.js';
 import {OEvent} from '../misc/OEvent.js';
 import {Model} from './Model.js';
 
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 import type {Questionnaire as QuestionnaireRecipe} from '../recipes/QuestionnaireRecipes/QuestionnaireRecipes.js';
 import {
@@ -17,7 +17,7 @@ import {
     type LatestQuestionnaireResponse,
     type LatestQuestionnaireResponseItem
 } from '../recipes/QuestionnaireRecipes/QuestionnaireResponseRecipes.js';
-import {calculateHashOfObj} from '@refinio/one.core/lib/util/object.js';
+import {calculateHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
 
 // Export the Questionnaire types
 export type Questionnaire = Omit<QuestionnaireRecipe, '$type$'>;

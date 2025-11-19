@@ -1,7 +1,7 @@
-import type {CryptoApi} from '@refinio/one.core/lib/crypto/CryptoApi.js';
-import {ensurePublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
-import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
-import type {SymmetricCryptoApiWithKeys} from '@refinio/one.core/lib/crypto/SymmetricCryptoApi.js';
+import type {CryptoApi} from '@refinio/one.core-exp/lib/crypto/CryptoApi.js';
+import {ensurePublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import type {PublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import type {SymmetricCryptoApiWithKeys} from '@refinio/one.core-exp/lib/crypto/SymmetricCryptoApi.js';
 import IncomingConnectionManager from './IncomingConnectionManager.js';
 import type {LocalPublicKey} from './ConnectionRoutesGroupMap.js';
 import ConnectionRoutesGroupMap, {castToLocalPublicKey} from './ConnectionRoutesGroupMap.js';
@@ -12,8 +12,8 @@ import type Connection from '../Connection/Connection.js';
 import {
     hexToUint8Array,
     uint8arrayToHexString
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import type {ConnectionRoutesGroup, ConnectionRoutes} from './ConnectionRoutesGroup.js';
 import {OEvent} from '../OEvent.js';
 import {getOrCreate} from '../../utils/MapUtils.js';

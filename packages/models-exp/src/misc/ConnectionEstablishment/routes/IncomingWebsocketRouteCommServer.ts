@@ -1,8 +1,8 @@
-import type {CryptoApi} from '@refinio/one.core/lib/crypto/CryptoApi.js';
+import type {CryptoApi} from '@refinio/one.core-exp/lib/crypto/CryptoApi.js';
 import {castToLocalPublicKey} from '../ConnectionRoutesGroupMap.js';
 import type ConnectionRoute from './ConnectionRoute.js';
 import IncomingConnectionManager from '../IncomingConnectionManager.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 
 const MessageBus = createMessageBus('IncomingWebsocketRouteCommServer');
 

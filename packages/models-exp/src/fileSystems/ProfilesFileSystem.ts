@@ -1,4 +1,4 @@
-import {getObjectByIdHash} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getObjectByIdHash} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import type LeuteModel from '../models/Leute/LeuteModel.js';
 import type SomeoneModel from '../models/Leute/SomeoneModel.js';
 import type {EasyDirectoryContent, EasyDirectoryEntry} from './utils/EasyFileSystem.js';

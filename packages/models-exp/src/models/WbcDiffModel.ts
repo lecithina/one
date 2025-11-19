@@ -1,11 +1,11 @@
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {ChannelInfo} from '../recipes/ChannelRecipes.js';
 import type ChannelManager from './ChannelManager.js';
 import type {ObjectData, QueryOptions, RawChannelEntry} from './ChannelManager.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import {Model} from './Model.js';
 
-import type {Person} from '@refinio/one.core/lib/recipes.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
 import type {WbcObservation} from '../recipes/WbcDiffRecipes.js';
 import {OEvent} from '../misc/OEvent.js';
 

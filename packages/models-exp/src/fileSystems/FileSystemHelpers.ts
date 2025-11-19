@@ -1,4 +1,4 @@
-import {createError} from '@refinio/one.core/lib/errors.js';
+import {createError} from '@refinio/one.core-exp/lib/errors.js';
 import {FS_ERRORS} from './FileSystemErrors.js';
 
 /**

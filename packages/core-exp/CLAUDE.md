@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Package Overview
 
-`@refinio/one.core` is a decentralized object storage and synchronization system based on content-addressable storage (SHA-256 hashes), versioned objects, and CHUM (Content-Hash Update Mechanism) synchronization protocol.
+`@refinio/one.core-exp` is a decentralized object storage and synchronization system based on content-addressable storage (SHA-256 hashes), versioned objects, and CHUM (Content-Hash Update Mechanism) synchronization protocol.
 
 ## Development Commands
 
@@ -198,7 +198,7 @@ Include in `tsconfig.json`:
 ```json
 {
     "include": [
-        "node_modules/@refinio/one.core/@OneObjectInterfaces.d.ts",
+        "node_modules/@refinio/one.core-exp/@OneObjectInterfaces.d.ts",
         "your-types.d.ts"
     ]
 }

@@ -1,4 +1,4 @@
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
 import type Connection from '../../Connection/Connection.js';
 const MessageBus = createMessageBus('protocols/ExchangeConnectionGroupName');
 

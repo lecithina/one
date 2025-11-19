@@ -3,8 +3,8 @@ import type {QuestionnaireResponses} from './QuestionnaireResponseRecipes_1_0_0.
 import QuestionnaireResponseRecipes_1_0_0 from './QuestionnaireResponseRecipes_1_0_0.js';
 import type {QuestionnaireResponses_2_0_0} from './QuestionnaireResponseRecipes_2_0_0.js';
 import QuestionnaireResponseRecipes_2_0_0 from './QuestionnaireResponseRecipes_2_0_0.js';
-import type {OneObjectTypeNames, Recipe} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {OneObjectTypeNames, Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 const QuestionnaireResponseRecipes: Recipe[] = [
     ...QuestionnaireResponseRecipes_1_0_0,

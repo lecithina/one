@@ -1,8 +1,8 @@
-import type {VersionNode} from '@refinio/one.core/lib/recipes.js';
-import type {Group, Recipe} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {VersionNode} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Group, Recipe} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {Someone} from './Someone.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 
 // #### Typescript interfaces ####
 

@@ -1,14 +1,16 @@
 {
-    "name": "@refinio/one.core",
+    "name": "@refinio/one.core-exp",
     "version": "0.6.1-beta-3",
     "publishConfig": {
-        "registry": "https://npm.pkg.github.com/"
+        "registry": "https://npm.pkg.github.com/",
+        "access": "restricted"
     },
     "author": "REFINIO GmbH (https://refinio.net/)",
     "license": "SEE LICENSE IN LICENSE.md",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/refinio/one.core.git"
+        "url": "git+https://github.com/refinio/one-experimental.git",
+        "directory": "packages/core-exp"
     },
     "type": "module",
     "bugs": {

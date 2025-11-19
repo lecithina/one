@@ -1,18 +1,18 @@
-import type {BLOB, Group, HashGroup, Person} from '@refinio/one.core/lib/recipes.js';
-import {readBlobAsArrayBuffer} from '@refinio/one.core/lib/storage-blob.js';
+import type {BLOB, Group, HashGroup, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {readBlobAsArrayBuffer} from '@refinio/one.core-exp/lib/storage-blob.js';
 import {
     getObject,
     storeUnversionedObject
-} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import {
     getObjectByIdHash,
     getObjectByIdObj,
     storeVersionedObject
-} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
-import {createFileWriteStream} from '@refinio/one.core/lib/system/storage-streams.js';
-import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core/lib/util/object.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import {createFileWriteStream} from '@refinio/one.core-exp/lib/system/storage-streams.js';
+import {calculateHashOfObj, calculateIdHashOfObj} from '@refinio/one.core-exp/lib/util/object.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import {objectEvents} from '../../misc/ObjectEventDispatcher.js';
 import type {GroupProfile} from '../../recipes/Leute/GroupProfile.js';
 import {Model} from '../Model.js';

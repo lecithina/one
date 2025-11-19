@@ -1,9 +1,9 @@
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {
     OneObjectTypes,
     OneVersionedObjectTypes,
     Person
-} from '@refinio/one.core/lib/recipes.js';
+} from '@refinio/one.core-exp/lib/recipes.js';
 
 import type ChannelManager from '../../models/ChannelManager.js';
 import type DocumentModel from '../../models/DocumentModel.js';

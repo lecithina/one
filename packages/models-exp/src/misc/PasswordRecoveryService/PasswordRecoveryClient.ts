@@ -1,9 +1,9 @@
-import {postJson} from '@refinio/one.core/lib/system/post-json.js';
-import {SettingsStore} from '@refinio/one.core/lib/system/settings-store.js';
+import {postJson} from '@refinio/one.core-exp/lib/system/post-json.js';
+import {SettingsStore} from '@refinio/one.core-exp/lib/system/settings-store.js';
 import {
     ensureHexString,
     hexToUint8Array
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 
 import {
     createRecoveryInformation,

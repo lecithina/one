@@ -1,6 +1,6 @@
-import type {Recipe, OneObjectTypeNames, Person} from '@refinio/one.core/lib/recipes.js';
-import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Recipe, OneObjectTypeNames, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {SHA256Hash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
 import type {License} from './License.js';
 import {registerLicense} from '../../misc/Certificates/LicenseRegistry.js';
 

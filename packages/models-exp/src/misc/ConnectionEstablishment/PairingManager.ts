@@ -1,18 +1,18 @@
-import {ensurePublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
-import {getDefaultKeys} from '@refinio/one.core/lib/keychain/keychain.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import type {Instance} from '@refinio/one.core/lib/recipes.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
-import {createRandomString} from '@refinio/one.core/lib/system/crypto-helpers.js';
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import {ensurePublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import {getDefaultKeys} from '@refinio/one.core-exp/lib/keychain/keychain.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import type {Instance} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
+import {createRandomString} from '@refinio/one.core-exp/lib/system/crypto-helpers.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import {
     hexToUint8Array,
     isHexString
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {countEnumerableProperties} from '@refinio/one.core/lib/util/type-checks.js';
-import {isObject, isString} from '@refinio/one.core/lib/util/type-checks-basic.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {countEnumerableProperties} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {isObject, isString} from '@refinio/one.core-exp/lib/util/type-checks-basic.js';
 import type Connection from '../Connection/Connection.js';
 import {
     sendPeerMessage,

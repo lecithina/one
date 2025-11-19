@@ -1,4 +1,4 @@
-import {closeInstance, initInstance} from '@refinio/one.core/lib/instance.js';
+import {closeInstance, initInstance} from '@refinio/one.core-exp/lib/instance.js';
 
 import SignatureRecipes, {SignatureReverseMaps} from '../lib/recipes/SignatureRecipes.js';
 import CertificateRecipes, {

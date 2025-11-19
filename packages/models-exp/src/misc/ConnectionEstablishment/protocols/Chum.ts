@@ -1,10 +1,10 @@
-import {createChum} from '@refinio/one.core/lib/chum-sync.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import type {Instance} from '@refinio/one.core/lib/recipes.js';
-import type {Person} from '@refinio/one.core/lib/recipes.js';
-import {getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
-import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import {createWebsocketPromisifier} from '@refinio/one.core/lib/websocket-promisifier.js';
+import {createChum} from '@refinio/one.core-exp/lib/chum-sync.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import type {Instance} from '@refinio/one.core-exp/lib/recipes.js';
+import type {Person} from '@refinio/one.core-exp/lib/recipes.js';
+import {getIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
+import type {SHA256Hash, SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import {createWebsocketPromisifier} from '@refinio/one.core-exp/lib/websocket-promisifier.js';
 
 const MessageBus = createMessageBus('Protocols/StartChum');
 

@@ -1,5 +1,5 @@
-import {getPublicKeys} from '@refinio/one.core/lib/keychain/key-storage-public.js';
-import {storeIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
+import {getPublicKeys} from '@refinio/one.core-exp/lib/keychain/key-storage-public.js';
+import {storeIdObject} from '@refinio/one.core-exp/lib/storage-versioned-objects.js';
 import type LeuteModel from '../../models/Leute/LeuteModel.js';
 import type {OneInstanceEndpoint} from '../../recipes/Leute/CommunicationEndpoints.js';
 import type {ConnectionStatistics} from '../Connection/plugins/StatisticsPlugin.js';
@@ -9,28 +9,28 @@ import ConnectionRouteManager from './ConnectionRouteManager.js';
 import {exchangeInstanceIdObjects} from './protocols/ExchangeInstanceIds.js';
 import {verifyAndExchangePersonId} from './protocols/ExchangePersonIds.js';
 import {OEvent} from '../OEvent.js';
-import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
-import type {Instance, Person} from '@refinio/one.core/lib/recipes.js';
-import type {HexString} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+import type {SHA256IdHash} from '@refinio/one.core-exp/lib/util/type-checks.js';
+import type {Instance, Person} from '@refinio/one.core-exp/lib/recipes.js';
+import type {HexString} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import {
     ensureHexString,
     hexToUint8Array
-} from '@refinio/one.core/lib/util/arraybuffer-to-and-from-hex-string.js';
+} from '@refinio/one.core-exp/lib/util/arraybuffer-to-and-from-hex-string.js';
 import type Connection from '../Connection/Connection.js';
-import type {CryptoApi} from '@refinio/one.core/lib/crypto/CryptoApi.js';
-import type {PublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
-import {ensurePublicKey} from '@refinio/one.core/lib/crypto/encryption.js';
+import type {CryptoApi} from '@refinio/one.core-exp/lib/crypto/CryptoApi.js';
+import type {PublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
+import {ensurePublicKey} from '@refinio/one.core-exp/lib/crypto/encryption.js';
 import {
     createCryptoApiFromDefaultKeys,
     getDefaultKeys,
     getListOfKeys
-} from '@refinio/one.core/lib/keychain/keychain.js';
+} from '@refinio/one.core-exp/lib/keychain/keychain.js';
 import {getInstancesOfPerson, getLocalInstanceOfPerson} from '../instance.js';
 import {isPersonComplete} from '../person.js';
-import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {createMessageBus} from '@refinio/one.core-exp/lib/message-bus.js';
+import {getObject} from '@refinio/one.core-exp/lib/storage-unversioned-objects.js';
 import type GroupModel from '../../models/Leute/GroupModel.js';
-import { createError, isErrorWithCode, type ErrorWithCode } from '@refinio/one.core/lib/errors.js';
+import { createError, isErrorWithCode, type ErrorWithCode } from '@refinio/one.core-exp/lib/errors.js';
 
 const MessageBus = createMessageBus('CommunicationModule');
 
