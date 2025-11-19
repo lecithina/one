@@ -7,6 +7,7 @@ declare module '@OneObjectInterfaces' {
     export interface OneUnversionedObjectInterfaces {
         ChatMessage: ChatMessage;
         ChatRequest: ChatRequest;
+        ChatAttachment: ChatAttachment;
         Topic: Topic;
     }
 
@@ -27,10 +28,23 @@ export interface Topic {
     name?: string;
 }
 
+export interface ChatAttachment {
+    $type$: 'ChatAttachment';
+    hash: SHA256Hash;           // The actual attachment object hash (BLOB, Certificate, CLOB, etc.)
+    type: string;               // Object type ('BLOB', 'Certificate', 'CLOB', 'ChatMessage', etc.)
+    metadata?: {                // Optional metadata for quick display without fetching the actual object
+        name?: string;          // File name (for BLOBs)
+        mimeType?: string;      // MIME type (for BLOBs)
+        size?: number;          // File size in bytes (for BLOBs)
+        preview?: string;       // Short preview text (for CLOBs)
+        thumbnailHash?: SHA256Hash;  // Thumbnail BLOB hash (for images/videos)
+    };
+}
+
 export interface ChatMessage {
     $type$: 'ChatMessage';
     text: string;
-    attachments?: SHA256Hash[];
+    attachments?: SHA256Hash<ChatAttachment>[];  // References to ChatAttachment index objects
     sender: SHA256IdHash<Person>;
     thumbnails?: SHA256Hash[];
 }
@@ -48,6 +62,63 @@ export interface TopicAppRegistry {
     id: 'TopicAppRegistry';
     topics: Map<TopicChannelID, SHA256Hash<Topic>>;
 }
+
+const ChatAttachmentMetadataRules: import('@refinio/one.core/lib/recipes.js').RecipeRule[] = [
+    {
+        itemprop: 'name',
+        itemtype: {type: 'string'},
+        optional: true
+    },
+    {
+        itemprop: 'mimeType',
+        itemtype: {type: 'string'},
+        optional: true
+    },
+    {
+        itemprop: 'size',
+        itemtype: {type: 'number'},
+        optional: true
+    },
+    {
+        itemprop: 'preview',
+        itemtype: {type: 'string'},
+        optional: true
+    },
+    {
+        itemprop: 'thumbnailHash',
+        itemtype: {
+            type: 'referenceToObj',
+            allowedTypes: new Set(['BlobDescriptor'])
+        },
+        optional: true
+    }
+];
+
+export const ChatAttachmentRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'ChatAttachment',
+    rule: [
+        {
+            itemprop: 'hash',
+            itemtype: {
+                type: 'referenceToObj',
+                allowedTypes: new Set(['*'])  // Any ONE object type
+            }
+        },
+        {
+            itemprop: 'type',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'metadata',
+            itemtype: {
+                type: 'object',
+                rules: ChatAttachmentMetadataRules
+            },
+            optional: true
+        }
+    ]
+};
 
 export const ChatRequestRecipe: Recipe = {
     $type$: 'Recipe',
@@ -74,7 +145,7 @@ export const ChatMessageRecipe: Recipe = {
                 type: 'array',
                 item: {
                     type: 'referenceToObj',
-                    allowedTypes: new Set(['*'])
+                    allowedTypes: new Set(['ChatAttachment'])  // References to ChatAttachment index objects
                 }
             },
             optional: true
@@ -138,6 +209,7 @@ export const TopicAppRegistryRecipe: Recipe = {
 };
 
 const ChatRecipes: Recipe[] = [
+    ChatAttachmentRecipe,
     ChatMessageRecipe,
     ChatRequestRecipe,
     TopicRecipe,

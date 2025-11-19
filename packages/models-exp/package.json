@@ -21,7 +21,7 @@
     "build:src": "tsc --build src/tsconfig.json",
     "build:test": "tsc --build test/tsconfig.json",
     "doc": "npx --no-install typedoc",
-    "prepare": "node ./build.js",
+    "prepare": "test -d lib || node ./build.js",
     "start": "node lib/model/index.js",
     "test": "npm run build:test && npx --no-install mocha --exit 'test/**/*-test.js'",
     "testcov": "npm run build:test && npx --no-install nyc npx --no-install mocha --exit 'test/**/**-test.js'",

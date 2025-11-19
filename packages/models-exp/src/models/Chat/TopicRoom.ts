@@ -1,23 +1,23 @@
 import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {SHA256Hash} from '@refinio/one.core/lib/util/type-checks.js';
 import type {ChannelInfo} from '../../recipes/ChannelRecipes.js';
-import type {ChatMessage as OneChatMessage, Topic} from '../../recipes/ChatRecipes.js';
+import type {
+    ChatMessage as OneChatMessage,
+    ChatAttachment,
+    Topic
+} from '../../recipes/ChatRecipes.js';
 import type ChannelManager from '../ChannelManager.js';
 import type {ObjectData, RawChannelEntry} from '../ChannelManager.js';
 import type {Person} from '@refinio/one.core/lib/recipes.js';
 import {OEvent} from '../../misc/OEvent.js';
+import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {storeFileWithBlobDescriptor} from '../../misc/storeFileWithBlobDescriptor.js';
-import BlobCollectionModel from '../BlobCollectionModel.js';
-import type {BlobDescriptor} from '../BlobCollectionModel.js';
-import {BlobDescriptorRecipe} from '../../recipes/BlobRecipes.js';
-import type {BlobDescriptor as OneBlobDescriptor} from '../../recipes/BlobRecipes.js';
+import type {BlobDescriptor} from '../../recipes/BlobRecipes.js';
 import type LeuteModel from '../Leute/LeuteModel.js';
-import {getObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
+import {getObject, getObjectWithType} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 
-export interface ChatMessage extends Omit<OneChatMessage, 'attachments' | 'thumbnails'> {
-    attachments: (BlobDescriptor | SHA256Hash)[];
-    thumbnails?: (BlobDescriptor | SHA256Hash)[];
-}
+// TopicRoom now uses the ONE ChatMessage directly (no override needed)
+export type {OneChatMessage as ChatMessage};
 
 export default class TopicRoom {
     /**
@@ -82,7 +82,10 @@ export default class TopicRoom {
     }
 
     /**
-     * Retrieve all the messages in the chat.
+     * Retrieves all chat messages.
+     * Attachments are ChatAttachment objects that reference the actual data (BlobDescriptor, Certificate, etc.).
+     * Use getObjectWithType(attachmentHash, 'ChatAttachment') to get metadata,
+     * then fetch the actual data using the ChatAttachment.hash if needed.
      */
     async retrieveAllMessages(): Promise<ObjectData<OneChatMessage>[]> {
         return await this.channelManager.getObjectsWithType('ChatMessage', {
@@ -91,49 +94,16 @@ export default class TopicRoom {
     }
 
     /**
-     * Retrieves all chat messages and resolves the blobs, if any, so the binary data can be used.
-     */
-    async retrieveAllMessagesWithAttachments(): Promise<ObjectData<ChatMessage>[]> {
-        const messages = await this.channelManager.getObjectsWithType('ChatMessage', {
-            channelId: this.topic.id
-        });
-        const resolvedMessages = [];
-        for (const message of messages) {
-            if (message.data.attachments) {
-                const resolvedAttachments = await Promise.all(
-                    message.data.attachments.map(async attachmentHash => {
-                        const attachmentObj = await getObject(attachmentHash);
-                        if (attachmentObj.$type$ === BlobDescriptorRecipe.name) {
-                            return BlobCollectionModel.resolveBlobDescriptor(
-                                attachmentObj as OneBlobDescriptor
-                            );
-                        } else {
-                            return attachmentHash;
-                        }
-                    })
-                );
-                resolvedMessages.push({
-                    ...message,
-                    data: {...message.data, attachments: resolvedAttachments}
-                });
-            } else {
-                resolvedMessages.push({...message, data: {...message.data, attachments: []}});
-            }
-        }
-        return resolvedMessages;
-    }
-
-    /**
      * Sends the message with hash data in the chat room.
      *
-     * @param message
-     * @param attachments array of attached hashes
-     * @param author
-     * @param channelOwner
+     * @param message - The message text
+     * @param attachments - Array of objects with hash and type of ONE objects (BLOB, Certificate, CLOB, etc.)
+     * @param author - Message author
+     * @param channelOwner - Channel owner
      */
     async sendMessageWithAttachmentAsHash(
         message: string,
-        attachments: SHA256Hash[],
+        attachments: Array<{hash: SHA256Hash; type: string; metadata?: ChatAttachment['metadata']}>,
         author?: SHA256IdHash<Person>,
         channelOwner?: SHA256IdHash<Person> | null
     ): Promise<void> {
@@ -141,13 +111,27 @@ export default class TopicRoom {
             author = await this.leuteModel.myMainIdentity();
         }
 
+        // Create ChatAttachment objects for each attachment
+        const chatAttachmentHashes = await Promise.all(
+            attachments.map(async att => {
+                const chatAttachment: ChatAttachment = {
+                    $type$: 'ChatAttachment',
+                    hash: att.hash,
+                    type: att.type,
+                    metadata: att.metadata
+                };
+                const result = await storeUnversionedObject(chatAttachment);
+                return result.hash;
+            })
+        );
+
         await this.channelManager.postToChannel(
             this.topic.id,
             {
                 $type$: 'ChatMessage',
                 text: message,
                 sender: author,
-                attachments: attachments
+                attachments: chatAttachmentHashes
             },
             channelOwner,
             undefined,
@@ -156,10 +140,11 @@ export default class TopicRoom {
     }
 
     /**
-     * Sends the message with attachments in the chat room.
-     * @param message
-     * @param attachments array of attached files
-     * @param author
+     * Sends the message with File attachments in the chat room.
+     * @param message - Message text
+     * @param attachments - Array of File objects to attach
+     * @param author - Message author
+     * @param channelOwner - Channel owner
      */
     async sendMessageWithAttachmentAsFile(
         message: string,
@@ -171,10 +156,27 @@ export default class TopicRoom {
             author = await this.leuteModel.myMainIdentity();
         }
 
-        const blobDescriptors = await Promise.all(
-            attachments.map(file => storeFileWithBlobDescriptor(file))
+        // Store BlobDescriptor objects and wrap in ChatAttachment
+        const chatAttachmentHashes = await Promise.all(
+            attachments.map(async file => {
+                // Store file as BlobDescriptor (contains BLOB hash + metadata)
+                const blobDescriptorResult = await storeFileWithBlobDescriptor(file);
+
+                // Create ChatAttachment referencing the BlobDescriptor
+                const chatAttachment: ChatAttachment = {
+                    $type$: 'ChatAttachment',
+                    hash: blobDescriptorResult.hash,
+                    type: 'BlobDescriptor',
+                    metadata: {
+                        name: file.name,
+                        mimeType: file.type,
+                        size: file.size
+                    }
+                };
+                const result = await storeUnversionedObject(chatAttachment);
+                return result.hash;
+            })
         );
-        const writtenAttachments = blobDescriptors.map(blobDescriptor => blobDescriptor.hash);
 
         await this.channelManager.postToChannel(
             this.topic.id,
@@ -182,7 +184,7 @@ export default class TopicRoom {
                 $type$: 'ChatMessage',
                 text: message,
                 sender: author,
-                attachments: writtenAttachments
+                attachments: chatAttachmentHashes
             },
             channelOwner,
             undefined,
@@ -191,10 +193,11 @@ export default class TopicRoom {
     }
 
     /**
-     * Sends the message with attachments in the chat room.
-     * @param message
-     * @param attachments array of attached files
-     * @param author
+     * Sends the message with image attachments that have thumbnails.
+     * @param message - Message text
+     * @param attachments - Array of {original, thumbnail} File pairs
+     * @param author - Message author
+     * @param channelOwner - Channel owner
      */
     async sendMessageWithThumbnailImageAttachmentAsFile(
         message: string,
@@ -206,17 +209,27 @@ export default class TopicRoom {
             author = await this.leuteModel.myMainIdentity();
         }
 
-        const blobDescriptors = await Promise.all(
-            attachments.map(async data => ({
-                original: await storeFileWithBlobDescriptor(data.original),
-                thumbnail: await storeFileWithBlobDescriptor(data.thumbnail)
-            }))
-        );
-        const writtenOriginalAttachments = blobDescriptors.map(
-            blobDescriptor => blobDescriptor.original.hash
-        );
-        const writtenThumbnailAttachments = blobDescriptors.map(
-            blobDescriptor => blobDescriptor.thumbnail.hash
+        const chatAttachmentHashes = await Promise.all(
+            attachments.map(async data => {
+                // Store both files as BlobDescriptors
+                const originalBlobDescriptorResult = await storeFileWithBlobDescriptor(data.original);
+                const thumbnailBlobDescriptorResult = await storeFileWithBlobDescriptor(data.thumbnail);
+
+                // Create ChatAttachment with thumbnail reference in metadata
+                const chatAttachment: ChatAttachment = {
+                    $type$: 'ChatAttachment',
+                    hash: originalBlobDescriptorResult.hash,
+                    type: 'BlobDescriptor',
+                    metadata: {
+                        name: data.original.name,
+                        mimeType: data.original.type,
+                        size: data.original.size,
+                        thumbnailHash: thumbnailBlobDescriptorResult.hash
+                    }
+                };
+                const result = await storeUnversionedObject(chatAttachment);
+                return result.hash;
+            })
         );
 
         await this.channelManager.postToChannel(
@@ -225,8 +238,7 @@ export default class TopicRoom {
                 $type$: 'ChatMessage',
                 text: message,
                 sender: author,
-                attachments: writtenOriginalAttachments,
-                thumbnails: writtenThumbnailAttachments
+                attachments: chatAttachmentHashes
             },
             channelOwner,
             undefined,

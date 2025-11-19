@@ -94,7 +94,17 @@ type ChatAttachments =
       }
     | {
           attachmentType?: typeof ATTACHMENT_TYPE.HASH;
-          hashes?: SHA256Hash[];
+          hashes?: Array<{
+              hash: SHA256Hash;
+              type: string;
+              metadata?: {
+                  name?: string;
+                  mimeType?: string;
+                  size?: number;
+                  preview?: string;
+                  thumbnailHash?: SHA256Hash;
+              };
+          }>;
       }
     | {
           attachmentType?: typeof ATTACHMENT_TYPE.THUMBNAIL;
