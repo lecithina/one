@@ -102,16 +102,12 @@ jobs:
         if: steps.changed.outputs.has_changes == 'true'
         run: pnpm build
 
-      - name: Authenticate to GitHub Packages
-        if: steps.changed.outputs.has_changes == 'true'
-        run: echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" > ~/.npmrc
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Publish @refinio/one.core-exp
         if: steps.changed.outputs.core_changed == 'true'
         shell: bash
         working-directory: packages/one.core-exp
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")
@@ -124,6 +120,8 @@ jobs:
         if: steps.changed.outputs.models_changed == 'true'
         shell: bash
         working-directory: packages/one.models-exp
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")

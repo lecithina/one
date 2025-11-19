@@ -66,15 +66,12 @@ jobs:
       - name: Build all packages
         run: pnpm build
 
-      - name: Authenticate to GitHub Packages
-        run: echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" > ~/.npmrc
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Publish @refinio/one.core-exp
         if: github.event.inputs.publish_core == 'true'
         shell: bash
         working-directory: packages/one.core-exp
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")
@@ -87,6 +84,8 @@ jobs:
         if: github.event.inputs.publish_models == 'true'
         shell: bash
         working-directory: packages/one.models-exp
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")
