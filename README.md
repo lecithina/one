@@ -25,51 +25,51 @@ pnpm lint
 
 ## Publishing Workflow
 
-This monorepo uses Changesets for version management and automated publishing to GitHub Packages.
+This monorepo automatically publishes packages to GitHub Packages on pushes to `main` and pull requests targeting `main`.
 
-### Creating a Changeset
+### How It Works
 
-When you make changes to a package, create a changeset:
+- **Version Format**: `base-version-commitHash` (e.g., `0.6.1-beta-3-a1b2c3d`)
+- **Branch Tags**: Each branch gets a dist-tag (e.g., `main`, `pr-123`)
+- **Smart Publishing**: Only changed packages are published
+- **No Git Tags**: Versions are ephemeral and tied to commits, not git tags
 
-```bash
-pnpm changeset
-```
+### Publishing Trigger
 
-This will prompt you to:
-1. Select which packages have changed
-2. Choose the bump type (patch/minor/major)
-3. Write a summary of the changes
-
-The changeset file will be committed with your changes.
-
-### Publishing Process
-
-When commits are pushed to `main`:
-
-1. GitHub Actions runs the publish workflow
-2. If there are changesets, a "Version Packages" PR is created/updated
-3. The PR includes version bumps and changelog updates
-4. When the PR is merged, packages are automatically published to GitHub Packages
+On every push to `main` or PR to `main`:
+1. GitHub Actions detects which packages changed
+2. Builds all packages using Turborepo
+3. Publishes only changed packages with `base-sha` version
+4. Tags with normalized branch name
 
 ### Installing Published Packages
 
-To use these packages in other projects:
-
-1. Create or update `.npmrc` in your project:
+**Prerequisites**: Create or update `.npmrc` in your project:
 ```
 @refinio:registry=https://npm.pkg.github.com/
 //npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN
 ```
 
-2. Install the package:
+**Install from a branch** (always gets latest build from that branch):
 ```bash
-npm install @refinio/one.core-exp
-npm install @refinio/one.models-exp
+npm install @refinio/one.core-exp@main
+npm install @refinio/one.models-exp@feature-foo
 ```
 
-### Snapshot Versions (Alternative)
+**Install specific commit version**:
+```bash
+npm install @refinio/one.core-exp@0.6.1-beta-3-a1b2c3d
+npm install @refinio/one.models-exp@14.1.0-beta-5-a1b2c3d
+```
 
-If using the snapshot publishing workflow instead, every commit to `main` publishes a snapshot version (e.g., `0.0.0-a1b2c3d`) for changed packages only.
+### Version Bumping
+
+To bump the base version (the part before `-sha`):
+1. Edit `package.json` in the respective package
+2. Update the `version` field (e.g., `0.6.1-beta-3` → `0.6.2-beta-1`)
+3. Commit and push
+
+The next build will use the new base version with the commit hash appended.
 
 ## Repository Structure
 

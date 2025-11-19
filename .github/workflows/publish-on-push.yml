@@ -1,0 +1,141 @@
+name: Publish on Push (GH Packages, base+sha, branch tags)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute metadata (short SHA and branch tag)
+        id: meta
+        shell: bash
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+
+          # Determine branch name based on event type
+          if [ "${{ github.event_name }}" == "pull_request" ]; then
+            # For PRs, use the head branch name
+            BRANCH="${{ github.head_ref }}"
+          else
+            # For push events
+            BRANCH="${GITHUB_REF_NAME}"
+          fi
+
+          # Normalize for npm dist-tags: no slashes/underscores, lowercase
+          TAG=$(echo "$BRANCH" | tr '/_' '--' | tr '[:upper:]' '[:lower:]')
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Publishing with SHA: $SHA and tag: $TAG"
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://npm.pkg.github.com"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Authenticate to GitHub Packages
+        run: echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" > ~/.npmrc
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Detect changed packages
+        id: changed
+        shell: bash
+        run: |
+          # Get list of changed files
+          if [ "${{ github.event.before }}" == "0000000000000000000000000000000000000000" ]; then
+            # First push to branch - publish all packages
+            echo "core_changed=true" >> "$GITHUB_OUTPUT"
+            echo "models_changed=true" >> "$GITHUB_OUTPUT"
+            echo "First push detected - will publish all packages"
+          else
+            # Check which packages have changes
+            CHANGED_FILES=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }})
+
+            if echo "$CHANGED_FILES" | grep -q "^packages/core-exp/"; then
+              echo "core_changed=true" >> "$GITHUB_OUTPUT"
+              echo "Changes detected in core-exp"
+            else
+              echo "core_changed=false" >> "$GITHUB_OUTPUT"
+            fi
+
+            if echo "$CHANGED_FILES" | grep -q "^packages/models-exp/"; then
+              echo "models_changed=true" >> "$GITHUB_OUTPUT"
+              echo "Changes detected in models-exp"
+            else
+              echo "models_changed=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Publish @refinio/one.core-exp
+        if: steps.changed.outputs.core_changed == 'true'
+        shell: bash
+        working-directory: packages/core-exp
+        run: |
+          BASE=$(node -p "require('./package.json').version")
+          NEW="$BASE-${{ steps.meta.outputs.sha }}"
+          echo "Publishing @refinio/one.core-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
+          npm version "$NEW" --no-git-tag-version
+          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}" || echo "Publish failed (may already exist)"
+
+      - name: Publish @refinio/one.models-exp
+        if: steps.changed.outputs.models_changed == 'true'
+        shell: bash
+        working-directory: packages/models-exp
+        run: |
+          BASE=$(node -p "require('./package.json').version")
+          NEW="$BASE-${{ steps.meta.outputs.sha }}"
+          echo "Publishing @refinio/one.models-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
+          npm version "$NEW" --no-git-tag-version
+          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}" || echo "Publish failed (may already exist)"
+
+      - name: Summary
+        shell: bash
+        run: |
+          echo "## Published Packages" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ steps.changed.outputs.core_changed }}" == "true" ]; then
+            BASE=$(node -p "require('./packages/core-exp/package.json').version")
+            echo "- ✅ @refinio/one.core-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "- ⏭️ @refinio/one.core-exp (no changes)" >> $GITHUB_STEP_SUMMARY
+          fi
+          if [ "${{ steps.changed.outputs.models_changed }}" == "true" ]; then
+            BASE=$(node -p "require('./packages/models-exp/package.json').version")
+            echo "- ✅ @refinio/one.models-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "- ⏭️ @refinio/one.models-exp (no changes)" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Tag:** \`${{ steps.meta.outputs.tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Install" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
+          echo "npm install @refinio/one.core-exp@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "npm install @refinio/one.models-exp@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
