@@ -77,14 +77,14 @@ jobs:
             # Check which packages have changes
             CHANGED_FILES=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }})
 
-            if echo "$CHANGED_FILES" | grep -q "^packages/core-exp/"; then
+            if grep -q "^packages/core-exp/" <<< "$CHANGED_FILES"; then
               echo "core_changed=true" >> "$GITHUB_OUTPUT"
               echo "Changes detected in core-exp"
             else
               echo "core_changed=false" >> "$GITHUB_OUTPUT"
             fi
 
-            if echo "$CHANGED_FILES" | grep -q "^packages/models-exp/"; then
+            if grep -q "^packages/models-exp/" <<< "$CHANGED_FILES"; then
               echo "models_changed=true" >> "$GITHUB_OUTPUT"
               echo "Changes detected in models-exp"
             else
