@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+lib/
+*.log
+.DS_Store
+.env*.local
+.turbo
+.changeset/*.md
+!.changeset/README.md
+.npmrc
