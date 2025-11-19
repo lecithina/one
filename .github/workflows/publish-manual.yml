@@ -74,7 +74,7 @@ jobs:
       - name: Publish @refinio/one.core-exp
         if: github.event.inputs.publish_core == 'true'
         shell: bash
-        working-directory: packages/core-exp
+        working-directory: packages/one.core-exp
         run: |
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
@@ -85,7 +85,7 @@ jobs:
       - name: Publish @refinio/one.models-exp
         if: github.event.inputs.publish_models == 'true'
         shell: bash
-        working-directory: packages/models-exp
+        working-directory: packages/one.models-exp
         run: |
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
@@ -99,13 +99,13 @@ jobs:
           echo "## Published Packages" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           if [ "${{ github.event.inputs.publish_core }}" == "true" ]; then
-            BASE=$(node -p "require('./packages/core-exp/package.json').version")
+            BASE=$(node -p "require('./packages/one.core-exp/package.json').version")
             echo "- ✅ @refinio/one.core-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
           else
             echo "- ⏭️ @refinio/one.core-exp (skipped)" >> $GITHUB_STEP_SUMMARY
           fi
           if [ "${{ github.event.inputs.publish_models }}" == "true" ]; then
-            BASE=$(node -p "require('./packages/models-exp/package.json').version")
+            BASE=$(node -p "require('./packages/one.models-exp/package.json').version")
             echo "- ✅ @refinio/one.models-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
           else
             echo "- ⏭️ @refinio/one.models-exp (skipped)" >> $GITHUB_STEP_SUMMARY

@@ -77,16 +77,16 @@ jobs:
             # Check which packages have changes
             CHANGED_FILES=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }})
 
-            if grep -q "^packages/core-exp/" <<< "$CHANGED_FILES"; then
+            if grep -q "^packages/one\.core-exp/" <<< "$CHANGED_FILES"; then
               echo "core_changed=true" >> "$GITHUB_OUTPUT"
-              echo "Changes detected in core-exp"
+              echo "Changes detected in one.core-exp"
             else
               echo "core_changed=false" >> "$GITHUB_OUTPUT"
             fi
 
-            if grep -q "^packages/models-exp/" <<< "$CHANGED_FILES"; then
+            if grep -q "^packages/one\.models-exp/" <<< "$CHANGED_FILES"; then
               echo "models_changed=true" >> "$GITHUB_OUTPUT"
-              echo "Changes detected in models-exp"
+              echo "Changes detected in one.models-exp"
             else
               echo "models_changed=false" >> "$GITHUB_OUTPUT"
             fi
@@ -95,7 +95,7 @@ jobs:
       - name: Publish @refinio/one.core-exp
         if: steps.changed.outputs.core_changed == 'true'
         shell: bash
-        working-directory: packages/core-exp
+        working-directory: packages/one.core-exp
         run: |
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
@@ -106,7 +106,7 @@ jobs:
       - name: Publish @refinio/one.models-exp
         if: steps.changed.outputs.models_changed == 'true'
         shell: bash
-        working-directory: packages/models-exp
+        working-directory: packages/one.models-exp
         run: |
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
@@ -120,13 +120,13 @@ jobs:
           echo "## Published Packages" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           if [ "${{ steps.changed.outputs.core_changed }}" == "true" ]; then
-            BASE=$(node -p "require('./packages/core-exp/package.json').version")
+            BASE=$(node -p "require('./packages/one.core-exp/package.json').version")
             echo "- ✅ @refinio/one.core-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
           else
             echo "- ⏭️ @refinio/one.core-exp (no changes)" >> $GITHUB_STEP_SUMMARY
           fi
           if [ "${{ steps.changed.outputs.models_changed }}" == "true" ]; then
-            BASE=$(node -p "require('./packages/models-exp/package.json').version")
+            BASE=$(node -p "require('./packages/one.models-exp/package.json').version")
             echo "- ✅ @refinio/one.models-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
           else
             echo "- ⏭️ @refinio/one.models-exp (no changes)" >> $GITHUB_STEP_SUMMARY
