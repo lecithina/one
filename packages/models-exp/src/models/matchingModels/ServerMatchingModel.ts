@@ -100,7 +100,7 @@ export default class ServerMatchingModel extends MatchingModel {
             // Resolve HashGroup to get members
             const { getObject } = await import('@refinio/one.core/lib/storage-unversioned-objects.js');
             const hashGroupObject = await getObject(accessGroup.obj.hashGroup);
-            const personsToGiveAccessTo = [...hashGroupObject.members, this.me];
+            const personsToGiveAccessTo = [...Array.from(hashGroupObject.person), this.me];
             await this.giveAccessToMatchingChannel(personsToGiveAccessTo);
         });
 

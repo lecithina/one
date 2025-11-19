@@ -32,7 +32,7 @@
         "tsBuildInfoFile": "../tsconfig.src.tsbuildinfo",
         "useUnknownInCatchVariables": false,
         "verbatimModuleSyntax": true,
-        "types": ["node", "mocha"],
+        "types": ["node"],
         "typeRoots": ["../node_modules/@types", "../../one.core/node_modules/@types", "./node_modules/@types"]
     },
     "exclude": ["../../node_modules/@types/jest"],

@@ -266,26 +266,7 @@ class ConnectionsModel extends Model {
         this.pairing = new PairingManager(
             this.leuteModel,
             this.config.pairingTokenExpirationDuration,
-            this.config.commServerUrl,
-            // Pass CHUM transition handler so PairingManager can call it after pairing succeeds
-            async (conn, localPersonId, localInstanceId, remotePersonId, remoteInstanceId) => {
-                console.log(`[ConnectionsModel] Starting CHUM after pairing (sender side)...`);
-                await startChumProtocol(
-                    conn,
-                    localPersonId,
-                    localInstanceId,
-                    remotePersonId,
-                    remoteInstanceId,
-                    true,  // initiatedLocally
-                    'chum',
-                    this.onProtocolStart,
-                    this.config.noImport,
-                    this.config.noExport,
-                    this.config.objectFilter,
-                    this.config.importFilter
-                );
-                console.log(`[ConnectionsModel] ✅ CHUM started successfully (sender side)`);
-            }
+            this.config.commServerUrl
         );
     }
 

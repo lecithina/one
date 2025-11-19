@@ -1868,7 +1868,7 @@ export default class ChannelManager {
                         const groupObject = await getObjectByIdHash(groupId);
                         // Resolve HashGroup to get members
                         const hashGroupObject = await getObject(groupObject.obj.hashGroup);
-                        return hashGroupObject.members;
+                        return Array.from(hashGroupObject.person);
                     })
                 );
                 allSharedPersons = allSharedPersons.concat(

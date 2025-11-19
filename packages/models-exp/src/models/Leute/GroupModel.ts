@@ -126,7 +126,7 @@ export default class GroupModel extends Model {
         // Create empty HashGroup to calculate Group idHash
         const emptyHashGroupHash = await calculateHashOfObj({
             $type$: 'HashGroup',
-            members: []
+            person: new Set()
         });
 
         const groupIdHash = await calculateIdHashOfObj({
@@ -156,7 +156,7 @@ export default class GroupModel extends Model {
         // Create empty HashGroup
         const emptyHashGroup: HashGroup<Person> = {
             $type$: 'HashGroup',
-            members: []
+            person: new Set()
         };
         const hashGroupResult = await storeUnversionedObject(emptyHashGroup);
 
@@ -310,7 +310,7 @@ export default class GroupModel extends Model {
         // Create new HashGroup with updated members
         const newHashGroup: HashGroup<Person> = {
             $type$: 'HashGroup',
-            members: this.persons
+            person: new Set(this.persons)
         };
         const hashGroupResult = await storeUnversionedObject(newHashGroup);
 
@@ -324,7 +324,7 @@ export default class GroupModel extends Model {
 
         // Get old members from old HashGroup for comparison
         const oldHashGroup = await getObject(this.group.hashGroup);
-        const oldMembers = oldHashGroup.members;
+        const oldMembers = Array.from(oldHashGroup.person);
 
         // ensure new list does not have duplicates
         this.persons = this.persons.filter((personId, i) => this.persons.indexOf(personId) === i);
@@ -380,7 +380,7 @@ export default class GroupModel extends Model {
         // Resolve HashGroup to get members
         const hashGroup = await getObject(group.hashGroup);
         // this needs to be a copy, to keep original list in hashGroup
-        this.persons = [...hashGroup.members];
+        this.persons = Array.from(hashGroup.person);
 
         this.profile = profile;
         this.group = group;

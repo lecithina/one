@@ -437,7 +437,7 @@ export default class ChannelManager {
         // 2. Create HashGroup with participants
         const hashGroup: HashGroup<Person> = {
             $type$: 'HashGroup',
-            members: participants
+            person: new Set(participants)
         };
         const hashGroupResult = await storeUnversionedObject(hashGroup);
 
@@ -2170,7 +2170,7 @@ export default class ChannelManager {
                         const groupObject = await getObjectByIdHash(groupId);
                         // Resolve HashGroup to get members
                         const hashGroupObject = await getObject(groupObject.obj.hashGroup);
-                        return hashGroupObject.members;
+                        return Array.from(hashGroupObject.person);
                     })
                 );
                 allSharedPersons = allSharedPersons.concat(

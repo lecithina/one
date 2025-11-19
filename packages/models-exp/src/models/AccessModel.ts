@@ -72,7 +72,7 @@ export default class AccessModel extends Model {
                             if (groupObj === undefined) return [];
                             // Resolve HashGroup to get members
                             const hashGroupObj = await getUnversionedObject(groupObj.obj.hashGroup);
-                            return hashGroupObj.members;
+                            return Array.from(hashGroupObj.person);
                         })
                     )
                 ).reduce((acc: SHA256IdHash<Person>[], curr: SHA256IdHash<Person>[]) => acc.concat(curr), []);
@@ -82,7 +82,7 @@ export default class AccessModel extends Model {
                 if (group === undefined) return [];
                 // Resolve HashGroup to get members
                 const hashGroupObj = await getUnversionedObject(group.obj.hashGroup);
-                return hashGroupObj.members;
+                return Array.from(hashGroupObj.person);
             }
         });
     }
@@ -99,19 +99,16 @@ export default class AccessModel extends Model {
 
         // Resolve HashGroup to get current members
         const hashGroupObj = await getUnversionedObject(group.obj.hashGroup);
-        const members = hashGroupObj.members;
+        const person = new Set(hashGroupObj.person);
 
-        const foundIndex = members.findIndex(
-            (accPersonIdHash: SHA256IdHash<Person>) => accPersonIdHash === personId
-        );
-        if (foundIndex !== -1) {
-            // Remove person from members
-            members.splice(foundIndex, 1);
+        if (person.has(personId)) {
+            // Remove person from set
+            person.delete(personId);
 
             // Create new HashGroup with updated members
             const newHashGroup = await storeUnversionedObject({
                 $type$: 'HashGroup',
-                members
+                person
             });
 
             // Update Group to reference new HashGroup
@@ -138,20 +135,16 @@ export default class AccessModel extends Model {
 
             // Resolve HashGroup to get current members
             const hashGroupObj = await getUnversionedObject(group.obj.hashGroup);
-            const members = [...hashGroupObj.members]; // Make a copy
+            const person = new Set(hashGroupObj.person); // Make a copy
 
             /** add the person only if it does not exist and prevent unnecessary one updates **/
-            if (
-                members.find(
-                    (accPersonIdHash: SHA256IdHash<Person>) => accPersonIdHash === personId
-                ) === undefined
-            ) {
-                members.push(personId);
+            if (!person.has(personId)) {
+                person.add(personId);
 
                 // Create new HashGroup with updated members
                 const newHashGroup = await storeUnversionedObject({
                     $type$: 'HashGroup',
-                    members
+                    person
                 });
 
                 // Update Group to reference new HashGroup
@@ -210,7 +203,7 @@ export default class AccessModel extends Model {
             // Create empty HashGroup first
             const hashGroup = await storeUnversionedObject({
                 $type$: 'HashGroup',
-                members: []
+                person: new Set()
             });
             // Create Group referencing the empty HashGroup
             await storeVersionedObject({

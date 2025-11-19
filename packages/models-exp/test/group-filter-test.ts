@@ -4,6 +4,8 @@ import {createMessageBus} from '@refinio/one.core/lib/message-bus.js';
 import {storeVersionedObject, getIdObject} from '@refinio/one.core/lib/storage-versioned-objects.js';
 import {storeUnversionedObject} from '@refinio/one.core/lib/storage-unversioned-objects.js';
 import {wait} from '@refinio/one.core/lib/util/promise.js';
+import type {SHA256IdHash} from '@refinio/one.core/lib/util/type-checks.js';
+import type {Person} from '@refinio/one.core/lib/recipes.js';
 
 import ConnectionsModel from '../lib/models/ConnectionsModel.js';
 import LeuteModel from '../lib/models/Leute/LeuteModel.js';
@@ -69,7 +71,7 @@ describe('Group Object Filtering in CHUM', function () {
         // First create a HashGroup
         const hashGroup = {
             $type$: 'HashGroup' as const,
-            members: []
+            person: new Set<SHA256IdHash<Person>>()
         };
         const hashGroupResult = await storeUnversionedObject(hashGroup);
         MessageBus.send('log', `✅ Created HashGroup: ${hashGroupResult.hash}`);
@@ -122,7 +124,7 @@ describe('Group Object Filtering in CHUM', function () {
         // Create a HashGroup first
         const hashGroup = {
             $type$: 'HashGroup' as const,
-            members: []
+            person: new Set<SHA256IdHash<Person>>()
         };
         const hashGroupResult = await storeUnversionedObject(hashGroup);
 

@@ -64,7 +64,7 @@ describe('AccessRights model test', () => {
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
         // Resolve HashGroup to get members
         const hashGroup = await getObject(partnerGroup.obj.hashGroup);
-        expect(hashGroup.members[0]).to.be.equal(newPerson.idHash);
+        expect(Array.from(hashGroup.person)[0]).to.be.equal(newPerson.idHash);
     });
 
     it('should add an existing person to an access group', async () => {
@@ -76,7 +76,7 @@ describe('AccessRights model test', () => {
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
         // Resolve HashGroup to get members
         const hashGroup = await getObject(partnerGroup.obj.hashGroup);
-        expect(hashGroup.members.length).to.be.equal(1);
+        expect(hashGroup.person.size).to.be.equal(1);
     });
 
     it('should delete a person from an access group', async () => {
@@ -85,7 +85,7 @@ describe('AccessRights model test', () => {
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
         // Resolve HashGroup to get members
         const hashGroup = await getObject(partnerGroup.obj.hashGroup);
-        expect(hashGroup.members).to.have.length(0);
+        expect(hashGroup.person).to.have.property('size', 0);
     });
 
     it('should delete a fake person from an access group', async () => {
@@ -97,7 +97,7 @@ describe('AccessRights model test', () => {
         const partnerGroup = await accessModel.getAccessGroupByName('partners');
         // Resolve HashGroup to get members
         const hashGroup = await getObject(partnerGroup.obj.hashGroup);
-        expect(hashGroup.members).to.have.length(0);
+        expect(hashGroup.person).to.have.property('size', 0);
     });
 
     it('should list persons for an access group', async () => {
