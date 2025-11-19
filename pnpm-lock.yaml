@@ -12,7 +12,7 @@ importers:
         specifier: ^2.3.0
         version: 2.6.1
 
-  packages/core-exp:
+  packages/one.core-exp:
     dependencies:
       base64-js:
         specifier: '*'
@@ -94,11 +94,11 @@ importers:
         specifier: '*'
         version: 8.18.3(bufferutil@4.0.9)(utf-8-validate@6.0.5)
 
-  packages/models-exp:
+  packages/one.models-exp:
     dependencies:
       '@refinio/one.core-exp':
         specifier: workspace:*
-        version: link:../core-exp
+        version: link:../one.core-exp
       base64-js:
         specifier: ^1.5.1
         version: 1.5.1

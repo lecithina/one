@@ -9,3 +9,5 @@ lib/
 .changeset/*.md
 !.changeset/README.md
 .npmrc
+*.tgz
+.node_modules*
