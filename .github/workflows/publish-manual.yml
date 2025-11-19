@@ -76,22 +76,24 @@ jobs:
         shell: bash
         working-directory: packages/one.core-exp
         run: |
+          set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
           echo "Publishing @refinio/one.core-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
           npm version "$NEW" --no-git-tag-version
-          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}" || echo "Publish failed (may already exist)"
+          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}"
 
       - name: Publish @refinio/one.models-exp
         if: github.event.inputs.publish_models == 'true'
         shell: bash
         working-directory: packages/one.models-exp
         run: |
+          set -e  # Exit on any error
           BASE=$(node -p "require('./package.json').version")
           NEW="$BASE-${{ steps.meta.outputs.sha }}"
           echo "Publishing @refinio/one.models-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
           npm version "$NEW" --no-git-tag-version
-          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}" || echo "Publish failed (may already exist)"
+          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}"
 
       - name: Summary
         shell: bash
