@@ -5,12 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Monorepo Overview
 
 This is a **pnpm + Turborepo monorepo** containing experimental versions of ONE packages. The monorepo was created by merging git histories from separate repositories:
-- `@refinio/one.core-exp` (packages/core-exp) - Decentralized object storage and synchronization
-- `@refinio/one.models-exp` (packages/models-exp) - Domain models and infrastructure built on one.core
+- `@refinio/one.core-exp` (packages/one.core-exp) - Decentralized object storage and synchronization
+- `@refinio/one.models-exp` (packages/one.models-exp) - Domain models and infrastructure built on one.core
 
 **Package Manager:** pnpm 8.15.0 (required)
 **Build Tool:** Turborepo
 **Node Version:** >=18.0.0
+
+**Adding new packages:** See [ADDING_PACKAGES.md](./ADDING_PACKAGES.md) for a complete guide on merging package history, updating configurations, and integrating with the publish workflows.
 
 ## Development Commands
 

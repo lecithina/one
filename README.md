@@ -90,5 +90,9 @@ one-experimental/
 ## History Preservation
 
 This monorepo was created by merging the following repositories while preserving their git histories:
-- `https://github.com/juergengeck/one.core` → `packages/core-exp`
-- `https://github.com/juergengeck/one.models` → `packages/models-exp`
+- `https://github.com/juergengeck/one.core` → `packages/one.core-exp`
+- `https://github.com/juergengeck/one.models` → `packages/one.models-exp`
+
+## Adding New Packages
+
+To add additional packages to this monorepo while preserving their git history, see [ADDING_PACKAGES.md](./ADDING_PACKAGES.md) for a complete step-by-step guide.
