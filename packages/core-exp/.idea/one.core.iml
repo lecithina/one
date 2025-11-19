@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="WEB_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/test" isTestSource="true" />
+      <excludeFolder url="file://$MODULE_DIR$/.tmp" />
+      <excludeFolder url="file://$MODULE_DIR$/doc" />
+      <excludeFolder url="file://$MODULE_DIR$/lib" />
+      <excludeFolder url="file://$MODULE_DIR$/temp" />
+      <excludeFolder url="file://$MODULE_DIR$/test/Alice" />
+      <excludeFolder url="file://$MODULE_DIR$/test/Alice-large-deep" />
+      <excludeFolder url="file://$MODULE_DIR$/test/Alice-large-shallow" />
+      <excludeFolder url="file://$MODULE_DIR$/test/Bob" />
+      <excludeFolder url="file://$MODULE_DIR$/test/testDb" />
+      <excludeFolder url="file://$MODULE_DIR$/tmp" />
+      <excludeFolder url="file://$MODULE_DIR$/.github" />
+      <excludeFolder url="file://$MODULE_DIR$/test/performance/offsetFileReading.FILES" />
+      <excludeFolder url="file://$MODULE_DIR$/aws" />
+      <excludeFolder url="file://$MODULE_DIR$/test/glueDataDb" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+    <orderEntry type="library" name="@types/mocha" level="application" />
+    <orderEntry type="library" name="@types/sinon" level="application" />
+    <orderEntry type="library" name="@types/node" level="application" />
+    <orderEntry type="library" name="one.core.lib" level="project" />
+  </component>
+</module>
