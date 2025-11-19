@@ -68,18 +68,32 @@ Build outputs: `dist/**`, `build/**`, `lib/**`
 
 ## Publishing Workflow
 
+### Automatic Publishing
 **Automatic publishing** on every push to `main` or PR to `main` via GitHub Actions.
+
+**Smart Publishing:**
+- Detects which packages changed using git diff
+- Only publishes packages with actual changes
+- Publishes to GitHub Packages registry (`@refinio` scope)
+
+### Manual Publishing
+**Trigger:** GitHub Actions > "Manual Publish (GH Packages)" > Run workflow
+
+**Options:**
+- Choose which packages to publish (one.core-exp, one.models-exp, or both)
+- Specify custom dist-tag (or leave empty to use branch name)
+- Publishes even if no changes detected
+
+**Use cases:**
+- Republish packages without code changes
+- Create packages with custom dist-tags
+- Force publish after fixing GitHub Packages issues
 
 ### Version Format
 `base-version-commitHash` (e.g., `0.6.1-beta-3-a1b2c3d`)
 - Base version from `package.json` in each package
 - Short commit SHA automatically appended
 - Branch becomes npm dist-tag (normalized: `feature/foo` → `feature--foo`)
-
-### Smart Publishing
-- Detects which packages changed using git diff
-- Only publishes packages with actual changes
-- Publishes to GitHub Packages registry (`@refinio` scope)
 
 ### Installing Published Packages
 

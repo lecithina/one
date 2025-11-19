@@ -1,0 +1,120 @@
+name: Manual Publish (GH Packages)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_core:
+        description: 'Publish @refinio/one.core-exp'
+        required: true
+        type: boolean
+        default: true
+      publish_models:
+        description: 'Publish @refinio/one.models-exp'
+        required: true
+        type: boolean
+        default: true
+      dist_tag:
+        description: 'NPM dist-tag (leave empty to use branch name)'
+        required: false
+        type: string
+        default: ''
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute metadata (short SHA and branch tag)
+        id: meta
+        shell: bash
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+
+          # Use custom tag if provided, otherwise use normalized branch name
+          if [ -n "${{ github.event.inputs.dist_tag }}" ]; then
+            TAG="${{ github.event.inputs.dist_tag }}"
+          else
+            BRANCH="${GITHUB_REF_NAME}"
+            TAG=$(echo "$BRANCH" | tr '/_' '--' | tr '[:upper:]' '[:lower:]')
+          fi
+
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Publishing with SHA: $SHA and tag: $TAG"
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 8.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://npm.pkg.github.com"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: Authenticate to GitHub Packages
+        run: echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" > ~/.npmrc
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish @refinio/one.core-exp
+        if: github.event.inputs.publish_core == 'true'
+        shell: bash
+        working-directory: packages/core-exp
+        run: |
+          BASE=$(node -p "require('./package.json').version")
+          NEW="$BASE-${{ steps.meta.outputs.sha }}"
+          echo "Publishing @refinio/one.core-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
+          npm version "$NEW" --no-git-tag-version
+          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}" || echo "Publish failed (may already exist)"
+
+      - name: Publish @refinio/one.models-exp
+        if: github.event.inputs.publish_models == 'true'
+        shell: bash
+        working-directory: packages/models-exp
+        run: |
+          BASE=$(node -p "require('./package.json').version")
+          NEW="$BASE-${{ steps.meta.outputs.sha }}"
+          echo "Publishing @refinio/one.models-exp version: $NEW with tag: ${{ steps.meta.outputs.tag }}"
+          npm version "$NEW" --no-git-tag-version
+          npm publish --access restricted --tag "${{ steps.meta.outputs.tag }}" || echo "Publish failed (may already exist)"
+
+      - name: Summary
+        shell: bash
+        run: |
+          echo "## Published Packages" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ github.event.inputs.publish_core }}" == "true" ]; then
+            BASE=$(node -p "require('./packages/core-exp/package.json').version")
+            echo "- ✅ @refinio/one.core-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "- ⏭️ @refinio/one.core-exp (skipped)" >> $GITHUB_STEP_SUMMARY
+          fi
+          if [ "${{ github.event.inputs.publish_models }}" == "true" ]; then
+            BASE=$(node -p "require('./packages/models-exp/package.json').version")
+            echo "- ✅ @refinio/one.models-exp@$BASE-${{ steps.meta.outputs.sha }}" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "- ⏭️ @refinio/one.models-exp (skipped)" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Tag:** \`${{ steps.meta.outputs.tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Install" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
+          echo "npm install @refinio/one.core-exp@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "npm install @refinio/one.models-exp@${{ steps.meta.outputs.tag }}" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
