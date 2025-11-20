@@ -113,22 +113,27 @@ Edit `packages/package-name/package.json`:
 
 ### 2.2 Handle Workspace Dependencies
 
-If the new package depends on other packages in the monorepo:
+If the new package depends on other packages in the monorepo, remove them from `dependencies` and add them as `peerDependencies` and `devDependencies`:
 
 ```json
 {
-  "dependencies": {
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*"
+  },
+  "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.models-exp": "workspace:*"
   }
 }
 ```
 
-The `workspace:*` protocol tells pnpm to link to the local workspace version.
+The `workspace:*` protocol tells pnpm to link to the local workspace version during development.
+By marking them as peer dependencies, you ensure that consumers of the package can install any compatible version.
 
 ### 2.3 Update Import Paths (Critical!)
 
-Since the package name changed (e.g., `@refinio/one.core` → `@refinio/one.core-exp`), you must update all imports:
+Since the package name (and that of dependencies) changed (e.g., `@refinio/one.core` → `@refinio/one.core-exp`), you must update all imports:
 
 **In TypeScript/JavaScript files:**
 ```typescript

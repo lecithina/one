@@ -11,3 +11,4 @@ lib/
 .npmrc
 *.tgz
 .node_modules*
+.claude
