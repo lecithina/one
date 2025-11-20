@@ -42,7 +42,6 @@
     "enable-source-maps": true
   },
   "dependencies": {
-    "@refinio/one.core-exp": "workspace:*",
     "base64-js": "^1.5.1",
     "isomorphic-ws": "^5.0.0",
     "node-fetch": "^3.3.2",
@@ -50,7 +49,11 @@
     "tweetnacl": "*",
     "ws": "^8.18.0"
   },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*"
+  },
   "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
     "@types/chai": "^5.2.3",
     "@types/chai-as-promised": "*",
     "@types/mocha": "^10.0.10",

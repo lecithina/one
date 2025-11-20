@@ -96,9 +96,6 @@ importers:
 
   packages/one.models-exp:
     dependencies:
-      '@refinio/one.core-exp':
-        specifier: workspace:*
-        version: link:../one.core-exp
       base64-js:
         specifier: ^1.5.1
         version: 1.5.1
@@ -118,6 +115,9 @@ importers:
         specifier: ^8.18.0
         version: 8.18.3(bufferutil@4.0.9)(utf-8-validate@6.0.5)
     devDependencies:
+      '@refinio/one.core-exp':
+        specifier: workspace:*
+        version: link:../one.core-exp
       '@types/chai':
         specifier: ^5.2.3
         version: 5.2.3
