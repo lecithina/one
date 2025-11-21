@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Read(//mnt/c/Users/juerg/source/one.filer.windows/packages/one.core/**)"
-    ],
-    "deny": [],
-    "ask": []
-  }
-}
