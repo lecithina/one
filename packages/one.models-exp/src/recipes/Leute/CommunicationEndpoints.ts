@@ -35,12 +35,38 @@ export interface PhoneNumber {
     number: string;
 }
 
+export interface Address {
+    $type$: 'Address';
+    street?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    country?: string;
+    label?: string; // e.g., "Home", "Work"
+}
+
+export interface Website {
+    $type$: 'Website';
+    url: string;
+    label?: string; // e.g., "Personal", "Work", "Blog"
+}
+
+export interface SocialMedia {
+    $type$: 'SocialMedia';
+    platform: string; // e.g., "Twitter", "LinkedIn", "GitHub"
+    handle: string;
+    url?: string;
+}
+
 // #### type check magic ####
 
 export type CommunicationEndpointInterfaces = {
     OneInstanceEndpoint: OneInstanceEndpoint;
     Email: Email;
     PhoneNumber: PhoneNumber;
+    Address: Address;
+    Website: Website;
+    SocialMedia: SocialMedia;
 };
 export type CommunicationEndpointTypes =
     CommunicationEndpointInterfaces[keyof CommunicationEndpointInterfaces];
@@ -48,7 +74,10 @@ export type CommunicationEndpointTypeNames = keyof CommunicationEndpointInterfac
 export const CommunicationEndpointTypeNameSet = new Set<OneObjectTypeNames | '*'>([
     'OneInstanceEndpoint',
     'Email',
-    'PhoneNumber'
+    'PhoneNumber',
+    'Address',
+    'Website',
+    'SocialMedia'
 ]);
 
 /**
@@ -116,6 +145,79 @@ export const PhoneNumberRecipe: Recipe = {
     ]
 };
 
+export const AddressRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'Address',
+    rule: [
+        {
+            itemprop: 'street',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'city',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'state',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'postalCode',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'country',
+            itemtype: {type: 'string'},
+            optional: true
+        },
+        {
+            itemprop: 'label',
+            itemtype: {type: 'string'},
+            optional: true
+        }
+    ]
+};
+
+export const WebsiteRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'Website',
+    rule: [
+        {
+            itemprop: 'url',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'label',
+            itemtype: {type: 'string'},
+            optional: true
+        }
+    ]
+};
+
+export const SocialMediaRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'SocialMedia',
+    rule: [
+        {
+            itemprop: 'platform',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'handle',
+            itemtype: {type: 'string'}
+        },
+        {
+            itemprop: 'url',
+            itemtype: {type: 'string'},
+            optional: true
+        }
+    ]
+};
+
 // #### Reverse maps ####
 
 export const CommunicationEndpointReverseMaps: [OneObjectTypeNames, Set<string>][] = [
@@ -129,7 +231,17 @@ declare module '@OneObjectInterfaces' {
         OneInstanceEndpoint: OneInstanceEndpoint;
         Email: Email;
         PhoneNumber: PhoneNumber;
+        Address: Address;
+        Website: Website;
+        SocialMedia: SocialMedia;
     }
 }
 
-export default [OneInstanceEndpointRecipe, EmailRecipe, PhoneNumberRecipe];
+export default [
+    OneInstanceEndpointRecipe,
+    EmailRecipe,
+    PhoneNumberRecipe,
+    AddressRecipe,
+    WebsiteRecipe,
+    SocialMediaRecipe
+];

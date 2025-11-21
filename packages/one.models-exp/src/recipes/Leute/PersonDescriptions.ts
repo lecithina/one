@@ -57,6 +57,26 @@ export interface OrganisationName {
     name: string;
 }
 
+export interface Birthday {
+    $type$: 'Birthday';
+    date: string; // ISO 8601 date string
+}
+
+export interface JobTitle {
+    $type$: 'JobTitle';
+    title: string;
+}
+
+export interface Company {
+    $type$: 'Company';
+    name: string;
+}
+
+export interface Notes {
+    $type$: 'Notes';
+    content: string;
+}
+
 // #### type check magic ####
 
 export type PersonDescriptionInterfaces = {
@@ -67,6 +87,10 @@ export type PersonDescriptionInterfaces = {
     SignKey: SignKey;
     EncryptionKey: EncryptionKey;
     OrganisationName: OrganisationName;
+    Birthday: Birthday;
+    JobTitle: JobTitle;
+    Company: Company;
+    Notes: Notes;
 };
 export type PersonDescriptionTypes = PersonDescriptionInterfaces[keyof PersonDescriptionInterfaces];
 export type PersonDescriptionTypeNames = keyof PersonDescriptionInterfaces;
@@ -78,7 +102,11 @@ export const PersonDescriptionTypeNameSet = new Set<OneObjectTypeNames | '*'>([
     'PersonImage',
     'SignKey',
     'EncryptionKey',
-    'OrganisationName'
+    'OrganisationName',
+    'Birthday',
+    'JobTitle',
+    'Company',
+    'Notes'
 ]);
 
 /**
@@ -189,6 +217,50 @@ export const OrganisationNameRecipe: Recipe = {
     ]
 };
 
+export const BirthdayRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'Birthday',
+    rule: [
+        {
+            itemprop: 'date',
+            itemtype: {type: 'string'}
+        }
+    ]
+};
+
+export const JobTitleRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'JobTitle',
+    rule: [
+        {
+            itemprop: 'title',
+            itemtype: {type: 'string'}
+        }
+    ]
+};
+
+export const CompanyRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'Company',
+    rule: [
+        {
+            itemprop: 'name',
+            itemtype: {type: 'string'}
+        }
+    ]
+};
+
+export const NotesRecipe: Recipe = {
+    $type$: 'Recipe',
+    name: 'Notes',
+    rule: [
+        {
+            itemprop: 'content',
+            itemtype: {type: 'string'}
+        }
+    ]
+};
+
 // #### one.core interfaces ####
 
 declare module '@OneObjectInterfaces' {
@@ -200,6 +272,10 @@ declare module '@OneObjectInterfaces' {
         SignKey: SignKey;
         EncryptionKey: EncryptionKey;
         OrganisationName: OrganisationName;
+        Birthday: Birthday;
+        JobTitle: JobTitle;
+        Company: Company;
+        Notes: Notes;
     }
 }
 
@@ -210,5 +286,9 @@ export default [
     PersonImageRecipe,
     SignKeyRecipe,
     EncryptionKeyRecipe,
-    OrganisationNameRecipe
+    OrganisationNameRecipe,
+    BirthdayRecipe,
+    JobTitleRecipe,
+    CompanyRecipe,
+    NotesRecipe
 ];
