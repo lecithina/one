@@ -1,0 +1,52 @@
+{
+  "name": "@refinio/trust.abac",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Attribute-Based Access Control for LAMA - trust-based filtering for sync layer",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./services": "./dist/services/index.js",
+    "./services/*": "./dist/services/*",
+    "./adapters": "./dist/adapters/index.js",
+    "./adapters/*": "./dist/adapters/*",
+    "./recipes": "./dist/recipes/index.js",
+    "./recipes/*": "./dist/recipes/*",
+    "./types": "./dist/types/index.js",
+    "./types/*": "./dist/types/*",
+    "./models": "./dist/models/index.js",
+    "./models/*": "./dist/models/*",
+    "./plans": "./dist/plans/index.js",
+    "./plans/*": "./dist/plans/*",
+    "./helpers": "./dist/helpers/index.js",
+    "./helpers/*": "./dist/helpers/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/trust.abac"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*",
+    "@refinio/trust.core": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/trust.core": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2"
+  },
+  "files": [
+    "dist/**/*.js",
+    "dist/**/*.d.ts"
+  ]
+}
