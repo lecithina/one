@@ -1,0 +1,42 @@
+{
+  "name": "@refinio/rss.core",
+  "version": "0.1.0",
+  "description": "RSS feed ingestion for LAMA",
+  "type": "module",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./models/*": "./dist/models/*",
+    "./services/*": "./dist/services/*",
+    "./settings/*": "./dist/settings/*",
+    "./types": "./dist/types.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/rss.core"
+  },
+  "dependencies": {
+    "reallysimple": "^0.5.3"
+  },
+  "peerDependencies": {
+    "@refinio/settings.core": "*"
+  },
+  "devDependencies": {
+    "@refinio/settings.core": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2"
+  },
+  "author": "lama.one Team",
+  "license": "MIT"
+}
