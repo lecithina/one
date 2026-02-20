@@ -1,0 +1,37 @@
+{
+  "name": "@refinio/orchestration.core",
+  "version": "1.0.0",
+  "description": "Orchestration plans — session lifecycle, pairing automation, registry introspection",
+  "type": "module",
+  "private": true,
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./plans/*": "./dist/plans/*",
+    "./recipes/*": "./dist/recipes/*",
+    "./engine/*": "./dist/engine/*",
+    "./registration/*": "./dist/registration/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/orchestration.core"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "peerDependencies": {
+    "@refinio/api": "*",
+    "@refinio/one.core-exp": "*"
+  },
+  "devDependencies": {
+    "@refinio/api": "workspace:*",
+    "@refinio/one.core-exp": "workspace:*",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}
