@@ -8,6 +8,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "rm -rf dist"
   },
@@ -35,8 +36,8 @@
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.models-exp": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "author": "lama.one Team",
   "license": "MIT"

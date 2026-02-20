@@ -20,7 +20,7 @@
   "scripts": {
     "build": "tsc",
     "clean": "rm -rf dist",
-    "typecheck": "tsc --noEmit"
+    "check:types": "tsc --noEmit"
   },
   "keywords": [
     "inference",
@@ -53,8 +53,8 @@
   "devDependencies": {
     "@refinio/settings.core": "workspace:*",
     "@webgpu/types": "^0.1.40",
-    "kokoro-js": "^1.2.1",
-    "typescript": "^5.7.2"
+    "kokoro-js": "catalog:",
+    "typescript": "catalog:"
   },
   "engines": {
     "node": ">=18.0.0"

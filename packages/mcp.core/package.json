@@ -65,11 +65,12 @@
   },
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.25.2"
+    "@modelcontextprotocol/sdk": "catalog:"
   },
   "peerDependencies": {
     "@refinio/one.core-exp": "*",
@@ -80,8 +81,8 @@
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/api": "workspace:*",
     "@refinio/memory.core": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "repository": {
     "type": "git",

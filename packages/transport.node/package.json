@@ -25,7 +25,7 @@
   "scripts": {
     "build": "tsc",
     "clean": "rm -rf dist",
-    "typecheck": "tsc --noEmit",
+    "check:types": "tsc --noEmit",
     "test": "node test/test-webrtc-transport.js",
     "test:plan": "node test/test-transport-plan.js"
   },
@@ -47,8 +47,8 @@
   "devDependencies": {
     "@refinio/connection.core": "workspace:*",
     "@refinio/transport.core": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "engines": {
     "node": ">=18.0.0"

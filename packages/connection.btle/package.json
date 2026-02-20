@@ -27,6 +27,7 @@
   ],
   "scripts": {
     "build": "npm run build:esm && npm run build:types",
+    "check:types": "tsc --noEmit",
     "build:esm": "tsc --project tsconfig.esm.json",
     "build:types": "tsc --project tsconfig.json --declaration --emitDeclarationOnly --outDir dist/types",
     "clean": "rm -rf dist",
@@ -54,7 +55,7 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

@@ -10,7 +10,7 @@
     "build": "tsc",
     "watch": "tsc --watch",
     "clean": "rm -rf dist",
-    "typecheck": "tsc --noEmit"
+    "check:types": "tsc --noEmit"
   },
   "exports": {
     ".": "./dist/index.js",
@@ -49,9 +49,9 @@
     "@refinio/memory.core": "workspace:*",
     "@refinio/trust.core": "workspace:*",
     "@refinio/transport.core": "workspace:*",
-    "@types/node": "^22.0.0",
-    "@types/react": "19.1.10",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
   },
   "repository": {
     "type": "git",

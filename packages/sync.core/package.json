@@ -22,6 +22,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "rm -rf dist",
     "test": "vitest run",
@@ -34,9 +35,9 @@
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/trust.core": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.4"
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "files": [
     "dist/**/*.js",

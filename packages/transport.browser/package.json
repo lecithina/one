@@ -25,7 +25,7 @@
   "scripts": {
     "build": "tsc",
     "clean": "rm -rf dist",
-    "typecheck": "tsc --noEmit"
+    "check:types": "tsc --noEmit"
   },
   "keywords": [
     "transport",
@@ -40,8 +40,8 @@
   },
   "devDependencies": {
     "@refinio/transport.core": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "engines": {
     "node": ">=18.0.0"

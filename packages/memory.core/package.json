@@ -39,6 +39,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "rm -rf dist"
   },
@@ -51,7 +52,7 @@
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/meaning.core": "workspace:*",
     "@refinio/api": "workspace:*",
-    "typescript": "^5.7.2"
+    "typescript": "catalog:"
   },
   "keywords": [
     "memory",

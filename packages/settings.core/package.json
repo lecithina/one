@@ -25,6 +25,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "find src -type f \\( -name '*.js' -o -name '*.d.ts' -o -name '*.js.map' \\) -delete",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -44,8 +45,8 @@
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.models-exp": "workspace:*",
-    "@types/react": "^19.0.0",
-    "typescript": "^5.7.2"
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
   },
   "repository": {
     "type": "git",

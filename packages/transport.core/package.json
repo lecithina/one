@@ -19,6 +19,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
   "keywords": [
@@ -34,8 +35,8 @@
     "directory": "packages/transport.core"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "engines": {
     "node": ">=18.0.0"

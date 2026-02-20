@@ -6,6 +6,7 @@
   "private": true,
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "find . -name '*.js' -not -path './node_modules/*' -not -path './packages/*' -delete"
   },
@@ -39,11 +40,11 @@
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.models-exp": "workspace:*",
-    "@types/chai-as-promised": "^8.0.2",
-    "@types/node": "^22.0.0",
-    "@types/passport-http": "^0.3.11",
-    "@types/qrcode": "^1.5.0",
-    "@types/ws": "^8.5.0",
-    "typescript": "^5.7.2"
+    "@types/chai-as-promised": "catalog:",
+    "@types/node": "catalog:",
+    "@types/passport-http": "catalog:",
+    "@types/qrcode": "catalog:",
+    "@types/ws": "catalog:",
+    "typescript": "catalog:"
   }
 }

@@ -19,7 +19,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "check:types": "tsc --noEmit",
     "clean": "rm -rf dist",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -31,7 +31,7 @@
   "devDependencies": {
     "@refinio/api": "workspace:*",
     "@refinio/one.core-exp": "workspace:*",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.4"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -6,6 +6,7 @@
   "private": true,
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "rm -rf dist"
   },
@@ -21,9 +22,9 @@
     "directory": "packages/chat.baileys"
   },
   "dependencies": {
-    "@hapi/boom": "^10.0.1",
-    "pino": "^8.17.2",
-    "qrcode": "^1.5.3"
+    "@hapi/boom": "catalog:",
+    "pino": "catalog:",
+    "qrcode": "catalog:"
   },
   "peerDependencies": {
     "@refinio/one.core-exp": "*",
@@ -33,10 +34,10 @@
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.models-exp": "workspace:*",
-    "@whiskeysockets/baileys": "^6.7.0",
-    "@types/node": "^22.0.0",
-    "@types/qrcode": "^1.5.5",
-    "typescript": "^5.7.2"
+    "@whiskeysockets/baileys": "catalog:",
+    "@types/node": "catalog:",
+    "@types/qrcode": "catalog:",
+    "typescript": "catalog:"
   },
   "author": "lama.one Team",
   "license": "MIT"

@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "find . -name '*.js' -not -path './node_modules/*' -not -path './packages/*' -delete",
     "test": "vitest",
@@ -50,8 +51,8 @@
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.models-exp": "workspace:*",
     "@refinio/cube.core": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.4"
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

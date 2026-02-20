@@ -7,6 +7,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "build:src": "tsc --build tsconfig.src.json",
     "build:test": "tsc --build tsconfig.test.json",
     "watch": "tsc --watch",
@@ -33,13 +34,13 @@
   },
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
-    "@types/chai": "^4.3.0",
-    "@types/mocha": "^10.0.0",
-    "@types/node": "^22.0.0",
-    "chai": "^4.3.0",
-    "mocha": "^10.2.0",
-    "source-map-support": "^0.5.21",
-    "typescript": "^5.7.2"
+    "@types/chai": "catalog:",
+    "@types/mocha": "catalog:",
+    "@types/node": "catalog:",
+    "chai": "catalog:",
+    "mocha": "catalog:",
+    "source-map-support": "catalog:",
+    "typescript": "catalog:"
   },
   "mocha": {
     "require": [

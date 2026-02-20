@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "rm -rf dist",
     "test": "vitest run",
@@ -64,10 +65,10 @@
     "directory": "packages/lama.core"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.65.0",
-    "fast-xml-parser": "^5.3.0",
-    "kokoro-js": "^1.2.1",
-    "node-fetch": "^2.7.0"
+    "@anthropic-ai/sdk": "catalog:",
+    "fast-xml-parser": "catalog:",
+    "kokoro-js": "catalog:",
+    "node-fetch": "catalog:"
   },
   "peerDependencies": {
     "@refinio/api": "*",
@@ -83,7 +84,7 @@
     "@refinio/settings.core": "*"
   },
   "devDependencies": {
-    "@huggingface/transformers": "^3.0.0",
+    "@huggingface/transformers": "catalog:",
     "@refinio/api": "workspace:*",
     "@refinio/assembly.core": "workspace:*",
     "@refinio/chat.baileys": "workspace:*",
@@ -93,6 +94,7 @@
     "@refinio/device.core": "workspace:*",
     "@refinio/mcp.core": "workspace:*",
     "@refinio/meaning.core": "workspace:*",
+    "@refinio/memory.core": "workspace:*",
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.knowledge": "workspace:*",
     "@refinio/one.models-exp": "workspace:*",
@@ -101,12 +103,12 @@
     "@refinio/sync.core": "workspace:*",
     "@refinio/trust.abac": "workspace:*",
     "@refinio/trust.core": "workspace:*",
-    "@types/chai-as-promised": "^8.0.2",
-    "@types/node": "^22.0.0",
-    "@types/passport-http": "^0.3.11",
-    "@types/qrcode": "^1.5.6",
-    "@types/ws": "^8.18.1",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.4"
+    "@types/chai-as-promised": "catalog:",
+    "@types/node": "catalog:",
+    "@types/passport-http": "catalog:",
+    "@types/qrcode": "catalog:",
+    "@types/ws": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

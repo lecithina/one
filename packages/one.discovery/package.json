@@ -8,6 +8,7 @@
   "types": "lib/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "clean": "rm -rf lib",
     "watch": "tsc --watch",
     "test": "vitest"
@@ -19,9 +20,9 @@
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/one.models-exp": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.4"
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "repository": {
     "type": "git",

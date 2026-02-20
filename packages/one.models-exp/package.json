@@ -22,6 +22,7 @@
   "homepage": "https://github.com/refinio/models-exp/",
   "scripts": {
     "build": "tsc --build",
+    "check:types": "tsc --build --noEmit",
     "build:src": "tsc --build src/tsconfig.json",
     "build:test": "tsc --build test/tsconfig.json",
     "clean": "tsc --build --clean && rm -rf lib",

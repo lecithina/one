@@ -20,6 +20,7 @@
     "types": "./@OneObjectInterfaces.d.ts",
     "scripts": {
         "build": "tsc --build",
+        "check:types": "tsc --build --noEmit",
         "clean": "tsc --build --clean && rm -rf lib",
         "test": "npx --no-install mocha test/build/*-test.js --exit",
         "make-docs": "node ./scripts/makeDocs.js",

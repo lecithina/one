@@ -18,6 +18,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "watch": "tsc --watch",
     "clean": "rm -rf dist"
   },
@@ -27,15 +28,15 @@
     "directory": "packages/rss.core"
   },
   "dependencies": {
-    "reallysimple": "^0.5.3"
+    "reallysimple": "catalog:"
   },
   "peerDependencies": {
     "@refinio/settings.core": "*"
   },
   "devDependencies": {
     "@refinio/settings.core": "workspace:*",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.2"
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   },
   "author": "lama.one Team",
   "license": "MIT"

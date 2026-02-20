@@ -17,6 +17,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "check:types": "tsc --noEmit",
     "test": "vitest",
     "test:watch": "vitest --watch"
   },
@@ -27,9 +28,9 @@
   "devDependencies": {
     "@refinio/one.core-exp": "workspace:*",
     "@refinio/api": "workspace:*",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.4",
-    "@types/node": "^22.0.0"
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "@types/node": "catalog:"
   },
   "private": true
 }
