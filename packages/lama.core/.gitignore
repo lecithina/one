@@ -1,0 +1,30 @@
+# Compiled output
+*.js
+*.js.map
+*.d.ts
+!@*.d.ts
+
+# Dependencies
+node_modules/
+node_modules
+
+# Build-time only dependencies (not included at runtime)
+packages/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
