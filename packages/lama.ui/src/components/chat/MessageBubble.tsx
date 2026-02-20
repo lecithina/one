@@ -1087,7 +1087,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           remarkPlugins={[remarkGfm]}
           components={{
             // Custom image component to handle stream URLs and data URLs
-            img: ({ src, alt, ...props }) => {
+            img: ({ src, alt, ref: _ref, ...props }) => {
               // Handle stream: URLs (new media system)
               if (src?.startsWith('stream:')) {
                 const streamId = src.slice(7);  // Remove 'stream:' prefix

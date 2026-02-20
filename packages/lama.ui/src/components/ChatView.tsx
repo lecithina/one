@@ -143,7 +143,7 @@ export const ChatView = memo(function ChatView({
 
   // Composing state for typing indicators
   const [composingUsers, setComposingUsers] = useState<Array<{ personId: string; name: string; since: number }>>([])
-  const composingTimersRef = useRef<Map<string, NodeJS.Timeout>>(new Map())
+  const composingTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
 
   // Handle composing changes from other users
   useEffect(() => {

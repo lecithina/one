@@ -20,7 +20,7 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "lamejs.d.ts"],
+  "include": ["src"],
   "exclude": ["src/**/*.native.tsx"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

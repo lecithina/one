@@ -77,9 +77,9 @@ export function AIModelsSubsection() {
     setModelsLoading(true);
     try {
       const result = await llmConfig.getAvailableModels();
-      if (result?.success && result.data?.models) {
+      if (result?.success && result?.models) {
         // Filter to only cloud/remote models (not Ollama)
-        const cloudModels = result.data.models.filter((m: any) =>
+        const cloudModels = result.models.filter((m: any) =>
           m.provider !== 'ollama' && m.provider !== 'local'
         );
         setModels(cloudModels.map((m: any) => ({
@@ -101,11 +101,12 @@ export function AIModelsSubsection() {
   const [startingChat, setStartingChat] = useState<string | null>(null);
 
   const handleStartChat = useCallback(async (model: DiscoveredModel) => {
-    if (!ai?.startChat || startingChat) return;
+    const startChatFn = ai && 'startChat' in ai ? (ai as any).startChat : undefined;
+    if (!startChatFn || startingChat) return;
 
     setStartingChat(model.id);
     try {
-      const result = await ai.startChat({ modelId: model.id });
+      const result = await startChatFn({ modelId: model.id });
       if (result?.success && result.data?.topicId) {
         window.dispatchEvent(new CustomEvent('navigate:chat', { detail: { topicId: result.data.topicId } }));
       } else {

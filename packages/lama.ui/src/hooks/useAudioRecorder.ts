@@ -3,6 +3,7 @@
  *
  * Records audio, converts to Float32Array for Whisper, encodes to MP3 for storage.
  */
+/// <reference path="../lamejs.d.ts" />
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 
