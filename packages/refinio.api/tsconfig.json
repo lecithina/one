@@ -1,0 +1,43 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022"],
+    "outDir": "./dist",
+    "rootDir": ".",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "moduleResolution": "Bundler",
+    "allowSyntheticDefaultImports": true,
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "@OneObjectInterfaces.d.ts",
+    "src/index.ts",
+    "src/PlanRegistry.ts",
+    "src/TransportPlan.ts",
+    "src/CoordinationPlan.ts",
+    "src/errors.ts",
+    "src/plan-system-index.ts",
+    "src/types/**/*.ts",
+    "src/transports/IPCTransportPlan.ts",
+    "src/StoryFactory.ts",
+    "src/StoryFactory.test.ts",
+    "src/PlanObjectManager.ts",
+    "src/plans/CAPlan.ts",
+    "src/recipes/**/*.ts",
+    "src/registry/**/*.ts",
+    "src/servers/index.ts",
+    "src/servers/mcp-stdio-server.ts",
+    "src/transports/McpTransport.ts",
+    "src/transports/HashTransport.ts",
+    "src/transports/IpcTransport.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,112 @@
+{
+  "name": "@refinio/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Instance-based API server for ONE platform with QUICVC transport",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/refinio.api"
+  },
+  "author": "Juergen Geck",
+  "license": "MIT",
+  "keywords": [
+    "refinio",
+    "one-platform",
+    "api",
+    "quic",
+    "instance"
+  ],
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./plan-system": {
+      "types": "./dist/src/plan-system-index.d.ts",
+      "import": "./dist/src/plan-system-index.js"
+    },
+    "./stories": {
+      "types": "./dist/src/plan-system-index.d.ts",
+      "import": "./dist/src/plan-system-index.js"
+    },
+    "./recipes": {
+      "types": "./dist/src/recipes/index.d.ts",
+      "import": "./dist/src/recipes/index.js"
+    },
+    "./plans/CAPlan.js": {
+      "types": "./dist/src/plans/CAPlan.d.ts",
+      "import": "./dist/src/plans/CAPlan.js"
+    },
+    "./transports/IpcTransport.js": {
+      "types": "./dist/src/transports/IpcTransport.d.ts",
+      "import": "./dist/src/transports/IpcTransport.js"
+    },
+    "./transports/IPCTransportPlan.js": {
+      "types": "./dist/src/transports/IPCTransportPlan.d.ts",
+      "import": "./dist/src/transports/IPCTransportPlan.js"
+    },
+    "./transports/HashTransport.js": {
+      "types": "./dist/src/transports/HashTransport.d.ts",
+      "import": "./dist/src/transports/HashTransport.js"
+    },
+    "./registry": {
+      "types": "./dist/src/registry/index.d.ts",
+      "import": "./dist/src/registry/index.js"
+    },
+    "./registry/GatedRegistry.js": {
+      "types": "./dist/src/registry/GatedRegistry.d.ts",
+      "import": "./dist/src/registry/GatedRegistry.js"
+    },
+    "./registry/TransactionalRegistry.js": {
+      "types": "./dist/src/registry/TransactionalRegistry.d.ts",
+      "import": "./dist/src/registry/TransactionalRegistry.js"
+    },
+    "./servers": {
+      "types": "./dist/src/servers/index.d.ts",
+      "import": "./dist/src/servers/index.js"
+    },
+    "./servers/mcp-stdio-server.js": {
+      "types": "./dist/src/servers/mcp-stdio-server.d.ts",
+      "import": "./dist/src/servers/mcp-stdio-server.js"
+    }
+  },
+  "scripts": {
+    "prebuild": "rm -rf dist",
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.2",
+    "express": "^4.21.0"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*",
+    "@refinio/trust.core": "*",
+    "@refinio/trust.abac": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/trust.core": "workspace:*",
+    "@refinio/trust.abac": "workspace:*",
+    "@refinio/one.discovery": "workspace:*",
+    "electron": "^32.3.3",
+    "@types/express": "^4.17.21",
+    "@types/jest": "^29.5.0",
+    "@types/node": "^22.0.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.0",
+    "typescript": "^5.7.2",
+    "ws": "^8.18.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
