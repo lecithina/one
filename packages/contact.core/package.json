@@ -1,0 +1,33 @@
+{
+  "name": "@refinio/contact.core",
+  "version": "0.1.0",
+  "description": "contact.core - Base contact management for ONE.core",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./plans/*.js": "./dist/plans/*.js",
+    "./plans/*": "./dist/plans/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/contact.core"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest",
+    "test:watch": "vitest --watch"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4",
+    "@types/node": "^22.0.0"
+  },
+  "private": true
+}
