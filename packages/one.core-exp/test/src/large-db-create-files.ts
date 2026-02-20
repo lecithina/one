@@ -178,7 +178,7 @@ async function setupStorage(name: string, nrOfTrees: number, depthOfTrees: numbe
         // await createAccess([{
         //     object: root.hash,
         //     person: [bobIdRef],
-        //     group: [],
+        //     hashGroup: [],
         //     mode: SET_ACCESS_MODE.REPLACE
         // });
 
@@ -188,7 +188,7 @@ async function setupStorage(name: string, nrOfTrees: number, depthOfTrees: numbe
             {
                 object: root.hash,
                 person: [bobCreationResult.idHash],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);

@@ -67,7 +67,8 @@ import {createMessageBus} from './message-bus.js';
 import type {BLOB, Chum, CLOB, Person} from './recipes.js';
 import type {AnyObjectCreation, FileCreation} from './storage-base-common.js';
 import type {IdFileCreation, VersionedObjectResult} from './storage-versioned-objects.js';
-import {STORE_AS, storeVersionedObject} from './storage-versioned-objects.js';
+import {onVersionedObj, STORE_AS, storeVersionedObject} from './storage-versioned-objects.js';
+import {onUnversionedObj} from './storage-unversioned-objects.js';
 import type {AnyObject} from './util/object.js';
 import type {OneEventSource} from './util/one-event-source.js';
 import {createEventSource} from './util/one-event-source.js';
@@ -91,6 +92,9 @@ import type {WebsocketPromisifierAPI} from './websocket-promisifier.js';
  * @property {boolean} [disableExporter] - Disable the exporter service
  * @property {function} [objectFilter] - Filter function for objects during export
  * @property {function} [importFilter] - Filter function for objects during import
+ * @property {Promise<void>} [setupPromise] - Promise that resolves when setup (e.g., access rights) is complete.
+ *                                            Exporter will respond to protocol version immediately but wait for
+ *                                            this promise before returning accessible roots.
  */
 export interface ChumSyncOptions {
     connection: WebsocketPromisifierAPI;
@@ -105,6 +109,7 @@ export interface ChumSyncOptions {
     disableExporter?: boolean;
     objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
     importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+    setupPromise?: Promise<void>;
 }
 
 export interface ChumApi {
@@ -130,6 +135,59 @@ export const onChumEnd = chumEndEvent.consumer;
 // Uses the above two events. This has to come AFTER their initialization above so that they are
 // available when the AM tries to subscribe to the events.
 initAccessManager();
+
+// #### Push notification infrastructure ####
+// Registry of active exporters' notify functions, keyed by connection ID
+const activeExporterNotifiers = new Map<number, () => void>();
+
+// Registry of active Chum objects - used to check if object was imported (don't notify sender)
+const activeChums = new Map<number, Chum>();
+
+// Pending imports - hashes currently being imported, registered BEFORE storage
+// (needed because storage events fire synchronously during store, before post-storage callbacks)
+const pendingImports = new Map<number, Set<string>>();
+
+// Registry of active CHUM sessions by remote person ID - prevents duplicate connections to same peer
+// Maps remotePersonId -> connId of active session
+const activePeerSessions = new Map<string, number>();
+
+// Helper to check if hash was imported from a specific connection's Chum
+function wasImportedFrom(connId: number, hash: string): boolean {
+    // First check pending imports (registered before storage, checked during storage event)
+    const pending = pendingImports.get(connId);
+    if (pending && pending.has(hash)) {
+        return true;
+    }
+
+    // Then check committed imports (BtoA arrays, populated after storage)
+    const chum = activeChums.get(connId);
+    if (!chum) return false;
+
+    // Check all import arrays (BtoA = "B to A" = what we received)
+    return chum.BtoAObjects.includes(hash as SHA256Hash) ||
+           chum.BtoAIdObjects.includes(hash as SHA256IdHash) ||
+           chum.BtoABlob.includes(hash as SHA256Hash<BLOB>) ||
+           chum.BtoAClob.includes(hash as SHA256Hash<CLOB>);
+}
+
+// Helper to notify peers that have NEW content (skip peers who sent us this object)
+function notifyPeersWithNewContent(hash: string): void {
+    for (const [connId, notifyFn] of activeExporterNotifiers.entries()) {
+        // Only notify if this connection didn't send us this object
+        if (!wasImportedFrom(connId, hash)) {
+            notifyFn();
+        }
+    }
+}
+
+// Subscribe to storage events - check if object is new for each peer before notifying
+onVersionedObj.addListener(result => {
+    notifyPeersWithNewContent(result.hash);
+    notifyPeersWithNewContent(result.idHash);
+});
+onUnversionedObj.addListener(result => {
+    notifyPeersWithNewContent(result.hash);
+});
 
 // FOR TESTS ONLY
 // export function setProtocolVersion(v: number): void {
@@ -181,6 +239,50 @@ async function init(
         disableExporter = false
     } = options;
 
+    // Guard: Prevent duplicate CHUM instances on the same connection
+    // This can happen during reconnection when startChumProtocol is called multiple times
+    // before the previous instance completes or fails
+    if (activeChums.has(connection.connId)) {
+        console.warn(`[CHUM-SYNC] WARNING: CHUM already active on connId=${connection.connId}, skipping duplicate start`);
+        MessageBus.send('log', `[${connection.connId}] CHUM already active, skipping duplicate start`);
+        // Return a dummy result - the active CHUM will handle this connection
+        // We need to wait for the connection to close to properly return
+        await connection.promise.catch(() => {});
+        const existingChum = activeChums.get(connection.connId);
+        if (existingChum) {
+            return {
+                obj: existingChum,
+                hash: '' as SHA256Hash<Chum>,
+                idHash: '' as SHA256IdHash<Chum>,
+                timestamp: Date.now(),
+                status: 'exists' as const
+            } as VersionedObjectResult<Chum>;
+        }
+        throw createError('CS-DUP', {connId: connection.connId});
+    }
+
+    // Guard: Prevent duplicate CHUM sessions to the same remote peer
+    // When both sides initiate connections simultaneously, we only need one CHUM session
+    const existingSessionConnId = activePeerSessions.get(remotePersonId);
+    if (existingSessionConnId !== undefined) {
+        console.warn(`[CHUM-SYNC] WARNING: CHUM already active for peer ${remotePersonId.substring(0,8)} on connId=${existingSessionConnId}, skipping duplicate (new connId=${connection.connId})`);
+        MessageBus.send('log', `[${connection.connId}] CHUM already active for peer ${remotePersonId.substring(0,8)}, skipping`);
+        // Close this redundant connection - the existing one will handle sync
+        connection.close(`Duplicate CHUM session to peer ${remotePersonId.substring(0,8)}`);
+        await connection.promise.catch(() => {});
+        const existingChum = activeChums.get(existingSessionConnId);
+        if (existingChum) {
+            return {
+                obj: existingChum,
+                hash: '' as SHA256Hash<Chum>,
+                idHash: '' as SHA256IdHash<Chum>,
+                timestamp: Date.now(),
+                status: 'exists' as const
+            } as VersionedObjectResult<Chum>;
+        }
+        throw createError('CS-DUP-PEER', {remotePersonId, existingSessionConnId, newConnId: connection.connId});
+    }
+
     MessageBus.send(
         'log',
         `[${connection.connId}] Chum, local: ${localInstanceName}, remote: ${remoteInstanceName}, import: ${!disableImporter}, export: ${!disableExporter}`
@@ -222,6 +324,13 @@ async function init(
         errors: []
     };
 
+    // Register Chum for push notification filtering (don't notify sender about their own objects)
+    activeChums.set(connection.connId, chumObj);
+    // Initialize pending imports set for this connection
+    pendingImports.set(connection.connId, new Set());
+    // Register active peer session to prevent duplicate connections
+    activePeerSessions.set(remotePersonId, connection.connId);
+
     // If any stored data was already exchanged letting the entire Chum object creation fail is
     // counterproductive since we would lose the log of the exchange entirely. That is why
     // errors are logged and the Chum object creation is allowed to go ahead in that case.
@@ -241,22 +350,46 @@ async function init(
 
     chumStartEvent.dispatch(options);
 
-    const exporterPromise = disableExporter
-        ? Promise.resolve()
-        : createChumExporter({
-              ws: connection,
-              remotePersonId,
-              objectFilter: options.objectFilter,
-              onBlobSent: hash => chumObj.AtoBBlob.push(hash),
-              onClobSent: hash => chumObj.AtoBClob.push(hash),
-              onIdObjectSent: hash => chumObj.AtoBIdObjects.push(hash),
-              onObjectSent: hash => chumObj.AtoBObjects.push(hash),
-              onError: logError
-          });
+    let exporterPromise: Promise<void>;
+    if (disableExporter) {
+        exporterPromise = Promise.resolve();
+    } else {
+        const exporter = createChumExporter({
+            ws: connection,
+            remotePersonId,
+            objectFilter: options.objectFilter,
+            setupPromise: options.setupPromise,
+            onBlobSent: hash => chumObj.AtoBBlob.push(hash),
+            onClobSent: hash => chumObj.AtoBClob.push(hash),
+            onIdObjectSent: hash => chumObj.AtoBIdObjects.push(hash),
+            onObjectSent: hash => chumObj.AtoBObjects.push(hash),
+            onError: logError
+        });
 
-    const importerPromise = disableImporter
-        ? connection.promise.then(() => 0)
-        : createChumImporter({
+        // Register this exporter's notify function for push notifications
+        // Wait for setupPromise to ensure both sides have completed their handshake
+        // before sending notifications (prevents race where we notify before remote
+        // importer has registered its service handlers)
+        if (options.setupPromise) {
+            options.setupPromise.then(() => {
+                activeExporterNotifiers.set(connection.connId, exporter.notifyNewContent);
+            });
+        } else {
+            activeExporterNotifiers.set(connection.connId, exporter.notifyNewContent);
+        }
+
+        // Wrap the promise to unregister when exporter finishes
+        exporterPromise = exporter.promise.finally(() => {
+            activeExporterNotifiers.delete(connection.connId);
+        });
+    }
+
+    let importerPromise: Promise<void>;
+    if (disableImporter) {
+        importerPromise = connection.promise.then(() => {});
+    } else {
+        const connPendingImports = pendingImports.get(connection.connId)!;
+        importerPromise = createChumImporter({
               ws: connection,
               keepRunning,
               pollInterval,
@@ -265,8 +398,16 @@ async function init(
               onClobSaved: hash => chumObj.BtoAClob.push(hash),
               onIdObjectSaved: hash => chumObj.BtoAIdObjects.push(hash),
               onObjectSaved: hash => chumObj.BtoAObjects.push(hash),
-              onError: logError
+              // Pre-storage callbacks: register hash BEFORE storage so wasImportedFrom() works
+              // during storage event (prevents notifying sender about their own objects)
+              onBeforeBlobStore: hash => connPendingImports.add(hash),
+              onBeforeClobStore: hash => connPendingImports.add(hash),
+              onBeforeIdObjectStore: hash => connPendingImports.add(hash),
+              onBeforeObjectStore: hash => connPendingImports.add(hash),
+              onError: logError,
+              importFilter: options.importFilter
           });
+    }
 
     try {
         MessageBus.send('log', `[${connection.connId}] AWAIT IMPORTER AND EXPORTER PROMISE`);
@@ -311,7 +452,20 @@ async function init(
             // why a connection was closed, the synchronization attempts to do what it can and
             // when it's over, it's over. We assume the connection _always_ is unreliable to
             // begin with.
-            chumObj.errors.push(err);
+            // Exclude WSP-ONCL errors (connection closed with pending requests) - these are
+            // expected during premature disconnects and shouldn't be logged as errors.
+            const errorWithCode = err as ErrorWithCode;
+            if (!errorWithCode.code?.startsWith('WSP-ONCL')) {
+                chumObj.errors.push(err);
+            }
+        }
+
+        // Unregister Chum from push notification filtering
+        activeChums.delete(connection.connId);
+        pendingImports.delete(connection.connId);
+        // Remove peer session tracking (only if this connection owns it)
+        if (activePeerSessions.get(remotePersonId) === connection.connId) {
+            activePeerSessions.delete(remotePersonId);
         }
 
         chumEndEvent.dispatch(options);

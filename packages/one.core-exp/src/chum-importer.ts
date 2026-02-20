@@ -26,6 +26,7 @@ import type {
 import {CREATION_STATUS, type AnyObjectCreation} from './storage-base-common.js';
 import {getObject} from './storage-unversioned-objects.js';
 import {
+    getCurrentVersionNode,
     getIdObject,
     getLastNodeFromArray,
     MERGE_AS,
@@ -72,11 +73,24 @@ export interface ChumImporterOptions {
     onIdObjectSaved: (hash: SHA256IdHash) => void;
     onBlobSaved: (hash: SHA256Hash<BLOB>) => void;
     onClobSaved: (hash: SHA256Hash<CLOB>) => void;
+    // Pre-storage callbacks - called BEFORE storage to register pending imports
+    // (needed because storage events fire synchronously during store)
+    onBeforeObjectStore?: (hash: SHA256Hash) => void;
+    onBeforeIdObjectStore?: (hash: SHA256IdHash) => void;
+    onBeforeBlobStore?: (hash: SHA256Hash<BLOB>) => void;
+    onBeforeClobStore?: (hash: SHA256Hash<CLOB>) => void;
     onError: (err: ErrorWithCode) => void;
     importFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
 }
 
 const MessageBus = createMessageBus('chum-importer');
+
+// Minimum wait between sync cycles to prevent tight loops
+const MIN_SYNC_INTERVAL_MS = 1000;
+// Maximum consecutive errors before extended backoff
+const MAX_CONSECUTIVE_ERRORS = 5;
+// Backoff time per consecutive error
+const ERROR_BACKOFF_MS = 2000;
 
 /**
  * Function that creates a ChumImporter instance.
@@ -96,12 +110,29 @@ const MessageBus = createMessageBus('chum-importer');
 export async function createChumImporter(options: ChumImporterOptions): Promise<void> {
     const {keepRunning, pollInterval, ws} = options;
     let onFirstSyncDone = false;
+    let consecutiveErrors = 0;
+    let lastSyncStartTime = 0;
 
-    // #### a few local helpers ####
+    // #### Push notification handling ####
+    // Create a resettable promise that resolves when a push notification is received
+    let pushNotificationResolve: (() => void) | null = null;
+
+    function createPushNotificationPromise(): Promise<void> {
+        return new Promise<void>(resolve => {
+            pushNotificationResolve = resolve;
+        });
+    }
+
+    let pushNotificationPromise = createPushNotificationPromise();
 
     const newAccessibleRoot = (): void => {
-        // eslint-disable-next-line no-console
-        console.log('IMPORTER: NEW DATA AVAILABLE');
+        MessageBus.send('log', `[${ws.connId}] PUSH: New content notification received`);
+        // Resolve current promise to wake up the wait loop
+        if (pushNotificationResolve) {
+            pushNotificationResolve();
+            // Reset for next notification
+            pushNotificationPromise = createPushNotificationPromise();
+        }
     };
 
     function logError(err: ErrorWithCode): void {
@@ -112,6 +143,10 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
 
     function handleDisconnect(): void {
         connected = false;
+        // Also resolve push notification promise to unblock wait loop on disconnect
+        if (pushNotificationResolve) {
+            pushNotificationResolve();
+        }
     }
 
     // #### Exporter client ####
@@ -121,6 +156,11 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
     exporterClient.onClobStored = options.onClobSaved;
     exporterClient.onIdObjectStored = options.onIdObjectSaved;
     exporterClient.onObjectStored = options.onObjectSaved;
+    // Pre-storage callbacks (called BEFORE storage to register pending imports)
+    exporterClient.onBeforeBlobStore = options.onBeforeBlobStore;
+    exporterClient.onBeforeClobStore = options.onBeforeClobStore;
+    exporterClient.onBeforeIdObjectStore = options.onBeforeIdObjectStore;
+    exporterClient.onBeforeObjectStore = options.onBeforeObjectStore;
     exporterClient.onNewAccessibleRoot = newAccessibleRoot;
     exporterClient.onError = logError;
     exporterClient.onDisconnect = handleDisconnect;
@@ -132,6 +172,9 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
         await waitForRemoteExporterAndCheckProtocolVersions(exporterClient);
 
         while (connected) {
+            lastSyncStartTime = Date.now();
+            let syncHadErrors = false;
+
             const accessibleRootObjects = await exporterClient.getAccessibleRoots();
 
             MessageBus.send(
@@ -165,22 +208,21 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                     }
                 } catch (e) {
                     // Do not stop the importer because the remote sent wrong hashes
-                    options.onError(e);
+                    syncHadErrors = true;
+                    options.onError(e as ErrorWithCode);
                 }
             }
 
             // process version nodes in parallel
+            // Use .catch() on each promise to handle async errors properly
             await Promise.all(
-                Array.from(versionNodesMap.values()).map(nodes => {
-                    try {
-                        return processVersionNodes(exporterClient, nodes);
-                    } catch (e) {
+                Array.from(versionNodesMap.values()).map(nodes =>
+                    processVersionNodes(exporterClient, nodes).catch(e => {
                         // Do not stop the importer because the remote sent wrong hashes
-                        options.onError(e);
-                    }
-
-                    return Promise.resolve();
-                })
+                        syncHadErrors = true;
+                        options.onError(e as ErrorWithCode);
+                    })
+                )
             );
 
             if (!onFirstSyncDone) {
@@ -188,8 +230,37 @@ export async function createChumImporter(options: ChumImporterOptions): Promise<
                 onFirstSyncDone = true;
             }
 
+            // Track consecutive errors for backoff
+            if (syncHadErrors) {
+                consecutiveErrors++;
+                MessageBus.send('log', `[${ws.connId}] Sync cycle had errors (consecutive: ${consecutiveErrors})`);
+            } else {
+                consecutiveErrors = 0;
+            }
+
             if (keepRunning) {
-                await wait(pollInterval);
+                // Calculate minimum wait to prevent tight loops
+                const elapsed = Date.now() - lastSyncStartTime;
+                const minWait = MIN_SYNC_INTERVAL_MS - elapsed;
+
+                // Add backoff if we're seeing consecutive errors
+                const errorBackoff = consecutiveErrors > 0
+                    ? Math.min(consecutiveErrors, MAX_CONSECUTIVE_ERRORS) * ERROR_BACKOFF_MS
+                    : 0;
+
+                const totalMinWait = Math.max(minWait, 0) + errorBackoff;
+
+                // Wait for: minimum interval + backoff, OR poll interval, OR push notification
+                // (whichever takes longer for min wait, whichever comes first for the rest)
+                if (totalMinWait > 0) {
+                    await wait(totalMinWait);
+                }
+
+                // Now wait for either poll interval OR push notification
+                await Promise.race([
+                    wait(pollInterval),
+                    pushNotificationPromise
+                ]);
             } else {
                 await exporterClient.sendFin();
                 break;
@@ -240,6 +311,7 @@ async function processVersionNodes(
         return;
     }
 
+    const dataType = nodes[0].dataType;
     const nodeObjs: VersionNode[] = [];
 
     for (const node of nodes) {
@@ -276,16 +348,73 @@ async function processVersionNodes(
         nodeObjs.push(nodeObj.obj);
     }
 
+    // If all version nodes already existed, check if vhead exists.
+    // A version node can exist in storage (from being fetched as a child object)
+    // without a vhead being created. In that case, we still need to call
+    // mergeVersionWithCurrent to create the vhead and fire onVersionedObj.
     if (nodeObjs.length === 0) {
-        return;
+        const idHash = nodes[0].dataIdHash;
+
+        try {
+            await getCurrentVersionNode(idHash);
+            // vhead exists, nothing to do
+            return;
+        } catch (e: unknown) {
+            if ((e as Error).name !== 'FileNotFoundError') {
+                throw e;
+            }
+            // vhead doesn't exist - need to create it from existing version nodes
+
+            try {
+                // Load the existing version nodes and pick the latest one
+                const existingNodes: VersionNode[] = [];
+                for (const node of nodes) {
+                    const nodeObj = await getObject(node.node) as VersionNode;
+                    existingNodes.push(nodeObj);
+                }
+
+                if (existingNodes.length === 0) {
+                    throw createError('CI-VHEAD1', {idHash, dataType, reason: 'No version nodes could be loaded'});
+                }
+
+                const latestNode = getLastNodeFromArray(existingNodes);
+                const data = await getObject(latestNode.data);
+
+                // Validate that calculated idHash matches expected
+                const calculatedIdHash = await calculateIdHashOfObj(data);
+                if (calculatedIdHash !== idHash) {
+                    throw createError('CI-VHEAD2', {expectedIdHash: idHash, calculatedIdHash, dataType});
+                }
+
+                await mergeVersionWithCurrent({
+                    obj: data,
+                    idHash: calculatedIdHash,
+                    hash: latestNode.data,
+                    status: CREATION_STATUS.EXISTS,
+                    timestamp: latestNode.creationTime
+                }, MERGE_AS.REMOTE);
+            } catch (vheadError: unknown) {
+                throw vheadError;
+            }
+            return;
+        }
     }
+
+    // Some version nodes were newly fetched - pick latest and merge
+    const expectedIdHash = nodes[0].dataIdHash;
 
     const node = getLastNodeFromArray(nodeObjs);
     const data = await getObject(node.data);
 
+    // Validate that calculated idHash matches expected
+    const calculatedIdHash = await calculateIdHashOfObj(data);
+    if (calculatedIdHash !== expectedIdHash) {
+        throw createError('CI-VHEAD3', {expectedIdHash, calculatedIdHash, dataType});
+    }
+
     await mergeVersionWithCurrent({
         obj: data,
-        idHash: await calculateIdHashOfObj(data),
+        idHash: calculatedIdHash,
         hash: node.data,
         status: CREATION_STATUS.EXISTS,
         timestamp: node.creationTime
@@ -325,9 +454,11 @@ async function fetchObjectWithChildren<T extends OneObjectTypes>(
     rootType?: T['$type$'],
     assertRootBeforeWrite?: (obj: T) => Promise<void> | void
 ): Promise<AnyObjectCreation<T>> {
-    MessageBus.send('log', `[${client.connId}] fetchObjectWithChildren: ${hash}`);
+    console.log(`[FETCH] START fetchObjectWithChildren hash=${String(hash).substring(0, 8)}`);
+    MessageBus.send('debug', `[${client.connId}] fetchObjectWithChildren: ${hash}`);
 
     const children = await client.getObjectChildren(hash);
+    console.log(`[FETCH] Got ${children.length} children for hash=${String(hash).substring(0, 8)}`);
 
     MessageBus.send(
         'debug',
@@ -337,9 +468,12 @@ async function fetchObjectWithChildren<T extends OneObjectTypes>(
     // Reverse the children list, so that the children deepest in the tree are fetched first.
     children.reverse();
 
+    console.log(`[FETCH] BEFORE fetchChildren for hash=${String(hash).substring(0, 8)}`);
     await fetchChildren(client, children);
+    console.log(`[FETCH] AFTER fetchChildren for hash=${String(hash).substring(0, 8)}`);
 
     if (rootType === undefined) {
+        console.log(`[FETCH] Calling client.fetchObject for hash=${String(hash).substring(0, 8)}`);
         return client.fetchObject(hash, async obj => {
             await assertChildrenOfObjInList(children.slice(0, children.length), obj);
 
@@ -420,12 +554,16 @@ async function fetchIdObjectWithChildren<
  * @returns {Promise<void>}
  */
 async function fetchChildren(client: ExporterClient, children: ChildObject[]): Promise<void> {
+    console.log(`[FETCH-CHILDREN] START fetchChildren: ${children.length} children`);
     for (let i = 0; i < children.length; ++i) {
         const child = children[i];
+        console.log(`[FETCH-CHILDREN] Processing child ${i}/${children.length}: type=${child.type} hash=${String(child.hash).substring(0, 8)}`);
 
         if (await exists(child.hash)) {
+            console.log(`[FETCH-CHILDREN] Child ${i} already exists, skipping`);
             continue;
         }
+        console.log(`[FETCH-CHILDREN] Child ${i} does not exist, fetching...`);
 
         switch (child.type) {
             case 'blob':
@@ -492,25 +630,25 @@ async function assertChildrenOfIdObjInList(
 async function waitForRemoteExporterAndCheckProtocolVersions(
     client: ExporterClient
 ): Promise<void> {
-    console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Waiting for remote exporter to register services...`);
-
     // Retries until the remote exporter registered its services
-    const remoteVersion = await retry(() => {
-        console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Attempting getProtocolVersion()...`);
-        return client.getProtocolVersion();
-    }, {
-        delay: 300,
-        retries: 15,
+    // Increased timeout to handle slow reconnections where the remote might take
+    // time to detect the connection and start its CHUM exporter
+    const remoteVersion = await retry(() => client.getProtocolVersion(), {
+        delay: 500,
+        retries: 30,  // 30 × 500ms = 15 seconds total
         shouldRetry: err => {
-            console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, getProtocolVersion() failed:`, err.cause?.code || err.message);
-            return err.cause?.code === UNKNOWN_SERVICE;
+            const errorCode = err.cause?.code || err.code;
+            // Retry on UNKNOWN_SERVICE (exporter not registered yet)
+            // Also retry on timeout errors (remote might be slow to respond)
+            // Don't retry on connection closed (WSP-ONCL) - connection is dead
+            if (errorCode?.startsWith('WSP-ONCL')) {
+                return false;  // Connection closed, don't retry
+            }
+            return errorCode === UNKNOWN_SERVICE || errorCode?.includes('TIMEOUT') || !errorCode;
         }
     });
 
-    console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Got protocol version: ${remoteVersion}`);
-
     if (remoteVersion !== PROTOCOL_VERSION) {
-        console.error(`🚨 [waitForRemoteExporter] connId=${client.connId}, PROTOCOL MISMATCH! local=${PROTOCOL_VERSION}, remote=${remoteVersion}`);
         MessageBus.send(
             'alert',
             `[${client.connId}] CHUM PROTOCOL MISMATCH, local: ${PROTOCOL_VERSION}, remote: ${remoteVersion}`
@@ -522,6 +660,4 @@ async function waitForRemoteExporterAndCheckProtocolVersions(
             remote: remoteVersion
         });
     }
-
-    console.log(`🔍 [waitForRemoteExporter] connId=${client.connId}, Protocol versions match, proceeding with sync`);
 }

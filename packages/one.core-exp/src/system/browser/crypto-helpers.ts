@@ -29,7 +29,7 @@ export async function createCryptoHash<T extends OneObjectTypes | CLOB>(
     s: string
 ): Promise<SHA256Hash<T>> {
     const encoder = new TextEncoder();
-    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(s));
+    const hashBuffer = await globalThis.crypto.subtle.digest('SHA-256', encoder.encode(s));
     const hashArray = new Uint8Array(hashBuffer);
     return uint8arrayToHexString(hashArray) as unknown as SHA256Hash<T>;
 }
@@ -73,7 +73,7 @@ export function createRandomString(length: number = 64, hex: boolean = false): P
         // THE FIRST 16 ARE HEX CHARACTERS
         const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-';
 
-        const arr = crypto.getRandomValues(new Uint8Array(length));
+        const arr = globalThis.crypto.getRandomValues(new Uint8Array(length));
 
         // For a hexadecimal string all we have to do is to only use the first 16 characters.
         const n = hex ? 16 : 64;

@@ -46,8 +46,8 @@ const MessageBus = createMessageBus('chum-importer-request-functions');
 
 // HACK
 // https://github.com/refinio/one.core/issues/86
-// Chum: Reject incoming Access and Group objects
-const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set(['Access', 'IdAccess', 'Group']);
+// Chum: Reject incoming Access objects (Group is allowed for group chat)
+const REJECTED_TYPES: ReadonlySet<OneObjectTypeNames> = new Set(['Access', 'IdAccess']);
 
 export class ExporterClient {
     private readonly ws: WebsocketPromisifierAPI;
@@ -60,6 +60,13 @@ export class ExporterClient {
     onClobStored?: (hash: SHA256Hash<CLOB>) => void;
     onObjectStored?: (hash: SHA256Hash) => void;
     onIdObjectStored?: (hash: SHA256IdHash) => void;
+
+    // Pre-storage callbacks - called BEFORE storage to register pending imports
+    // (needed because storage events fire synchronously during store)
+    onBeforeBlobStore?: (hash: SHA256Hash<BLOB>) => void;
+    onBeforeClobStore?: (hash: SHA256Hash<CLOB>) => void;
+    onBeforeObjectStore?: (hash: SHA256Hash) => void;
+    onBeforeIdObjectStore?: (hash: SHA256IdHash) => void;
 
     onNewAccessibleRoot?: () => void;
 
@@ -202,6 +209,9 @@ export class ExporterClient {
             await assertBeforeWrite(obj);
         }
 
+        // Register as pending import BEFORE storage (storage events fire synchronously)
+        this.onBeforeObjectStore && this.onBeforeObjectStore(hash);
+
         let result;
 
         if (isVersionedObject(obj)) {
@@ -312,6 +322,9 @@ export class ExporterClient {
             await assertBeforeWrite(obj);
         }
 
+        // Register as pending import BEFORE storage (storage events fire synchronously)
+        this.onBeforeIdObjectStore && this.onBeforeIdObjectStore(idHash);
+
         // Once all referenced/linked sub-objects have been stored it is finally okay to store
         // the object.
         const result = {
@@ -335,6 +348,9 @@ export class ExporterClient {
     async fetchBLOB(hash: SHA256Hash<BLOB>): Promise<FileCreation<BLOB>> {
         MessageBus.send('debug', `[${this.ws.connId}] fetchBlob for ${hash}`);
 
+        // Register as pending import BEFORE storage (storage events fire synchronously)
+        this.onBeforeBlobStore && this.onBeforeBlobStore(hash);
+
         const result = await this.fetchBLOBorCLOB(hash, false);
         this.onBlobStored && this.onBlobStored(result.hash);
         return result;
@@ -347,6 +363,9 @@ export class ExporterClient {
      */
     async fetchCLOB(hash: SHA256Hash<CLOB>): Promise<FileCreation<CLOB>> {
         MessageBus.send('debug', `[${this.ws.connId}] fetchClob for ${hash}`);
+
+        // Register as pending import BEFORE storage (storage events fire synchronously)
+        this.onBeforeClobStore && this.onBeforeClobStore(hash);
 
         const result = await this.fetchBLOBorCLOB(hash, true);
         this.onClobStored && this.onClobStored(result.hash);

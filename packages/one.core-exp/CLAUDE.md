@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Package Overview
 
-`@refinio/one.core-exp` is a decentralized object storage and synchronization system based on content-addressable storage (SHA-256 hashes), versioned objects, and CHUM (Content-Hash Update Mechanism) synchronization protocol.
+`@refinio/one.core` is a decentralized object storage and synchronization system based on content-addressable storage (SHA-256 hashes), versioned objects, and CHUM (Content-Hash Update Mechanism) synchronization protocol.
 
 ## Development Commands
 
@@ -149,6 +149,14 @@ Default behavior WITHOUT objectFilter:
 - Access/IdAccess objects NOT shared
 - Prevents unauthorized access policy modification
 
+**Push Notification Filtering** (Sender Skip Optimization):
+When objects are imported via CHUM, they're tracked in the Chum object's `BtoA*` arrays. When storage events fire (`onVersionedObj`, `onUnversionedObj`), the system checks each peer's import log before notifying them - if the hash was imported FROM that peer, they're skipped. This prevents redundant re-sync loops where peer A imports from B, then notifies B about the "new" object.
+
+Key functions in `chum-sync.ts`:
+- `activeChums`: Map of connection ID → Chum object
+- `wasImportedFrom(connId, hash)`: Checks if hash was imported from connection
+- `notifyPeersWithNewContent(hash)`: Notifies only peers who didn't send the object
+
 ### CRDTs (Conflict-Free Replicated Data Types)
 
 `src/crdts/` implements CRDT algorithms for merge conflict resolution:
@@ -198,25 +206,110 @@ Include in `tsconfig.json`:
 ```json
 {
     "include": [
-        "node_modules/@refinio/one.core-exp/@OneObjectInterfaces.d.ts",
+        "node_modules/@refinio/one.core/@OneObjectInterfaces.d.ts",
         "your-types.d.ts"
     ]
 }
 ```
 
-## Versioned Object Storage Strategies
+## Versioned Object Storage Deep Dive
 
-Three storage strategies via `storeVersionedObject()`:
+### Two Hash Types
 
-1. **STORE_AS.CHANGE** (default) - Sequential updates, creates edge node after current version
-2. **STORE_AS.MERGE** - Combining changes from multiple instances, creates merge node
-3. **STORE_AS.NO_VERSION_MAP** - No version tracking (not recommended)
+Every versioned object has TWO hashes:
+- **Object Hash** (`SHA256Hash<T>`): Hash of full object microdata - unique per version
+- **ID Hash** (`SHA256IdHash<T>`): Hash of only ID properties (`isId: true`) - stable across ALL versions
 
-Functions:
-- `storeVersionedObject(obj, storeAs)` - Main storage function
-- `storeVersionObjectAsChange(obj)` - Store as change/edge
-- `storeVersionObjectAsMerge(obj)` - Store as merge
-- `storeVersionedObjectNoMerge(obj)` - No version nodes
+```typescript
+// Person with email as ID property
+const person = { $type$: 'Person', email: 'foo@bar.com', name: 'John' };
+// Object hash: e2912ff8a924... (includes name)
+// ID hash: 400d6354a230... (only email, stable forever)
+```
+
+### Version Nodes
+
+Version history is tracked via **version nodes** stored in `STORAGE.VHEADS`:
+
+| Node Type | Purpose | Fields |
+|-----------|---------|--------|
+| `VersionNodeEdge` | Initial version or remote import | `depth=0`, `data`, `creationTime` |
+| `VersionNodeChange` | Sequential local edit | `depth`, `data`, `prev`, `creationTime` |
+| `VersionNodeMerge` | Merge of branches | `depth`, `data`, `nodes` (Set), `creationTime` |
+
+The VHEADS map stores: `ID hash → current version node hash`
+
+### Storage Flow
+
+When calling `storeVersionedObject(obj, storeAs)`:
+
+1. **Convert & Hash**: Object → microdata → SHA-256 hash
+2. **Calculate ID Hash**: Extract ID properties → hash
+3. **Early Exit**: If current version hash equals new hash → return existing
+4. **Store Data**: Write object microdata to storage
+5. **Update Version Tree**: Based on `storeAs` strategy (see below)
+6. **CRDT Merge**: If versions conflict, merge via CRDT algorithms
+7. **Update VHEADS**: Point ID hash to new current version node
+
+### Storage Strategies
+
+```typescript
+import { storeVersionedObject, STORE_AS } from '@refinio/one.core';
+
+// Local sequential change (default)
+await storeVersionedObject(obj, STORE_AS.CHANGE);
+// Creates VersionNodeChange pointing to current, or VersionNodeEdge if first
+
+// Remote object to merge (sync scenarios)
+await storeVersionedObject(obj, STORE_AS.MERGE);
+// Creates VersionNodeEdge, then VersionNodeMerge with current
+
+// No version tracking
+await storeVersionedObject(obj, STORE_AS.NO_VERSION_MAP);
+// Just stores data, no version nodes created
+```
+
+### The Merge Process
+
+`mergeVersionWithCurrent()` handles conflict resolution:
+
+1. **No current exists**: Store as edge, update VHEADS → done
+2. **Same as current**: Return existing → done
+3. **Different versions**:
+   - Create version node for new object
+   - Call `mergeObjects()` (CRDT merge)
+   - If one contains the other: fast-forward VHEADS pointer
+   - If true conflict: create `VersionNodeMerge` with both as children
+
+### Key Invariants
+
+- **Objects are IMMUTABLE** - never modify, create new versions
+- **Results are cloned** via `cloneOneObject()` to prevent mutation
+- **ID hash is stable** - same entity = same ID hash forever
+- **CRDTs resolve conflicts** - deterministic merge across all peers
+
+### VersionedObjectResult
+
+```typescript
+interface VersionedObjectResult<T> {
+    readonly obj: T;           // The stored object (cloned)
+    hash: SHA256Hash<T>;       // Object hash
+    idHash: SHA256IdHash<T>;   // ID hash (stable)
+    status: FileCreationStatus; // 'new' | 'exists'
+    timestamp: number | undefined;
+}
+```
+
+### Key Functions
+
+| Function | Purpose |
+|----------|---------|
+| `storeVersionedObject(obj, storeAs)` | Main entry point |
+| `getObjectByIdHash(idHash)` | Get latest version by ID hash |
+| `getCurrentVersionNode(idHash)` | Get current version node |
+| `getCurrentVersion(idHash)` | Get current object data |
+| `getVersionsNodes(idHash)` | Get all version nodes |
+| `calculateIdHashOfObj(obj)` | Compute ID hash from object |
 
 ## Plans
 

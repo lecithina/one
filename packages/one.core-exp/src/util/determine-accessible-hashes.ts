@@ -73,8 +73,6 @@ export async function determineAccessibleHashes(
 ): Promise<AccessibleObject[]> {
     const accessibleObjects = new Map<SHA256Hash | SHA256IdHash, AccessibleObject>();
 
-    // Determine access objs
-    // Determine id access objs
     const personAccessObjs = await getOnlyLatestReferencingObjsHashAndId(person, 'Access');
     const personIdAccessObjs = await getOnlyLatestReferencingObjsHashAndId(person, 'IdAccess');
 
@@ -105,15 +103,12 @@ export async function determineAccessibleHashes(
     const hashGroupHashesContainingPerson = await getAllEntries(person, 'HashGroup');
 
     // Filter HashGroups if objectFilter is provided
-    // Without objectFilter, HashGroups are NOT shared (security default)
     const allowedHashGroups: typeof hashGroupHashesContainingPerson = [];
 
-    if (objectFilter) {
-        for (const hashGroupHash of hashGroupHashesContainingPerson) {
-            const allowed = await objectFilter(hashGroupHash, 'HashGroup');
-            if (allowed) {
-                allowedHashGroups.push(hashGroupHash);
-            }
+    for (const hashGroupHash of hashGroupHashesContainingPerson) {
+        const allowed = objectFilter ? await objectFilter(hashGroupHash, 'HashGroup') : true;
+        if (allowed) {
+            allowedHashGroups.push(hashGroupHash);
         }
     }
 
@@ -133,6 +128,84 @@ export async function determineAccessibleHashes(
         }
 
         accessibleObjects.set(hashGroupHash, accessibleHashGroup);
+    }
+
+    // Find objects accessible via HashGroup membership
+    // Now that Access/IdAccess.hashGroup references HashGroup directly, we can find all
+    // Access/IdAccess objects that grant access via a specific HashGroup.
+    // Use getOnlyLatestReferencingObjsHashAndId which returns {hash, idHash} pairs
+    for (const hashGroupHash of allowedHashGroups) {
+        // Find Access objects referencing this HashGroup
+        const accessObjs = await getOnlyLatestReferencingObjsHashAndId(hashGroupHash, 'Access');
+
+        for (const accessObj of accessObjs) {
+            const shouldShare = objectFilter ? await objectFilter(accessObj.hash, 'Access') : true;
+            if (shouldShare) {
+                await addObjToAccessibleObjectsMap(accessibleObjects, accessObj.hash as SHA256Hash<Access>, {
+                    person: includeReasons ? person : undefined
+                }, objectFilter);
+            }
+        }
+
+        // Find IdAccess objects referencing this HashGroup
+        const idAccessObjs = await getOnlyLatestReferencingObjsHashAndId(hashGroupHash, 'IdAccess');
+
+        for (const idAccessObj of idAccessObjs) {
+            const shouldShare = objectFilter ? await objectFilter(idAccessObj.hash, 'IdAccess') : true;
+            if (shouldShare) {
+                await addVersionedObjToAccessibleObjectsMap(accessibleObjects, idAccessObj.hash as SHA256Hash<IdAccess>, {
+                    person: includeReasons ? person : undefined
+                });
+            }
+        }
+
+        // Find ChannelInfo objects referencing this HashGroup (via participants field)
+        const channelInfoHashes = await getAllEntries(
+            hashGroupHash,
+            'ChannelInfo' as OneVersionedObjectTypeNames
+        ) as Array<SHA256Hash<OneVersionedObjectTypes>>;
+
+        for (const channelInfoHash of channelInfoHashes) {
+            // Check if objectFilter allows this ChannelInfo
+            const shouldShare = objectFilter ? await objectFilter(channelInfoHash, 'ChannelInfo') : true;
+            if (!shouldShare) {
+                continue;
+            }
+
+            // Calculate idHash for ChannelInfo (it's versioned)
+            const channelInfoIdHash = await calculateIdHashForStoredObj(channelInfoHash);
+            if (channelInfoIdHash === undefined) {
+                continue;
+            }
+
+            // Add ChannelInfo idHash
+            const accessibleIdObject: AccessibleIdObject = {
+                type: 'id',
+                idHash: channelInfoIdHash,
+                oneType: 'ChannelInfo' as OneVersionedObjectTypeNames
+            };
+            if (includeReasons) {
+                accessibleIdObject.accessReasons = {person, groups: []};
+            }
+            accessibleObjects.set(channelInfoIdHash, accessibleIdObject);
+
+            // Add all version nodes for this ChannelInfo
+            const versionNodeHashes = await getVersionsNodeHashes(channelInfoIdHash);
+            if (versionNodeHashes) {
+                for (const versionNode of versionNodeHashes) {
+                    const accessibleVersionNode: AccessibleVersionNode = {
+                        type: 'version_node',
+                        node: versionNode,
+                        dataIdHash: channelInfoIdHash,
+                        dataType: 'ChannelInfo' as OneVersionedObjectTypeNames
+                    };
+                    if (includeReasons) {
+                        accessibleVersionNode.accessReasons = {person, groups: []};
+                    }
+                    accessibleObjects.set(versionNode, accessibleVersionNode);
+                }
+            }
+        }
     }
 
     return [...accessibleObjects.values()];
@@ -268,19 +341,8 @@ async function addObjToAccessibleObjectsMap(
         const targetObj = (await getObject(accessObj.object)) as OneUnversionedObjectTypes;
         const targetType = targetObj.$type$;
 
-        // HashGroups are RESTRICTED by default (not shared without objectFilter approval)
-        if (targetType === 'HashGroup') {
-            if (!objectFilter) {
-                return; // Don't add HashGroups without explicit objectFilter approval
-            }
-            const allowed = await objectFilter(accessObj.object, targetType);
-            if (!allowed) {
-                return;
-            }
-        }
-
-        // For other types, apply objectFilter if provided
-        if (objectFilter && targetType !== 'HashGroup') {
+        // Apply objectFilter if provided, otherwise allow all types including HashGroup
+        if (objectFilter) {
             const allowed = await objectFilter(accessObj.object, targetType);
             if (!allowed) {
                 return;
@@ -301,8 +363,7 @@ async function addObjToAccessibleObjectsMap(
         if (objectFilter) {
             const allowed = await objectFilter(accessObj.object, targetType);
             if (!allowed) {
-                console.log(`🔍 [addObjToAccessibleObjectsMap] objectFilter rejected ${targetType} ${(accessObj.object as string).substring(0, 8)}`);
-                return; // Don't add this object
+                return;
             }
         }
 

@@ -274,6 +274,9 @@ export async function initInstance({
         return addRecipeToRuntime(recipe);
     });
 
+    // Also add any initialRecipes not already registered (handles recipes added after instance creation)
+    initialRecipes.filter(r => !hasRecipe(r.name)).forEach(r => addRecipeToRuntime(r));
+
     instance.obj.enabledReverseMapTypes.forEach((props, type) => addEnabledRvMapType(type, props));
     instance.obj.enabledReverseMapTypesForIdObjects.forEach((props, type) =>
         addEnabledRvMapTypeForIdObjects(type, props)

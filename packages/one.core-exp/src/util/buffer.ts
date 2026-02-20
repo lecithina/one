@@ -3,11 +3,11 @@
  * Needed for code that uses old version of typescript.
  *
  * @param {Uint8Array} uint8Array
- * @returns {Uint8Array<ArrayBuffer>}
+ * @returns {Uint8Array}
  */
-export function ensureUint8ArrayisArrayBuffer(uint8Array: Uint8Array): Uint8Array<ArrayBuffer> {
+export function ensureUint8ArrayisArrayBuffer(uint8Array: Uint8Array): Uint8Array {
     if (uint8Array.buffer instanceof ArrayBuffer) {
-        return uint8Array as Uint8Array<ArrayBuffer>;
+        return uint8Array;
     }
 
     const arrayBuffer = new ArrayBuffer(uint8Array.byteLength);
@@ -80,7 +80,7 @@ export function getArrayBuffer(buffer: SharedArrayBuffer | ArrayBuffer | Uint8Ar
     }
 
     if (buffer instanceof Uint8Array) {
-        return ensureUint8ArrayisArrayBuffer(buffer).buffer;
+        return ensureUint8ArrayisArrayBuffer(buffer).buffer as ArrayBuffer;
     }
 
     // For SharedArrayBuffer, we need to copy the data to a regular ArrayBuffer

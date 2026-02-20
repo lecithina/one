@@ -88,3 +88,6 @@ pnpm-lock.yaml
 .vscode/**
 
 .nyc_output/**
+
+# macOS
+.DS_Store

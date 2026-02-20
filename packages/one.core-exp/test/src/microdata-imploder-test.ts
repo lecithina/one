@@ -693,11 +693,11 @@ describe('Microdata Imploder tests', () => {
             // prettier-ignore
             '<div itemscope itemtype="//refin.io/Group">' +
                 '<span itemprop="name">TestGroup</span>' +
-                '<span itemprop="hashGroup" data-hash="edcb6010e78ebabea62c0523cee831aef05cb2281d10effd935194f2cfb9ef91">' +
+                '<span itemprop="hashGroup" data-hash="5dd50fa5a06566024f85cf8c45be30b891c3da849f97c325278c2001d73316f7">' +
                     '<div itemscope itemtype="//refin.io/HashGroup">' +
-                        '<ol itemprop="members">' +
+                        '<ul itemprop="person">' +
                             '<li>' +
-                                '<span itemprop="members" ' +
+                                '<span itemprop="person" ' +
                                     'data-hash="450e1441dbf5b609c18fb694d0e7e3c37baa1ce9b4c9ecdaabc03c281e462ef6" ' +
                                     'data-id-hash="d8f2defb84c5ed89463e9679e2a2bb6f1d28e946a6a92f9a9ea288ce7b22e00c">' +
                                     '<div itemscope itemtype="//refin.io/Person">' +
@@ -705,7 +705,7 @@ describe('Microdata Imploder tests', () => {
                                     '</div>' +
                                 '</span>' +
                             '</li>' +
-                        '</ol>' +
+                        '</ul>' +
                     '</div>' +
                 '</span>' +
             '</div>'

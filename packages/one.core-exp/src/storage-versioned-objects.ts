@@ -182,7 +182,8 @@ export async function getIdObject<T extends OneVersionedObjectTypes | OneIdObjec
 export async function storeVersionedObjectWithMicrodataNoMerge<T extends OneVersionedObjectTypes>(
     obj: T,
     microdata: string,
-    hash: SHA256Hash<T>
+    hash: SHA256Hash<T>,
+    skipDispatch = false
 ): Promise<VersionedObjectResult<T> & {timestamp: number}> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
@@ -227,7 +228,17 @@ export async function storeVersionedObjectWithMicrodataNoMerge<T extends OneVers
         };
     }
 
-    return serializeWithType(`ID ${objId}`, serializedStore);
+    const result = await serializeWithType(`ID ${objId}`, serializedStore);
+
+    // Dispatch event for new objects (including CHUM imports)
+    // Skip dispatch when called internally - caller (mergeVersionWithCurrent) handles dispatch
+    // Demand-based: Only dispatch if someone is listening (e.g., ObjectEventDispatcher)
+    if (!skipDispatch && result.status === 'new' && versionedObjEvent.hasListeners()) {
+        console.log(`[STORAGE-EVENT] Dispatching onVersionedObj (NoMerge): ${result.obj.$type$} hash=${String(result.hash).substring(0, 8)}`);
+        versionedObjEvent.dispatch(result);
+    }
+
+    return result;
 }
 
 /**
@@ -273,7 +284,8 @@ export async function storeVersionedObjectWithMicrodataNoMerge<T extends OneVers
 export async function storeVersionedObjectNoMerge<
     T extends OneVersionedObjectTypes
 >(
-    obj: T
+    obj: T,
+    skipDispatch = false
 ): Promise<VersionedObjectResult<T> & {timestamp: number}> {
     if (!isVersionedObject(obj)) {
         throw createError('SVO-SO2', {obj});
@@ -301,7 +313,7 @@ export async function storeVersionedObjectNoMerge<
         }
     }
 
-    return storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
+    return storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash, skipDispatch);
 }
 
 /**
@@ -379,7 +391,8 @@ export async function storeVersionObjectAsChange<
         }
     }
 
-    const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
+    // Skip dispatch here - mergeVersionAsChangeWithCurrent handles dispatch after merge
+    const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash, true);
 
     return mergeVersionAsChangeWithCurrent(dataResult);
 }
@@ -461,7 +474,8 @@ export async function storeVersionObjectAsMerge<
         }
     }
 
-    const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash);
+    // Skip dispatch here - mergeVersionAsEdgeWithCurrent handles dispatch after merge
+    const dataResult = await storeVersionedObjectWithMicrodataNoMerge(obj, microdata, hash, true);
 
     return mergeVersionAsEdgeWithCurrent(dataResult);
 }
@@ -806,10 +820,14 @@ export async function mergeVersionWithCurrent<T extends OneVersionedObjectTypes>
         }
     );
 
-    // We need to do this outside of the serializeWithType!
+    // Dispatch outside of serializeWithType - object is immutable, status already set during storage
+    // CRITICAL: Override status to 'new' when results.new is true, even if original status was 'exists'
+    // This ensures ObjectEventDispatcher processes CHUM imports (which pass status: 'exists')
     if (results.new) {
-        results.dataResult.status = 'new';
-        versionedObjEvent.dispatch(results.dataResult);
+        versionedObjEvent.dispatch({
+            ...results.dataResult,
+            status: 'new'
+        });
     }
 
     return results.dataResult;

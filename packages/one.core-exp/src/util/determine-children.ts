@@ -46,9 +46,14 @@ export async function determineChildren(
     hashOrObj: SHA256Hash | OneObjectTypes,
     iterateChildObjects: boolean = true
 ): Promise<ChildObject[]> {
+    const hashStr = typeof hashOrObj === 'string' ? String(hashOrObj).substring(0, 8) : 'object';
+    console.log(`[determineChildren] START hash=${hashStr}`);
+
     const obj = typeof hashOrObj === 'string' ? await getObject(hashOrObj) : hashOrObj;
+    console.log(`[determineChildren] getObject DONE type=${obj.$type$} hash=${hashStr}`);
 
     const cbs = new ChildObjectCollector();
+    console.log(`[determineChildren] BEFORE iterateObjects type=${obj.$type$}`);
     await iterateObjects([obj], cbs, {
         iterateChildObjects,
         iterateChildIdObjects: iterateChildObjects,
@@ -56,6 +61,7 @@ export async function determineChildren(
             mapKeys: 'parallel'
         }
     });
+    console.log(`[determineChildren] AFTER iterateObjects, ${cbs.results.length} children`);
 
     return cbs.results;
 }
@@ -161,6 +167,9 @@ export function parseChildren(data: unknown): ChildObject[] {
 
 class ChildObjectCollector {
     childObjects = new Map<SHA256Hash<BLOB | CLOB | OneObjectTypes> | SHA256IdHash, ChildObject>();
+    // Track in-progress iterations to prevent circular reference infinite loops
+    private inProgress = new Set<SHA256Hash | SHA256IdHash>();
+    private visitCount = 0;
 
     constructor() {
         this.referenceToBlob = this.referenceToBlob.bind(this);
@@ -190,19 +199,43 @@ class ChildObjectCollector {
     }
 
     referenceToId(arg: CbArgs<SHA256IdHash>): IterationStrategy {
-        return this.childObjects.has(arg.values[0]) ? 'off' : 'parallel';
+        const hash = arg.values[0];
+        this.visitCount++;
+        if (this.visitCount % 100 === 0) {
+            console.log(`[ChildObjectCollector] visitCount=${this.visitCount} childObjects=${this.childObjects.size} inProgress=${this.inProgress.size}`);
+        }
+        // Check both completed AND in-progress to prevent circular loops
+        if (this.childObjects.has(hash) || this.inProgress.has(hash)) {
+            return 'off';
+        }
+        this.inProgress.add(hash);
+        return 'parallel';
     }
 
     referenceToIdAfterIter(arg: CbArgs<SHA256IdHash>): void {
-        this.childObjects.set(arg.values[0], {type: 'id', hash: arg.values[0]});
+        const hash = arg.values[0];
+        this.inProgress.delete(hash);
+        this.childObjects.set(hash, {type: 'id', hash});
     }
 
     referenceToObj(arg: CbArgs<SHA256Hash>): IterationStrategy {
-        return this.childObjects.has(arg.values[0]) ? 'off' : 'parallel';
+        const hash = arg.values[0];
+        this.visitCount++;
+        if (this.visitCount % 100 === 0) {
+            console.log(`[ChildObjectCollector] visitCount=${this.visitCount} childObjects=${this.childObjects.size} inProgress=${this.inProgress.size}`);
+        }
+        // Check both completed AND in-progress to prevent circular loops
+        if (this.childObjects.has(hash) || this.inProgress.has(hash)) {
+            return 'off';
+        }
+        this.inProgress.add(hash);
+        return 'parallel';
     }
 
     referenceToObjAfterIter(arg: CbArgs<SHA256Hash>): void {
-        this.childObjects.set(arg.values[0], {type: 'object', hash: arg.values[0]});
+        const hash = arg.values[0];
+        this.inProgress.delete(hash);
+        this.childObjects.set(hash, {type: 'object', hash});
     }
 }
 

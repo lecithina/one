@@ -36,6 +36,7 @@ export class ExporterService {
     private readonly remotePersonId: SHA256IdHash<Person>;
     private readonly services: Array<[number, AnyFunction]>;
     private readonly objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+    private readonly setupPromise?: Promise<void>;
 
     onError?: (err: ErrorWithCode) => void;
     onBlobSent?: (hash: SHA256Hash<BLOB>) => void;
@@ -48,15 +49,18 @@ export class ExporterService {
      * @param {WebsocketPromisifierAPI} ws
      * @param {SHA256IdHash<Person>} remotePersonId
      * @param {Function} objectFilter - Optional filter function to determine if an object should be shared
+     * @param {Promise<void>} setupPromise - Promise that resolves when setup is complete
      */
     constructor(
         ws: WebsocketPromisifierAPI,
         remotePersonId: SHA256IdHash<Person>,
-        objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>
+        objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>,
+        setupPromise?: Promise<void>
     ) {
         this.ws = ws;
         this.remotePersonId = remotePersonId;
         this.objectFilter = objectFilter;
+        this.setupPromise = setupPromise;
         this.services = [
             [MESSAGE_TYPES.GET_PROTOCOL_VERSION, this.getProtocolVersion],
             [MESSAGE_TYPES.GET_ACCESSIBLE_ROOTS, this.getAccessibleRoots],
@@ -118,9 +122,17 @@ export class ExporterService {
     private async getAccessibleRoots(): Promise<string> {
         MessageBus.send('debug', `[${this.ws.connId}] GET_ACCESSIBLE_ROOTS`);
 
-        const result = JSON.stringify(await getAccessibleRootHashes(this.remotePersonId, this.objectFilter));
+        // Wait for setup to complete before returning accessible roots
+        // This ensures access rights are configured before we query them
+        if (this.setupPromise) {
+            MessageBus.send('debug', `[${this.ws.connId}] GET_ACCESSIBLE_ROOTS waiting for setup`);
+            await this.setupPromise;
+        }
 
-        MessageBus.send('debug', `[${this.ws.connId}] GET_ACCESSIBLE_ROOTS DONE: ${result}`);
+        const roots = await getAccessibleRootHashes(this.remotePersonId, this.objectFilter);
+        const result = JSON.stringify(roots);
+
+        MessageBus.send('debug', `[${this.ws.connId}] GET_ACCESSIBLE_ROOTS DONE: ${roots.length} roots`);
 
         return result;
     }
@@ -133,17 +145,25 @@ export class ExporterService {
      * @private
      */
     private async getObjectChildren(data: unknown): Promise<string> {
+        console.log(`[EXPORTER] GET_OBJECT_CHILDREN request: hash=${String(data).substring(0, 8)}`);
         MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN ${data}`);
 
         const hash = ensureHash<OneObjectTypes>(data);
 
-        if (!(await isAccessibleBy(this.remotePersonId, hash))) {
+        const isAccessible = await isAccessibleBy(this.remotePersonId, hash);
+        console.log(`[EXPORTER] GET_OBJECT_CHILDREN hash=${String(hash).substring(0, 8)} isAccessible=${isAccessible}`);
+        if (!isAccessible) {
+            console.log(`[EXPORTER] GET_OBJECT_CHILDREN DENIED: hash=${String(hash).substring(0, 8)} not accessible by ${String(this.remotePersonId).substring(0, 8)}`);
             throw createError('CES-GOC1', {hash});
         }
 
-        const result = JSON.stringify(await getChildren(this.remotePersonId, hash));
+        console.log(`[EXPORTER] GET_OBJECT_CHILDREN: BEFORE getChildren for hash=${String(hash).substring(0, 8)}`);
+        const children = await getChildren(this.remotePersonId, hash);
+        console.log(`[EXPORTER] GET_OBJECT_CHILDREN: AFTER getChildren for hash=${String(hash).substring(0, 8)}`);
+        const result = JSON.stringify(children);
 
-        MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN DONE: ${result}`);
+        console.log(`[EXPORTER] GET_OBJECT_CHILDREN DONE: hash=${String(hash).substring(0, 8)} children=${children.length}`);
+        MessageBus.send('debug', `[${this.ws.connId}] GET_OBJECT_CHILDREN DONE: ${children.length} children`);
 
         return result;
     }
@@ -279,5 +299,19 @@ export class ExporterService {
      */
     private handleFin(): void {
         this.onFin && this.onFin();
+    }
+
+    /**
+     * Sends a push notification to the connected importer that new content is available.
+     * This triggers the importer to immediately fetch accessible roots instead of waiting
+     * for the next poll interval.
+     */
+    public notifyNewContent(): void {
+        console.log(`[CHUM-EXPORTER] notifyNewContent connId=${this.ws.connId} - sending NEW_ACCESSIBLE_ROOT_EVENT`);
+        // Fire-and-forget notification - connection may be closed, ignore errors
+        this.ws.send(MESSAGE_TYPES.NEW_ACCESSIBLE_ROOT_EVENT).catch((err) => {
+            const cause = err.cause ? ` Cause: ${err.cause.message || err.cause}` : '';
+            console.log(`[CHUM-EXPORTER] notifyNewContent connId=${this.ws.connId} - send failed: ${err}${cause}`);
+        });
     }
 }

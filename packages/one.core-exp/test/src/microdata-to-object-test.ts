@@ -145,7 +145,7 @@ describe('Microdata to Object conversion tests', () => {
                             '<a data-type="id">111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e</a>',
                         '</li>',
                     '</ul>',
-                    '<ul itemprop="group"></ul>',
+                    '<ul itemprop="hashGroup"></ul>',
                 '</div>'
             ].join('')
         );
@@ -154,7 +154,7 @@ describe('Microdata to Object conversion tests', () => {
             $type$: 'Access',
             object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
             person: ['111119bfc4a8bdb1f6b7e344b3ba3acbb9e18882ee08096a41ebe9c7356f121e'],
-            group: []
+            hashGroup: []
         });
     });
 
@@ -164,9 +164,9 @@ describe('Microdata to Object conversion tests', () => {
             [
                 '<div itemscope itemtype="//refin.io/Access">',
                     '<a itemprop="object" data-type="obj">cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184</a>',
-                    // EMPTY array properties: person, group
+                    // EMPTY array properties: person, hashGroup
                     '<ul itemprop="person"></ul>',
-                    '<ul itemprop="group"></ul>',
+                    '<ul itemprop="hashGroup"></ul>',
                 '</div>'
             ].join('')
         );
@@ -175,7 +175,7 @@ describe('Microdata to Object conversion tests', () => {
             $type$: 'Access',
             object: 'cc369a0746bc141dbeb90ea34e3ffb106037bdc8f72c48393572b799361af184',
             person: [],
-            group: []
+            hashGroup: []
         });
     });
 

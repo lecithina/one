@@ -130,6 +130,7 @@ export interface OneEventSource<T> {
     onListenerChange: null | ((oldCount: number, newCount: number, cb: EventHandlerCb<T>) => void);
     dispatch: (param: T) => void;
     dispatchAsync: (param: T) => Promise<unknown[]>;
+    hasListeners: () => boolean;
 }
 
 import {createError} from '../errors.js';
@@ -179,6 +180,10 @@ export function createEventSource<T extends unknown = unknown>(): OneEventSource
         return await Promise.all([...listeners.values()].map(fn => fn(data)));
     }
 
+    function hasListeners(): boolean {
+        return listeners.size > 0;
+    }
+
     const API: OneEventSource<T> = {
         consumer: {
             addListener,
@@ -186,7 +191,8 @@ export function createEventSource<T extends unknown = unknown>(): OneEventSource
         },
         onListenerChange: null,
         dispatch,
-        dispatchAsync
+        dispatchAsync,
+        hasListeners
     };
 
     return API;

@@ -37,7 +37,7 @@ export type SetAccessMode = (typeof SET_ACCESS_MODE)[keyof typeof SET_ACCESS_MOD
  * @property {SHA256IdHash[]} person - An array of references to Person ID objects to whom
  * access is granted. All versions of A reference Person ID object are granted access - versions
  * in space (Person) vs. versions in time (Group) access.
- * @property {SHA256IdHash[]} group - An array of references to  Group ID objects to whom
+ * @property {SHA256IdHash[]} hashGroup - An array of references to HashGroup objects to whom
  * access is granted. Only the latest version (at the time of actual access attempt) is granted
  * access - versions in space (Person) vs. versions in time (Group) access.
  */
@@ -45,12 +45,12 @@ export interface SetAccessParam {
     object?: SHA256Hash;
     id?: SHA256IdHash;
     person: Array<SHA256IdHash<Person>>;
-    group: Array<SHA256IdHash<Group>>;
+    hashGroup: Array<SHA256Hash<HashGroup<Person>>>;
     mode: SetAccessMode;
 }
 
 import {createError} from './errors.js';
-import type {Access, Group, IdAccess, Person} from './recipes.js';
+import type {Access, HashGroup, IdAccess, Person} from './recipes.js';
 import {SET_ACCESS_MODE} from './storage-base-common.js';
 import type {VersionedObjectResult} from './storage-versioned-objects.js';
 import {getObjectByIdObj, storeVersionedObject} from './storage-versioned-objects.js';
@@ -103,8 +103,8 @@ function isSetAccessParam(accessRequest: SetAccessParam): accessRequest is SetAc
 
     // noinspection RedundantIfStatementJS
     if (
-        accessRequest.group !== undefined &&
-        (!Array.isArray(accessRequest.group) || !accessRequest.group.every(item => isHash(item)))
+        accessRequest.hashGroup !== undefined &&
+        (!Array.isArray(accessRequest.hashGroup) || !accessRequest.hashGroup.every(item => isHash(item)))
     ) {
         return false;
     }
@@ -132,13 +132,13 @@ async function setAccessForOneObject(
                   $type$: 'Access',
                   object: accessRequest.object,
                   person: accessRequest.person ?? [],
-                  group: accessRequest.group ?? []
+                  hashGroup: accessRequest.hashGroup ?? []
               } as Access)
             : ({
                   $type$: 'IdAccess',
                   id: accessRequest.id,
                   person: [...new Set(accessRequest.person ?? [])],
-                  group: [...new Set(accessRequest.group ?? [])]
+                  hashGroup: [...new Set(accessRequest.hashGroup ?? [])]
               } as IdAccess);
 
     // REPLACE or ADD
@@ -147,7 +147,7 @@ async function setAccessForOneObject(
             const {obj: previousAccessObj} = await getObjectByIdObj(accessObj);
 
             accessObj.person.push(...previousAccessObj.person);
-            accessObj.group.push(...previousAccessObj.group);
+            accessObj.hashGroup.push(...previousAccessObj.hashGroup);
         } catch (err) {
             // "File not found" is okay, there may not be a previous version
             if (err.name !== 'FileNotFoundError') {
@@ -159,7 +159,7 @@ async function setAccessForOneObject(
     return await storeVersionedObject({
         ...accessObj,
         person: [...new Set(accessObj.person)],
-        group: [...new Set(accessObj.group)]
+        hashGroup: [...new Set(accessObj.hashGroup)]
     });
 }
 
@@ -184,13 +184,13 @@ async function setAccessForOneObject(
  *     {
  *         object: objectHash,
  *         person: [personIdHash, anotherPersonIdHash],
- *         group: [],
+ *         hashGroup: [],
  *         mode: Storage.SET_ACCESS_MODE.ADD
  *     },
  *     {
  *         object: objectHash,
  *         person: personIdHash,
- *         group: [],
+ *         hashGroup: [],
  *         mode: Storage.SET_ACCESS_MODE.REPLACE
  *     }
  * ]);

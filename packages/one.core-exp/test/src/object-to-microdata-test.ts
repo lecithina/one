@@ -444,7 +444,7 @@ describe('Object to Microdata conversion tests', () => {
                     rawEmail: '5232653ef54ef4e32e45232653ef54ef4e32e45232653ef54ef4e32e4523265c'
                 },
                 person: ['3426326432132432ffed3426326432132432ffed3426326432132432ffed2222'],
-                group: []
+                hashGroup: []
             } as any);
         }
 

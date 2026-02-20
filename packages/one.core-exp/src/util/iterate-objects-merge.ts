@@ -72,7 +72,8 @@ export async function iterateObjectsMerge<T extends OneVersionedObjectTypeNames>
         $type$: type
     } as OneVersionedObjectInterfaces[T];
 
-    return storeVersionedObjectNoMerge(newObj);
+    // Skip dispatch - caller (mergeVersionWithCurrent) handles dispatch after merge
+    return storeVersionedObjectNoMerge(newObj, true);
 }
 
 // ######## Private API ########

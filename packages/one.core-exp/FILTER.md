@@ -79,7 +79,7 @@ if (this.importFilter) {
 }
 ```
 
-### models-exp Layer
+### one.models Layer
 
 Passes filters through to CHUM protocol:
 
@@ -393,8 +393,8 @@ assert(!exists, 'Access object was rejected');
 ## References
 
 - **one.core**: `packages/one.core/src/chum-sync.ts`
-- **models-exp**: `packages/models-exp/src/models/ConnectionsModel.ts`
-- **Protocol**: `packages/models-exp/src/misc/ConnectionEstablishment/protocols/Chum.ts`
+- **one.models**: `packages/one.models/src/models/ConnectionsModel.ts`
+- **Protocol**: `packages/one.models/src/misc/ConnectionEstablishment/protocols/Chum.ts`
 - **GitHub Issue**: https://github.com/refinio/one.core/issues/86
 
 ## Version History

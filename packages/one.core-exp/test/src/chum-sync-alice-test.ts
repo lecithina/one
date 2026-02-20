@@ -504,7 +504,7 @@ describe('ChumSync Alice tests', () => {
             {
                 object: testRes.hash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -563,7 +563,7 @@ describe('ChumSync Alice tests', () => {
             {
                 id: testRes1.idHash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -632,7 +632,7 @@ describe('ChumSync Alice tests', () => {
             {
                 id: testRes1.idHash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -682,7 +682,7 @@ describe('ChumSync Alice tests', () => {
             {
                 object: testPersonObjResult.hash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -722,7 +722,7 @@ describe('ChumSync Alice tests', () => {
             {
                 id: email1Result.idHash,
                 person: [aliceIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -827,7 +827,7 @@ describe('ChumSync Alice tests', () => {
             {
                 object: email2Result.hash,
                 person: [bobIdRef, aliceIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -895,7 +895,7 @@ describe('ChumSync Alice tests', () => {
             {
                 object: testPersonObjResult.hash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -953,7 +953,7 @@ describe('ChumSync Alice tests', () => {
             {
                 object: refsObj.hash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -974,13 +974,13 @@ describe('ChumSync Alice tests', () => {
             {
                 object: blobAttachmentRes.hash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             },
             {
                 object: clobAttachmentRes.hash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -1104,7 +1104,7 @@ describe('ChumSync Alice tests', () => {
                 {
                     object: testResInitial[i - 1].hash,
                     person: [bobIdRef],
-                    group: [],
+                    hashGroup: [],
                     mode: SET_ACCESS_MODE.REPLACE
                 }
             ]);
@@ -1219,7 +1219,7 @@ describe('ChumSync Alice tests', () => {
             {
                 id: testResInitial[0].idHash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -1254,7 +1254,7 @@ describe('ChumSync Alice tests', () => {
             {
                 id: testResInitial.idHash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);
@@ -1338,7 +1338,7 @@ describe('ChumSync Alice tests', () => {
             {
                 object: testPersonObjResult.hash,
                 person: [bobIdRef],
-                group: [],
+                hashGroup: [],
                 mode: SET_ACCESS_MODE.REPLACE
             }
         ]);

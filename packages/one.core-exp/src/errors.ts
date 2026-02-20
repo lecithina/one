@@ -81,6 +81,12 @@ const ERRORS = {
         ' VersionNode.dataIdHash $type',
     'CI-ACO': 'Reject received object - missing dependency $dep of obj $obj',
     'CI-ACIDO': 'Reject received id-object - missing dependency $dep of obj $obj',
+    'CI-VHEAD1':
+        'Failed to create vhead for $dataType $idHash - $reason',
+    'CI-VHEAD2':
+        'idHash mismatch when creating vhead for $dataType - expected $expectedIdHash, calculated $calculatedIdHash',
+    'CI-VHEAD3':
+        'idHash mismatch when merging version for $dataType - expected $expectedIdHash, calculated $calculatedIdHash',
 
     // Chum importer exporter client
     'CIEC-FBL1': 'Expected FileCreation object, got $blobResult',
@@ -102,6 +108,8 @@ const ERRORS = {
     'CR-RS1': 'Maximum length is 65,536, but we got $length',
 
     'CS-MISMATCH': '[$connId] Chum protocol mismatch, local: $local, remote: $remote',
+    'CS-DUP': '[$connId] CHUM already active on this connection, duplicate start rejected',
+    'CS-DUP-PEER': 'CHUM already active for peer $remotePersonId on connId=$existingSessionConnId, duplicate rejected (new connId=$newConnId)',
 
     'CRDTR-G1': 'Tried to generate CrdtMetaRecipe for non CrdtObject recipe: $recipe',
     'CRDTR-G2': 'Object CRDT implementation not found.',
@@ -280,7 +288,7 @@ const ERRORS = {
     'PL-SPL1': 'Detected platform "$SYSTEM" does not match the loaded platform "$pl"',
     'PL-CPL1':
         'Platform modules have not been loaded yet. There must be a static or a dynamic ' +
-        'import of "@refinio/one.core-exp/lib/system/load-(browser|nodejs).js" before calling ' +
+        'import of "@refinio/one.core/lib/system/load-(browser|nodejs).js" before calling ' +
         'any one.core function that uses platform-specific code, such as any storage, ' +
         'crypto, SettingsStore, or websocket functions.',
 

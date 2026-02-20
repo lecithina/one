@@ -533,14 +533,21 @@ export type HashTypes = OneObjectTypes | BLOB | CLOB;
  * @property {SHA256Hash} object A versioned or unversioned object link to a concrete
  * versioned or unversioned object that the access rights are being set for.
  * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.
- * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
+ * @property {SHA256Hash[]} [hashGroup] An array of references to HashGroup objects. *Only
  * the latest version* of a group is granted access!
+ * @property {SHA256Hash} [basedOnCert] Optional reference to the AccessCertificate that
+ * authorized this access. Provides audit trail and enables revocation cascade.
  */
 export interface Access {
     $type$: 'Access';
     object: SHA256Hash;
     person: Array<SHA256IdHash<Person>>;
-    group: Array<SHA256IdHash<Group>>;
+    hashGroup: Array<SHA256Hash<HashGroup<Person>>>;
+    /**
+     * Optional reference to the AccessCertificate that authorized this access.
+     * Provides audit trail and enables revocation cascade.
+     */
+    basedOnCert?: SHA256Hash;
 }
 
 /**
@@ -555,14 +562,21 @@ export interface Access {
  * @property {SHA256IdHash} id A reference to all versions of an ID object that the access
  * rights are being set for.
  * @property {SHA256IdHash[]} [person] An array of ID references to Person objects.
- * @property {SHA256IdHash[]} [group] An array of ID references to Group objects. *Only
+ * @property {SHA256Hash[]} [hashGroup] An array of references to HashGroup objects. *Only
  * the latest version* of a group is granted access!
+ * @property {SHA256Hash} [basedOnCert] Optional reference to the AccessCertificate that
+ * authorized this access. Provides audit trail and enables revocation cascade.
  */
 export interface IdAccess {
     $type$: 'IdAccess';
     id: SHA256IdHash;
     person: Array<SHA256IdHash<Person>>;
-    group: Array<SHA256IdHash<Group>>;
+    hashGroup: Array<SHA256Hash<HashGroup<Person>>>;
+    /**
+     * Optional reference to the AccessCertificate that authorized this access.
+     * Provides audit trail and enables revocation cascade.
+     */
+    basedOnCert?: SHA256Hash;
 }
 
 /**
@@ -716,6 +730,7 @@ export interface Group {
     $type$: 'Group';
     name: string;
     hashGroup: SHA256Hash<HashGroup>;
+    participants?: SHA256Hash<HashGroup<Person>>;  // Reference to HashGroup containing participants
 }
 
 /**
@@ -1067,14 +1082,24 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 }
             },
             {
-                // References to ID hashes of groups
-                itemprop: 'group',
+                // References to HashGroup hashes (unversioned)
+                itemprop: 'hashGroup',
                 itemtype: {
                     type: 'bag',
                     item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['Group'])
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['HashGroup'])
                     }
+                }
+            },
+            {
+                // Optional reference to authorizing AccessCertificate
+                // Uses '*' since AccessCertificate is defined in trust.abac
+                itemprop: 'basedOnCert',
+                optional: true,
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
                 }
             }
         ]
@@ -1103,13 +1128,24 @@ export const CORE_RECIPES: readonly Recipe[] = [
                 }
             },
             {
-                itemprop: 'group',
+                // References to HashGroup hashes (unversioned)
+                itemprop: 'hashGroup',
                 itemtype: {
                     type: 'bag',
                     item: {
-                        type: 'referenceToId',
-                        allowedTypes: new Set(['Group'])
+                        type: 'referenceToObj',
+                        allowedTypes: new Set(['HashGroup'])
                     }
+                }
+            },
+            {
+                // Optional reference to authorizing AccessCertificate
+                // Uses '*' since AccessCertificate is defined in trust.abac
+                itemprop: 'basedOnCert',
+                optional: true,
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['*'])
                 }
             }
         ]
@@ -1294,6 +1330,15 @@ export const CORE_RECIPES: readonly Recipe[] = [
             },
             {
                 itemprop: 'hashGroup',
+                itemtype: {
+                    type: 'referenceToObj',
+                    allowedTypes: new Set(['HashGroup'])
+                }
+            },
+            {
+                // NEW: Reference to HashGroup containing participants
+                itemprop: 'participants',
+                optional: true,
                 itemtype: {
                     type: 'referenceToObj',
                     allowedTypes: new Set(['HashGroup'])

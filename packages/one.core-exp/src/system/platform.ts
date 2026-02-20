@@ -46,8 +46,6 @@ declare global {
 }
 
 export function setPlatformLoaded(pl: undefined | typeof SYSTEM): void {
-    console.log('[PLATFORM] setPlatformLoaded called with:', pl, 'isBrowser:', isBrowser, 'isWebWorker:', isWebWorker, 'isNode:', isNode);
-
     // Web Workers are considered browser platform
     if ((isBrowser && pl !== 'browser') || (isNode && pl !== 'nodejs') || (isWebWorker && pl !== 'browser')) {
         console.error('[PLATFORM] Throwing PL-SPL1 error - invalid platform combination');
@@ -55,7 +53,6 @@ export function setPlatformLoaded(pl: undefined | typeof SYSTEM): void {
     }
 
     globalThis.__ONE_CORE_PLATFORM_LOADED__ = true;
-    console.log('[PLATFORM] Platform flag set to true on globalThis');
 }
 
 export function ensurePlatformLoaded(): void {

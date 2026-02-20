@@ -35,11 +35,23 @@ export interface ChumExporterOptions {
     ws: WebsocketPromisifierAPI;
     remotePersonId: SHA256IdHash<Person>;
     objectFilter?: (hash: SHA256Hash | SHA256IdHash, type: string) => Promise<boolean>;
+    /** Promise that resolves when setup is complete. Exporter waits for this before returning accessible roots. */
+    setupPromise?: Promise<void>;
     onBlobSent: (hash: SHA256Hash<BLOB>) => void;
     onClobSent: (hash: SHA256Hash<CLOB>) => void;
     onIdObjectSent: (hash: SHA256IdHash) => void;
     onObjectSent: (hash: SHA256Hash) => void;
     onError: (error: ErrorWithCode) => void;
+}
+
+/**
+ * Result of creating a Chum exporter.
+ */
+export interface ChumExporterResult {
+    /** Promise that resolves when the exporter finishes (connection closed or FIN received) */
+    promise: Promise<void>;
+    /** Call this to notify the connected importer that new content is available */
+    notifyNewContent: () => void;
 }
 
 const MessageBus = createMessageBus('chum-exporter');
@@ -51,13 +63,12 @@ const MessageBus = createMessageBus('chum-exporter');
  * The provided services can be seen in {@link ExporterService}.
  *
  * @param {ChumExporterOptions} options
- * @returns {Promise<void>} - Promise will resolve when the connection was lost or when the
- * importer sent the FIN command.
+ * @returns {ChumExporterResult} - Object containing the promise and notify function
  */
-export async function createChumExporter(options: ChumExporterOptions): Promise<void> {
-    const {ws, remotePersonId, objectFilter} = options;
+export function createChumExporter(options: ChumExporterOptions): ChumExporterResult {
+    const {ws, remotePersonId, objectFilter, setupPromise} = options;
 
-    const exporterService = new ExporterService(ws, remotePersonId, objectFilter);
+    const exporterService = new ExporterService(ws, remotePersonId, objectFilter, setupPromise);
     exporterService.onError = options.onError;
     exporterService.onBlobSent = options.onBlobSent;
     exporterService.onClobSent = options.onClobSent;
@@ -70,21 +81,28 @@ export async function createChumExporter(options: ChumExporterOptions): Promise<
 
     exporterService.start();
 
-    try {
-        MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
+    const promise = (async () => {
+        try {
+            MessageBus.send('log', `[${ws.connId}] EXPORTER STARTED`);
 
-        const finReceived = await Promise.race([
-            finPromise.then(() => true),
-            ws.promise.catch(_ => undefined).then(() => false)
-        ]);
+            const finReceived = await Promise.race([
+                finPromise.then(() => true),
+                ws.promise.catch(_ => undefined).then(() => false)
+            ]);
 
-        MessageBus.send(
-            'log',
-            `[${ws.connId}] EXPORTER ENDED GRACEFULLY: ${finReceived ? 'FIN' : 'CLOSE'}`
-        );
-    } catch (err) {
-        MessageBus.send('log', `[${ws.connId}] EXPORTER ENDED WITH ERROR`, err);
-    } finally {
-        exporterService.stop();
-    }
+            MessageBus.send(
+                'log',
+                `[${ws.connId}] EXPORTER ENDED GRACEFULLY: ${finReceived ? 'FIN' : 'CLOSE'}`
+            );
+        } catch (err) {
+            MessageBus.send('log', `[${ws.connId}] EXPORTER ENDED WITH ERROR`, err);
+        } finally {
+            exporterService.stop();
+        }
+    })();
+
+    return {
+        promise,
+        notifyNewContent: () => exporterService.notifyNewContent()
+    };
 }
