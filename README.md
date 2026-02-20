@@ -7,8 +7,53 @@ To distinguish them from the official packages, they have the `-exp` suffix in t
 
 ## Packages
 
-- `@refinio/one.core-exp` - Experimental version of one.core
-- `@refinio/one.models-exp` - Experimental version of one.models
+### Core
+- `@refinio/one.core-exp` - Decentralized object storage and synchronization
+- `@refinio/one.models-exp` - Domain models and infrastructure
+
+### Infrastructure
+- `@refinio/api` - Instance-based API server with QUICVC transport
+- `@refinio/transport.core` - Transport abstractions
+- `@refinio/transport.browser` - Browser transport layer
+- `@refinio/transport.node` - Node.js transport (WebRTC)
+- `@refinio/quicvc-protocol` - QUIC with verifiable credentials
+- `@refinio/sync.core` - Synchronization primitives
+- `@refinio/connection.core` - P2P connection management
+- `@refinio/connection.btle` - Bluetooth LE connections
+- `@refinio/one.discovery` - Network discovery
+- `@refinio/device.core` - Device management and discovery
+- `@refinio/local.core` - Local inference and services
+
+### Trust & Identity
+- `@refinio/trust.core` - Trust and identity system
+- `@refinio/trust.abac` - Attribute-based access control
+- `@refinio/policy.core` - Policy management
+- `@refinio/contact.core` - Contact management
+
+### Knowledge & Data
+- `@refinio/meaning.core` - Semantic meaning extraction
+- `@refinio/one.knowledge` - Knowledge graph operations
+- `@refinio/memory.core` - Memory and knowledge management
+- `@refinio/cube.core` - OLAP cube operations
+- `@refinio/cube.space` - Spatial cube dimensions
+- `@refinio/cube.time` - Time-based cube dimensions
+
+### Chat & Communication
+- `@refinio/chat.core` - Chat and messaging
+- `@refinio/chat.media` - Media handling for chat
+- `@refinio/chat.baileys` - WhatsApp integration via Baileys
+- `@refinio/assembly.core` - Assembly/story tracking
+
+### AI & Tools
+- `@refinio/mcp.core` - Model Context Protocol integration
+- `@refinio/orchestration.core` - Task orchestration
+- `@refinio/rss.core` - RSS feed ingestion
+
+### Application
+- `@refinio/settings.core` - Dynamic settings registry
+- `@refinio/lama.core` - LAMA shared business logic
+- `@refinio/lama.ui` - LAMA React UI components (source-delivered)
+- `@refinio/ui.core` - Platform-agnostic UI infrastructure
 
 ## Usage
 
@@ -89,6 +134,16 @@ In both cases, configure the CI step that installs dependencies as follows (exam
 This configuration assumes that your `.npmrc` is set up as described above to use the `GITHUB_TOKEN` environment variable for authentication.
 
 
+## Using as a Submodule (Co-Development)
+
+If you are actively developing shared packages alongside your application, use the **submodule approach** instead of installing from the registry. This gives you immediate feedback without a publish cycle.
+
+See **[SUBMODULE_SETUP.md](./SUBMODULE_SETUP.md)** for the complete guide covering:
+- Adding one-experimental as a git submodule
+- Setting up `link:` dependencies
+- Configuring build scripts (`build:shared` + per-package turbo filter)
+- Day-to-day workflow for pulling updates and pushing changes
+
 ## Development
 
 ```bash
@@ -97,6 +152,9 @@ pnpm install
 
 # Build all packages
 pnpm build
+
+# Type-check without emitting
+pnpm check:types
 ```
 
 ## Publishing Workflow
@@ -132,13 +190,18 @@ The next build will use the new base version with the commit hash appended.
 ```
 one-experimental/
 ├── .github/
-│   └── workflows/        # GitHub Actions workflows
-├── packages/
-│   ├── core-exp/        # @refinio/one.core-exp
-│   └── models-exp/      # @refinio/one.models-exp
-├── package.json          # Root package.json
-├── pnpm-workspace.yaml   # pnpm workspace configuration
-├── turbo.json           # Turborepo configuration
+│   └── workflows/           # GitHub Actions workflows
+├── packages/                # All workspace packages (34 total)
+│   ├── one.core-exp/        # @refinio/one.core-exp
+│   ├── one.models-exp/      # @refinio/one.models-exp
+│   ├── lama.core/           # @refinio/lama.core
+│   ├── lama.ui/             # @refinio/lama.ui
+│   └── ...                  # See Packages section above
+├── package.json             # Root package.json
+├── pnpm-workspace.yaml      # Workspace config + dependency catalog
+├── turbo.json               # Turborepo task configuration
+├── ADDING_PACKAGES.md       # Guide for adding new packages
+├── SUBMODULE_SETUP.md       # Guide for submodule co-development
 └── README.md
 ```
 
@@ -151,7 +214,3 @@ To add additional packages to this monorepo while preserving their git history, 
 This monorepo was created by merging the following repositories while preserving their git histories:
 - `https://github.com/juergengeck/one.core` → `packages/one.core-exp`
 - `https://github.com/juergengeck/one.models` → `packages/one.models-exp`
-
-## Adding New Packages
-
-To add additional packages to this monorepo while preserving their git history, see [ADDING_PACKAGES.md](./ADDING_PACKAGES.md) for a complete step-by-step guide.
