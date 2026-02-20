@@ -121,9 +121,10 @@ export class ChumFilterAdapter {
   /**
    * Check if type is ONE.core metadata that should always be allowed.
    *
-   * NOTE: Profile is NOT in this list. Profiles (contacts) should only sync
-   * to peers who are participants in chats with that contact. The FilterGate
-   * handles this via Access grants on the Profile object.
+   * These types pass through unconditionally. Actual access control is
+   * handled by IdAccess grants - CHUM only exports objects the peer
+   * has access to. This filter is an additional policy layer, not the
+   * primary gatekeeper.
    */
   private isMetadataType(type: string): boolean {
     const metadataTypes = [
@@ -145,6 +146,9 @@ export class ChumFilterAdapter {
       // Channel infrastructure must sync for CHUM to establish shared channels
       'ChannelInfo',
       'Topic',
+      // Profile + PersonName must flow for peer discovery (IdAccess controls who sees what)
+      'Profile',
+      'PersonName',
       // Verifiable credentials (GlueProfileCredential) are public profile data
       'VerifiableCredential'
     ];
