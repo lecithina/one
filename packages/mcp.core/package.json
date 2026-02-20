@@ -1,0 +1,99 @@
+{
+  "name": "@refinio/mcp.core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Platform-agnostic Model Context Protocol integration for LAMA",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "bin": {
+    "lama-mcp-server": "./bin/lama-mcp-server.js"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./local": {
+      "import": "./dist/local/index.js",
+      "types": "./dist/local/index.d.ts"
+    },
+    "./local/*": {
+      "import": "./dist/local/*",
+      "types": "./dist/local/*.d.ts"
+    },
+    "./remote": {
+      "import": "./dist/remote/index.js",
+      "types": "./dist/remote/index.d.ts"
+    },
+    "./remote/*": {
+      "import": "./dist/remote/*",
+      "types": "./dist/remote/*.d.ts"
+    },
+    "./tools/*": {
+      "import": "./dist/tools/*",
+      "types": "./dist/tools/*.d.ts"
+    },
+    "./interface/*": {
+      "import": "./dist/interface/*",
+      "types": "./dist/interface/*.d.ts"
+    },
+    "./recipes/*": {
+      "import": "./dist/recipes/*",
+      "types": "./dist/recipes/*.d.ts"
+    },
+    "./router": {
+      "import": "./dist/router/index.js",
+      "types": "./dist/router/index.d.ts"
+    },
+    "./policy": {
+      "import": "./dist/policy/index.js",
+      "types": "./dist/policy/index.d.ts"
+    },
+    "./audit": {
+      "import": "./dist/audit/index.js",
+      "types": "./dist/audit/index.d.ts"
+    },
+    "./plans": {
+      "import": "./dist/plans/index.js",
+      "types": "./dist/plans/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.2"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/api": "*",
+    "@refinio/memory.core": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/api": "workspace:*",
+    "@refinio/memory.core": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/mcp.core"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "lama",
+    "one.core"
+  ],
+  "author": "",
+  "license": "MIT"
+}
