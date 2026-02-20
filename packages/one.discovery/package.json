@@ -1,0 +1,42 @@
+{
+  "name": "@refinio/one.discovery",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Discovery system for dynamic supply-demand matching in the ONE platform",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf lib",
+    "watch": "tsc --watch",
+    "test": "vitest"
+  },
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/one.discovery"
+  },
+  "author": "Refinio",
+  "license": "MIT",
+  "keywords": [
+    "discovery",
+    "supply",
+    "demand",
+    "matching",
+    "federation",
+    "marketplace",
+    "one-platform"
+  ]
+}
