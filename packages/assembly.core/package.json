@@ -1,0 +1,57 @@
+{
+  "name": "@refinio/assembly.core",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Assembly data type - Merkle root for applications with metadata support",
+  "type": "module",
+  "main": "dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "clean": "find . -name '*.js' -not -path './node_modules/*' -not -path './packages/*' -delete",
+    "test": "vitest",
+    "test:watch": "vitest --watch"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./handlers": "./dist/handlers/index.js",
+    "./handlers/*": "./dist/handlers/*",
+    "./models": "./dist/models/index.js",
+    "./models/*": "./dist/models/*",
+    "./plans": "./dist/plans/index.js",
+    "./plans/*": "./dist/plans/*",
+    "./recipes": "./dist/recipes/index.js",
+    "./recipes/*": "./dist/recipes/*",
+    "./services": "./dist/services/index.js",
+    "./services/*": "./dist/services/*",
+    "./types": "./dist/types/index.js",
+    "./types/*": "./dist/types/*",
+    "./dimensions": "./dist/dimensions/index.js",
+    "./dimensions/*": "./dist/dimensions/*",
+    "./listeners": "./dist/listeners/index.js",
+    "./listeners/*": "./dist/listeners/*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/assembly.core"
+  },
+  "author": "lama.one Team",
+  "license": "MIT",
+  "peerDependencies": {
+    "@refinio/one.core-exp": "*",
+    "@refinio/one.models-exp": "*",
+    "@refinio/cube.core": "*"
+  },
+  "devDependencies": {
+    "@refinio/one.core-exp": "workspace:*",
+    "@refinio/one.models-exp": "workspace:*",
+    "@refinio/cube.core": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}
