@@ -1,0 +1,62 @@
+{
+  "name": "@refinio/local.core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Platform-agnostic local inference interfaces for ONNX/transformers.js",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "inference",
+    "onnx",
+    "transformers",
+    "embeddings",
+    "whisper",
+    "local"
+  ],
+  "author": "Lama Development Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/refinio/one-experimental.git",
+    "directory": "packages/local.core"
+  },
+  "peerDependencies": {
+    "@refinio/settings.core": "*",
+    "@huggingface/transformers": "github:huggingface/transformers.js#main",
+    "kokoro-js": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@huggingface/transformers": {
+      "optional": true
+    },
+    "kokoro-js": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@refinio/settings.core": "workspace:*",
+    "@webgpu/types": "^0.1.40",
+    "kokoro-js": "^1.2.1",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
