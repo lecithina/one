@@ -24,6 +24,7 @@
     "./events": "./dist/events/index.js",
     "./events/*": "./dist/events/*",
     "./modules": "./dist/modules/index.js",
+    "./modules/baileys": "./dist/modules/BaileysModule.js",
     "./modules/*": "./dist/modules/*",
     "./plans": "./dist/plans/index.js",
     "./plans/*": "./dist/plans/*",

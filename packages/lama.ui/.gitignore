@@ -1,0 +1,3 @@
+# Override root lib/ ignore - this package is source-only (noEmit)
+# so src/lib/ contains source code, not compiled output
+!src/lib/
